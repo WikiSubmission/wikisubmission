@@ -1,0 +1,37 @@
+name: swift
+
+# The Swift tokens package, built on macOS, which GitHub bills at ten times a Linux minute. No
+# Swift is written here day to day, and `pnpm check` already holds Tokens.swift to tokens.json on
+# every push, so this builds only when the Swift package changes, which a token rename does, since
+# it regenerates Tokens.swift there and can break Primitives.swift's use of a renamed alias. Run it
+# by hand from the Actions tab when in doubt. The app itself builds in ios.yml.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/tokens/swift/**"
+      - ".github/workflows/swift.yml"
+  pull_request:
+    paths:
+      - "packages/tokens/swift/**"
+      - ".github/workflows/swift.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    # Pinned, as the Linux jobs are: the image decides the Xcode and its SDK.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Xcode's toolchain, which reads the SDK's SwiftUI interface (packages/tokens/README.md), and
+      # warnings as errors, so the package never ships a use of its own deprecated aliases.
+      - name: Swift tokens package
+        run: xcrun swift build -Xswiftc -warnings-as-errors
+        working-directory: packages/tokens/swift

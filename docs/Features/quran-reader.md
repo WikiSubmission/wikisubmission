@@ -1,0 +1,325 @@
+# Quran reader
+
+Reading the Quran on the web: the front page, the reader, search, the topics, and the introduction
+and appendices. Update this file in the same change that makes it stale.
+
+## What it is
+
+The authorized English translation with the Arabic beside it, footnotes and subtitles attached
+to their verses, in twelve translations. Search by word, phrase, verse key, or chapter. A sura
+reads verse by verse or as prose, with every word and root open to study; see
+`reading-modes.md`.
+
+## Where it lives
+
+Routes, all under `apps/web/app/quran/`:
+
+| Route | Holds |
+| --- | --- |
+| `/quran` | The front page, the base every other route rises over. |
+| `/quran/[chapter]` | A sura (`?verse=` lands on a verse). The old site's `/quran/2/255` is answered by `app/quran/[chapter]/[verse]/route.ts`. |
+| `/quran/chapters` | Every sura as posters, or rows with `?view=list`, found by number or either name (`chapters/sura-grid.tsx`). |
+| `/quran/search` | Results (`?q=`, `&c=`, `&n=`); see `search.md`. |
+| `/quran/introduction`, `/quran/appendices/[number]` | A document (`?block=` lands on a block). |
+| `/quran/appendices` | The introduction and every appendix as posters or rows (`appendix-grid.tsx`). |
+| `/quran/topics`, `/quran/topics/<slug>` | The Library's topics as a directory, and one topic, theme or figure. |
+| `/quran/figures/[id]` | A document's picture, by the hash of its bytes. |
+| `/quran/daily`, `/quran/bookmarks`, `/quran/history` | Pages of the Quran with their own documents (`daily-reading.md`, `bookmarks.md`, `history.md`). |
+
+The chat is a sheet over any of them (`?open=chat`) and a page of its own, `/chat`. `/search` is
+the site's results page: a verse key or sura number goes on to the reader, and anything else is
+answered there (`search.md`).
+
+The code:
+
+- Domain: `packages/quran` (typed reads, verse keys, translations, sentinel stripping).
+- Web data layer: `apps/web/lib/quran/index.ts` (one client, a day of cache per query, per-request
+  dedupe); `apps/web/lib/quran/topics.ts` reads the topics.
+- Primitives: `PageSheet`, `Dock`, `Verse`, `WordRow` and `BookFlow` from `@ws/reader`; the rest
+  from `@ws/ui`. `page-sheet.md`, `dock.md` and `geometry.md` describe them.
+- The frame, in `apps/web/app/quran/`: `layout.tsx` fetches and draws the front page
+  (`_explore/explore.tsx`) and holds `_shell/reader-shell.tsx`, which keeps the base, the sheet
+  and the dock across every navigation. `_shell/frame.tsx` is the wrapper every route renders: it
+  registers the page's place and hands the dock the sura and appendix lists. `_shell/dock.tsx` is
+  the reader's dock. `_document/document-view.tsx` is the introduction and appendix pages.
+- The sheets raised over a page: `apps/web/components/reader-sheets/`, drawn through one
+  registry, `sheet-content.tsx`, which the frame and the site's citations
+  (`components/site-verse-sheets.tsx`) both render. `ai-markup.ts` reads an AI answer's text and
+  `ai-text.tsx` draws it; `verse-parts.tsx` holds what a verse offers on a card and in its sheet.
+- What a sura's page and its sheet share: `apps/web/components/reader/` (`sura-body.tsx`,
+  `sura-row.tsx`, `sura-menu.tsx`, `sheet-menu.tsx`, `settings-sheet.tsx`, `hold-place.tsx`,
+  `verse-in-view.ts`, `scroll-to.tsx`).
+- What is not a component: `apps/web/lib/reader/`. `work.ts` is the `Work` the frame reads,
+  `params.ts` every parameter a reader URL carries, `href.ts` the Quran's URLs with the `Place`
+  type and the `ReaderState`, `links.ts` the one rule every link follows, `suggestions.ts` a
+  query read into suggestions, `overlay.ts` the sheets over the page, `tabs.ts` the kept tabs,
+  `places.ts` what the sheet's bar says for a place, `find.ts` a link that asks for a set's
+  field.
+- Copy: `apps/web/content/` (`search.ts` the example queries, `assistant.ts` the chat's openings,
+  `fallback-suggestions.ts` the questions until the worker has run).
+
+Nothing in `components/`, `lib/` or `content/` imports from `app/`; `scripts/lint-design.mjs`
+fails on one that does.
+
+## How it works
+
+### The frame
+
+- The front page is the base: the layout draws it, so it never leaves. Every other route renders
+  in one page sheet over it (`page-sheet.md`). The sheet is open whenever the address is not
+  `/quran`: a shared link opens straight into it, the back button lowers it, forward raises it
+  again, and a refresh keeps it. The front page keeps its scroll position underneath.
+- No reader route has content of its own in the page, so the frame resets the scroll itself when
+  the reader is entered from elsewhere on the site, and leaves back, forward and a refresh to the
+  browser's restoration.
+- Opening from the front page raises the sheet on the click, before the page has arrived, with
+  the tracing star at its center; each route's `loading.tsx` shows the same star while it
+  streams, and a navigation inside the sheet fades the page under it.
+- Any link to the reader, in the base or the sheet, plain anchors included, is taken over and
+  followed in the sheet with the reader's languages added. `reading-modes.md` has the rule.
+- The sheet's bar names the page ("Sura 2" over "The Heifer"; a document's title over "Appendix 8
+  of 38"). Its menu (`components/reader/sheet-menu.tsx`, a page registering its rows with
+  `useSheetMenu`) holds Bookmark, Overview and Share for a sura; Share uses the system share
+  sheet, or copies the link and says so in a toast where a browser has none.
+- Lowering the sheet keeps its page as a tab (`lib/reader/tabs.ts`): the chevron (Minimize),
+  Escape, the scrim and a pull all do it; the back button does not. The x (Close) lowers the
+  sheet and lets the page go. A tab is the page's address, without the `verse` or `block` that
+  landed on it or a chat's first message, and its scroll. Two tabs never hold one page
+  (languages aside), a tab followed elsewhere in the sheet is the same tab, and past twelve the
+  oldest goes. The tray that lists them is the dock's (`dock.md`), on wider screens only.
+- The frame reads a work, not the Quran. `Work` in `lib/reader/work.ts` holds what the shell, the
+  dock, the link rule and the sheets' names ask of a scripture: its name and front page (`base`),
+  how a path reads as a route and a state as an address (`routeOf`, `readerHref`, `verseHref`),
+  the sheets it raises (`overlays`), what its parts are called (`labels`), a verse's element id
+  (`anchor`), its storage prefix and its footnotes' links (`noteLinks`). `quranWork` wraps
+  `href.ts`, and every value in it is a wire value. A server layout cannot hand a client
+  functions, so the layout names its work (`work="quran"`) and the shell reads it from `WORKS`.
+  A second scripture is a second descriptor with its own routes and layout.
+- Every reader route renders per request: a sura reads its address and the kept mode's cookie, so
+  no reader page is built ahead. The reads behind a render are the day cache's, and a sheet
+  raised over a page reads in the browser, kept for the tab (`lib/use-async.ts`).
+
+### The address
+
+- Every parameter is a row of `PARAMS` in `lib/reader/params.ts`: how its text is read, how a
+  value is written back, the longest text read, and its class. Settings (`t`, `also`, `arabic`,
+  `translit`, `subtitles`, `notes`, `words`, `original`, `mode`) ride on every reader link; page
+  parameters (`q`, `c`, `n`) name the page beside its path; landing marks (`verse`, `block`,
+  `ask`) say where a link lands and are not part of which page it is; `open` lists the sheets
+  over the page. Tabs, the frame's test for one page, and every URL the reader writes are derived
+  from the classes, and `pnpm test` covers the table.
+- Languages are URL state; no account setting holds them. `?t=` is the primary language: the
+  reference for subtitles, footnotes and sura names. `?also=a,b` appends further languages, which
+  add only the verse text beneath the primary, in that order. English alone stays a bare URL so
+  the cached pages match. The Arabic is on unless `arabic=0`; `translit=1` sets the
+  transliteration beneath it.
+- Every Quran page reads its URL through `quranQuery`: a repeated parameter counts once, a query
+  is cut at 200 characters and 12 words (a reference list is kept whole up to 20 parts), rows per
+  result segment (`n`) at 500, the chat's first message at 1,000, and a translation must be one
+  of ours by its own name. Malformed input reads as its nearest sensible value and never as a
+  server error; `scripts/smoke.sh` asks the built site the awkward URLs.
+- A verse link is `/quran/2?verse=255`. On arrival the reader waits for fonts to settle, then
+  scrolls (instantly under Reduce Motion) so the verse sits beneath the navbar, and marks it
+  live. Every verse carries its key as an element id, so `#2:255` links land too. A `verse` the
+  sura lacks redirects to the sura's address without it, the rest of the query kept
+  (`lib/old-site/quran-query.ts` does the same for the old site's paths).
+- An address that names nothing (`app/quran/not-found.tsx`) registers a place as a page does, so
+  the sheet keeps its bar and the dock; a topic's has its own
+  (`app/quran/topics/[slug]/not-found.tsx`). The server answers with an empty 404 document that
+  the client draws into: the layouts turn it away above the loading state so the status can be a
+  404.
+
+### Languages and settings
+
+A sura's second row holds its languages beside its modes (`components/reader/sura-row.tsx`,
+`reading-modes.md`). The languages sheet (`components/reader/settings-sheet.tsx`, opened through
+`lib/reader/settings.ts`) keeps the sections of the app's reader menu, each choice applying at
+once as one navigation that keeps the place on the page: Translation, a list of the twelve; With
+each verse, Arabic and Transliteration as switches and More translations a list to add and
+remove. In the reader the dock applies them; over any other page the site's sheets do
+(`components/site-verse-sheets.tsx`), so a sura raised over the home page reads in the languages
+chosen there too. The recitation's choices are the player's own (`quran-data.md`).
+
+### Verses, footnotes and glances
+
+- Footnotes and subtitles join on chapter and verse number. The `±` mark in verse text renders as
+  a raised asterisk where the footnote attaches; the footnote is led by the asterisk and its key.
+  A footnote row is stored under one verse; a note on several verses names them in its English
+  head (`±45:6-7`, `±11:40 & 44`). A whole sura shows each note once, under the verse it is
+  stored with; a verse or part of a sura read without that verse (`getVerses`) shows it under the
+  first verse it reaches that carries a mark (`toVerses` in `packages/quran`).
+- A verse with its words holds a `GlossScope` (`packages/reader/src/gloss.tsx`): its `WordRow`
+  reports the word whose glance is open, and its text marks that word's gloss (`glossTerms`:
+  without its bracketed helpers, its punctuation or a joining word before it, three letters or
+  more), so hovering "to God" in 1:2 marks "to GOD". Only a gloss found as written is marked. A
+  root's sheet marks its glosses the same way (`root-study.tsx`), as does the app.
+- Copy on a verse's card and in its sheet shows a check for a moment, or an x in the danger ink
+  where the browser refuses the clipboard.
+- A sheet that fails to read says so in a line with Try again, which reads afresh. A verse past
+  its sura's end, and an appendix the database does not have, say there is none and are never
+  asked for.
+
+### The dock and search
+
+The dock (`dock.md`) sits at the foot of the viewport above the sheet.
+
+- Closed, the capsule says where the reader is: "Search the Quran" on the front page; the sura's
+  name over its transliterated name, with "Sura 2" in the selector above led by a ring of how far
+  through the verse in view is; on a results page the query, over its count when narrowed to a
+  sura; the set's name over "5 passages"; a document's title over "Appendix 8 of 38". The verse
+  in view is the last one whose top has passed a third of the way down the viewport, found by
+  halving the list on any scroll, the sheet's included.
+- The sura selector above the dock lists the suras as rows with verse counts
+  (`_explore/chapter-list.tsx`): the eight read lately under Recent, then the whole book under
+  Every sura, opening on the open sura's row.
+- The capsule, `/`, the navbar's search glyph, and Cmd or Ctrl K open it; the dock claims site
+  search while it is on screen (`claimSearch` in `lib/search/open.ts`). With nothing typed the
+  panel offers example queries. As a query is typed it offers what the words could mean as chips
+  (`suggestionsFor` in `lib/reader/suggestions.ts`, which site search shares): the search in the
+  chosen scope first, "In Sura 2" inside a sura, Ask SubmissionAI when the words read as a
+  question, then what the words name (a sura, a verse, an appendix, the introduction). The arrow
+  keys move the mark and Enter takes it. The reader's dock searches Scripture unless the reader
+  widens the scope, and any other scope goes to the site's results page (`search.md`).
+- An index query is also a place: "1:3" shows the verse above the text matches, "1:3-5" the
+  range, "16" Sura 16 as a row.
+- A query that is a list of references ("2:3, 8:4-5, 9:21") or a single range is a set of
+  passages: one group per reference under a folding heading, the verses as in the book, and a
+  Continue button into the sura at that verse. The passages read in context as results do
+  (`data-in-context`): Continue and a verse's number raise the sura's sheet over the set. No text
+  search runs for a passages query.
+- Results load at `/quran/search?q=` (`&c=` narrows to a sura) inside the same shell. `search.md`
+  says how they are ranked, filtered and drawn. A search is read afresh, deduped within a
+  request, since a cache keyed by free text grows without end.
+- While a navigation the dock started is in flight, the content fades and the dock's glyph turns
+  into the tracing star.
+
+### The front page
+
+The page has no page header. A second row of the navbar (`_explore/scripture-bar.tsx`) names
+Scripture and the open work, with the History and Bookmarks glyphs at its trailing end. Then, in
+order (`_explore/explore.tsx`):
+
+1. A short band (`hero.tsx`): the work's name over the `canopy` backdrop (`backdrops.md`).
+2. The head (`head.tsx`), a shelf that swipes: the Daily reading's card (`daily-card.tsx`,
+   `daily-reading.md`); the day's verse (`day-verse.tsx`) with Another verse, which draws one
+   from the whole book in its place (`/api/verse`); and Continue (`continue-tile.tsx`), the
+   latest of the Quran in the reader's history (`history.md`). Before history is known, and with
+   none, Continue shows the place the browser keeps (`ws.quran.lastVerse`, written by
+   `useVerseInView` as the reader scrolls); before anything is read, Begin and the first sura.
+3. Random verse (`RandomVerseButton`: any verse of the book, each as likely, chosen in the
+   browser after the page loads) and Bookmarks, in glass.
+4. Chapters, Appendices and Explore, each a heading over a shelf that scrolls sideways. The
+   heading's title opens the whole set in its sheet; a list glyph at its trailing end
+   (`data-find`) opens the same set as a list with its field taking the caret
+   (`lib/reader/find.ts`). Explore's subjects are the Library's topics, themes and figures
+   (`components/subject-choice.tsx`): four dozen at random on every visit, with chips that narrow
+   them to a kind.
+5. Ask SubmissionAI, where the site has an AI service: the composer, New chat, then the day's
+   questions as tiles that start the chat (`suggestions.md`).
+
+### Topics
+
+`/quran/topics` is a directory of every topic with how many statements readers may see under it
+and how many works are filed there, found by name; `?kind=` narrows to topics, themes or figures
+and `?view=grid` shows tiles. A topic's page is one page for a Library topic, a theme and a
+figure, read whole by one database function the app shares (`library_topic`). Its parts are tabs
+in the sheet's second row (`topics/[slug]/topic-tabs.tsx`), each with how much it holds, each
+only where it holds something, each an address (`?view=`):
+
+- Overview: a theme's or a figure's account and the topic's entry (`ai_topic_entries`), then a
+  theme's or a figure's passages (`components/reader/passages.tsx`). `ai.md` says how they are
+  written.
+- Library: the statements its works make on it (`topics/[slug]/positions.tsx`), a card for each
+  work, each statement with its quotes as numbered notes and where it is in the work. A moment
+  is written as a time ("33m 51s"), never "33:51", which reads as a verse. Fifty a page, stepped
+  from the strip above the dock (`components/library/dock-pages.tsx`, `?page=`).
+- Works: every work filed under it as rows.
+
+Library and Works narrow by kind of work with chips (`?of=`). No topic, theme or figure carries a
+picture.
+
+### The introduction and appendices
+
+They open in the reader as one run: the introduction leads into Appendix 1, and Appendix 1 leads
+back to it. The sheet's menu offers the PDF, Bookmark (an appendix) and Overview (`DocumentMenu`).
+Above the dock (`_document/document-nav.tsx`) a selector shows the open document's place and opens
+a list of the whole run, between steps to the neighbors.
+
+The text (`components/document-body.tsx`) is the book's own, read from `quran_document_blocks`,
+in one vocabulary for every document, set in one column of the reading measure:
+
+- The document opens on its name, one centered line: "Appendix 8" in the primary ink and its
+  title in the secondary; "Introduction" alone.
+- Headings are centered, in two levels: a section in the `heading` role, a subsection in small
+  caps in the secondary ink.
+- Prose is justified and hyphenated in the `reading` role with old-style figures. Paragraphs run
+  on with the next one indented; the document's first paragraph drops its initial two lines, and
+  the first paragraph after each section head opens on a line of small caps. A citation that
+  closes a paragraph sits beneath it on the trailing side.
+- A display line is set apart and centered; one of the book's long constructed numbers takes
+  lining tabular figures and wraps anywhere.
+- An extract (scripture, an epigraph) is inset from both sides with no rule. Boxed matter sits
+  between two hairline rules, with no card.
+- A table is ruled as print rules one: a rule above and below, a heavier one under the column
+  names, hairlines between rows, lining tabular figures. No card behind it.
+- Appendix 23's long two-column table stands in runs: plain tables of 19 rows each, the column
+  names over every one, two side by side on a phone and three on a wide measure. The data stays
+  one plain table so search and the AI read it as one.
+- Numbered items hang their number; an item with a short value sets it at the end of a dotted
+  leader, and a value too long for a leader runs on as text.
+- Figures are centered and turn light-on-dark in dark mode; they come from `/quran/figures/<id>`,
+  cached for good. Arabic the book printed as pictures is text, in the Arabic face
+  (`ArabicInline`).
+
+### SubmissionAI in the reader
+
+- A sura's overview, written ahead (`ai.md`), is Overview in the sheet's menu for a reader
+  reading in English: a press raises the chat over the sura on "What is sura 2, The Heifer,
+  about?" and the overview, to be followed up. The introduction and each appendix carry theirs
+  the same way. A verse's sheet ends with Related verses, each a step to that verse with its
+  one-line gist, then its Topics as chips that search for them. A page or a verse without a note
+  shows none of this.
+- An AI answer links every verse it names that exists (`components/reader-sheets/ai-markup.ts`,
+  tested beside it): a citation as the service counts one (a parenthesis of keys, "(2:255)",
+  "(4:29, 17:33)", or a key in square brackets), which is also listed under Verses; a key in a
+  sentence ("5:91 says"), which is linked but not listed; and an appendix by its number. A Bible
+  reference ("John 14:16", and the references that run on from one), a recording's time ("at
+  12:34"), a time of day or a ratio stays text. A prophet's name before a parenthesis stays the
+  Quran's ("John (19:7)").
+- A Library work's text is weighed as a whole first (`scriptureOf`, the app's
+  `AiText.scripture(of:)`): a passage that writes more of its keys as the Bible's than as the
+  Quran's links only the keys it writes as the Quran's, in brackets or after the Quran's name. An
+  answer is never weighed so.
+- A `#` line is a heading, item lines are a list, and numbered items are an ordered list.
+- A site with no AI service (`aiConfigured` in `lib/ai/index.ts` false) shows none of the
+  reader's ways into it: no Ask, no overview, no scope menu or Ask SubmissionAI in the dock, no
+  Ask row on the front page. A figure's or theme's page asks for no account, though one already
+  stored still shows.
+
+### Errors
+
+The reader's error boundary's Try again asks the server again (`retry`), since the failure is
+most often a read the render made. It reports the failure to Sentry, as the root boundary does.
+
+## What it stores
+
+- The kept tabs, in session storage under `ws.quran.tabs` (the work's storage prefix, then
+  `tabs`), for this browser tab only.
+- `ws.quran.lastVerse` in the browser, the verse last in view.
+
+It writes nothing to the database. It reads `quran_chapters`, `quran_verses`, `quran_footnotes`,
+`quran_subtitles`, `quran_documents`, `quran_document_blocks`, `quran_document_figures`,
+`quran_overviews`, `quran_verse_notes`, `quran_days` (the day's verse), `quran_suggestions` (the
+questions; `suggestions.md` says how the worker fills them, and
+`content/fallback-suggestions.ts` stands in until it has) and, for the words, `quran_words`
+through its functions (`reading-modes.md`). Translation columns: english, turkish, french,
+german, spanish, bahasa, swedish, russian, persian, urdu, bengali, tamil.
+
+## What it touches
+
+The landing page reads verses through the same layer. The dock, the page sheet, the AI (the
+overview, the accounts, the chat) and site search are its own parts, each with a document.
+
+## Decisions
+
+None yet.

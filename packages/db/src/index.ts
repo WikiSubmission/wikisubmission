@@ -1,0 +1,100 @@
+import {
+  createClient,
+  type SupabaseClient,
+  type SupabaseClientOptions,
+} from "@supabase/supabase-js";
+import type { Database } from "./types.gen.ts";
+
+export {
+  addressKey,
+  callerAddress,
+  callerKey,
+  fromCloudflare,
+  fromTunnel,
+} from "../supabase/functions/_shared/contract/caller.ts";
+export { COMMUNITY_ID, communityId } from "./community-id.ts";
+export { isUuid } from "./ids.ts";
+export {
+  LIBRARY_FORMATS,
+  LIBRARY_GAPS,
+  type LibraryEntry,
+  type LibraryExtras,
+  type LibraryGap,
+  type LibraryOutlineEntry,
+  type LibrarySection,
+  type LibraryShelf,
+  type LibraryTile,
+  libraryCounts,
+  libraryCreditLine,
+  libraryEntries,
+  libraryFacets,
+  libraryFound,
+  libraryGap,
+  libraryGapCounts,
+  libraryLeaves,
+  libraryOutline,
+  librarySection,
+  libraryShelves,
+  librarySlug,
+  libraryText,
+  libraryWork,
+  listedLibrary,
+  SHELF_VISIBILITIES,
+  type ShelfVisibility,
+} from "./library.ts";
+export { LIBRARY_MEDIA, libraryMedia } from "./library-media.ts";
+export { buildCurrentPack, packManifest } from "./packs.ts";
+export type { Database, Json } from "./types.gen.ts";
+/**
+ * The typed client every caller passes around. It is one class only while every workspace resolves
+ * the same copy of supabase-js: the web app's Sentry brings @opentelemetry/api, an optional peer
+ * of supabase-js, so this package depends on that API too, and pnpm links one copy rather than one
+ * with the peer and one without, whose types do not agree.
+ */
+export type WsClient = SupabaseClient<Database>;
+
+/** The row helper, so callers never spell out the Database generic. */
+type Tables = Database["public"]["Tables"];
+export type Row<T extends keyof Tables> = Tables[T]["Row"];
+
+/** What a database function returns, row by row for one that returns a table. */
+type Functions = Database["public"]["Functions"];
+export type Returns<F extends keyof Functions> = Functions[F]["Returns"];
+
+interface WsClientOptions {
+  url: string;
+  key: string;
+  /** The caller's own fetch, to give its requests a timeout or a retry. */
+  fetch?: NonNullable<NonNullable<SupabaseClientOptions<"public">["global"]>["fetch"]>;
+  /**
+   * A key for one database role (a JWT naming it), sent as the bearer while `key` stays the
+   * gateway's apikey, so a server can act as a role narrower than the service role.
+   */
+  bearer?: string;
+}
+
+/**
+ * Builds the data clients. The web app's auth clients (lib/auth/client.ts, lib/auth/server.ts,
+ * proxy.ts) come from @supabase/ssr instead. Apps pass their own env values in; this package
+ * never reads process.env, so it works in Next.js server components, route handlers, edge, and
+ * scripts alike.
+ *
+ * The client reads with a key and never holds a person's session, which the auth helpers in each
+ * app keep. Outside a browser, an auth client that refreshes tokens starts a timer that never
+ * stops and keeps the client alive, so a client made per request would never be freed.
+ */
+export function createWsClient({ url, key, fetch, bearer }: WsClientOptions): WsClient {
+  if (!url || !key) {
+    throw new Error("createWsClient: url and key are required");
+  }
+  return createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: {
+      ...(fetch ? { fetch } : {}),
+      ...(bearer ? { headers: { Authorization: `Bearer ${bearer}` } } : {}),
+    },
+  });
+}
+
+export { isReligion, RELIGIONS, religionLabel } from "./religions.ts";
+export { atLeast, isRole, ROLES, type Role } from "./roles.ts";

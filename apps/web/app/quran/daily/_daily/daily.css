@@ -1,0 +1,242 @@
+/*
+ * The Daily reading (daily.tsx and the parts beside it): the calendar of covers, the selected
+ * day's card, and the Learn sheet. Every value is a token. Hover changes color only;
+ * Reduce Motion stills every entrance.
+ */
+
+/* The breakpoints come from the site's own stylesheet, so `@variant md` reads the manifest's. */
+@reference "../../../globals.css";
+
+/* The page: on a phone the calendar, then the day; on a desk the day on the leading side and the
+   calendar beside it. */
+.daily {
+  display: grid;
+  grid-template-areas: "cal" "day";
+  gap: var(--spacing-lg);
+}
+@variant lg {
+  .daily {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas: "day cal";
+    column-gap: var(--spacing-xl);
+    align-items: start;
+  }
+}
+.daily-cal {
+  grid-area: cal;
+  display: grid;
+  gap: var(--spacing-sm);
+}
+.daily-day {
+  grid-area: day;
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+/* The day's painting at the head of the read: a band at the card's radius, cut from the middle. */
+.study-art {
+  position: relative;
+  display: block;
+  height: calc(var(--spacing-xl) * 4);
+  margin-bottom: var(--spacing-sm);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background-color: var(--color-fill);
+}
+.study-art > img {
+  object-fit: cover;
+}
+/* The calendar: the month's head, then the weeks of covers. */
+.daily-cal-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+.daily-cal-nav {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing-xs) / 2);
+  margin-inline-start: auto;
+}
+.daily-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--spacing-xs);
+}
+.daily-dow {
+  padding-bottom: calc(var(--spacing-xs) / 3);
+  text-align: center;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.daily-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: calc(var(--radius-control) * 0.8);
+  background-color: var(--color-fill);
+  color: var(--color-accent-ink);
+}
+@variant md {
+  .daily-tile {
+    border-radius: var(--radius-control);
+  }
+}
+.daily-tile > img {
+  object-fit: cover;
+}
+.daily-tile[data-blank] {
+  background-color: transparent;
+  pointer-events: none;
+}
+.daily-tile:disabled {
+  cursor: default;
+}
+.daily-tile[data-future] {
+  background-color: var(--color-inset);
+}
+.daily-tile[data-future] > img {
+  filter: blur(calc(var(--spacing-xs) / 2)) grayscale(0.6) brightness(0.6);
+  transform: scale(1.1);
+}
+.daily-tile[aria-pressed="true"] {
+  outline: calc(var(--spacing-hairline) * 3) solid var(--color-accent);
+  outline-offset: calc(var(--spacing-hairline) * 2);
+}
+.daily-tile-num {
+  position: absolute;
+  top: calc(var(--spacing-xs) * 2 / 3);
+  inset-inline-start: calc(var(--spacing-xs) * 2 / 3);
+  min-width: calc(var(--spacing-md) + var(--spacing-hairline) * 4);
+  padding: 0 calc(var(--spacing-xs) - var(--spacing-hairline));
+  border-radius: calc(var(--radius-control) * 0.6);
+  background-color: color-mix(in srgb, black 45%, transparent);
+  color: var(--color-accent-ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.daily-tile[data-plain] .daily-tile-num {
+  background-color: transparent;
+  color: var(--color-ink-3);
+}
+.daily-tile-lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--color-accent-ink) 85%, transparent);
+}
+.daily-tile-lock > svg {
+  width: calc(var(--spacing-icon-sm) - var(--spacing-hairline) * 2);
+  height: calc(var(--spacing-icon-sm) - var(--spacing-hairline) * 2);
+}
+/* Today's own mark: a white dot ringed in the accent at the tile's foot. */
+.daily-tile[data-today]::after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--spacing-xs) - var(--spacing-hairline));
+  left: 50%;
+  width: calc(var(--spacing-xs) + var(--spacing-hairline) * 3);
+  height: calc(var(--spacing-xs) + var(--spacing-hairline) * 3);
+  border: calc(var(--spacing-hairline) * 2) solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent-ink);
+  transform: translateX(-50%);
+}
+
+/* The Study sheet: over the page, rising from the foot, its head and foot fixed. */
+dialog.study {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  /* Nothing in it slides sideways, whatever a row inside it reaches to. */
+  overflow-x: hidden;
+  background: transparent;
+  overscroll-behavior: contain;
+  outline: none;
+}
+dialog.study[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+dialog.study::backdrop {
+  background-color: var(--color-sheet-scrim);
+  animation: daily-fade var(--duration-settle) var(--ease-settle) both;
+}
+.study-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: calc(var(--container-reading) + var(--spacing-xl));
+  max-height: 88dvh;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background-color: var(--color-page);
+  color: var(--color-ink-1);
+  outline: none;
+  animation: daily-rise var(--duration-settle) var(--ease-settle) both;
+}
+.study-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-page-margin) var(--spacing-sm);
+  border-bottom: var(--spacing-hairline) solid var(--color-hairline-1);
+}
+.study-head > :first-child {
+  min-width: 0;
+  flex: 1;
+}
+.study-body {
+  display: grid;
+  /* One column the sheet's width, never its widest child's (Read on's row scrolls inside it). */
+  grid-template-columns: minmax(0, 1fr);
+  /* It scrolls down only: a row reaching to the sheet's edges never lets the sheet slide sideways. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--spacing-md) var(--spacing-sheet-margin) var(--spacing-sm);
+  gap: var(--spacing-sm);
+}
+.study-read-on {
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-sm);
+  border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+}
+.study-foot {
+  padding: var(--spacing-sm) var(--spacing-page-margin);
+  padding-bottom: max(var(--spacing-md), env(safe-area-inset-bottom));
+  border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+}
+.study-foot > * {
+  width: 100%;
+}
+
+@keyframes daily-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-lg));
+  }
+}
+@keyframes daily-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .daily *,
+  dialog.study,
+  dialog.study *,
+  dialog.study::backdrop {
+    animation: none;
+    transition: none;
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "@ws/ui",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./covers": "./src/covers.gen.ts",
+    "./assets/*": "./assets/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node ../../scripts/run-tests.mjs \"src/**/*.test.ts\"",
+    "test:watch": "node --test --watch \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@heroicons/react": "^2.2.0",
+    "@ws/tokens": "workspace:*",
+    "clsx": "^2.1.1",
+    "simple-icons": "16.38.1",
+    "tailwind-merge": "^3.7.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "typescript": "^5.9.3"
+  }
+}

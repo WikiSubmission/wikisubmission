@@ -1,0 +1,37 @@
+{
+  "name": "wikisubmission",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "bootstrap": "pnpm db start && pnpm db load && pnpm env:check",
+    "dev": "turbo run dev",
+    "dev:prod": "node scripts/ops.mjs dev:prod",
+    "build": "turbo run build --filter='./apps/*'",
+    "check": "node scripts/check-node.mjs && pnpm lint && pnpm tokens check && node scripts/covers.mjs --check && node scripts/run-tests.mjs \"scripts/*.test.mjs\" && turbo run typecheck test",
+    "test": "turbo run test",
+    "lint": "biome check . && node scripts/lint-design.mjs && node scripts/check-doc-refs.mjs && node scripts/check-migrations.mjs && node scripts/check-functions-env.mjs && node scripts/check-smoke-paths.mjs && node scripts/check-deno-versions.mjs",
+    "format": "biome format --write .",
+    "typecheck": "turbo run typecheck",
+    "smoke": "sh scripts/smoke.sh",
+    "db": "pnpm --filter @ws/db run",
+    "tokens": "pnpm --filter @ws/tokens run",
+    "ios": "pnpm --filter @ws/ios run",
+    "env:check": "node scripts/env-check.mjs",
+    "auth:apple-secret": "node scripts/ops.mjs auth:apple-secret",
+    "covers": "node scripts/covers.mjs",
+    "icons": "node scripts/icons.mjs",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "notify:keys": "node scripts/notify-keys.mjs",
+    "secrets": "node scripts/ops.mjs secrets",
+    "release:export": "node scripts/ops.mjs release:export"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.3"
+  }
+}

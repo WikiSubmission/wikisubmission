@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@ws/web", "dev"],
+      "port": 3000,
+      "autoPort": false
+    },
+    {
+      "name": "web-built",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "A=apps/web/.next/standalone/apps/web; rm -rf $A/.next/static $A/public && cp -R apps/web/.next/static $A/.next/static && cp -R apps/web/public $A/public && HOSTNAME=127.0.0.1 PORT=3100 exec node $A/server.js"
+      ],
+      "port": 3100,
+      "autoPort": false
+    },
+    {
+      "name": "ai",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["db", "ai:serve"],
+      "port": 54330,
+      "autoPort": false
+    }
+  ]
+}

@@ -1,0 +1,806 @@
+{
+  "about": "The first and last fasts by the site's rule (packages/practices/src/fasting.ts), for both clients' tests. years counts lunar years from 2026's month. nearSunset, where a new moon falls within 15 minutes of that day's sunset, gives each new moon's minutes from it, the opening's then the closing's.",
+  "cities": [
+    {
+      "label": "Tucson, AZ",
+      "latitude": 32.2226,
+      "longitude": -110.9747,
+      "timeZone": "America/Phoenix"
+    },
+    {
+      "label": "New York, NY",
+      "latitude": 40.7128,
+      "longitude": -74.006,
+      "timeZone": "America/New_York"
+    },
+    {
+      "label": "London, England",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "timeZone": "Europe/London"
+    },
+    {
+      "label": "Jakarta, Indonesia",
+      "latitude": -6.2088,
+      "longitude": 106.8456,
+      "timeZone": "Asia/Jakarta"
+    },
+    {
+      "label": "Tokyo, Japan",
+      "latitude": 35.6762,
+      "longitude": 139.6503,
+      "timeZone": "Asia/Tokyo"
+    },
+    {
+      "label": "Auckland, New Zealand",
+      "latitude": -36.8485,
+      "longitude": 174.7633,
+      "timeZone": "Pacific/Auckland"
+    }
+  ],
+  "cases": [
+    {
+      "city": "Tucson, AZ",
+      "years": -10,
+      "first": "2016-06-06",
+      "last": "2016-07-04"
+    },
+    {
+      "city": "New York, NY",
+      "years": -10,
+      "first": "2016-06-06",
+      "last": "2016-07-04"
+    },
+    {
+      "city": "London, England",
+      "years": -10,
+      "first": "2016-06-06",
+      "last": "2016-07-04"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -10,
+      "first": "2016-06-06",
+      "last": "2016-07-05",
+      "nearSunset": [-463.8, 11.6]
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -10,
+      "first": "2016-06-06",
+      "last": "2016-07-05"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -10,
+      "first": "2016-06-06",
+      "last": "2016-07-05"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -9,
+      "first": "2017-05-26",
+      "last": "2017-06-23",
+      "nearSunset": [-397, -2.7]
+    },
+    {
+      "city": "New York, NY",
+      "years": -9,
+      "first": "2017-05-26",
+      "last": "2017-06-24"
+    },
+    {
+      "city": "London, England",
+      "years": -9,
+      "first": "2017-05-26",
+      "last": "2017-06-24",
+      "nearSunset": [-15, -1070.7]
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -9,
+      "first": "2017-05-27",
+      "last": "2017-06-24"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -9,
+      "first": "2017-05-27",
+      "last": "2017-06-24"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -9,
+      "first": "2017-05-27",
+      "last": "2017-06-24"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -8,
+      "first": "2018-05-16",
+      "last": "2018-06-13"
+    },
+    {
+      "city": "New York, NY",
+      "years": -8,
+      "first": "2018-05-16",
+      "last": "2018-06-13"
+    },
+    {
+      "city": "London, England",
+      "years": -8,
+      "first": "2018-05-16",
+      "last": "2018-06-13"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -8,
+      "first": "2018-05-17",
+      "last": "2018-06-14"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -8,
+      "first": "2018-05-17",
+      "last": "2018-06-14"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -8,
+      "first": "2018-05-17",
+      "last": "2018-06-14"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -7,
+      "first": "2019-05-05",
+      "last": "2019-06-03"
+    },
+    {
+      "city": "New York, NY",
+      "years": -7,
+      "first": "2019-05-05",
+      "last": "2019-06-03"
+    },
+    {
+      "city": "London, England",
+      "years": -7,
+      "first": "2019-05-06",
+      "last": "2019-06-03"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -7,
+      "first": "2019-05-06",
+      "last": "2019-06-03"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -7,
+      "first": "2019-05-06",
+      "last": "2019-06-04",
+      "nearSunset": [-644.8, 9.6]
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -7,
+      "first": "2019-05-06",
+      "last": "2019-06-04"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -6,
+      "first": "2020-04-24",
+      "last": "2020-05-22"
+    },
+    {
+      "city": "New York, NY",
+      "years": -6,
+      "first": "2020-04-24",
+      "last": "2020-05-22"
+    },
+    {
+      "city": "London, England",
+      "years": -6,
+      "first": "2020-04-24",
+      "last": "2020-05-22"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -6,
+      "first": "2020-04-24",
+      "last": "2020-05-23"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -6,
+      "first": "2020-04-24",
+      "last": "2020-05-23"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -6,
+      "first": "2020-04-24",
+      "last": "2020-05-23"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -5,
+      "first": "2021-04-13",
+      "last": "2021-05-11"
+    },
+    {
+      "city": "New York, NY",
+      "years": -5,
+      "first": "2021-04-13",
+      "last": "2021-05-11"
+    },
+    {
+      "city": "London, England",
+      "years": -5,
+      "first": "2021-04-13",
+      "last": "2021-05-11"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -5,
+      "first": "2021-04-13",
+      "last": "2021-05-12"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -5,
+      "first": "2021-04-13",
+      "last": "2021-05-12"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -5,
+      "first": "2021-04-13",
+      "last": "2021-05-12"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -4,
+      "first": "2022-04-02",
+      "last": "2022-04-30"
+    },
+    {
+      "city": "New York, NY",
+      "years": -4,
+      "first": "2022-04-02",
+      "last": "2022-04-30"
+    },
+    {
+      "city": "London, England",
+      "years": -4,
+      "first": "2022-04-02",
+      "last": "2022-05-01"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -4,
+      "first": "2022-04-02",
+      "last": "2022-05-01"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -4,
+      "first": "2022-04-02",
+      "last": "2022-05-01"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -4,
+      "first": "2022-04-03",
+      "last": "2022-05-01",
+      "nearSunset": [10, -547.2]
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -3,
+      "first": "2023-03-22",
+      "last": "2023-04-20"
+    },
+    {
+      "city": "New York, NY",
+      "years": -3,
+      "first": "2023-03-22",
+      "last": "2023-04-20"
+    },
+    {
+      "city": "London, England",
+      "years": -3,
+      "first": "2023-03-22",
+      "last": "2023-04-20"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -3,
+      "first": "2023-03-23",
+      "last": "2023-04-20"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -3,
+      "first": "2023-03-23",
+      "last": "2023-04-20"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -3,
+      "first": "2023-03-23",
+      "last": "2023-04-20"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -2,
+      "first": "2024-03-11",
+      "last": "2024-04-08"
+    },
+    {
+      "city": "New York, NY",
+      "years": -2,
+      "first": "2024-03-11",
+      "last": "2024-04-08"
+    },
+    {
+      "city": "London, England",
+      "years": -2,
+      "first": "2024-03-11",
+      "last": "2024-04-08"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -2,
+      "first": "2024-03-11",
+      "last": "2024-04-09"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -2,
+      "first": "2024-03-12",
+      "last": "2024-04-09"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -2,
+      "first": "2024-03-12",
+      "last": "2024-04-09"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": -1,
+      "first": "2025-02-28",
+      "last": "2025-03-29"
+    },
+    {
+      "city": "New York, NY",
+      "years": -1,
+      "first": "2025-03-01",
+      "last": "2025-03-29"
+    },
+    {
+      "city": "London, England",
+      "years": -1,
+      "first": "2025-03-01",
+      "last": "2025-03-29"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": -1,
+      "first": "2025-03-01",
+      "last": "2025-03-29",
+      "nearSunset": [-626.6, -0.6]
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": -1,
+      "first": "2025-03-01",
+      "last": "2025-03-30"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": -1,
+      "first": "2025-03-01",
+      "last": "2025-03-30"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 0,
+      "first": "2026-02-18",
+      "last": "2026-03-18",
+      "nearSunset": [-790.2, -9.9]
+    },
+    {
+      "city": "New York, NY",
+      "years": 0,
+      "first": "2026-02-18",
+      "last": "2026-03-19"
+    },
+    {
+      "city": "London, England",
+      "years": 0,
+      "first": "2026-02-18",
+      "last": "2026-03-19"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 0,
+      "first": "2026-02-19",
+      "last": "2026-03-19"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 0,
+      "first": "2026-02-19",
+      "last": "2026-03-19"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 0,
+      "first": "2026-02-19",
+      "last": "2026-03-19"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 1,
+      "first": "2027-02-07",
+      "last": "2027-03-08"
+    },
+    {
+      "city": "New York, NY",
+      "years": 1,
+      "first": "2027-02-07",
+      "last": "2027-03-08"
+    },
+    {
+      "city": "London, England",
+      "years": 1,
+      "first": "2027-02-07",
+      "last": "2027-03-08"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 1,
+      "first": "2027-02-08",
+      "last": "2027-03-08"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 1,
+      "first": "2027-02-08",
+      "last": "2027-03-09"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 1,
+      "first": "2027-02-08",
+      "last": "2027-03-09"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 2,
+      "first": "2028-01-27",
+      "last": "2028-02-25"
+    },
+    {
+      "city": "New York, NY",
+      "years": 2,
+      "first": "2028-01-27",
+      "last": "2028-02-25"
+    },
+    {
+      "city": "London, England",
+      "years": 2,
+      "first": "2028-01-27",
+      "last": "2028-02-25"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 2,
+      "first": "2028-01-28",
+      "last": "2028-02-25"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 2,
+      "first": "2028-01-28",
+      "last": "2028-02-26"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 2,
+      "first": "2028-01-28",
+      "last": "2028-02-26"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 3,
+      "first": "2029-01-15",
+      "last": "2029-02-13"
+    },
+    {
+      "city": "New York, NY",
+      "years": 3,
+      "first": "2029-01-15",
+      "last": "2029-02-13"
+    },
+    {
+      "city": "London, England",
+      "years": 3,
+      "first": "2029-01-16",
+      "last": "2029-02-13"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 3,
+      "first": "2029-01-16",
+      "last": "2029-02-13"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 3,
+      "first": "2029-01-16",
+      "last": "2029-02-14"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 3,
+      "first": "2029-01-16",
+      "last": "2029-02-14"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 4,
+      "first": "2030-01-05",
+      "last": "2030-02-02"
+    },
+    {
+      "city": "New York, NY",
+      "years": 4,
+      "first": "2030-01-05",
+      "last": "2030-02-02"
+    },
+    {
+      "city": "London, England",
+      "years": 4,
+      "first": "2030-01-05",
+      "last": "2030-02-02"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 4,
+      "first": "2030-01-05",
+      "last": "2030-02-03"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 4,
+      "first": "2030-01-05",
+      "last": "2030-02-03"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 4,
+      "first": "2030-01-05",
+      "last": "2030-02-03"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 5,
+      "first": "2030-12-25",
+      "last": "2031-01-23"
+    },
+    {
+      "city": "New York, NY",
+      "years": 5,
+      "first": "2030-12-25",
+      "last": "2031-01-23"
+    },
+    {
+      "city": "London, England",
+      "years": 5,
+      "first": "2030-12-26",
+      "last": "2031-01-23"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 5,
+      "first": "2030-12-26",
+      "last": "2031-01-23"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 5,
+      "first": "2030-12-26",
+      "last": "2031-01-23"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 5,
+      "first": "2030-12-26",
+      "last": "2031-01-23"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 6,
+      "first": "2031-12-15",
+      "last": "2032-01-12"
+    },
+    {
+      "city": "New York, NY",
+      "years": 6,
+      "first": "2031-12-15",
+      "last": "2032-01-12"
+    },
+    {
+      "city": "London, England",
+      "years": 6,
+      "first": "2031-12-15",
+      "last": "2032-01-13"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 6,
+      "first": "2031-12-15",
+      "last": "2032-01-13"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 6,
+      "first": "2031-12-16",
+      "last": "2032-01-13"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 6,
+      "first": "2031-12-16",
+      "last": "2032-01-13"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 7,
+      "first": "2032-12-03",
+      "last": "2033-01-01"
+    },
+    {
+      "city": "New York, NY",
+      "years": 7,
+      "first": "2032-12-03",
+      "last": "2033-01-01"
+    },
+    {
+      "city": "London, England",
+      "years": 7,
+      "first": "2032-12-04",
+      "last": "2033-01-01"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 7,
+      "first": "2032-12-04",
+      "last": "2033-01-01"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 7,
+      "first": "2032-12-04",
+      "last": "2033-01-02"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 7,
+      "first": "2032-12-04",
+      "last": "2033-01-02"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 8,
+      "first": "2033-11-23",
+      "last": "2033-12-21"
+    },
+    {
+      "city": "New York, NY",
+      "years": 8,
+      "first": "2033-11-23",
+      "last": "2033-12-21"
+    },
+    {
+      "city": "London, England",
+      "years": 8,
+      "first": "2033-11-23",
+      "last": "2033-12-22"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 8,
+      "first": "2033-11-23",
+      "last": "2033-12-22"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 8,
+      "first": "2033-11-23",
+      "last": "2033-12-22"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 8,
+      "first": "2033-11-23",
+      "last": "2033-12-22"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 9,
+      "first": "2034-11-12",
+      "last": "2034-12-10"
+    },
+    {
+      "city": "New York, NY",
+      "years": 9,
+      "first": "2034-11-12",
+      "last": "2034-12-10"
+    },
+    {
+      "city": "London, England",
+      "years": 9,
+      "first": "2034-11-12",
+      "last": "2034-12-11"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 9,
+      "first": "2034-11-12",
+      "last": "2034-12-11"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 9,
+      "first": "2034-11-12",
+      "last": "2034-12-11"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 9,
+      "first": "2034-11-12",
+      "last": "2034-12-11"
+    },
+    {
+      "city": "Tucson, AZ",
+      "years": 10,
+      "first": "2035-11-01",
+      "last": "2035-11-29"
+    },
+    {
+      "city": "New York, NY",
+      "years": 10,
+      "first": "2035-11-01",
+      "last": "2035-11-29"
+    },
+    {
+      "city": "London, England",
+      "years": 10,
+      "first": "2035-11-01",
+      "last": "2035-11-30"
+    },
+    {
+      "city": "Jakarta, Indonesia",
+      "years": 10,
+      "first": "2035-11-01",
+      "last": "2035-11-30"
+    },
+    {
+      "city": "Tokyo, Japan",
+      "years": 10,
+      "first": "2035-11-01",
+      "last": "2035-11-30"
+    },
+    {
+      "city": "Auckland, New Zealand",
+      "years": 10,
+      "first": "2035-11-01",
+      "last": "2035-11-30"
+    }
+  ]
+}

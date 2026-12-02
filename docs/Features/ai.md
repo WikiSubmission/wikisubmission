@@ -1,0 +1,332 @@
+# AI
+
+One AI function for the site, used case by case. Update this file in the same change that makes it stale.
+
+## What it is
+
+One function, `ai`, asked by task, with the models' keys kept in its environment. In production
+it is its own always-on Deno service (`packages/db/ai.Dockerfile`), one process; locally
+`pnpm db ai:serve` runs it as production does. The web app asks only `NEXT_PUBLIC_AI_URL`, never
+the stack's `/functions/v1/ai`, whose edge runtime cuts a streamed chat short. The answers are
+WikiSubmission's own: Claude writing from the AI library (`ai-library.md`). The site calls it
+SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The uses:
+
+- **The overview** above every word search's results, written as they load.
+- **Chat**: a conversation in a sheet or on its own page, over everything or narrowed to one
+  body of material.
+- **The reader's search**, no model at all: the library ranked by meaning and words
+  (`search.md`).
+- **Library search**, no model at all: passages from the sources beside the Quran. No part of
+  the site calls it today.
+- **The Graphics tool**'s two tasks, `image` and `image-remove`, for developers (`graphics.md`).
+- **Written ahead**, not when a reader asks: the accounts, overviews, verse notes and other
+  content `pnpm db ai:write` leaves as SQL, and what the writers keep filled (`writers.md`).
+
+## Where it lives
+
+- `packages/db/supabase/functions/ai/`:
+  - `tasks.ts`: the uses (`overview`, `search`, `chat`, `share`, `open`, `allowance`, `library`,
+    `library-extract`, `image`, `image-remove`), each with the role it needs and the day's
+    allowance it spends.
+  - `handler.ts`: HTTP, who is calling and their role, the limits, CORS, errors, the cache
+    headers and the log line. `index.ts` is the entry and `serve.ts` how it stops.
+  - `wikisubmission.ts`: answers from the library with Claude, through `claude.ts` (the one
+    client: its retry, idle clock and what a round settles at). `tools.ts`: the searches and
+    verse reads Claude may make in a chat. `stream.ts`: a streamed reply read back into a whole
+    one. `citations.ts`: an answer's citations as sources and footnotes.
+  - `overviews.ts`: the stored overviews and how one is written. `conversations.ts`: saved
+    chats. `sharing.ts` and `seal.ts`: sharing a chat and the seal on an answer.
+  - `limits.ts`: the burst buckets, trusted-address handling, and the address a caller is
+    counted by (`addressKey`). `allowances.ts`: chat admission, each address's overviews,
+    service counts and spend reservations.
+  - `models.ts`: every Claude model id the service and `pnpm db ai:write` ask, the variables
+    that override them, and their list prices.
+  - `artwork.ts`: the two image tasks (`graphics.md`).
+  - `library/`: the AI library (`ai-library.md`). `writers/`: the writers (`writers.md`).
+  - `write/`: `pnpm db ai:write`, one file a kind, sharing `common.ts`, with `run.ts` its entry;
+    `packages/db/scripts/ai-write.sh` runs it.
+- `packages/db/supabase/functions/_shared/contract/`: what the service and the web app say to
+  each other, read by both (the web app as `@ws/db/contract`): the answer and its sources, the
+  parts of a streamed answer, the error kinds, a library hit, the chat's bounds (`MAX_TURNS`,
+  `MAX_TURN_CHARS`, `MAX_BODY_BYTES`, and a shared chat's `MAX_ANSWER_CHARS` and
+  `MAX_SHARE_BODY_BYTES`), the `image` task's input and result, and the prompts (`prompts.ts`:
+  `AI_PROMPTS`, each use's name, note and default, and `promptBodies`, which lays the
+  `ai_prompts` rows over them).
+- `apps/web/lib/ai/index.ts`: `askAi` (GET), `streamAi` (POST, for a conversation),
+  `searchEverything` (the reader's search), `generateImage`, `removeImage`, and `aiOrigin`,
+  which the root layout preconnects to.
+- `apps/web/lib/ai/chat-session.ts`, with `chat-saved.ts`, `chat-composer.ts`, `chat-hooks.ts`
+  and `chat-fast.ts` beside it: the conversation as the web app holds it (`useChat`), and the
+  dock's hand-off to it (`claimComposer`, `sendToChat`).
+- `apps/web/components/reader-sheets/`: `chat-view.tsx`, `chat-history.tsx`, `share-chat.tsx`,
+  `ai-text.tsx` (an answer drawn from what `ai-markup.ts` reads in it, with every verse,
+  appendix and footnote it names as a link, and its sources in rows by kind; the overview and
+  the chat share it) and `unfurl.ts` (the pace a streamed answer is written at).
+- `apps/web/components/ai-overview.tsx`: the overview's card. `apps/web/app/chat/`: the chat's
+  page and a shared chat's.
+- `apps/web/app/dashboard/developer/ai/submissionai/`: the dashboard's SubmissionAI tool
+  (shelves, indexing, prompts, limits, usage).
+
+## How it works
+
+- **Overview** (`GET ?task=overview&q=&scope=`). Every word search asks for one as its results
+  load, from the scope searched: the topic is asked as a question of that scope and the library
+  is searched within it. The function judges the answer: long enough to say something, not a
+  refusal, and citing a verse in the Quran's scope or any source in another. A useful one opens
+  as a compact card with Show more, its sources and Ask a follow-up; a poor one, or one that
+  never came, shows nothing. A verse key, a sura number, a set of passages and a search that
+  finds nothing get no overview. Before a model is asked, the task reads `search_overviews` for
+  the scope and the words (lowercased, single spaced): a row is the answer and spends none of
+  the day, and a failed or slow read (over two seconds) asks the model. The tab keeps each
+  overview it is given, by scope and query; a failure is not kept. An overview on a model that
+  cannot answer with thinking off thinks at low effort with 6000 tokens of room.
+- **Ask a follow-up** carries the search and its overview into the chat as its first exchange,
+  in the same scope, with nothing asked. A useful overview carries the service's seal
+  (`seal.ts`, an HMAC keyed with `AI_GUEST_SECRET`). A signed-in reader's first follow-up hands
+  the overview and its seal back (`seed`), and the saved conversation opens on them: as the
+  service's own when the seal holds, or, for a page's overview, when its words are a stored
+  account in `quran_overviews`; otherwise as brought over from the browser.
+- **A theme's, a figure's or a Library topic's account** heads its topic page. The backend
+  writes it ahead of any visit: each full library run writes the accounts still missing, three
+  at most (`library/accounts.ts`, `writeAccountAhead` in `tasks.ts`), like a chat answer, and
+  keeps it in `quran_overviews` under the subject's kind and title. An answer cut short or too
+  poor is not kept, and the next run asks again. An opening note about the research and a
+  heading at its head are dropped (`asAccount`). Only a missing row is filled, so an editor's
+  correction stands. No page and no reader's request writes one.
+- **A sura's, the introduction's and an appendix's overview** (kinds `sura` and `document`) are
+  written ahead by `pnpm db ai:write accounts`, so a page without one shows none. It is an item
+  in the page sheet's menu (`SuraMenu`, `DocumentMenu`): a press raises the chat over the page
+  on the question it answers and the overview as the answer, ready to be followed up. The model
+  is given the whole sura or document beside the question (`material` in `answerFromLibrary`,
+  set in a `<material>` block and never searched).
+- **Chat** is a sheet (`?open=chat`, a first message in `&ask=`) over whatever page it was
+  raised on, and a page of its own, `/chat`, kept out of search results. Both show the same
+  conversation, which the chat's store holds outside them, so the sheet's Expand opens the page
+  with an answer still arriving.
+  - While the chat is open the dock is its composer ("Ask anything", then "Ask a follow-up").
+    A question offered or carried in is set in the composer (`draftForChat`), never sent for the
+    reader. While an answer is on its way, Enter holds the message in the field and sends it
+    once the answer is in (`useHeldMessage`).
+  - The openings on an empty chat are the day's questions from the suggestions run
+    (`suggestions.md`), or a work's own questions when Ask on a work's page began the chat.
+  - Stop ends an answer where it is: the words written stand under "Stopped" with Try again,
+    and a stopped answer is never context for the next question and never on a share. A failure
+    offers Try again and keeps the words written. A question the model declined says
+    "SubmissionAI does not answer that." (`DECLINED`) with no Try again. A day's allowance spent
+    offers no Try again until it resets.
+  - Copy takes an answer as plain text (`plainOf`).
+  - Outside the reader the chat is one of the site's sheets (`SiteVerseSheets`), and the site's
+    dock is its composer.
+- **Scope.** The chat's toolbar holds the scope menu (`ScopeMenu`), the same scopes a search
+  has, shown only before the first message. A conversation keeps its scope. A new chat starts
+  from Everything, and one begun from a search or an overview takes the search's
+  (`handScopeToChat`, `takeHandedScope`). Each message sends it: the first search and every
+  search Claude makes stay within its sources, and Claude is told the reader narrowed it.
+- **Context.** A guest's message goes with the last eight finished turns before it
+  (`finishedPairs`), each cut at 1500 characters (`MAX_TURNS`, `MAX_TURN_CHARS`), so a long chat
+  never passes the 64 KB body cap. The library is searched for the new question on its own, and
+  once more joined with the last question asked. The prompt says the question just asked
+  governs and earlier turns are context for it.
+- **Answering.** A chat thinks first and may search the library again, search the positions or
+  read verses in full before it answers. **Fast**, the bolt in the dock while the chat is open,
+  is on by default: Haiku 5.5 answers at low effort in two tool rounds at most (`FAST` in
+  `wikisubmission.ts`), within 120 seconds and 12,000 tokens a round. Off, for a signed-in
+  reader, Sonnet 5.5 is shown six more passages and two more positions, may take six rounds,
+  thinks at high effort, and has 240 seconds and 24,000 tokens a round (`DEEP`). The chat's foot
+  says what Fast off costs (`FAST_OFF`, `DEEPER_COST` in `apps/web/content/assistant.ts`). The
+  choice is remembered in the browser and sent with each message (`deep: true`). The overview is
+  one quick answer from Haiku 5.5, with thinking off. The details are in `ai-library.md`.
+- **Streaming.** The chat asks with `stream=1` and the function answers in newline-delimited
+  JSON: `text` parts to append, a `reset` when text turns out not to be the answer, then `done`
+  with the answer as plain JSON would carry it, or `error`. A round's text is held until it is
+  long enough not to be a note before a search, and taken back if a search follows anyway. What
+  goes out is cleaned and footnoted as the finished answer is, and the finished answer replaces
+  it at the end. A failure before the stream opens is plain JSON with its status. While nothing
+  else goes out for 15 seconds the stream says `wait`, which clients ignore; the page gives up a
+  stream silent for 45 seconds (`STREAM_IDLE_MS`). The page writes the text in a word at a time
+  at a pace that follows it, or as it comes with reduced motion (`unfurl.ts`).
+- **Sources** come as verse, appendix and introduction chips, then library excerpts (a
+  recording at its minute, a newsletter page), each carrying its footnote's number where the
+  answer cites it. A verse chip or a verse cited in the text opens in a sheet over the chat.
+- **The open conversation** is held in a store (`chat-session.ts`, read with `useChat` and
+  `useChatPhase`), so an answer keeps arriving while the sheet is lowered. One answer at a time:
+  a new message, a retry or a new conversation stops the one on its way. It lives in the tab's
+  session storage; a page left mid-answer marks that answer failed on return, and a saved
+  conversation is read again from the account (`reread`).
+- **Saved chats.** A conversation begun while signed in is saved to the account: its id is a
+  UUID made in the browser, and each send names the conversation and a request id instead of
+  carrying turns.
+  - The service (`conversations.ts`) keeps the question with `ai_chat_begin`, reads the context
+    from the conversation's own finished turns, writes the answer, and keeps it with
+    `ai_chat_finish`, whole, stopped or failed with what was written. Both functions are the
+    service role's alone, so no answer in a saved chat was written by the browser. A guest's
+    turns are kept nowhere but the guest's tab.
+  - A repeated send is one message: a failed or stopped answer is replaced, an answered send
+    refused. A conversation is held while an answer is written (a 150-second lease, 300 for a
+    deeper answer), so two devices cannot write it at once. A send refused while held is a
+    `busy` wait with the lease's time left.
+  - An answer written with a private Library passage among those it was given (`drewOnPrivate`)
+    is marked protected: once the account loses that role it is left out of the context and
+    withheld where it is read (`ai_conversation_messages`).
+  - A saved chat whose session cannot be read fails with "Sign in again".
+  - The toolbar holds Usage (the day's allowance, `AllowanceSummary`), Save this chat (a
+    conversation begun as a guest), History, the scope before the first message, and More: New
+    chat, Share chat and Delete chat.
+  - History (`chat-history.tsx`, `chat-saved.ts`) lists the account's chats, the latest first,
+    thirty at a time, by period. A chat can be renamed (`rename_ai_conversation`) or removed,
+    and History's More removes a stretch of them or all, asked first.
+  - Share makes a link to the chat as it stands (`share_ai_conversation`); anyone with the link
+    reads it at `/chat/<link>`, read-only and kept out of search, through
+    `ai_shared_conversation`, which never shows an answer made from private material. Sharing
+    again carries the same link on to the newer messages; Stop sharing takes it away. A guest's
+    chat is shared through the `share` task, which verifies each answer's seal in order; seals
+    and guest links expire after 30 days.
+  - A guest's conversation comes with the reader to the account they sign in to only when the
+    chat's own Sign in marked it (`carryOnSignIn`, `ws.chat.carry`), within fifteen minutes and
+    once. Save this chat brings a guest's conversation into the account at the reader's asking,
+    its messages marked imported; a link shows an imported answer's place, never its words.
+  - The account's settings download every chat as JSON (`/api/chats/export`) and remove them
+    all. Summaries for long conversations and memory are not built.
+- **Library search** (`GET ?task=library&q=`) answers `{ passages }` from the public sources
+  beside the Quran. `sources` names the sources to search; without it, `BESIDE_THE_QURAN` in
+  `tasks.ts`.
+- **Reading a file into a work** (`POST ?task=library-extract` with `{ work, resource,
+  revision }`, contributors only, no model): the dashboard's Library asks it to read a kept
+  file's text into its work (`library/extract.ts`, called from
+  `apps/web/app/dashboard/contributor/library/files.ts`). It spends none of the day.
+- **Written ahead** (`pnpm db ai:write <kind>`). Reads production's Quran and library with the
+  service role and writes no database: each kind leaves a SQL file under `.written` in
+  `packages/db` for `pnpm db prod:run`, then `pnpm db prod:revalidate`. `--trial=` writes one
+  and prints it. A run keeps what it has written and picks up where it stopped. A run is held to
+  `--max-dollars` (5 unless named) at the list price: past it no new request starts and what is
+  left waits for the next run. One key and one spend limit serve both the live service and
+  these runs, so a run that is not a trial asks before it starts when a person is at the
+  terminal. A writer's `max_tokens` leaves room for the model's thinking, which spends from the
+  same allowance. The kinds:
+  - `accounts`: every figure, theme, topic, sura and document, drafted through
+    `answerFromLibrary` on Opus 5.5 at high effort, then judged on faithfulness, coverage, voice
+    and clarity, one kept. `--kinds=` narrows it, `--drafts=` sets the drafts, `--fresh` writes
+    chosen pages again.
+  - `passages`: for each theme and figure without passages, three to eight chosen from the
+    verses the verse notes tag with it, in reading order, at most 12 verses for a theme and 40
+    for a figure, none overlapping (`checkPassages`), into `library_topic_passages`.
+  - `verses`: a topic list made from the whole translation, then a note on every verse
+    (`quran_verse_notes`): a gist, up to five related verses, up to four topics from the list,
+    through the Batch API. Related keys that do not exist and topics not on the list are
+    dropped.
+  - `overviews`: a list of searches kept in queries.json to read and cut before the run, each
+    written for Everything and for the Quran by `writeOverview`, the live task's own path. Only
+    a useful one is kept. `--fresh` writes stored ones again and `--scopes=` narrows it.
+  - `topics`: the Library's topic list, then every published work filed under one to six of
+    them through the Batch API. A topic five works or more ask for is made, up to forty a run.
+  - `contents`: what each published newsletter issue holds, its articles with their titles,
+    signers and pages, kept in the work's `meta.contents` only where an issue lists nothing yet.
+  - `descriptions`: two or three sentences about each published work that has text and no
+    description, through the Batch API; the SQL writes only where the description is still
+    empty. The prompt is `library/describe.ts`, which the hourly run shares. `--sql` leaves the
+    SQL from what has come back so far. Requests the Batch API never answered are sent once
+    more.
+  - `positions`, `entries` and `compare`: `ai-positions.md`.
+  - `today`: a day of the Daily reading, as the writer writes it (`writers.md`).
+- **Who may ask, and how much.** Every call carries the site's public anon key or a verified
+  session. By default guests have 5 messages a day and a burst of 2 a minute; members have 30
+  messages, including up to 5 deeper answers, and a burst of 5 a minute. One answer may be in
+  progress per guest address or account. A guest is counted by their IPv4 address whole, or by
+  their IPv6 address's /64, stored as an HMAC hash keyed with `AI_GUEST_SECRET`, never as the
+  address itself. Daily counts and burst state live in `ai_chat_usage`; the database locks the
+  row when admitting a request. One call admits a chat (`reserve_ai_chat`): the reader's
+  allowance, the answering lease and one of the service's answers for the day, or a refusal
+  that takes none. The lease is longer than the answer's deadline; finishing or canceling
+  releases it by request id (`finish_ai_chat`). A request counts once Claude takes it: earlier
+  failures, a busy Claude and a refused request refund it, and stopping or failing after Claude
+  took it still counts. Invalid input spends nothing.
+- **Managing allowances.** Developer > AI > SubmissionAI > Limits edits `ai_limits`, every edit
+  in `content_changes`. An admin edits them (`save_ai_limits`); developers read them and reset
+  allowances. Without a saved row, `ai_limit_settings` returns the defaults.
+  `ai_chat_allowance` resolves the policy for an account or a guest. The Profile overview and
+  the chat's Usage show a member's remaining messages and deeper answers with the reset time
+  (`apps/web/components/ai-allowance.tsx`), read from `my_ai_allowance`. A guest reads their
+  day from the service (`GET ?task=allowance`, through `ai_chat_allowance_of`).
+- **Resets.** The Limits view resets selected accounts or every guest and member, each account
+  its own reset and audit entry in `ai_allowance_resets`. A reset restores daily personal
+  allowances; burst state, active locks and service-wide usage remain.
+- **The service ceiling.** `ai_service_usage` holds separate daily allowances for answers and
+  search overviews (3000 each by default) and searches (30000). Cached reads and removals spend
+  none. Each live answer, and each of the Graphics tool's drawings, reserves in
+  `ai_spend_reservations` what it may cost at its model's list price (`priceOf` in
+  `models.ts`): every model round reserves its complete request before sending, with input
+  bounded by its UTF-8 bytes and output at its token limit, and settles at its reported usage.
+  A lost or incomplete response keeps the full reservation, and a round the reader stops
+  settles at what it had used (`stoppedSpend` in `claude.ts`). Overviews have their own dollar
+  ceiling (`service_overview_microdollars`) beside the other answers' (`service_microdollars`).
+  Each address may have only so many overviews written a day (`ai_overview_usage`, 100 by
+  default), refused with `overview_daily`. The ceilings are list prices, not the invoice.
+  Embeddings and OpenAI's images are subject to their own provider limits. Daily ceilings reset
+  at midnight UTC, survive deploys, and are editable under Limits; zero disables the group.
+  Allowance storage failing refuses new work.
+- **Burst protection and errors.** Coarse buckets protect Auth and all accounts at an address
+  (60 a minute, 300 an hour); session verification is held to 30 a minute per address. Images
+  have a 30-an-hour caller cap and other tasks 30 a minute. Forwarded addresses depend on the
+  host proxy appending the last hop; Cloudflare's reader header is trusted only behind its
+  published ranges. A limit refusal carries `reason`, `retryAfter` and, for daily limits,
+  `resetsAt`, with 429 and `retry-after` before a stream, or an error part inside it. The chat
+  shows the reason and reset time, Use Fast when deeper answers are spent, and Sign in for a
+  guest's daily refusal. POST bodies are bounded to 64 KB and ten seconds; the `share` task
+  alone reads up to 1 MB.
+- **Caching.** A search ranked by meaning and a useful overview are `private, max-age=300` with
+  `Vary: origin, authorization` (a task's `keep`); every other answer is `no-store`.
+- **Health and the log.** `/health` answers 503 while a required variable is missing; without
+  the anon key every task is 503 `config`. Each request leaves one JSON line: the task,
+  anonymous or signed in, the status, milliseconds and any error kind, and when Claude answered,
+  the model, its rounds and their tokens, with where the time went (`found_ms`, `first_ms`). A
+  request the reader left is logged as 499.
+- **Deadlines and stopping.** Every database call from the service ends within 15 seconds,
+  retries included (120 in the indexer and the writers). A streamed reply that closes before
+  Claude's `message_stop` is an upstream failure, never a finished answer. On SIGTERM the server
+  takes no new request, finishes those in flight and the bookkeeping they left (`later`), and
+  waits up to 110 seconds on a writer's job. The application's stop grace period is 130 seconds,
+  under the 150-second lease; a deeper answer may run 240 seconds, so a deploy can cut one
+  short.
+
+## What it stores
+
+- `ai_limits`: saved allowance settings, as content, logged in `content_changes`. Runtime usage
+  is in `ai_chat_usage`, `ai_overview_usage`, `ai_service_usage`, `ai_spend_reservations` and
+  `ai_allowance_resets`, which hold no conversation text. Guest rows and overview rows expire
+  after a week of inactivity, service usage and reservations after thirty days. Member usage
+  keeps only the current day's counts.
+- `ai_conversations` (id, user_id, title from the first question, scope, work, the answering
+  lease, times) and `ai_messages` (conversation, seq, role, text, sources, status, request_id,
+  protected, imported, model): an account's saved chats, runtime data never copied down. An
+  account reads its own alone; only the service writes them; removing a chat or closing the
+  account removes its messages. `pnpm db check ai-chats` proves it.
+- `ai_prompts`: content, one row a use (`system`, `chat`, `overview`, `theme`, `figure`,
+  `topic`, `sura`, `document`, and the Daily reading writer's `today-passage`, `today-topic`,
+  `today-rules`). A row missing or empty leaves the code's default in force. The service reads
+  the rows at most once a minute, and a failed read keeps the prompts it had. Developers read
+  them and admins edit them on the dashboard; a save is refused when the row was saved since
+  it was read, and Use the default empties an edited row.
+- `quran_overviews`: one account per figure, theme, topic, sura and document (`kind`, with
+  `name` the key; `text`, `sources`, `model`, `generated_at`). `quran_verse_notes`: one row a
+  verse (`gist`, `related`, `topics`, `model`, `generated_at`). `search_overviews`: `scope`,
+  `query` (lowercased), `text`, `sources`, `model`, `generated_at`. All three are content,
+  public to read and logged in `content_changes`. To redo an account, delete its row in
+  production and the next library run writes it, or run `pnpm db ai:write accounts`.
+- The AI library (`ai-library.md`).
+- The browser: session storage holds the open conversation under `ws.chat.session`, its scope
+  included, and `ws.chat.carry` while a guest is away signing in; local storage holds
+  `ws.chat.fast` as `off` once a reader turns Fast off.
+- Variables on the service, as `packages/db/ai.Dockerfile` lists and allows them:
+  `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`,
+  `OPENAI_API_KEY` and `AI_GUEST_SECRET`, all required; optional `AI_ALLOWED_ORIGINS`,
+  `AI_MODEL`, `AI_DEEP_MODEL`, `AI_FAST_MODEL`, `AI_DRAW_MODEL`, `OPENAI_MODEL`,
+  `OPENAI_IMAGE_MODEL` and `AI_WRITERS`. On the web app: `NEXT_PUBLIC_AI_URL`.
+
+## What it touches
+
+The Quran search page, the chat, the dock, the AI library. Anthropic and OpenAI, outside this
+repository.
+
+## Decisions
+
+None yet.

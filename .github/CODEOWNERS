@@ -1,0 +1,52 @@
+# The guarded paths (docs/Rules/team-workflow.md). A pull request that touches one needs the
+# operator's approval; every other path lands on one teammate's approval and a green check. The
+# last matching line wins, so a path with no line here has no owner.
+
+# The mechanism itself: CI, hooks, scripts and the agents' rules.
+/.github/ @sarimsteady
+/.githooks/ @sarimsteady
+/.claude/ @sarimsteady
+/scripts/ @sarimsteady
+/CLAUDE.md @sarimsteady
+/AGENTS.md @sarimsteady
+/CONTRIBUTING.md @sarimsteady
+/SECURITY.md @sarimsteady
+/LICENSE @sarimsteady
+/LICENSING.md @sarimsteady
+/docs/Rules/ @sarimsteady
+
+# Production: deploys, images and the environment.
+/.env.example @sarimsteady
+/.dockerignore @sarimsteady
+*.Dockerfile @sarimsteady
+Dockerfile @sarimsteady
+
+# Dependencies and the workspace's own configuration.
+/package.json @sarimsteady
+/pnpm-lock.yaml @sarimsteady
+/pnpm-workspace.yaml @sarimsteady
+/turbo.json @sarimsteady
+/biome.json @sarimsteady
+/.nvmrc @sarimsteady
+
+# The schema, the privileged services and the scripts that reach production.
+/packages/db/supabase/migrations/ @sarimsteady
+/packages/db/supabase/functions/ @sarimsteady
+/packages/db/supabase/config.toml @sarimsteady
+/packages/db/scripts/ @sarimsteady
+
+# Sign-in, roles and donations.
+/apps/web/lib/auth/ @sarimsteady
+/apps/web/app/auth/ @sarimsteady
+/apps/web/app/signin/ @sarimsteady
+/apps/web/lib/donations/ @sarimsteady
+/apps/web/app/api/donations/ @sarimsteady
+/apps/web/app/revalidate/ @sarimsteady
+
+# The design values every screen reads.
+/packages/tokens/tokens.json @sarimsteady
+
+# The iOS app's identity, entitlements and signing.
+/apps/ios/project.yml @sarimsteady
+/apps/ios/Config/ @sarimsteady
+*.entitlements @sarimsteady

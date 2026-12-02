@@ -1,0 +1,294 @@
+import type { ComponentProps, ElementType, ReactNode } from "react";
+import { cn, focusRing } from "./cn.ts";
+import type { GeometryTone } from "./geometry-seed.ts";
+import { CheckGlyph, PlusGlyph } from "./icons.tsx";
+import { LinkElement } from "./link.tsx";
+import { Text, type TextProps } from "./text.tsx";
+
+/** A card's padding: `md` for compact content, `lg` (the sheet margin) for longer copy, `none` for a caller that owns its insets. */
+const CARD_PADDING = { none: "", md: "p-md", lg: "p-sheet-margin" } as const;
+
+/** The only container: card fill, sheen over 24, hairline edge, inset highlight, corners 20. Never a drop shadow. */
+export function Card({
+  padding = "md",
+  className,
+  ...rest
+}: ComponentProps<"div"> & { padding?: keyof typeof CARD_PADDING }) {
+  return (
+    <div className={cn("card-surface rounded-card", CARD_PADDING[padding], className)} {...rest} />
+  );
+}
+
+export type CardLinkProps<T extends ElementType = "a"> = {
+  /** The link element, where it is not the provider's router link, or a button. */
+  as?: T;
+  /** The page the reader is on: the stronger hairline at rest, and `aria-current`. */
+  selected?: boolean;
+  className?: string;
+} & Omit<ComponentProps<T>, "as" | "className">;
+
+/**
+ * A card that is one link: the card surface, padded, with the focus ring. Hover darkens the edge
+ * to the stronger hairline and nothing else; its title is a `CardTitle`, which takes the accent,
+ * usually the title in the accent. It never scales.
+ */
+export function CardLink<T extends ElementType = "a">({
+  as,
+  selected,
+  className,
+  ...rest
+}: CardLinkProps<T>) {
+  const Tag = (as ?? LinkElement) as ElementType;
+  return (
+    <Tag
+      aria-current={selected ? "page" : undefined}
+      className={cn(
+        "group card-surface rounded-card p-md hover:border-hairline-2",
+        selected && "border-hairline-2",
+        focusRing,
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+/**
+ * The title of a card that is one link (CardLink, TileLink, or any `group`): the primary ink,
+ * a step quieter while the card is hovered. A label by default. White words on a picture
+ * (`on-tile`) keep their ink: quieted there they read as gray, as if the card were disabled.
+ */
+export function CardTitle<T extends ElementType = "span">({
+  as,
+  font = "label",
+  color = "primary",
+  className,
+  ...rest
+}: TextProps<T>) {
+  return (
+    <Text
+      as={(as ?? "span") as ElementType}
+      font={font}
+      color={color}
+      className={cn(color !== "on-tile" && "group-hover:opacity-85", className)}
+      {...rest}
+    />
+  );
+}
+
+const LIST_VARIANT = {
+  /** The enclosed register: a panel with corners 20 and a hairline edge. */
+  panel: "overflow-hidden rounded-card border border-hairline-1 bg-panel",
+  /** Rows on the page itself, parted by hairlines alone: verses in a reading column. */
+  plain: "",
+} as const;
+
+export type ListProps<T extends ElementType = "div"> = {
+  /** The list element: a div, or `ul` when the rows are list items. */
+  as?: T;
+  variant?: keyof typeof LIST_VARIANT;
+  className?: string;
+} & Omit<ComponentProps<T>, "as" | "className">;
+
+/** Rows inside a panel with corners 20. Rows separate by hairline-1 and nothing else. */
+export function List<T extends ElementType = "div">({
+  as,
+  variant = "panel",
+  className,
+  ...rest
+}: ListProps<T>) {
+  const Tag = (as ?? "div") as ElementType;
+  return (
+    <Tag
+      className={cn("flex flex-col divide-y divide-hairline-1", LIST_VARIANT[variant], className)}
+      {...rest}
+    />
+  );
+}
+
+export interface RowProps {
+  /** A leading number in a 20 column, in `subhead` with tabular figures and the third ink. */
+  leading?: ReactNode;
+  /** The title in `label` and the first ink. */
+  title: ReactNode;
+  /** A caption beneath the title. */
+  meta?: ReactNode | undefined;
+  /** A trailing figure in `subhead`, tabular. */
+  trailing?: ReactNode | undefined;
+  /** Dotted leader from the meta to the readout, as in a table of contents. */
+  leader?: boolean;
+  /** The row that is playing or open: accent wash, accent numeral, accent trailing label. */
+  live?: boolean;
+  /** Reserve a 20 slot for a checkmark and show it when selected. */
+  selected?: boolean;
+  /** What the unselected slot shows: nothing, or a plus when the row can be added. */
+  mark?: "check" | "add";
+  /** Let a long title wrap onto more lines, with the leading number aligned to its first line. */
+  wrap?: boolean;
+  href?: string | undefined;
+  onClick?: (() => void) | undefined;
+  className?: string | undefined;
+}
+
+/**
+ * The index register, for a reader's lists (a table of contents, results): 44 minimum, padding
+ * 16, gap 10, the title in the interface face with its meta beneath it. Hover is the wash and
+ * nothing else. Records that explain or are managed are a Table, not a Row.
+ */
+export function Row({
+  leading,
+  title,
+  meta,
+  trailing,
+  leader,
+  live,
+  selected,
+  mark = "check",
+  wrap = false,
+  href,
+  onClick,
+  className,
+}: RowProps) {
+  const leadingEl =
+    leading !== undefined ? (
+      <span
+        className={cn(
+          "text-subhead w-icon-md shrink-0 tabular-nums",
+          live ? "text-accent" : "text-ink-3",
+        )}
+      >
+        {leading}
+      </span>
+    ) : null;
+  const selectedEl =
+    selected !== undefined ? (
+      <span
+        className={cn(
+          "flex size-icon-md shrink-0 items-center justify-center",
+          selected ? "text-ink-1" : mark === "add" ? "text-ink-3" : "text-transparent",
+        )}
+        aria-hidden
+      >
+        {selected || mark === "check" ? <CheckGlyph /> : <PlusGlyph />}
+      </span>
+    ) : null;
+  const line = (
+    <>
+      <span className={cn("flex min-w-0 flex-col", leader ? "shrink" : "flex-1")}>
+        <span className={cn("text-label text-ink-1", !wrap && "truncate")}>{title}</span>
+        {meta ? <span className="text-caption truncate text-ink-3">{meta}</span> : null}
+      </span>
+      {leader ? <span className="leader" aria-hidden /> : null}
+      {trailing !== undefined ? (
+        <span
+          className={cn(
+            "shrink-0 tabular-nums",
+            live ? "text-subhead text-accent" : "text-subhead text-ink-3",
+          )}
+        >
+          {trailing}
+        </span>
+      ) : null}
+    </>
+  );
+  const inner = (
+    <>
+      {leadingEl}
+      {line}
+      {selectedEl}
+    </>
+  );
+  const cls = cn(
+    "flex min-h-hit w-full gap-sm px-md text-start",
+    wrap ? "items-start py-sm" : "items-center py-xs",
+    live ? "bg-accent-wash" : "hover-wash",
+    focusRing,
+    className,
+  );
+  if (href)
+    return (
+      <LinkElement
+        href={href}
+        onClick={onClick}
+        className={cls}
+        aria-current={live ? "page" : selected ? "true" : undefined}
+      >
+        {inner}
+      </LinkElement>
+    );
+  if (onClick)
+    return (
+      <button type="button" onClick={onClick} className={cls} aria-pressed={selected}>
+        {inner}
+      </button>
+    );
+  return <div className={cls}>{inner}</div>;
+}
+
+const PILL_TONE = {
+  quiet: "bg-fill text-ink-2",
+  /* A hairline and no fill: a fact standing first among quiet tags, apart from them (where a group is based). */
+  outline: "border border-hairline-2 text-ink-2",
+  accent: "bg-tinted text-accent-ink",
+  live: "bg-accent-wash text-accent",
+  /* The accent on its wash with no live dot: a mark that holds of a row (Nearby), not a state. */
+  wash: "bg-accent-wash text-accent",
+  /* The danger ink on its own wash, as the system tints a badge. Marks the exception, never the norm. */
+  danger: "bg-danger-wash text-danger",
+  /* The success ink on its wash: a standing condition that is as it should be (the real backend), never a mark on a page where things worked. */
+  success: "bg-success-wash text-success",
+} as const;
+
+const DOT = "size-xs rounded-full bg-accent"; // tokens-allow: a 6 pixel dot is a circle, not a capsule control
+
+const PILL_SIZE = {
+  /** 24 tall, padding 10, in label-sm. Beside body text. */
+  regular: "text-label-sm h-icon-lg px-sm rounded-pill",
+  /** 16 tall, padding 6, in caption. Beside caption text, so it sits at the line height. */
+  small: "text-caption h-icon-sm px-xs rounded-pill",
+} as const;
+
+export type PillTint = GeometryTone | "warning";
+
+/** A state badge, a capsule, sentence case. `fullText` exposes a clipped label on hover. */
+export function Pill({
+  tone = "quiet",
+  size = "regular",
+  className,
+  children,
+  fullText,
+  tint,
+  style,
+  ...rest
+}: ComponentProps<"span"> & {
+  tone?: keyof typeof PILL_TONE;
+  size?: keyof typeof PILL_SIZE;
+  fullText?: string;
+  tint?: PillTint;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-xs",
+        // Above a link row's stretched link, which would otherwise take the hover from its title.
+        fullText && "relative z-raised min-w-0 max-w-full",
+        PILL_SIZE[size],
+        PILL_TONE[tone],
+        className,
+      )}
+      {...rest}
+      style={
+        tint
+          ? {
+              ...style,
+              backgroundColor: `color-mix(in srgb, var(--color-${tint === "warning" ? "warning" : `tile-${tint}`}) 14%, var(--color-card))`,
+            }
+          : style
+      }
+      {...(fullText ? { title: fullText, role: "img", "aria-label": fullText } : {})}
+    >
+      {tone === "live" ? <span className={DOT} aria-hidden /> : null}
+      {children}
+    </span>
+  );
+}

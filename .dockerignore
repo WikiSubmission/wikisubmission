@@ -1,0 +1,30 @@
+node_modules
+**/node_modules
+.next
+**/.next
+.turbo
+**/.turbo
+.git
+gitignored
+# Local only: the import's prepared runs (gigabytes), worktrees, the pnpm store and Finder's files.
+packages/db/.written
+.claude
+.pnpm-store
+**/.DS_Store
+packages/tokens/swift/.build
+# The iOS app builds on a Mac, never in an image. Its manifest stays, so the workspace the lockfile
+# names is whole.
+apps/ios/*
+!apps/ios/package.json
+**/.env
+**/.env.*
+!**/.env.example
+# Nothing the web image builds from: the local snapshot, and the migrations and functions, which belong to the
+# database images, which build from packages/db with their own context. The one exception is the wire
+# contract the functions share with the web app, which the web app imports as @ws/db/contract.
+docs
+**/*.md
+packages/db/.snapshot
+packages/db/supabase/migrations
+packages/db/supabase/functions
+!packages/db/supabase/functions/_shared/contract

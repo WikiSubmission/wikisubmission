@@ -1,0 +1,267 @@
+{
+  "$comment": "Every AI generated image, with the subject that produced it. Each family has its own frame. Generate with `pnpm artwork`. The house style and the naming standard are in docs/Rules/artwork.md; the catalog with every final prompt is docs/Design/ARTWORK_CATALOG.md, written by the script.",
+  "frames": {
+    "motif": "A photograph of a single real object, cut out alone on a fully transparent background: no ground, no backdrop, no scenery, no cast shadow, no glow, no vignette. Photorealistic, indistinguishable from a real studio photograph taken with a full-frame camera and a macro lens: true natural colors, real materials with their imperfections, natural texture, weathering and fine detail, soft natural window light from the upper left, shallow realistic depth. Not an illustration, not a cartoon, not a 3D render, not a toy, no stylization, no exaggerated proportions, no saturated colors. The whole object sits inside the frame and fills most of it, with a clear transparent margin on every side; no part of it is cut off by an edge. No text, no letters, no calligraphy, no people, no faces, no hands, no religious symbols, no frames or borders."
+  },
+  "items": [
+    {
+      "family": "motif",
+      "visual": "prophet-adam",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Adam",
+      "subject": "Adam: a freshly cut fig branch with its broad leaves and two ripe figs"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-noah",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Noah",
+      "subject": "Noah: an old hand carved wooden model of an ark, weathered dark timber planks, pegs and a pitched roof"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-abraham",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Abraham",
+      "subject": "Abraham: a small stack of rough hewn foundation stones, squared by hand"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-lot",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Lot",
+      "subject": "Lot: an ancient hand stitched leather traveler's pouch tied with a rawhide cord, no buckles or metal"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-ishmael",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Ishmael",
+      "subject": "Ishmael: a full goatskin water bag, its leather dark and damp"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-isaac",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Isaac",
+      "subject": "Isaac: a bundle of ripe wheat stalks tied with twine"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-jacob",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Jacob",
+      "subject": "Jacob: a coarse burlap grain sack, its mouth open, a gold drinking cup resting among the grain"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-joseph",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Joseph",
+      "subject": "Joseph: an ancient clay granary jar brimming with stored grain, shown whole with space around it"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-moses",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Moses",
+      "subject": "Moses: a long, worn wooden shepherd's staff, standing upright"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-aaron",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Aaron",
+      "subject": "Aaron: an ancient handwoven linen robe with a simple dyed blue hem, folded, loose and unstitched like a garment of antiquity"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-david",
+      "size": "1024x1024",
+      "use": "Explore figures tile, David",
+      "subject": "David: a coat of iron chain mail, its rings finely linked"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-solomon",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Solomon",
+      "subject": "Solomon: a hoopoe bird standing, its crest raised"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-job",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Job",
+      "subject": "Job: a clay basin brimming with clear spring water"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-jonah",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Jonah",
+      "subject": "Jonah: a single pale gourd on a short cut stem with two broad leaves, compact"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-zachariah",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Zachariah",
+      "subject": "Zachariah: a brass oil lamp with a small steady flame"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-john",
+      "size": "1024x1024",
+      "use": "Explore figures tile, John",
+      "subject": "John: a rolled parchment scroll tied with cord"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-jesus",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Jesus",
+      "subject": "Jesus: a small bird shaped by hand from wet clay"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-muhammad",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Muhammad",
+      "subject": "Muhammad: an old leather bound book, closed, its worn cover unmarked"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-idris",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Idris",
+      "subject": "Idris: a reed pen resting across a small clay inkpot"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-hud",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Hud",
+      "subject": "Hud: a short weathered sandstone column fragment, plain and fluted, broken at the top, shown whole with space around it, no carving of any figure"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-saleh",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Saleh",
+      "subject": "Saleh: a she camel standing, seen from the side"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-shuaib",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Shu'aib",
+      "subject": "Shu'aib: an old brass balance scale with two pans hanging level"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-zal-kifl",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Zal-Kifl",
+      "subject": "Zal-Kifl: an antique hourglass with sand running through it"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-elias",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Elias",
+      "subject": "Elias: a rough woolen cloak, folded"
+    },
+    {
+      "family": "motif",
+      "visual": "prophet-elisha",
+      "size": "1024x1024",
+      "use": "Explore figures tile, Elisha",
+      "subject": "Elisha: a small clay jar of olive oil, sealed with a cork"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-mercy",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Mercy",
+      "subject": "Mercy: rain drops resting on one broad green leaf"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-justice",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Justice",
+      "subject": "Justice: an old brass plumb bob lying on its side, its cord coiled loosely beside it"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-patience",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Patience",
+      "subject": "Patience: a smooth grey river stone worn round by water"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-gratitude",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Gratitude",
+      "subject": "Gratitude: a small woven basket of fresh dates and figs"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-prayer",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Prayer",
+      "subject": "Prayer: an old brass water ewer with a long curved spout"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-guidance",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Guidance",
+      "subject": "Guidance: an antique brass compass, its lid open"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-charity",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Charity",
+      "subject": "Charity: a round loaf of bread broken into two halves"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-forgiveness",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Forgiveness",
+      "subject": "Forgiveness: a white dove in flight, wings open"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-creation",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Creation",
+      "subject": "Creation: a nautilus shell cut in half to show its spiral chambers"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-the-hereafter",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, The Hereafter",
+      "subject": "The Hereafter: a dry seed split open by a new green shoot"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-family",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Family",
+      "subject": "Family: a woven bird's nest holding three speckled eggs"
+    },
+    {
+      "family": "motif",
+      "visual": "theme-honesty",
+      "size": "1024x1024",
+      "use": "Browse by theme tile, Honesty",
+      "subject": "Honesty: a clear rock crystal, its faces catching the light"
+    }
+  ]
+}

@@ -1,0 +1,354 @@
+"use client";
+
+import { cover } from "@ws/ui/covers";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { holdAudio, takeAudio } from "../../lib/audio-focus";
+import {
+  DEFAULT_RECITER,
+  type Reciter,
+  recitationUrl,
+  recitedVerses,
+  shortName,
+} from "../../lib/quran/recitations";
+import { localStore } from "../../lib/storage";
+
+/** Where a reader's reciter and repeat are kept between visits: conveniences of this browser alone. */
+const KEPT_RECITER = "ws.quran.reciter";
+const KEPT_REPEAT = "ws.quran.repeat";
+/** Verses without a file a recitation in progress passes over in a row before it stops. */
+const MAX_MISSES = 3;
+
+type Place = { chapter: number; verse: number };
+
+export interface RecitationValue {
+  /** The recitations readers hear, the Arabic first. */
+  reciters: Reciter[];
+  reciter: Reciter | null;
+  choose: (id: string) => void;
+  /** The verse playing or paused; null when nothing is. */
+  current: Place | null;
+  paused: boolean;
+  /** How far through the verse playing, 0 to 1. */
+  progress: number;
+  /** At a sura's end, start it again rather than go on to the next (the default). */
+  repeat: boolean;
+  setRepeat: (on: boolean) => void;
+  /** Recite from a verse on. */
+  play: (chapter: number, verse: number) => void;
+  toggle: () => void;
+  /** The verse before or after. */
+  step: (by: 1 | -1) => void;
+  stop: () => void;
+}
+
+const RecitationContext = createContext<RecitationValue | null>(null);
+
+/** The reader's recitation, or null outside the Quran's frame. */
+export const useRecitation = () => useContext(RecitationContext);
+
+const read = (key: string): string | null => localStore.read(key, (raw) => raw);
+const write = (key: string, value: string) => {
+  // A private window keeps nothing; the choice holds for the visit.
+  localStore.write(key, value);
+};
+
+/**
+ * The Quran recited, a verse at a time, through one player the whole frame shares, so it plays on
+ * as the reader moves between pages. A verse's play action starts it there and it goes on verse
+ * by verse, each next one fetched ahead; at a sura's end it goes on to the next sura (and stops
+ * after the last), or, with repeat on, starts the sura again. The verse playing is marked on the
+ * page (`data-recited`, the highlight in every mode): when playing starts, or reaches a new sura,
+ * the page glides to it, and after that it is brought into view whenever it is out of it. The system's controls (a
+ * lock screen, a headset) pause it and step it. The reciter and repeat are the reader's choices,
+ * kept in this browser; Callum (DEFAULT_RECITER) until one is chosen. Files stream straight
+ * from Storage's public bucket. It shares the sound with the site's music: whichever begins, the
+ * other stops.
+ */
+export function RecitationProvider({
+  reciters,
+  counts,
+  backend,
+  children,
+}: {
+  reciters: Reciter[];
+  /** Each sura's count of numbered verses, by its number less one. */
+  counts: number[];
+  /** The Supabase address the bucket is served from. */
+  backend: string;
+  children: ReactNode;
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [repeat, setRepeatState] = useState(false);
+  const [current, setCurrent] = useState<Place | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const ahead = useRef<HTMLAudioElement | null>(null);
+  const at = useRef<Place | null>(null);
+  const misses = useRef(0);
+  // Set when playing starts from a press, so the page glides to that verse whatever is in view.
+  const started = useRef(false);
+
+  useEffect(() => {
+    setChosen(read(KEPT_RECITER));
+    setRepeatState(read(KEPT_REPEAT) === "on");
+  }, []);
+  const reciter =
+    reciters.find((r) => r.id === chosen) ??
+    reciters.find((r) => r.id === DEFAULT_RECITER) ??
+    reciters[0] ??
+    null;
+
+  const versesOf = useCallback(
+    (chapter: number) => recitedVerses(chapter, counts[chapter - 1] ?? 0),
+    [counts],
+  );
+  const neighbor = useCallback(
+    (place: Place, by: 1 | -1): Place | null => {
+      const list = versesOf(place.chapter);
+      const next = list[list.indexOf(place.verse) + by];
+      if (next !== undefined) return { chapter: place.chapter, verse: next };
+      if (by === -1) return null;
+      // The sura's end: again from its start, or on to the next sura's.
+      const chapter = repeat ? place.chapter : place.chapter + 1;
+      const first = chapter <= counts.length ? versesOf(chapter)[0] : undefined;
+      return first === undefined ? null : { chapter, verse: first };
+    },
+    [versesOf, repeat, counts.length],
+  );
+
+  const load = useCallback(
+    (place: Place | null) => {
+      const player = audio.current;
+      at.current = place;
+      setCurrent(place);
+      setProgress(0);
+      if (!player) return;
+      if (!place || !reciter) {
+        player.pause();
+        player.removeAttribute("src");
+        player.load();
+        return;
+      }
+      player.src = recitationUrl(backend, reciter.id, place.chapter, place.verse);
+      takeAudio("recitation");
+      void player.play().catch(() => setPaused(true));
+      // The verse after is fetched while this one plays, so the next begins without a wait.
+      const next = neighbor(place, 1);
+      if (next && ahead.current)
+        ahead.current.src = recitationUrl(backend, reciter.id, next.chapter, next.verse);
+    },
+    [backend, reciter, neighbor],
+  );
+
+  // One player for the frame, made in the browser.
+  useEffect(() => {
+    const player = new Audio();
+    player.preload = "auto";
+    const prefetch = new Audio();
+    prefetch.preload = "auto";
+    audio.current = player;
+    ahead.current = prefetch;
+    return () => {
+      player.pause();
+      audio.current = null;
+      ahead.current = null;
+    };
+  }, []);
+
+  // The player's own events: how far it is, whether it plays, and on to the next verse at the end.
+  useEffect(() => {
+    const player = audio.current;
+    if (!player) return;
+    const onTime = () => setProgress(player.duration ? player.currentTime / player.duration : 0);
+    const onPlay = () => setPaused(false);
+    const onPause = () => setPaused(true);
+    const onEnded = () => load(at.current ? neighbor(at.current, 1) : null);
+    // A recitation in progress lacks some verses: a missing file moves on to the next, and a
+    // run of misses stops it rather than walking the whole Quran.
+    const onError = () => {
+      if (!player.getAttribute("src")) return;
+      const place = at.current;
+      if (reciter?.in_progress && place && misses.current < MAX_MISSES) {
+        misses.current += 1;
+        const next = neighbor(place, 1);
+        if (next) return load(next);
+      }
+      misses.current = 0;
+      setPaused(true);
+    };
+    const onPlaying = () => {
+      misses.current = 0;
+    };
+    player.addEventListener("timeupdate", onTime);
+    player.addEventListener("play", onPlay);
+    player.addEventListener("pause", onPause);
+    player.addEventListener("ended", onEnded);
+    player.addEventListener("error", onError);
+    player.addEventListener("playing", onPlaying);
+    return () => {
+      player.removeEventListener("timeupdate", onTime);
+      player.removeEventListener("play", onPlay);
+      player.removeEventListener("pause", onPause);
+      player.removeEventListener("ended", onEnded);
+      player.removeEventListener("error", onError);
+      player.removeEventListener("playing", onPlaying);
+    };
+  }, [load, neighbor, reciter]);
+
+  const play = useCallback(
+    (chapter: number, verse: number) => {
+      started.current = true;
+      load({ chapter, verse });
+    },
+    [load],
+  );
+  const toggle = useCallback(() => {
+    const player = audio.current;
+    if (!player || !at.current) return;
+    if (player.paused) {
+      takeAudio("recitation");
+      void player.play().catch(() => setPaused(true));
+    } else player.pause();
+  }, []);
+  const step = useCallback(
+    (by: 1 | -1) => {
+      if (!at.current) return;
+      const next = neighbor(at.current, by);
+      if (next) load(next);
+    },
+    [load, neighbor],
+  );
+  const stop = useCallback(() => load(null), [load]);
+  // The site's music beginning stops the recitation.
+  useEffect(() => holdAudio("recitation", stop), [stop]);
+  const choose = useCallback((id: string) => {
+    write(KEPT_RECITER, id);
+    setChosen(id);
+  }, []);
+  const setRepeat = useCallback((on: boolean) => {
+    write(KEPT_REPEAT, on ? "on" : "off");
+    setRepeatState(on);
+  }, []);
+
+  // A new reciter takes up the verse playing, from its start.
+  const playingWith = useRef(reciter?.id);
+  useEffect(() => {
+    if (playingWith.current === reciter?.id) return;
+    playingWith.current = reciter?.id;
+    if (at.current) load(at.current);
+  }, [reciter?.id, load]);
+
+  // The verse playing, marked on the page; glided to as playing starts, and later whenever it
+  // has gone out of view.
+  // A new sura's verse may not be on the page yet (the page follows into the next sura), so it is
+  // looked for again each frame for a few seconds, and found again whenever the page changes.
+  // A page out of sight runs no frames and may have missed verses, so coming back to it finds the
+  // verse playing again and brings it into view.
+  const shownIn = useRef<number | null>(null);
+  const [returned, setReturned] = useState(0);
+  const metReturn = useRef(0);
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === "visible") setReturned((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, []);
+  useEffect(() => {
+    if (!current) return;
+    const id = `${current.chapter}:${current.verse}`;
+    const back = metReturn.current !== returned;
+    metReturn.current = returned;
+    const glide = started.current || back || shownIn.current !== current.chapter;
+    started.current = false;
+    let el: HTMLElement | null = null;
+    let frame = 0;
+    const until = performance.now() + 4000;
+    const mark = () => {
+      el = document.getElementById(id);
+      if (!el) {
+        if (performance.now() < until) frame = requestAnimationFrame(mark);
+        return;
+      }
+      shownIn.current = current.chapter;
+      el.setAttribute("data-recited", "");
+      const box = el.getBoundingClientRect();
+      if (glide || box.top < 0 || box.bottom > window.innerHeight) {
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+      }
+    };
+    mark();
+    return () => {
+      cancelAnimationFrame(frame);
+      el?.removeAttribute("data-recited");
+    };
+  }, [current, returned]);
+
+  // The system's controls: the lock screen, a headset, the keyboard's media keys.
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    if (!current || !reciter) {
+      session.metadata = null;
+      return;
+    }
+    // The sura's cover is every one of its verses' artwork, as an album's is its tracks'.
+    const art = cover("sura", current.chapter);
+    session.metadata = new MediaMetadata({
+      title: `Verse ${current.chapter}:${current.verse}`,
+      artist: shortName(reciter),
+      album: `Sura ${current.chapter}`,
+      artwork: art
+        ? [{ src: art.src, sizes: `${art.width}x${art.height}`, type: "image/webp" }]
+        : [],
+    });
+    session.setActionHandler("play", toggle);
+    session.setActionHandler("pause", toggle);
+    session.setActionHandler("previoustrack", () => step(-1));
+    session.setActionHandler("nexttrack", () => step(1));
+    session.setActionHandler("stop", stop);
+  }, [current, reciter, toggle, step, stop]);
+
+  const value = useMemo<RecitationValue>(
+    () => ({
+      reciters,
+      reciter,
+      choose,
+      current,
+      paused,
+      progress,
+      repeat,
+      setRepeat,
+      play,
+      toggle,
+      step,
+      stop,
+    }),
+    [
+      reciters,
+      reciter,
+      choose,
+      current,
+      paused,
+      progress,
+      repeat,
+      setRepeat,
+      play,
+      toggle,
+      step,
+      stop,
+    ],
+  );
+  return <RecitationContext.Provider value={value}>{children}</RecitationContext.Provider>;
+}

@@ -1,0 +1,694 @@
+# Primitives
+
+The set that carries the product. New screens compose these. A new primitive is a written
+decision here, not a local improvisation.
+
+## Typed composition
+
+The typed layer is named as SwiftUI names it, so a view reads the same in both apps (2026-10-05).
+
+- **Text** takes a `font` (a type role: face, size, leading, weight, tracking and line breaking
+  from the manifest) and a `color` (`primary`, `secondary`, `tertiary`, `accent`, `on-tile`,
+  `danger`, `success`), plus `weight` (`medium`, `semibold`) for a stressed run. Body is the
+  default font, and each font has its own default color: titles and the reading in the primary
+  ink, copy and labels in the secondary, captions in the tertiary. Pass a prop only to differ.
+  Headings balance their lines and everything else avoids an orphan, in the role itself. `hero`
+  and `display` grow with the screen on their own (a phone takes `title` and `hero`), so there is
+  no breakpoint prop. Every piece of text in an app goes through it.
+- **VStack** and **HStack** space siblings by the scale: `spacing` and `padding` take `xs` 6, `sm`
+  10 (the default), `md` 16, `lg` 28, `xl` 40. A VStack's children stretch unless `alignment` is
+  `leading`, `center` or `trailing`; an HStack centers its children on each other unless
+  `alignment` is `top`, `bottom`, `baseline` or `stretch`, and `wrap` lets it flow onto more
+  lines. **Spacer** takes the free space in a stack, as SwiftUI's does, in place of a justify.
+  **Grid** stacks on a phone and opens to `cols` from the narrow breakpoint; `base={2}` keeps two
+  columns on a phone for small cards, and `lg` opens more on a wide desk.
+- Glyphs take `color`; **TextLink** and **TextButton** take `font`. Raw role and ink classes are
+  for `packages/ui` only and fail the check under `apps/`.
+
+## Grammar
+
+One vocabulary across every primitive, so a prop learned on one is known on all (2026-10-10).
+The words are SwiftUI's wherever SwiftUI has one.
+
+- **Props are modifiers**: `font`, `color`, `weight`, `spacing`, `padding`, `alignment`, `width`,
+  `size`, `variant`, `selected`, `live`, `destructive`, `disabled`. A prop that is the same idea on
+  two primitives has the same name and the same values on both.
+- **Sizes** are `small`, `regular` and `large` (`ControlSize`), as `controlSize` names them.
+  `regular` is every control's default and is never written: `<Button>` is 32, `<Button
+  size="large">` 44, `<Button size="small">` 26. A primitive that is not a control adds
+  `extraLarge` above (Avatar at 96, Shelf's two wide cards) and keeps the same words beneath.
+  Icon sizes are the manifest's own `sm`, `md`, `lg`, which the glyphs read and callers never set.
+- **Variants** name a look, never a use: a Button is `bordered` (the default, the panel with its
+  hairline), `primary` (the one action that leads, tinted glass) or `glass` (the floating glass,
+  over a page, a picture or a bar). A chip is `bordered` on a page and a glyph `plain`;
+  both take `glass` over the dock. The default is never written. `destructive` is a flag on a bordered or
+  glass control, never a variant: it sets the label in the danger ink and nothing else.
+- **Alignment** is `leading`, `center`, `trailing` across the main axis and `top`, `center`,
+  `bottom`, `baseline`, `stretch` along the cross axis, in every primitive that has one (a
+  stack, a page header, a popover, a table's column, a word row). Never `start`, `end`, `left`
+  or `right`.
+- **State**: `selected` is the one chosen, or where the reader already is (a chip, a segment, an
+  option, a table row); `live` is what is playing or being read now (a verse, a row, a pill).
+  There is no `current` and no `active`.
+- **Sections** are `page` or `band` (`treatment`), with `padding` `sm`, `md` or `lg`; a Card's
+  `padding` is `md`, `lg` or `none`. Nothing else is called `pad`.
+- **A link is an `href`**: a primitive with an address inside the site (one starting with `/`)
+  renders the app's router link on its own, from the `LinkProvider` the app puts once at its root
+  (`apps/web/components/links.tsx`, which also names the addresses that are not pages, such as
+  a stored file, so they stay plain anchors); another site, a hash or a mailto is an anchor.
+  `as` names the element only when it is not the router's link: `as="button"` for a choice,
+  `as="a"` to insist on an anchor. `as={Link}` in an app fails the lint.
+- **Defaults are the common case**, so a call site that says nothing is right more often than
+  not, and a prop written out is a decision the reader can see. The lint fails on a default
+  written out (`size="regular"`, `variant="bordered"`).
+- **Words on a tile pass no color**: a fill tile, a backdrop tile and a ToneBanner set every ink
+  tier to the tile's white for their subtree (`on-tile`), so a `Text` inside them reads as it does
+  on the page. `color="on-tile"` is for a surface of the app's own on a tone (a device mockup, a
+  figure tile drawn around a bare `Geometry`), nowhere else.
+- **`className` places, never styles**: a `self-start`, a `hidden md:block`, a `w-full`. A role,
+  an ink, a width or a look written in an app fails the lint and belongs in the primitive.
+- **A new value is a manifest change**, typed through the primitive, listed here and shown in the
+  gallery, so autocomplete offers it everywhere and the iOS app can draw it.
+
+## Skeleton
+
+- **Page** is the one page frame: the header on the page ground, with a backdrop behind it where
+  the area warrants one, fading into the page, then content on the page with the same rhythm on
+  every route. Pages never set their own band or padding.
+  Beneath a header the content follows at a section gap (28), since the header's foot already
+  parts them (2026-10-02; it was a full section, 48, which read as a hole under the title).
+  The dashboard, a frame with a bar and a column of its own, draws its own main (`TabMain`)
+  rather than a Page.
+- **Page** takes a `picture` behind its header in place of a backdrop (2026-10-08): the image
+  covering the band, darkened at its head and foot as a tile's picture is, the header's words on
+  it in white through `onPicture`. A community's own page opens so.
+- **Shell** is the one alignment authority. Widths `reading`, `narrow`, `full` nest inside
+  the page margin so every section shares a left edge. Never add a nearby max-width.
+- **Section** carries the vertical rhythm (`padding`: `lg`, `md`, `sm`) and one of two treatments:
+  `page` (the page ground) and `band` (the grouped band, `panel-surface`). Sections separate by
+  alternating treatment and nothing else: no hairline between sections, and the panel band has no
+  edge. A page opens with one band and the content sections alternate from there. There is no
+  decorative treatment.
+- **Article** is a document on the page: its sections in a column two thirds of the page wide,
+  and beside them an aside a third wide that keeps its place beneath the bar as the sections
+  scroll past it from the narrow breakpoint, and comes first on a phone unless `asideOnPhone` is
+  off, as the documents keep it, so a phone reads the sections alone. The aside is the
+  **Contents** (one navigation link a section, in the interface face; `selected` marks the section
+  in view in the accent) with a caption beneath, or a
+  standing title with its lede. **ArticleSection** is one section: its heading in the interface face,
+  anchored by id with room above it for the bar, then its copy in the interface face. Beneath a
+  section bar the Article takes `under-bars` and each section `scroll-mt-bars`, so both clear two
+  bars. A document's text column is a `VStack` at reading width inside it. The policy pages use
+  it; see Documents in `design-system.md`.
+- **Feature** is a thing shown beside what it is: the picture in one half and the words in the
+  other, centered on each other, the picture first on a phone; `picture="trailing"` sets it at the
+  trailing side from the narrow breakpoint, so pictures alternate down a page. The home's app
+  and open source sections use it.
+- **Backdrop** sits behind a context's content: the hairline drawings `meridians`, `lattice`
+  and `dots`, or a drawn scene: `canopy`, `shelves`, `town`, `roots`, `echo`, `dawn`,
+  `window`, `doorway` or the `flourish`. Pass it to a
+  Section as `backdrop` (with `fade` where that one section should settle into the page at its foot), or render it first inside a container carrying `BACKDROP_HOST`. The accent
+  kinds draw in hairlines on the page ground. Every opening section sits on the page, never the
+  panel band, and a top-level area's takes one of them, once per page. See `docs/Features/backdrops.md`.
+- **PageHeader** uses a title on phones and hero size on wider screens beside its aside (the Arabic name, a mark, or the
+  page's one control), then the lede, on the page ground. The lede is the title's second line: what the
+  page is, in one sentence, directly beneath the title in `lead` (18, a weight step up) and the
+  second ink, or `label-sm` in the second ink in a `small` header, so it reads as part of the
+  heading rather than as body copy (2026-10-05). `small` (until 2026-10-17 `compact`) names a
+  place the reader is already in, at heading size: a search for a long phrase. No grid behind it,
+  no context row, no facts row, nothing above the title.
+
+## Presented
+
+- **Verse** is the signature object, in the book order the apps share: a centered subtitle in
+  the accent when a section begins, the verse number in the margin beside the translation with
+  its footnote marks as raised asterisks, the Arabic beneath, then the footnotes in italic, each
+  led by its asterisk and key. Live is one accent hairline on the start edge plus the wash.
+  `surface="card"` is the reference register: a soft shape of the inset tone at corners 20 with
+  no edge, headed by the full key on a row of its own whose trailing end holds the verse's
+  `actions` (GlyphButtons, and a quiet GlyphLink to the verse's sheet), its subtitle above the
+  shape. The actions are the card's only controls; its text reads and selects as text. Live is
+  the wash. `words` sets a WordRow above
+  the translation, whose words stay their own buttons above the card's link; `anchor={false}`
+  leaves the key as an id to the verse on the page when the verse is quoted in a sheet over it.
+- **BookFlow** is a sura as printed prose in one scrolling column: a section's verses run on as
+  paragraphs, raised verse numbers, a drop initial where the opening paragraph can hold it,
+  subtitles in small caps, and a verse's notes beneath its paragraph under a short rule.
+  Justified and hyphenated in the page's language. A paged layout was tried and retired on 2026-09-28.
+- **Document** sets a document as the book's prose is: the introduction and the appendices
+  (`DocumentBody`) and the bylaws. **DocumentTitle** names it; each block is a **DocumentBlock**
+  whose `shape` decides the room above it, so paragraphs run on. Inside a block:
+  **DocumentHeading** (`level` heading, or subheading in small caps), **DocumentParagraph**
+  (justified, `opens` on a line of small caps, `initial` dropped two lines, `runIn` for a
+  section's number and name, `cite` beneath on the trailing side), **DocumentCaption**,
+  **DocumentSignature**, **DocumentDisplay**, **DocumentQuote**, **DocumentNote**,
+  **DocumentDivider**, **DocumentList** with **DocumentItem** (a value at the end of a dotted
+  leader), **DocumentTable** and **DocumentTotal**. They know no document's
+  data, and an app never writes a `document-*` class (2026-10-06).
+- **WordRow** is a verse word by word, in the Arabic's order from the right: the Arabic over the
+  gloss (the transliteration between them with `transliteration`), centered on each other, with
+  no fill behind a word, a
+  button each whose Arabic takes the accent on hover (the gloss keeps its ink) and whose tile grows
+  a little, the one studied in the accent wash. A word is one class and no handlers; the row
+  listens for its words by `data-i`, since a long sura draws thousands. As the old site set them, the
+  gloss wraps on a narrow measure (5.5rem) so nearly every word has about the same width and a
+  verse keeps one rhythm, and the room between words is each word's padding; the row gathers from the Arabic's starting edge and grows to its tallest word. The browser wraps
+  it in one pass; it does not measure and reset the lines as a card reaches the screen. A
+  Basmalah keeps its centered row. One tab stop; the arrows follow the script. `glance` shows a card
+  above a word on hover with a pointer, after a moment and then at once for its neighbors, or on
+  keyboard focus, and the word keeps the accent ink while it is open; `onChoose` takes a click, a
+  tap, Enter or Space. `layout="line"` sets the Arabic alone as the verse's line, each word a
+  button wrapping as text does, the gloss left to the glance: Verses' Arabic.
+- **Footnotes** are the notes a page's citations point to, as Apple sets them: gathered at the
+  foot of the page above a hairline, each its numeral in the third ink and its text in the
+  subhead role, each numeral linking back to its mark. A source or a verse a sentence rests on
+  is a footnote, never a link list beneath the paragraph. The policy documents take them
+  (`apps/web/components/document-page.tsx`). The mark in the sentence, FootnoteMark, was removed
+  on 2026-10-08 with no caller; the first document that cites comes back for it.
+- Group headings are `Text` at `label` in sentence case. There is no overline or eyebrow component.
+- **Card** is the only container: glass over the content behind it, with a hairline edge.
+  Everything else is a Card with a different filling. If it reads as a flat slab, it is wrong.
+  A borderless card set inside a white panel or sheet takes the `inset` tone, a step darker, as a
+  grouped list does inside a sheet on iOS, so it never vanishes into its container.
+  **CardLink** is a Card that is one link: the same surface and padding with the focus ring. Hover
+  darkens its edge to the stronger hairline and nothing else; its title is a **CardTitle**, the
+  primary ink that steps quieter while the card is hovered (a TileLink's too). With `as="button"`
+  it is a button that opens something in place. `selected` marks the page the reader is on with
+  the stronger hairline at rest, as a tile in the navbar's panel does.
+- **Geometry** is a line pattern from six (`star`, `rings`, `rays`, `petals`, `steps`, `waves`) in one of six tile tones, picked by a seed or named,
+  behind a card's content. **TileLink** is a card that is one link with its geometry and no edge:
+  `fill` is a colored tile with white words in `heading` (every ink inside it is white, so its
+  words pass no color), for a set of things to browse; `line`
+  is the card's fill with the lines faint in a corner, for an index. `dots` swaps the lines for a
+  field of dots that fades from the top leading corner; `plain` drops the pattern for the tone
+  alone, strong words on a color, for a set of doors such as the dashboard's tools. `backdrop`
+  takes an image address (a public link from the artwork bucket) and sets it behind the words in
+  place of the pattern, the tone beneath it and washed down from the top so the white title
+  reads; a tile with a backdrop is a fill tile. Hover brightens the lines and nothing else. See
+  `docs/Features/geometry.md`.
+  **ThinkingStar** is every wait: the star's one line traces point to point in `ink-3` and lets
+  go. By default it fills a glyph's slot (the dock, a button); `large` holds the middle of a
+  surface (a sheet's page on its way). Only a long wait, an answer being written, takes `messages` beside it: each
+  types in letter by letter as the star draws and fades as it lets go, in a shuffled order. There is no spinner and no skeleton. Still under reduced motion.
+  It says its wait to a screen reader from a status region of its own, which mounts with the wait
+  and some screen readers skip, so where a region that stays on the page says it instead (the
+  reader's dock, a page sheet's frame) the star takes `announce={false}`.
+  **PromptSamples** is a prompt that suggests what to type, in the star's time and letters: its
+  lead stands ("Search") and a sample types in after it in quotes, holds and fades, then another,
+  shuffled. The closed dock's search prompt uses it with the search examples. The lead alone under
+  reduced motion.
+- **Shelf** is one row of cards that scrolls sideways, freely: on a phone it runs to the
+  screen's edges with the next card peeking in; on a desk a round glass glyph sits at each end with
+  more past it. `extraLarge` holds two wide cards whose title sits on one line, `large` fewer,
+  larger cards and the regular row more, smaller ones, so rows of different kinds differ in shape
+  without a label. `fit` keeps each card at its own width, close together from the column's
+  edge, for cards narrower than a share of the row: the artists' pictures. `rows` stands the cards
+  in that many rows that scroll as one, filled a row at a time, the glyphs at their middle: the
+  suras.
+- **List** and **Row** are the index register, for lists a reader browses (a table of contents,
+  results): a leading number in a 20 column in `subhead` with tabular figures, the title in
+  `label`, caption meta beneath it, a dotted leader when `leader` is set, and a trailing figure in
+  `subhead`, tabular (never the instrument face). `live` is the accent wash with
+  an accent numeral. `selected` reserves a 20 checkmark slot. `wrap` lets a long title wrap. Rows
+  are 44 minimum, separate by hairline only, and change color on hover without scaling. Records
+  that explain or are managed are a Table; choices in a sheet are an OptionList. The `note` line
+  was retired.
+- **OptionList** and **Option** are choices in a sheet, as the system lists them: rows on the fill
+  panel at corners 20 with inset hairlines, each the title in the interface face (`body`) with its
+  subtitle stacked beneath in `subhead` and the second ink, never beside it, a leading number where
+  the set is numbered, and the check in the first ink at the trailing end in a kept slot. At least 44 tall;
+  hover darkens a step. A button, or a link where the choice is an address. A choice that ends or
+  removes something is `destructive`, its title and leading glyph in the danger ink (the account
+  menu's Sign out, 2026-10-10); a row may lead with a glyph as well as a number. A row that opens a
+  picker rather than choosing (the reader's settings) takes `value`, what it is set to in the
+  third ink, and `opens`, a chevron in place of the check, as Settings draws one. **OptionHeading**
+  names a group of rows inside the list, a caption in the third ink centered on its row (a
+  region, a role); `alignment="leading"` sets it at the rows' inset instead, the one exception,
+  for the dashboard's picker of sections under their roles, whose rows lead with a glyph as the
+  sidebar's do (2026-10-09).
+  **OptionGroup** is one section of a menu, as the system's menus group their items (2026-10-17,
+  the account menu): its rows carry no hairline between them, a hairline across the whole card
+  parts it from the section before, and a `heading` names it with a leading OptionHeading and
+  labels the group.
+- **Table** is the one register for records wherever there are many and they change, a real
+  table element (since 2026-09-27) so a screen reader hears each value under its column: columns
+  declared once (`grow`, `flex`, `fit`; `primary`, `text`, `mono`, `control`; `wide` columns go on
+  a phone; `wrap` lets a sentence wrap). A column is sortable with `sort`: a client list gives `onSelect`, a server
+  page that reads its own search params gives the `href` of the order a press leads to; the current order
+  carries `direction`, and the heading shows a chevron for it and an up-down mark for the rest. A **TableRow** is a link (the router's link, from the
+  app's `LinkProvider`), opens a `detail` from its chevron or a press anywhere not on a
+  control, is a choice (`onSelect`, `selected`), or holds controls in its cells. A link row's link is its name stretched over the row, so a
+  control in another cell (a dismiss, a switch) stays its own target above it. A name with a
+  line beneath it (a person, then their email) is a **NamedCell**: one
+  column, the lines set apart by the type's leading alone, never a stack with a gap of its own,
+  which put the space of a row between them. A `toolbar` sits
+  above the head, a `footer` line beneath, `rowProps` on a row for the drag handlers of a table
+  whose rows are reordered by a grip (the dashboard's groups online), and an `empty` sentence
+  stands in for no rows, with `emptyAction` beneath it (the Add or Choose that fills it): with no
+  rows the table draws no panel, only the `EmptyState` cutout in its place (2026-10-11; it was a
+  cutout inside the card, a box in a box beside every other empty list). Density
+  is a console's: rows 36 on a desk and 44 on a phone, and a control in a cell never makes a row
+  taller. Every cell is one size, 14: what the row is in `subhead` at a medium weight in the first
+  ink, values and figures in `subhead` and the second ink with tabular numerals (never the
+  instrument face), and the head a small semibold gray `caption`. It stands on the fill, a light
+  card panel at corners 20, on the page and in a sheet alike, with one hairline between every row
+  running edge to edge. The hairlines never move: a hover darkens the row a step and `selected` is
+  the fill, both beneath the lines. A column's `alignment` is `leading` or `trailing`. A count
+  is `mono` at the trailing edge, written with `count` (`apps/web/lib/format.ts`); a date or a time
+  is `mono` at the leading edge, drawn by `When` (`apps/web/app/dashboard/_frame/local-time.tsx`),
+  or by `dayOf` for a day without a clock, so the columns read alike on every screen (2026-10-11). `List` and `Row` stay for indexes a reader browses (a
+  table of contents, results); the dashboard uses Table only.
+- **Facts** and **Fact** are what one thing is (an account, a source, a document, the build): a
+  name in the third ink in a column as wide as the longest name, its value beside it in the first
+  ink, on the same panel with the same rows and hairlines as a Table and no head. A value wraps
+  rather than cut short, may be a control (a switch), and with `href` makes the row one link.
+  With `detail` a fact is a setting: the name in
+  the first ink with what it means beneath in a caption, taking the row's width and wrapping, and
+  the control fitted at the trailing edge, as Settings lists a switch (2026-10-08). A Table without a head, with its value at the far
+  edge, is not the way to show facts.
+- **MemberCard** is a person as a pass, as one sits in Wallet: a band across the top in a tile
+  tone with its star across it, and beneath it on the card surface the picture stepping down over
+  the band's edge, the name in the heading with the email in the second ink, and at the foot the
+  role (`roleLabel`, so the element's own `role` stays the ARIA one) as a quiet `Pill` beside the
+  date they joined (2026-10-07; it had been a whole tile in the
+  tone with white words). With `href` (and the router link through
+  `as`) the whole card opens the account, a chevron at its trailing edge, hover brightening the
+  star; without it, it is a record. The verified seal after the name (`VerifiedBadge`) went on
+  2026-10-09 with the contact persons it marked.
+- **PersonTile** is a person on a page of people: the large Avatar over the name and one caption
+  line, centered, a button that opens the person or a link. It grows with a longer name to a
+  section figure's width and cuts the name short past it, so a run of them wraps evenly. One
+  caller, the team page; it stays a primitive because a page of people is a pattern the
+  directory and the board are expected to take next.
+- **Flag** is a country's flag as one image from flagcdn at two densities, four by three, `sm` at
+  a small icon's height inside a line and `lg` at a large icon's at the head of a page. Never an
+  emoji, so it is the same flag everywhere; it reads as the country's name. A code that is not
+  two letters draws nothing.
+- **Meter** is a value against its whole as a capsule track, with the count read aloud from a
+  hidden `meter`. On a tile, a balance against its allowance: the track a fifth of the tile's white
+  ink, the remainder in the ink itself (the AI allowances). On the page (`surface="page"`), how far
+  a span has run: the track in the fill, the part run in the accent, what is live (Practices' head,
+  from one prayer to the next, as the app's).
+- **Help** is a short explanation beside a label: a `HelpGlyph` in a 26 capsule in the third ink
+  that shows the words in a Popover on hover, keyboard focus or a tap, and lets go on Escape. It
+  reads "About" and the label. One caller, the AI limits; it stays because a setting whose name
+  cannot say enough is a pattern every settings screen meets.
+- **Tooltip** names a control in a small capsule of the floating glass beneath it, as the system
+  names a toolbar's glyphs: after the pointer rests on it, or at once on keyboard focus, gone on a
+  press, the pointer leaving or Escape, never on a touch. The control keeps its `aria-label`; the
+  capsule is for the eye. The navbar's glyphs take it.
+- **Bricks** lays many short chips as a wall of brick: dealt into three rows of near one length
+  (the longest chip first, to the shortest row), each set in from the one above, scrolling
+  sideways together without a bar, faded over a chip's length at both ends. A wall wider than its
+  place drifts slowly in an endless loop (drawn twice, the copy hidden and inert; each row shares
+  what it lacks of the longest between its chips, so no row shows a hole at the seam; the scroll
+  takes whole pixels and a transform the rest, so the drift is smooth), resting under the pointer, while a chip has focus, and for a moment after a
+  hand scrolls it; under Reduce Motion it stands still at its middle. `shuffle` deals the chips
+  in a new random order each time it is shown, in the browser, the wall fading in once dealt. For a set too large to wrap into a block:
+  the chat's openings, in the sheet and on the home page.
+- **PromptButton** is the way into a composer drawn as the composer: a 52 capsule of the glossed
+  glass, the glyph in the accent, the prompt in the second ink, and a send arrow in the tinted
+  glass. It leads a section where typing is the action (Ask anything), so it never reads as one
+  more tile. A button, or a link with `href`.
+- **Pill** is a capsule badge, 24 tall, padding 10, in `label-sm`; the `small` size is 16 tall in
+  `caption` so it sits at a caption's line height. `quiet` is the fill, `accent` only when the
+  state is real, `live` (wash plus a 6 dot) only for what is playing or being read now, and
+  `danger` the danger ink on its own wash (`danger-wash`), no border, for the exception on a page:
+  a run that held back among forty-nine that did not. `success` is the success ink on its wash
+  (`success-wash`) for a standing condition that is as it should be, such as the backend a tool
+  is on; it is never a mark on a page where things worked, which should carry no marks at all.
+  `live` is a tone rather than the Grammar's `live` flag, a recorded exception (2026-10-17): a
+  pill wears one color set at a time, so a live state and a danger one cannot both be asked of it.
+- **Avatar** is the person as a circle, the way Contacts draws one: their picture (the one they
+  chose, else the provider's; `docs/Features/accounts.md`, Pictures) over a
+  monogram, the first letter of their name in bold white on a tile tone the name picks, with the tile's sheen, so
+  the same person is always the same color. At 24, 32, or 44. The name always sits beside it, so
+  the circle carries no text of its own, and the monogram is a layer rather than a fallback in
+  script. It earns its place only where a face identifies someone faster than a name does.
+
+## Played
+
+What plays a catalog (music) is drawn from one set, as Apple Music draws it
+(`packages/ui/src/media.tsx`, `docs/Features/music.md`):
+
+- **Artwork** is square (`aspect-artwork`): the picture over a stand-in, a note on a tile tone the
+  seed picks. `small` 32 in a mini player, `regular` 44 in a row, `fill` on a tile and a player.
+- **TrackRow** is a track in a `List`: artwork, title, who it is by, length. The row is one press
+  (play); a control of its own stands after it, apart. The live track takes the accent's wash.
+- **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card.
+- **PlayButton** is play or pause in the tinted glass: the one control that leads a player. It is
+  `regular` or `large` (the full player's) and has no `small`, since the control that leads is
+  never the smallest on its bar (2026-10-17).
+  **PlayerToggle** is a setting on or off (shuffle, repeat, lyrics, the queue), `pressed` while
+  on, as `aria-pressed` says it: the prominent glass of a choice made, so on and off differ by
+  more than a color;
+  **RepeatButton** is off, the list, or the one track.
+- **Slider** is a value along a track, as the scrubber's: the share in the first ink on the fill,
+  a range input over it in hundredths for the press, the drag and the arrow keys, its ends the
+  caller's (2026-11-12, for a photo's zoom, from VolumeSlider's track).
+- **VolumeSlider** is how loud, a Slider between mute and full, shown only where the browser lets
+  a page set it.
+- **Scrubber** is the place in what plays: a track with the part played in the first ink, the time
+  gone and the time left beneath, a range input over it for the press, the drag and the keys.
+- **DockMiniPlayer** (`@ws/reader`) is the mini player in the dock's accessory: artwork, title and
+  who it is by, before (on a desk), play or pause, after, and a hairline of progress; a press
+  opens the full player. The Quran's recitation takes it too, its reciter's language boxed before
+  the name (`mark`), the x saying what it stops (`stopLabel`).
+
+## Presented, continued
+
+- **PullQuote** is the one reserved italic: a quoted verse bracketed by hairlines, cited by key;
+  with `href` the key opens the verse.
+- The interface glyphs (**SearchGlyph**, **ChevronGlyph**, **BookGlyph** and the rest) are
+  Heroicons' 24 outline set, drawn in the current ink at a manifest icon size. They are never
+  redrawn: a name in `packages/ui/src/icons.tsx` maps to one of theirs and nothing else, so the
+  set stays internally consistent and updates with the package. Each is wrapped rather than used
+  directly, so the app keeps one vocabulary (SearchGlyph, not MagnifyingGlassIcon), so `color`
+  works as it does on every other primitive, and so the size is the manifest's. Each is drawn
+  once, in the sprite the root layout sets (**GlyphSprite**), and a glyph is a reference to it,
+  since a long sura sets a few on each of hundreds of verses; a document without the sprite (a
+  new root layout) shows no glyphs. Waiting is
+  not a glyph: it is ThinkingStar, drawn from the geometry's star.
+  On iOS the same names map to SF Symbols.
+- **BrandGlyph** is a third-party mark (GitHub, Discord, YouTube, X, Apple) from simple-icons,
+  drawn in the current ink at a manifest icon size. Never redrawn, never in the brand's color.
+  Apple's App Store badge is Apple's artwork in `packages/ui/assets/badges`, never a glyph.
+
+## Disclosed
+
+- **Disclosure** opens an answer under its question rather than on another page: a 44 summary
+  row, the browser's own marker hidden, the focus ring, and a chevron that turns when it opens.
+  It is `details` and `summary`, so it works before hydration and with no script at all. The
+  summary takes arbitrary content, because a footer group's summary is a label and a run's is a
+  row of columns. The chevron is the affordance; a row that expands never also says "view
+  details". Callers pad the panel, since a panel inside a list and a panel inside a footer sit
+  against different edges.
+
+## Entered
+
+- **Switch** is a setting that is on or off and acts at once, as the system's switch: a 52 by 24
+  capsule, tinted glass (`tinted`) while on, as the primary button is, deep enough in dark for
+  the white knob to read (2026-10-10; a second violet, `accent-control`, did this before), the fill while off, its
+  white capsule knob at the end of the state. Held, the knob grows past the track and turns to
+  clear glass, then settles back on a spring (the Liquid Glass switch, 2026-10-08). A setting
+  that needs a Save is a field, not a switch. A switch whose on stops something (Pause all
+  notifications) is `destructive`: its track takes the danger fill while on (2026-10-12).
+- **Checkbox** is agreeing to a sentence before a Save (an affirmation, a term), where a switch,
+  which acts at once, would be wrong: a round box at the leading edge and the sentence beside it
+  in the first ink, the whole row its label. Empty, a ring in the third ink, which holds over 3:1
+  on the panel in both appearances where a hairline does not; ticked, filled in the first ink with
+  a check in the page's tone, as a choice made is, never the accent (2026-10-08). The box is the
+  browser's own, drawn over. One caller, the religion affirmation; it stays because it is a
+  missing control of this group, and the next term or consent needs it.
+- **Input**, **SearchField**: 44 tall capsules on the panel color with a hairline at
+  rest and an accent hairline on focus. **TextArea** is the same field for paragraphs (a prompt),
+  at the row corner since a capsule cannot hold lines, resizable in height.
+- **ToneBanner** opens a record's own page in a tile tone: the plain tile at its full width, the
+  record in white at the top, its state at the bottom trailing corner, not a link. The record and
+  add cards it once stood beside were removed on 2026-10-08 with no caller.
+- **DisclosureGroup** sets disclosures as a grouped list, as the system's settings do: one panel
+  on the fill at the card corner, 44 rows parted by hairlines, each label at the leading end and a
+  chevron at the trailing end that points on and turns down as the row opens. What opens is padded
+  to the row's text, and a table inside drops its own panel. For a page's optional parts, folded
+  away until wanted. **DisclosureSwitch** is a row of the group that only turns: its label at the
+  leading end and a `Switch` at the trailing end, the height of a summary, for a setting that acts
+  at once (added 2026-10-03 for Transparent in Graphics). A plain **Disclosure** keeps its
+  down chevron, for an accordion such as the
+  footer's. **Select** is the system's pop-up button: a capsule in the
+  fill with no edge, the value in the label face, the up and down chevron (`UpDownGlyph`) at its
+  trailing end, and the platform's own list when it opens, the whole capsule the control and the focus
+  ring round all of it however wide it stands; at 32 by default or 44 when requested, sizing to its content so
+  it can stand in a row beside a button. Its `size` is a control height, as it is on Button, and
+  not the native attribute. Same height empty, filled, and focused. The search field carries a
+  leading glyph and always reserves its 20 clear slot. **ClearButton** is the control in that
+  slot, a 32 target drawn as a 20 dot that scales in once there is something to clear (`shown`);
+  it and `searchInputClasses` are exported so the dock's field and a kept page's x are the same
+  control.
+- **Dock** is the one bar at the foot of the viewport: a 52 capsule of floating bar glass between
+  round glyph buttons of the same glass, all without an edge. Closed, `DockStatus` says where the reader is (a glyph,
+  the place over a caption, a mono readout led by an accent progress ring, a
+  magnifier); open, `DockField` is the
+  search field, the glyph buttons fold away, and `DockOptions` float above it as one row that scrolls sideways
+  of small `DockChipOption` chips, each as wide as what it names, the marked one bordered in the accent. `DockLoading` is the capsule while a place is on its way: a
+  sheen and a centered magnifier, still a tap into search. `DockField` takes a leading `glyph` when it
+  does something other than search, an `action` (a scope menu) after the words and before
+  Clear, which takes room only once there are words to clear (the dock's field holds no empty slot
+  for it), and `send` (`DockSend`, or Stop in its place) after it at the capsule's
+  end, both shown while the field is in use; `Dock` takes `scrim={false}` when the field writes into the page, as a
+  chat's composer does, and `summoned` when it is called up rather than kept: hidden until
+  open, as the site search is. `DockAccessory` puts a page's own control above the capsule while the dock is closed and nothing
+  else is up (a `DockHost` around the dock and the pages connects them); `DockStepper` is a step
+  back and forward around a control of the page's own, in one smaller capsule of the same glass,
+  made for it: the sura selector, the documents' selector. `DockToggle` is a setting beside the capsule that is on or off, its glyph
+  and name always shown: prominent glass while on, the dock's glass while off (the
+  chat's Fast). It rides above a phone's keyboard. One kept dock per page, and only
+  where a reader needs it. See `docs/Features/dock.md`. A Swift counterpart is planned for the
+  reader on iOS, where the same shape is the system's bottom toolbar with a search field.
+- **FieldDialog** is one value changed in the centered card: the title names it, the one field
+  (marked `data-autofocus`) sits close beneath the title with no dismiss button, Cancel and Save
+  stand at the foot with Save the
+  primary button and closed until the words differ from what is saved, Enter saves, and a failed
+  save says why above the buttons and keeps the words: the danger ink on its own wash with an
+  `AlertGlyph`, as a danger Pill marks an exception (2026-10-11; it was a bare red caption). A value that can be taken away altogether
+  (a religion) has Remove at the leading end of the foot (`onRemove`), which opens the question
+  below rather than acting. For a value typed and read over, where a
+  switch would be wrong and a page too much: a name, a title, a number. Without a field it is a
+  question before an act that cannot be undone (removing a passkey), the note saying what will
+  happen and the button in the danger register (`destructive`). A step inside the dialog (a photo
+  adjusted before it is sent) names its way out Back (`cancelLabel`), and Escape and the scrim
+  take it too. The row that holds the
+  value shows it as any other and opens the dialog from an **EditGlyph** in a GlyphButton at its
+  trailing end.
+- **PageSheet** presents a whole page over another: it rises to just beneath the navbar, full
+  width on a phone and a reading column wide on a desk, scrolls on its own, floats the page's name
+  and a caption at the leading end of its bar (so the page opens on its content, not a title), and
+  lowers from its corner chevron, Escape, the scrim, or a pull down on touch. Its bar is the
+  navbar's glass floating over the page, its buttons in two capsules (the page's, then the
+  sheet's size and close). On a desk it stands a breath under the navbar, and an expand button beside
+  the chevron gives it the full screen beneath the navbar, or opens the page's own address where
+  it has one (`onExpand`, the chat). A page can add controls to the bar (`PageSheetActions`), a
+  round back button at its leading end for a page it pushes inside itself (`PageSheetBack`, the
+  chat's History), and a second row beneath its name for its own navigation (`PageSheetRow`):
+  the modes, a row of chips, the verses on either side. The page beneath recedes a little. A
+  sheet stacked over another takes `back`, named for the one beneath, and `depth`, the open
+  sheets beneath it, standing a step lower for each so the one it came from shows above it.
+  `PageSheetFrame` sets a sheet's page as a page of its own, the bar's name, back and actions at
+  its head (the chat at `/chat`).
+  A route's `loading.tsx` renders `PageSheetProgress` inside it. See `docs/Features/page-sheet.md`.
+- **ArabicInline** is Arabic quoted inside a line of another script: the Arabic face at a touch
+  above the surrounding size, its own direction. Arabic that stands alone takes the `arabic` role.
+- **SheetButton** is a round glyph on the fill in a sheet's toolbar, before its dismiss and drawn
+  as it is, for what acts on the whole sheet (`actions`): stopping the music.
+- **Sheet** is the one modal shape, presented as the system presents a sheet: it rises from
+  the bottom edge and rests on it, its top corners 24 round and its bottom flush, the home
+  indicator's room kept beneath, the whole width on a phone and centered 520 wide above the
+  narrow breakpoint (`anchor="top"` hangs a field's sheet from the top instead, and
+  `anchor="center"` is the one small card in the middle of the screen, for one value, which
+  FieldDialog draws; 2026-10-08, at the owner's request, where a floating dialog had been ruled out).
+  Once open the centered card keeps its top edge and grows downward, so suggestions arriving
+  beneath its field move nothing above them and never slide a button under the pointer
+  (2026-10-11, found choosing a city).
+  Glass-thick over the scrim. The heading and one note sit in a band of their own at the top, the
+  heading in the interface `label` face and the note beneath in `subhead`, never the voice face,
+  which is for reading, with a 32 fill dismiss circle at the trailing edge; the content begins a
+  breath below the band and scrolls under it, the band taking a hairline once anything has
+  scrolled beneath it. A pull down from the band lowers it on touch; no drag indicator. On opening
+  the sheet itself takes focus, so no control is ringed before it is touched. Dismissal is
+  `close` (an x ends a flow) or `lower` (a chevron drops content back down). `open` is the one
+  truth: Escape, the scrim, a pull and the dismiss each ask through `onClose`, and a caller refuses
+  by leaving `open` true, as a sheet mid-save does. Its content lets go of the scroll at its ends
+  and the page beneath holds still while it is open.
+
+## Chosen and offered
+
+- **Segmented** is a choice among a few views of one thing, as the system's segmented control:
+  a 32 capsule track of the floating glass (`bar-float`, its rim and depth; it was the fill until
+  2026-10-08), the chosen **SegmentedItem** a lens of the card surface with its hairline; `size="large"`
+  is 44 with wider segments, for a page's own choice between views (Physical and Online on
+  Communities); the 32 sits in the dashboard's bar for a section's tools. The segments not chosen are
+  in the second ink, darkening on hover. No accent, since a view is not an
+  action. Items are links (a view is an address) or buttons. It is a named group (a `fieldset`),
+  never a landmark, so a screen reader's list of a page's regions does not offer it. Button
+  segments make it a radio group (2026-10-17): the chosen segment is the one stop for Tab, so one
+  is always chosen, and the arrow keys (following the reading direction), Home and End move the
+  choice. Link segments stay links, the current page marked `aria-current`. It is never
+  wider than what holds it (`min-w-0`, since a fieldset keeps its content's width otherwise): a set
+  too long scrolls inside its capsule. Disabled, the set dims and takes no pointer, so nothing
+  changes on hover.
+- **Popover** is the card beside an element that WordRow's glance builds on: the top layer, so no
+  scroller clips it and no transform carries it, on the preferred side when it fits, held inside
+  the viewport's gutters, following its anchor as the page scrolls. Centered, or hung from the
+  leading edge. A glance lets the pointer through. It is floating glass (`glass-float`, the regular
+  material, frosted and lifted, alike in light and dark). Menus draw on it. Its `role` is React's
+  `AriaRole`.
+
+## Actions
+
+- **Button** is `bordered` by default, the panel with its hairline, for every action that does
+  not lead: Cancel, Load more, Retry, Download, the equal choices on the sign-in page. `primary`
+  is tinted glass (`glass-tinted`, the accent frosted with a sheen and the glass edge), the one
+  control that keeps the accent, one per view. `glass` is the floating glass (`bar-float`), for a
+  control that floats over the page, a picture or a bar: the landing page's second action, the way
+  back over a community's picture, an error page's way home. `destructive` keeps the variant and
+  sets the label in the danger ink, for a loss only (2026-10-10; until then `primary` was the
+  default, `quiet` was the glass, `neutral` the bordered and `danger` a variant). Sizes are
+  `regular` (32, never written), `large` (44, a hero action) and `small` (26, an action inside a
+  table's row, as Revert in a community's changes). Continuous corners, medium labels, the
+  primary's a step up at the heading's weight. Swift's `PrimaryButtonStyle(size:)`,
+  `BorderedButtonStyle(size:)` and `GlassButtonStyle(size:)` (`packages/tokens/swift`) draw the
+  same boxes, `.regular` 32 with 12 padding and `.large` 44 with 20, in `label-sm`. Filled and
+  hairlined controls share an outer box because the padding is exact and off the grid on purpose.
+  **ButtonLink** is the same shape as a link, the router's link for an address inside the site. The way back from a page to the one that holds it, above the title, is
+  a `glass` ButtonLink with the back chevron before its label, the same over a picture as on the
+  page; one per page at most (a `BackLink` primitive was folded into it on 2026-10-08). **TextLink** is the one inline link: accent and underlined, the same everywhere it appears in
+  copy, including verse keys cited inside a sentence. `no-underline` fails the check. **TextButton** is
+its twin for an action inside a line of copy (the chat's Clear chat): the same accent and
+underline, a button. **NavLink** is the
+  one navigation link, for menus and the site map: the second ink at rest, the first on hover, never
+  underlined, in `subhead` and the secondary ink by default. `selected` is where the reader already
+  is: the accent at rest and under the pointer alike, with `aria-current="page"` unless the caller
+  says otherwise, so no caller picks the ink or the attribute by hand. One set in the accent (a
+  place's name, the way on to its page) deepens to the pressed accent on hover, as a TextLink does,
+  never to the first ink. A bar's plain controls are NavLinks
+  too, through `as`: the navbar's glyphs, the footer's marks, the account link. It is inline, so
+  the text alone is the target. **PickerButton** is a bar's picker (a sura, a document, a
+  section): the current choice in `label-sm` with a down chevron, a step quieter on hover, opening a
+  sheet or a menu. **MoreLink** is the way from a row to the whole set it samples ("Browse all"), set
+  beneath the row: a glass button with an arrow, or the set's own shape, before its label, as
+  every button sets its glyph. One per row at most.
+
+## Chips and the parts of the dock and the sheet
+
+- **Chip** is a 32 capsule that narrows or toggles (`size="small"` a 26 capsule in the caption for
+  a dense bar, the target still 32), the panel with its hairline at rest: `selected` is prominent glass, `aria-pressed`
+  says so, `count` sets a figure after the label in the secondary ink ("Verses 248"), and
+  `onDismiss` adds a 32 dismiss target drawn as a 20 dot. A row of chips is a
+  **ChipGroup** with a `label`, a `fieldset` read by that name, never a tablist; the chips wrap,
+  or with `scroll` sit on one Rail. **ChipLink** is the same capsule as a link, the same at rest
+  (until 2026-10-10 it stood on the fill); its `small` size keeps a 26 capsule inside a 32 target,
+  and `onDismiss` adds the same dismiss target beside the link, its own control.
+  **GlyphLink** is a glyph that goes somewhere, with a required `aria-label`; **GlyphButton** is a
+  glyph that does something: a 32 round target with no fill (`plain`), the second ink turning to
+  the first on hover, for a row of actions on an object (a verse card's copy, share, ask). A chip
+  or a glyph takes `variant="glass"` to float in the dock's glass in the first ink, as a page
+  sheet's corner buttons and a shelf's arrows do. A ChipLink that is `selected` is prominent glass
+  and says `aria-current`.
+- **Menu** is the small card of options that opens from a control (the search's order); the
+  arrow keys move the focus through its choices and round, Home and End to the first and the last
+  (2026-10-17), except in a field or a radio group, where the arrows are theirs. Escape, a press
+  outside, or Tab leaving it closes it, and the focus goes back to its control unless Tab took it
+  on. **Rail** is a row that scrolls sideways without a bar and fades at whichever edge
+  more lies past (the search's filters, a row of chips), measured again as chips arrive. The glyph set (`ArrowGlyph` through `UpDownGlyph` in
+  `icons.tsx`) is one drawing grid at the icon sizes, each taking a `color`; a new glyph is added
+  there, never drawn inline. `cn`, `focusRing`, `searchInputClasses`,
+  `geometryFor`, `geometrySvg` and `backdropSvg` are the helpers the composers share, and
+  `UI_COPY` (`copy.ts`) holds the words the primitives say on their own (Close, Clear, Footnote
+  3), so the reader's twins of them say the same; the reader's and the player's labels (Play,
+  Pause, Send, Verse 2:255, Now playing) live there too (2026-10-17).
+- The reader also exports the dock's tabs (**DockTabs**, **DockTab**, **DockTabsButton**,
+  **DockNewTab**), **DockProgress**, **PageSheetFooter** (a page's actions at the trailing end of the
+  sheet's foot, as a dialog's Save stands), **NoteText** with `NoteLinksContext`,
+  `useInPageSheet`, `topSheetBody` (the scroller of the sheet on top, where a lookup by id
+  belongs, since a sheet's verses share their ids with the page beneath), `splitInitial` (the
+  drop initial a work opens on), and the `BookBlock`, `BookLine` and `BookVerse` types the book
+  is set from. `NoteLinks` carries `references`, the app's citation parser, which cuts a note
+  into `NoteSegment`s, so the reader knows no work's rules; see `docs/Features/dock.md`,
+  `page-sheet.md` and `reading-modes.md`.
+- **Highlight** marks the searched words inside verse text; **Verse** and **BookFlow** take
+  `footnoteMark` from the app, which has it from the Quran package, since the mark is the data's
+  and not the primitive's.
+- **DockButton** and **DockChipOption** are the dock's own controls (`docs/Features/dock.md`), and a
+  chip over the dock is a **ChipLink** with `variant="glass"`;
+  **PageSheetAction**, **PageSheetActionLink** and **PageSheetButton** are the sheet's
+  (`docs/Features/page-sheet.md`). They are exported for the two composers and the gallery, not for
+  a page to draw a dock or a sheet of its own.
+
+## The gate for adding one
+
+1. Two features need it, or it is a missing member of a group above.
+2. It takes tokens only and carries `focusRing`. `pnpm lint` passes.
+3. It has a doc comment saying what it is and the rule it enforces.
+4. It appears in the gallery (`apps/web/app/brand/page.tsx`, a chapter under `apps/web/app/brand/_chapters/`) and in this file.
+5. It has a Swift counterpart planned or written in `packages/tokens/swift` when it will
+   appear on iOS.
+
+Tables put search above filters instead of packing both into a horizontal row. Hover uses the
+neutral `hover` token; row dividers remain visible in every state.
+
+A Card's `padding` is `md` for compact content, `lg` for longer copy, or `none` for a caller that
+owns its insets. The large size uses sheet margin, including the belief cards on the home page.
+
+TileLink accepts a `caption` below its artwork on a solid card surface. Use it when a tile
+needs explanatory text so patterns never run through the copy. Primary Button labels use the
+heading's weight; other button variants retain medium labels.
+
+## Bars
+
+One series of bars, read by pointing (`Bars` in `packages/ui/src/bars.tsx`): the pointed or
+focused bar reads out above the plot (its name, its value, a detail), a press holds the readout,
+arrow keys walk the bars, quiet hairlines mark the whole, the half and the baseline, the whole's
+value is written at the plot's trailing head, and the axis names each bar where there are a dozen
+or fewer, else the first, the middle and the last. A bar is a slim column rounded at its head, no
+wider than the `md` spacing however few there are, as the system's own charts draw one
+(2026-11-18). The accent for a value, a thin stub in the fill for none, the danger ink for
+a fault. Text stays in the ink tiers; a tone carries only the state. The dashboard's bills and the
+indexer's runs are drawn with it. Added 2026-10-08.
+
+## Breadcrumbs
+
+Where the reader is, as the trail of places that holds it (`Breadcrumbs` in
+`packages/ui/src/breadcrumbs.tsx`): the section, the tool, the record open over it, each a step
+in the label face with a chevron between, the earlier ones links in the second ink, the last the
+page's heading in the first ink. A step new to the trail enters as a page does. `trailing` holds a
+mark of the place's standing condition, such as a Pill, at the row's far end, and `current` a note
+beside the place's own name. With `heading` (2026-11-09) the trail is a panel's head: the parents
+in one small row, shown from the narrow breakpoint since a phone's bar names the section, and the
+place's own name beneath them in the title role, `current` beside it and `trailing` at the end of
+its line. The dashboard's panels open on it in place of a heading band. Its landmark's name comes
+from `UI_COPY`. Added 2026-10-08.
+
+## What came of an act, and what stands
+
+- **Toast** says what came of an act the reader just did where they will see it wherever they
+  are: a capsule of floating glass (`glass-float`) at the foot of the viewport, centered above the
+  dock, standing four seconds, read aloud as it arrives. `danger` leads with the `AlertGlyph`, for
+  an act that did not happen ("One test a minute"). Words only, never a control. A page renders
+  its one toast from `useToast()`. Why an act did not happen is a toast, never a line of red
+  words beside the control (2026-11-18): `Failure` in `apps/web/components/failure.tsx` takes the
+  reason a control keeps and says each new one once. Two things stay on the page: a dialog's own
+  reason, which stays in the dialog, and a state the page shows (a file that could not be read,
+  what a record still lacks), which is not news. An open dialog is in the browser's top layer, above it, so a
+  dialog that reports through a toast closes first, unless the toast is the dialog's own:
+  `useToast({ inline: true })` draws it inside the sheet, at the foot of the nearest positioned box
+  (over the full player's artwork, for shuffle and repeat). It
+  is drawn in the body through a portal otherwise, so a page's transform (its fade) never moves it
+  off the viewport. Added 2026-10-12 for notification
+  tests, which had reported in a line at the foot of a long section, out of sight.
+- **CheckSeal** is a standing condition that is as it should be, as a mark beside its words: the
+  success seal with a white check (notifications on for a device, on the Profile overview). It is
+  the verified seal retired with the vouching (2026-10-09), brought back on 2026-10-12 for this.
+
+## Readouts that keep themselves current
+
+- **RefreshButton** sits inside the caption that says when a readout was last read ("Updated
+  12:19 AM"), just after its words: a glyph the size of the line's text, its place kept from the
+  start so the line never moves, that fades in once the reading has stood a few seconds and turns
+  its arrows once each press, still under Reduce Motion. The readout reads itself again each minute
+  anyway; the button is for the reader who will not wait. Added 2026-10-11 for the practices on
+  the Profile overview; the allowance's readout is the next to take it. A Swift counterpart is
+  planned.
+
+## Results and empty lists
+
+- **Pagination** spans the width it pages: Previous at the leading end, Next at the trailing end,
+  in bordered buttons, and the page centered between them, "Page 2 of 10" when the list knows
+  its length (`pages`). A direction with no page is disabled, retaining its place. The app supplies its router link so page changes
+  keep the surrounding dashboard or public page. Cursor history lives in the address, preserving
+  filters and the way back after a refresh or shared link. Added for Library browsing and its
+  dashboard on 2026-10-10. A Swift counterpart is planned for paged Library lists on iOS.
+- **EmptyState** is every empty list and every value not given yet, on the page or in a group:
+  the fill at the row corner, a quiet sentence and, where useful, the action that fills it, never
+  inside a card of its own. An empty Table draws it in place of its panel. A section that has
+  nothing yet (a religion, a city, a community) draws it directly rather than an empty table. Tables and sheet lists share it, so an empty Sources,
+  Text or Topics section follows the dashboard's existing empty table treatment.
+  Added on 2026-10-10. A Swift counterpart is planned for the Library on iOS.

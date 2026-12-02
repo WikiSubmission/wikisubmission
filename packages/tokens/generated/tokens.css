@@ -1,0 +1,512 @@
+/* GENERATED from tokens.json. Do not edit. */
+@property --press-light { syntax: '<number>'; inherits: false; initial-value: 0; }
+:root {
+  --color-page: #ffffff;
+  --color-band: #f2f2f7;
+  --color-panel: #ffffff;
+  --color-card: #ffffff;
+  --color-inset: #f2f2f7;
+  --color-fill: rgba(118, 118, 128, 0.12);
+  --color-fill-2: rgba(118, 118, 128, 0.28);
+  --color-glass: rgba(255, 255, 255, 0.96);
+  --color-bar: rgba(250, 250, 252, 0.8);
+  --color-bar-float: rgba(250, 250, 252, 0.62);
+  --color-glass-stroke: rgba(0, 0, 0, 0.07);
+  --color-glass-lift: rgba(0, 0, 0, 0.1);
+  --color-media-glass: rgba(255, 255, 255, 0.16);
+  --color-media-glass-hi: rgba(255, 255, 255, 0.55);
+  --color-media-glass-stroke: rgba(255, 255, 255, 0.22);
+  --color-bar-sheen: rgba(255, 255, 255, 0.55);
+  --color-glass-highlight: rgba(255, 255, 255, 1);
+  --color-glass-rim: rgba(255, 255, 255, 0.9);
+  --color-glass-shade: rgba(0, 0, 0, 0.08);
+  --color-prominent: rgba(28, 28, 30, 0.88);
+  --color-tinted: rgba(52, 30, 118, 0.97);
+  --color-control-sheen: rgba(255, 255, 255, 0.26);
+  --color-tinted-rim: rgba(255, 255, 255, 0.32);
+  --color-glass-depth: rgba(0, 0, 0, 0.18);
+  --color-glass-light: rgba(255, 255, 255, 0.5);
+  --color-ink-1: #000000;
+  --color-ink-2: #3c3c43;
+  --color-ink-3: #6c6c70;
+  --color-hairline-1: rgba(60, 60, 67, 0.16);
+  --color-hairline-2: rgba(60, 60, 67, 0.29);
+  --color-scrim: rgba(0, 0, 0, 0.20);
+  --color-sheet-scrim: rgba(0, 0, 0, 0.30);
+  --color-accent: #341e76;
+  --color-accent-pressed: #241453;
+  --color-accent-wash: rgba(52, 30, 118, 0.07);
+  --color-accent-highlight: rgba(52, 30, 118, 0.11);
+  --color-accent-outline: rgba(52, 30, 118, 0.32);
+  --color-accent-ink: #ffffff;
+  --color-veil-line: rgba(52, 30, 118, 0.3);
+  --color-tile-indigo: #3d4a9e;
+  --color-tile-teal: #1d6a73;
+  --color-tile-sage: #3b6a52;
+  --color-tile-amber: #8f5a1c;
+  --color-tile-rose: #963a58;
+  --color-tile-plum: #62357a;
+  --color-danger: #d70015;
+  --color-danger-wash: rgba(215, 0, 21, 0.1);
+  --color-success: #1f7a34;
+  --color-success-wash: rgba(31, 122, 52, 0.1);
+  --color-warning: #b25000;
+  --color-hover: rgba(60, 60, 67, 0.04);
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme]) {
+  --color-page: #000000;
+  --color-band: #1c1c1e;
+  --color-panel: #1c1c1e;
+  --color-card: #2c2c2e;
+  --color-inset: #2c2c2e;
+  --color-fill: rgba(118, 118, 128, 0.24);
+  --color-fill-2: rgba(118, 118, 128, 0.4);
+  --color-glass: rgba(28, 28, 30, 0.96);
+  --color-bar: rgba(28, 28, 30, 0.8);
+  --color-bar-float: rgba(44, 44, 48, 0.55);
+  --color-glass-stroke: rgba(255, 255, 255, 0.1);
+  --color-glass-lift: rgba(0, 0, 0, 0.55);
+  --color-media-glass: rgba(255, 255, 255, 0.16);
+  --color-media-glass-hi: rgba(255, 255, 255, 0.55);
+  --color-media-glass-stroke: rgba(255, 255, 255, 0.22);
+  --color-bar-sheen: rgba(255, 255, 255, 0.05);
+  --color-glass-highlight: rgba(255, 255, 255, 0);
+  --color-glass-rim: rgba(255, 255, 255, 0.2);
+  --color-glass-shade: rgba(0, 0, 0, 0.4);
+  --color-prominent: rgba(255, 255, 255, 0.86);
+  --color-tinted: rgba(112, 80, 226, 0.84);
+  --color-control-sheen: rgba(255, 255, 255, 0.34);
+  --color-tinted-rim: rgba(255, 255, 255, 0.28);
+  --color-glass-depth: rgba(0, 0, 0, 0);
+  --color-glass-light: rgba(255, 255, 255, 0.16);
+  --color-ink-1: #ffffff;
+  --color-ink-2: #d1d1d6;
+  --color-ink-3: #aeaeb2;
+  --color-hairline-1: rgba(84, 84, 88, 0.55);
+  --color-hairline-2: rgba(84, 84, 88, 0.75);
+  --color-scrim: rgba(0, 0, 0, 0.50);
+  --color-sheet-scrim: rgba(0, 0, 0, 0.58);
+  --color-accent: #9a84ea;
+  --color-accent-pressed: #836ecf;
+  --color-accent-wash: rgba(154, 132, 234, 0.13);
+  --color-accent-highlight: rgba(154, 132, 234, 0.28);
+  --color-accent-outline: rgba(154, 132, 234, 0.55);
+  --color-accent-ink: #ffffff;
+  --color-veil-line: rgba(192, 172, 255, 0.32);
+  --color-tile-indigo: #4654b0;
+  --color-tile-teal: #237883;
+  --color-tile-sage: #44785d;
+  --color-tile-amber: #a0661f;
+  --color-tile-rose: #a84364;
+  --color-tile-plum: #6f3d8a;
+  --color-danger: #ff6961;
+  --color-danger-wash: rgba(255, 69, 58, 0.2);
+  --color-success: #30d158;
+  --color-success-wash: rgba(48, 209, 88, 0.2);
+  --color-warning: #ff9f0a;
+  --color-hover: rgba(235, 235, 245, 0.06);
+}
+}
+:root[data-theme='dark'] {
+  --color-page: #000000;
+  --color-band: #1c1c1e;
+  --color-panel: #1c1c1e;
+  --color-card: #2c2c2e;
+  --color-inset: #2c2c2e;
+  --color-fill: rgba(118, 118, 128, 0.24);
+  --color-fill-2: rgba(118, 118, 128, 0.4);
+  --color-glass: rgba(28, 28, 30, 0.96);
+  --color-bar: rgba(28, 28, 30, 0.8);
+  --color-bar-float: rgba(44, 44, 48, 0.55);
+  --color-glass-stroke: rgba(255, 255, 255, 0.1);
+  --color-glass-lift: rgba(0, 0, 0, 0.55);
+  --color-media-glass: rgba(255, 255, 255, 0.16);
+  --color-media-glass-hi: rgba(255, 255, 255, 0.55);
+  --color-media-glass-stroke: rgba(255, 255, 255, 0.22);
+  --color-bar-sheen: rgba(255, 255, 255, 0.05);
+  --color-glass-highlight: rgba(255, 255, 255, 0);
+  --color-glass-rim: rgba(255, 255, 255, 0.2);
+  --color-glass-shade: rgba(0, 0, 0, 0.4);
+  --color-prominent: rgba(255, 255, 255, 0.86);
+  --color-tinted: rgba(112, 80, 226, 0.84);
+  --color-control-sheen: rgba(255, 255, 255, 0.34);
+  --color-tinted-rim: rgba(255, 255, 255, 0.28);
+  --color-glass-depth: rgba(0, 0, 0, 0);
+  --color-glass-light: rgba(255, 255, 255, 0.16);
+  --color-ink-1: #ffffff;
+  --color-ink-2: #d1d1d6;
+  --color-ink-3: #aeaeb2;
+  --color-hairline-1: rgba(84, 84, 88, 0.55);
+  --color-hairline-2: rgba(84, 84, 88, 0.75);
+  --color-scrim: rgba(0, 0, 0, 0.50);
+  --color-sheet-scrim: rgba(0, 0, 0, 0.58);
+  --color-accent: #9a84ea;
+  --color-accent-pressed: #836ecf;
+  --color-accent-wash: rgba(154, 132, 234, 0.13);
+  --color-accent-highlight: rgba(154, 132, 234, 0.28);
+  --color-accent-outline: rgba(154, 132, 234, 0.55);
+  --color-accent-ink: #ffffff;
+  --color-veil-line: rgba(192, 172, 255, 0.32);
+  --color-tile-indigo: #4654b0;
+  --color-tile-teal: #237883;
+  --color-tile-sage: #44785d;
+  --color-tile-amber: #a0661f;
+  --color-tile-rose: #a84364;
+  --color-tile-plum: #6f3d8a;
+  --color-danger: #ff6961;
+  --color-danger-wash: rgba(255, 69, 58, 0.2);
+  --color-success: #30d158;
+  --color-success-wash: rgba(48, 209, 88, 0.2);
+  --color-warning: #ff9f0a;
+  --color-hover: rgba(235, 235, 245, 0.06);
+}
+.appearance-dark {
+  --color-page: #000000;
+  --color-band: #1c1c1e;
+  --color-panel: #1c1c1e;
+  --color-card: #2c2c2e;
+  --color-inset: #2c2c2e;
+  --color-fill: rgba(118, 118, 128, 0.24);
+  --color-fill-2: rgba(118, 118, 128, 0.4);
+  --color-glass: rgba(28, 28, 30, 0.96);
+  --color-bar: rgba(28, 28, 30, 0.8);
+  --color-bar-float: rgba(44, 44, 48, 0.55);
+  --color-glass-stroke: rgba(255, 255, 255, 0.1);
+  --color-glass-lift: rgba(0, 0, 0, 0.55);
+  --color-media-glass: rgba(255, 255, 255, 0.16);
+  --color-media-glass-hi: rgba(255, 255, 255, 0.55);
+  --color-media-glass-stroke: rgba(255, 255, 255, 0.22);
+  --color-bar-sheen: rgba(255, 255, 255, 0.05);
+  --color-glass-highlight: rgba(255, 255, 255, 0);
+  --color-glass-rim: rgba(255, 255, 255, 0.2);
+  --color-glass-shade: rgba(0, 0, 0, 0.4);
+  --color-prominent: rgba(255, 255, 255, 0.86);
+  --color-tinted: rgba(112, 80, 226, 0.84);
+  --color-control-sheen: rgba(255, 255, 255, 0.34);
+  --color-tinted-rim: rgba(255, 255, 255, 0.28);
+  --color-glass-depth: rgba(0, 0, 0, 0);
+  --color-glass-light: rgba(255, 255, 255, 0.16);
+  --color-ink-1: #ffffff;
+  --color-ink-2: #d1d1d6;
+  --color-ink-3: #aeaeb2;
+  --color-hairline-1: rgba(84, 84, 88, 0.55);
+  --color-hairline-2: rgba(84, 84, 88, 0.75);
+  --color-scrim: rgba(0, 0, 0, 0.50);
+  --color-sheet-scrim: rgba(0, 0, 0, 0.58);
+  --color-accent: #9a84ea;
+  --color-accent-pressed: #836ecf;
+  --color-accent-wash: rgba(154, 132, 234, 0.13);
+  --color-accent-highlight: rgba(154, 132, 234, 0.28);
+  --color-accent-outline: rgba(154, 132, 234, 0.55);
+  --color-accent-ink: #ffffff;
+  --color-veil-line: rgba(192, 172, 255, 0.32);
+  --color-tile-indigo: #4654b0;
+  --color-tile-teal: #237883;
+  --color-tile-sage: #44785d;
+  --color-tile-amber: #a0661f;
+  --color-tile-rose: #a84364;
+  --color-tile-plum: #6f3d8a;
+  --color-danger: #ff6961;
+  --color-danger-wash: rgba(255, 69, 58, 0.2);
+  --color-success: #30d158;
+  --color-success-wash: rgba(48, 209, 88, 0.2);
+  --color-warning: #ff9f0a;
+  --color-hover: rgba(235, 235, 245, 0.06);
+}
+:root {
+  --focus-width: 2px;
+  --focus-offset: 2px;
+}
+@theme {
+  --color-page: #ffffff;
+  --color-band: #f2f2f7;
+  --color-panel: #ffffff;
+  --color-card: #ffffff;
+  --color-inset: #f2f2f7;
+  --color-fill: rgba(118, 118, 128, 0.12);
+  --color-fill-2: rgba(118, 118, 128, 0.28);
+  --color-glass: rgba(255, 255, 255, 0.96);
+  --color-bar: rgba(250, 250, 252, 0.8);
+  --color-bar-float: rgba(250, 250, 252, 0.62);
+  --color-glass-stroke: rgba(0, 0, 0, 0.07);
+  --color-glass-lift: rgba(0, 0, 0, 0.1);
+  --color-media-glass: rgba(255, 255, 255, 0.16);
+  --color-media-glass-hi: rgba(255, 255, 255, 0.55);
+  --color-media-glass-stroke: rgba(255, 255, 255, 0.22);
+  --color-bar-sheen: rgba(255, 255, 255, 0.55);
+  --color-glass-highlight: rgba(255, 255, 255, 1);
+  --color-glass-rim: rgba(255, 255, 255, 0.9);
+  --color-glass-shade: rgba(0, 0, 0, 0.08);
+  --color-prominent: rgba(28, 28, 30, 0.88);
+  --color-tinted: rgba(52, 30, 118, 0.97);
+  --color-control-sheen: rgba(255, 255, 255, 0.26);
+  --color-tinted-rim: rgba(255, 255, 255, 0.32);
+  --color-glass-depth: rgba(0, 0, 0, 0.18);
+  --color-glass-light: rgba(255, 255, 255, 0.5);
+  --color-ink-1: #000000;
+  --color-ink-2: #3c3c43;
+  --color-ink-3: #6c6c70;
+  --color-hairline-1: rgba(60, 60, 67, 0.16);
+  --color-hairline-2: rgba(60, 60, 67, 0.29);
+  --color-scrim: rgba(0, 0, 0, 0.20);
+  --color-sheet-scrim: rgba(0, 0, 0, 0.30);
+  --color-accent: #341e76;
+  --color-accent-pressed: #241453;
+  --color-accent-wash: rgba(52, 30, 118, 0.07);
+  --color-accent-highlight: rgba(52, 30, 118, 0.11);
+  --color-accent-outline: rgba(52, 30, 118, 0.32);
+  --color-accent-ink: #ffffff;
+  --color-veil-line: rgba(52, 30, 118, 0.3);
+  --color-tile-indigo: #3d4a9e;
+  --color-tile-teal: #1d6a73;
+  --color-tile-sage: #3b6a52;
+  --color-tile-amber: #8f5a1c;
+  --color-tile-rose: #963a58;
+  --color-tile-plum: #62357a;
+  --color-danger: #d70015;
+  --color-danger-wash: rgba(215, 0, 21, 0.1);
+  --color-success: #1f7a34;
+  --color-success-wash: rgba(31, 122, 52, 0.1);
+  --color-warning: #b25000;
+  --color-hover: rgba(60, 60, 67, 0.04);
+}
+@theme inline {
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --z-index-backdrop: -1;
+  --z-index-raised: 1;
+  --z-index-subbar: 10;
+  --z-index-menu: 10;
+  --z-index-sheet: 15;
+  --z-index-dock-scrim: 16;
+  --z-index-dock: 17;
+  --z-index-bar: 20;
+  --font-voice: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+  --font-interface: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-instrument: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-arabic: var(--font-quran, 'SF Arabic'), 'SF Arabic', 'Geeza Pro', 'Noto Naskh Arabic', serif;
+  --font-naskh: 'Geeza Pro', 'SF Arabic', 'Noto Naskh Arabic', serif;
+  --text-display: 5rem;
+  --text-display--line-height: 5.25rem;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.0625em;
+  --text-display--font-family: var(--font-interface);
+  --text-hero: 3.5rem;
+  --text-hero--line-height: 3.75rem;
+  --text-hero--font-weight: 600;
+  --text-hero--letter-spacing: -0.0375em;
+  --text-hero--font-family: var(--font-interface);
+  --text-title: 2rem;
+  --text-title--line-height: 2.375rem;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-family: var(--font-interface);
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.75rem;
+  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.00625em;
+  --text-heading--font-family: var(--font-interface);
+  --text-reading: 1.1875rem;
+  --text-reading--line-height: 1.875rem;
+  --text-reading--font-weight: 400;
+  --text-reading--letter-spacing: 0em;
+  --text-reading--font-family: var(--font-voice);
+  --text-verse: 1.1875rem;
+  --text-verse--line-height: 1.875rem;
+  --text-verse--font-weight: 400;
+  --text-verse--letter-spacing: 0em;
+  --text-verse--font-family: var(--font-interface);
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-body--letter-spacing: 0em;
+  --text-body--font-family: var(--font-interface);
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.75rem;
+  --text-lead--font-weight: 500;
+  --text-lead--letter-spacing: 0em;
+  --text-lead--font-family: var(--font-interface);
+  --text-numeral: 2.5rem;
+  --text-numeral--line-height: 2.5rem;
+  --text-numeral--font-weight: 700;
+  --text-numeral--letter-spacing: -0.0625em;
+  --text-numeral--font-family: var(--font-interface);
+  --text-label: 1rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
+  --text-label--letter-spacing: -0.00625em;
+  --text-label--font-family: var(--font-interface);
+  --text-label-sm: 0.875rem;
+  --text-label-sm--line-height: 1.125rem;
+  --text-label-sm--font-weight: 500;
+  --text-label-sm--letter-spacing: 0em;
+  --text-label-sm--font-family: var(--font-interface);
+  --text-subhead: 0.875rem;
+  --text-subhead--line-height: 1.25rem;
+  --text-subhead--font-weight: 400;
+  --text-subhead--letter-spacing: 0em;
+  --text-subhead--font-family: var(--font-interface);
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 400;
+  --text-caption--letter-spacing: 0.00625em;
+  --text-caption--font-family: var(--font-interface);
+  --text-badge: 0.6875rem;
+  --text-badge--line-height: 0.875rem;
+  --text-badge--font-weight: 400;
+  --text-badge--letter-spacing: 0.00625em;
+  --text-badge--font-family: var(--font-interface);
+  --text-quote: 1.375rem;
+  --text-quote--line-height: 2rem;
+  --text-quote--font-weight: 400;
+  --text-quote--letter-spacing: -0.00625em;
+  --text-quote--font-family: var(--font-voice);
+  --text-arabic: 1.5rem;
+  --text-arabic--line-height: 2.625rem;
+  --text-arabic--font-weight: 400;
+  --text-arabic--letter-spacing: 0em;
+  --text-arabic--font-family: var(--font-arabic);
+  --spacing-xs: 0.375rem;
+  --spacing-sm: 0.625rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.75rem;
+  --spacing-xl: 2.5rem;
+  --spacing-page-margin: 1.25rem;
+  --spacing-desk-margin: 2.5rem;
+  --spacing-sheet-margin: 1.5rem;
+  --spacing-rail-margin: 0.5rem;
+  --spacing-control-x: 1.25rem;
+  --spacing-control-x-sm: 0.75rem;
+  --spacing-control-x-xs: 0.625rem;
+  --spacing-hit: 2.75rem;
+  --spacing-hit-sm: 2rem;
+  --spacing-hit-xs: 1.625rem;
+  --spacing-hit-lg: 3.25rem;
+  --spacing-row: 2.25rem;
+  --spacing-section-lg: clamp(4rem, 6vw, 6rem);
+  --spacing-section-md: clamp(3rem, 4.5vw, 4.5rem);
+  --spacing-section-sm: clamp(2rem, 3vw, 3rem);
+  --radius-control: 0.625rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.5rem;
+  --radius-pill: 62.4375rem;
+  --spacing-hairline: 1px;
+  --spacing-icon-sm: 1rem;
+  --spacing-icon-md: 1.25rem;
+  --spacing-icon-lg: 1.5rem;
+  --spacing-figure-hero: 20rem;
+  --spacing-figure-section: 12.5rem;
+  --spacing-figure-card: 6rem;
+  --container-max-width: 75rem;
+  --container-narrow: 47.5rem;
+  --container-reading: 40rem;
+  --container-sheet: 32.5rem;
+  --container-status: 26.25rem;
+  --container-sidebar: 12.5rem;
+  --container-wide: 70rem;
+  --aspect-tile: 4 / 3;
+  --aspect-gallery: 3 / 2;
+  --aspect-email: 4 / 5;
+  --aspect-artwork: 1 / 1;
+  --aspect-video: 16 / 9;
+  --aspect-cover: 3 / 4;
+  --aspect-chapter: 4 / 5;
+  --duration-fast: 120ms;
+  --duration-snap: 180ms;
+  --duration-settle: 260ms;
+  --duration-page: 400ms;
+  --duration-turn: 640ms;
+  --duration-form: 600ms;
+  --duration-drift: 28000ms;
+  --duration-trace: 3200ms;
+  --duration-type: 45ms;
+  --duration-pause: 1600ms;
+  --duration-crossfade: 5000ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-settle: cubic-bezier(0.3, 0, 0.1, 1);
+  --ease-turn: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring-press: linear(0, 0.021, 0.074, 0.148, 0.234, 0.324, 0.415, 0.503, 0.584, 0.658, 0.723, 0.781, 0.83, 0.872, 0.906, 0.934, 0.957, 0.974, 0.988, 0.998, 1.005, 1.01, 1.013, 1.015, 1.015, 1.015, 1.014, 1.013, 1.012, 1.011, 1.009, 1.008, 1.007, 1.005, 1.004, 1.004, 1.003, 1.002, 1.002, 1.001, 1);
+  --duration-spring-press: 330ms;
+  --ease-spring-release: linear(0, 0.039, 0.139, 0.273, 0.422, 0.571, 0.708, 0.827, 0.924, 0.998, 1.051, 1.085, 1.102, 1.107, 1.102, 1.091, 1.077, 1.061, 1.045, 1.031, 1.018, 1.008, 1, 0.994, 0.991, 0.989, 0.989, 0.989, 0.99, 0.992, 0.994, 0.995, 0.997, 0.998, 0.999, 1, 1.001, 1.001, 1.001, 1.001, 1);
+  --duration-spring-release: 948ms;
+  --ease-spring-light: linear(0, 0.023, 0.079, 0.153, 0.236, 0.321, 0.403, 0.48, 0.551, 0.614, 0.671, 0.72, 0.764, 0.801, 0.833, 0.86, 0.883, 0.903, 0.919, 0.933, 0.944, 0.954, 0.962, 0.969, 0.974, 0.979, 0.983, 0.986, 0.988, 0.99, 0.992, 0.994, 0.995, 0.996, 0.997, 0.997, 0.998, 0.998, 0.998, 0.999, 1);
+  --duration-spring-light: 617ms;
+  --duration-press: 160ms;
+  --opacity-disabled: 0.4;
+  --spacing-sheen-depth: 24px;
+}
+@layer utilities {
+  :where(.text-display) { font-family: var(--font-interface); font-size: 5rem; line-height: 5.25rem; font-weight: 600; letter-spacing: -0.0625em; text-wrap-style: balance; }
+  :where(.text-hero) { font-family: var(--font-interface); font-size: 3.5rem; line-height: 3.75rem; font-weight: 600; letter-spacing: -0.0375em; text-wrap-style: balance; }
+  :where(.text-title) { font-family: var(--font-interface); font-size: 2rem; line-height: 2.375rem; font-weight: 600; letter-spacing: -0.025em; text-wrap-style: balance; }
+  :where(.text-heading) { font-family: var(--font-interface); font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.00625em; text-wrap-style: balance; }
+  :where(.text-reading) { font-family: var(--font-voice); font-size: 1.1875rem; line-height: 1.875rem; font-weight: 400; letter-spacing: 0em; text-wrap-style: pretty; }
+  :where(.text-verse) { font-family: var(--font-interface); font-size: 1.1875rem; line-height: 1.875rem; font-weight: 400; letter-spacing: 0em; text-wrap-style: pretty; }
+  :where(.text-body) { font-family: var(--font-interface); font-size: 1rem; line-height: 1.5rem; font-weight: 400; letter-spacing: 0em; text-wrap-style: pretty; }
+  :where(.text-lead) { font-family: var(--font-interface); font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; letter-spacing: 0em; text-wrap-style: pretty; }
+  :where(.text-numeral) { font-family: var(--font-interface); font-size: 2.5rem; line-height: 2.5rem; font-weight: 700; letter-spacing: -0.0625em; text-wrap-style: pretty; }
+  :where(.text-label) { font-family: var(--font-interface); font-size: 1rem; line-height: 1.25rem; font-weight: 500; letter-spacing: -0.00625em; text-wrap-style: pretty; }
+  :where(.text-label-sm) { font-family: var(--font-interface); font-size: 0.875rem; line-height: 1.125rem; font-weight: 500; letter-spacing: 0em; text-wrap-style: pretty; }
+  :where(.text-subhead) { font-family: var(--font-interface); font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; letter-spacing: 0em; text-wrap-style: pretty; }
+  :where(.text-caption) { font-family: var(--font-interface); font-size: 0.75rem; line-height: 1rem; font-weight: 400; letter-spacing: 0.00625em; text-wrap-style: pretty; }
+  :where(.text-badge) { font-family: var(--font-interface); font-size: 0.6875rem; line-height: 0.875rem; font-weight: 400; letter-spacing: 0.00625em; text-wrap-style: pretty; }
+  :where(.text-quote) { font-family: var(--font-voice); font-size: 1.375rem; line-height: 2rem; font-weight: 400; letter-spacing: -0.00625em; font-style: italic; text-wrap-style: pretty; }
+  :where(.text-arabic) { font-family: var(--font-arabic); font-size: 1.5rem; line-height: 2.625rem; font-weight: 400; letter-spacing: 0em; text-wrap-style: pretty; }
+  :where(.text-display):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 6.25rem; line-height: 6.5625rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-hero):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 4.375rem; line-height: 4.6875rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-title):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 2.5rem; line-height: 2.96875rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-heading):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.71875rem; line-height: 2.1875rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-reading):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.484375rem; line-height: 2.34375rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-verse):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.484375rem; line-height: 2.34375rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-body):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.25rem; line-height: 1.875rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-lead):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.40625rem; line-height: 2.1875rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-numeral):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 3.125rem; line-height: 3.125rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-label):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.25rem; line-height: 1.5625rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-label-sm):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.09375rem; line-height: 1.40625rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-subhead):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.09375rem; line-height: 1.5625rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-caption):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 0.9375rem; line-height: 1.25rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-badge):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 0.859375rem; line-height: 1.09375rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-quote):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.71875rem; line-height: 2.5rem; letter-spacing: 0; font-style: normal; }
+  .wrap-plain { text-wrap-style: auto; }
+  @media (width < 48rem) {
+    .text-display { font-family: var(--font-interface); font-size: 3.5rem; line-height: 3.75rem; font-weight: 600; letter-spacing: -0.0375em; }
+    .text-hero { font-family: var(--font-interface); font-size: 2rem; line-height: 2.375rem; font-weight: 600; letter-spacing: -0.025em; }
+  }
+  .press { transition: transform var(--duration-spring-release) var(--ease-spring-release), --press-light var(--duration-spring-light) var(--ease-spring-light), color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast); }
+  @media (hover: hover) { .press:hover { --press-light: 0.35; } }
+  .press:active { --press-light: 1; transform: scale(1.05); transition: transform var(--duration-spring-press) var(--ease-spring-press), --press-light var(--duration-spring-press) var(--ease-spring-press), color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast); }
+  @media (prefers-reduced-motion: reduce) { .press, .press:active { transform: none; } }
+  @media (hover: hover) { .hover-wash:hover { background-color: var(--color-hover); } }
+  .duration-fast { transition-duration: var(--duration-fast); }
+  .duration-snap { transition-duration: var(--duration-snap); }
+  .duration-settle { transition-duration: var(--duration-settle); }
+  .duration-page { transition-duration: var(--duration-page); }
+  .duration-turn { transition-duration: var(--duration-turn); }
+  .duration-form { transition-duration: var(--duration-form); }
+  .duration-drift { transition-duration: var(--duration-drift); }
+  .duration-trace { transition-duration: var(--duration-trace); }
+  .duration-type { transition-duration: var(--duration-type); }
+  .duration-pause { transition-duration: var(--duration-pause); }
+  .duration-crossfade { transition-duration: var(--duration-crossfade); }
+  .duration-press { transition-duration: var(--duration-press); }
+  @keyframes ws-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes ws-fade { from { opacity: 0; } to { opacity: 1; } }
+  .enter { animation: ws-enter var(--duration-page) var(--ease-settle) both; }
+  @supports (animation-timeline: view()) { .reveal { animation: ws-enter linear both; animation-timeline: view(); animation-range: entry 0% entry 12rem; } }
+  @media (prefers-reduced-motion: reduce) { .enter { animation: none; } .reveal { animation: none; } }
+  .focus-ring:focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--focus-offset); }
+  .glass-edge { box-shadow: inset 0 1px 0 var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-rim), inset 1px 0 0 var(--color-glass-shade), inset -1px 0 0 var(--color-glass-shade), inset 0 6px 10px -8px var(--color-glass-rim), inset 0 -6px 10px -8px var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-depth), inset 0 -10px 14px -10px var(--color-glass-depth); }
+  .press { background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent); }
+  .glass { background-color: var(--color-glass); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent), linear-gradient(to bottom, var(--color-glass-highlight) 0%, transparent 24px); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-rim), inset 1px 0 0 var(--color-glass-shade), inset -1px 0 0 var(--color-glass-shade), inset 0 6px 10px -8px var(--color-glass-rim), inset 0 -6px 10px -8px var(--color-glass-rim); border: 1px solid var(--color-hairline-1); }
+  .bar-glass { background-color: var(--color-bar); background-image: linear-gradient(to bottom, var(--color-bar-sheen), transparent); -webkit-backdrop-filter: blur(28px) saturate(2); backdrop-filter: blur(28px) saturate(2); box-shadow: inset 0 1px 0 var(--color-bar-sheen); border-bottom: 1px solid var(--color-hairline-1); }
+  .bar-float { background-color: var(--color-bar-float); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: inset 0 0.5px 0 var(--color-glass-rim), 0 0 0 0.5px var(--color-glass-stroke), 0 10px 30px var(--color-glass-lift); }
+  .glass-float { background-color: var(--color-bar-float); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: inset 0 0.5px 0 var(--color-glass-rim), 0 0 0 0.5px var(--color-glass-stroke), 0 10px 30px var(--color-glass-lift); }
+  .on-media :is(.bar-float, .glass-float) { background-color: var(--color-media-glass); color: var(--color-accent-ink); box-shadow: inset 0 0.5px 0 var(--color-media-glass-hi), 0 0 0 0.5px var(--color-media-glass-stroke), 0 10px 30px var(--color-glass-lift); }
+  :is(.bar-glass .bar-float, .segmented.bar-float) { box-shadow: inset 0 0.5px 0 var(--color-glass-rim), 0 0 0 0.5px var(--color-glass-stroke); }
+  .glass-prominent { background-color: var(--color-prominent); color: var(--color-page); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent), linear-gradient(to bottom, var(--color-control-sheen), transparent 75%); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-rim), inset 1px 0 0 var(--color-glass-shade), inset -1px 0 0 var(--color-glass-shade), inset 0 6px 10px -8px var(--color-glass-rim), inset 0 -6px 10px -8px var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-depth), inset 0 -10px 14px -10px var(--color-glass-depth); }
+  .glass-tinted { background-color: var(--color-tinted); color: var(--color-accent-ink); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent), linear-gradient(to bottom, var(--color-control-sheen), transparent 55%); -webkit-backdrop-filter: blur(28px) saturate(2); backdrop-filter: blur(28px) saturate(2); box-shadow: inset 0 1px 0 var(--color-tinted-rim), inset 0 -1px 0 var(--color-tinted-rim), inset 1px 0 0 var(--color-glass-shade), inset -1px 0 0 var(--color-glass-shade); }
+  @media (hover: hover) { :is(a, button).bar-float:hover { --press-light: 0.35; } :is(a, button).glass-prominent:hover:not(:active) { --press-light: 0; background-color: color-mix(in srgb, var(--color-prominent) 88%, var(--color-page)); } :is(a, button).glass-tinted:hover:not(:active) { --press-light: 0; background-color: color-mix(in srgb, var(--color-tinted) 93%, var(--color-page)); } }
+  .card-surface { background-color: var(--color-card); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent), linear-gradient(to bottom, var(--color-glass-highlight) 0%, transparent 24px); box-shadow: inset 0 1px 0 var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-rim), inset 1px 0 0 var(--color-glass-shade), inset -1px 0 0 var(--color-glass-shade), inset 0 6px 10px -8px var(--color-glass-rim), inset 0 -6px 10px -8px var(--color-glass-rim); border: 1px solid var(--color-hairline-1); }
+  .panel-surface { background-color: var(--color-band); }
+}

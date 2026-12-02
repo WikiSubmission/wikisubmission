@@ -1,0 +1,82 @@
+# Navbar
+
+The one bar at the top of every page. Update this file in the same change that makes it stale.
+
+## What it is
+
+The mark and wordmark, the site map's groups, then the
+chat, search, the theme toggle, and the account. Its second row, on the Quran, is the scripture bar.
+
+## Where it lives
+
+- `apps/web/components/navbar.tsx`: the bar and its menu (`bar-glass`).
+- `apps/web/components/mark.tsx`: the mark as it was drawn.
+- `apps/web/components/theme-toggle.tsx`: the global light or dark choice; carries its own focus ring.
+- `apps/web/components/account-menu.tsx`: the signed-in person's picture and their menu.
+- `apps/web/lib/theme.ts`: the saved choice, system appearance, and browser chrome.
+- `apps/web/app/quran/_explore/scripture-bar.tsx`: the second row on the Quran, with its works menu.
+- `apps/web/components/section-bar.tsx`: a group's breadcrumb and picker beneath the bar, which
+  the scripture bar and the legal pages' bar build on.
+- `packages/site/src/index.ts`: every group, link, label and status it renders.
+
+## How it works
+
+- Links come from the site map. Every link says its `status`, and one without is a type error. A
+  link with `status: "planned"` is not shown until it is live, never as a dead link; `isLive`
+  decides. `apps/web/app/site-routes.test.ts` fails when a live link has no route.
+- The glyphs at the end are 32 circles that take the hover fill, each named in a `Tooltip` (the
+  floating glass beneath it after the pointer rests, or at once on keyboard focus). The sparkle
+  opens the chat's own page (`openChatPage`, `site.chat`), carrying on the conversation in this
+  tab; it shows only where the site has an AI service.
+- The account is the person glyph for a stranger, which opens a short menu (`GuestMenu`):
+  Sign in, under it the ways in as the sign-in page names them (`site.signInWays`), then what the
+  browser keeps for a guest, Bookmarks, History and Favorite tracks. Signed in, it is their
+  picture (their first letter on a tile tone where they have none), and a press opens their
+  menu (`Menu`): their name, email and role, then Dashboard; their own account's pages (Profile,
+  Notifications, Settings and, once they have held or asked for any, Permissions, read from the
+  dashboard's registry through `accountTabsFor`); Bookmarks, History and Favorite tracks; and
+  Sign out, which ends the menu. It is the one account menu on every page; the dashboard's
+  sidebar lists the same account pages as its last group.
+- The root layout carries the skip link to `#content`, which the `Page` primitive's `main` owns.
+- A notice of high priority stands above the bar as a thin strip in the accent and scrolls away
+  with the page while the bar keeps the top (`docs/Features/notices.md`). The menu panel and its
+  scrim hang from the bar's foot (`top-full` of the sticky bar), not a fixed height from the top,
+  so they meet the bar with or without a strip above it.
+- The bar and its menu are glass (`bar-glass`); `docs/Rules/design-system.md` says what else is.
+- On a desk, each group is a link, which goes to the group's `bar` address, its `home`, or its
+  first live link, in that order. Its wide panel opens as the pointer rests on the word and
+  closes as it leaves, and from the keyboard on Down Arrow with the word focused. The groups come from `barItems` in
+  `packages/site/src/index.ts`. A group also stands for its footer-only subgroups, so Nonprofit
+  is current on the policies under Legal.
+- The panel shows the group's live links as tiles. Communities also lists its areas
+  (`listedAreas` in `apps/web/lib/communities`). The root layout starts that read without waiting
+  for it. The main links show immediately, and the area rows appear when ready. A failed area
+  read leaves the main links available.
+- Opening the panel moves focus to its first link. Shift Tab from the first link or Escape
+  returns focus to the trigger. Tab past the last link continues to the next control, and
+  leaving the navbar closes the panel. The scrim, choosing a link, and the chat, search, theme,
+  and account controls also close it.
+- On a phone or small tablet, the menu starts with Read the Quran, Browse the Library,
+  Prayer times, and Find a community (`quickLinks` in the site map). Other links sit under
+  their group headings. The short list is eligible for full prefetch on mouse or keyboard
+  intent; other links use the router's defaults. Each group marks the deepest matching link
+  it shows.
+- While the panel is open the page holds still through `data-menu="open"` on the root and a rule in
+  `apps/web/app/globals.css`, never through the root's inline overflow, which the sheets' counted
+  lock owns.
+
+## What it stores
+
+The chosen theme, in the browser (`localStorage`), applied by the inline script in the root
+layout before paint. A saved light or dark choice takes priority. Without one, the site follows
+the device's appearance, including changes while it is open, and falls back to light when no
+system preference is available. Other browser tabs follow a saved choice when it changes.
+
+## What it touches
+
+Every page. Accounts, through the account menu and the dashboard's registry
+(`apps/web/lib/dashboard/tools.ts`). Search, through the glyph and the shortcut. The chat (`ai.md`).
+
+## Decisions
+
+None yet.

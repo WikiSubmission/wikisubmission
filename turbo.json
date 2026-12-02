@@ -1,0 +1,57 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "packages/tokens/tokens.json",
+    "tsconfig.base.json",
+    "tsconfig.react.json"
+  ],
+  "tasks": {
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "build": {
+      "dependsOn": ["transit"],
+      "env": [
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "NEXT_PUBLIC_AI_URL",
+        "NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY",
+        "NODE_ENV"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.env",
+        "$TURBO_ROOT$/packages/db/supabase/migrations/*.sql",
+        "$TURBO_ROOT$/packages/db/.snapshot/content.sql.gz",
+        "$TURBO_ROOT$/packages/db/scripts/fixtures/**"
+      ],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
+    "typecheck": { "dependsOn": ["transit"] },
+    "test": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/run-tests.mjs",
+        "$TURBO_ROOT$/apps/ios/WikiSubmission/Features/Account/Session.swift"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "NEXT_PUBLIC_AI_URL",
+        "NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY",
+        "REVALIDATE_SECRET",
+        "GOOGLE_DRIVE_API_KEY",
+        "TRANSPARENCY_FOLDER_ID",
+        "STATEMENTS_FOLDER_ID",
+        "GOOGLE_MAPS_API_KEY",
+        "ANTHROPIC_ADMIN_KEY",
+        "OPENAI_ADMIN_KEY"
+      ]
+    }
+  }
+}

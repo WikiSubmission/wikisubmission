@@ -1,0 +1,43 @@
+{
+  "name": "@ws/web",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node ../../scripts/run-tests.mjs \"{app,components,content,lib}/**/*.test.ts\"",
+    "seo:check": "node scripts/seo-check.mjs"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@sentry/nextjs": "11.18.0",
+    "@supabase/ssr": "0.12.7",
+    "@ws/db": "workspace:*",
+    "@ws/practices": "workspace:*",
+    "@ws/quran": "workspace:*",
+    "@ws/reader": "workspace:*",
+    "@ws/site": "workspace:*",
+    "@ws/tokens": "workspace:*",
+    "@ws/ui": "workspace:*",
+    "geo-tz": "8.1.11",
+    "libphonenumber-js": "^1.13.17",
+    "next": "16.4.4",
+    "pdfjs-dist": "^6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  }
+}

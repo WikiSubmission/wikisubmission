@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lint what is staged, and the design and voice rules everywhere (they take under a second).
+# Installed by `pnpm install` through the root prepare script.
+pnpm exec biome check --staged --no-errors-on-unmatched || exit 1
+node scripts/lint-design.mjs || exit 1

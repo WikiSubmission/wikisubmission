@@ -1,0 +1,376 @@
+# Dashboard
+
+The tools for running the site: an Overview of every section at the front, one sidebar of work
+groups and sections beside the content, each page a panel and each record a sheet over its table.
+Update this file in the same change that makes it stale.
+
+## What it is
+
+`/dashboard` is where the people who run WikiSubmission see and change things, and where every
+member keeps their own account.
+
+### Navigation
+
+Sections stand under the work they hold (`DASHBOARD_GROUPS` in the registry):
+
+| Group | Sections |
+| --- | --- |
+| People | Members, Communities, Requests |
+| Content | Library, Quran, Music, Writers |
+| Operations | AI, Push & Mails, Alerts, What's New, Data |
+| Playground | Artwork |
+| Your account | Profile, Notifications, Settings |
+
+Permissions decide which sections appear; the role ladder is not the navigation. Roles are one
+ladder, each holding the ones below. The least role that opens a section leads its address
+(`/dashboard/developer/ai`); Members stands apart at `/dashboard/organization`, and a group's
+overview is `/dashboard/<group>`. Changing the navigation does not change a section's route or
+permission. A member's Notifications and the developer's Push & Mails are told apart by name.
+Each section has a glyph no other section has.
+
+- The sidebar, on a desk, is one flat column beneath the site navbar: the Overview, then each
+  group's name, which opens that group's overview, and each section a row beneath. It holds its
+  place while the panel scrolls (the site's footer is left off dashboard addresses), never opens
+  or shifts under the pointer, and scrolls when it outgrows the window. A section's pages are
+  chosen in the panel, not the sidebar.
+- On a phone there is no sidebar: the same groups fold into the glass bar's picker, which is the
+  bar's whole content.
+- The Overview (`/dashboard`) is where a role with work lands; a member, with only an account,
+  lands on Profile (`homeFor`). A section's own address opens on the first of its pages the
+  viewer's role opens.
+
+### The Overview
+
+The Overview says where things stand before anything is opened (`_frame/overview-page.tsx`). A
+segmented control switches between all groups and one group, using the figures already loaded;
+a group's own address opens the page narrowed to it.
+
+- Needs someone, only when something does: one panel, a row a thing, each opening where it is
+  seen to (`_frame/need-list.tsx`). It is derived on every load from the sections' own reads
+  (`_frame/overview-reads.ts`), so nothing is dismissed and a thing leaves the list when it is
+  seen to: permission requests and suggestions waiting, every line of Push & Mails' Needs
+  attention (`developer/notifications/issues.ts`), an indexer that failed, went quiet or never
+  ran, and works it could not index.
+- Then each group's sections as cards, two abreast. The whole card opens its section. A card
+  with something to show carries one figure with what it counts (`Metric`) and a view suited to
+  it: Members, AI and Push & Mails use line charts with daily and running-total views;
+  Communities uses area measures; the Quran summarizes its collection; the Library counts
+  missing information; Music lists the latest tracks.
+- Only the sections a role opens are read, each on its own, and one that fails draws nothing
+  instead of failing the page.
+
+### The panel
+
+Beside the sidebar is the tool's panel. Its head (`Breadcrumbs` with `heading`) is the trail in
+one small row (the work group, the section, and the page where the section has several), the
+place's name in the title role, and, where the section has several pages, a segmented capsule
+that chooses among them. The page's own action (+ Work, Request to edit) stands at the end of the
+title's line. While a record's sheet is up, the head names the record. On a phone the trail folds
+away.
+
+Beside the title an eye says what the viewer may do on the tool, from the registry's `minimum`
+and `changes`: "Can view and edit" or "Can view only", then the roles that open and edit it.
+Pages every member opens go without it.
+
+Changing sections or tools starts the page at the top and replaces the panel with its loading
+star; the finished panel replaces that in one step, and the site's page fade stays off dashboard
+routes. Opening a record raises one page sheet over the table, which waits beneath with its
+filters as they were (`docs/Features/page-sheet.md`).
+
+### Sections
+
+- Profile (every role): the notices standing as cards, the viewer's member card with the way to
+  change their picture, Religion with a Submitter's Physical community (`PROFILE_SECTIONS`,
+  `docs/Features/accounts.md`), Practices (the city they keep, the next prayer and where the
+  month of fasting stands; `docs/Features/practices.md`), Permissions (the pills below, with
+  Stop editing, Withdraw and the record in one fold), the daily SubmissionAI allowance, and
+  Notices.
+- Notifications (every role): `docs/Features/notifications.md`.
+- Settings (every role, also from the navbar's account menu): Profile (name, email, role,
+  joined, how they sign in, the account id, and for someone on the team About you, `bio.tsx`),
+  Passkeys, Chats (`chats.tsx`) and Account (Sign out and Delete account, which asks first,
+  `account-end.tsx`), each a panel of rows with the control at the row's end
+  (`ACCOUNT_SECTIONS`).
+- Members holds Accounts (developer) and Team (contributor).
+  - Accounts (`/dashboard/organization/members`): everyone with an account as one table, found
+    by name or email, narrowed by role and by chips (Has permissions, New this week,
+    Notifications off), ordered from its headings. The database finds, narrows, orders and
+    counts (`member_directory`), and the role, the narrowing and the order are kept in the
+    address. Nothing is edited in a row. A row opens the member's sheet: for a developer its
+    snapshot (`member-snapshot.tsx`, `member_snapshot`: last seen, devices, questions to
+    SubmissionAI, reading in the last 30 days, the app versions the account reports), its facts
+    from the registry (`_frame/member-fields.tsx`), what it may edit beyond its role, and folded
+    parts that each say what they hold (Last seen, Devices, Notifications, AI usage, Permissions,
+    Role changes); counts and moments only, never what was read, searched or asked. An admin
+    edits a fact through `set_member`, which refuses the last admin's demotion, an admin's own
+    role and a person ranked above the caller (`mayEdit`). Religion is a fact no one but the
+    person changes (`set_religion`). A new piece of metadata is one registry entry, a column, and
+    a key the function allows.
+  - Team (`/dashboard/organization/team`): everyone above member in one grid, highest rank
+    first, read through the database's `team()`, which gives a contributor and above the team's
+    public facts and nothing of their accounts. A person opens a card that only reads.
+- Requests (developer): permission requests and suggestions in one open queue and one history
+  (How it works, Permissions).
+- Communities (contributor, or a member holding a community): Physical and Online
+  (`docs/Features/communities.md`).
+- Library (contributor): Works, Shelves and Positions (`docs/Features/submission-library.md`,
+  `docs/Features/ai-positions.md`). Every change applies at once and is logged; contributors
+  change anything, AI use and the AI preface are an admin's, and removing a work is a
+  developer's.
+- Quran (contributor): Translations and Recitations. Data (developer): every verse as stored,
+  corrected in place. See `docs/Features/quran-data.md`.
+- Music (contributor): Tracks, Artists and Genres (`docs/Features/music.md`).
+- Writers (admin, `/dashboard/admin/writers`): what SubmissionAI writes ahead on its own
+  (`docs/Features/writers.md`). One tool, each writer in turn (`WRITERS` in
+  `admin/writers/writers.ts`): its settings saved through `save_writer_settings` (On, Days
+  ahead, Daily cap) with Spent today against the cap, a link to its prompts, its days with
+  Regenerate (`request_writer_job`, with an optional note for that day only), and its latest
+  fifty jobs with Cancel on a queued one (`cancel_writer_job`). A row opens the day's sheet.
+  While a job is queued or running the page reads itself again every four seconds (`poll.tsx`).
+  A second writer is an entry in `WRITERS` with its list and sheet named by id (`TARGETS` in
+  `writer-panel.tsx`, `SHEETS` in its `[writer]/[target]` page).
+- AI (developer): SubmissionAI and External (below).
+- Push & Mails (developer): the notify worker and what it sends (below).
+- Alerts (developer; admins write): what the site and the app tell readers
+  (`docs/Features/notices.md`). The composer's steps are shared with announcements in
+  `_frame/compose.tsx` and `_frame/people-table.tsx`.
+- What's New (developer; admins write): what each version of the app brought
+  (`docs/Features/whats-new.md`).
+- Artwork (developer): the Graphics studio (`docs/Features/graphics.md`).
+
+Every timestamp is `When` in `apps/web/app/dashboard/_frame/local-time.tsx`: the moment in the
+reader's own time zone, short, with the whole of it and the zone on hover. The server knows no
+reader's zone, so a page arrives in UTC and the reader's follows once the browser has it.
+
+### AI
+
+- SubmissionAI (`ai/submissionai`): five views chosen by a segmented capsule
+  (`submissionai/views.tsx`), a record in the one sheet over them.
+  - Shelves (`shelves-view.tsx`): the library's figures (`library-figures.tsx`: the passages the
+    assistant reads, the readers on, the works indexed and how many could not be, how long since
+    the indexer last ran, and the passages split by the Library's sections,
+    `ai_library_makeup`), then the shelves (`ai_library_shelves`), each with the two things an
+    admin sets: Weight, one of the named weights, and In answers, a switch
+    (`set_library_shelf_ai`).
+  - Usage (`usage-view.tsx`): answers and spend over 30 days (`ai_usage_days`) and the accounts
+    that asked, each opening its member sheet (`ai_usage_accounts`). A guest counts in the
+    totals and nowhere by name.
+  - Indexing (`indexing-view.tsx`): the hourly runs; the readers, each with its switch (a reader
+    off reads nothing new, and what it read leaves answers until it is on again); and the
+    documents that could not be read.
+  - Prompts (`prompts-view.tsx`): one row a prompt, Default or Edited, opening to its editor.
+  - Limits (`limits-view.tsx`, `limits/`): admins change guest and member allowances and the
+    service ceilings; developers reset an account by email or everyone, and read the latest
+    resets. Limit edits are logged in `content_changes`, resets in `ai_allowance_resets`
+    (`docs/Features/ai.md`).
+  The shelves', readers', prompts' and limits' controls save for an admin and show closed to a
+  developer; actions and pages read that role from the tool's `changes` in the registry.
+- External (`ai/external`): each provider's bill as the provider bills the organization, where
+  the web service holds that provider's admin key (`ANTHROPIC_ADMIN_KEY`, `OPENAI_ADMIN_KEY`):
+  this month, the last month, the share of input read from the cache, a bar a day, a table by
+  model, and each day as a table in a sheet. Then the organization's API keys, so a key that
+  should be gone is seen. Nothing here is changed from the dashboard. The bills carry no split
+  by the site's own uses. `apps/web/lib/ai/spend.ts` folds the providers into one shape and
+  `apps/web/app/dashboard/developer/ai/spend.ts` reads them once an hour, one read at a time,
+  kept in the web process alone; it keeps the last read when a provider refuses the next, and a
+  provider that answers a rate limit is not asked again until the time it names. Refresh reads
+  again now (`refreshSpend`).
+
+### Push & Mails
+
+The reads are in `developer/notifications/reads.ts`, the admin actions in `actions.ts`; the
+feature is `docs/Features/notifications.md`. Four pages:
+
+- Activity, where it opens. Its head (`activity/health.tsx`) lists Needs attention (a stopped
+  worker, deliveries stuck or overdue, a failing pass, unwritten days) and the outcomes of
+  deliveries due in the last day (sent, failed as a share, missed), each opening the log filtered
+  to it; failed emails are counted apart. Then sends by day, what is coming up, and the log: the
+  last month, newest first, one row a notification however many devices it went to, chosen by
+  status. A row opens to when it was due, how close to its time each went, what it said, and
+  whom and which devices it reached; an account opens its member card and a device its sheet,
+  both over Activity (`activity/@device`).
+- Announcements: a table, newest first, each opening to it as it went and, within six hours,
+  Withdraw. "+ Announcement" (admins) opens the composer's three steps
+  (`announcements/composer.tsx`): Audience (who it reaches, the devices a push goes to, and for
+  the iPhone app its versions), Message (a push notification, an email, or both, each written
+  for itself) and Review.
+- Automatic (`content/`): what notifications say. The day's words, each that has not gone out
+  opening a dialog to replace or write it (`save_quran_day`), and each stream's template, with
+  its edit glyph opening the title, body and If due. Admins edit templates; developers replace
+  days.
+- Devices: every device, last seen first, found by name or owner and narrowed by kind and
+  state. A device opens in the sheet: its On switch, or why its service refused it, whose it
+  is, its kind, build and language, then its deliveries. An admin turns it off or removes it.
+  Never its push address, keys or city.
+
+## Where it lives
+
+- `apps/web/lib/dashboard/tools.ts`: the registry. `TABS` (the sections), `TOOLS` (the pages:
+  id, address, title, description, section, least role, `changes` where saving takes a higher
+  role, `grant` where a grant opens it) and the groups, with `opens`, `dashboardGroupsFor`,
+  `toolsFor`, `tabAt`, `toolAt`, `panelHref` and `homeFor`. It holds no components, so
+  `apps/web/lib/dashboard/registry.test.ts` imports it and fails when a tool has no route, a
+  route never calls `requireTool` with its id, a tool opens below its section or sits outside
+  it, a section has no gating page, or a dashboard page draws something without a gate.
+- `apps/web/app/dashboard/layout.tsx`: the frame. `apps/web/app/dashboard/page.tsx` and
+  `[group]/page.tsx`: the Overview.
+- `apps/web/app/dashboard/_frame/`: what every section shares.
+  - Gates and frame: `access.ts` (`requireTool`, `requireTab`, `toolMeta`, `tabMeta`),
+    `frame.tsx` (`DashboardFrame`, which resets scroll on a change of panel), `sidebar.tsx`,
+    `dashboard-bar.tsx` (the phone bar), `tool-panel.tsx` (`ToolPanel`, keyed by the tool),
+    `tab-page.tsx` (`TabMain`, `Group`).
+  - Records: `record-sheet.tsx` (`RecordSheet`, a tool's base with its records in one sheet
+    over it), `sheet-frame.tsx` (`SheetFrame`, `SheetTitle`), `record-facts.tsx`,
+    `editable-fact.tsx`, `add-record.tsx`, `add-or-link.tsx`, `remove-record.tsx`,
+    `live-switch.tsx`, `use-order.ts` (ordering a table from its headings), `drag-order.tsx`.
+  - People: `member-fields.tsx` (the registry of a person's facts and who changes each),
+    `member-facts.tsx`, `member-actions.ts`, `profile-table.tsx`, `permission-pills.tsx`.
+  - Edit access: `edit-gate.tsx`, `edit-access.tsx`, `ask-to-edit.tsx`, `request-edit.tsx`,
+    `contribution-actions.ts`.
+  - Figures and time: `peak.tsx`, `trend-card.tsx`, `local-time.tsx`, `when.ts`.
+- Routes, a folder per least role: `member/` (`profile/`, `notifications/`, `settings/`;
+  `access/` redirects to the Profile's Permissions), `organization/` (`members/`, `team/`,
+  `requests/`), `contributor/` (`communities/`, `library/`, `quran/`, `music/`), `admin/writers/`
+  and `developer/` (`ai/`, `notifications/`, `notices/`, `whats-new/`, `data/`, `artwork/`). A
+  section's layout gates it and draws the panel; its page opens the first tool.
+- `apps/web/lib/dashboard/`: pure helpers with node tests, among them `navigation.ts`
+  (`longestMatch`, the section or tool a path is in), `profiles.ts` (the columns and the name
+  rule, which `getViewer` reads), `index-runs.ts` (whether a run stopped, whether the indexer
+  went quiet), `permission-summary.ts`, `contributions.ts` (`CONCERNS`) and `roles.ts`
+  (`roleLabel`).
+
+## How it works
+
+### Permissions
+
+A role says what a person opens and a permission what they change. The words, the same on the
+site and in the app, are `PERMISSIONS` and `EDIT_REQUEST` in `apps/web/content/access.ts`. The
+database keeps its own names (`contribution_grants`, `contribution_requests`,
+`contribution_events`).
+
+- Grants. A contributor reads every contributor tool and edits only what they hold a grant for,
+  a concern at a time: the Library; Library positions; Quran translations, a language at a time;
+  Quran recitations; Music; Communities, an area or one community at a time; and Online
+  communities (`CONCERNS` in `apps/web/lib/dashboard/contributions.ts`; `contribution_kinds` in
+  the database). A scope is '' for the whole concern, the concern's own unit written bare (an
+  area, a language), or a narrower unit as `kind:id` (`community:tucson`), and a grant covers
+  every scope inside it (`contribution_within`). Developers and above edit everything.
+- Members. A member may ask for and hold only the kinds a concern opens to members
+  (`contribution_member_kinds`): one community. Access is a grant, not a role: a member keeping
+  a community stays a member, reads that community whole (`kept_communities`) and nobody else's,
+  and the Communities section and its Physical tool open to them by the grant (`grant` on the
+  registry entry, `opens`).
+- The database decides. Every write function asks `can_contribute(concern, scope)`; a
+  community's writes ask its keeper (`can_save_community`, `can_keep_community`), and a contact
+  or a place shared between communities needs every community it serves (`can_keep_contact`,
+  `can_keep_location`).
+- The dashboard offers only what will be allowed. Each tool or record sits in an `EditGate`
+  (`_frame/edit-gate.tsx`), whose access the shared controls read (`EditableFact`, `LiveSwitch`,
+  `SegmentedFact`, `DataText`, `AddRecord`, `AddOrLink`, `RemoveRecord`, the drag grips) along
+  with `EditOnly` around a tool's own. Someone without the grant sees the same pages read only,
+  and at the trail's end stands Request to edit (`AskToEdit`, `request_contribution`), then
+  Requested. A list that asks a scope at a time (`asksInList`) offers `RequestEdit` where each
+  scope stands: Physical at each area's heading and Translations at each language's row. Where
+  gates nest, the innermost speaks for the page. A community's public page carries the same way
+  in (`app/communities/[id]/edit-access.tsx`). A member has at most three requests open at once.
+- One grammar of pills shows someone's permissions everywhere (`permissionSummaries`,
+  `_frame/permission-pills.tsx`): Manages for a community, Edits for anything else, Requested,
+  or Edits everything for a developer and above. They stand on the person's own Profile, a
+  member's sheet and the Accounts list. Whoever asked withdraws an open request, and gives up a
+  grant, on their Profile.
+- Requests (`organization/requests`): developers and above approve a request, which grants, or
+  decline it with a note (`decide_contribution_request`). Suggestions, the changes anyone signed
+  in has suggested to a thing the site shows (`suggestions`), stand in the same queue, each
+  opening in a sheet with Made or Dismiss; the sender is told the answer and never who gave it
+  (`decide_suggestion`).
+- By hand: an admin grants a contributor on their sheet in Accounts (`grant_contribution`); a
+  developer and above take a grant back there with a note (`revoke_contribution`).
+- A role change ends what the new role may not hold (`profiles_end_contributions`): a developer
+  holds nothing, a member keeps a community and loses the rest, and a request that can no longer
+  be granted is closed.
+- Every step is kept in `contribution_events` with who took it, read through
+  `contribution_history`; grants and requests are read with what they cover in words through
+  `contribution_access` and `contribution_request_list`.
+- News goes on the `account` notification stream (`notification_messages`,
+  `docs/Features/notifications.md`): deciders hear a request is waiting, and the person who asked
+  hears the answer. A manual grant or removal is news only when the person making it chooses
+  Tell.
+
+### Adding to it
+
+- A new tool: an entry in `TOOLS` with its section and least role, and a folder at its address
+  whose page (or layout) calls `requireTool(id)` and exports `metadata = toolMeta(id)`. A tool
+  whose records open in the sheet adds a layout with a `RecordSheet` and an `[id]/` page that
+  names itself with `SheetTitle`.
+- A new section: an entry in `TABS` with its glyph, its place in a group, and a folder whose
+  layout calls `requireTab` and draws a `ToolPanel`, and whose page opens the first tool.
+- A new part of Settings is an entry in `ACCOUNT_SECTIONS`
+  (`apps/web/app/dashboard/member/settings/sections.tsx`) with its least role and a component.
+
+### Behavior
+
+- The phone bar and the sidebar read the registry on the client from the address. The phone
+  picker is the house `Menu` of `Option` links. The sidebar's sticky offset is the `under-bar`
+  rule in `packages/ui/src/styles.css`, shared with a document's aside.
+- A panel is keyed by the tool, so changing tools resets it. The route's `loading.tsx` replaces
+  the old panel at once; the global `PageTransition` skips dashboard routes. A record opening
+  inside a tool leaves the panel in place and raises the sheet; while the sheet is up the panel
+  is inert.
+- A press on a link into one of a tool's records raises the sheet at once, before the record's
+  page arrives; a link into another tool's record changes the panel and opens that tool's sheet.
+  Lowering waits for the sheet to go before the address changes. A route's loading screen inside
+  a sheet takes the same place as the sheet's own wait (`useInPageSheet`).
+- The Overview and SubmissionAI run as the viewer, so row-level security decides what they
+  count. The indexer needs someone when the last run stopped or when no run finished in three
+  hours. A run whose only failures were documents finished: `ai_runs.documents_failed` says how
+  many.
+- A stranger who loads a dashboard address is sent to sign in by the dashboard's layout, before
+  any page's gate runs, and comes back to the page they asked for (the address the proxy
+  forwards as `x-ws-path`). A page below the viewer's role is not found.
+- Every `revalidatePath` reads its address from the registry, which the registry test holds. A
+  save that changes a public page's cached read expires its tag at once
+  (`revalidateTag(tag, { expire: 0 })`), so the next visitor reads the change.
+- When a page fails, Try again calls the boundary's `retry`, which reads the segment from the
+  server again; `reset` would only redraw the error it already had.
+- Records are `Table` everywhere: declared columns and rows that link. What one record is, is
+  `Facts`, each value beside its name; a record's sheet opens on its facts.
+- Switches and choices apply at once, hold their new state while the save is on its way, and go
+  back if it fails. A failure is a toast (`Failure` in `apps/web/components/failure.tsx`); a
+  reason inside a dialog stays in the dialog.
+- Server actions check the role before they write, and the database checks it again. An action
+  answers an expected refusal with a sentence, since a production build hides a thrown action's
+  message, and an update that matched no row is not a save.
+- A grip drags by touch as well as by mouse (`useDragOrder`).
+- Figures share one treatment: a peak is a card with the figure in the `numeral` role and its
+  note beneath, the danger ink only where the figure says something is wrong; every chart stands
+  on a card; a share is one bar with the share in words beneath, so the bar is never the only
+  way to read it.
+
+## What it stores
+
+Nothing of its own. It reads and writes other features' tables through their functions:
+
+- Members: `profiles`, `member_directory`, `member_snapshot`, `team()`, `set_member`.
+- Permissions: `contribution_grants`, `contribution_requests`, `contribution_events`,
+  `suggestions`.
+- AI: `ai_source_summary`, `ai_sources`, `ai_documents`, `ai_passages`, `ai_runs`,
+  `ai_library_makeup`, `ai_library_shelves`, `ai_limits`, `ai_usage_days`, `ai_usage_accounts`,
+  `ai_prompts`, `my_ai_allowance` (Profile); writes `ai_sources.enabled`,
+  `ai_documents.enabled`, `library_shelves.ai_enabled` and `ai_weight` (`set_library_shelf_ai`),
+  the limits (`save_ai_limits`) and `ai_prompts.body`.
+- Writers: `writer_overview`, `save_writer_settings`, `request_writer_job`,
+  `cancel_writer_job`, reading `quran_days`.
+- Push & Mails: the notification tables, writing `notification_templates`, announcements and
+  the devices through their admin functions.
+- Artwork: `graphics_prompts`, `graphics_runs` and the artwork bucket.
+
+## What it touches
+
+Accounts and roles (`docs/Features/accounts.md`), the page sheet (`docs/Features/page-sheet.md`),
+the AI library (`docs/Features/ai-library.md`), Graphics (`docs/Features/graphics.md`), the
+providers' admin APIs for the bills, every
+feature whose section it holds, and the navbar's account menu, which leads here.
+
+## Decisions
+
+None yet.

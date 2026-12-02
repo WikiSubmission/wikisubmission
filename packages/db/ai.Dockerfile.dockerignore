@@ -1,0 +1,23 @@
+# The ai image's own context (Docker reads `<Dockerfile>.dockerignore` before the folder's): the
+# functions the server and the indexer load, without what runs only on a laptop (the writers,
+# the Library's import, media and upload runs, the Quran's audio run), the other services and the
+# tests. The writers' common module stays, as the indexer describes new posts with it, and so do
+# the Daily reading's writer and the Quran text it reads, which the service's writer runner runs
+# (ai/writers).
+*
+!supabase/functions
+supabase/functions/ai/write
+!supabase/functions/ai/write/common.ts
+!supabase/functions/ai/write/today.ts
+!supabase/functions/ai/write/quran-text.ts
+supabase/functions/ai/library/import-run.ts
+supabase/functions/ai/library/media-run.ts
+supabase/functions/ai/library/upload-run.ts
+supabase/functions/quran
+supabase/functions/notify
+supabase/functions/suggest
+supabase/functions/**/*_test.ts
+**/node_modules
+**/.DS_Store
+**/.env
+**/.env.*

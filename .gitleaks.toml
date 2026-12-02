@@ -1,0 +1,17 @@
+# Secret scanning in CI. The local and operator examples carry public anon keys.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The public anon keys: the Supabase CLI demo key and production's"
+regexes = [
+  '''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9\.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0''',
+  '''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkyNjIzNjYyLCJleHAiOjIxMDc5ODM2NjJ9\.uZtZ4Y9E0LyvJPwqeiKzIQ3mTyb37fKhhQtLC6IynHY''',
+]
+
+[[allowlists]]
+description = "Published auth secret in the RFC 8291 encryption example"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''(?:^|/)packages/db/supabase/functions/notify/webpush_test\.ts$''']
+regexes = ['''^BTBZMqHH6r4Tts7J_aSIgg$''']

@@ -1,0 +1,102 @@
+import { atLeast } from "@ws/db";
+import { Fact, Facts, VStack } from "@ws/ui";
+import { notFound } from "next/navigation";
+import { pageMeta } from "../../../../../lib/meta/page-meta";
+import { requireTool } from "../../../_frame/access";
+import { EditableFact } from "../../../_frame/editable-fact";
+import { LiveSwitch } from "../../../_frame/live-switch";
+import { When } from "../../../_frame/local-time";
+import { RemoveRecord } from "../../../_frame/remove-record";
+import { SheetTitle } from "../../../_frame/sheet-frame";
+import { removeEdition, setEdition, setEditionPublished } from "../actions";
+import { defaultTitle, editionState, MAX_EDITION_TITLE, PLATFORMS, type Platform } from "../fields";
+import { editionHref } from "../links";
+import { editionById } from "../reads";
+import { FeatureList } from "./feature-list";
+import { EditionPreview } from "./preview";
+
+type Params = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Params) {
+  return pageMeta({
+    kind: "page",
+    title: "Edition",
+    description:
+      "One edition of What's New: its version, its title, whether it is published, and its features in the order the app draws them.",
+    path: editionHref((await params).id),
+    index: false,
+  });
+}
+
+/**
+ * One edition, in the sheet: Published, the switch that puts it before readers (closed to an
+ * edition with no feature); its version and title, each changed in place; its features as rows
+ * dragged into order, each opening its dialog, with the pill that adds one; the sheet as the app
+ * draws it; and, for an admin, Remove edition, asked first.
+ */
+export default async function EditionSheet({ params }: Params) {
+  const id = (await params).id;
+  const { tool, viewer } = await requireTool("whats-new", editionHref(id));
+  const e = await editionById(id);
+  if (!e) notFound();
+  const editable = atLeast(viewer.role, tool.changes ?? tool.minimum);
+  return (
+    <>
+      <SheetTitle title={`Version ${e.version}`} caption={editionState(e.published_at)} />
+      <VStack spacing="xl">
+        <Facts label="Edition">
+          <Fact name="Published">
+            <LiveSwitch
+              label="Published"
+              value={Boolean(e.published_at)}
+              editable={editable}
+              save={setEditionPublished.bind(null, e.id)}
+            />
+          </Fact>
+          <Fact name="Platform">{PLATFORMS[e.platform as Platform] ?? e.platform}</Fact>
+          <Fact name="Version">
+            <EditableFact
+              label="Version"
+              value={e.version}
+              editable={editable}
+              field={{ kind: "text", maxLength: 20, placeholder: "4.5" }}
+              save={setEdition.bind(null, e.id, "version")}
+            />
+          </Fact>
+          <Fact name="Title">
+            <EditableFact
+              label="Title"
+              value={e.title}
+              shown={e.title || defaultTitle(e.version)}
+              editable={editable}
+              field={{
+                kind: "text",
+                maxLength: MAX_EDITION_TITLE,
+                placeholder: defaultTitle(e.version),
+              }}
+              save={setEdition.bind(null, e.id, "title")}
+            />
+          </Fact>
+          {e.published_at ? (
+            <Fact name="First published">
+              <When iso={e.published_at} />
+            </Fact>
+          ) : null}
+          <Fact name="Changed">
+            <When iso={e.updated_at} />
+          </Fact>
+        </Facts>
+        <FeatureList edition={e.id} features={e.features} editable={editable} />
+        <EditionPreview version={e.version} title={e.title} features={e.features} />
+        {editable ? (
+          <RemoveRecord
+            label="Remove edition"
+            note={`Version ${e.version}'s edition will be gone from the app and this list.`}
+            remove={removeEdition.bind(null, e.id)}
+            back={tool.href}
+          />
+        ) : null}
+      </VStack>
+    </>
+  );
+}

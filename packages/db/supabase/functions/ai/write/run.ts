@@ -1,0 +1,152 @@
+// pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today> [--trial=<value>] [--max-dollars=<n>] [--sql] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>]:
+// writes content ahead of time with Claude, reading production's library and Quran and writing
+// nothing to any database. Each kind leaves a SQL file in packages/db/.written/<kind>/ for pnpm db
+// prod:run. See docs/Features/ai.md, Written ahead. For overviews, `--list` stops at the list and
+// `--sql` writes the SQL from what is written without asking for more. `--local` (read by
+// ai-write.sh) reads the local stack. For today, `--plan` prints the schedule and asks nothing,
+// `--from` and `--days` name the range (from today, 30 days), and `--trial=<date>` writes one day,
+// printed. A run stops starting new requests once it has spent `--max-dollars` (5 unless named),
+// and a run that is not a trial asks before it begins when a person is at the terminal.
+
+import { BATCH_MS, serviceDb } from "../library/db.ts";
+import { writeAccounts } from "./accounts.ts";
+import { DEFAULT_MAX_DOLLARS, Tally } from "./common.ts";
+import { PAIRS, type Pair, writeComparison } from "./compare.ts";
+import { writeContents } from "./contents.ts";
+import { writeDescriptions } from "./descriptions.ts";
+import { writeEntries } from "./entries.ts";
+import { writeOverviews } from "./overviews.ts";
+import { writePassages } from "./passages.ts";
+import { POSITION_SETS, type PositionSet, writePositions } from "./positions.ts";
+import { writeToday } from "./today.ts";
+import { writeTopics } from "./topics.ts";
+import { writeVerseNotes } from "./verses.ts";
+
+const USAGE =
+  "usage: pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today> [--trial=<value>] [--max-dollars=<n>] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>]";
+
+const [kind, ...rest] = Deno.args;
+const trial = rest.find((a) => a.startsWith("--trial="))?.slice("--trial=".length);
+const asked = rest.find((a) => a.startsWith("--max-dollars="))?.slice("--max-dollars=".length);
+const maxDollars = asked === undefined ? DEFAULT_MAX_DOLLARS : Number(asked);
+if (!Number.isFinite(maxDollars) || maxDollars <= 0) {
+  console.error(`--max-dollars is a number of dollars above zero\n${USAGE}`);
+  Deno.exit(2);
+}
+if (
+  ![
+    "verses",
+    "accounts",
+    "overviews",
+    "topics",
+    "descriptions",
+    "contents",
+    "entries",
+    "passages",
+    "positions",
+    "compare",
+    "today",
+  ].includes(kind ?? "")
+) {
+  console.error(USAGE);
+  Deno.exit(2);
+}
+// Which works the positions writer reads; primary unless named.
+const named = rest.find((a) => a.startsWith("--set="))?.slice("--set=".length);
+const set = (named ?? "primary") as PositionSet;
+if (!POSITION_SETS.includes(set)) {
+  console.error(`--set is one of ${POSITION_SETS.join(", ")}\n${USAGE}`);
+  Deno.exit(2);
+}
+
+// The Anthropic limit is the organization's: a run that spends it takes the live SubmissionAI down
+// until it resets. A trial is one page, and `--sql` and `--plan` ask nothing, so none of them
+// asks.
+const asks = !trial && !rest.includes("--sql") && !rest.includes("--plan");
+if (asks && Deno.stdin.isTerminal()) {
+  const ok = confirm(
+    `Write ${kind} with Claude, spending up to $${maxDollars.toFixed(
+      2,
+    )} of the organization's Anthropic limit?`,
+  );
+  if (!ok) Deno.exit(1);
+}
+
+// Which comparison `compare` runs; positions unless named.
+const pairNamed = rest.find((a) => a.startsWith("--pair="))?.slice("--pair=".length);
+const pair = (pairNamed ?? "positions") as Pair;
+if (!(pair in PAIRS)) {
+  console.error(`--pair is one of ${Object.keys(PAIRS).join(", ")}\n${USAGE}`);
+  Deno.exit(2);
+}
+
+const tally = new Tally(maxDollars);
+const db = serviceDb(BATCH_MS);
+
+if (kind === "verses") {
+  await writeVerseNotes(db, {
+    tally,
+    ...(trial ? { trial: Number(trial) } : {}),
+  });
+} else if (kind === "accounts") {
+  // `--kinds=topic,theme` narrows the run, `--drafts=1` writes one draft a page and keeps it, and
+  // `--fresh` writes again pages an earlier run chose.
+  const kindsNamed = rest.find((a) => a.startsWith("--kinds="))?.slice("--kinds=".length);
+  const draftsNamed = rest.find((a) => a.startsWith("--drafts="))?.slice("--drafts=".length);
+  await writeAccounts(db, {
+    tally,
+    fresh: rest.includes("--fresh"),
+    ...(kindsNamed ? { kinds: kindsNamed.split(",") } : {}),
+    ...(draftsNamed ? { drafts: Math.max(1, Number(draftsNamed) || 1) } : {}),
+    ...(trial ? { trial } : {}),
+  });
+} else if (kind === "overviews") {
+  // `--fresh` writes every stored overview again, in the instructions as they stand, and
+  // `--scopes=everything,scripture` narrows a run to those scopes.
+  const scopesNamed = rest.find((a) => a.startsWith("--scopes="))?.slice("--scopes=".length);
+  await writeOverviews(db, {
+    tally,
+    fresh: rest.includes("--fresh"),
+    ...(scopesNamed ? { only: scopesNamed.split(",") } : {}),
+    ...(trial ? { trial } : {}),
+  });
+} else if (kind === "topics") {
+  await writeTopics(db, { tally, ...(trial ? { trial } : {}) });
+} else if (kind === "descriptions") {
+  await writeDescriptions(db, { tally, ...(trial ? { trial } : {}) });
+} else if (kind === "contents") {
+  await writeContents(db, { tally, ...(trial ? { trial } : {}) });
+} else if (kind === "entries") {
+  // `--rewrite` writes every topic's entry again, as the writer's prompt now asks, replacing the
+  // writer's own and never an editor's.
+  await writeEntries(db, {
+    tally,
+    rewrite: rest.includes("--rewrite"),
+    ...(trial ? { trial } : {}),
+  });
+} else if (kind === "passages") {
+  await writePassages(db, { tally, ...(trial ? { trial } : {}) });
+} else if (kind === "today") {
+  // `--plan` prints the schedule and asks nothing; `--from=2026-12-01 --days=30` names the range.
+  const from = rest.find((a) => a.startsWith("--from="))?.slice("--from=".length);
+  const daysNamed = rest.find((a) => a.startsWith("--days="))?.slice("--days=".length);
+  const days = daysNamed === undefined ? 30 : Number(daysNamed);
+  if (
+    (from !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(from)) ||
+    !Number.isInteger(days) ||
+    days < 1
+  ) {
+    console.error(`--from is a date (YYYY-MM-DD) and --days a whole number above zero\n${USAGE}`);
+    Deno.exit(2);
+  }
+  await writeToday(db, {
+    tally,
+    plan: rest.includes("--plan"),
+    sql: rest.includes("--sql"),
+    days,
+    ...(from ? { from } : {}),
+    ...(trial ? { trial } : {}),
+  });
+} else if (kind === "compare")
+  await writeComparison(db, { tally, pair, ...(trial ? { trial } : {}) });
+else await writePositions(db, { tally, set, ...(trial ? { trial } : {}) });

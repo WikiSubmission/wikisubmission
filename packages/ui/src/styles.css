@@ -1,0 +1,2216 @@
+/* Base layer shared by every app. Import once, after tokens. */
+
+/* The primitives' own files, scanned for classes, so importing this sheet is all an app does. */
+@source ".";
+
+/*
+ * The appearance follows the saved choice or the system, as the tokens decide it. `dark:`
+ * follows the same rule, for the few assets that ship in two appearances.
+ */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+/* The browser's own chrome (scrollbars, form controls) follows the same appearance. */
+:root {
+  color-scheme: light;
+}
+/* The appearance's primary ink, resolved where an appearance is set, so a host that redefines
+   the tiers (a tile) can still hand the page's to what floats on it. */
+:root,
+.appearance-dark {
+  --page-ink: var(--color-ink-1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+  }
+}
+
+/* Element defaults. They sit under every class, so any utility or component rule refines them. */
+@layer base {
+  /* Every enabled button is a pointer target. */
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  /* Every interactive element eases its color; nothing snaps. Movement stays with press and entrances. */
+  a,
+  button,
+  summary,
+  input {
+    transition-property: color, background-color, border-color, opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a,
+    button,
+    summary,
+    input {
+      transition: none;
+    }
+  }
+}
+
+/*
+ * The few rules that must beat a utility sit in the utilities layer with a selector that outranks
+ * one class. Everything else below sits in the components layer, so a caller's utility class always
+ * beats a primitive's own rule; unlayered, these rules would win over every Tailwind utility.
+ */
+@layer utilities {
+  /* The primary button's label a weight step up, as the heading's. */
+  .button-primary.text-label-sm {
+    font-weight: var(--text-heading--font-weight);
+  }
+  /*
+   * A sideways scroller clips what overhangs it, and so does a list on one panel at its rows'
+   * edges: a focus ring there is drawn just inside the control's edge, where it is still whole.
+   * Only a row itself, so a switch inside a row keeps its ring off its accent fill. A shelf keeps
+   * room for the ring outside its cards instead (see .shelf-row).
+   */
+  .options > .focus-ring:focus-visible,
+  .option-group > .focus-ring:focus-visible,
+  .disclosure-group > details > .focus-ring:focus-visible,
+  .scroll-quiet:not(.shelf-row) .focus-ring:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  /*
+   * The ring is the keyboard's: after a press (`data-input`, set by INPUT_SCRIPT) a focus moved by a
+   * menu or a sheet as it opens draws none, which Safari would otherwise draw in the accent.
+   */
+  :root[data-input="pointer"] .focus-ring:focus-visible {
+    outline-color: transparent;
+  }
+  /*
+   * Arabic script has no italic, and a slant the browser makes up for one is a fault, so italic
+   * stands upright in a right-to-left run: a footnote in Urdu, a quote in Persian.
+   */
+  .italic:dir(rtl),
+  .text-quote:dir(rtl) {
+    font-style: normal;
+  }
+}
+
+@layer components {
+  /* Arabic quoted inside a line of another script: its own face, a little larger, no extra lead. */
+  .arabic-inline {
+    font-family: var(--font-arabic);
+    font-size: 1.12em;
+    line-height: 1;
+    unicode-bidi: isolate;
+  }
+
+  /*
+ * An article's aside (article.tsx): first on a phone; from the narrow breakpoint a column that
+ * keeps its place beneath the bar while the sections scroll past it.
+ */
+  .article-aside {
+    min-width: 0;
+    @variant md {
+      position: sticky;
+      top: calc(var(--spacing-hit) + var(--spacing-lg));
+      align-self: start;
+    }
+  }
+
+  /* A dotted leader between an entry and its readout, as in a table of contents. */
+  .leader {
+    flex: 1;
+    margin-inline: var(--spacing-rail-margin);
+    border-bottom: var(--spacing-hairline) dotted var(--color-hairline-2);
+    transform: translateY(calc(-1 * var(--spacing-hairline) * 3));
+  }
+
+  /*
+ * Backdrops (backdrop.tsx). Each fills its host behind the content. A drawing forms in with a
+ * short fade and drifts slowly, one way and back; the classes keep the veil's name from the first
+ * of them.
+ */
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-index-backdrop);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  /* Hairline dots from the top leading corner, fading out before the band's far side. */
+  .backdrop-dots {
+    background-image: radial-gradient(circle, var(--color-hairline-1) 16%, transparent 20%);
+    background-size: var(--spacing-sm) var(--spacing-sm);
+    -webkit-mask-image: radial-gradient(ellipse at 0 0, black, transparent 70%);
+    mask-image: radial-gradient(ellipse at 0 0, black, transparent 70%);
+  }
+  .backdrop-dots:dir(rtl) {
+    -webkit-mask-image: radial-gradient(ellipse at 100% 0, black, transparent 70%);
+    mask-image: radial-gradient(ellipse at 100% 0, black, transparent 70%);
+  }
+  /* Forms in with a short fade and settle, on the compositor alone, so it costs no repaint. */
+  .veil-form {
+    position: absolute;
+    inset: 0;
+    animation: ws-veil-form var(--duration-form) var(--ease-settle) both;
+    will-change: opacity, transform;
+  }
+  .veil-layer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: -6%;
+    animation: ws-veil-drift var(--duration-drift) ease-in-out infinite alternate;
+  }
+  .veil-layer > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .veil-line {
+    fill: none;
+    stroke: var(--color-veil-line);
+    stroke-width: 1;
+  }
+  @keyframes ws-veil-form {
+    from {
+      opacity: 0;
+      transform: translateY(2%);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ws-veil-drift {
+    from {
+      transform: translate(-2.5%, 1%);
+    }
+    to {
+      transform: translate(2.5%, -1.5%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .veil-form,
+    .veil-layer {
+      animation: none;
+    }
+  }
+
+  /* A section that asks to fade: the page ground under the veil tone, settling back into the page
+     at the foot. Off by default; sections are flat. */
+  .backdrop-fade {
+    background-image: linear-gradient(to bottom, var(--color-accent-wash), transparent);
+  }
+  /* The lattice fades from the trailing edge in and settles out at the foot with the wash. */
+  .backdrop-lattice {
+    mask-image:
+      linear-gradient(to left, black 10%, transparent 75%),
+      linear-gradient(to bottom, black 30%, transparent);
+    mask-composite: intersect;
+  }
+  .backdrop-lattice:dir(rtl) {
+    mask-image:
+      linear-gradient(to right, black 10%, transparent 75%),
+      linear-gradient(to bottom, black 30%, transparent);
+  }
+  .backdrop-lattice .veil-layer {
+    animation: none;
+  }
+  /* A drawing is a canvas over the whole host, and fades as the band's globe does. */
+  .backdrop-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .backdrop-drawn {
+    --drawing-mask-inline: linear-gradient(to left, black 30%, transparent 80%);
+    --drawing-mask-block: linear-gradient(to bottom, black 55%, transparent);
+    mask-image: var(--drawing-mask-inline), var(--drawing-mask-block);
+    mask-composite: intersect;
+  }
+  .backdrop-drawn:dir(rtl) {
+    --drawing-mask-inline: linear-gradient(to right, black 30%, transparent 80%);
+  }
+  .backdrop-shelves {
+    --drawing-mask-block: linear-gradient(
+      to bottom,
+      transparent,
+      black 26%,
+      black 45%,
+      transparent 88%
+    );
+  }
+  .backdrop-section-head {
+    inset-block-end: auto;
+    height: var(--spacing-figure-hero);
+    max-height: 100%;
+    opacity: 0.72;
+  }
+  .backdrop-section-head.backdrop-shelves {
+    height: var(--spacing-figure-section);
+    scale: 1.1;
+  }
+  .backdrop-section-head.backdrop-town {
+    inset-inline-start: auto;
+    width: min(75%, calc(var(--spacing-figure-hero) * 1.2));
+    height: var(--spacing-figure-section);
+    mask-image: radial-gradient(ellipse closest-side, black 18%, transparent);
+    opacity: 0.56;
+  }
+  .backdrop-meridians {
+    mask-image: linear-gradient(to bottom, black 45%, transparent 92%);
+  }
+  /*
+   * In a band the globe is the figure, not the scene: it stands past the trailing edge at three
+   * times the band's height, centered on it, and fades toward the title and down into the page
+   * with the band's wash, so the band ends in air rather than on an edge.
+   */
+  .backdrop-band.backdrop-meridians {
+    mask-image:
+      linear-gradient(to left, black 30%, transparent 80%),
+      linear-gradient(to bottom, black 30%, transparent);
+    mask-composite: intersect;
+  }
+  .backdrop-band.backdrop-meridians:dir(rtl) {
+    mask-image:
+      linear-gradient(to right, black 30%, transparent 80%),
+      linear-gradient(to bottom, black 30%, transparent);
+  }
+  .backdrop-band.backdrop-meridians .veil-layer {
+    inset: auto;
+    top: 50%;
+    inset-inline-end: 0;
+    height: 300%;
+    aspect-ratio: 1;
+    translate: 18% -50%;
+  }
+
+  /*
+ * Geometry (geometry.tsx). A pattern fills its host behind the content, drawn through its mask in
+ * the tile tone. A fill tile paints the tone across the host with the lines in white and a sheen
+ * from the top leading corner; a line card keeps its surface and draws the lines alone, in a
+ * corner, faintly.
+ */
+  .geometry {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-index-backdrop);
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .geometry-art {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: var(--geometry-mask);
+    mask-image: var(--geometry-mask);
+    -webkit-mask-size: cover;
+    mask-size: cover;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+  /*
+ * The patterns' masks, one rule each, so a tile names its pattern by class and no markup repeats a
+ * drawing. They are geometry-drawings.ts's own bytes, which its test holds them to: after a
+ * drawing changes, paste the new value here.
+ */
+  .geometry-art-star {
+    --geometry-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%220.45%22%3E%3Cpath%20d%3D%22M66%2012L105.73%20102.57L12.18%2070.46L99.17%2023.39L74.89%20119.26L20.79%2036.46L118.35%2052.74L40.3%20113.49L48.47%2014.93L115.45%2087.69L16.55%2087.69L83.53%2014.93L91.7%20113.49L13.65%2052.74L111.21%2036.46L57.11%20119.26L32.83%2023.39L119.82%2070.46L26.27%20102.57L66%2012Z%22%2F%3E%3Ccircle%20cx%3D%2266%22%20cy%3D%2266%22%20r%3D%2254%22%2F%3E%3Ccircle%20cx%3D%2266%22%20cy%3D%2266%22%20r%3D%2221%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .geometry-art-rings {
+    --geometry-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%220.45%22%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%227%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2214.6%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2222.2%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2229.8%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2237.4%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2245%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2252.6%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2260.2%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2267.8%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2275.4%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2283%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2290.6%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2298.2%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%22105.8%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%22113.4%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%22121%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%22128.6%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%22136.2%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%22143.8%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .geometry-art-rays {
+    --geometry-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%220.45%22%3E%3Cpath%20d%3D%22M100%20100L-50%20100%22%2F%3E%3Cpath%20d%3D%22M100%20100L-49.43%2086.93%22%2F%3E%3Cpath%20d%3D%22M100%20100L-47.72%2073.95%22%2F%3E%3Cpath%20d%3D%22M100%20100L-44.89%2061.18%22%2F%3E%3Cpath%20d%3D%22M100%20100L-40.95%2048.7%22%2F%3E%3Cpath%20d%3D%22M100%20100L-35.95%2036.61%22%2F%3E%3Cpath%20d%3D%22M100%20100L-29.9%2025%22%2F%3E%3Cpath%20d%3D%22M100%20100L-22.87%2013.96%22%2F%3E%3Cpath%20d%3D%22M100%20100L-14.91%203.58%22%2F%3E%3Cpath%20d%3D%22M100%20100L-6.07%20-6.07%22%2F%3E%3Cpath%20d%3D%22M100%20100L3.58%20-14.91%22%2F%3E%3Cpath%20d%3D%22M100%20100L13.96%20-22.87%22%2F%3E%3Cpath%20d%3D%22M100%20100L25%20-29.9%22%2F%3E%3Cpath%20d%3D%22M100%20100L36.61%20-35.95%22%2F%3E%3Cpath%20d%3D%22M100%20100L48.7%20-40.95%22%2F%3E%3Cpath%20d%3D%22M100%20100L61.18%20-44.89%22%2F%3E%3Cpath%20d%3D%22M100%20100L73.95%20-47.72%22%2F%3E%3Cpath%20d%3D%22M100%20100L86.93%20-49.43%22%2F%3E%3Cpath%20d%3D%22M100%20100L100%20-50%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2238%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2276%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .geometry-art-petals {
+    --geometry-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%220.45%22%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%2268%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2292.59%22%20cy%3D%2276.44%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2288.52%22%20cy%3D%2283.97%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2282.22%22%20cy%3D%2289.77%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2274.38%22%20cy%3D%2293.2%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2265.85%22%20cy%3D%2293.91%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2257.56%22%20cy%3D%2291.81%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2250.39%22%20cy%3D%2287.13%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2245.13%22%20cy%3D%2280.37%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2242.35%22%20cy%3D%2272.28%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2242.35%22%20cy%3D%2263.72%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2245.13%22%20cy%3D%2255.63%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2250.39%22%20cy%3D%2248.87%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2257.56%22%20cy%3D%2244.19%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2265.85%22%20cy%3D%2242.09%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2274.38%22%20cy%3D%2242.8%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2282.22%22%20cy%3D%2246.23%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2288.52%22%20cy%3D%2252.03%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2292.59%22%20cy%3D%2259.56%22%20r%3D%2226%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .geometry-art-steps {
+    --geometry-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%220.45%22%3E%3Cpath%20d%3D%22M76%2084L84%2076L92%2084L84%2092Z%22%2F%3E%3Cpath%20d%3D%22M64%2084L84%2064L104%2084L84%20104Z%22%2F%3E%3Cpath%20d%3D%22M52%2084L84%2052L116%2084L84%20116Z%22%2F%3E%3Cpath%20d%3D%22M40%2084L84%2040L128%2084L84%20128Z%22%2F%3E%3Cpath%20d%3D%22M28%2084L84%2028L140%2084L84%20140Z%22%2F%3E%3Cpath%20d%3D%22M16%2084L84%2016L152%2084L84%20152Z%22%2F%3E%3Cpath%20d%3D%22M4%2084L84%204L164%2084L84%20164Z%22%2F%3E%3Cpath%20d%3D%22M-8%2084L84%20-8L176%2084L84%20176Z%22%2F%3E%3Cpath%20d%3D%22M-20%2084L84%20-20L188%2084L84%20188Z%22%2F%3E%3Cpath%20d%3D%22M-32%2084L84%20-32L200%2084L84%20200Z%22%2F%3E%3Cpath%20d%3D%22M-44%2084L84%20-44L212%2084L84%20212Z%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .geometry-art-waves {
+    --geometry-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%220.45%22%3E%3Cpath%20d%3D%22M0%2012L5%2013.86L10%2015.03L15%2015.07L20%2013.97L25%2012.13L30%2010.25L35%209.02L40%208.9L45%209.93L50%2011.73L55%2013.64L60%2014.93L65%2015.13L70%2014.17L75%2012.4L80%2010.48L85%209.13L90%208.84L95%209.74L100%2011.47%22%2F%3E%3Cpath%20d%3D%22M0%2023.56L5%2024.6L10%2024.48L15%2023.26L20%2021.38L25%2019.54L30%2018.44L35%2018.47L40%2019.63L45%2021.49L50%2023.35L55%2024.52L60%2024.57L65%2023.47L70%2021.64L75%2019.76L80%2018.52L85%2018.4L90%2019.42L95%2021.22L100%2023.13%22%2F%3E%3Cpath%20d%3D%22M0%2034.15L5%2033.88L10%2032.54L15%2030.62L20%2028.85L25%2027.87L30%2028.06L35%2029.35L40%2031.25L45%2033.05L50%2034.1L55%2033.99L60%2032.77L65%2030.89L70%2029.05L75%2027.94L80%2027.97L85%2029.12L90%2030.98L95%2032.84L100%2034.02%22%2F%3E%3Cpath%20d%3D%22M0%2043.26L5%2041.81L10%2039.87L15%2038.16L20%2037.33L25%2037.67L30%2039.07L35%2041L40%2042.74L45%2043.65L50%2043.39L55%2042.05L60%2040.13L65%2038.35L70%2037.37L75%2037.56L80%2038.84L85%2040.74L90%2042.55L95%2043.59L100%2043.49%22%2F%3E%3Cpath%20d%3D%22M0%2051.07L5%2049.12L10%2047.5L15%2046.8L20%2047.3L25%2048.8L30%2050.75L35%2052.42L40%2053.19L45%2052.77L50%2051.32L55%2049.38L60%2047.67L65%2046.83L70%2047.17L75%2048.56L80%2050.49L85%2052.24L90%2053.15L95%2052.89L100%2051.56%22%2F%3E%3Cpath%20d%3D%22M0%2058.38L5%2056.85L10%2056.3L15%2056.95L20%2058.54L25%2060.5L30%2062.08L35%2062.7L40%2062.13L45%2060.58L50%2058.63L55%2057L60%2056.3L65%2056.8L70%2058.29L75%2060.24L80%2061.91L85%2062.68L90%2062.27L95%2060.83L100%2058.89%22%2F%3E%3Cpath%20d%3D%22M0%2066.21L5%2065.82L10%2066.61L15%2068.29L20%2070.24L25%2071.72L30%2072.19L35%2071.48L40%2069.84L45%2067.89L50%2066.35L55%2065.8L60%2066.44L65%2068.03L70%2069.99L75%2071.57L80%2072.2L85%2071.64L90%2070.09L95%2068.14L100%2066.51%22%2F%3E%3Cpath%20d%3D%22M0%2075.36L5%2076.29L10%2078.04L15%2079.97L20%2081.35L25%2081.67L30%2080.81L35%2079.09L40%2077.15L45%2075.72L50%2075.32L55%2076.1L60%2077.78L65%2079.73L70%2081.22L75%2081.69L80%2080.98L85%2079.35L90%2077.4L95%2075.86L100%2075.3%22%2F%3E%3Cpath%20d%3D%22M0%2085.98L5%2087.8L10%2089.69L15%2090.95L20%2091.12L25%2090.12L30%2088.33L35%2086.42L40%2085.1L45%2084.85L50%2085.78L55%2087.53L60%2089.46L65%2090.84L70%2091.17L75%2090.31L80%2088.6L85%2086.66L90%2085.22L95%2084.82L100%2085.6%22%2F%3E%3Cpath%20d%3D%22M0%2097.55L5%2099.4L10%20100.54L15%20100.55L20%2099.42L25%2097.58L30%2095.71L35%2094.5L40%2094.41L45%2095.47L50%2097.29L55%2099.18L60%20100.45L65%20100.62L70%2099.63L75%2097.84L80%2095.93L85%2094.6L90%2094.35L95%2095.27L100%2097.02%22%2F%3E%3C%2Fsvg%3E");
+  }
+  .geometry-fill {
+    background-color: var(--geometry-tone);
+    background-image: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--color-accent-ink) 18%, transparent),
+      transparent 60%
+    );
+  }
+  .geometry-fill .geometry-art {
+    background-color: var(--color-accent-ink);
+    opacity: 0.3;
+  }
+  /*
+ * A backdrop image covers the tile, cropped to its shape. The tone washes down over its top, where
+ * a tile sets its words, and is gone by the middle, so the picture reads below a legible title.
+ */
+  .geometry-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* A YouTube thumbnail: its 16:9 picture sits letterboxed in a 4:3 frame, so it is drawn a third
+     larger and the bars fall outside the tile. */
+  .geometry-image-letterboxed {
+    transform: scale(calc(4 / 3));
+  }
+  /* A tile with a backdrop stands on the plain system fill, never its tone: until its picture has
+     loaded, if it does not, and in the moment between a picture being marked and being painted, a
+     tile was a block of color with its words on it. The picture covers the fill whole once it is in.
+     Its shade and words wait on the picture (`BackdropImage` marks it), which they fade in with. */
+  .geometry:has(> .geometry-image) {
+    background-color: var(--color-fill);
+    background-image: none;
+  }
+  .geometry:has(> .geometry-image) > :not(.geometry-image),
+  :has(> .geometry > .geometry-image) > :not(.geometry) {
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  .geometry:has(> .geometry-image:not([data-loaded])) > :not(.geometry-image),
+  :has(> .geometry > .geometry-image:not([data-loaded])) > :not(.geometry) {
+    opacity: 0;
+  }
+  /* A picture that did not come leaves the plain system fill, as the app sets the card: no tone, no
+     shade and no broken image, the words in the page's inks (`.on-tile` keeps them). */
+  .geometry:has(> .geometry-image[data-failed])
+    > :is(.geometry-image, .geometry-blur, .geometry-vignette, .geometry-scrim) {
+    display: none;
+  }
+  @media (scripting: none) {
+    .geometry:has(> .geometry-image:not([data-loaded])) > :not(.geometry-image),
+    :has(> .geometry > .geometry-image:not([data-loaded])) > :not(.geometry) {
+      opacity: 1;
+    }
+  }
+  /* A picture is shaded at the head, where a tile's name stands, and at the foot, each as dark as
+     that band of the picture is light (`BackdropImage` measures them into --backdrop-head and
+     --backdrop-foot, `bandShade`), so white words reach 4.5:1 on a noon sky and a night shot is
+     left nearly as it is. Each end eases out over many steps, as a smooth curve rather than a
+     band with an edge, and is gone well before the middle. Until measured, or where a host
+     refuses the reading, both stand at the middle strength. */
+  .geometry-scrim {
+    --head: var(--backdrop-head, 0.45);
+    --foot: var(--backdrop-foot, 0.35);
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, black calc(var(--head) * 100%), transparent) 0%,
+        color-mix(in srgb, black calc(var(--head) * 92%), transparent) 8%,
+        color-mix(in srgb, black calc(var(--head) * 74%), transparent) 17%,
+        color-mix(in srgb, black calc(var(--head) * 50%), transparent) 27%,
+        color-mix(in srgb, black calc(var(--head) * 27%), transparent) 37%,
+        color-mix(in srgb, black calc(var(--head) * 10%), transparent) 46%,
+        transparent 54%
+      ),
+      linear-gradient(
+        to top,
+        color-mix(in srgb, black calc(var(--foot) * 100%), transparent) 0%,
+        color-mix(in srgb, black calc(var(--foot) * 74%), transparent) 12%,
+        color-mix(in srgb, black calc(var(--foot) * 36%), transparent) 24%,
+        transparent 36%
+      );
+  }
+  /* For a tile whose words stand at its top (`soften`), the picture under them melts out of
+     focus, so they sit on soft color rather than on detail, as Apple's picture cards have it: a
+     light blur that eases out over the head band with no edge where it ends. Not a surface: it
+     carries no tint. */
+  .geometry-blur {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* A copy of the picture, blurred and drawn a little larger so its blurred edge never shows,
+       rather than a blur of whatever lies behind a layer: a backdrop blur loses its mask inside
+       some hosts (a sheet) and blurred the whole picture. */
+    filter: blur(var(--spacing-xs));
+    transform: scale(1.06);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      black 0%,
+      color-mix(in srgb, black 80%, transparent) 10%,
+      color-mix(in srgb, black 45%, transparent) 22%,
+      color-mix(in srgb, black 15%, transparent) 32%,
+      transparent 40%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      black 0%,
+      color-mix(in srgb, black 80%, transparent) 10%,
+      color-mix(in srgb, black 45%, transparent) 22%,
+      color-mix(in srgb, black 15%, transparent) 32%,
+      transparent 40%
+    );
+  }
+  /* Over a tile whose words stand at its top (`soften`), a vignette leaning to the head's leading
+     corner, where the name begins: a wide soft shadow that eases out over many steps, so the name
+     stands forward from any picture while the shade's ends do the rest. It comes in with the
+     picture, as every layer over it does. */
+  .geometry-vignette {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(
+      ellipse 120% 85% at 12% 0%,
+      color-mix(in srgb, black 42%, transparent) 0%,
+      color-mix(in srgb, black 36%, transparent) 18%,
+      color-mix(in srgb, black 26%, transparent) 36%,
+      color-mix(in srgb, black 14%, transparent) 56%,
+      color-mix(in srgb, black 5%, transparent) 76%,
+      transparent 100%
+    );
+  }
+  /* A page header on a picture darkens more, the whole picture a step and its ends further, since
+     a title and a line stand on it rather than a tile's few words. */
+  .geometry-scrim-deep {
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, black 75%, transparent),
+      color-mix(in srgb, black 30%, transparent) 45%,
+      color-mix(in srgb, black 30%, transparent) 55%,
+      color-mix(in srgb, black 85%, transparent)
+    );
+  }
+  /*
+ * A poster card (`CoverLink`): the cover fills it behind the words, darkened at its head for the
+ * name and at its foot for the figure, and clear in the middle where the painting's subject
+ * stands. Until the painting has loaded (`CoverImage` marks it), the card is the plain system
+ * fill: no shade and no words, which fade in with the painting. A tile standing in for a painting
+ * not yet made draws its tone over the fill, its words on it from the start.
+ */
+  .cover {
+    background-color: var(--color-fill);
+  }
+  .cover > :not(.cover-picture) {
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  .cover:has(> .cover-picture > img:not([data-loaded])) > :not(.cover-picture) {
+    opacity: 0;
+  }
+  @media (scripting: none) {
+    .cover:has(> .cover-picture > img:not([data-loaded])) > :not(.cover-picture) {
+      opacity: 1;
+    }
+  }
+  .cover-picture {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-index-backdrop);
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .cover-picture > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .cover-picture::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, black 70%, transparent),
+      transparent 40%,
+      transparent 65%,
+      color-mix(in srgb, black 60%, transparent)
+    );
+    opacity: 0;
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  .cover-picture:has(> img[data-loaded])::after {
+    opacity: 1;
+  }
+  @media (scripting: none) {
+    .cover-picture::after {
+      opacity: 1;
+    }
+  }
+  /* A tile standing in for a painting not yet made needs no darkening for its words. */
+  .cover-picture-tile::after {
+    content: none;
+  }
+  /* A heading's chevron at the heading's own scale, semibold, as the app's section headings set
+     it, rather than the glyphs' one small size. Standing on the baseline (`items-baseline` on its
+     row) and a capital's height, it would center on the capitals; a title is in sentence case,
+     mostly small letters, so it steps down to their middle, as the trail's marks do, which is
+     where the eye takes the line's middle to be. */
+  .heading-chevron {
+    width: 0.7em;
+    height: 0.7em;
+    stroke-width: 2.5;
+  }
+  @supports (height: 1cap) {
+    .heading-chevron {
+      width: 1cap;
+      height: 1cap;
+      translate: 0 calc((1cap - 1ex) / 2);
+    }
+  }
+  /* A trail's marks (its chevrons, the eye beside the page's name) at the middle of its small
+     letters, as CSS's own middle is, rather than of its capitals: a step's name is mostly small
+     letters, and a mark centered on the capitals read as standing high. */
+  @supports (height: 1cap) {
+    .trail-mark {
+      translate: 0 calc((1cap - 1ex) / 2);
+    }
+  }
+  /* The name's second line, held back on the cover as a tile's is. */
+  .cover-subtitle {
+    opacity: 0.78;
+  }
+  /*
+   * A page's cover head (`CoverHead`): the painting the width of its host, at its own 3:4 where the
+   * screen allows and never past nine twentieths of it, cropped about its middle beyond that.
+   * A painted head starts flush under what holds it: in a sheet, through the breath the sheet keeps
+   * under its bar (`.page-sheet-content`), so no sliver of the sheet shows above the painting. On a
+   * host wider than a sheet's column (an expanded sheet, a wide page) it keeps to that column,
+   * centered with its sides whole, as the app keeps it to the reading column on an iPad,
+   * rather than cropped to a band. A painted head is dark whatever the appearance
+   * (`.appearance-dark` on it): the painting fades at its foot into black rather than washing out
+   * into a white page, the name set over its last stretch reads in the dark inks, and the page
+   * takes its own appearance again below the facts. A tile standing in for a painting not yet made
+   * fades the same.
+   */
+  .cover-head {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+  }
+  .cover-head:has(> .cover-head-art) {
+    color-scheme: dark;
+    background-color: var(--color-page);
+    padding-bottom: var(--spacing-lg);
+  }
+  :where(.page-sheet-content) .cover-head:has(> .cover-head-art) {
+    margin-top: calc(var(--spacing-md) * -1);
+  }
+  .cover-head-art {
+    --cover-max: calc(var(--container-narrow) + var(--spacing-md) * 2);
+    position: relative;
+    width: 100%;
+    max-width: var(--cover-max);
+    margin-inline: auto;
+    aspect-ratio: 3 / 4;
+    max-height: 45svh;
+    overflow: hidden;
+    /* Faded at its foot into the dark ground. Its sides stay whole. */
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      black 30%,
+      color-mix(in srgb, black 45%, transparent) 62%,
+      transparent 88%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      black 30%,
+      color-mix(in srgb, black 45%, transparent) 62%,
+      transparent 88%
+    );
+  }
+  /* In a sheet the painting runs the sheet's width, edge to edge, however wide the sheet grows. */
+  :where(.page-sheet-content) .cover-head-art {
+    --cover-max: 100%;
+  }
+  /* Cropped a little above its middle where the screen cuts it short, so its subject keeps its head. */
+  .cover-head-art > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+  /* The name stands well up over the painting's fading stretch, as Apple TV sets a title's. */
+  .cover-head-words {
+    position: relative;
+    margin-top: calc((var(--spacing-xl) + var(--spacing-lg)) * -1);
+  }
+  /* A page whose painting is not made yet opens on its words alone, a breath under the bar. */
+  .cover-head-bare {
+    padding-top: var(--spacing-lg);
+  }
+  /* A poster's title breaks a word too long for the card rather than widen it past its column. */
+  .cover-title {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  /*
+ * A field of dots over a tile's tone, strongest at the top leading corner and fading out, so the
+ * color reads as lightly overlaid rather than flat.
+ */
+  .geometry-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, var(--color-accent-ink) 16%, transparent 20%);
+    background-size: var(--spacing-sm) var(--spacing-sm);
+    opacity: 0.4;
+    -webkit-mask-image: radial-gradient(ellipse at 0 0, black, transparent 75%);
+    mask-image: radial-gradient(ellipse at 0 0, black, transparent 75%);
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+  .geometry-dots:dir(rtl) {
+    -webkit-mask-image: radial-gradient(ellipse at 100% 0, black, transparent 75%);
+    mask-image: radial-gradient(ellipse at 100% 0, black, transparent 75%);
+  }
+  /*
+   * On a tile the words are white: every ink tier resolves to the tile's ink inside it, so a Text
+   * set there passes no color, as on the page. The utilities read the tiers as variables, which
+   * is what lets a host redefine them for its subtree.
+   */
+  /* Not where the picture failed: that tile is the plain fill, and its words keep the page's inks. */
+  .on-tile:not(:has(.geometry-image[data-failed])) {
+    --color-ink-1: var(--color-accent-ink);
+    --color-ink-2: var(--color-accent-ink);
+    --color-ink-3: var(--color-accent-ink);
+    color: var(--color-accent-ink);
+  }
+  /*
+   * Glass floating on a tile (a community's meeting and Nearby pills) is the page's own glass,
+   * light in light and dark in dark, so its words take the page's ink, not the tile's white,
+   * which vanished on the light glass.
+   */
+  .on-tile:not(:has(.geometry-image[data-failed])) .bar-float {
+    --color-ink-1: var(--page-ink);
+    --color-ink-2: var(--page-ink);
+    --color-ink-3: var(--page-ink);
+    color: var(--page-ink);
+  }
+  /* A line tile: the card's fill and gloss with no edge, its shape alone. */
+  .tile-line {
+    background-color: var(--color-card);
+    background-image: linear-gradient(
+      to bottom,
+      var(--color-glass-highlight) 0%,
+      transparent var(--spacing-sheen-depth)
+    );
+    box-shadow: inset 0 var(--spacing-hairline) 0 var(--color-glass-highlight);
+  }
+  /*
+ * Set inside a white panel or sheet, a card with no edge would vanish into it, so it takes the
+ * inset tone instead, a step darker, as a grouped list does inside a sheet on iOS. In dark the
+ * inset is the card's own tone, a step above the panel.
+ */
+  /* A panel band inside a sheet would be the sheet's own white, so it takes the inset tone too. */
+  :is(.page-sheet, .sheet-surface) .panel-surface {
+    background-color: var(--color-inset);
+    background-image: none;
+    box-shadow: none;
+  }
+  :is(.page-sheet, .panel-surface, .sheet-surface) .tile-line {
+    background-color: var(--color-inset);
+    background-image: none;
+    box-shadow: none;
+  }
+  .geometry-line .geometry-art {
+    inset: auto auto -30% -30%;
+    width: 80%;
+    aspect-ratio: 1;
+    background-color: var(--geometry-tone);
+    opacity: 0.34;
+  }
+  /* Dark cards are a step above black; the tinted lines need more ink to read on them. */
+  :where([data-theme="dark"], .appearance-dark) .geometry-line .geometry-art {
+    opacity: 0.55;
+  }
+  @media (hover: hover) {
+    /* A fill tile's ground lightens a touch under the pointer, its words untouched: the sheen
+       from its corner reaches a little further. */
+    .group:hover > .geometry-fill {
+      background-image: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--color-accent-ink) 26%, transparent),
+        transparent 68%
+      );
+    }
+    /* The fill's star, a direct child or inside a band of the card (MemberCard). */
+    .group:hover > .geometry-fill .geometry-art,
+    .group:hover > * > .geometry-fill .geometry-art {
+      opacity: 0.34;
+    }
+    .group:hover > .geometry .geometry-dots {
+      opacity: 0.44;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .geometry-art,
+    .geometry-dots {
+      transition: none;
+    }
+  }
+
+  /*
+ * A shelf (shelf.tsx): one row that scrolls sideways, freely: a swipe stops where it stops, no card
+ * catching it. It runs into the page margin so
+ * a card can scroll off the edge while the first still lines up with the column. `--shelf-n` is how
+ * many cards a width holds; a fraction leaves the next card peeking in.
+ */
+  .shelf-row {
+    --shelf-n: 2.4;
+    display: flex;
+    gap: var(--spacing-sm);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--spacing-page-margin));
+    padding-inline: var(--spacing-page-margin);
+    scroll-padding-inline: var(--spacing-page-margin);
+    /*
+     * Room above and below for a card's focus ring, outside the card as everywhere else. A card on
+     * a shelf is a colored tile, and a ring drawn inside it is lost in the tile's tone.
+     */
+    padding-block: calc(var(--focus-width) + var(--focus-offset));
+    margin-block: calc(-1 * (var(--focus-width) + var(--focus-offset)));
+  }
+  .shelf-row > * {
+    flex: 0 0 calc((100% - (var(--shelf-n) - 1) * var(--spacing-sm)) / var(--shelf-n));
+    /* A card keeps its share however long a title it cuts short, so a long one never widens it
+       (and a square artwork with it) and stretches the whole row. */
+    min-width: 0;
+  }
+  /*
+   * The trailing edge shades while more follows. In light each card darkens as it comes in at the
+   * trailing edge and clears once it is wholly in view, on the scroll's own timeline, so the
+   * shadow falls on the cards alone and never on the page between them; a fade into the white
+   * page washed them out, and a band over the edge greyed the gaps. In dark the row fades into the
+   * dark page, which reads as the same shadow, and lifts once the last card is in.
+   */
+  .shelf-fade[data-after="true"] {
+    @variant dark {
+      -webkit-mask-image: linear-gradient(
+        to right,
+        black calc(100% - var(--spacing-xl)),
+        transparent
+      );
+      mask-image: linear-gradient(to right, black calc(100% - var(--spacing-xl)), transparent);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .shelf-fade > * {
+      animation: shelf-shade linear both;
+      animation-timeline: view(inline);
+      animation-range: entry 0% entry 100%;
+      @variant dark {
+        animation: none;
+      }
+    }
+  }
+  @keyframes shelf-shade {
+    from {
+      filter: brightness(0.55);
+    }
+    to {
+      filter: none;
+    }
+  }
+  .shelf-lg {
+    --shelf-n: 1.5;
+  }
+  /*
+   * Several rows that scroll as one: a grid filled a row at a time, each column a card's share of
+   * the width as a single row's, so the rows' cards stand in columns and snap together.
+   */
+  .shelf-rows {
+    display: grid;
+    grid-template-columns: repeat(
+        var(--shelf-cols),
+        calc((100% - (var(--shelf-n) - 1) * var(--spacing-sm)) / var(--shelf-n))
+      );
+    gap: var(--spacing-sm);
+  }
+  /* Each card its own width, as close as a row of people stands, the first on the column's edge. */
+  .shelf-fit {
+    gap: var(--spacing-lg);
+  }
+  .shelf-fit > * {
+    flex: 0 0 auto;
+  }
+  .shelf-xl {
+    --shelf-n: 1.2;
+  }
+  @variant md {
+    .shelf-row {
+      --shelf-n: 4;
+      margin-inline: calc(-1 * var(--spacing-desk-margin));
+      padding-inline: var(--spacing-desk-margin);
+      scroll-padding-inline: var(--spacing-desk-margin);
+    }
+    .shelf-lg {
+      --shelf-n: 3;
+    }
+    .shelf-xl {
+      --shelf-n: 2;
+    }
+  }
+  @variant lg {
+    .shelf-row {
+      --shelf-n: 6;
+    }
+    .shelf-lg {
+      --shelf-n: 4;
+    }
+    .shelf-xl {
+      --shelf-n: 2;
+    }
+  }
+  /*
+   * A shelf just chosen (a chip that changes what a row holds): its cards rise in, each a beat
+   * after the one before, as the app's rows arrive. Only the first eight are held back, so a long
+   * row never drags; at once under reduced motion.
+   */
+  .shelf-arrive :where(.shelf-row > *) {
+    animation: ws-enter var(--duration-page) var(--ease-settle) both;
+  }
+  .shelf-arrive :where(.shelf-row > :nth-child(2)) {
+    animation-delay: 50ms;
+  }
+  .shelf-arrive :where(.shelf-row > :nth-child(3)) {
+    animation-delay: 100ms;
+  }
+  .shelf-arrive :where(.shelf-row > :nth-child(4)) {
+    animation-delay: 150ms;
+  }
+  .shelf-arrive :where(.shelf-row > :nth-child(5)) {
+    animation-delay: 200ms;
+  }
+  .shelf-arrive :where(.shelf-row > :nth-child(6)) {
+    animation-delay: 250ms;
+  }
+  .shelf-arrive :where(.shelf-row > :nth-child(7)) {
+    animation-delay: 300ms;
+  }
+  .shelf-arrive :where(.shelf-row > :nth-child(n + 8)) {
+    animation-delay: 350ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shelf-arrive :where(.shelf-row > *) {
+      animation: none;
+    }
+  }
+  .shelf-arrow {
+    display: flex;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    transition:
+      opacity var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+  .shelf-arrow-start {
+    inset-inline-start: calc(var(--spacing-hit-sm) / -2);
+  }
+  .shelf-arrow-end {
+    inset-inline-end: calc(var(--spacing-hit-sm) / -2);
+  }
+  .shelf-arrow[data-hidden="true"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (hover: none) {
+    .shelf-arrow {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shelf-arrow {
+      transition: none;
+    }
+  }
+
+  /* A toast rises into place as it arrives (toast.tsx); Reduce Motion drops it. */
+  .toast {
+    animation: ws-enter var(--duration-settle) var(--ease-settle) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      animation: none;
+    }
+  }
+  /* A refresh glyph the size of its line's text, its place kept, fading in once a reading has
+     stood and turning once each press (refresh.tsx). */
+  .refresh-button {
+    display: inline-flex;
+    vertical-align: -0.15em;
+    margin-inline-start: var(--spacing-xs);
+    color: inherit;
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  .refresh-button[data-shown="false"] {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .refresh-button svg {
+    width: 1em;
+    height: 1em;
+  }
+  .refresh-turn {
+    animation: ws-refresh-turn var(--duration-turn) var(--ease-settle);
+  }
+  @keyframes ws-refresh-turn {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .refresh-button {
+      transition: none;
+    }
+    .refresh-turn {
+      animation: none;
+    }
+  }
+
+  /* A disclosure's chevron turns when it is open. */
+  details[open] > summary .disclosure-chevron {
+    rotate: 180deg;
+  }
+  /* A heading disclosure's chevron points down while open and to the side, with the reading
+     direction, when folded. */
+  details:not([open]) > summary .disclosure-fold {
+    rotate: -90deg;
+  }
+  details:not([open]) > summary .disclosure-fold:dir(rtl) {
+    rotate: 90deg;
+  }
+
+  /*
+ * The sheet never scrolls as a whole: the browser's dialog defaults (a height cap and overflow
+ * auto) would carry the footer away with the content. The surface is capped to the viewport,
+ * with breathing room on a desk, and only the content region inside it scrolls. Actions stay
+ * anchored at the bottom. This holds for every sheet.
+ */
+  dialog.sheet {
+    max-height: none;
+    overflow: hidden;
+  }
+  dialog.sheet > .sheet-surface {
+    max-height: calc(100dvh - 2 * var(--spacing-sm));
+    /* A pull that is let go short of lowering the sheet settles back. */
+    transition: transform var(--duration-settle) var(--ease-settle);
+  }
+  /*
+ * A bottom sheet rests on the bottom edge: it stops short of the navbar, its bottom edge has no
+ * line or corner, and its last row keeps the home indicator's room.
+ */
+  dialog.sheet[data-anchor="bottom"] > .sheet-surface {
+    max-height: calc(100dvh - var(--spacing-hit) - var(--spacing-rail-margin));
+    border-bottom-width: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @variant md {
+    dialog.sheet[data-anchor="top"] > .sheet-surface {
+      max-height: calc(100dvh - 2 * var(--spacing-sheet-margin));
+    }
+  }
+  /* The heading's band takes a hairline once the content has scrolled under it. */
+  .sheet-head {
+    border-bottom: var(--spacing-hairline) solid transparent;
+    transition: border-color var(--duration-fast) var(--ease-standard);
+  }
+  .sheet-head[data-scrolled="true"] {
+    border-bottom-color: var(--color-hairline-1);
+  }
+  /*
+   * The body begins a breath below the band, so content never meets the title, and lets go of the
+   * scroll at its ends rather than handing it to the page beneath.
+   */
+  .sheet-body {
+    padding-top: var(--spacing-md);
+    overscroll-behavior: contain;
+  }
+  /* The centered card holds one field, which sits close beneath its name. */
+  dialog.sheet[data-anchor="center"] .sheet-body {
+    padding-top: var(--spacing-xs);
+  }
+  /* The page beneath an open sheet holds still, so the reader's place is where they left it. */
+  :root:has(dialog.sheet[open]) {
+    overflow: hidden;
+  }
+
+  /* The page beneath recedes as it does beneath the reader's sheets (`.page-sheet-scrim`). */
+  dialog.sheet::backdrop {
+    background: var(--color-sheet-scrim);
+    -webkit-backdrop-filter: blur(var(--spacing-xs)) saturate(0.6);
+    backdrop-filter: blur(var(--spacing-xs)) saturate(0.6);
+  }
+
+  /* A bottom sheet rises from the edge it rests on; a top one settles in. The scrim fades. */
+  dialog.sheet[open] {
+    animation: ws-enter var(--duration-settle) var(--ease-settle) both;
+  }
+  dialog.sheet[data-anchor="bottom"][open] {
+    animation-name: ws-sheet-rise;
+    animation-duration: var(--duration-page);
+  }
+  @keyframes ws-sheet-rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  dialog.sheet[open]::backdrop {
+    animation: ws-fade var(--duration-settle) var(--ease-settle) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog.sheet[open],
+    dialog.sheet[open]::backdrop {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  /*
+ * The star tracing itself: one dash the length of the line, then a gap as long, so the line draws
+ * from its first point and, held a moment, lets go from the same end, as a pen would lift. A
+ * message beside it fades in each time the line lets go.
+ */
+  .thinking {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    color: var(--color-ink-3);
+  }
+  .thinking-star {
+    flex: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .thinking-lg .thinking-star {
+    width: 2.5em;
+    height: 2.5em;
+    stroke-width: 0.6;
+  }
+  .thinking-sm .thinking-star {
+    width: var(--spacing-icon-md);
+    height: var(--spacing-icon-md);
+    stroke-width: 0.9;
+  }
+  .thinking-star path {
+    stroke-dasharray: 1 1;
+    animation: ws-trace var(--duration-trace) var(--ease-settle) infinite;
+  }
+  @keyframes ws-trace {
+    0% {
+      stroke-dashoffset: 1;
+    }
+    55%,
+    68% {
+      stroke-dashoffset: 0;
+    }
+    100% {
+      stroke-dashoffset: -1;
+    }
+  }
+  /* The whole line fades as the star lets go; each letter arrives a step after the last. */
+  .thinking-message {
+    animation: ws-thinking-out var(--duration-trace) var(--ease-standard) both;
+  }
+  .thinking-letter {
+    animation: ws-thinking-letter var(--duration-settle) var(--ease-settle) both;
+    animation-delay: calc(var(--i) * var(--duration-type));
+  }
+  /* A sample in a prompt keeps the star's time: typed in, held, and let go (PromptSamples). */
+  .prompt-sample {
+    animation: ws-thinking-out var(--duration-trace) var(--ease-standard) both;
+  }
+  @keyframes ws-thinking-out {
+    0%,
+    68% {
+      opacity: 1;
+    }
+    95%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes ws-thinking-letter {
+    from {
+      opacity: 0;
+      filter: blur(0.125em);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+    }
+  }
+  /* A message scrolled to sits beneath the sheet's bar, however many rows it has, with a breath above it. */
+  .chat-message {
+    scroll-margin-top: calc(var(--page-sheet-bar, var(--spacing-hit)) + var(--spacing-md));
+    scroll-margin-bottom: calc(var(--spacing-hit-lg) + var(--spacing-lg));
+  }
+  /* What the reader said in a chat: the fill, set to the trailing side, never wider than most of the line. */
+  .chat-bubble {
+    max-width: 85%;
+    background-color: var(--color-fill);
+  }
+  /*
+   * Something that arrives after the page around it (a search's overview): it opens from no height
+   * to its own and fades in, so what is beneath moves down smoothly rather than jumping. Its one
+   * child clips while it opens. Reduce Motion shows it at once.
+   */
+  .unfold {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--duration-page) var(--ease-settle),
+      opacity var(--duration-page) var(--ease-settle);
+  }
+  .unfold[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .unfold > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unfold {
+      transition: none;
+    }
+  }
+  /* The first lines of a longer text, fading out where they stop. */
+  .clamp-lines {
+    max-height: calc(var(--text-body--line-height) * 4);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent);
+    mask-image: linear-gradient(to bottom, black 55%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thinking-star path {
+      animation: none;
+      stroke-dasharray: none;
+    }
+    .thinking-message,
+    .thinking-letter,
+    .prompt-sample {
+      animation: none;
+    }
+  }
+  /*
+ * A row that scrolls sideways without showing a bar, where the bar is noise: a rail of chips, a
+ * shelf, the dashboard's tabs, the dock's suggestions. A list that scrolls down keeps its bar.
+ */
+  .scroll-quiet {
+    scrollbar-width: none;
+  }
+  .scroll-quiet::-webkit-scrollbar {
+    display: none;
+  }
+  /* A rail fades at the edge more lies past (rail.tsx sets data-fade), the width of a target. */
+  .rail[data-fade="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      black calc(100% - var(--spacing-hit)),
+      transparent
+    );
+    mask-image: linear-gradient(to right, black calc(100% - var(--spacing-hit)), transparent);
+  }
+  .rail[data-fade="start"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, black var(--spacing-hit));
+    mask-image: linear-gradient(to right, transparent, black var(--spacing-hit));
+  }
+  .rail[data-fade="start end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--spacing-hit),
+      black calc(100% - var(--spacing-hit)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--spacing-hit),
+      black calc(100% - var(--spacing-hit)),
+      transparent
+    );
+  }
+  /* A wall of chips fades over a longer run, the length of a chip, so its ends dissolve rather than cut. */
+  .bricks {
+    --bricks-fade: calc(var(--spacing-hit) * 2);
+  }
+  .bricks[data-fade="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      black calc(100% - var(--bricks-fade)),
+      transparent
+    );
+    mask-image: linear-gradient(to right, black calc(100% - var(--bricks-fade)), transparent);
+  }
+  .bricks[data-fade="start"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, black var(--bricks-fade));
+    mask-image: linear-gradient(to right, transparent, black var(--bricks-fade));
+  }
+  .bricks[data-fade="start end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--bricks-fade),
+      black calc(100% - var(--bricks-fade)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--bricks-fade),
+      black calc(100% - var(--bricks-fade)),
+      transparent
+    );
+  }
+
+  /*
+ * A chevron at the very start or end of a row, pulled out by the blank its stroke leaves inside the
+ * glyph's box (a little over a third of it on each side), so the stroke itself lines up with the
+ * edge text above and below it keeps.
+ */
+  .chevron-flush-start {
+    margin-inline-start: calc(var(--spacing-icon-sm) * -0.34);
+  }
+  .chevron-flush-end {
+    margin-inline-end: calc(var(--spacing-icon-sm) * -0.34);
+  }
+
+  /* A glyph the size of the type it sits beside, whatever the role: a mark on a heading, not an icon. */
+  .glyph-text {
+    width: 1em;
+    height: 1em;
+  }
+
+  /* A margin wide enough for any verse key ("11:100" is six figures) in the readout face. */
+  .key-column {
+    width: 7ch;
+    flex-shrink: 0;
+  }
+
+  /* A margin wide enough for any sura or appendix number, three figures, in the readout face. */
+  .ordinal-column {
+    width: 3ch;
+    flex-shrink: 0;
+  }
+
+  /* A letter-shaped frame for an embedded document, the page's width and its proportions. */
+  /*
+ * A verse, or a document's block, scrolled to sits beneath what covers the top with a breath above
+ * it: in a sheet, its bar as measured (a second row included); on a page, the navbar.
+ */
+  .verse-anchor,
+  .block-anchor {
+    scroll-margin-top: calc(var(--page-sheet-bar, var(--spacing-hit)) + var(--spacing-md));
+  }
+
+  /*
+ * A card on the top layer beside what it points at: the browser's own popover box undone, so the
+ * card surface draws it and the script places it. It never passes the viewport's gutters.
+ */
+  .popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    overflow: visible;
+    max-width: calc(100vw - 2 * var(--spacing-sm));
+  }
+
+  /*
+   * A menu: as wide as its longest choice, a status line's measure at most; its options fill it.
+   * Longer than the room beside its control, it scrolls within itself, never the page beneath.
+   */
+  .popover.menu {
+    width: max-content;
+    min-width: calc(var(--container-status) / 2);
+    max-width: min(var(--container-status), calc(100vw - 2 * var(--spacing-sm)));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .popover.menu.menu-wide {
+    width: min(var(--container-status), calc(100vw - 2 * var(--spacing-sm)));
+  }
+  .popover.menu .options {
+    border-radius: 0;
+    background: none;
+  }
+  /*
+   * A glance at a word: a status line's measure at most. It pops up out of its word, quick, from
+   * small and below to its size on the press spring, growing from the edge nearest the word; each
+   * word's glance is its own (WordRow keys it), so moving to a neighbor pops again.
+   */
+  .popover.glance {
+    width: max-content;
+    max-width: min(var(--container-status), calc(100vw - 2 * var(--spacing-sm)));
+    transform-origin: bottom center;
+    animation: glance-up var(--duration-snap) var(--ease-spring-press) both;
+  }
+  .popover.glance[data-side="below"] {
+    transform-origin: top center;
+    animation-name: glance-down;
+  }
+  @keyframes glance-up {
+    from {
+      opacity: 0;
+      scale: 0.8;
+      translate: 0 var(--spacing-xs);
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+  @keyframes glance-down {
+    from {
+      opacity: 0;
+      scale: 0.8;
+      translate: 0 calc(-1 * var(--spacing-xs));
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+  @keyframes glance-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .popover.glance,
+    .popover.glance[data-side="below"] {
+      animation: glance-fade var(--duration-fast) var(--ease-standard) both;
+    }
+  }
+
+  /* The segmented track holds its chosen segment two hairlines in from its edge, as the system's does. */
+  .segmented,
+  .switch {
+    padding: calc(var(--spacing-hairline) * 2);
+  }
+  /* A page's own segmented choice (md): the track a little further in, the segments wider. */
+  .segmented[data-size="md"] {
+    padding: calc(var(--spacing-hairline) * 3);
+  }
+  .segmented[data-size="md"] > * {
+    padding-inline: var(--spacing-control-x);
+  }
+
+  /*
+   * The switch's knob (fields.tsx) slides to the state on the release spring. Held, it grows past
+   * the track and turns to clear glass, its liquid glass edge over the track's color, as the
+   * system's switch does; let go, it settles back with a small overshoot.
+   */
+  /* The knob slides only while a hand turns it (fields.tsx sets data-moving); otherwise it stands
+     where its state says at once, so it never lags the track. */
+  .switch-knob {
+    transition:
+      scale var(--duration-spring-release) var(--ease-spring-release),
+      background-color var(--duration-spring-light) var(--ease-spring-light);
+  }
+  .switch[data-moving] .switch-knob {
+    transition:
+      translate var(--duration-spring-release) var(--ease-spring-release),
+      scale var(--duration-spring-release) var(--ease-spring-release),
+      background-color var(--duration-spring-light) var(--ease-spring-light);
+  }
+  .switch:active:not(:disabled) .switch-knob {
+    scale: 1.45 1.5;
+    background-color: var(--color-glass-light);
+    transition:
+      translate var(--duration-spring-release) var(--ease-spring-release),
+      scale var(--duration-spring-press) var(--ease-spring-press),
+      background-color var(--duration-spring-press) var(--ease-spring-press);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .switch-knob,
+    .switch:active:not(:disabled) .switch-knob {
+      scale: none;
+      transition: background-color var(--duration-fast);
+    }
+  }
+}
+
+/*
+ * The table (table.tsx): records under a head, and facts beside their names. A console's density:
+ * rows 36 on a desk and 44 on a phone, where a finger needs the room.
+ */
+@layer components {
+  /*
+   * A table stands on the card surface, with a quiet edge and rounded corners, on the page and in a sheet alike,
+   * so a set of records reads as one object. A column is as wide as its widest cell down the whole
+   * table, the naming column takes the spare room, and words share the rest.
+   */
+  /*
+   * Where its columns cannot all fit (a narrow window, a phone), the table scrolls sideways
+   * within its panel rather than crush its words to nothing or run one cell over the next.
+   */
+  .records-panel {
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: var(--radius-card);
+    background-color: var(--color-card);
+    border: var(--spacing-hairline) solid var(--color-hairline-1);
+  }
+  .records {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+  }
+  .records th,
+  .records td {
+    padding-block: 0;
+    padding-inline: var(--spacing-rail-margin);
+    vertical-align: middle;
+  }
+  /* A column's name stays on one line: a head that wraps reads as two names. */
+  .records-head > th {
+    white-space: nowrap;
+  }
+  /* A wrapped value breaks inside its own cell, however long its word, never into the next. */
+  .records .text-pretty {
+    overflow-wrap: anywhere;
+  }
+  .records th:first-child,
+  .records td:first-child {
+    padding-inline-start: var(--spacing-md);
+  }
+  .records th:last-child,
+  .records td:last-child {
+    padding-inline-end: var(--spacing-md);
+  }
+  /*
+   * The naming column and the flex columns take their shares (set inline) and cut text short, but
+   * never below a few words' width: past that the panel scrolls (above).
+   */
+  .records-grow,
+  .records-flex {
+    max-width: 0;
+    min-width: var(--spacing-figure-card);
+  }
+  .records-fit {
+    width: 0;
+    white-space: nowrap;
+  }
+  /* A control sits in the row as drawn, and never makes the row taller than its text. */
+  .records-control {
+    white-space: nowrap;
+  }
+  .records-control > span {
+    margin-block: calc(-1 * var(--spacing-rail-margin));
+  }
+  .records-head > th {
+    height: var(--spacing-hit-xs);
+  }
+  .records-row {
+    position: relative;
+    height: var(--spacing-hit);
+  }
+  @variant md {
+    .records-row {
+      height: var(--spacing-row);
+    }
+  }
+  /*
+   * A wrapped sentence or a fact's value keeps the row's rhythm at its top and bottom, less the
+   * hairline above it, so a switch in a fact sits in a row as tall as the rest.
+   */
+  .records-row > .text-pretty,
+  .records-fact > :is(td, th) {
+    padding-block: calc(var(--spacing-xs) - var(--spacing-hairline));
+  }
+  /*
+   * One hairline between every row, edge to edge, as a table rules them. It never moves: a hover
+   * or a wash tints the row beneath it and the lines stay where they are.
+   */
+  .records-head > th {
+    border-bottom: var(--spacing-hairline) solid var(--color-hairline-1);
+  }
+  .records-row + .records-row > :is(td, th),
+  .records-detail + .records-row > :is(td, th) {
+    border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+  }
+  /* An open row's detail reads as its own: no line between them, the text's inset kept. */
+  .records-detail > td {
+    padding: 0 var(--spacing-md) var(--spacing-sm);
+  }
+  /* A link row: its name's link covers the row, and the row's own controls stand above it. */
+  .records-link {
+    color: inherit;
+    outline: none;
+  }
+  .records-linked .records-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  /* The panel clips what overhangs it, so a row's focus ring is drawn just inside its edge. */
+  .records-linked:has(.records-link:focus-visible) {
+    outline: var(--focus-width) solid var(--color-accent);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  .records-linked [data-cell] :is(button, input, select, textarea, label, a):not(.records-link) {
+    position: relative;
+    z-index: var(--z-index-raised);
+  }
+  /*
+   * A fact that changes: its edit glyph's target covers the row, so a press anywhere on the row
+   * opens its field, and the row washes on hover to say so. The glyph stays the keyboard's way in.
+   */
+  /*
+   * A value that is a row scrolling sideways (`Fact` `scrolls`): its cell takes the width the name
+   * leaves and no more, so the row scrolls within it rather than widening the table. A class here
+   * rather than utilities, so the narrow layout below can let it grow: a utility outranks this
+   * layer, and its `max-width: 0` held the cell at its padding there, hiding what it held.
+   */
+  .records-scrolls {
+    width: 100%;
+    max-width: 0;
+  }
+  .records-fact .records-edit::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .records-fact:has(.records-edit) {
+    cursor: pointer;
+  }
+  /* Another control in an editable row (a link that opens the source) stays its own target, above the row's. */
+  .records-fact:has(.records-edit) [data-cell] :is(button, a):not(.records-edit) {
+    position: relative;
+    z-index: var(--z-index-raised);
+  }
+  @media (hover: hover) {
+    .records-fact:has(.records-edit):hover {
+      background-color: var(--color-hover);
+    }
+  }
+
+  /* A grouped list of disclosures (disclosure.tsx): rows on one panel, their chevrons pointing on. */
+  /*
+   * A control that appears when its card is hovered or holds focus, as the system's remove badge
+   * does on an item; where there is no hover (a touch screen) it is always there, since it could
+   * not be found otherwise. The card is the `group`; the control is its direct child.
+   */
+  .hover-reveal {
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .group:hover > .hover-reveal,
+  .group:focus-within > .hover-reveal {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .hover-reveal {
+      opacity: 1;
+    }
+  }
+
+  .disclosure-group {
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background-color: var(--color-fill);
+  }
+  .disclosure-group > * + * {
+    border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+  }
+  .disclosure-group > .disclosure-row {
+    padding-inline: var(--spacing-md) var(--spacing-sm);
+  }
+  /* A summary of two lines (a title and its count) breathes above and below, as a list's row does. */
+  .disclosure-group > details > summary {
+    padding-block: var(--spacing-xs);
+    padding-inline: var(--spacing-md) var(--spacing-sm);
+  }
+  .disclosure-group > details > :not(summary) {
+    padding: 0 var(--spacing-md) var(--spacing-md);
+  }
+  .disclosure-group > details:not([open]) > summary .disclosure-chevron {
+    rotate: -90deg;
+  }
+  .disclosure-group > details:not([open]) > summary .disclosure-chevron:dir(rtl) {
+    rotate: 90deg;
+  }
+  .disclosure-group > details[open] > summary .disclosure-chevron {
+    rotate: 0deg;
+  }
+  .disclosure-group .records-footer {
+    padding-inline: 0;
+  }
+  /*
+   * On a phone each fact lays out on its own, its name a fixed share and its value the rest, so a
+   * long value wraps and a control scrolls within its cell rather than widening the table past the
+   * panel's edge, where it was cut off. A setting keeps its switch at the trailing edge.
+   */
+  @variant max-md {
+    .records-facts,
+    .records-facts > tbody {
+      display: block;
+    }
+    .records-facts .records-fact {
+      display: flex;
+      align-items: stretch;
+      height: auto;
+      min-height: var(--spacing-hit);
+    }
+    .records-facts .records-fact > :is(th, td) {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      width: auto;
+    }
+    .records-facts .records-fact > th {
+      flex: 0 0 40%;
+      white-space: normal;
+    }
+    .records-facts .records-fact > td {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: none;
+    }
+    .records-facts .records-fact > td > span {
+      overflow-x: auto;
+    }
+    .records-facts .records-setting > th {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .records-facts .records-setting > td {
+      flex: none;
+    }
+    /* A long value runs under its name, the full width, the name a heading's distance above. */
+    .records-facts .records-long {
+      flex-direction: column;
+    }
+    .records-facts .records-long > th {
+      flex: none;
+      padding-bottom: 0;
+    }
+    .records-facts .records-long > td {
+      flex: none;
+      border-top: none;
+    }
+  }
+  /*
+   * A table inside the group is its rows alone, run to the group's edges: no panel of its own, its
+   * cells keeping their inset. It had kept the panel's full width and its side hairlines while
+   * pulled out by the group's inset, so it stood a margin to the leading side, cut by the group,
+   * its trailing hairline a stray line short of the edge.
+   */
+  .disclosure-group > details > .records-panel {
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+    border-radius: 0;
+    background-color: transparent;
+  }
+  /* The facts of the group's tables share one column of names, so their values line up. */
+  @variant md {
+    .disclosure-group .records-facts .records-fact > th {
+      width: calc(var(--spacing-xl) * 3.5);
+    }
+  }
+
+  /*
+   * A sheet's options (option.tsx): each runs the panel's full width, so its hover fills the row
+   * edge to edge, the panel clipping the first and last to its corners; the hairlines between
+   * them start at the text.
+   */
+  .options > * {
+    position: relative;
+  }
+  .options > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: var(--spacing-md) 0;
+    border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+    pointer-events: none;
+  }
+  /*
+   * A menu's sections (OptionGroup): the hairline between two sections runs the whole card, so
+   * it reads as a break between kinds of choice rather than one more row; a section's own rows
+   * carry none.
+   */
+  .options > * + .option-group::before,
+  .options > .option-group + *::before {
+    inset-inline: 0;
+  }
+  @media (hover: hover) {
+    .option:hover {
+      background-color: var(--color-hover);
+    }
+  }
+
+  /* A flag (flag.tsx): four by three, inside a hairline so a white field reads on a pale ground. */
+  .flag {
+    aspect-ratio: 4 / 3;
+    border-radius: calc(var(--radius-control) / 4);
+    box-shadow: inset 0 0 0 var(--spacing-hairline) var(--color-hairline-2);
+    object-fit: cover;
+  }
+
+  /* An avatar's monogram: its tile tone with the tile's sheen from the top leading corner. */
+  /* The full player's stage: the artwork as the largest square the room holds. */
+  .media-stage {
+    position: relative;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .artwork-stage {
+    width: min(100cqw, 100cqh);
+  }
+  /* A track's artwork standing in for a picture: a note on a tile tone, with an avatar's sheen. */
+  .artwork {
+    background-color: var(--artwork-tone);
+    background-image: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--color-accent-ink) 22%, transparent),
+      transparent 70%
+    );
+  }
+  .avatar {
+    background-color: var(--avatar-tone);
+    background-image: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--color-accent-ink) 22%, transparent),
+      transparent 70%
+    );
+  }
+
+  /*
+ * Bars (bars.tsx): one series read by pointing, drawn as the system's own charts are. The plot
+ * is two and a half tall controls high; each bar is a slim column, rounded at its head, growing
+ * from the baseline to its share of the tallest; the pointed one is the full tone and the rest
+ * step back a little while one is pointed. The readout floats at the plot's head over the bar's
+ * column, kept inside the plot's edges at either end, and only while someone points. Three
+ * rules in the quiet hairline mark the whole, the half and the baseline, and the whole's value
+ * sits at the plot's head, at the trailing end, where the system writes a chart's scale.
+ */
+  .bars {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    min-width: 0;
+  }
+  .bars-plot {
+    position: relative;
+    height: calc(var(--spacing-hit-lg) * 2.5);
+    padding-top: var(--spacing-md);
+  }
+  .bars-col {
+    cursor: default;
+  }
+  .bars-grid {
+    position: absolute;
+    inset-inline: 0;
+    border-top: var(--spacing-hairline) solid var(--color-hairline-2);
+    pointer-events: none;
+  }
+  .bars-grid-full {
+    top: var(--spacing-md);
+  }
+  .bars-grid-half {
+    top: calc(var(--spacing-md) + (100% - var(--spacing-md)) / 2);
+  }
+  .bars-max {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    line-height: 1;
+  }
+  .bars-row {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--spacing-hairline);
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: var(--spacing-hairline) solid var(--color-hairline-2);
+    @variant md {
+      gap: calc(var(--spacing-xs) / 2);
+    }
+  }
+  /* Every column takes an equal share of the plot, however few there are, so a bar's readout and
+     its name on the axis stand where the bar does; the bar itself stays slim, set in the middle
+     of its column, so a chart of five bars is the same drawing as a chart of thirty. */
+  .bars-col {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .bars-bar {
+    width: 100%;
+    max-width: var(--spacing-md);
+    height: max(var(--bar, 0%), calc(var(--spacing-xs) / 2));
+    border-radius: var(--spacing-xs) var(--spacing-xs) 0 0;
+    background-color: var(--color-accent);
+    transition:
+      height var(--duration-settle) var(--ease-settle),
+      opacity var(--duration-fast) var(--ease-standard);
+    cursor: default;
+  }
+  .bars-bar[data-tone="quiet"] {
+    background-color: var(--color-fill);
+  }
+  .bars-bar[data-tone="danger"] {
+    background-color: var(--color-danger);
+  }
+  .bars-row:has(.bars-bar[data-shown="true"]) .bars-bar:not([data-shown="true"]) {
+    opacity: 0.55;
+  }
+  .bars-bar:focus-visible {
+    outline: var(--focus-width) solid var(--color-accent);
+    outline-offset: var(--focus-offset);
+  }
+  .bars-tip {
+    position: absolute;
+    top: 0;
+    left: var(--at, 50%);
+    transform: translate(-50%, 0);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing-xs) / 2);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: var(--z-index-raised);
+    animation: ws-fade var(--duration-fast) var(--ease-standard) both;
+  }
+  .bars-tip-start {
+    transform: none;
+  }
+  .bars-tip-end {
+    transform: translate(-100%, 0);
+  }
+  .bars-axis {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+  }
+  .bars-axis > :nth-child(2) {
+    text-align: center;
+  }
+  .bars-axis > :last-child {
+    text-align: end;
+  }
+  /* A few bars are each named beneath, a name a column, cut short where it does not fit. */
+  .bars-axis[data-each="true"] {
+    gap: var(--spacing-hairline);
+    @variant md {
+      gap: calc(var(--spacing-xs) / 2);
+    }
+  }
+  .bars-axis[data-each="true"] > * {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bars-caption {
+    text-align: end;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bars-bar,
+    .bars-tip {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  /* Breadcrumbs (breadcrumbs.tsx): a step new to the trail enters as a page does. */
+  .breadcrumb {
+    animation: ws-enter var(--duration-settle) var(--ease-settle) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .breadcrumb {
+      animation: none;
+    }
+  }
+}
+
+/*
+ * A bar that ends on its glass, with no hairline beneath: the navbar. Outside any layer, so it
+ * beats the generated `.bar-glass` in the utilities layer whatever classes sit beside it.
+ */
+.bar-glass.bar-flush {
+  border-bottom-width: 0;
+}
+
+/*
+ * What scrolls beneath the bars softens as it nears them rather than meeting a hard edge,
+ * as Liquid Glass's progressive blur does: a short band below the lowest bar, blurred most at the
+ * bar and clear at its foot. It hangs from a section's sticky bar where there is one (the dashboard,
+ * the policies), else from the navbar, so it never blurs a bar's own words. Light and dark alike.
+ * The blur takes the xs spacing's measure, a few pixels, from the manifest.
+ */
+.bar-glass.bar-flush {
+  position: relative;
+}
+:root:not(:has(.bar-glass.sticky)) .bar-glass.bar-flush::after,
+.bar-glass.sticky::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: var(--spacing-lg);
+  -webkit-backdrop-filter: blur(var(--spacing-xs));
+  backdrop-filter: blur(var(--spacing-xs));
+  mask-image: linear-gradient(to bottom, black, transparent);
+  pointer-events: none;
+}
+
+/*
+ * A column beneath a section bar: a document's aside (the policies) and the dashboard's sidebar
+ * hold their place beneath both bars, and a document's anchored sections clear them. The section's
+ * margin sits in the utilities layer so it beats the Article's own.
+ */
+@layer components {
+  .under-bars :is(.article-aside, .aside-column) {
+    @variant md {
+      top: calc(var(--spacing-hit) * 2 + var(--spacing-lg) + var(--notice-offset, 0rem));
+    }
+  }
+  /* The sidebar fills the viewport beneath the bars, so its foot sits at the viewport's foot; its
+   * own padding keeps it off both, as the shell's top padding moved into the columns. A notice
+   * strip above the bar pushes the bars down until it scrolls away (`--notice-offset`, set by the
+   * site's strips), and the column follows, or its foot would hang below the viewport. */
+  .under-bars .aside-column {
+    @variant md {
+      height: calc(100dvh - var(--spacing-hit) * 2 - var(--notice-offset, 0rem));
+      padding-block: var(--spacing-lg);
+    }
+  }
+  /* The same column beneath the navbar alone, where the section bar has gone. */
+  .under-bar .aside-column {
+    @variant md {
+      top: calc(var(--spacing-hit) + var(--spacing-lg) + var(--notice-offset, 0rem));
+      height: calc(100dvh - var(--spacing-hit) - var(--notice-offset, 0rem));
+      padding-block: var(--spacing-lg);
+    }
+  }
+}
+/*
+ * On a desk the dashboard is a window, not a page: the shell fills the viewport beneath the bars
+ * and never scrolls itself, the sidebar holds its place at the leading edge, and only the content
+ * column scrolls, inside its own area (`dashboard-scroll`). So a short page leaves no empty run
+ * below it to scroll into, and the sidebar's foot stays at the viewport's foot. On a phone, where
+ * there is no sidebar, the page scrolls as any page does.
+ */
+@layer components {
+  /* Its padding-bottom is dropped on a desk by `md:pb-0` in the layout, not here: the shell's
+   * `pb-*` is a utility, which outranks this layer. */
+  .dashboard-shell {
+    @variant md {
+      overflow: hidden;
+    }
+  }
+  .under-bars .dashboard-shell {
+    @variant md {
+      height: calc(100dvh - var(--spacing-hit) * 2 - var(--notice-offset, 0rem));
+    }
+  }
+  .under-bar .dashboard-shell {
+    @variant md {
+      height: calc(100dvh - var(--spacing-hit) - var(--notice-offset, 0rem));
+    }
+  }
+  /* The content's top padding is inside the scroll, not the shell's above it: a padding above
+   * the scroll left an empty strip under the bar that cut the content off as it scrolled. Inside,
+   * the content runs up to the bar and softens under its blur. */
+  .dashboard-shell > .dashboard-scroll {
+    @variant md {
+      align-self: stretch;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-top: var(--spacing-lg);
+      padding-bottom: var(--spacing-section-md);
+    }
+  }
+}
+@layer utilities {
+  .under-bars .scroll-mt-bars {
+    scroll-margin-top: calc(
+      var(--spacing-hit) *
+      2 +
+      var(--spacing-lg) +
+      var(--notice-offset, 0rem)
+    );
+  }
+}
+
+/*
+ * A figure that shrinks to its tile rather than be cut off: the tile is the container, and the
+ * numeral's size is the role's, or less where the tile is too narrow for its characters
+ * (`--fit-chars`, set by the figure). A digit at this weight is about six tenths of its size. In
+ * the utilities layer and under the tile, so it outranks the role's own size.
+ */
+@layer utilities {
+  .fit-tile {
+    container-type: inline-size;
+  }
+  .fit-tile .fit-numeral {
+    font-size: min(var(--text-numeral), calc(100cqi / (var(--fit-chars, 6) * 0.6)));
+  }
+}
+
+/* A solid control's hover: the hover tint laid over its own fill rather than in place of it, so a
+   panel stays a panel over a picture. `bg-hover` alone swapped the panel for a 4% tint and the
+   control went see-through. `group-hover-tint` is the same when its card or row is hovered. */
+@layer utilities {
+  .hover-tint:hover,
+  .group:hover .group-hover-tint {
+    /* The press's light first, as `.press` draws it, so a hover never puts it out. */
+    background-image:
+      radial-gradient(
+        var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%),
+        color-mix(
+          in srgb,
+          var(--color-glass-light) calc(var(--press-light, 0) * 100%),
+          transparent
+        ),
+        transparent
+      ),
+      linear-gradient(var(--color-hover), var(--color-hover));
+  }
+}
+
+/* A search under way (search-searching.tsx, the app's `SearchingPlaces`): each place being
+   searched pulses in turn, a wave across the row, and the results' shapes beneath carry a light
+   passing over them. Still where motion is reduced. */
+@layer components {
+  .searching-place {
+    animation: place-pulse calc(var(--duration-settle) * 4) var(--ease-standard) infinite;
+    animation-delay: calc(var(--place, 0) * var(--duration-fast));
+  }
+  @keyframes place-pulse {
+    0%,
+    100% {
+      opacity: var(--opacity-disabled);
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  .skeleton {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-fill) 0%,
+      var(--color-hover) 50%,
+      var(--color-fill) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-sweep calc(var(--duration-settle) * 5) linear infinite;
+  }
+  @keyframes skeleton-sweep {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .searching-place,
+    .skeleton {
+      animation: none;
+    }
+  }
+}
+
+/* A footnote in an answer (ai-text.tsx): its number raised after the claim, figures that line up,
+   a hair from the word, its link plain rather than underlined, as a book's footnote is. */
+@layer components {
+  /* A footnote's number: small and tight to its word, raised without opening the line above. */
+  .ai-note {
+    padding-inline-start: var(--spacing-hairline);
+    font-size: 0.68em;
+    line-height: 0;
+    vertical-align: 0.42em;
+  }
+  .ai-note a {
+    text-decoration-line: none;
+  }
+}
+
+/* Glass in a row that scrolls lies in the row rather than over the page: its rim and edge,
+   without the lift, which the row's fading edges cut into a band of shade beneath it. In the
+   utilities layer, where the glass itself is, so it stands over it. */
+@layer utilities {
+  .rail {
+    --color-glass-lift: transparent;
+  }
+}
+
+/* Glass controls that belong together share one capsule, as the app's toolbar groups its items:
+   the group carries the floating glass, and each glass control inside it lies in that glass with
+   none of its own, keeping only the light beneath the pointer. In the utilities layer, where the
+   glass itself is, so it stands over it. */
+@layer utilities {
+  .glass-group {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-pill);
+  }
+  .glass-group .bar-float {
+    background-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* A group with nothing in it draws no empty capsule. */
+  .glass-group:not(:has(a, button)) {
+    display: none;
+  }
+}
+
+/* A tile's words and pills over its picture. In the utilities layer, where the glass and the inks
+   are, so they stand over them. */
+@layer utilities {
+  /*
+   * A tile's secondary line (where a community is, under its name) leaning back from the white,
+   * as the page's own secondary ink leans from its first. Where the picture failed it is the
+   * page's secondary ink, which its `color` utility gives it.
+   */
+  .on-tile:not(:has(.geometry-image[data-failed])) .tile-secondary {
+    color: color-mix(in srgb, var(--color-accent-ink) 78%, transparent);
+  }
+  /* A count's words in the secondary ink of the glass they stand on: on a tile every tier inside
+     the glass resolves to the page's ink, so the secondary is drawn from it here, as the page's
+     own secondary ink is its primary at six tenths. */
+  .count-ink {
+    color: color-mix(in srgb, var(--page-ink) 60%, transparent);
+  }
+  /* A tile's mark (Selected, Nearby), a step above its counts: the glass's own first ink. */
+  .mark-ink {
+    color: var(--page-ink);
+  }
+  /* A count's glyph at its words' own size, so a compact count reads as one: the caption's 12
+     rather than the glyphs' smallest 16. */
+  .count-glyph {
+    width: 1em;
+    height: 1em;
+  }
+}

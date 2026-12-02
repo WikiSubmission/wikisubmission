@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import {
+  plainWords,
+  readingShown,
+  selectionQuestion,
+  selectionRefs,
+  selectionText,
+  verseCopy,
+} from "./selection.ts";
+
+const VERSE = {
+  key: "2:5",
+  plain: "These are guided by their Lord.",
+  arabic: "أُو۟لَـٰٓئِكَ",
+  transliterated: "Ula-ika AAala hudan",
+  subtitle: "The Believers",
+  footnotes: ["A note on the guided."],
+  alternates: [{ translation: "turkish" as const, text: "Bunlar Rablerinden." }],
+};
+const ALL = {
+  arabic: true,
+  also: ["turkish" as const],
+  translit: true,
+  subtitles: true,
+  notes: true,
+};
+
+describe("selection", () => {
+  test("joins the verses in the book's order, each as a single verse is copied", () => {
+    const text = selectionText([
+      { key: "3:7", text: "[3:7] Third." },
+      { key: "2:256", text: "[2:256] Second." },
+      { key: "2:10", text: "[2:10] First." },
+    ]);
+    assert.equal(text, "[2:10] First.\n\n[2:256] Second.\n\n[3:7] Third.");
+  });
+
+  test("a verse is copied with its parts in the book's order, a blank line between", () => {
+    assert.equal(
+      verseCopy(VERSE, ALL),
+      [
+        "The Believers",
+        "[2:5] These are guided by their Lord.",
+        "أُو۟لَـٰٓئِكَ",
+        "Bunlar Rablerinden.",
+        "Ula-ika AAala hudan",
+        "*2:5 A note on the guided.",
+      ].join("\n\n"),
+    );
+  });
+
+  test("a footnote holding a second note marks each", () => {
+    assert.equal(
+      verseCopy(
+        { ...VERSE, footnotes: ["First note.\n\n2:5 Second note."] },
+        { ...ALL, arabic: false, also: [], translit: false, subtitles: false },
+      ),
+      ["[2:5] These are guided by their Lord.", "*2:5 First note.\n\n*2:5 Second note."].join(
+        "\n\n",
+      ),
+    );
+  });
+
+  test("a copy leaves out what the reader has off", () => {
+    assert.equal(
+      verseCopy(VERSE, {
+        ...ALL,
+        arabic: false,
+        also: [],
+        translit: false,
+        subtitles: false,
+        notes: false,
+      }),
+      "[2:5] These are guided by their Lord.",
+    );
+    // Reading shows the primary alone: its subtitle and notes still come where they are on.
+    assert.equal(
+      verseCopy(VERSE, readingShown({ subtitles: true, notes: false })),
+      "The Believers\n\n[2:5] These are guided by their Lord.",
+    );
+  });
+
+  test("runs of neighbors in one sura read as ranges", () => {
+    assert.deepEqual(selectionRefs(["2:257", "3:7", "2:255", "2:256", "3:9"]), [
+      "2:255-257",
+      "3:7",
+      "3:9",
+    ]);
+  });
+
+  test("asks about one verse as its card does, and names several", () => {
+    assert.equal(selectionQuestion(["2:255"]), "Explain verse 2:255.");
+    assert.equal(selectionQuestion(["2:255", "2:256"]), "Explain verses 2:255-256.");
+    assert.equal(selectionQuestion(["2:255", "3:7"]), "Explain verses 2:255 and 3:7.");
+    assert.equal(
+      selectionQuestion(["3:9", "2:255", "3:7", "2:256"]),
+      "Explain verses 2:255-256, 3:7, and 3:9.",
+    );
+  });
+
+  test("leaves out footnote and search marks", () => {
+    assert.equal(plainWords("Most Merciful.± ⟦mercy⟧ here "), "Most Merciful. mercy here");
+  });
+});

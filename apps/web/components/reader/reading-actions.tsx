@@ -1,0 +1,186 @@
+"use client";
+
+import { FloatingBar } from "@ws/reader";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { VerseActions } from "./verse-actions";
+import { useVerseSelection } from "./verse-selection";
+
+/** How long the actions wait once the pointer leaves, so it can cross the gap onto them. */
+const LINGER_MS = 180;
+/** The actions keep this far from the window's sides, so a verse at the edge keeps them whole. */
+const EDGE = 96;
+
+interface Hovered {
+  id: string;
+  verse: number;
+  x: number;
+  y: number;
+  /** Chosen with a click or a tap: it stays until another press, Escape or a scroll. */
+  pinned?: boolean;
+}
+
+/** Where on a verse a press or the pointer is: its line's top, at the press, kept off the sides. */
+function placeOf(el: HTMLElement, clientX: number, clientY: number) {
+  // A verse runs over several lines, each its own box.
+  const lines = [...el.getClientRects()];
+  const line = lines.find((r) => clientY >= r.top && clientY <= r.bottom) ?? lines[0];
+  if (!line) return null;
+  return { x: Math.min(Math.max(clientX, EDGE), window.innerWidth - EDGE), y: line.top };
+}
+
+/**
+ * Reading's verse actions, where there is no card to hold them: the card's own row (recite, copy,
+ * bookmark, ask, about) floating in glass over a verse's line, the verse highlighted (`data-hovered`).
+ * A click or a tap on a verse's words focuses it: its actions come up over the line pressed, at
+ * the press, and stay until a press elsewhere, Escape or a scroll; a touch screen reaches them
+ * this way. Under a mouse pointer they also come up as it passes, and go once it leaves both the
+ * verse and them. A press on the verse number (its sheet) or a footnote's mark, and a press that
+ * ends selecting words, do what they did. While verses are being chosen, every verse is offered
+ * to the choosing (`VerseSelection`), a press on one chooses it, the chosen are highlighted
+ * (`data-chosen`), and no actions float.
+ */
+export function ReadingActions({
+  chapter,
+  verses,
+  children,
+}: {
+  chapter: number;
+  verses: Array<{ verse: number; text: string; href: string }>;
+  children: ReactNode;
+}) {
+  const [hovered, setHovered] = useState<Hovered | null>(null);
+  const selection = useVerseSelection();
+  const choosing = Boolean(selection?.selecting);
+  const offer = selection?.offer;
+  const chosen = selection?.chosen;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keep = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  const leave = useCallback(() => {
+    keep();
+    timer.current = setTimeout(() => setHovered((h) => (h?.pinned ? h : null)), LINGER_MS);
+  }, [keep]);
+
+  // The verse hovered is highlighted while its actions are up.
+  useEffect(() => {
+    if (!hovered) return;
+    const el = document.getElementById(hovered.id);
+    el?.setAttribute("data-hovered", "");
+    return () => el?.removeAttribute("data-hovered");
+  }, [hovered]);
+
+  // A scroll moves the line from under the actions: they go, and come again on the next move.
+  useEffect(() => {
+    if (!hovered) return;
+    const lower = () => setHovered(null);
+    document.addEventListener("scroll", lower, { passive: true, capture: true });
+    return () => document.removeEventListener("scroll", lower, { capture: true });
+  }, [hovered]);
+
+  // A focused verse lets go on a press anywhere but on it or its actions, and on Escape.
+  const pinned = Boolean(hovered?.pinned);
+  useEffect(() => {
+    if (!pinned) return;
+    const away = (e: PointerEvent) => {
+      const at = e.target as Element;
+      if (at.closest(".verse-float") || at.closest("[data-hovered]")) return;
+      setHovered(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setHovered(null);
+    };
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", away, true);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [pinned]);
+
+  useEffect(() => keep, [keep]);
+
+  // While verses are being chosen, each verse here can be, by its words as Copy takes them.
+  const keyed = verses.map((v) => [`${chapter}:${v.verse}`, v.text] as const);
+  const offered = JSON.stringify(keyed);
+  useEffect(() => {
+    if (!offer || !choosing) return;
+    setHovered(null);
+    const releases = (JSON.parse(offered) as Array<[string, string]>).map(([key, text]) =>
+      offer({ key, text }),
+    );
+    return () => {
+      for (const release of releases) release();
+    };
+  }, [offer, choosing, offered]);
+
+  // The chosen verses highlighted, as a chosen card is.
+  useEffect(() => {
+    if (!choosing || !chosen?.size) return;
+    const marked = [...chosen.keys()].flatMap((key) => {
+      const el = document.getElementById(key);
+      return el?.classList.contains("book-verse") ? [el] : [];
+    });
+    for (const el of marked) el.setAttribute("data-chosen", "");
+    return () => {
+      for (const el of marked) el.removeAttribute("data-chosen");
+    };
+  }, [choosing, chosen]);
+
+  const byVerse = new Map(verses.map((v) => [v.verse, v]));
+  const shown = hovered ? byVerse.get(hovered.verse) : undefined;
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: each verse's number is its keyboard way to the same actions, in its sheet
+    // biome-ignore lint/a11y/noStaticElementInteractions: a press on the words focuses them; the verse number stays the control
+    <div
+      data-choosing={choosing || undefined}
+      onClick={(e) => {
+        if (choosing) return;
+        const at = e.target as Element;
+        if (at.closest("a, button")) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed) return;
+        const el = at.closest<HTMLElement>(".book-verse");
+        if (!el) return;
+        const verse = Number(el.id.split(":")[1]);
+        if (!byVerse.has(verse)) return;
+        const place = placeOf(el, e.clientX, e.clientY);
+        if (!place) return;
+        keep();
+        setHovered({ id: el.id, verse, ...place, pinned: true });
+      }}
+      onPointerMove={(e) => {
+        if (choosing || e.pointerType !== "mouse" || hovered?.pinned) return;
+        const el = (e.target as Element).closest<HTMLElement>(".book-verse");
+        if (!el) {
+          if (hovered) leave();
+          return;
+        }
+        keep();
+        if (el.id === hovered?.id) return;
+        const verse = Number(el.id.split(":")[1]);
+        if (!byVerse.has(verse)) return;
+        const place = placeOf(el, e.clientX, e.clientY);
+        if (place) setHovered({ id: el.id, verse, ...place });
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse" && !hovered?.pinned) leave();
+      }}
+    >
+      {children}
+      {hovered && shown && !choosing ? (
+        <FloatingBar
+          x={hovered.x}
+          y={hovered.y}
+          label={`Verse ${hovered.id}`}
+          onPointerEnter={keep}
+          onPointerLeave={leave}
+        >
+          <VerseActions chapter={chapter} verse={shown.verse} text={shown.text} href={shown.href} />
+        </FloatingBar>
+      ) : null}
+    </div>
+  );
+}

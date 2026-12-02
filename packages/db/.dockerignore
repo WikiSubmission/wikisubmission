@@ -1,0 +1,10 @@
+# Both images build from packages/db and copy only supabase/functions; nothing else here belongs in
+# a build context, least of all an env file or the local content snapshot.
+**/.env
+**/.env.*
+node_modules
+**/node_modules
+.snapshot
+.turbo
+supabase/.temp
+supabase/.branches

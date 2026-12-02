@@ -1,0 +1,52 @@
+#!/bin/sh
+# The fast half of the checks, before a push leaves the machine, for quick feedback. CI runs it
+# again on the commit itself, since this checks the working tree. Installed by `pnpm install`
+# through the root prepare script.
+#   always                                      pnpm check (lint, design rules, doc paths, tokens,
+#                                               typecheck, unit tests)
+#   the Deno functions, their Deno config and   pnpm db functions:check
+#   images, what the notify image copies from
+#   other packages, or a root manifest (as CI's
+#   FUNCTIONS flag counts them)
+# The local database, web build, and smoke checks run in CI for changes that affect them.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+zero=0000000000000000000000000000000000000000
+changed=""
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  # A deleted branch pushes nothing to check.
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    since=$remote_sha
+  else
+    # A new branch, or a remote this clone has not fetched: what it adds over main.
+    since=$(git merge-base origin/main "$local_sha" 2>/dev/null ||
+      git rev-parse --verify "$local_sha~1" 2>/dev/null || true)
+  fi
+  if [ -n "$since" ]; then
+    paths=$(git diff --name-only "$since" "$local_sha")
+  else
+    paths=$(git diff-tree --root --no-commit-id --name-only -r "$local_sha")
+  fi
+  changed="$changed
+$paths"
+  [ "$local_sha" = "$(git rev-parse HEAD)" ] || mismatch=1
+done
+git diff --quiet HEAD -- || mismatch=1
+if [ "${mismatch:-0}" = 1 ]; then
+  echo "pre-push: note, the checks below run on the working tree, not exactly the pushed commit;"
+  echo "          the deploy checks the commit itself"
+fi
+
+echo "pre-push: pnpm check"
+pnpm check
+
+if printf '%s\n' "$changed" | grep -Eq '^packages/db/supabase/functions/|^packages/db/(deno\.|.*\.Dockerfile)|^packages/(practices|site|tokens)/src/|^packages/tokens/tokens\.json$|^(package\.json|pnpm-(lock|workspace)\.yaml|turbo\.json|\.nvmrc)$'; then
+  echo
+  echo "pre-push: the Deno functions changed: pnpm db functions:check"
+  pnpm db functions:check
+fi
+
+echo
+echo "pre-push: the fast checks hold; CI runs the database, the build and the smoke test"

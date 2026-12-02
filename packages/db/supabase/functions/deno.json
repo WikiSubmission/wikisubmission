@@ -1,0 +1,21 @@
+{
+  "lock": "./deno.lock",
+  "tasks": {
+    "check": "deno check --frozen .",
+    "test": "deno test --frozen --allow-env --allow-net=127.0.0.1"
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@1.0.19",
+    "@std/encoding": "jsr:@std/encoding@1.0.11",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.119.2",
+    "@ws/db/contract": "./_shared/contract/index.ts",
+    "@ws/practices": "../../../practices/src/index.ts",
+    "@ws/site": "../../../site/src/index.ts",
+    "@ws/tokens": "../../../tokens/src/index.ts",
+    "adhan": "npm:adhan@4.4.6",
+    "astronomy-engine": "npm:astronomy-engine@2.1.19",
+    "fast-png": "npm:fast-png@6.4.0",
+    "tus-js-client": "npm:tus-js-client@4.3.1",
+    "unpdf": "npm:unpdf@1.8.1"
+  }
+}

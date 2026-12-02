@@ -1,0 +1,162 @@
+# Metadata
+
+What each page tells search engines and link previews: its title, description, canonical
+address, card image, structured data, and whether it may be indexed. Update this file in the same
+change that makes it stale.
+
+## What it is
+
+One builder that every public route calls, one image route that draws the card for any page, the
+sitemaps, robots.txt and llms.txt. No route writes a `Metadata` object by hand.
+
+## Where it lives
+
+- Identity: `packages/site`. `site.tagline` (the home title and the default card),
+  `site.summary` (the default description), `site.logo` (the stable path of the mark),
+  `site.handles.x`. `@ws/site/meta` holds the pure parts: `describe(text, max)`,
+  `organizationJsonLd()`, `webSiteJsonLd()`, `breadcrumbJsonLd()`, with tests beside them.
+- The builder: `apps/web/lib/meta/`.
+  - `page-meta.ts`: `pageMeta(page)` returns Next's `Metadata`; `pageGraph(page)` returns the
+    JSON-LD for the same input, and `jsonLdText(page)` the script's text with `<` escaped.
+    `cardImage(spec, alt)` is the card as Open Graph and X take it. `NOINDEX` for layouts.
+  - `json-ld.tsx`: `<JsonLd page={meta} />`, rendered by the page next to its content.
+  - `kinds.ts`: one row per kind of page, with its Open Graph and schema.org types.
+  - `scripture.ts`: `suraMeta`, `appendixMeta`, `introductionMeta` for the Quran's routes, their
+    paths from the reader's builders (`apps/web/lib/reader/href.ts`).
+  - `card-spec.ts`: the card vocabulary, `cardPath(spec)` and `parseCard(query)`.
+  - `card.tsx`: the card template and the files it reads.
+  - `sitemaps.ts`: the list of section sitemaps and the XML writers.
+- Redirects: `apps/web/lib/redirects.ts` and `apps/web/lib/old-site/`.
+- Routes: `app/og/route.tsx` (cards), `app/sitemap.xml` (the index), `app/sitemap-pages.xml`
+  (pages outside a section), `app/quran/sitemap.ts` (served at `/quran/sitemap.xml`),
+  `app/communities/sitemap.xml`, `app/music/sitemap.xml`, `app/library/sitemap.xml`,
+  `app/robots.ts`, `app/llms.txt`, `app/favicon.ico`, `app/apple-touch-icon.png` and
+  `app/logo.png` (bytes at stable paths).
+- Icons: `packages/ui/assets/favicon`, drawn from the mark by `pnpm icons` (`scripts/icons.mjs`).
+- Check: `pnpm --filter @ws/web seo:check [origin]`, in `apps/web/scripts/seo-check.mjs`.
+
+## How it works
+
+A route describes itself as a `PageMeta`: kind, title, description, canonical path, and
+optionally a language, a card spec, breadcrumbs, `index: false`, and dates. It exports
+`pageMeta(meta)` as its metadata (or returns it from `generateMetadata`) and renders
+`<JsonLd page={meta} />`, so the head and the structured data come from one value.
+
+- Titles: the root layout's template adds " | WikiSubmission". A title that would run past 60
+  characters with it stands alone; an appendix whose "Appendix N:" title is still too long drops
+  the number.
+- Descriptions: outside production, `pageMeta` throws on a description under 50 or over 160
+  characters (`docs/Rules/voice.md` has the rule for writing one). Text from the book arrives
+  plain and goes through `describe`, which strips the Arabic pause marks and cuts at a sentence,
+  else a whole word: never inside a verse key or an open bracket, and never on a verse key with
+  fewer than four words of its verse after it.
+- Canonicals: the path alone. Settings (`t`, `also`, `arabic`, `mode`), landing marks (`verse`,
+  `block`, `ask`) and sheets (`open`) never enter it. Every relative address in the head
+  resolves against `metadataBase` (`apps/web/lib/meta/base.ts`), which is `site.url`, as
+  JSON-LD, the sitemaps, robots.txt and llms.txt are.
+- Hosts: `apps/web/lib/redirects.ts` is every permanent redirect, read by `next.config.ts`.
+  Every host that is not `site.url`'s sends each path there with a 308, except that a host the
+  site was once served from (`web.`, `www.`) still serves `/.well-known/*`, `/api/*`,
+  `/email/unsubscribe/one-click`, `/library/file/*` and `/quran/figures/*` itself
+  (`FORMER_HOST_SERVES`), and the bare domain `/.well-known/*`. It also sends `/legal` to the
+  Nonprofit page and `/support` to Contact.
+- The old site's addresses live in `apps/web/lib/old-site/`: `redirects.ts` maps each fixed path
+  with a home here, and `quran-query.ts` reads its reader's query in the path, which the sura's
+  layout hands it when a segment is no sura: one verse (`/quran/2:62`, `/quran/2 255`) lands on
+  the verse, a range, a list or words (`/quran/god`) on the search; `/quran/games` stays a 404.
+  Asked on another host, each of these paths goes to its home in one step (`direct` in
+  `lib/redirects.ts`, ahead of the host rules).
+- Suras: "Sura 2: The Heifer (Al-Baqarah)", described by its opening verses alone, each after
+  its key. A translated sura (`?t=`) reads in its own words and names its `og:locale`.
+- Verses: a sura address that opens a verse (`?open=verse:2:255`) or lands on one
+  (`?verse=255`) takes the title "Verse 2:255", the verse after its key as the description (a
+  short verse runs on into the ones after it, or at a sura's end takes the ones before it), and
+  the verse card. The canonical stays the sura. A root sheet names the root.
+- Library works: `workDescription` (`lib/library/labels.ts`) describes a work by its own
+  description where that says enough (50 characters or more), else from its record: "The
+  Computer Speaks: a book by Dr. Rashad Khalifa, 1981, in the Library's Books." Topic pages are
+  titled where they are read, "Fasting in the Quran" or "The Mathematical Miracle in the
+  Library", so a topic and a page of the same name do not share a title.
+- Crawlers: `htmlLimitedBots` in `next.config.ts` is Next's list of crawlers that get a page
+  whole, its metadata in the head, with Googlebot added; for any other visitor Next streams a
+  slow page's title and canonical into the body.
+- Headings: one `h1` a page. The Quran's front band (`QuranHero`) is the heading on `/quran`
+  alone; under a sura, a document or a topic the sheet's title is.
+- Private pages (sign in, search, brand, not found) pass `index: false`; the dashboard layout
+  sets `NOINDEX`. They are not disallowed in robots.txt, so a crawler can read the tag.
+- JSON-LD: the home page carries `WebSite` (with the search action), `Organization` (logo,
+  501(c)(3) status, EIN, profiles) and its own `WebPage`. Every page names its card as its
+  picture; a track or an artist keeps its own. A sura is a `Chapter` of the `Book`; an appendix
+  or the introduction is an `Article` by Rashad Khalifa; other pages are `WebPage`, with
+  `dateModified` when the page gives one. A community's page is `about` a `Place` with its
+  locality, region, country and coordinates, and carries an `Event` for each gathering: one
+  that repeats with its `eventSchedule` (`repeatFrequency` P1W, P2W or P1M, `byDay`,
+  `byMonthWeek`, `startTime`, `endTime`, `scheduleTimezone`), a single date with its `endDate`.
+  Each node's type is its kind's `schema` in `kinds.ts`. Every page with a trail carries
+  `BreadcrumbList`. The book's name is `DOCUMENTS.book` in `apps/web/content/quran.ts`.
+
+### Cards
+
+`pageMeta` turns a card spec into `/og?k=...&rev=N`. The kinds: default, chapter, verse,
+document, track, artist, apps, page, topic, work, community, vicinity and chat.
+
+- A page with nothing of its own to show takes its area's card (`page`, from the closed table in
+  `lib/meta/card-pages.ts`): the page's name, the site map's line for it, and the area's tile
+  with its glyph and name.
+- A topic, a Library work and a community have cards of their own: the name, then its facts (a
+  topic's passages, statements and works; a work's credit, kind and year; a community's region
+  and country) beside a tile.
+- Every card sets its words as the site's own does: quiet at the leading foot, a small line
+  naming the place above, the name semibold and tracked tight at a modest size, its line under it
+  in the regular weight and the third ink, the mark small at the leading top on every card. No
+  card names the domain. A verse keeps the regular weight, as scripture.
+- A page's card stands on the meridian globe, faint behind its tile on the trailing side, the
+  tile in its tone with the geometry (`geometrySvg`) and its number. A page with a painted cover
+  shows the painting instead (`coverPicture`, a JPEG made from the WebP once per process, since
+  Satori draws no WebP).
+- A community's photograph fills its card, its words in white over a shade at the foot and the
+  mark for dark grounds (`logo-dark.png`) at its leading top.
+- The site's own card carries the globe's meridians and the areas' glyphs above its name and
+  tagline.
+- The home page, the private pages and the dashboard keep the default card.
+
+The route parses the spec (a closed set of kinds, integer ids in range, a translation the card
+can draw), checks it against the data, and returns 404 for anything else, so it draws only cards
+the site links. The default card is immutable for a year; a card that quotes the book is kept a
+day with a week of stale-while-revalidate, since its text is corrected in production. Any other
+spelling of a valid card's address is a 301 to the one `cardPath` writes. `CARD_VERSION` in
+`card-spec.ts` is in every address and is bumped when the design changes.
+
+The card is drawn on the white page with the meridian globe in hairlines (`backdropSvg` from
+`@ws/ui`, `backdrops.md`). The face is Inter in its Latin, Latin Extended and Cyrillic subsets,
+read from `@fontsource/inter`; `outputFileTracingIncludes` in `next.config.ts` carries the files
+into the standalone build.
+
+### Sitemaps
+
+`/sitemap.xml` is an index of `SECTION_SITEMAPS`. Each section owns a sitemap beside its routes;
+the Quran's takes its paths from the reader's builders, as `/llms.txt` does. Entries carry no
+`lastModified`: the Quran's text is corrected in production, not by a migration, so nothing the
+build can read dates it, and a wrong date is worse than none. robots.txt lists the index and
+every section file.
+
+## What it stores
+
+Nothing. Card addresses (`/og` and its parameters `k`, `n`, `c`, `v`, `t`, `a`, `rev`) and the
+stable paths `/logo.png`, `/favicon.ico` and `/apple-touch-icon.png` are a compatibility surface:
+scrapers keep them.
+
+## What it touches
+
+`@ws/site` for identity, `@ws/quran` and `lib/quran/index.ts` for suras, verses and documents, the
+reader's `quranQuery` for the overlay stack, and `@ws/tokens` for the card's colors.
+
+## Adding a section
+
+A new section is one row in `kinds.ts` (and its case in `pageGraph`, which fails to type check
+without one), a sitemap beside its routes listed in `SECTION_SITEMAPS`, a card kind if it needs
+its own, and pages that call `pageMeta` with the new kind.
+
+## Decisions
+
+None yet.

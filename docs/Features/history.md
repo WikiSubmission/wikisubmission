@@ -1,0 +1,145 @@
+# History
+
+What a person has read and searched, on the site and in the iOS app alike, kept so they can find
+their way back. Update this file in the same change that makes it stale.
+
+## What it is
+
+A **visit** is a look at one thing: a sura, a verse, an appendix, the introduction or a Library
+work, however brief, as a browser keeps every page opened, with how long the reader stayed and how
+far they got as its facts rather than a bar to clear. A verse looked at within a sura (landed on,
+opened, copied, kept, asked about, played, or held in the middle of the screen a while) is a visit
+of its own, so a verse glanced at is found again without the sura it was in. A **search** is one
+the person ran. Only what passed by is left out: a page left within a moment, every keystroke of a
+search.
+
+History belongs to the account where there is one, the same on every device; a guest's stays on
+the device it was made on and goes up to the account on sign-in, each visit and search keeping its
+time. It can be paused, a visit or a search forgotten one at a time, and the last hour, today or
+all of it forgotten at once.
+
+## How it works
+
+Both clients count by the same rules, so a visit means the same thing everywhere:
+
+- **Active time** accrues only while the thing is on screen in front (the app active, the tab
+  visible) and the reader is with it: within three minutes of their last scroll, tap or key, or
+  while its recitation or recording plays. Time past that, or in the background, is not counted.
+- **A visit begins** once the thing has been on screen in front for 3 seconds (2 for a verse's
+  own sheet), which leaves out a page passed through or opened by mistake; nothing more is asked.
+- **A verse looked at** within a sura begins a visit of the verse at once when the reader lands
+  on it (a link, a search, a bookmark, History), opens its sheet, or copies, shares, keeps, asks
+  about or plays it; and when it holds the middle of the screen for 10 seconds of active time
+  while the sura is read. A sura read in the reader counts as the sura as well.
+- **One visit grows** while the reader stays or comes back to the same thing within 30 minutes of
+  its last moment: its last moment, active seconds and how far it reached only ever grow. Past 30
+  minutes, coming back is a new visit.
+- **How far** is the furthest point that was on screen: a sura's highest verse (`reached` its
+  number, `progress` that over its verse count), an appendix's or the introduction's scroll with
+  the block the reader stands in (`reached` as `block:12`, the block a search result lands on), a
+  work's moment, the page of its PDF (its share of the pages the viewer laid out) or its place in
+  a text read on its page (`reached` as `t:1234`, `page:34`, `text:3`, `at:120` or `part:120`,
+  as its address takes them; the site reads them from the address as it is at the moment it
+  measures, which the PDF viewer keeps on the page it shows). Both clients reopen a visit at the
+  same place, tested against one list of visits and the address each opens
+  (`packages/site/src/resume-places.json`); the app has no page of a text read in pages, so
+  `text:` opens the work at its start there. A visit
+  at 0.95 or past reads as finished; a sura's only where it also began at its opening, its first
+  verse or within its first twentieth (`finished`), since a stretch read near its end reaches the
+  last verse without the sura having been read. A sura with no beginning kept is not finished.
+- **Listened** marks a visit whose recitation or recording played for part of it.
+- **A search** is kept when it is run (submitted, or a result opened from it) with at least two
+  characters; running the same words again within two minutes is the same search, and a result
+  opened from it is kept with it (`opened`, the site's own path).
+- **Sending:** a client keeps each visit's totals and sends them, under the visit's own id, when
+  the visit begins, every 30 seconds of active time after, and as the reader leaves or the app
+  or tab goes to the background. A repeat or a late send changes nothing, so a client retries a
+  failed send freely.
+- **Paused**, the clients count nothing and the database keeps nothing (`record_reading` and
+  `record_search` answer false). The setting is the account's (`history.paused`), or the
+  device's for a guest.
+
+**The view** is History: one list, visits, searches and (signed in) questions asked of SubmissionAI
+together, with All, Reading, Listening (visits listened to), Searches and Questions as chips that narrow it, All first, or the one its address
+names (`?view=searches`); each period folds away under the accent chevron at its heading's end,
+and its heading stays pinned at the top while its rows pass beneath (a plain list's pinned
+section titles in the app). It is grouped by when (Today,
+Yesterday, Previous 7 Days, Previous 30 Days, then each month), the latest first, with a field
+that finds within it: a row is found when every word typed appears anywhere in its text, in any
+order, case and accents set aside ("ibrahim" finds Ibrāhīm). A search's row says Search beside
+where it ran. A visit's row names the thing: a sura by the verses read ("2:12-40",
+from where it began to how far it reached) over its name in the reader's language, a verse by its
+key and text, an appendix and a work by their titles. Then when, how long (from a minute), how far
+(`howFar`): Finished once read through, "Page 12" for a work left on a page, else the share read
+("40%"), and nothing more for a sura whose verses read already lead the row; a glyph where it
+was listened to; it opens where the reader left it (a work at the address its place makes, an
+appendix or the introduction landing on its block unless read through). A search's row is its
+words and what it searched, and runs it again in the reader's settings of the page it is opened
+from, so a Quran search keeps its language. Signed in, a first read of the account's history that
+fails leaves the lists unknown, never empty: the view says it could not be loaded, Recent and
+Recently read show nothing, and counting goes on until a later read brings the lists. A row is forgotten from its own action; the bar's ellipsis menu, as the app's bar holds
+it, forgets the last hour, today or everything (asked first) and pauses or resumes history. A
+question whose chat cannot be opened says so in the list's status line.
+
+**The way there** is an icon-only history button: in the app in the Quran tab's bar and the
+Search tab's, both opening on All, and Search's Recent (the row of cards Explore has,
+with its chevron to History), and on the site at the trailing end of the Scripture bar
+beside Bookmarks, as a sheet (`?open=history`) and a page of its own (`/quran/history`), with
+History in the account menu. The site's home page lists the latest four looks at the Quran under
+the book as Recently read (`docs/Features/landing-page.md`), a Library work left out; the app's
+Explore lists the latest eight of every kind there as Recent, a row of cards, works and searches among them.
+Nothing shows on either while History is paused. In the app the filters are the
+list's first row (`RowChips`), scrolling sideways on a phone.
+
+## Where it lives
+
+- `packages/db/supabase/migrations/20261104200000_reading_history.sql`: the tables, their policies
+  and the four functions; `packages/db/scripts/sql/check-history.sql` proves them.
+- In the app, `apps/ios/WikiSubmission/Features/History/`: `History.swift` (the visits and
+  searches, the account's or a guest's in `Application Support/WikiSubmission/history.json`, the
+  sends, the merge up at sign-in, and the pure rules, `HistoryRules` and `HistoryPeriod`),
+  `VisitTracker.swift` (the counting, `noteVerse` where a verse is landed on or acted on, and
+  `readingVisit` with its `focus` and `countsReading`, set on the reader,
+  the verse sheet, the introduction and appendices, a work and a long work's page) and
+  `ReadingHistoryView.swift` (`Route.history`, `/quran/history`); Search's recent searches are
+  `History`'s (`BeforeSearch`). `apps/ios/WikiSubmissionTests/HistoryTests.swift` proves the rules.
+- On the site, `apps/web/lib/history/index.ts` (the rules and the guest copy's reader, with its
+  tests beside it), `apps/web/components/history/history.tsx` (`HistoryProvider`, mounted once in
+  the root layout beside Bookmarks: the counting clock, the sends, the merge up at sign-in, and
+  `useReadingVisit`), `apps/web/components/history/visits.tsx` (what the sura page and sheet, the
+  verse sheet, the introduction and appendices and a work's page hold), `keep-search.tsx` (a
+  results page's search and the result opened from it; the dock keeps its own in `site-search.tsx`),
+  `history-list.tsx` (the view, as the sheet `?open=history` and the page
+  `apps/web/app/quran/history/page.tsx`) and `history-button.tsx` (the Scripture bar's glyph).
+  `apps/web/components/history/facts.ts` holds how far a row says (`howFar`), the field's finding
+  (`matches`) and the home's choice of rows (`latestReadings`), with its tests beside it;
+  `apps/web/components/history/visit-row.ts` names a visit and where it opens, for History's rows
+  and the home's Recently read (`apps/web/app/_landing/recently-read.tsx`) alike.
+
+## What it stores
+
+- `reading_history`: one row a visit, under the id its client made: the kind and reference (as a
+  bookmark's are, and `introduction`), its first and last moments, active seconds, `progress`
+  (0 to 1), `reached` and `began` (where it began, a sura's lowest verse seen), whether it was listened to, and which client counted it. An account
+  keeps its latest 50,000.
+- `search_history`: one row a search: its words, its scope (a search scope's id as both clients
+  name it, `scripture` for the Quran or a Library section's, `communities` for the communities'
+  own search, or none for everything), its moment, the result opened, the client. An account
+  keeps its latest 10,000.
+- `preferences` key `history.paused`, a boolean.
+- A guest's history on the device: the browser's storage on the site, the app's own file
+  (`Application Support/WikiSubmission/history.json`), merged up and cleared on sign-in.
+
+Both tables are private runtime data: only their owner reads them, the clients write through
+`record_reading`, `record_search`, `forget_history` and `forget_history_entry`, they leave with a
+deleted account, and `pnpm db sync` never copies them.
+
+## What it touches
+
+The Quran reader, the verse sheet, the appendices and introduction, the Library's work pages,
+search (the site's dock and search page, the app's Search tab, whose recent searches are the
+history's searches), the account menu, `preferences`.
+
+## Decisions
+
+None yet.

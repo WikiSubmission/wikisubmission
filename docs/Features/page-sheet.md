@@ -1,0 +1,127 @@
+# Page sheet
+
+A page presented over another, as Safari and Books present one. Update this file in the same change that makes it stale.
+
+## What it is
+
+One sheet that rises from the foot of the viewport to just beneath the navbar and holds a whole
+page: full width on a phone less a rail margin at the sides, a reading column wide on a desk, the
+sheet's corners (`radius-sheet`) at the top, the panel's gloss. It scrolls on its own over a
+scrim while the page beneath recedes a little and stays where it was. Its bar holds the page's
+name and a caption at the leading end, floating over the page in the navbar's glass, and the
+page opens on its content a card's padding below it, scrolling under the bar as it goes. The
+trailing end holds two capsules of the bar's glass, as the app's toolbar groups its items: the
+page's (the sheet's menu and what the page adds) and the sheet's own (on a desk an expand button,
+then the lower button, a chevron). It is the reader's way of opening anything, and is built to open any routed content.
+
+## Where it lives
+
+- `packages/reader/src/page-sheet.tsx`: `PageSheet`; `PageSheetButton` (a corner glyph button,
+  `@ws/ui`'s `GlyphButton` with `variant="glass"`); `PageSheetProgress` (the tracing star a
+  route's `loading.tsx` renders inside it, drawn into the sheet's own frame so it stays
+  centered); `useInPageSheet` (whether a component is inside one); `PageSheetFooter` (a bar fixed
+  at the sheet's foot for a page's main action); `PageSheetActions`, `PageSheetAction`,
+  `PageSheetActionLink` and `PageSheetRow` (below); and `topSheetBody`, which finds the scroller
+  of the sheet on top, for code that looks for something by id where the reader is acting.
+- `packages/reader/src/sheet-screen.ts`: what every open sheet shares with the screen, the scroll
+  lock and the expanded or full-screen choice.
+- `packages/reader/src/styles.css`: placement, the rise and lower, the pull, the busy fade, and the
+  `.reader-base` recede.
+- Web: `apps/web/app/quran/_shell/reader-shell.tsx` drives it from the address for a work
+  (`lib/reader/work.ts`, which says which sheets the work raises); every Quran route but the
+  front page renders inside it. `apps/web/components/site-verse-sheets.tsx` raises the same
+  sheets over any other page. Both draw a sheet's content from one registry,
+  `apps/web/components/reader-sheets/sheet-content.tsx`, and name it with `sheetBarOf`. The
+  gallery opens one.
+
+## How it works
+
+- The caller owns `open`. The sheet lowers on the lower button, Escape (unless a dialog or the
+  dock's field has it), a press on the scrim, or a pull down on touch: from the bar, or from
+  anywhere once the page is at its top. A pull past a quarter of its height, or a flick, lowers
+  it, the thresholds `Sheet` takes too (`motion.pull`); anything less springs back. There is no
+  drag indicator.
+- `closeLabel` names the lower button; the reader calls it Minimize, since lowering keeps the
+  page as a tab. `onDismiss` adds an x after it, named Close, for leaving without keeping the
+  page. `closeGlyph="x"` draws the lower button itself as an x, for a sheet that lowering lets
+  go: the reader's stacked sheets other than the chat, so a chevron there always means the page
+  is kept.
+- The bar floats over the page's scroller in the `bar` glass with no hairline, so what scrolls
+  shows through it, as under the app's bars. The sheet measures the bar and sets its height as
+  `--page-sheet-bar`: the scroller's top padding, the cards' scroll margin (a verse scrolled to
+  lands below the bar) and the top of anything the page pins (search's sets, history's days).
+  The glass is drawn beneath the bar's contents; the glass controls in the bar take no blur of
+  their own, since the bar's glass has already blurred the page, so a scroll redraws one blur
+  rather than one under every capsule (eight on a sura's bar before). The dock's stepper, one
+  capsule, draws one blur where its three drew three.
+- It is one persistent element. Pages change inside it without it moving; `pageKey` changing
+  scrolls it back to the top.
+- It rises with `@starting-style`, so a sheet that is open on first paint (a shared link) rises
+  too. Lowering is a transition out, then hidden.
+- When the page inside is taken away while the sheet is lowering (a back button), a copy of the
+  page's DOM, taken just before React changes it, stays on screen until the sheet has gone.
+- `busy` fades the page and puts the tracing star at the center; a route's loading state puts the
+  same star in the same place, so waiting reads as one state however it arrives. The point is the
+  middle of what is under the bar, raised by half the room kept for the dock
+  (`--page-sheet-foot`), since the dock floats over the foot. That room is the dock's capsule,
+  its distance from the screen's foot and a margin above it, and on the page's own sheet the row
+  of steps a page puts above the dock while it has one.
+- The stars keep quiet; the wait is said from a status region that stays on the page. Under a
+  `DockHost` (the reader) the sheet hands its waits (`busy`, and a `PageSheetProgress` inside it)
+  to the dock, which says "Loading"; elsewhere (the dashboard, the site's citations) the sheet's
+  frame holds a region of its own that says it. A `PageSheetProgress` outside any sheet lets its
+  star speak.
+- While open, focus moves into it and back to where it came from afterward, unless the dock's
+  field holds it (the chat's composer, opened in the tap that raised the sheet), and the page
+  beneath does not scroll. The scroll lock is one for every open sheet: the first to open keeps
+  what the page had, the last to close puts it back. A closed sheet and a receded one are `inert`,
+  so the keyboard and assistive technology reach only the top sheet, the bar and the dock.
+- It sits under the navbar and the dock, over the page. Every level and its scrim share one
+  layer (`sheet` in the manifest's `layer`, under `dock-scrim`, `dock` and `bar`), so a sheet
+  stacks over the one beneath by being drawn after it and never rises over the dock or the
+  navbar, however many are up.
+- `icon` sets a glyph before the bar's title (the sparkle for the chat). `PageSheetActions`,
+  rendered anywhere in the page's content, puts controls in the bar's trailing end, after the
+  sheet's menu and before its size and close buttons, for as long as the page is open;
+  `PageSheetAction` is the labeled capsule for them ("New chat"), and `PageSheetActionLink` the
+  same capsule as a link ("PDF").
+- `PageSheetRow`, rendered the same way, fills a second row of the bar beneath the page's name,
+  in the same glass. It holds the page's own navigation (a sura's mode switch, a verse
+  sheet's steps to the verses either side). A page without one has a one-row bar. The row stands
+  off both sides by the step the round buttons above stand off the trailing side, so its end
+  capsules line up with the bar's and the one between sits at the sheet's center.
+- `level` 1 and up are sheets stacked over a sheet, each the same size as the one beneath, which
+  takes `receded` and steps back so its edges show around the top one. `depth` (the open sheets
+  beneath) sets the top one a step lower for each, so the top edge of the one beneath shows above
+  it, and `back`, named for that sheet, gives it a back button at the bar's leading end. Escape
+  lowers the top one first. Expanded or at the column is one choice for every level. The reader
+  raises its study sheets this way, by the rule in `reading-modes.md`.
+- A page that marks its root `data-sheet-fill` fills at least the height under the bar, every
+  wrapper on the way stretching with it, so it can pin a line to its foot with `mt-auto`, just
+  above the room kept for the dock. The chat pins its reminder to verify that way.
+- On a desk the first sheet opens at the column, and its bar has a button to expand it (arrows
+  out, then arrows in to collapse again). Expanding asks the browser for the device's full screen
+  (the Fullscreen API, on the document, so the dock, stacked sheets and menus come along): the
+  browser's own chrome and the navbar go, and the sheet is the screen less a rail margin above
+  and at each side, with the page at its own reading width inside. Where the browser refuses or
+  has no such thing, the sheet instead takes the window beneath the navbar less the page margin
+  above and at each side. Leaving full screen the browser's way (Escape, its exit control)
+  collapses the sheet, and the last sheet to lower, whatever its level, leaves full screen. The
+  choice lives in the sheet's state, so it holds while pages change and the sheet lowers and
+  rises, and resets on a reload. A phone has no button, since its sheet already fills the screen.
+  A sheet over a sheet has none either.
+- The route entrance moves a page with a transform, which would carry a fixed sheet with it, so
+  an entrance containing a sheet fades instead.
+
+## What it stores
+
+Nothing.
+
+## What it touches
+
+The Quran reader (`docs/Features/quran-reader.md`) and the dock (`docs/Features/dock.md`), which
+reports the sheet's place.
+
+## Decisions
+
+None yet.

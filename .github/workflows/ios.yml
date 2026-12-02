@@ -1,0 +1,77 @@
+name: ios
+
+# The iOS app, built for a simulator with signing off, and its unit tests run, RouteTests among
+# them, which hold the app's link paths to the association file's. By hand from the Actions tab
+# only, before an archive or after a risky change: macOS minutes bill at ten times a Linux minute,
+# and a nightly run took most of the month's included minutes to check what
+# Xcode checks on every local build. Archives are made and signed on a Mac; nothing here
+# signs or uploads.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    # Pinned, as the Linux jobs are: the image decides the Xcode, and the app needs the iOS 26 SDK.
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      # The whole history: the build number is the commit count (apps/ios/scripts/env.mjs).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: XcodeGen
+        run: brew install xcodegen
+      # The example points the simulator build at loopback.
+      - name: The project, generated
+        working-directory: apps/ios
+        run: |
+          node scripts/env.mjs
+          xcodegen generate --quiet
+      - name: The app and its tests build
+        working-directory: apps/ios
+        run: >
+          xcodebuild build-for-testing
+          -project WikiSubmission.xcodeproj -scheme WikiSubmission
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+          -quiet
+      # The newest iPhone the image has, by id, so a renamed device never fails the run. It is
+      # booted and waited for before xcodebuild asks for it: the nights of October 27 and 28, 2026
+      # spent 430 seconds between the test session's start and "Testing started", then failed with
+      # no test named, which is the runner's simulator not being up in time. The result bundle is
+      # kept when the step fails, so the next failure's cause is readable rather than guessed.
+      - name: The unit tests pass
+        working-directory: apps/ios
+        run: |
+          id=$(xcrun simctl list -j devices available | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          [ -n "$id" ] && [ "$id" != "null" ] || { echo "No iPhone simulator on this image"; exit 1; }
+          xcrun simctl boot "$id" 2>/dev/null || true
+          xcrun simctl bootstatus "$id" -b
+          xcodebuild test-without-building \
+            -project WikiSubmission.xcodeproj -scheme WikiSubmission \
+            -destination "id=$id" \
+            -derivedDataPath build \
+            -resultBundlePath build/tests.xcresult \
+            -only-testing:WikiSubmissionTests \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+      - name: The result bundle, kept when the tests fail
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-tests
+          path: apps/ios/build/tests.xcresult
+          retention-days: 7

@@ -1,0 +1,330 @@
+# Communities
+
+The submitters' communities around the world and online, kept on the dashboard by the people
+who hold a grant for them and shown on the public site once published. Update this file in the same change that
+makes it stale.
+
+## What it is
+
+Two kinds of record, each with a public view and a dashboard tool: Physical, the places where
+submitters gather, and Online, their groups on Discord, WhatsApp, Facebook or Reddit.
+
+### The records
+
+- A community is a place: a city, with its area of the world, a description, a picture, and
+  whether it is published. Its id is short and minted once from its name by `communityId` in
+  `packages/db`: the initials of two or more words (la, slc, oc), one word as itself (dubai),
+  folded to ASCII, at most 32 long, a number on a collision, never changed after. The database
+  holds the same shape and refuses the ids the section's own addresses take (`online`,
+  `sitemap`, `areas`). The id is the public address and the key a member is tagged with.
+- A vicinity is the wider place two or more communities share ("Greater Toronto"), so they are
+  met as one place with several gatherings. The communities stay their own rows; a community
+  names one vicinity or none (`communities.vicinity`). A vicinity's id always holds a hyphen,
+  which a community's never does, so the two share the address `/communities/<id>`
+  (`VICINITY_ID` in `apps/web/lib/communities/vicinities.ts`). It is made from a community's
+  sheet by the name typed there and goes with the last community to leave it.
+- A gathering (`community_meetups`) has a name as the community calls it ("Friday prayer"), a
+  schedule (one date, weekly, every other week, or monthly on the nth weekday), a start and an
+  optional end, a place, up to eight tags, and notes. A community has any number.
+- A location is an exact address with its notes and ways to reach it (website, phone, email,
+  Instagram), named everywhere by its address's first line (`locationName` in
+  `apps/web/lib/communities/address.ts`). One that Google placed no finer than an area is marked
+  `approximate`, and the public page offers it as the general area and says whom to ask for the
+  exact address.
+- A contact is a person to reach, whether or not they have an account, with their ways to be
+  reached (phone, email, Instagram, Discord username). Contacts and locations are shared: one
+  record can serve several communities, and a contact several online groups.
+- An online group has a platform, a link, Public or Invite only, tags, the people to ask, and
+  optionally the community it belongs to. The database refuses to publish an open group without
+  a link (`online_communities_open_link`).
+
+### People and names
+
+A person belongs to one community: `profiles.community_id`, set by the person on their Profile or
+the public Communities page, or by an admin on their sheet in Accounts. The tag is a fact of
+their profile and grants nothing. Below contributor, a person joins only a published community.
+
+A person is shown by their first name and their last name's initial, a title kept with the name
+and a suffix never taken for the family name ("John S.", "Dr. Hesham T."; `shortName` and
+`nameParts` in `apps/web/lib/names.ts`). The database computes `contacts.short_name` from the
+name; a reader without a sign-in reads the short name and never the full one. Contributors and
+keepers read the full name, and the picker that links an existing contact lists full names so
+two people with one short name can be told apart.
+
+### Who writes
+
+Who writes is a grant (`docs/Features/dashboard.md`, Permissions). A contributor edits the areas
+they are granted; a member, once a developer approves their request, edits the one community
+they asked for and stays a member. A keeper edits a community's facts, gatherings, picture,
+contacts and places, publishes and unpublishes it, and reverts a change; adding a community takes
+its area. Removing a community, a contact, a location or a group altogether is a developer's, in
+the action as in the database. A member who holds no grant writes nothing, whatever community
+they chose. Every change is in the content log with the account that made it, and nothing reaches
+the public site until it is published.
+
+Listings are held to the Listing standard (`/legal/listings`, `docs/Features/legal-policies.md`).
+Every communities page closes on a notice that the pages are a directory and not an endorsement
+(`apps/web/content/communities.ts`, `CommunitiesNotice`), which a community or group can be set to
+leave off (`set_community_disclaimer`).
+
+### The dashboard
+
+The Communities section has two tools.
+
+Physical opens on the viewer's own community as one card where they have one
+(`physical/your-community.tsx`), with Manage and Change. Beneath it are four views chosen with a
+segmented capsule (`physical/views.tsx`), each label with its count, each an address and the base
+of the record sheet:
+
+- Communities: every place under its area, in the areas' order, each area's rows dragged into
+  order by a grip (`sorted-area.tsx`, `reorder_communities`). A search narrows the places, with
+  reordering off while searching. Each place the viewer can edit carries a You manage pill.
+  + Community, at the trail's end, adds one by typing a city that Google suggests and places.
+- Contacts and Addresses: every record under each region, with the communities it serves
+  (`contacts-by-region.tsx`, `addresses-by-region.tsx`, `represents.tsx`). A record with
+  communities in two regions is under both.
+- Vicinities: each with its communities and where its tile's picture comes from
+  (`vicinities-list.tsx`); a vicinity's sheet changes its name and its own picture
+  (`save_vicinity`, kept by whoever keeps every community it holds).
+
+A community's sheet (`physical/[id]/`) holds its facts from the registry (`fields.ts`), Public
+the last of them; its locations and contacts as tables, each opening a page within the sheet,
+with one pill that adds a new one by name or links a match; its gatherings as a table, each a
+page within the sheet (`gathering-fields.tsx`, `add-meetup.tsx`); its picture; its changes, a
+page from the clock in the sheet's bar (`[id]/changes/`, `history.ts`): the latest thirty logged
+edits in words with who made each and when, with Revert on each that still stands; and, for a
+developer, Remove.
+
+A contact's ways are one row of pills (`ways.tsx`, `contact-facts.tsx`): a press opens a way's
+field, its cross takes it off, and Add offers the ways it lacks. A phone field starts with the
+calling code of the community's country, formats the number as it is typed, and keeps it
+international (`apps/web/lib/communities/phones.ts`, on libphonenumber-js).
+
+The dashboard shows the people of a published community to every account that opens it, as the
+public page does: where the viewer's own read finds no one, `reads.ts` reads as a guest, the
+short name in the full one's place.
+
+Online is one table of the groups in their own order, set by dragging a row
+(`online/sorted-online.tsx`), which the public page keeps. A group's sheet holds its facts, the
+people to ask, the community it belongs to, Published, a link to its public listing, and Remove
+for a developer.
+
+## The public pages
+
+`/communities` has two views, Physical and Online (`/communities/online`).
+The iOS Communities list uses the same lit town behind both views. On iOS 18 and later it fades
+as the list scrolls.
+
+### Physical
+
+- Your community (`your-community.tsx`): a signed-in Submitter's community as one card, or the
+  way to choose one. Both open the chooser.
+- Then an area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
+  their community, then by how near its nearest community stands to their city, then the area
+  holding their country, then the areas' own order. Every area starts open and folds under its
+  title.
+- Within an area, a row a country (`country-shelf.tsx`), titled only where the area has more than
+  one. The reader's own community leads (`ownFirst`), then the places within 200 km of their
+  city, nearest first, then the rest of the reader's own country nearest first, then the rest in
+  the order a keeper set (`nearFirst`, `lib/communities/order.ts`). A row of more than six tiles
+  ends on See all, which raises a sheet of every one as a grid under a search field
+  (`country-all.tsx`).
+- A vicinity's communities stand together as one tile where the first of them stood
+  (`listedPlaces`).
+- Where the reader is: the account's kept city, read on the server; a guest's kept in the
+  browser (`useHere`); else about where the edge places the request (the CDN's visitor location
+  headers, `requestHere`, read for the response and never stored). The country is the request's
+  first (the edge's, else the region of the browser's first language), and is guessed from a
+  nearby community only where neither says (`countryNear`).
+- An area's page (`/communities/areas/<area>`) is every place in it as a grid under a search
+  field (`area-grid.tsx`), a 404 for an area that names nothing or holds no place. The navbar's
+  Communities panel lists the areas that hold a community (`listedAreas`).
+
+A tile (`CommunityTile`, `VicinityTile`, `TilePills` in `apps/web/components/communities/`) takes
+the community's picture as its backdrop where it has one, a vicinity's its own or the first of
+its communities'.
+
+### Online
+
+The groups as a list in the dashboard's order (`online-list.tsx`), each with its platform's mark,
+"Based in" a published community where it names one, its tags, what it is, and Join where it is
+open or Request to join where it is by invite: a message to the first of its people who can take
+one (`requestHref` in `lib/communities/request.ts`). Its people are never listed beside it.
+
+### A community's page
+
+`/communities/<id>` (`[id]/page.tsx`, `[id]/details.tsx`), rendered on request since the next
+gathering is counted from now:
+
+- The header: the way back, the city as the title with its state and country beneath, over the
+  community's picture where it has one. At its trailing end stand the way to make it the
+  reader's community (the chooser) and the way to edit (`[id]/edit-access.tsx`): Edit for a
+  keeper, Request to manage with an optional note, Requested while a request waits, or a sign-in
+  first.
+- Gatherings, the soonest to meet first (`bySoonest`): each by its name, with how long until it
+  next meets (`untilWords`, kept current by `UntilPill`) and its tags, its notes, then When (the
+  schedule in words, `scheduleWords`, over the times on the community's clock) and Where (the
+  address, the location's notes, its ways to reach, and Address, one button for Apple Maps,
+  Google Maps and Copy address, `apps/web/components/map-links.tsx`). The sittings of one name
+  that fall the same way stand together. A gathering on a single date leaves the page once it is
+  over.
+- Contact persons (`ContactPersons`): each name with the ways to reach them. A number opens a
+  text, never a call; a Discord username is plain words.
+- Its groups online, as the Online view lists them.
+- Prayer times where it gathers (`community-prayers.tsx`), worked out on the reader's device as
+  Practices works them out (`docs/Features/practices.md`).
+- Help with this listing (`[id]/help.tsx`): Request to manage and Suggest a change, a one-off
+  change sent through `submit_suggestion` that whoever keeps the listing makes; for a keeper,
+  Edit.
+- With no gathering set the page sends a reader to the people, and with no one to reach to the
+  organization's address (`site.contact`), the mail's subject naming the community. Nothing
+  records the request but the mail itself.
+
+A vicinity's page (`[id]/vicinity.tsx`) is a summary of its places: their tiles, Upcoming
+gatherings among them, Contact persons once each, and Help with these listings (`VicinityHelp`).
+It has no prayer times.
+
+The community's own place carries no maps link; only a location does. Structured data
+(`docs/Features/metadata.md`) is a `WebPage` about the community's `Place` and an `Event` for
+each gathering from the next one (`nextGathering`).
+
+### The chooser
+
+`choose-community.tsx` is a dialog over a search field and the communities under their regions,
+the person's own region first and then by nearness. The field finds every word typed in the
+city, state, country or area, accents and case aside, and a country by its common short name
+("UAE"; `ALSO` in `match.ts`). None, to leave one's community, is offered only while there is one
+to leave. The member settings' chooser
+(`apps/web/app/dashboard/member/settings/community-fact.tsx`) lists every community with no
+search.
+
+### Reads
+
+The public reads are the publishable key's, so row security shows only what is published and the
+contacts of what is published, and of a contact only `id, short_name, phone, email, instagram,
+discord`. They are cached an hour under the `communities` tag, which every save in the
+Communities section expires and `pnpm db prod:revalidate` refreshes. Contacts and locations come
+in their link's position, then by id. `/communities/sitemap.xml` lists each page. The home page's
+Communities orders an area's places the same way (`docs/Features/landing-page.md`).
+
+## Where it lives
+
+- `apps/web/app/dashboard/contributor/communities/`: `layout.tsx` gates the section; `physical/`
+  and `online/` are the tools, each a `RecordSheet` over its views; `fields.ts` holds the
+  registries of facts; `reads.ts`, `actions/` (a file per record), `history.ts` (a community's
+  changes and their reverts) and `links.ts` beside them.
+- `apps/web/app/communities/`: the public index (`(index)/page.tsx`), a community's or a
+  vicinity's page (`[id]/`, whose layout answers 404 for one that is not published), an area's
+  page (`areas/[area]/`), Online and the section's sitemap.
+- `apps/web/components/communities/`: the tiles, the prayer times, the online list and the
+  page's tree (`branches.tsx`). `apps/web/components/map-links.tsx`,
+  `apps/web/components/copy-address.tsx` and `apps/web/components/suggest-field.tsx` are shared.
+- `apps/web/lib/communities/`: `index.ts` (the public reads, cached), `time.ts` (when a
+  gathering falls and next meets on a zone's clock), `near.ts` (nearness, pure; `NEAR_KM` is
+  200), `match.ts` (the words typed and `placeText`, everything a place is found by), `order.ts`,
+  `vicinities.ts`, `areas.ts`, `address.ts`, `maps.ts`, `phones.ts`, `request.ts`, `viewer.ts`
+  (who is looking, on the server) and `use-here.ts` (the city nearness reads in the browser),
+  most with a node test beside them.
+- `apps/web/lib/geocode.ts`: Google's Places Autocomplete, Geocoding and Time Zone APIs, on the
+  server with `GOOGLE_MAPS_API_KEY`. `apps/web/lib/practices/zone.ts`: the zone at a community's
+  coordinates where it keeps none.
+- `apps/web/lib/dashboard/communities.ts`: the communities as choices for the tag.
+- `apps/web/content/communities.ts`: the copy the site and the app share.
+- `packages/db/src/community-id.ts`: the id formula, with its test. `pnpm db check communities`
+  holds the database's rules.
+- The app's side is in `docs/Features/ios-app.md`.
+
+## How it works
+
+- Every write is a database function (`save_community`, `save_meetup`, `save_contact`,
+  `save_location`, `save_vicinity`, `save_online_community`, the links and unlinks, the reorders
+  and the removes), each taking a patch of the keys the registry edits and checking the right
+  (`can_save_community`, `can_keep_community`, `can_keep_contact`, `can_keep_location`,
+  `can_keep_vicinity`; developer for removing a record altogether). The browser's roles hold no
+  write on the tables, and the policies decide reads alone: the public reads what is published,
+  and a contact or a location where a community or group it answers for is published; a
+  signed-in member reads the same, a keeper the communities they keep whole (`kept_communities`),
+  and a contributor and above every one.
+- The add actions pass `fresh`, so `save_community` and `save_online_community` refuse an id
+  already taken. A save with no key makes a new row, its key a time-ordered UUID.
+- An address field asks the server for Google's suggestions as it is typed (`suggestAddresses`),
+  and a chosen one travels as its place id behind a mark (`pid:`), so the save geocodes the place
+  itself and saves what Google returns (address, locality, region, country, coordinates, place
+  id, and for a community its area). Words typed and left, or a suggestion that does not resolve,
+  are refused for a location.
+- A community whose `time_zone` is empty gets one at read time from its coordinates with
+  `geo-tz` (`zoneAt`, called by `publishedCommunities` and cached with the rest), so nothing is
+  written; a zone kept in the row wins.
+- The sheets draw their facts through `RecordFacts` from the registries in `fields.ts`, so a new
+  piece of data is one entry and a key the function allows. A server component hands a client
+  component a bound action, never a function of its own.
+
+## What it stores
+
+- `communities`: id, name, description, address, locality, region, country, area, vicinity,
+  latitude, longitude, place_id, time_zone, image_url, published, disclaimer, position.
+  `communities.area` is snake case (`united_states`, `middle_east`).
+- `community_areas` (id, title, position, countries), `community_meetup_kinds` (id, title,
+  position) and `community_vicinities` (id, title, position, image_url): reference rows, not
+  lists in code, which the site, the app and the grants read. A community's area, vicinity and
+  a meetup's kind are held to them by triggers, and one in use keeps its id; a title changes
+  freely. The first areas and kinds are in
+  `packages/db/scripts/fixtures/040_community_reference.sql`.
+- `locations` (name, address, latitude, longitude, place_id, approximate, notes, website, email,
+  phone, instagram) and `community_locations` (which places a community gathers at).
+- `community_meetups`: community_id, location_id, name, tags, repeat (once, weekly, fortnightly,
+  monthly), nth, from_date, on_date, weekday, starts_at, ends_at, notes, position, and `kind`,
+  worked out by `save_meetup`. The older columns stay for shipped app builds.
+- `contacts` (name, short_name, phone, email, instagram, discord) and `community_contacts`.
+- `online_communities` (id, name, platform, url, description, tags, community_id, access,
+  position, published, disclaimer) and `online_community_contacts`.
+- `profiles.community_id`.
+
+The database holds the formats the dashboard's fields check: an image address starts with
+https://, an email is one address, an Instagram handle is the handle alone, a phone is
+international (`contacts_phone_check`). All of these tables are content: logged, never truncated,
+and synced down by `pnpm db sync`, which copies a contact's phone and email as null
+(`BLANKED_COLUMNS` in `packages/db/scripts/lib.sh`), so no laptop holds how to reach a real
+person. The read-only role the sync and CI use may not read those two columns at all.
+
+## Staying compatible
+
+The app is a shipped build that reads these tables by column, with a copy of the `communities`
+pack on the phone, so a change to their shape reaches a reader only when they update. A column
+an app build selects is never renamed or removed, and never made nullable where that build
+decodes it as required (`weekday`, `starts_at`, `notes`); a new shape is a new column or a new
+table, which an older build does not read. What is likely to change is rows: the areas and the
+kinds of gathering are tables for that reason, read at every launch. A table added to a pack an
+older build holds would have it refuse the whole pack, so new reference tables travel as a pack
+of their own (`community-reference`, `docs/Features/offline.md`). A change of meaning an older
+build cannot show is paired with a notice asking for the update.
+
+## Removing a contact's details
+
+The change log keeps whole `contacts` rows, name, email and phone with them, and
+`community_history` shows them to contributors, so removing a contact from the dashboard leaves
+their details in the log. When a person asks to be removed, a developer does it in one
+`pnpm db prod:run` file, in one transaction, then runs `pnpm db prod:revalidate`:
+
+```sql
+-- The contact, its links, and every logged value that named it.
+delete from public.contacts where id = '<contact id>';
+update public.content_changes set old_value = null, new_value = null
+where (table_name = 'contacts' and row_key ->> 'id' = '<contact id>')
+   or (table_name in ('community_contacts', 'online_community_contacts')
+       and row_key ->> 'contact_id' = '<contact id>');
+```
+
+The delete cascades to `community_contacts` and `online_community_contacts`. Only the change
+log's values go; who edited and when stay, so the log still shows that a contact was removed.
+
+## What it touches
+
+Accounts and roles (`docs/Features/accounts.md`), the dashboard and its permissions
+(`docs/Features/dashboard.md`), Practices for prayer times and zones, Google's Places, Geocoding
+and Time Zone APIs, the home page, the navbar's Communities panel (`docs/Features/navbar.md`),
+metadata, and the iOS app.
+
+## Decisions
+
+None yet.

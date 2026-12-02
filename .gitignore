@@ -1,0 +1,43 @@
+node_modules/
+.pnpm-store/
+dist/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+packages/db/supabase/.branches
+packages/db/supabase/.temp
+.swiftpm/
+.build/
+packages/db/.snapshot/
+packages/db/.written/
+gitignored/
+next-env.d.ts
+.claude/settings.local.json
+.claude/worktrees/
+# Deno writes a lockfile beside the root package.json when it is run from here; the functions keep
+# their own, in packages/db/supabase/functions.
+/deno.lock
+# Signing keys and profiles: Apple's .p8 and .p12, any .pem or .key, and provisioning profiles.
+# They live in the team's password manager or ~/.config/wikisubmission, never in the repository.
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+
+# The operations files, laid over a checkout by whoever runs production.
+/.ops.git/
+/deployment/
+/docs/Runbooks/
+/docs/OPEN.md
+/.claude/rules/operator.md
+/packages/db/scripts/restore/
+/packages/db/scripts/restore-drill.sh
+/scripts/check-hosts.mjs
+/scripts/check-hosts.test.mjs
+/packages/ui/assets/app-store/

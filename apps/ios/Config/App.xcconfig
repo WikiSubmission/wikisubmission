@@ -1,0 +1,3 @@
+// The build's public addresses and its build number, written from the repository .env by
+// `pnpm ios env`. Required: a build without them would compile, then stop at launch.
+#include "Env.xcconfig"

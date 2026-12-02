@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - supabase
+  - sharp
+  - unrs-resolver
+  - "@biomejs/biome"
+  - "@tailwindcss/oxide"
+# Advisories in transitive dependencies, pinned past until their parents move: GHSA-68fv-2mgg-jv7q
+# (source-map-js, through @tailwindcss/postcss) and GHSA-wq5f-xc86-pv6w (sharp, next's optional copy).
+overrides:
+  source-map-js@<1.2.2: ^1.2.2
+  sharp@<0.35.5: 0.35.5

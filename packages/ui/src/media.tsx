@@ -1,0 +1,407 @@
+"use client";
+
+import type { CSSProperties, ReactNode } from "react";
+import { cn, focusRing } from "./cn.ts";
+import { UI_COPY } from "./copy.ts";
+import { Slider } from "./fields.tsx";
+import { clock } from "./format.ts";
+import { geometryFor } from "./geometry-seed.ts";
+import {
+  MusicGlyph,
+  MuteGlyph,
+  PauseGlyph,
+  PlayGlyph,
+  RepeatGlyph,
+  VolumeGlyph,
+} from "./icons.tsx";
+import { LinkElement } from "./link.tsx";
+import { ThinkingStar } from "./thinking.tsx";
+import { TileField } from "./tile-field.tsx";
+
+/*
+ * Media: the pieces a player and a catalog of tracks are made of, as Apple Music sets them. A
+ * track's artwork is square; a list of tracks is rows of artwork, title and credit; a shelf is
+ * tiles of artwork with the words beneath; a track's place is a scrubber with the time gone and
+ * the time left. The live track is the accent's, as anything that plays is.
+ */
+
+const ARTWORK_SIZE = {
+  /** 32, in a mini player. */
+  small: "size-hit-sm rounded-control",
+  /** 44, at the head of a row. */
+  regular: "size-hit rounded-control",
+  /** The width it is given: a tile's. */
+  fill: "w-full rounded-card",
+  /** The largest square its `MediaStage` holds, the full player's. */
+  stage: "artwork-stage rounded-card",
+} as const;
+
+export interface ArtworkProps {
+  /** The picture; without one a note on a tone the seed picks, over its drifting pixels, stands in. */
+  src?: string | null | undefined;
+  /** Picks the tone that stands in, so a track is always the same color: its id. */
+  seed: string;
+  size?: keyof typeof ARTWORK_SIZE;
+  className?: string;
+}
+
+/**
+ * A track's artwork, square: its picture over a stand-in, a note on a tile tone with the tile's
+ * sheen, so a picture that fails to load uncovers the stand-in without a round trip. Without a
+ * picture the tone takes the drifting pixels the site's cards have (`TileField`), so a cover not
+ * yet made is a cover rather than a swatch. It is always named beside it, so it carries nothing
+ * for a screen reader.
+ */
+export function Artwork({ src, seed, size = "regular", className }: ArtworkProps) {
+  const { tone } = geometryFor(seed);
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "artwork relative flex aspect-artwork shrink-0 items-center justify-center overflow-hidden text-accent-ink",
+        ARTWORK_SIZE[size],
+        className,
+      )}
+      style={{ "--artwork-tone": `var(--color-tile-${tone})` } as CSSProperties}
+    >
+      {src ? null : <TileField tone={tone} seed={seed} />}
+      <MusicGlyph
+        className={cn("relative", size === "fill" || size === "stage" ? "size-1/3" : undefined)}
+      />
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : null}
+    </span>
+  );
+}
+
+export interface ScrubberProps {
+  /** Seconds in. */
+  value: number;
+  /** The track's length, in seconds. */
+  max: number;
+  onSeek: (seconds: number) => void;
+  /** Names the slider: "Position in Open Road". */
+  label: string;
+  className?: string;
+}
+
+/**
+ * Where a track is, and the way to another place in it: a track in the fill with the part played
+ * in the first ink, the time gone at its leading end beneath and the time left at its trailing
+ * end, as a player counts down. A range input lies over the track, so a press, a drag and the
+ * arrow keys all move it, and a screen reader hears the time.
+ */
+export function Scrubber({ value, max, onSeek, label, className }: ScrubberProps) {
+  const length = Math.max(0, max);
+  const at = Math.min(Math.max(0, value), length);
+  const share = length ? (at / length) * 100 : 0;
+  return (
+    <div className={cn("flex flex-col gap-xs", className)}>
+      <div className="scrubber relative h-hit-sm">
+        <div className="absolute inset-x-0 top-1/2 h-xs -translate-y-1/2 overflow-hidden rounded-pill bg-fill">
+          <div className="h-full bg-ink-1" style={{ width: `${share}%` }} />
+        </div>
+        <input
+          type="range"
+          aria-label={label}
+          min={0}
+          max={length || 1}
+          step={1}
+          value={at}
+          aria-valuetext={UI_COPY.timeOf(clock(at), clock(length))}
+          disabled={!length}
+          onChange={(e) => onSeek(Number(e.target.value))}
+          className={cn("absolute inset-0 size-full cursor-pointer opacity-0", focusRing)}
+        />
+      </div>
+      <div className="text-caption flex justify-between text-ink-3 tabular-nums">
+        <span>{clock(at)}</span>
+        <span>{length ? `-${clock(length - at)}` : ""}</span>
+      </div>
+    </div>
+  );
+}
+
+export interface TrackRowProps {
+  artwork: ReactNode;
+  title: ReactNode;
+  /** Beneath the title: who it is by, or when it came out. */
+  subtitle?: ReactNode;
+  /** Beside the title, on its line: a Pill for a state worth a glance (New). */
+  badge?: ReactNode;
+  /** At the trailing end: its length. */
+  trailing?: ReactNode;
+  /** The track in the player: its words in the accent, on the accent's wash. */
+  live?: boolean;
+  /** A press on the row: play it. */
+  onPlay: () => void;
+  /** Controls of its own after the row's press (a favorite), each a button apart from it. */
+  actions?: ReactNode;
+  className?: string;
+}
+
+/**
+ * A track in a list: its artwork, its title (and a badge beside it, where it has one) with who it
+ * is by beneath, and its length at the end, held a full step off the row's edge. The
+ * row is one press, which plays it; any control of its own stands after it, apart. Hover is the
+ * wash and nothing else.
+ */
+export function TrackRow({
+  artwork,
+  title,
+  subtitle,
+  badge,
+  trailing,
+  live = false,
+  onPlay,
+  actions,
+  className,
+}: TrackRowProps) {
+  return (
+    <div
+      className={cn(
+        "flex min-h-hit items-center gap-xs pe-md",
+        live ? "bg-accent-wash" : "hover-wash",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        onClick={onPlay}
+        aria-current={live ? "true" : undefined}
+        className={cn("flex min-w-0 flex-1 items-center gap-sm py-xs ps-sm text-start", focusRing)}
+      >
+        {artwork}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-0 items-center gap-xs">
+            <span className={cn("text-label truncate", live ? "text-accent" : "text-ink-1")}>
+              {title}
+            </span>
+            {badge ? <span className="flex shrink-0">{badge}</span> : null}
+          </span>
+          {subtitle ? <span className="text-caption truncate text-ink-3">{subtitle}</span> : null}
+        </span>
+        {trailing !== undefined ? (
+          <span
+            className={cn(
+              "text-subhead shrink-0 tabular-nums",
+              live ? "text-accent" : "text-ink-3",
+            )}
+          >
+            {trailing}
+          </span>
+        ) : null}
+      </button>
+      {actions}
+    </div>
+  );
+}
+
+export interface MediaTileProps {
+  artwork: ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  /** The tile plays (a button) or goes somewhere (the router's link). */
+  onClick?: () => void;
+  href?: string;
+  /** The track in the player: its title in the accent. */
+  live?: boolean;
+  className?: string;
+}
+
+/**
+ * A track or a release on a shelf: its artwork at the tile's width, its title and who it is by
+ * beneath, on the page with no card of its own, as a shelf in Apple Music sets them.
+ */
+export function MediaTile({
+  artwork,
+  title,
+  subtitle,
+  onClick,
+  href,
+  live = false,
+  className,
+}: MediaTileProps) {
+  const inner = (
+    <>
+      {artwork}
+      <span className="flex min-w-0 flex-col">
+        <span className={cn("text-label truncate", live ? "text-accent" : "text-ink-1")}>
+          {title}
+        </span>
+        {subtitle ? <span className="text-subhead truncate text-ink-3">{subtitle}</span> : null}
+      </span>
+    </>
+  );
+  const cls = cn("flex w-full flex-col gap-sm rounded-card text-start", focusRing, className);
+  return href ? (
+    <LinkElement href={href} className={cls}>
+      {inner}
+    </LinkElement>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>
+      {inner}
+    </button>
+  );
+}
+
+/**
+ * The player's one leading control: play or pause in a round of the tinted glass, the accent's
+ * as the action that leads always is, its glyph a size up. `large` is the full player's.
+ */
+export function PlayButton({
+  playing,
+  loading,
+  onClick,
+  label,
+  size = "regular",
+  className,
+}: {
+  playing: boolean;
+  /** The file is still coming or seeking: the glyph turns into the tracing star, as the dock's. */
+  loading?: boolean | undefined;
+  onClick: () => void;
+  /** What it plays, for its name: "Open Road". */
+  label: string;
+  size?: "regular" | "large";
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={playing ? UI_COPY.pauseOne(label) : UI_COPY.playOne(label)}
+      title={playing ? UI_COPY.pause : UI_COPY.play}
+      onClick={onClick}
+      className={cn(
+        "press glass-tinted glass-edge inline-flex shrink-0 items-center justify-center rounded-pill",
+        size === "large" ? "size-hit-lg [&>svg]:size-icon-lg" : "size-hit [&>svg]:size-icon-md",
+        focusRing,
+        className,
+      )}
+    >
+      {loading ? <ThinkingStar announce={false} /> : playing ? <PauseGlyph /> : <PlayGlyph />}
+    </button>
+  );
+}
+
+/**
+ * A setting of the player that is on or off (shuffle, repeat, the lyrics, the queue): a glyph that,
+ * while on, stands on the prominent glass of a choice made, as Apple Music fills a setting that
+ * is on, and says so to a screen reader.
+ */
+export function PlayerToggle({
+  label,
+  pressed,
+  onClick,
+  disabled,
+  children,
+  className,
+}: {
+  label: string;
+  /** On: the prominent glass, and `aria-pressed` for a screen reader. */
+  pressed: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "relative inline-flex size-hit-sm shrink-0 items-center justify-center rounded-pill disabled:opacity-disabled",
+        pressed ? "glass-prominent text-ink-1" : "text-ink-2 hover:text-ink-1",
+        focusRing,
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Repeat: off, the whole list again, or the one track again, a 1 beside the loop for the one. */
+export function RepeatButton({
+  mode,
+  onClick,
+}: {
+  mode: "off" | "all" | "one";
+  onClick: () => void;
+}) {
+  const said = { off: UI_COPY.repeatOff, all: UI_COPY.repeatAll, one: UI_COPY.repeatOne };
+  return (
+    <PlayerToggle label={said[mode]} pressed={mode !== "off"} onClick={onClick}>
+      <RepeatGlyph />
+      {mode === "one" ? (
+        <span aria-hidden className="text-caption absolute end-0 top-0 font-semibold tabular-nums">
+          1
+        </span>
+      ) : null}
+    </PlayerToggle>
+  );
+}
+
+/**
+ * The full player's stage: the room its controls leave, which the artwork fills as the largest
+ * square it holds (`Artwork size="stage"`), so the whole player stands in the sheet without a
+ * scroll on any screen. The lyrics and the queue take its place and scroll within it. A toast of
+ * the player's (`useToast({ inline: true })`) rendered inside stands at its foot.
+ */
+export function MediaStage({ children }: { children: ReactNode }) {
+  return <div className="media-stage min-h-0 flex-1">{children}</div>;
+}
+
+/**
+ * How loud: a Slider between a speaker crossed out and a speaker with its waves, each a press to
+ * the end it shows.
+ */
+export function VolumeSlider({
+  value,
+  onChange,
+  className,
+}: {
+  /** 0 to 1. */
+  value: number;
+  onChange: (volume: number) => void;
+  className?: string;
+}) {
+  const v = Math.min(1, Math.max(0, value));
+  const end = (label: string, to: number, glyph: ReactNode) => (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => onChange(to)}
+      className={cn(
+        "inline-flex size-hit-sm shrink-0 items-center justify-center rounded-pill text-ink-3 hover:text-ink-1",
+        focusRing,
+      )}
+    >
+      {glyph}
+    </button>
+  );
+  return (
+    <div className={cn("flex items-center gap-xs", className)}>
+      {end(UI_COPY.mute, 0, <MuteGlyph />)}
+      <Slider
+        value={v}
+        onChange={onChange}
+        label={UI_COPY.volume}
+        valueText={`${Math.round(v * 100)} percent`}
+      />
+      {end(UI_COPY.fullVolume, 1, <VolumeGlyph />)}
+    </div>
+  );
+}

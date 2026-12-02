@@ -1,0 +1,1421 @@
+/*
+ * The reader's surfaces: the page sheet, the dock, verses, words and the book. Import after
+ * @ws/ui/styles.css. Component rules sit in the components layer, so a caller's utility class
+ * always beats them; the few that must beat a child's utilities are in the utilities block below.
+ */
+
+/* The reader's own files, scanned for classes, so importing this sheet is all an app does. */
+@source ".";
+
+@layer components {
+  /*
+ * The page sheet (page-sheet.tsx). It rises from the foot of the viewport to just beneath the
+ * navbar, over a scrim, and lowers back down; it is one element, so pages change inside it without
+ * it moving. A pull on touch moves it with the finger (--page-sheet-drag). The navbar and the dock
+ * stay above it. The route entrance, which moves a page with a transform, fades instead while a
+ * sheet is inside it, since a fixed sheet inside a transformed box would ride with the box.
+ *
+ * Every sheet and its scrim share one z-index, under the dock's scrim and the dock, so the order
+ * among them is the order they are drawn in: each scrim over the sheet beneath, each sheet over
+ * its scrim. A z-index climbing with the level had put a third sheet over the dock wherever no
+ * box around the sheets happened to make a stacking context (the entrance's fade, which Reduce
+ * Motion turns off).
+ */
+  /*
+   * The page beneath a sheet recedes: dimmed, softened a little and drained of most of its color,
+   * so a reader in the sheet is not pulled back to the covers and pictures behind it (`sheet-scrim`
+   * and the same blur as the bar's edge; the page behind stands still, so it is drawn once).
+   */
+  .page-sheet-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-index-sheet);
+    background: var(--color-sheet-scrim);
+    -webkit-backdrop-filter: blur(var(--spacing-xs)) saturate(0.6);
+    backdrop-filter: blur(var(--spacing-xs)) saturate(0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-page) var(--ease-settle);
+  }
+  .page-sheet-scrim[data-open="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /* Its top stands beneath the navbar, lowered by a notice strip above the bar while one shows
+     (`--notice-offset`, set by the site's strips). */
+  .page-sheet {
+    --page-sheet-drag: 0rem;
+    position: fixed;
+    z-index: var(--z-index-sheet);
+    top: calc(var(--spacing-hit) + var(--spacing-rail-margin) + var(--notice-offset, 0rem));
+    bottom: 0;
+    inset-inline: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: var(--spacing-hairline) solid var(--color-hairline-1);
+    border-bottom: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background-color: var(--color-panel);
+    background-image: linear-gradient(
+      to bottom,
+      var(--color-glass-highlight) 0%,
+      transparent var(--spacing-sheen-depth)
+    );
+    box-shadow: inset 0 var(--spacing-hairline) 0 var(--color-glass-highlight);
+    transform: translateY(var(--page-sheet-drag));
+    transition:
+      transform var(--duration-page) var(--ease-settle),
+      visibility 0s;
+  }
+  .page-sheet[data-open="false"] {
+    transform: translateY(100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform var(--duration-settle) var(--ease-settle),
+      visibility 0s var(--duration-settle);
+  }
+  .page-sheet[data-dragging="true"] {
+    transition: none;
+  }
+  /*
+ * Sheets over a sheet are the same size as it; the one beneath steps back, so its edges show
+ * around the one on top.
+ */
+  .page-sheet {
+    transition-property: transform, visibility, scale;
+  }
+  .page-sheet[data-receded="true"] {
+    scale: 0.95;
+    transform-origin: top center;
+  }
+  /*
+   * A sheet over another stands a step lower for each open sheet beneath it, so the top edge of
+   * the one it came from shows above it under the scrim: plainly a sheet to go back to.
+   */
+  .page-sheet {
+    margin-top: calc(var(--page-sheet-depth, 0) * var(--spacing-md));
+  }
+  @starting-style {
+    .page-sheet[data-open="true"] {
+      transform: translateY(100%);
+    }
+    .page-sheet-scrim[data-open="true"] {
+      opacity: 0;
+    }
+  }
+  /*
+ * The room kept at the body's foot for the dock, one value for the body and for every wait drawn
+ * over it, so a wait is centered in what can be seen above the dock: the dock's capsule, its
+ * distance from the screen's foot, a margin above it, and the row of steps a page puts above the
+ * dock while it has one (the sura's, the documents'). The steps show only over the page's own
+ * sheet, so only that sheet keeps room for them.
+ */
+  .page-sheet {
+    --page-sheet-steps: 0rem;
+    --page-sheet-foot: calc(
+      var(--spacing-hit-lg) +
+      var(--spacing-page-margin) *
+      2 +
+      var(--page-sheet-steps)
+    );
+  }
+  /* A sheet raised over the page keeps room for a player alone: the page's steps give way to it. */
+  :root:has(.dock-accessory:not(:empty)) .page-sheet[data-level="0"],
+  :root:has(.dock-accessory [data-dock-player]) .page-sheet[data-level] {
+    --page-sheet-steps: calc(var(--spacing-hit-sm) + var(--spacing-sm));
+  }
+  /* The mini player is a hit tall, a step above the steps. */
+  :root:has(.dock-accessory .dock-mini-player) .page-sheet[data-level] {
+    --page-sheet-steps: calc(var(--spacing-hit) + var(--spacing-sm));
+  }
+  /* On a phone the sheet stands a rail margin off the sides and runs to the screen's foot, as it
+     does on a desk, its top corners round. */
+  @variant max-md {
+    .page-sheet {
+      inset-inline: var(--spacing-rail-margin);
+    }
+    /*
+   * On a phone the dock stands off the screen's foot by the rail gap or the home indicator, so the
+   * room is measured from there and the last line sits as far above the dock as on a wider screen.
+   */
+    .page-sheet {
+      --page-sheet-foot: calc(
+        var(--spacing-hit-lg) +
+        max(var(--spacing-sm), env(safe-area-inset-bottom)) +
+        var(--spacing-xs) +
+        var(--spacing-page-margin) +
+        var(--page-sheet-steps)
+      );
+    }
+  }
+  @variant md {
+    /* A breath beneath the navbar on a desk, so the sheet stands as tall as the window allows. */
+    .page-sheet {
+      top: calc(var(--spacing-hit) + var(--spacing-sm) + var(--notice-offset, 0rem));
+      width: min(
+        calc(100% - var(--spacing-desk-margin) * 2),
+        calc(var(--container-narrow) + var(--spacing-md) * 2)
+      );
+      margin-inline: auto;
+      transition-property: transform, visibility, scale, top, width, border-radius;
+    }
+    /*
+   * Expanded, the sheet takes the screen beneath the navbar, held off the navbar and the sides by
+   * the page margin, its top corners still round.
+   */
+    .page-sheet[data-expanded="true"] {
+      top: calc(var(--spacing-hit) + var(--spacing-page-margin) + var(--notice-offset, 0rem));
+      width: calc(100% - var(--spacing-page-margin) * 2);
+    }
+    /* In the device's full screen the navbar is gone and the sheet is the screen, a rail margin
+       off its top and sides as a phone's sheet stands off the sides, its top corners round. */
+    :root:fullscreen .page-sheet[data-expanded="true"] {
+      top: var(--spacing-rail-margin);
+      width: calc(100% - var(--spacing-rail-margin) * 2);
+    }
+  }
+  /* On a large display it takes a wider column, where the narrow one left the screen to the page. */
+  @variant lg {
+    .page-sheet:not([data-expanded="true"]) {
+      width: min(
+        calc(100% - var(--spacing-desk-margin) * 2),
+        calc(var(--container-wide) + var(--spacing-md) * 2)
+      );
+    }
+  }
+  /*
+ * The body is a column, so the page's content fills at least the height left under the bar. A
+ * page that marks its root `data-sheet-fill` grows to that height, every wrapper between them
+ * stretching with it, and can pin a line to its foot with `mt-auto`, just above the dock's room.
+ * It scrolls under the bar, which floats over it in glass: its top padding is the bar's height
+ * (`--page-sheet-bar`, measured by the sheet), so the page opens below the bar, a verse scrolled to
+ * lands below it (the cards' scroll margin reads the same height) and a pinned title sticks there.
+ */
+  /* Everything under the bar: the body, and the busy star centered over what it shows. Its own
+     layer, so nothing raised in the page (a pinned title) stands over the bar. */
+  .page-sheet-main {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .page-sheet-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* A shelf runs to the sheet's edges past the page's margin; the sheet never scrolls sideways
+       for it. Only a shelf's own row does. */
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding-top: var(--page-sheet-bar, var(--spacing-hit));
+    padding-bottom: var(--page-sheet-foot);
+  }
+  /*
+ * The bar holds the page's name at the leading end and the corner buttons at the trailing end,
+ * with an optional second row beneath for the page's own navigation. It floats over the page in
+ * the navbar's glass (`bar`, over the same blur), as the app's bars do, the gloss along its top,
+ * with no hairline: what scrolls under it shows through the glass. The glass is drawn beneath the
+ * bar's contents rather than on the bar, so its own glass buttons still see the page behind.
+ */
+  .page-sheet-bar {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: var(--z-index-raised);
+  }
+  .page-sheet-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-index-backdrop);
+    pointer-events: none;
+    background-color: var(--color-bar);
+    background-image: linear-gradient(
+      to bottom,
+      var(--color-glass-highlight) 0%,
+      transparent var(--spacing-sheen-depth)
+    );
+    -webkit-backdrop-filter: blur(var(--spacing-lg)) saturate(2);
+    backdrop-filter: blur(var(--spacing-lg)) saturate(2);
+  }
+  .page-sheet-bar-main {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) var(--spacing-md);
+  }
+  /*
+ * The second row is capsules end to end, so it stands off both sides by the same step the round
+ * buttons above stand off the trailing side: a capsule at either end lines up with the bar's
+ * capsules, and the one between (the modes) sits at the sheet's center.
+ */
+  .page-sheet-subbar {
+    padding-inline: var(--spacing-sm);
+  }
+  .page-sheet-subbar:empty {
+    display: none;
+  }
+  /*
+ * The footer holds a page's main action at the sheet's foot, the bar's fill and gloss above a
+ * hairline, the page scrolling beneath it. The room kept for the dock goes, since the footer is
+ * what stands there.
+ */
+  .page-sheet-footer {
+    flex-shrink: 0;
+    border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+    background-color: var(--color-panel);
+    padding: var(--spacing-md) var(--spacing-md) max(var(--spacing-md), env(safe-area-inset-bottom));
+  }
+  .page-sheet-footer:empty {
+    display: none;
+  }
+  .page-sheet-main:has(> .page-sheet-footer:not(:empty)) > .page-sheet-body {
+    padding-bottom: var(--spacing-md);
+  }
+  .page-sheet-title {
+    animation: ws-fade var(--duration-settle) var(--ease-settle) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page-sheet-title {
+      animation: none;
+    }
+  }
+  /*
+   * A sheet's page as a page of its own (`PageSheetFrame`), in a main of its own with no page air
+   * around it: the window's height under the navbar and any notice strip above it
+   * (`--notice-offset`), so the page fills it as it fills the sheet and the footer waits below the
+   * fold. Its bar sits a breath below the navbar, as the sheet's page sits below its bar, and its
+   * foot keeps the dock's room with a breath above the dock.
+   */
+  .page-sheet-frame {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--spacing-hit) - var(--notice-offset, 0rem));
+    padding-top: var(--spacing-md);
+    padding-bottom: calc(var(--spacing-hit-lg) + var(--spacing-lg) + var(--spacing-sm));
+  }
+  .page-sheet-frame > [data-sheet-fill] {
+    flex: 1 0 auto;
+  }
+  .page-sheet-content:not([hidden]):has([data-sheet-fill]),
+  .page-sheet-content:not([hidden]) :has([data-sheet-fill]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .page-sheet-content:not([hidden]) :has([data-sheet-fill]),
+  .page-sheet-content:not([hidden]) [data-sheet-fill] {
+    flex: 1 0 auto;
+    width: 100%;
+  }
+  /* The page starts a breath below the bar, so no page opens touching it. */
+  .page-sheet-content {
+    flex: 1 0 auto;
+    padding-top: var(--spacing-md);
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  /* A band that opens a page meets the bar instead, so the breath above it is its own tone. */
+  .page-sheet-content .sheet-lead {
+    margin-top: calc(-1 * var(--spacing-md));
+  }
+  .page-sheet[data-busy="true"] .page-sheet-content {
+    opacity: var(--opacity-disabled);
+  }
+  /*
+ * Every wait in a sheet sits at one point: the middle of what is under the bar, raised by half
+ * the dock's room, since the dock floats over the foot and the eye takes part of it as the page.
+ */
+  .page-sheet-progress,
+  .page-sheet-loading {
+    position: absolute;
+    inset: var(--page-sheet-bar, 0) 0 calc(var(--page-sheet-foot) / 2);
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  /* One star at a time: a page already showing its loading star needs no second over it. */
+  .page-sheet-main:has(> .page-sheet-loading) > .page-sheet-progress {
+    display: none;
+  }
+  /* The page beneath recedes a little while a sheet is up, from the middle of what is on screen. */
+  .reader-base {
+    transform-origin: 50% var(--recede-y, 50vh);
+    transition: transform var(--duration-page) var(--ease-settle);
+  }
+  .reader-base[data-receded="true"] {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page-sheet,
+    .page-sheet[data-open="false"],
+    .page-sheet-scrim,
+    .page-sheet-content,
+    .reader-base {
+      transition: none;
+    }
+    .reader-base[data-receded="true"] {
+      transform: none;
+    }
+  }
+
+  /*
+ * The dock (dock.tsx). Fixed at the foot of the viewport, above the safe area and, while open on a
+ * phone, above the keyboard (--dock-lift, set from the visual viewport). On a phone it stands an
+ * inline gap clear of the safe area too, so it does not crowd the screen's foot or the home
+ * indicator. The wrapper passes pointer events through; only the bar and its panel take them.
+ */
+  .dock {
+    --dock-lift: 0rem;
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(var(--dock-lift) + max(var(--spacing-sm), env(safe-area-inset-bottom)));
+    z-index: var(--z-index-dock);
+    pointer-events: none;
+  }
+  @variant md {
+    .dock {
+      bottom: calc(var(--dock-lift) + max(var(--spacing-page-margin), env(safe-area-inset-bottom)));
+    }
+  }
+  /*
+ * Closed, the dock is a status and sits narrower than the reading column, so it keeps out of the
+ * way while reading. Open, it widens to the column for the field and its panel, on the same curve
+ * the glyph buttons fold on.
+ */
+  .dock-body {
+    max-width: var(--container-status);
+    pointer-events: auto;
+    transition: max-width var(--duration-settle) var(--ease-settle);
+  }
+  [data-dock][data-open="true"] .dock-body {
+    max-width: var(--container-reading);
+  }
+  /*
+ * A fixed dock arrives once, a beat after the page: it rises from beneath the screen's foot and
+ * fades in, so the eye finds it without being called to it. A summoned dock opens as a field and
+ * does not; neither does a dock drawn in place. The animation lets go when it ends, so no transform
+ * stays on the bar.
+ */
+  .dock:not([data-summoned]) .dock-body {
+    animation: ws-dock-arrive var(--duration-page) var(--ease-settle) var(--duration-page) backwards;
+  }
+  @keyframes ws-dock-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(calc(100% + var(--spacing-page-margin)));
+    }
+  }
+  .dock-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-index-dock-scrim);
+    background: var(--color-scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  .dock-scrim[data-open="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /*
+ * The capsule has no edge, at rest or open. Only a keyboard reaching the closed status draws the
+ * accent line round it; the open field, reached by a click or a key, stays edgeless.
+ */
+  .dock-capsule {
+    outline: var(--focus-width) solid transparent;
+    transition: outline-color var(--duration-fast) var(--ease-standard);
+  }
+  .dock-capsule:has(:focus-visible):not(:has(input)) {
+    outline-color: var(--color-accent);
+  }
+  /*
+ * The capsule's content cross-fades when the page changes or the dock opens: the new content
+ * fades and settles up into place while the old fades and lifts away over it, on one curve.
+ */
+  .dock-in {
+    animation: ws-dock-in var(--duration-settle) var(--ease-settle) both;
+  }
+  .dock-out {
+    pointer-events: none;
+    animation: ws-dock-out var(--duration-settle) var(--ease-settle) both;
+  }
+  @keyframes ws-dock-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--spacing-xs) / 2));
+    }
+  }
+  @keyframes ws-dock-out {
+    to {
+      opacity: 0;
+      transform: translateY(calc(var(--spacing-xs) / -2));
+    }
+  }
+  /* The panel rises out of the bar, capped to what the visible area can hold above it. */
+  /*
+ * The suggestions float above the dock with no container of their own, each in the dock's glass.
+ * They scroll when there are more than fit, and the list lets go of the scroll at its ends.
+ */
+  .dock-panel {
+    max-height: min(
+      28rem,
+      calc(var(--dock-room, 100dvh) - var(--spacing-hit-lg) - var(--spacing-hit) * 2)
+    );
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: ws-enter var(--duration-settle) var(--ease-settle) both;
+  }
+  /*
+   * The tray's cards run sideways and scroll past the panel's edge, each a small card of a set
+   * size, so a dozen kept pages take one row. The gutter either side keeps the first and last
+   * card's accent border inside the row.
+   */
+  .dock-tabs-row {
+    display: flex;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-hairline);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .dock-tab-card {
+    width: calc(var(--spacing-hit) * 3.5);
+    min-height: calc(var(--spacing-hit) * 2);
+  }
+  /* The option Enter would choose, a result or a chip, is bordered in the accent, inside its edge. */
+  .dock-option {
+    outline: calc(var(--spacing-hairline) * 2) solid transparent;
+    outline-offset: calc(var(--spacing-hairline) * -2);
+    transition: outline-color var(--duration-fast) var(--ease-standard);
+  }
+  .dock-option[aria-selected="true"],
+  .dock-option[data-selected="true"] {
+    outline-color: var(--color-accent);
+  }
+  /*
+ * An option fades and rises in when it first appears, a beat after the one before it, so the row
+ * assembles rather than snapping in. One kept as the words change stays put; only new ones enter.
+ */
+  .dock-option-in {
+    animation: ws-dock-option-in var(--duration-settle) var(--ease-settle) both;
+    animation-delay: calc(min(var(--dock-order, 0), 6) * var(--duration-fast) / 4);
+  }
+  @keyframes ws-dock-option-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--spacing-xs) / 2)) scale(0.96);
+    }
+  }
+  /*
+ * A control beside the capsule folds to nothing while the dock is open; its ink leaves first. The
+ * fold's one grid track runs from 0fr to 1fr, so it animates like a width yet takes whatever it
+ * holds: a round glyph button or a wider toggle.
+ */
+  .dock-fold {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex-shrink: 0;
+    margin-inline-end: var(--spacing-sm);
+    transition:
+      grid-template-columns var(--duration-settle) var(--ease-settle),
+      margin var(--duration-settle) var(--ease-settle),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+  .dock-fold-end {
+    margin-inline: var(--spacing-sm) 0;
+  }
+  .dock-fold[data-shown="false"] {
+    grid-template-columns: minmax(0, 0fr);
+    margin-inline: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /*
+ * Reading progress: a ring the size of the readout's figures, before them. The track is a hairline
+ * tone; the accent arc starts at the top and runs clockwise, its ends round rather than cut square.
+ */
+  .dock-ring {
+    transform: rotate(-90deg);
+    fill: none;
+    stroke-width: 3;
+  }
+  .dock-ring-track {
+    stroke: var(--color-hairline-1);
+  }
+  .dock-ring-fill {
+    stroke: var(--color-accent);
+    stroke-linecap: round;
+    stroke-dasharray: var(--dock-progress) 1;
+    transition: stroke-dasharray var(--duration-settle) var(--ease-settle);
+  }
+  /* A trailing magnifier says the status is also the way into search. */
+  .dock-hint {
+    animation: ws-fade var(--duration-page) var(--ease-settle) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock-hint {
+      animation: none;
+    }
+  }
+  /* While a dock is on the page, the footer ends a dock's height lower so the dock never covers it. */
+  body:has([data-dock]:not([data-summoned])) footer {
+    padding-bottom: calc(var(--spacing-hit-lg) + var(--spacing-page-margin));
+  }
+  /* And the accessory's row above it (a player, a hit at most) as well, while there is one. */
+  body:has([data-dock]:not([data-summoned]) .dock-accessory:not(:empty)) footer {
+    padding-bottom: calc(
+      var(--spacing-hit-lg) +
+      var(--spacing-page-margin) +
+      var(--spacing-hit) +
+      var(--spacing-sm)
+    );
+  }
+  /* A bare dock is its accessory alone: the footer ends that row's height lower. */
+  body:has([data-dock][data-bare]:not([data-summoned]) .dock-accessory:not(:empty)) footer {
+    padding-bottom: calc(var(--spacing-hit) + var(--spacing-page-margin));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock-scrim,
+    .dock-body,
+    .dock-option,
+    .dock-capsule,
+    .dock-fold,
+    .dock-ring-fill {
+      transition: none;
+    }
+    .dock-in,
+    .dock-panel,
+    .dock-option-in,
+    .dock:not([data-summoned]) .dock-body {
+      animation: none;
+    }
+    .dock-out {
+      animation-duration: 1ms;
+    }
+  }
+
+  /*
+ * A verse word by word wraps in the browser from the Arabic's starting edge. Keeping the row in
+ * one layout pass matters on a long sura: a measured second pass made each card change height as
+ * it reached the screen and made scrolling feel uneven.
+ */
+  /*
+   * As the old site set its words: the room between them is each word's own padding, the row's
+   * gap a hairline's few pixels, and a row's words stand as tall as its tallest.
+   */
+  .word-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    column-gap: calc(var(--spacing-hairline) * 4);
+    row-gap: var(--spacing-xs);
+  }
+  .word-row[data-align="center"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  /*
+   * A verse's Arabic as one line of words, set as the verse's own Arabic is (`verse-arabic`, whose
+   * leading it shares among the overrides below), each word a button, wrapping between words as
+   * text does. The gloss waits in the glance.
+   */
+  .word-line {
+    text-align: start;
+  }
+  .word-line[data-align="center"] {
+    text-align: center;
+  }
+  /*
+   * A word in the line: the studied word's wash drawn close round the letters, the room below for
+   * Amiri's low tails, so the wash is not a tall bar. Its sides add to the space between words,
+   * which a word as a box of its own otherwise seems to lack beside the verse's plain line. Its
+   * letters select as the verse's text does.
+   */
+  .word-inline {
+    display: inline-block;
+    padding: 0 0.15em 0.2em;
+    border-radius: var(--radius-control);
+    font: inherit;
+    line-height: 1.3;
+    color: var(--color-ink-1);
+    outline: none;
+    user-select: text;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard);
+  }
+  .word-inline[data-shown] {
+    color: var(--color-accent);
+  }
+  .word-inline[data-studied] {
+    background-color: var(--color-accent-wash);
+    color: var(--color-accent);
+  }
+  /*
+ * A word: the Arabic over its transliteration and its gloss, centered on each other as the old
+ * site set them, with no fill of its own; the Arabic's ink carries hover, the tile grows a little
+ * under the pointer, and the wash marks the word studied. A long sura draws thousands, so a word
+ * is one class and its parts are reached by their place, not by classes of their own (words.tsx).
+ */
+  .word-tile {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--spacing-xs);
+    min-width: var(--spacing-hit);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--radius-control);
+    color: var(--color-ink-1);
+    text-align: center;
+    outline: none;
+    transition:
+      transform var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+  /*
+   * The Arabic on a snug line, a step under its role's size, and another on a phone. Amiri Quran's
+   * marks and tails reach well below the line, so a little room under it keeps them off the
+   * transliteration beneath.
+   */
+  .word-tile > [lang="ar"] {
+    font-family: var(--font-arabic);
+    font-size: calc(var(--text-arabic) * 0.85);
+    line-height: 1.4;
+    padding-block-end: 0.3em;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+  .word-tile > [lang="ar-Latn"] {
+    font-family: var(--text-caption--font-family);
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    color: var(--color-ink-3);
+  }
+  /*
+   * The gloss, a step under the Arabic in size and ink, on a tight line and a narrow measure, as
+   * the old site set it: nearly every gloss wraps to about the same width, so the words keep one
+   * rhythm across a verse, and centered, what room a wrapped gloss leaves falls evenly either side.
+   */
+  .word-tile > :last-child {
+    max-width: 5.5rem;
+    font-family: var(--text-subhead--font-family);
+    font-size: var(--text-subhead);
+    line-height: 1.25;
+    color: var(--color-ink-2);
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .word-tile[data-shown] > [lang="ar"] {
+    color: var(--color-accent);
+  }
+  .word-tile[data-studied] {
+    background-color: var(--color-accent-wash);
+  }
+  .word-tile[data-studied] > * {
+    color: var(--color-accent);
+  }
+  @media (hover: hover) {
+    .word-inline:hover,
+    .word-tile:hover > [lang="ar"] {
+      color: var(--color-accent);
+    }
+    /* A word grows a little under the pointer, a tile and a word of the line alike. */
+    .word-tile:hover,
+    .word-inline:hover {
+      transform: scale(1.06);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .word-tile:hover,
+    .word-inline:hover {
+      transform: none;
+    }
+  }
+  /*
+   * On a phone the words flow as on a desk, each its own width from the right, the Arabic a step
+   * smaller and the tiles closer, so a line holds more words. A grid of equal columns had left a
+   * short word in a wide cell and read as a table rather than a line of Arabic.
+   */
+  @variant max-md {
+    .word-row[data-align="start"] .word-tile {
+      padding-inline: var(--spacing-xs);
+    }
+    .word-row[data-align="start"] .word-tile > [lang="ar"] {
+      font-size: calc(var(--text-arabic) * 0.78);
+    }
+  }
+
+  /*
+ * A verse as a card: a soft shape of the inset tone at a card's corners, no edge, its key on a row
+ * of its own with the verse's actions at the row's end. The card itself does nothing; its actions
+ * do, so its text can be read and selected as text. Live is the wash.
+ */
+  .verse-card {
+    position: relative;
+    outline: calc(var(--spacing-hairline) * 2) solid transparent;
+    outline-offset: calc(var(--spacing-hairline) * -2);
+    padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
+    border-radius: var(--radius-card);
+    background-color: var(--color-inset);
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      outline-color var(--duration-fast) var(--ease-standard);
+  }
+  /*
+   * A word card out of view is not styled, laid out or painted until it comes near: a sura such
+   * as the second sets 286 cards and, word by word, 6,120 words. It keeps its last height once
+   * seen; before that its word count gives it a useful height, so the page and scroll thumb stay
+   * steadier. A verse card is always drawn: a sura's cards are light enough, and a card skipped
+   * is blank for the frame after the page opens or jumps to a verse, before the browser finds it
+   * in view, which read as the page flashing.
+   */
+  .verse-card[data-words] {
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--word-card-narrow-size);
+  }
+  @variant md {
+    .verse-card[data-words] {
+      contain-intrinsic-size: auto var(--word-card-wide-size);
+    }
+  }
+  /*
+   * A card drawn once ahead of the reader, so the browser keeps its true height (warm-cards.tsx in
+   * the web app).
+   */
+  .verse-card[data-drawing] {
+    content-visibility: visible;
+  }
+  .verse-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    min-height: var(--spacing-hit-sm);
+    /* The text follows its key close, a step under the card's gap: the row is the actions' height. */
+    margin-bottom: calc(var(--spacing-xs) * -1);
+  }
+  .verse-card[data-live] {
+    background-color: var(--color-accent-wash);
+  }
+  /*
+   * The verse being recited, which the player marks (`data-recited`) as it goes, and in Reading
+   * the verse under the pointer (`data-hovered`, with its actions floating over it): the
+   * highlight, a step stronger than the live wash and stronger again in dark, where a wash reads
+   * faint. The tint alone marks it, as the app marks the verse playing: no line round its edge.
+   * The player marks the verse's article, which holds the card beneath its notes' wrapper.
+   */
+  [data-recited] .verse-card {
+    background-color: var(--color-accent-highlight);
+  }
+  .book-verse[data-recited],
+  .book-verse[data-hovered],
+  .book-verse[data-chosen],
+  .book-opening[data-recited] {
+    background-color: var(--color-accent-highlight);
+  }
+  .book-verse {
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+  /* A language's letters beside a reciter's name in the player: a hairline box, the instrument face. */
+  .dock-mark {
+    flex-shrink: 0;
+    padding: 0 calc(var(--spacing-xs) * 0.5);
+    border: var(--spacing-hairline) solid var(--color-ink-3);
+    border-radius: calc(var(--radius-control) * 0.4);
+    color: var(--color-ink-2);
+    font-family: var(--font-instrument);
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1rem;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+  }
+  /*
+   * A verse's actions in Reading, floating in glass over the line the pointer is on, at the
+   * pointer, and fading in. It sits over the page sheet, under the dock.
+   */
+  .verse-float {
+    position: fixed;
+    z-index: var(--z-index-dock);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--spacing-xs);
+    border-radius: var(--radius-pill);
+    transform: translate(-50%, calc(-100% - var(--spacing-xs)));
+    animation: verse-float-in var(--duration-fast) var(--ease-standard);
+  }
+  @keyframes verse-float-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .verse-float {
+      animation: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .book-verse {
+      transition: none;
+    }
+  }
+  /*
+   * The card's actions show while it is hovered, as a row's controls do (`hover-reveal`), or while
+   * the focus is in it or one of their menus is open; where there is no hover (a touch screen)
+   * they are always there, since they could not be found otherwise. Hidden by opacity, so the
+   * head keeps its height and nothing shifts as they appear.
+   */
+  .verse-card-actions {
+    display: flex;
+    align-items: center;
+    margin-inline-end: calc(var(--spacing-sm) * -1);
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .verse-card:hover .verse-card-actions,
+  .verse-card:focus-within .verse-card-actions,
+  .verse-card-actions:has([aria-expanded="true"]),
+  .verse-card-actions:has([data-select-toggle]) {
+    opacity: 1;
+  }
+  /*
+   * While verses are being chosen, the card is the target and its choice shows on the whole card,
+   * marked as a recited verse is: a verse's card, a verse found by a search, a verse in a list. Its text is not selected by the presses that choose it.
+   */
+  .verse-card:has([data-select-toggle]),
+  article[data-kind="verse"]:has([data-select-toggle]),
+  [data-choosable]:has([data-select-toggle]) {
+    cursor: pointer;
+    user-select: none;
+  }
+  .verse-card:has([data-select-toggle][aria-pressed="true"]),
+  article[data-kind="verse"]:has([data-select-toggle][aria-pressed="true"]),
+  [data-choosable]:has([data-select-toggle][aria-pressed="true"]) {
+    background-color: var(--color-accent-highlight);
+  }
+  @media (hover: none) {
+    .verse-card-actions {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .verse-card {
+      transition: none;
+    }
+  }
+
+  /*
+ * The book's lines, as the scroll sets them: raised verse numbers against their first words, a
+ * drop initial on the first verse, the title line, the Basmalah set apart, and subtitles in small
+ * caps. The column itself is `.book-flow`, below.
+ */
+  .book-verse {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    border-radius: var(--radius-control);
+  }
+  /* While verses are being chosen in Reading, a verse is the target, as a card is, not its words. */
+  [data-choosing] .book-verse {
+    cursor: pointer;
+    user-select: none;
+  }
+  /* A verse's number: a small raised figure against its first word, as a printed Bible sets it. */
+  .book-number {
+    margin-inline-end: 0.3em;
+    font-size: 0.65em;
+    line-height: 0;
+    vertical-align: super;
+  }
+  /*
+   * The first verse's first letter, or a document's, dropped two lines. Its box stays just short
+   * of two lines so the third runs full; the glyph is drawn down onto the second line's baseline.
+   */
+  .book-initial,
+  .document-initial {
+    position: relative;
+    inset-block-start: 0.12em;
+    float: inline-start;
+    margin-inline-end: 0.08em;
+    font-size: calc(var(--text-reading--line-height) * 1.9);
+    line-height: calc(var(--text-reading--line-height) * 1.9);
+    font-weight: 400;
+  }
+  .book-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding-block: var(--spacing-lg) var(--spacing-md);
+    text-align: center;
+  }
+  /*
+   * The Basmalah (`Basmalah`): ﷽, then its translation as an epigraph, in the voice in small caps
+   * with their capitals whole, lightly tracked and held in from the sides, centered.
+   */
+  .basmalah {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sm);
+    text-align: center;
+  }
+  .basmalah-line {
+    max-width: 32em;
+    padding-inline: var(--spacing-lg);
+    font-family: var(--font-voice);
+    font-variant-caps: small-caps;
+    letter-spacing: 0.06em;
+    text-wrap: balance;
+  }
+  /* The Basmalah stands apart from the text it opens: ﷽ draws low in its line, so a section's gap. */
+  .book-opening {
+    margin-block: var(--spacing-sm) var(--spacing-lg);
+    text-align: center;
+  }
+  .book-heading {
+    margin-block: var(--spacing-md) var(--spacing-sm);
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /*
+   * The book as one scrolling column, set as the page is where a scroll can carry it: justified
+   * and hyphenated with hanging punctuation, paragraphs run on with the next indented, a section's
+   * room above each subtitle, and a verse's notes beneath its paragraph under a short rule, with
+   * a breath before the text goes on.
+   */
+  .book-flow,
+  .document {
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures;
+    font-variant-numeric: oldstyle-nums proportional-nums;
+    hanging-punctuation: first allow-end last;
+    text-rendering: optimizeLegibility;
+  }
+  .book-flow {
+    font-family: var(--font-voice);
+  }
+  .book-flow-para {
+    margin: 0;
+    text-align: justify;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+  /* Paragraphs run on, each indented as print sets them; only the sura's opening one is flush. */
+  .book-flow-para {
+    text-indent: 1.5em;
+  }
+  .book-flow-para[data-first] {
+    text-indent: 0;
+  }
+  /* A section opens on a line of small caps, as the page sets it. */
+  .book-flow-para[data-opens]::first-line {
+    font-variant-caps: small-caps;
+  }
+  /*
+   * The book in the original Arabic: the Arabic face at its role's size, on the verses' Arabic
+   * leading so the marks above and below a line never meet the next, justified as the printed page
+   * is, with no hyphens and no indent, which Arabic print does not use.
+   */
+  .book-flow-arabic,
+  .book-flow-arabic .book-flow-para {
+    font-family: var(--font-arabic);
+    font-size: var(--text-arabic);
+    line-height: 2.2;
+    hyphens: none;
+    -webkit-hyphens: none;
+    text-indent: 0;
+  }
+  .book-flow .book-title {
+    padding-block: var(--spacing-sm) 0;
+  }
+  /* The Basmalah, or the title alone, stands a section's gap above the text it opens; the
+     Basmalah stands a card's padding below the title, as it does on the pages. */
+  .book-flow .book-opening {
+    margin-block: var(--spacing-md) var(--spacing-lg);
+  }
+  .book-flow .book-title:has(+ .book-flow-block) {
+    margin-block: 0 var(--spacing-lg);
+  }
+  .book-flow .book-heading {
+    margin-block: var(--spacing-lg) var(--spacing-sm);
+  }
+  /* The notes stand flush with the text under a short rule, a breath below. */
+  .book-flow-notes {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin-top: var(--spacing-sm);
+    padding-top: var(--spacing-sm);
+    padding-bottom: var(--spacing-md);
+  }
+  .book-flow-notes::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    width: calc(var(--spacing-hit) * 2);
+    border-top: var(--spacing-hairline) solid var(--color-hairline-2);
+  }
+  .book-flow-note {
+    margin: 0;
+    /* A note's paragraphs stand as the book sets them. */
+    white-space: pre-line;
+    text-align: justify;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+
+  /*
+ * The documents: the introduction and the appendices, set as the book's prose is, in one
+ * continuous column. The voice throughout with old-style figures; prose justified and hyphenated,
+ * paragraphs run on and indented; a drop initial on the opening paragraph and small caps on the
+ * first line of each section; heads centered; extracts inset from both sides; boxed matter
+ * between rules; tables ruled in hairlines with lining figures. Text carries the roles and inks;
+ * these classes carry the setting.
+ */
+  /* The document's name, as the book's title page sets a sura's: one centered line in the voice. */
+  .document-title {
+    padding-block: var(--spacing-sm) var(--spacing-lg);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .document-block + .document-block {
+    margin-block-start: var(--spacing-md);
+  }
+  /* Paragraphs run on: no space between them, the next one indented, as print sets them. */
+  .document-block[data-shape="paragraph"] + .document-block[data-shape="paragraph"] {
+    margin-block-start: 0;
+  }
+  /* A section head stands a section's gap above its section and close to its first line. */
+  .document-block[data-shape="heading"] {
+    margin-block-start: var(--spacing-lg);
+  }
+  .document-title + .document-block[data-shape="heading"] {
+    margin-block-start: 0;
+  }
+  .document-block[data-shape="heading"] + .document-block {
+    margin-block-start: var(--spacing-sm);
+  }
+  .document-block[data-shape="subheading"] + .document-block {
+    margin-block-start: var(--spacing-xs);
+  }
+  /* A caption sits with the table it names. */
+  .document-block[data-shape="caption"] + .document-block[data-shape="table"] {
+    margin-block-start: var(--spacing-sm);
+  }
+  .document-heading,
+  .document-subheading,
+  .document-display {
+    text-align: center;
+    text-wrap: balance;
+  }
+  .document-subheading {
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.08em;
+  }
+  .document-para {
+    margin: 0;
+    text-align: justify;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+  .document-block[data-shape="paragraph"] + .document-block[data-shape="paragraph"] .document-para {
+    text-indent: 1.5em;
+  }
+  /* A section opens on a line of small caps, and the document on a drop initial too. */
+  .document-para[data-opens]::first-line {
+    font-variant-caps: small-caps;
+  }
+  /* A section's number and name run into its first line, in small caps, as a statute sets them. */
+  .document-runin {
+    font-variant-caps: all-small-caps;
+    font-variant-numeric: lining-nums;
+    letter-spacing: 0.06em;
+  }
+  /* A citation or a value the line closes with, set to the trailing side beneath it. */
+  .document-cite {
+    display: block;
+    padding-top: var(--spacing-xs);
+    text-align: end;
+    text-indent: 0;
+  }
+  .document-signature {
+    text-align: end;
+  }
+  /* A long constructed number: lining figures, evenly spaced, breaking wherever the line ends. */
+  .document-figures {
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: 0.04em;
+    word-break: break-all;
+  }
+  /* An extract: inset from both sides, no rule, its paragraphs a breath apart. */
+  .document-quote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin: 0;
+    padding-inline: var(--spacing-md);
+  }
+  /* Boxed matter: set between two rules, on the page itself. */
+  .document-note {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding-block: var(--spacing-md);
+    border-block: var(--spacing-hairline) solid var(--color-hairline-2);
+  }
+  /* Numbered items: the number hangs before its text; a value stands at the end of a dotted leader. */
+  .document-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .document-item {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--spacing-sm);
+  }
+  /* The number and the text share a baseline; the leader and the value sit on the text's last line. */
+  .document-marker,
+  .document-text {
+    align-self: baseline;
+  }
+  .document-marker {
+    flex: none;
+    min-width: 1.5em;
+    text-align: end;
+  }
+  .document-value {
+    flex: none;
+    font-variant-numeric: lining-nums tabular-nums;
+    text-align: end;
+  }
+  /*
+   * A long table in runs side by side, each a plain table of its own: two to a phone's measure,
+   * three where the measure is wider, so the 114 pairs of the order of revelation read as six
+   * short tables rather than one a page long.
+   */
+  .document-runs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-md) var(--spacing-lg);
+    align-items: start;
+  }
+  @variant md {
+    .document-runs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  /*
+   * A table as print rules one: a rule above and below, a heavier one under the column names,
+   * hairlines between rows, lining figures in every column, the names in small caps.
+   */
+  .document-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-block: var(--spacing-hairline) solid var(--color-hairline-2);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .document-table thead > tr:last-child {
+    border-bottom: var(--spacing-hairline) solid var(--color-hairline-2);
+  }
+  .document-table tbody > tr + tr {
+    border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+  }
+  .document-table th,
+  .document-table td {
+    padding: var(--spacing-xs) var(--spacing-sm);
+  }
+  .document-table th {
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.06em;
+    vertical-align: bottom;
+  }
+  .document-table td {
+    vertical-align: top;
+  }
+  .document-caption {
+    text-align: center;
+    text-wrap: balance;
+  }
+  .document-divider {
+    width: 25%;
+    margin-block: var(--spacing-sm);
+    margin-inline: auto;
+    border: 0;
+    border-top: var(--spacing-hairline) solid var(--color-hairline-2);
+  }
+
+  /*
+ * The dock's accessory, above the capsule: centered and gone when empty. While a sheet is raised
+ * over the page, the page's own steps go with it, and what plays (`data-dock-player`, the frame's
+ * rather than the page's) stays over whichever sheet is on top. A sheet a step opens (a dialog)
+ * is left to show.
+ */
+  .dock-accessory {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    pointer-events: auto;
+  }
+  .dock-accessory:empty,
+  body:has(.page-sheet:not([data-level="0"])[data-open="true"])
+    .dock-accessory:not(:has(> [data-dock-player])),
+  body:has(.page-sheet:not([data-level="0"])[data-open="true"])
+    .dock-accessory
+    > :not([data-dock-player], dialog) {
+    display: none;
+  }
+
+  /*
+   * A set of results' title (results.tsx), pinned at the top of what scrolls until the next set's
+   * title pushes it away, which a sticky title inside its own section does by itself: a plain
+   * list's section header, as the app's are. It is a band of the surface it scrolls on (the
+   * sheet's panel, the page), solid, so the results pass beneath it rather than behind the words.
+   */
+  .result-section-head {
+    position: sticky;
+    top: var(--page-sheet-bar, 0);
+    z-index: var(--z-index-raised);
+    padding-block: var(--spacing-xs);
+    background: var(--color-panel);
+  }
+  .result-section-head[data-surface="page"] {
+    top: var(--spacing-hit);
+    background: var(--color-page);
+  }
+  /*
+   * A result card that opens (`ResultItem` with `href`): its link covers the card, and a later
+   * place's link covers that place, above the card's; the controls inside stand above both. The
+   * card's ring shows while either link has the keyboard's focus. Each link stands out of the
+   * column's flow, so the card's gap does not open above its head for an empty link.
+   */
+  .result-card-link,
+  .result-place-link {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    color: inherit;
+    outline: none;
+  }
+  .result-card-link::after,
+  .result-place-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .result-place-link::after {
+    z-index: var(--z-index-raised);
+  }
+  .result-card :is(button, input, label, a):not(.result-card-link, .result-place-link) {
+    position: relative;
+    z-index: var(--z-index-raised);
+  }
+  .result-card:has(.result-card-link:focus-visible),
+  .result-place:has(.result-place-link:focus-visible) {
+    outline: var(--focus-width) solid var(--color-accent);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  /* A result's passages, parted by a hairline inside its card, each with room either side of it. */
+  .result-passages > .result-passage + .result-passage {
+    margin-top: var(--spacing-md);
+    padding-top: var(--spacing-md);
+    border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+  }
+  /* Where a passage is, on the line beneath it beside its link, in small capitals as an old index
+     prints its references. */
+  .result-reference {
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.06em;
+  }
+  /* A printed source's head (an appendix, an issue's masthead), in small capitals as the book sets its heads. */
+  .result-head-caps {
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.08em;
+  }
+}
+
+/*
+ * Contextual overrides: a component restyling a child that is built from utilities, such as the
+ * Shell's gutter inside a sheet. These must beat the child's own utilities, so they sit in the
+ * utilities layer, after Tailwind's. Keep this list short; a new entry is usually a missing prop.
+ */
+@layer utilities {
+  /*
+   * Glass in the sheet's bar stands on the bar's own glass, which has already blurred the page
+   * beneath, so it takes no blur of its own: the same look, without a second blur redrawn under
+   * every capsule as the page scrolls.
+   */
+  .page-sheet-bar .bar-float {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Whatever a page pins at its top in the sheet sticks beneath the bar that floats over it. */
+  .page-sheet-body .sticky {
+    top: var(--page-sheet-bar);
+  }
+  /*
+ * A page in the sheet keeps the bar's inset, 16 from either side at every width, so its text lines
+ * up with the page's name and its trailing edge with the sura links above it.
+ */
+  .page-sheet-content .shell-gutter {
+    padding-inline: var(--spacing-md);
+  }
+  /* A shelf in a sheet runs to the sheet's edges by that same inset, never past them. */
+  .page-sheet-content .shelf-row {
+    margin-inline: calc(-1 * var(--spacing-md));
+    padding-inline: var(--spacing-md);
+    scroll-padding-inline: var(--spacing-md);
+  }
+  .enter:has(.page-sheet) {
+    animation-name: ws-fade;
+  }
+  .dock-fold > * {
+    min-width: 0;
+  }
+  /* A field's action hidden on a phone (the chat's scope, `hidden md:contents`) leaves no gap. */
+  @variant max-md {
+    .dock-field-action:has(> .hidden:only-child) {
+      display: none;
+    }
+  }
+  /* Full verses need room between lines for the vowel marks and around the Arabic paragraph. */
+  /* A transliteration reads as an aid to the Arabic, not a text of its own: light. */
+  .verse-translit {
+    font-weight: 300;
+  }
+  /* The words' line in Verses is the same Arabic, so it keeps the same room (words.tsx). */
+  .verse-arabic,
+  .word-line {
+    line-height: 2.2;
+    word-spacing: 0.1em;
+    padding-block: var(--spacing-xs);
+  }
+  /*
+   * A card's text runs to the card's edge. The text roles wrap pretty (the tokens set it in this
+   * layer, so the rule stands here), which Safari sets by evening the rag over the whole
+   * paragraph: on a phone every line of a verse stopped a word short of the edge, a blank strip
+   * down the card's side. Plain wrapping fills each line; a last word alone on its line is the
+   * lesser cost in a column this narrow.
+   */
+  .verse-card :is(.text-verse, .text-arabic, .text-subhead, .text-caption) {
+    text-wrap-style: auto;
+  }
+}

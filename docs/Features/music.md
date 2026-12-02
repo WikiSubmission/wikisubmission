@@ -1,0 +1,202 @@
+# Music
+
+Tracks shared by the Submission community, heard free at /music, with a player modeled on Apple
+Music's, and shared under Contributor. Update this file in the same change that makes it stale.
+
+## What it is
+
+A track is one recording, credited to one artist or more in order (the first leads), filed under
+at most one genre, dated in full, with its own cover where it has one, optional lyrics, and why
+WikiSubmission may share it. A track can be featured. An artist has a picture and a bio and a page
+of their own. Listeners browse, play, shuffle and repeat; one player serves the whole site, so a
+track plays on from page to page; a listener keeps favorites, a guest's in the browser until they
+sign in.
+
+## Where it lives
+
+- /music: one row that chips turn between Featured and Genres, then Favorites (once one is
+  kept), Artists, and Tracks, the newest first, with Play and Shuffle.
+- /music/<genre>: Featured, Artists and Tracks for one genre.
+- /music/artist/<slug>: the artist's page. /music/track/<slug>: a track's address, all of Music
+  opened on it. /music/favorites: the listener's favorites. /music/sitemap.xml lists the public
+  pages.
+- /dashboard/contributor/music: Tracks, Artists and Genres, each a table with a sheet per record.
+
+| Path | Holds |
+| --- | --- |
+| `apps/web/app/music` | The routes; `app/music/genre-shelf.tsx` and `app/music/favorites-section.tsx` are the page's rows |
+| `components/music/music.tsx` | `MusicProvider` and `useMusic`, the player's state, in the root layout |
+| `components/music/now-playing-bar.tsx`, `components/music/now-playing.tsx` | The mini player above the dock, and the full player |
+| `components/music/favorite.tsx` | The heart |
+| `lib/music/index.ts` | The bucket, file types, addresses, credit lines, rights and dates |
+| `lib/music/catalog.ts` | The public reads and a listener's favorites |
+| `app/dashboard/contributor/music` | The dashboard's routes |
+| `packages/ui/src/media.tsx`, `packages/reader/src/dock.tsx` | The player's primitives and `DockMiniPlayer` |
+| `Player.swift` | The app's player |
+
+## How it works
+
+### The player
+
+Every surface that plays draws with the same primitives (`Artwork`, `TrackRow`, `MediaTile`,
+`PlayButton`, `PlayerToggle`, `VolumeSlider`, `RepeatButton`, `Scrubber` and the glyphs), which
+`docs/Rules/primitives.md` describes. Here: a track's artwork is its cover, else its first
+artist's picture, else a note on a tile tone its id picks. A track released in the last seven
+days carries a NEW pill (`isNew` in `lib/music/index.ts`). In a track list a "..." menu stands
+beside the length (`apps/web/app/music/track-menu.tsx`, `TrackMenu` in the app): Play Next, the
+heart, its artists' pages and Share.
+
+The mini player (`DockMiniPlayer`) is one capsule of the dock's floating glass above the dock:
+artwork, title and artists, then the track before (on a desk), play or pause and the track
+after, a hairline along its foot filling as the track goes, and an x that stops the music. A
+press on it opens the full player, the one sheet at its full height with no scroll on any
+screen: the artwork (`MediaStage`), the title and the artists (each to theirs) beside the heart
+and Share, the scrubber, then shuffle, before, play or pause, after and repeat, the volume (not
+shown on iOS, which leaves it to the phone's buttons), and at the foot the lyrics and Playing
+next, each shown in the artwork's place while on. A track with lyrics shows them from the start;
+turned off by hand they stay off for every track until turned on again (`ws.music.lyrics` in the
+browser, `ws.music.lyricsOff` on the phone). A press on a track in Playing next plays from
+there.
+
+A track plays from the list it was chosen in. A list's Play stands only while none of its tracks
+is in the player (`PlayActions`); once one is, the list keeps Shuffle alone. Shuffle plays the
+list in an order of chance, the track playing first; turned off, the list's own order comes
+back. Repeat plays the list again after its end, or the one track again; off, the music stops at
+the list's end, the last track paused in the mini player. Past three seconds in, the step back
+starts the track again. A press on the track already in the player, in a row or a tile, plays or
+pauses it rather than starting it again.
+
+A song fades into the song after it: within five seconds of its end
+(`motion.duration.crossfade` in the tokens) the next song starts silent on a second player and
+the two volumes cross on an equal power curve. The player moves to the next song as it begins.
+Only song to song: a Library recording or a video, repeat on the one track, the list's end with
+repeat off and the Quran's recitation never fade. A pause, a seek, a step or a stop during a
+fade lets the old song go at once. On the site it needs a browser that lets a page set the
+volume (not iOS) and that starts the second element unasked; otherwise one song follows the
+other. The app's two players are `engine` and `spare` in `Player.swift`, which change places at
+every fade.
+
+The system's controls (lock screen, headset, media keys) pause, step and move the place, with
+the artwork. The queue, the place and the settings are kept in the browser, so a return finds
+the track paused where it was left; stop clears them. The app keeps them on the phone the same
+way (`KeptPlace`), a list of songs or a Library recording, never playing on its own at launch; a
+recitation is not kept.
+
+A Library recording plays in this player too (`submission-library.md`): its credit, Share and no
+heart, fifteen-second skips in place of the steps, no shuffle or repeat, Open in Library, and
+its transcript at the foot.
+
+Outside the Quran the mini player rides in the site's dock, which stays up as the player alone
+(the Dock's `bare`) while a track is in the player; on a page that rests a search the player
+stands above it (`site-search.tsx`). Inside the Quran it rides in the reader's dock. While a
+sheet is up the mini player steps aside and the music plays on. The hairline and the scrubber
+read the player every frame while it plays (`usePlayhead`); the seconds in are kept apart from
+the rest of what `useMusic` gives, so only the playhead's readers follow them.
+
+A file that does not load or play is said in a toast (`DID_NOT_PLAY`), and play loads it again
+from where it stood; nothing is skipped. A track restored from the last visit that fails is
+said only once it is played, and a browser's refusal to start unasked is not a failure. The
+site's music and the Quran's recitation share the sound (`lib/audio-focus.ts`): whichever
+begins, the other stops. Files stream straight from the public bucket; a file's name is new
+each time it is replaced, so no cache serves the one before.
+
+### Favorites
+
+The heart keeps a track as a favorite: the account's for the one signed in
+(`set_music_favorite`); a guest's in the browser under `ws.music.favorites`, by id, the newest
+first, which go to the account when they sign in and leave the browser. In the app a guest's
+favorites are kept on the phone the same way.
+
+/music/favorites lists them, the latest kept first, with Play and Shuffle, the account's or a
+guest's (`app/music/favorites/guest-favorites.tsx`, read as published tracks through
+`guestFavoriteTracks`). Its empty state has Browse music; a guest's list that could not be read
+says so with Try again. On Music's own page, on the site and in the app, the latest dozen kept
+are a row of artwork under a heading that is the way to all of them, shown only once a track is
+kept.
+
+A track kept or let go is said in the player's toast (`favoriteSaid`); a write that fails puts
+the favorite back and says so. A read of the account's favorites that fails leaves them unknown,
+never none, and is made again when the page is come back to. In the app a favorite is marked by
+a haptic (`Favorites.set`).
+
+### Pages
+
+An artist's page: their picture behind their name (the `echo` backdrop where there is none), Play and
+Shuffle; Featured; Tracks, each row with the year and whoever else it is by; About, their bio;
+and Collaborators, the artists they share tracks with.
+
+A row of artwork (`FeaturedShelf`) is named for the list it holds (Featured, New, Favorites).
+The home page's row turns between the three with chips (`app/_landing/music-choice.tsx`).
+
+### Links
+
+A track's address is `/music/track/<slug>`, made from its title once and kept through a rename.
+It is all of Music opened on the track (`OpenTrack`): the track in the player with the list
+after it, the full player open over the page, and the track's row brought into view. A browser
+that will not play before a press leaves it paused. An address opens its track once: its history
+entry keeps a mark, so Back to it leaves the player as it is. The provider does not put back the
+last visit's track over the one an address names. Share gives the system's share sheet where
+there is one, else copies the address (`trackLink` in `lib/music/index.ts`).
+
+On all of Music the address follows the player (`TrackInAddress`, in Music's layout): a track
+pressed makes it the track's address, and the music stopped makes it `/music` again. A Library
+recording in the player has no track address. A genre, an artist and Favorites keep their own.
+
+Each page says what it is (`metadata.md`): a track is Open Graph's `music.song` with its length,
+its artists' pages and its recording as `og:audio`, and a MusicRecording under a trail from
+Music through its first artist; an artist is a MusicGroup with their picture and their tracks.
+Each has its own card (`/og?k=track&s=<slug>`, `/og?k=artist&s=<slug>`). Every published track,
+artist and genre is in `/music/sitemap.xml`; Favorites is kept out of the index.
+
+### Sharing, in the dashboard
+
+Tracks lists every track, the latest added first, with its artists, its state (Featured or Not
+published), the day it came out and its length. Add a track asks for its title and its first
+artist, a new one or one already here.
+
+A track's sheet sets its title, date, genre, whether listeners hear it (once its recording is in
+and why it may be shared is said) and whether it is featured (once listeners hear it; taking it
+down unfeatures it). Artists lists who it is by in order, each a step earlier and a remove (the
+last one stays). Recording adds or replaces the file, its length read in the browser; Cover
+adds, replaces or removes its own cover. Rights and Lyrics follow. Remove track removes it once
+listeners no longer hear it. Its recording and cover, like a replaced one, stay in the bucket;
+nothing sweeps the music bucket yet.
+
+Artists lists each in the order listeners meet them, dragged into place by its grip; an artist's
+sheet sets their name, bio and picture, lists their tracks, and removes them once no track
+credits them. Genres are ordered the same way; removing one leaves its tracks with none. A
+record's address is made from its name once, as it is added, and kept through a rename.
+
+## What it stores
+
+- `music_artists`: slug, name, bio, image_path, position. `music_genres`: slug, name, position
+  (no genre may be `artist`, `track` or `favorites`, the pages beside it). `music_tracks`: slug,
+  title, genre_id, released, lyrics, audio_path, duration (whole seconds), cover_path, rights
+  (`original`, `permission`, `licensed`, `public_domain`), rights_note, published, featured
+  (only while published). `music_track_artists`: track_id, artist_id, position. Content: rows
+  live in production, logged in `content_changes`, and copied down by `pnpm db sync`.
+- `music_favorites`: user_id, track_id. Runtime data, each account's own, never copied down.
+- Guests read artists, genres, published tracks and their credits; contributors read every
+  track. Writes go through `save_music_track` (its `artists` replaces the credits in order),
+  `save_music_artist`, `save_music_genre`, the `remove_music_*` functions and
+  `set_music_favorite`, which check the role, the fields a patch may name, and what a published
+  or featured track needs.
+- The public `music` bucket: audio (mp3, m4a, aac) and pictures (jpeg, png, webp), at most 50 MB
+  a file, at `tracks/<track>/` (recording and cover) and `artists/<artist>/`.
+- `packages/db/scripts/sql/check-music.sql` proves the role check, free addresses, credits in
+  order, the publish and feature rules, an artist with tracks staying, a published track staying
+  until it is unpublished, favorites kept and read by their owner alone, and that a guest reads
+  the published tracks and their credits alone.
+- In the browser's localStorage: `ws.music.place` and `ws.music.volume`, the player's queue,
+  place and settings; `ws.music.lyrics`, `off` once the listener turns lyrics off;
+  `ws.music.favorites`, a guest's favorites until sign-in.
+
+## What it touches
+
+The dock (`dock.md`), whose accessory slot it shares with the recitation (`quran-data.md`); the
+site's search dock; the site map, whose Music link it makes live; the sitemaps and the page kinds
+`track` and `artist` (`metadata.md`); accounts, for favorites (`accounts.md`).
+
+## Decisions
+
+None yet.

@@ -1,0 +1,120 @@
+-- The Quran's data changes one way (save_quran_text): a contributor writes a translation, the
+-- source words are a developer's, a stale edit is refused, a missing footnote row is added, and
+-- each change reaches the change log; a translator granted one language saves its sura titles and
+-- no other language's. A recitation is published only once every verse has its file, counting only
+-- the names a player asks for, and a guest reads the published ones alone. Its own rows only;
+-- everything is rolled back.
+begin;
+do $$
+declare
+  contributor_id uuid := gen_random_uuid();
+  developer_id uuid := gen_random_uuid();
+  translator_id uuid := gen_random_uuid();
+  bare text;
+  held text;
+  n integer;
+  refused boolean;
+begin
+  insert into auth.users(id, email, aud, role, raw_user_meta_data) values
+    (contributor_id, contributor_id::text || '@check.local', 'authenticated', 'authenticated', '{}'),
+    (developer_id, developer_id::text || '@check.local', 'authenticated', 'authenticated', '{}'),
+    (translator_id, translator_id::text || '@check.local', 'authenticated', 'authenticated', '{}');
+  update public.profiles set role = 'contributor' where id in (contributor_id, translator_id);
+  insert into public.contribution_grants (profile_id, concern, scope) values
+    (contributor_id, 'quran-translations', ''), (contributor_id, 'quran-recitations', ''),
+    (translator_id, 'quran-translations', 'german');
+  update public.profiles set role = 'developer' where id = developer_id;
+  select v.verse_id into bare from public.quran_verses v
+    where not exists (select 1 from public.quran_footnotes f where f.verse_id = v.verse_id)
+    order by v.verse_index limit 1;
+
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', contributor_id, 'role', 'authenticated')::text, true);
+
+  select german into held from public.quran_verses where verse_id = '1:1';
+  perform public.save_quran_text('quran_verses', '{"verse_id": "1:1"}', 'german', held, 'Check words');
+  if (select german from public.quran_verses where verse_id = '1:1') <> 'Check words' then
+    raise exception 'a contributor''s translation was not saved';
+  end if;
+  select count(*) into n from public.quran_language_mine('german') where last_verse = '1:1' and today >= 1;
+  if n <> 1 then raise exception 'the change log missed the contributor''s change'; end if;
+
+  refused := false;
+  begin perform public.save_quran_text('quran_verses', '{"verse_id": "1:1"}', 'german', held, 'Again');
+  exception when serialization_failure then refused := true; end;
+  if not refused then raise exception 'a stale edit overwrote a newer one'; end if;
+
+  refused := false;
+  select english into held from public.quran_verses where verse_id = '1:1';
+  begin perform public.save_quran_text('quran_verses', '{"verse_id": "1:1"}', 'english', held, 'Changed');
+  exception when insufficient_privilege then refused := true; end;
+  if not refused then raise exception 'a contributor changed the source words'; end if;
+
+  refused := false;
+  begin perform public.save_quran_text('quran_verses', '{"verse_id": "1:1"}', 'verse_id', '1:1', '1:2');
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'a key was changed as a field'; end if;
+
+  if bare is not null then
+    perform public.save_quran_text('quran_footnotes', json_build_object('verse_id', bare)::jsonb, 'urdu', '', 'Check note');
+    select count(*) into n from public.quran_footnotes where verse_id = bare and urdu = 'Check note' and english = '';
+    if n <> 1 then raise exception 'a footnote was not added where the verse had none'; end if;
+  end if;
+
+  refused := false;
+  begin perform public.save_quran_reciter('arabic-check', '{"name": "Check", "language": "arabic", "published": true}', true);
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'a recitation without its files was published'; end if;
+  perform public.save_quran_reciter('arabic-check', '{"name": "Check", "language": "arabic"}', true);
+  refused := false;
+  begin perform public.save_quran_reciter('arabic-check', '{"in_progress": true, "published": true}');
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'a recitation in progress with no file went live'; end if;
+
+  -- A translator granted German saves sura 1's German title, which is `title_german`, and not its
+  -- French one.
+  perform set_config('request.jwt.claims', json_build_object('sub', translator_id, 'role', 'authenticated')::text, true);
+  select title_german into held from public.quran_chapters where chapter_number = 1;
+  perform public.save_quran_text('quran_chapters', '{"chapter_number": 1}', 'title_german', held, 'Check title');
+  if (select title_german from public.quran_chapters where chapter_number = 1) <> 'Check title' then
+    raise exception 'a translator granted German could not save a German sura title';
+  end if;
+  refused := false;
+  select title_french into held from public.quran_chapters where chapter_number = 1;
+  begin perform public.save_quran_text('quran_chapters', '{"chapter_number": 1}', 'title_french', held, 'Titre');
+  exception when insufficient_privilege then refused := true; end;
+  if not refused then raise exception 'a translator granted German saved a French sura title'; end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', developer_id, 'role', 'authenticated')::text, true);
+  select english into held from public.quran_words where verse_id = '1:1' and word_index = 1;
+  perform public.save_quran_text('quran_words', '{"verse_id": "1:1", "word_index": 1}', 'english', held, 'Check gloss');
+  execute 'reset role';
+
+  select count(*) into n from public.content_changes
+    where actor = developer_id and table_name = 'quran_words' and column_name = 'english';
+  if n <> 1 then raise exception 'the developer''s change was not logged'; end if;
+  select count(*) into n from public.quran_reciters where id = 'arabic-check' and not published;
+  if n <> 1 then raise exception 'the recitation was not added unpublished'; end if;
+
+  -- A guest reads a published recitation, and never one still unpublished.
+  insert into public.quran_reciters (id, name, language, published)
+    values ('arabic-check-heard', 'Check', 'arabic', true);
+  execute 'set local role anon';
+  select count(*) into n from public.quran_reciters where id in ('arabic-check', 'arabic-check-heard');
+  execute 'reset role';
+  if n <> 1 then raise exception 'a guest could not read the published recitation alone'; end if;
+
+  -- A file counts only under the name a player asks for, and only for a verse the Quran has:
+  -- not padded, not past a sura's end, and no opening for the first sura, whose Basmalah is its
+  -- verse 1.
+  if to_regclass('storage.objects') is not null then
+    insert into storage.objects (bucket_id, name) values
+      ('quran-audio', 'arabic-check/1-1.mp3'), ('quran-audio', 'arabic-check/001-002.mp3'),
+      ('quran-audio', 'arabic-check/1-300.mp3'), ('quran-audio', 'arabic-check/1-0.mp3'),
+      ('quran-audio', 'arabic-check/1-2.ogg');
+    select coalesce(sum(files), 0) into n from public.quran_reciter_files('arabic-check');
+    if n <> 1 then raise exception 'a recitation counted % files where one names a verse', n; end if;
+  end if;
+end;
+$$;
+rollback;

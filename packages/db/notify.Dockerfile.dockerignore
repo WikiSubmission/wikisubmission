@@ -1,0 +1,14 @@
+# The notify image's own context (Docker reads `<Dockerfile>.dockerignore` before the root's): it
+# builds from the repository's root, whose .dockerignore serves the web image and leaves the
+# functions out. This one sends only what the worker runs: the functions, @ws/practices,
+# @ws/site and @ws/tokens.
+*
+!packages/db/supabase/functions
+!packages/practices/src
+!packages/site/src
+!packages/tokens/src
+!packages/tokens/tokens.json
+**/node_modules
+**/.DS_Store
+**/.env
+**/.env.*

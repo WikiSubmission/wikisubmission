@@ -1,0 +1,653 @@
+"use client";
+
+import { PageSheetAction, PageSheetActions, PageSheetBack, PageSheetButton } from "@ws/reader";
+import { site } from "@ws/site";
+import { designTokens } from "@ws/tokens";
+import {
+  Bricks,
+  Button,
+  ButtonLink,
+  CheckGlyph,
+  Chip,
+  ComposeGlyph,
+  CopyGlyph,
+  EllipsisGlyph,
+  FieldDialog,
+  HistoryGlyph,
+  HStack,
+  Menu,
+  Option,
+  OptionList,
+  RefreshGlyph,
+  ShareGlyph,
+  Sheet,
+  SparkleGlyph,
+  Text,
+  ThinkingStar,
+  TrashGlyph,
+  UsageGlyph,
+  VStack,
+} from "@ws/ui";
+import { usePathname } from "next/navigation";
+import { memo, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  ANSWERING,
+  ANSWERING_LONG,
+  ANSWERING_PROMPT,
+  ASSISTANT,
+  CUT_SHORT,
+  FAST_OFF,
+  STILL_WORKING,
+  STOPPED,
+  STOPPED_EARLY,
+  UNWRITTEN,
+  WORK_OPENINGS,
+} from "../../content/assistant";
+import { TRY_AGAIN } from "../../content/errors";
+import { claimComposer, draftForChat } from "../../lib/ai/chat-composer";
+import { useFast } from "../../lib/ai/chat-fast";
+import { chatPrompt, useChat, useChatScope, useChatWorkTitle } from "../../lib/ai/chat-hooks";
+import { useChatOpenings } from "../../lib/ai/chat-openings";
+import { guestShareable, removeSavedChats, saveThisChat } from "../../lib/ai/chat-saved";
+import {
+  type ChatMessage,
+  carryOnSignIn,
+  current,
+  SIGN_IN_AGAIN,
+  takeHandedScope,
+} from "../../lib/ai/chat-session";
+import { useViewer } from "../../lib/auth/viewer";
+import type { ReaderState } from "../../lib/reader/href";
+import { holdKeyboard } from "../../lib/reader/overlay";
+import { inWork, quranWork } from "../../lib/reader/work";
+import { AllowanceSummary, allowanceTone, useAiAllowance } from "../ai-allowance";
+import { Invitation } from "../reader/invitation";
+import { ScopeMenu } from "../search-options";
+import { plainOf } from "./ai-markup";
+import { AiSources, AiText } from "./ai-text";
+import { ChatHistory } from "./chat-history";
+import { ShareChat, ShareChatDialog, ShareGuestChat, ShareGuestChatDialog } from "./share-chat";
+import { useUnfurled } from "./unfurl";
+
+/**
+ * The chat, in a sheet over the page or on its own page (`/chat`, the same conversation). The dock
+ * below is its composer while it is on top. A first
+ * message can arrive in the address (`&ask=`: an opening offered on the page, Ask on a verse, or
+ * Ask AI from search); it starts a new conversation and is set in the composer for the reader to
+ * send (`draftForChat`), never sent for them, then dropped from the address. Without one, the conversation in this tab carries on, an
+ * answer that was on its way while the sheet was down included. The newest question and its
+ * answer are kept in view. The reminder to verify sits at the foot of the sheet.
+ */
+
+/** How long an answer is on its way, with nothing written yet, before the chat says it is still coming. */
+const STILL_WORKING_MS = 10_000;
+
+/**
+ * When each answer this tab is waiting on was first seen waiting, so a sheet raised again keeps its
+ * count. Let go once the answer stops waiting, since Try again waits again under the same id.
+ */
+const waitingSince = new Map<string, number>();
+
+/**
+ * An answer on its way: the star, and past STILL_WORKING_MS a plain line that it is still coming,
+ * since the star alone says nothing of how long.
+ */
+function Waiting({ id, announce }: { id: string; announce: boolean }) {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const since = waitingSince.get(id) ?? Date.now();
+    waitingSince.set(id, since);
+    const timer = setTimeout(
+      () => setLong(true),
+      Math.max(0, since + STILL_WORKING_MS - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [id]);
+  return (
+    <>
+      <ThinkingStar
+        label={ANSWERING_PROMPT}
+        messages={ANSWERING}
+        later={ANSWERING_LONG}
+        quiet={1}
+        announce={announce}
+      />
+      {long ? (
+        <Text font="caption" className="enter">
+          {STILL_WORKING}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The way on when a guest's day is spent: sign in, which opens a member's larger allowance, and
+ * come back to this page with the chat still open, and this conversation in it to save
+ * (`carryOnSignIn`).
+ */
+function SignInForMore() {
+  const [href, setHref] = useState<string>(site.signIn);
+  useEffect(() => {
+    setHref(
+      `${site.signIn}?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`,
+    );
+  }, []);
+  return (
+    <ButtonLink variant="primary" href={href} onClick={carryOnSignIn}>
+      Sign in
+    </ButtonLink>
+  );
+}
+
+/** A refusal for a day's allowance, which no retry clears before the day turns. */
+const daily = (m: ChatMessage) =>
+  m.failure?.reason === "member_daily" ||
+  m.failure?.reason === "overview_daily" ||
+  m.failure?.reason === "service_daily" ||
+  m.failure?.reason === "service_budget";
+
+export function ChatView({
+  first,
+  openers,
+  state,
+  onStarted,
+}: {
+  first: string;
+  /** The questions offered where nothing has been said: the front page's, else the standing set. */
+  openers?: string[] | undefined;
+  state: ReaderState;
+  /** Drops the first message from the address once sent. */
+  onStarted: () => void;
+}) {
+  const { chat, ready, send, retry, reset } = useChat();
+  const { viewer, loading: whoLoading } = useViewer();
+  // A saved chat is the account's: once the page knows no one is signed in (signed out, or on
+  // another's device), it leaves this tab rather than stay readable here.
+  useEffect(() => {
+    if (!whoLoading && !viewer && chat.saved) reset();
+  }, [whoLoading, viewer, chat.saved, reset]);
+  // The account's saved chats in the conversation's place, from the toolbar, or at once where the
+  // address asks for them (`&view=chats`, Settings' way in, as the app's Chats beside its switch).
+  const [history, setHistory] = useState(false);
+  // Read as the sheet first draws, before the account is known and the address is tidied.
+  const [askedChats] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("view") === "chats",
+  );
+  useEffect(() => {
+    if (viewer && askedChats) setHistory(true);
+  }, [viewer, askedChats]);
+  const [usage, setUsage] = useState(false);
+  // The bar's More (New chat, Share chat, Delete chat), as the app's, and what it opens.
+  const [more, setMore] = useState(false);
+  const moreControl = useRef<HTMLSpanElement>(null);
+  const [sharing, setSharing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const [chatScope, setChatScope] = useChatScope();
+  const workTitle = useChatWorkTitle();
+  const [saving, setSaving] = useState<"" | "saving" | "failed" | "full">("");
+  // A chat about one work opens on questions any work answers; the day's are about everything.
+  const dayOpenings = useChatOpenings(openers);
+  const openings = workTitle ? WORK_OPENINGS : dayOpenings;
+  const [fast, setFast] = useFast();
+  const path = usePathname();
+  const reader = inWork(quranWork, path);
+  const [now, setNow] = useState(0);
+  // The first message last taken from the address, so the same one is set once, and a new one
+  // (asked again from the chat's own page) is set too.
+  const takenFirst = useRef("");
+
+  useEffect(() => claimComposer(send), [send]);
+
+  useEffect(() => {
+    for (const m of chat.messages) if (m.status !== "pending") waitingSince.delete(m.id);
+  }, [chat.messages]);
+
+  // A question brought from search starts a new conversation in the scope it was searched in.
+  // Opened from search with nothing to ask, the chat takes that scope only while nothing has been
+  // asked in it, since a conversation keeps its own.
+  useEffect(() => {
+    if (!ready) return;
+    if (!first) {
+      takenFirst.current = "";
+      const scope = takeHandedScope();
+      if (scope && !current().messages.length) setChatScope(scope);
+      return;
+    }
+    if (takenFirst.current === first) return;
+    takenFirst.current = first;
+    reset();
+    const scope = takeHandedScope();
+    if (scope) setChatScope(scope);
+    draftForChat(first);
+    onStarted();
+  }, [ready, first, reset, onStarted, setChatScope]);
+
+  // A message sent scrolls the sheet to its foot, the waiting answer at the bottom; an answer that
+  // begins to arrive brings its question to the top, once, so the question and the answer are read
+  // together and a reader who scrolls while it is written is left where they are.
+  const count = chat.messages.length;
+  // Share, from More as under the last answer: a kept chat, or a guest's the service can keep.
+  const shareable =
+    !chat.messages.some((m) => m.status === "pending" || m.status === "writing") &&
+    ((Boolean(viewer) && chat.saved) || guestShareable(chat));
+  const last = chat.messages.at(-1);
+  const asked = chat.messages.at(-2);
+  // The account's allowance for Usage, read again as each answer lands.
+  const allowance = useAiAllowance({
+    on: Boolean(viewer),
+    again: `${count}:${last?.status ?? ""}`,
+  });
+  // A refusal that clears at a time: a wait, or a day's allowance, whose Try again waits for it.
+  const retryAt = last?.failure?.retryAt;
+  useEffect(() => {
+    if (!retryAt) return;
+    setNow(Date.now());
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, retryAt - Date.now()) + 10);
+    return () => clearTimeout(timer);
+  }, [retryAt]);
+  const arrived = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new message, or its answer landing, is the trigger
+  useEffect(() => {
+    if (!last) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    const el = document.getElementById(`message-${last.id}`);
+    if (last.status === "pending") {
+      arrived.current = null;
+      // The sheet scrolls on its own; on the chat's page, the window does.
+      const body = el?.closest("[data-sheet-body]");
+      if (body) body.scrollTo({ top: body.scrollHeight, behavior });
+      // On the page, the waiting answer at the foot of the window, just above the dock.
+      else el?.scrollIntoView({ behavior, block: "end" });
+    } else if (arrived.current !== last.id) {
+      arrived.current = last.id;
+      const question =
+        asked?.role === "user" ? document.getElementById(`message-${asked.id}`) : null;
+      // In the sheet the question goes to the top; on the chat's page, only as far as keeps it
+      // in view, so a short conversation never scrolls the page past its foot to the footer.
+      const page = !el?.closest("[data-sheet-body]");
+      (question ?? el)?.scrollIntoView({ behavior, block: page ? "nearest" : "start" });
+    }
+  }, [count, last?.status]);
+
+  return (
+    <VStack spacing="lg" data-sheet-fill>
+      <Text as="h1" font="title" className="sr-only">
+        Chat with {ASSISTANT}
+      </Text>
+      {/* History is a page pushed inside the chat: its way back stands at the bar's leading end. */}
+      {history ? <PageSheetBack label="Chat" onBack={() => setHistory(false)} /> : null}
+      {/* The toolbar as the app's bar holds it: Usage first, saving this conversation, then
+          History, what the answers draw on while nothing is said yet, and More last, which holds
+          New chat, Share chat and Delete chat once anything is said. */}
+      {history ? null : (
+        <PageSheetActions>
+          {/* How much of the day's allowance is left, the glyph in its tone, as the app's gauge. */}
+          {viewer && allowance ? (
+            <PageSheetButton aria-label="Usage" title="Usage" onClick={() => setUsage(true)}>
+              <UsageGlyph color={allowanceTone(allowance)} />
+            </PageSheetButton>
+          ) : null}
+          {/* A conversation begun before signing in is kept only at the reader's asking. One that
+              only opens on an overview is saved by its first follow-up, so it offers nothing yet. */}
+          {viewer && count && !chat.saved && !(chat.seed && count === 2) && !history ? (
+            <PageSheetAction
+              disabled={
+                saving === "saving" ||
+                saving === "full" ||
+                chat.messages.some((m) => m.status === "pending" || m.status === "writing")
+              }
+              onClick={() => {
+                setSaving("saving");
+                saveThisChat()
+                  .then(() => setSaving(""))
+                  // The account has saved as many chats as a day, or in all, allows.
+                  .catch((e: { code?: string }) =>
+                    setSaving(e?.code === "54000" ? "full" : "failed"),
+                  );
+              }}
+            >
+              {saving === "failed"
+                ? "Not saved. Try again"
+                : saving === "full"
+                  ? "Saved chats are at their limit"
+                  : "Save this chat"}
+            </PageSheetAction>
+          ) : null}
+          {viewer ? (
+            <PageSheetButton aria-label="History" title="History" onClick={() => setHistory(true)}>
+              <HistoryGlyph />
+            </PageSheetButton>
+          ) : null}
+          {/* What the answers draw on, chosen as the conversation begins; a follow-up keeps it. */}
+          {count === 0 ? (
+            <ScopeMenu
+              glyph
+              scope={chatScope}
+              onChange={setChatScope}
+              label="Answers from"
+              currentLabel={workTitle || undefined}
+            />
+          ) : null}
+          {count ? (
+            <span ref={moreControl} className="inline-flex">
+              <PageSheetButton
+                aria-label="More"
+                title="More"
+                aria-haspopup="dialog"
+                aria-expanded={more}
+                onClick={() => setMore((m) => !m)}
+              >
+                <EllipsisGlyph />
+              </PageSheetButton>
+            </span>
+          ) : null}
+        </PageSheetActions>
+      )}
+      <Menu
+        anchor={moreControl}
+        open={more}
+        onClose={() => setMore(false)}
+        trailing
+        aria-label="Chat"
+      >
+        <OptionList>
+          {/* Each with its glyph, as the app's menu sets them. */}
+          <Option
+            title="New chat"
+            leading={<ComposeGlyph />}
+            onClick={() => {
+              setMore(false);
+              reset();
+            }}
+          />
+          {shareable ? (
+            <Option
+              title="Share chat"
+              leading={<ShareGlyph />}
+              onClick={() => {
+                setMore(false);
+                setSharing(true);
+              }}
+            />
+          ) : null}
+          <Option
+            title="Delete chat"
+            leading={<TrashGlyph />}
+            destructive
+            onClick={() => {
+              setMore(false);
+              setDeleteFailed(false);
+              setDeleting(true);
+            }}
+          />
+        </OptionList>
+      </Menu>
+      {viewer && chat.saved ? (
+        <ShareChatDialog id={chat.id} open={sharing} onClose={() => setSharing(false)} />
+      ) : (
+        <ShareGuestChatDialog open={sharing} onClose={() => setSharing(false)} />
+      )}
+      <FieldDialog
+        open={deleting}
+        onClose={() => setDeleting(false)}
+        title="Delete this chat?"
+        note={
+          chat.saved
+            ? "It is removed from your chats on every device. This cannot be undone."
+            : "This cannot be undone."
+        }
+        destructive
+        busy={deleteBusy}
+        error={deleteFailed ? "The chat was not deleted. Try again." : null}
+        saveLabel="Delete"
+        onSave={() => {
+          // A kept conversation goes from the account, which starts the chat over; a guest's,
+          // kept nowhere, simply goes.
+          if (!chat.saved) {
+            reset();
+            setDeleting(false);
+            return;
+          }
+          setDeleteBusy(true);
+          removeSavedChats(chat.id)
+            .then(() => setDeleting(false))
+            .catch(() => setDeleteFailed(true))
+            .finally(() => setDeleteBusy(false));
+        }}
+      />
+      <Sheet open={usage} onClose={() => setUsage(false)} title="Usage">
+        <VStack spacing="sm">
+          <AllowanceSummary />
+          <Text font="caption">
+            Each account has a day's worth of messages, a few of them deeper answers. When they run
+            out, the chat waits for the next day.
+          </Text>
+        </VStack>
+      </Sheet>
+      {history ? (
+        <ChatHistory onOpened={() => setHistory(false)} />
+      ) : count === 0 ? (
+        <Invitation
+          glyph={<SparkleGlyph className="glyph-text" />}
+          // A chat begun from a work's page names it, as the app's does, with no stop after the
+          // title, which may carry its own punctuation.
+          title={workTitle ? chatPrompt("empty", workTitle) : `${chatPrompt("empty")}.`}
+          // Buttons, not links: a link here would also be followed by the frame, sending twice.
+          tries={
+            openings ? (
+              <Bricks label="Questions to ask" shuffle={!workTitle}>
+                {openings.map((q) => (
+                  <Chip
+                    key={q}
+                    onClick={() => {
+                      // The keyboard comes up within the tap, then stays for the composer.
+                      holdKeyboard();
+                      draftForChat(q);
+                    }}
+                  >
+                    {q}
+                  </Chip>
+                ))}
+              </Bricks>
+            ) : null
+          }
+        />
+      ) : (
+        <>
+          {/* What the conversation is about, where it was begun from a work, so the answers'
+              subject stays in sight once the invitation that named it has gone. */}
+          {workTitle ? (
+            <Text font="subhead" color="secondary" className="truncate">
+              About {workTitle}
+            </Text>
+          ) : null}
+          {/* Safari drops a list's semantics once its markers are hidden; the role keeps them. */}
+          <VStack as="ol" role="list" spacing="lg" aria-label="Conversation">
+            {chat.messages.map((m) =>
+              m.role === "user" ? (
+                <li key={m.id} id={`message-${m.id}`} className="chat-message flex justify-end">
+                  <Text color="primary" dir="auto" className="chat-bubble rounded-card px-md py-sm">
+                    {m.text}
+                  </Text>
+                </li>
+              ) : (
+                <VStack
+                  as="li"
+                  key={m.id}
+                  id={`message-${m.id}`}
+                  aria-busy={m.status === "pending" || m.status === "writing"}
+                  className="chat-message"
+                >
+                  {m.status === "pending" ? (
+                    // In the reader the dock, the chat's composer, says the wait from its status
+                    // region; over another page there is no dock to say it.
+                    <Waiting id={m.id} announce={!reader} />
+                  ) : m.withheld ? (
+                    <Text color="secondary">
+                      This answer drew on Library material your account can no longer read.
+                    </Text>
+                  ) : m.text ? (
+                    <Answer message={m} state={state} />
+                  ) : null}
+                  {/* What to do with a whole answer: Copy, and under the last, Share the chat. */}
+                  {!m.status && m.text && !m.withheld ? (
+                    <AnswerActions
+                      text={m.text}
+                      share={
+                        m.id === chat.messages.at(-1)?.id ? (
+                          viewer && chat.saved ? (
+                            <ShareChat id={chat.id} />
+                          ) : !chat.saved && guestShareable(chat) ? (
+                            <ShareGuestChat />
+                          ) : null
+                        ) : null
+                      }
+                    />
+                  ) : null}
+                  {m.status === "failed" || m.status === "stopped" ? (
+                    // With words written, a short line beneath them; with none, a notice of its
+                    // own on the card, as the app sets one, so it reads as an outcome, not a gap.
+                    <HStack
+                      wrap
+                      spacing="sm"
+                      {...(m.text ? {} : { className: "card-surface rounded-card p-md" })}
+                    >
+                      <Text color={m.text ? "secondary" : "primary"}>
+                        {m.failure?.message ??
+                          (m.status === "stopped"
+                            ? m.text
+                              ? STOPPED
+                              : STOPPED_EARLY
+                            : m.text
+                              ? CUT_SHORT
+                              : UNWRITTEN)}
+                      </Text>
+                      {/* A guest's day is spent: signing in opens a member's larger allowance. A
+                          saved chat whose session lapsed is carried on by signing in again. */}
+                      {m.failure?.reason === "guest_daily" ||
+                      m.failure?.message === SIGN_IN_AGAIN ? (
+                        <SignInForMore />
+                      ) : m.failure?.reason === "deep_daily" ? (
+                        <Button
+                          size="small"
+                          variant="glass"
+                          onClick={() => {
+                            setFast(true);
+                            retry(m.id);
+                          }}
+                        >
+                          Use Fast
+                        </Button>
+                      ) : m.failure?.kind === "declined" ||
+                        (daily(m) && (m.failure?.retryAt ?? 0) > now) ? null : (
+                        // A declined question is declined again, so nothing offers to ask it
+                        // again; a day's allowance spent offers it once the day has turned.
+                        <Button
+                          size="small"
+                          variant="glass"
+                          disabled={Boolean(
+                            (m.failure?.reason === "burst" || m.failure?.reason === "busy") &&
+                              m.failure.retryAt &&
+                              m.failure.retryAt > now,
+                          )}
+                          onClick={() => retry(m.id)}
+                        >
+                          <RefreshGlyph aria-hidden />
+                          {TRY_AGAIN}
+                        </Button>
+                      )}
+                    </HStack>
+                  ) : null}
+                </VStack>
+              ),
+            )}
+          </VStack>
+        </>
+      )}
+      {/* What Fast off costs, pinned to the foot of the sheet just above the dock and its switch,
+          however short the conversation: it reaches into the room the sheet keeps for the dock, so
+          it reads as the composer's note. Where a chat is kept goes without saying. */}
+      {fast || whoLoading ? null : (
+        <Text font="caption" className="-mb-sm mt-auto text-center">
+          {viewer ? FAST_OFF.member : FAST_OFF.guest}
+        </Text>
+      )}
+    </VStack>
+  );
+}
+
+/**
+ * An answer, written in a word at a time as it arrives, its sources added once the words have
+ * caught up with the finished answer. An answer that is not changing is not drawn again as a new
+ * one streams in below it. One written in front of the reader is said once it is finished, from a
+ * region that has stood empty since it began, so a screen reader hears the answer and not only the
+ * wait; an answer already there when the chat opens is not said again.
+ */
+/**
+ * Small pills beneath a whole answer with their words, as the app's are: Copy, which says for a
+ * moment that it has, and under the last answer Share the chat. Copy takes the answer as a reader
+ * sees it, its marks gone and its links as their words, never the markup beneath.
+ */
+function AnswerActions({ text, share }: { text: string; share: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), designTokens.motion.duration.pause.ms);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <HStack spacing="xs" wrap>
+      <Button
+        size="small"
+        variant="glass"
+        onClick={() => {
+          navigator.clipboard.writeText(plainOf(text)).then(
+            () => setCopied(true),
+            () => setCopied(false),
+          );
+        }}
+      >
+        {copied ? <CheckGlyph aria-hidden /> : <CopyGlyph aria-hidden />}
+        {copied ? "Copied" : "Copy"}
+      </Button>
+      {share}
+    </HStack>
+  );
+}
+
+const Answer = memo(function Answer({
+  message,
+  state,
+}: {
+  message: ChatMessage;
+  state: ReaderState;
+}) {
+  const live = message.status === "writing";
+  const shown = useUnfurled(message.text, live);
+  const writing = live || shown.length < message.text.length;
+  const watched = useRef(writing);
+  const [said, setSaid] = useState("");
+  useEffect(() => {
+    if (writing) watched.current = true;
+    else if (watched.current) {
+      watched.current = false;
+      setSaid(plainOf(message.text));
+    }
+  }, [writing, message.text]);
+  return (
+    <VStack className="enter">
+      <span role="status" className="sr-only">
+        {said}
+      </span>
+      <AiText text={shown} state={state} streamed sources={message.sources} />
+      {!writing && message.sources ? <AiSources sources={message.sources} state={state} /> : null}
+    </VStack>
+  );
+});

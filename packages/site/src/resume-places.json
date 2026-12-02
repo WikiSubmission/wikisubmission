@@ -1,0 +1,89 @@
+{
+  "about": "Where a visit in reading history reopens, as both clients must: each visit as reading_history keeps it, and the address its row opens. The web's History rows (apps/web/components/history/visit-row.ts) and the app's (Visit.route, apps/ios/WikiSubmission/Features/History/ReadingHistoryView.swift) are each tested against this list. A place the app has no screen for (a page of a text, text:) is dropped by its parse of the address as by the visit.",
+  "visits": [
+    {
+      "kind": "verse",
+      "ref": "2:255",
+      "reached": null,
+      "progress": null,
+      "opens": "/quran/2?verse=255"
+    },
+    {
+      "kind": "appendix",
+      "ref": "19",
+      "reached": "block:12",
+      "progress": 0.3,
+      "opens": "/quran/appendices/19?block=12"
+    },
+    {
+      "kind": "appendix",
+      "ref": "19",
+      "reached": "block:12",
+      "progress": 0.97,
+      "opens": "/quran/appendices/19"
+    },
+    {
+      "kind": "appendix",
+      "ref": "1",
+      "reached": null,
+      "progress": 0.2,
+      "opens": "/quran/appendices/1"
+    },
+    {
+      "kind": "introduction",
+      "ref": "introduction",
+      "reached": "block:4",
+      "progress": 0.2,
+      "opens": "/quran/introduction?block=4"
+    },
+    {
+      "kind": "introduction",
+      "ref": "introduction",
+      "reached": "block:4",
+      "progress": 1,
+      "opens": "/quran/introduction"
+    },
+    {
+      "kind": "work",
+      "ref": "a-book",
+      "reached": "page:34",
+      "progress": 0.4,
+      "opens": "/library/work/a-book?page=34"
+    },
+    {
+      "kind": "work",
+      "ref": "a-talk",
+      "reached": "t:600",
+      "progress": 0.25,
+      "opens": "/library/work/a-talk?t=600"
+    },
+    {
+      "kind": "work",
+      "ref": "a-post",
+      "reached": "part:120",
+      "progress": 0.5,
+      "opens": "/library/work/a-post?part=120"
+    },
+    {
+      "kind": "work",
+      "ref": "a-post",
+      "reached": "at:120",
+      "progress": 0.5,
+      "opens": "/library/work/a-post?at=120"
+    },
+    {
+      "kind": "work",
+      "ref": "a-post",
+      "reached": "text:3",
+      "progress": 0.4,
+      "opens": "/library/work/a-post?text=3"
+    },
+    {
+      "kind": "work",
+      "ref": "a-book",
+      "reached": null,
+      "progress": null,
+      "opens": "/library/work/a-book"
+    }
+  ]
+}

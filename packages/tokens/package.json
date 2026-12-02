@@ -1,0 +1,25 @@
+{
+  "name": "@ws/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./css": "./generated/tokens.css"
+  },
+  "files": [
+    "generated",
+    "tokens.json",
+    "swift"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check.mjs",
+    "test": "node ../../scripts/run-tests.mjs \"scripts/*.test.mjs\""
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

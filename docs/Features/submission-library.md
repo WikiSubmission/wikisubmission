@@ -1,0 +1,298 @@
+# The Library
+
+One catalog for the works WikiSubmission holds or links to, arranged on shelves, edited directly
+under Contributor, and shared by public browsing, search, readers and SubmissionAI.
+[AI positions](ai-positions.md) builds on it.
+
+## What it is
+
+A work holds its own credits, files, text and how it is published; there are no drafts, versions
+or approvals. Every change applies at once and `content_changes` keeps its history. Generated
+passages and embeddings are rebuilt from the works.
+
+| Record | Meaning |
+| --- | --- |
+| Section | A top shelf (Books, Archives, Community, Scripture, International). The search scopes, the AI's narrowing, its switches and weights by shelf and the developers' library makeup read the sections from here, so adding or reordering one changes them all (`search.md`) |
+| Series | A shelf within a section: Audio, Sermons, Programs, Newsletters; the Quran Talk Blog |
+| Work | A book, recording, newsletter issue, article or Quran chapter, on one shelf |
+| Resource | A file hosted here (the work's own copy: a recording, a PDF), or a link to where the work also lives (a backup) |
+| Text part | One page, paragraph or transcript moment of a work's text, in order |
+| Topic | A subject works are filed under, across shelves, written by `pnpm db ai:write topics` (`ai.md`) |
+| Author | Who made a work, a record of its own credited on any number of works, each credit in a role: author, translator, editor or speaker. The catalog's one-line credit is joined from them: "Dr. Rashad Khalifa (Translator)" |
+
+A section without series holds its works itself (Books). A shelf sorts its works its own way: by
+title, by number, oldest first, newest first, or a custom order. A work's kind (book, recording,
+newsletter, article, document, scripture) says what it is and how its text is located; its shelf
+says where it is found.
+
+The Quran stays in its typed tables and reader. Its works reference a chapter, the introduction
+or an appendix and read it there as it stands. A Quran correction is a new revision of that
+work, which the AI embeds again; its AI use stays as it was.
+
+## Where it lives
+
+- /library, /library/<section>, /library/<section>/<series>: public browsing.
+- /library/work/<slug>: a work's page.
+- /library/file/<file>/<name>: a kept file, inline unless `?download`. The name is the work's
+  title with the file's extension; only the id is read.
+- /library/captions/<work>: a recording's timed text as WebVTT.
+- /library/sitemap.xml: the index, and every section, series and work that holds or is a
+  published public work.
+- /dashboard/contributor/library: Works, with `new` to add one, `<work>` for a work's sheet
+  (`text` and `text/<position>` beneath it) and `shelves` for shelves, topics and authors.
+
+| Path | Holds |
+| --- | --- |
+| `packages/db/src/library.ts` | Shared reads: the catalog, facets, counts, gaps, visibility |
+| `packages/db/src/library-media.ts` | `LIBRARY_MEDIA`, the file types the Library keeps |
+| `apps/web/app/library/layout.tsx`, `library-bar.tsx` | The Library's bar and the dock's resting search |
+| `shelf-tools.tsx`, `shelf-search.tsx`, `shelf-grid.tsx` | A shelf page's order, search and grid |
+| `components/library/work-card.tsx` | The four looks a work is drawn in |
+| `app/library/work/[slug]/media.tsx`, `pdf-pages.tsx`, `work-prose.tsx`, `work-contents.tsx` | A work's page: the player, the PDF reader, prose and contents |
+| `apps/web/lib/library/labels.ts`, `place.ts`, `transcript.ts`, `files.ts` | Looks and labels, the bar's place, the timed transcript, the file route's rules |
+| `apps/web/app/library/file/[...file]/route.ts` | The kept-file route |
+| `apps/web/lib/dashboard/tools.ts` | Dashboard routes and gates |
+
+Every write is a role-checked database function. The AI service's `library` folder holds the
+source readers, import preparation, file extraction, the indexer's reader of works, and
+retrieval. The app's Library is in `WorkArticle.swift` and its neighbors (`ios-app.md`).
+
+## How it works
+
+### Works, in the dashboard
+
+Works is one search over titles and credits, the sections as a segmented choice with counts, the
+section's series as chips with counts, and the shelf's works as a table in the shelf's order, a
+page at a time. Each row ends with a glyph that says what is hosted (a check) or that the work
+is a link only (a globe), together with any exception on it.
+
+Needs attention is a row of chips at the head (`LIBRARY_GAPS`, `?gap=`): No file (a PDF or a
+recording linked elsewhere with no copy hosted here), Not credited, No description, Not in AI
+(offered to an admin alone) and Check (marked by an import), each with how many works lack it
+among those the search finds (`libraryGapCounts`). One chosen at a time turns every count below
+into a count of those works and opens on the first section and shelf that hold one. A gap no
+work has is not offered.
+
+Add a work is four steps on the composer's parts: Work, Details, Source and Review. It takes the
+shelf, title, kind (starting as the shelf's usual kind), a credit and its role, date, about, a
+file or a link or neither, and whether it is listed. Add keeps the file in Storage under its
+hash (`files/<hash>.<ext>`, so a file is kept once however often it is added), adds the work,
+reads the file's text into it, and opens it. Once the work exists, a credit, source or reading
+that fails is said beside Open the work and Try again, which retries only what failed
+(`finishWork`), since adding again would make a second work.
+
+A work's sheet is three views chosen by a capsule at its head (`_frame/sheet-views.tsx`):
+Details (facts, publication, credits, topics), Sources (files, links and the text read from
+them) and Positions. What the work still lacks is said above them. Date and About read Required
+until given. A source row opens it; its pencil reads a kept file's text into the work or removes
+the source. Where a file is kept and no text is, the text's empty state reads it from there
+(`ReadText`) and says why a read failed (`extraction_error`). A part of the text opens on a page
+of its own with Save and Remove, and steps to the parts on either side. Contributors change
+anything; Use in AI and the AI preface are an admin's; removing a work is a developer's.
+
+Sources lists hosted files first, each named as its download is over its size, then links as
+backups, each named for its host over its address (`libraryAddress`). A link to a file of a
+kept kind at a public https address (`linkHostable`) is hosted the moment it is added: the
+server fetches it, keeps it under its hash and adds the copy beside the link, which stays as
+the backup (`hostLink`). A link without a hosted twin offers Host a copy here. A fetched link
+carries at most 95 MB and an upload 100 MB, the most the edge lets one request carry; a larger
+file and a YouTube recording are hosted from the command line.
+
+Shelves lists each section with its series, their order and counts, the topics and the authors.
+Sections and series are dragged into place (`reorder_library_shelves`, one run of siblings at a
+time). In a shelf's custom order the Works list shows a grip on each row and the works are
+dragged into place a page at a time (`reorder_library_works`). A shelf's sheet changes its name,
+about, order, visibility and place, and removes it once it is empty.
+
+### Publication and AI
+
+Listed (`status` published or unlisted), Public (`access` public or staff) and Use in AI are
+independent. A work linked to a public page or the Quran reader stays public.
+
+About is the work's description, written for readers and shown under its title; it is not
+passed to the model as guidance. The AI preface is the editors' note for SubmissionAI about one
+work: search reads the prefaces of the works its passages come from, and each passage block
+opens with its work's preface in a `<preface>` tag, apart from the work's escaped words.
+
+The indexer reads listed works allowed for AI. A changed work has a new fingerprint and is cut
+again; unchanged passages keep their vectors. Documents carry the work's id, matched by source
+and key, so a fresh import relinks the index without new embeddings. Retrieval applies listing,
+access, AI use and an optional work restriction before its limits. A stored answer is shown
+only while every work it cites is still listed for AI use. Each shelf is also in answers or not
+and has a weight (`library_shelves.ai_enabled`, `ai_weight`; a series without one counts as its
+section does), set by an admin and read by both searches (`ai-library.md`).
+
+### Visibility
+
+A section or a series has a visibility (`library_shelves.visibility`): Visible, on the Library's
+pages, the home page's Library and the app's Explore; Reduced visibility, on the Library's own
+pages alone; or Not visible, off every browsing surface (`listedLibrary` in
+`packages/db/src/library.ts`, with `front` for the home page, mirrored in the app by
+`LibraryAPI.sections` and `LibraryCatalog.shelves(front:)`). A section whose series are all left
+out goes with them, while its pages, its works, the search scopes and the AI's narrowing stay.
+`listed` is generated from it (not hidden) for older app builds, which show a reduced shelf as a
+visible one. The Quran's shelf is not visible, since the Quran has its own reader.
+
+### Imports
+
+Prepared imports read the sources (the books' PDFs, the recordings, the publisher's newsletter
+archive, the Quran Talk blog and its GitBook books, the Quran) into `import_library_work` calls,
+one per work, each naming its shelf. A source unchanged since the last import leaves its work as
+it is, edits included. A changed one replaces its credits, text and links, never how it is
+published or its kind, and keeps the work's description and date unless the source brings one.
+It leaves every kept file the source does not name, so a hosted recording outlives the next
+import. The hourly index run imports the blogs' new posts and writes each one's description in
+the same run; a new newsletter issue, and a change to a post already held, arrive only through
+`pnpm db library:prepare` and `prod:run`.
+
+The import sets a work's authority where the source settles it: scripture for the suras,
+primary for the appendices, the recordings and Dr. Khalifa's two books, secondary for the blog,
+and unresolved for the newsletters and the other books, whose authors and authority need review
+before positions draw on them.
+
+### Browsing
+
+The bar sits beneath the navbar on every Library page: All and each section as one segmented
+choice. A work's address names no section, so its page tells the bar (`work-place.tsx`,
+`lib/library/place.ts`). Search is the site's dock, resting as the Library's prompt ("Search
+Books") and opening on the section in view as its scope.
+
+The Library opens on the shelves drawing on the site and in the app. Below it are the sections
+as tiles in their tones, with no lines (the shelves above are the page's picture), each with how
+many works it holds, then each section's name over its series as rows. A
+series' name opens the whole series. `?q=` on the site finds across every shelf (`libraryFound`).
+
+A work is drawn in one of four looks read from the work itself (`workLook` and `shelfLook` in
+`lib/library/labels.ts`, as the app's `WorkLook` reads them):
+
+- Scripture as a poster on the section's tone.
+- A recording with a picture as its 16:9 thumbnail over its title, what it is about and its
+  date or speaker.
+- A newsletter issue as its masthead over its issue (`issueParts`), then the articles it lists
+  (`contents` in its meta), else what it is about, and the publisher as initials
+  (`creditInitials`).
+- Everything else as a card of words (`StoryCard`): what it is, its title, its description, and
+  an article's date or a book's author.
+
+A shelf draws every work in the look most of them take; the row's size and the grid's columns
+follow the look (`SHELF_SIZE`, `GRID`). What a card needs beyond its catalog row comes in one
+read of the works' meta (`libraryExtras`, attached by `libraryEntries`). No card carries a
+glyph or label for its kind, and a card's words never change under the pointer.
+
+A section or series page is a grid a page at a time under the shelf's tools: its order as
+segmented links (`?sort=`), a field that finds a work by title or credit (`?q=`), and chips for
+the shelf's kinds of work and the years its works were published (`libraryFacets`; `?kind=`,
+`?year=`). Each row of chips is counted under the other's choice and the search, so a pair
+never leads to nothing. A `?page=` past the last opens the last. The catalog's search finds a
+work holding every word somewhere in its title or credit, in any order (`libraryTerms`), as
+Music and the app's Library search match.
+
+### A work's page
+
+The page leads with the work itself, under a back button to where it came from.
+
+- A recording hosted here plays in the site's one player, the music's (`media.tsx`), so it plays
+  on as the reader moves around the site. Audio is a card with its play button; video is a 16:9
+  stage, then its picture with the system's controls and its transcript as a captions track.
+  The full player gives a recording its credit, Share, fifteen-second skips, Open in Library and
+  the transcript lit line by line (`apps/web/lib/library/transcript.ts`).
+- A PDF kept here reads in a reader drawn with pdf.js (`pdf-pages.tsx`): a toolbar with the
+  page, the pages before and after and the zoom, over a frame the pages scroll in, each drawn
+  as it nears view. It reads the file a byte range at a time (`rangesOf`, since the route's
+  answers carry no `Content-Length`), and serves the decoders for scanned pages from its own
+  package (`app/pdfjs/[file]`).
+- Scripture opens in the Quran reader.
+- A post, or an issue with no PDF, is set as the article it was (`work-prose.tsx`): headings,
+  paragraphs, quotations inset and lists, as the import's `htmlBlocks` kept each part's shape
+  in its `meta`, every verse or appendix it names a link into the verse sheet. A hundred parts
+  a page, stepped between on the strip above the dock (`components/library/dock-pages.tsx`,
+  `?text=`). A table an import kept whole is set as `DocumentTable`.
+- A long work whose import marked its contents (`outline` in a heading's meta;
+  `libraryOutline`) lists the contents where the text would stand (`ContentsList` in
+  `work-contents.tsx`), and each page opens alone at `?at=<position>` (`librarySection`). The
+  Library bar names the page once its title has scrolled away. The app does the same
+  (`WorkPageView` in `WorkArticle.swift`).
+- A recording not yet hosted leads with its link (Watch on YouTube, Watch, Listen or Source,
+  `libraryLinkAction`).
+
+The pages a PDF was read into and a recording's transcript are not rendered as text: they are
+for search and SubmissionAI (`docs/Rules/tried-and-retired.md`).
+
+Ask, Download and Share stand beneath the work. Share
+(`components/library/share-work.tsx`) offers the work's address through the system's share
+sheet, or copies it. Download's link carries `download`, so it never stops the player. An issue
+whose meta lists its articles (`pnpm db ai:write contents`, or an editor) shows them as In this
+issue, each linking by `?page=`. A work's topics link to their pages under `/quran/topics`
+(`quran-reader.md`). The work's facts stand folded under About this work, and under Identifiers
+its address, its ID, and each hosted file's address and SHA-256. Where the work also lives
+waits in a menu of backups named for their hosts (`SourcesMenu`, `libraryLinkLabel`), never the
+lead while a hosted copy exists.
+
+A citation lands where it points: `?t=` (or `#t=`) starts the player at the moment; `?page=`
+opens the PDF at that page, or the text that holds it for an issue with no PDF
+(`citedTextHref`); `?part=` finds the paragraph. As the reader scrolls a PDF the viewer writes
+the page back into the address.
+
+A date reads no finer than the Library knows it (`libraryDate`, the app's `Work.date`): a
+month's first day is the month, a year's first day the year, except for an issue or a
+recording, dated by its month, and an article, always its day.
+
+### Kept files
+
+`apps/web/app/library/file/[...file]/route.ts` serves a kept file from the site's own origin.
+It reads the resource as the viewer, then asks Storage for the object with the viewer's token,
+so the row and the object each answer only under the work's policy. The viewer is the browser's
+session, or the iOS app's token (`Authorization: Bearer`), so staff open a private work's PDF
+in the app too; a token Auth no longer takes answers 401. The bytes stream through, and a single
+byte range passes through as a 206; `HEAD` answers the same headers; a range past the end is a
+416. The validator is the file's hash, so a repeat visit is a 304. A public work's file may be
+cached for an hour; anything else is private. A missing file or one the viewer may not read is
+404; the database or Storage failing is 503 or 502 and logged. The rules are pure functions in
+`apps/web/lib/library/files.ts`, with tests, and `scripts/smoke.sh` proves the ranges on the
+built server.
+
+The Library keeps only the types in `LIBRARY_MEDIA`: PDF, text, Markdown, subtitles, and common
+audio and video. Nothing a browser would run. The database checks `media_type` against the same
+list, the bucket allows the same types, and a test holds the migration to the code. The bucket
+allows four gigabytes a file. The dashboard sends a file in one request; the command line
+uploads in pieces.
+
+`pnpm db library:sweep [--local] [--dry]` (`scripts/library-sweep.sh`) removes the kept files
+no resource names any more. It leaves a file younger than a day, since a file is uploaded
+before the row that names it is written. The Quran editions' publish ends with it.
+
+### Hosted recordings
+
+The Library hosts its recordings rather than sending a reader to YouTube. A YouTube address
+added to a work lands as a video link (`linkKindFor`). The dashboard cannot fetch from YouTube,
+so a contributor's Ask for it to be hosted (`request_library_hosting`) marks the work
+(`host_requested` in its meta) for the media run. `pnpm db library:media`
+(`packages/db/scripts/library-media.sh`) fetches every recording the Library links to but does
+not host, those asked for first, with yt-dlp as an MP4 up to 720p, keeps each under its hash,
+and writes a media SQL file beneath `packages/db/.written` for `pnpm db prod:run`, then
+`pnpm db prod:revalidate`. `--local` hosts into the local stack; `--limit N` and `--work <id>`
+narrow a run.
+
+## What it stores
+
+Nine content tables: `library_shelves`, `library_works`, `library_resources`,
+`library_text_parts`, `library_topics` (with its `kind`), `library_topic_passages`,
+`library_work_topics`, `library_authors` and `library_work_authors`, with RLS, grants, change
+logging and truncate guards, in `CONTENT_TABLES`. `library_catalog` is a view of works with
+their shelf and section, read as the viewer. `ai_documents.library_work_id` links the index.
+Kept files are in the `library` Storage bucket, which no volume backup covers;
+`pnpm db library:backup` copies it.
+
+The index takes each work's text from `library_text_parts`; the archive's `media` and
+`newsletters` tables only feed a work's first import and the archive's own pages. An AI
+source's `kind` is singular and names what its works are: `quran`, `recording`, `newsletter`,
+`appendix`, `file`, `book` or `post`.
+
+## What it touches
+
+Search and SubmissionAI (`docs/Features/ai-library.md`), the chat's work restriction, the Quran
+reader for scripture works and topic pages, the music player, and Storage.
+
+## Decisions
+
+None yet.

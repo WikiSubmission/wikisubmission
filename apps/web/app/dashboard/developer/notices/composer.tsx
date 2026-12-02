@@ -1,0 +1,350 @@
+"use client";
+
+import {
+  APP_VERSION,
+  describeNoticeAudience,
+  MAX_NOTICE_BODY,
+  MAX_NOTICE_TITLE,
+  type NoticePriority,
+} from "@ws/db/contract";
+import { PageSheetBack, PageSheetFooter } from "@ws/reader";
+import {
+  Button,
+  ButtonLink,
+  Fact,
+  Facts,
+  HStack,
+  Input,
+  Option,
+  OptionList,
+  OptionSwitch,
+  Spacer,
+  Text,
+  TextArea,
+  useToast,
+  VStack,
+} from "@ws/ui";
+import { useRouter } from "next/navigation";
+import { useId, useState, useTransition } from "react";
+import { NOT_SAVED_SHORT } from "../../../../content/errors";
+import { count } from "../../../../lib/format";
+import {
+  AudienceList,
+  actionOf,
+  Labeled,
+  Left,
+  LinkFields,
+  ListName,
+  SettingRow,
+  STEPS,
+  StepBar,
+  StepButtons,
+  useSteps,
+} from "../../_frame/compose";
+import { PeopleTable } from "../../_frame/people-table";
+import { noticePeople, saveNotice } from "./actions";
+import {
+  audienceOf,
+  GROUPS,
+  instantOf,
+  localTime,
+  type NoticePerson,
+  PRIORITIES,
+  type To,
+  toOf,
+  WHERE,
+  type Where,
+  whereOf,
+} from "./fields";
+import { NoticePreviews } from "./previews";
+import type { NoticeRow } from "./reads";
+
+/** The button's words where none are written. */
+const OPEN = "Open";
+
+/**
+ * A notice written in three steps, new or rewritten under its own id, for an admin, in the sheet
+ * over the list: Audience, Message, Review, each one already done open to go back to. Audience is
+ * one list, Show to: a group as a whole, or Specific people, which opens the table of people as a
+ * page within the sheet; then where it shows, and for the app its versions. Message is its title,
+ * its message in a little Markdown, its link and button, its priority (where it stands) and
+ * whether readers may close it. Review says who sees it and where, whether it is shown and when it
+ * holds, with every place it is seen on the site and in the app. The foot holds Back and Next, and
+ * on the last step Add notice or Save; a refusal says why in a toast.
+ */
+export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: string }) {
+  const router = useRouter();
+  const id = useId();
+  const n = notice;
+  const steps = useSteps();
+  const { step, picking, setPicking, go } = steps;
+  const [to, setTo] = useState<To>(n ? toOf(n.audience) : "everyone");
+  const [chosen, setChosen] = useState<Map<string, NoticePerson>>(
+    new Map((n?.chosen ?? []).map((p) => [p.id, p])),
+  );
+  const [where, setWhere] = useState<Where>(n ? whereOf(n.audience) : "all");
+  const [min, setMin] = useState(n?.audience.versions?.min ?? "");
+  const [max, setMax] = useState(n?.audience.versions?.max ?? "");
+  const [title, setTitle] = useState(n?.title ?? "");
+  const [body, setBody] = useState(n?.body ?? "");
+  const [link, setLink] = useState({ href: n?.action_href ?? "", label: n?.action_label ?? "" });
+  const [priority, setPriority] = useState<NoticePriority>(n?.priority ?? "normal");
+  const [dismissible, setDismissible] = useState(n?.dismissible ?? true);
+  const [shown, setShown] = useState(n?.published ?? true);
+  const [starts, setStarts] = useState(n ? localTime(n.starts_at) : "");
+  const [ends, setEnds] = useState(localTime(n?.ends_at));
+  const { toast, show } = useToast();
+  const [pending, start] = useTransition();
+
+  const people = to === "people";
+  const audience = audienceOf(to, [...chosen.keys()], where, { min, max });
+  const action = actionOf(link.href, link.label, OPEN);
+  const versionsOk = [min, max].every((v) => !v.trim() || APP_VERSION.test(v.trim()));
+  const done1 = (!people || chosen.size > 0) && versionsOk;
+  const done2 = Boolean(title.trim() && body.trim());
+  const { open, ready } = steps.gate(done1, done2);
+  const later = starts && Date.parse(instantOf(starts)) > Date.now();
+  const forWords = describeNoticeAudience(
+    audience,
+    [...chosen.values()].map((p) => p.name),
+  );
+
+  return (
+    <VStack spacing="lg">
+      {toast}
+      <StepBar steps={STEPS} step={step} open={open} disabled={pending} onGo={go} />
+
+      {picking ? (
+        <>
+          <PageSheetBack label="Audience" onBack={() => setPicking(false)} />
+          <PeopleTable
+            chosen={chosen}
+            setChosen={setChosen}
+            disabled={pending}
+            read={noticePeople}
+          />
+        </>
+      ) : step === "audience" ? (
+        <VStack spacing="lg">
+          <AudienceList
+            label="Show to"
+            groups={GROUPS}
+            to={to}
+            chosen={chosen.size}
+            onGroup={setTo}
+            onPeople={() => {
+              setTo("people");
+              setPicking(true);
+            }}
+          />
+          <VStack spacing="xs">
+            <ListName>Where</ListName>
+            <OptionList aria-label="Where">
+              <SettingRow title="Shows on" value={where} choices={WHERE} onChange={setWhere} />
+            </OptionList>
+          </VStack>
+          {where === "web" ? null : (
+            <HStack spacing="sm" wrap alignment="top">
+              <div className="min-w-0 flex-1">
+                <Labeled id={`${id}-min`} label="App from, optional">
+                  <Input
+                    id={`${id}-min`}
+                    value={min}
+                    maxLength={20}
+                    placeholder="4.0"
+                    disabled={pending}
+                    onChange={(e) => setMin(e.target.value)}
+                  />
+                </Labeled>
+              </div>
+              <div className="min-w-0 flex-1">
+                <Labeled id={`${id}-max`} label="App up to, optional">
+                  <Input
+                    id={`${id}-max`}
+                    value={max}
+                    maxLength={20}
+                    placeholder="4.1"
+                    disabled={pending}
+                    onChange={(e) => setMax(e.target.value)}
+                  />
+                </Labeled>
+              </div>
+            </HStack>
+          )}
+          <Text font="caption">
+            {versionsOk
+              ? "The site is always its latest; versions narrow the app alone. Up to 4.1 takes 4.1.3."
+              : "A version is numbers between dots, as 4.1."}
+          </Text>
+        </VStack>
+      ) : step === "message" ? (
+        <VStack spacing="lg">
+          <VStack spacing="md">
+            <Labeled id={`${id}-title`} label="Title">
+              <Input
+                id={`${id}-title`}
+                value={title}
+                maxLength={MAX_NOTICE_TITLE}
+                placeholder="Welcome to the new look"
+                disabled={pending}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </Labeled>
+            <Labeled id={`${id}-body`} label="Message">
+              <TextArea
+                id={`${id}-body`}
+                rows={5}
+                value={body}
+                maxLength={MAX_NOTICE_BODY}
+                placeholder="**Bold**, *italic*, [a link](/quran). A blank line starts a paragraph."
+                disabled={pending}
+                onChange={(e) => setBody(e.target.value)}
+              />
+            </Labeled>
+            <HStack spacing="sm">
+              <Text as="span" font="caption">
+                Markdown: links, bold, italic, paragraphs and lists. The strip runs it as one line.
+              </Text>
+              <Spacer />
+              <Left value={body} max={MAX_NOTICE_BODY} />
+            </HStack>
+            <LinkFields
+              id={`${id}-link`}
+              href={link.href}
+              label={link.label}
+              button={OPEN}
+              disabled={pending}
+              onChange={setLink}
+            />
+          </VStack>
+          <VStack spacing="xs">
+            <ListName>Priority</ListName>
+            <OptionList aria-label="Priority">
+              {PRIORITIES.map((p) => (
+                <Option
+                  key={p.value}
+                  title={p.label}
+                  subtitle={p.about}
+                  selected={priority === p.value}
+                  onClick={() => setPriority(p.value)}
+                />
+              ))}
+            </OptionList>
+          </VStack>
+          <OptionList aria-label="Closing">
+            <OptionSwitch
+              title="Readers may close it"
+              subtitle="Closed, it stays listed under Notices"
+              checked={dismissible}
+              disabled={pending}
+              onChange={setDismissible}
+            />
+          </OptionList>
+        </VStack>
+      ) : (
+        <VStack spacing="xl">
+          <Facts label="Who sees it">
+            <Fact name="For">{forWords}</Fact>
+            <Fact name="Where">{WHERE[where]}</Fact>
+            <Fact name="Priority">
+              {PRIORITIES.find((p) => p.value === priority)?.label ?? priority}
+            </Fact>
+          </Facts>
+          <VStack spacing="sm">
+            <OptionList aria-label="Showing">
+              <OptionSwitch
+                title="Shown"
+                subtitle={shown ? undefined : "Saved hidden, to show later"}
+                checked={shown}
+                disabled={pending}
+                onChange={setShown}
+              />
+            </OptionList>
+            <HStack spacing="sm" wrap alignment="top">
+              <div className="min-w-0 flex-1">
+                <Labeled id={`${id}-starts`} label="Starts, optional">
+                  <Input
+                    id={`${id}-starts`}
+                    type="datetime-local"
+                    value={starts}
+                    disabled={pending}
+                    onChange={(e) => setStarts(e.target.value)}
+                  />
+                </Labeled>
+              </div>
+              <div className="min-w-0 flex-1">
+                <Labeled id={`${id}-ends`} label="Ends, optional">
+                  <Input
+                    id={`${id}-ends`}
+                    type="datetime-local"
+                    value={ends}
+                    disabled={pending}
+                    onChange={(e) => setEnds(e.target.value)}
+                  />
+                </Labeled>
+              </div>
+            </HStack>
+            <Text font="caption">
+              Without a start it starts as it is shown; without an end it holds until it is hidden.
+            </Text>
+          </VStack>
+          <NoticePreviews
+            title={title.trim()}
+            body={body.trim()}
+            priority={priority}
+            action={action}
+            dismissible={dismissible}
+            where={where}
+          />
+        </VStack>
+      )}
+
+      <PageSheetFooter>
+        <Text as="span" font="caption" className="me-auto min-w-0">
+          {picking
+            ? `${count(chosen.size)} chosen`
+            : people && !chosen.size
+              ? "Choose someone to show it to."
+              : step === "review"
+                ? shown
+                  ? later
+                    ? "Shows when it starts."
+                    : "Shows within a minute of saving."
+                  : "Saved hidden."
+                : forWords}
+        </Text>
+        <StepButtons
+          steps={steps}
+          ready={ready}
+          pending={pending}
+          cancel={<ButtonLink href={done}>Cancel</ButtonLink>}
+        >
+          <Button
+            variant="primary"
+            disabled={!ready || pending}
+            onClick={() =>
+              start(async () => {
+                const saved = await saveNotice(n?.id ?? null, {
+                  audience,
+                  title,
+                  body,
+                  priority,
+                  action,
+                  dismissible,
+                  starts: instantOf(starts),
+                  ends: instantOf(ends),
+                  shown,
+                }).catch(() => ({ error: NOT_SAVED_SHORT }));
+                if ("error" in saved) return show(saved.error, "danger");
+                router.push(saved.href);
+                router.refresh();
+              })
+            }
+          >
+            {n ? "Save" : "Add alert"}
+          </Button>
+        </StepButtons>
+      </PageSheetFooter>
+    </VStack>
+  );
+}

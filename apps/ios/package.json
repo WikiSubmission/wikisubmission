@@ -1,0 +1,14 @@
+{
+  "name": "@ws/ios",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "env": "node scripts/env.mjs",
+    "generate": "node scripts/env.mjs && xcodegen generate --quiet",
+    "open": "node scripts/env.mjs && xcodegen generate --quiet && open WikiSubmission.xcodeproj",
+    "compile": "node scripts/env.mjs && xcodegen generate --quiet && xcodebuild -project WikiSubmission.xcodeproj -scheme WikiSubmission -derivedDataPath build -destination 'generic/platform=iOS Simulator' -quiet build",
+    "unit": "node scripts/env.mjs && xcodegen generate --quiet && xcodebuild -project WikiSubmission.xcodeproj -scheme WikiSubmission -derivedDataPath build -destination 'platform=iOS Simulator,name=iPhone 17' -quiet test"
+  }
+}

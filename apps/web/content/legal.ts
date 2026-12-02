@@ -1,0 +1,269 @@
+import { site } from "@ws/site";
+import type { Document } from "./document";
+
+/* Policies describe current behavior; update them when data flows or permissions change. */
+
+export const TERMS: Document = {
+  file: "apps/web/content/legal.ts",
+  title: "Terms of service",
+  description:
+    "The terms for using WikiSubmission's website, apps, and AI, including accounts, submissions, and the reuse of material.",
+  updated: "2026-10-08",
+  summary:
+    "WikiSubmission is a nonprofit. Its website, apps, and AI are free to use, on these terms.",
+  sections: [
+    {
+      title: "Using the service",
+      paragraphs: [
+        "Reading needs no account. By using the site, the apps, or the AI, you agree to these terms. Do not use them to harm others, break the law, or interfere with the service, and do not get around its limits or automate requests that strain it.",
+      ],
+    },
+    {
+      title: "Accounts",
+      paragraphs: [
+        "Sign-in is through Apple or Google, or a passkey you add to your account. Keep your account to yourself and tell us if you suspect misuse. We may limit or suspend access to protect people or the service. Accounts and the AI are not for children under 13.",
+      ],
+    },
+    {
+      title: "AI answers",
+      paragraphs: [
+        "The AI writes from our library and cites what it used. An answer is a reading of the text, not the text, and not the words of Dr. Rashad Khalifa. It can be wrong. Check it against the verses before relying on it. It is not medical, legal, or financial advice.",
+      ],
+    },
+    {
+      title: "What you submit",
+      paragraphs: [
+        "Submit only what you have the right to share, and nothing confidential. You keep your rights. You give us the permission needed to run the feature you used, and no more. Ask us to remove something and we will, as far as the law and the integrity of the record allow.",
+      ],
+    },
+    {
+      title: "Rights and reuse",
+      paragraphs: [
+        `Our software is open source under the license in its repository. The translations, books, recordings, and other works on the site keep their own rights; [Rights and credits](${site.rights}) says who holds what and how it may be shared. Tell us if something here infringes yours.`,
+      ],
+    },
+    {
+      title: "Our responsibility",
+      paragraphs: [
+        "The service is provided as available, without warranties beyond what the law requires. We are not liable for indirect losses, to the extent the law allows. Nothing here removes rights you cannot waive. Sites we link to have their own terms.",
+      ],
+    },
+    {
+      title: "Changes and contact",
+      paragraphs: [
+        `We date these terms when they change and give notice of material changes where we can. Questions go to ${site.contact}.`,
+      ],
+    },
+  ],
+};
+
+export const PRIVACY: Document = {
+  file: "apps/web/content/legal.ts",
+  title: "Privacy policy",
+  description:
+    "What WikiSubmission collects when you read, ask the AI, sign in, or join a community, who it reaches, and how to see, correct, or delete it.",
+  updated: "2026-11-13",
+  summary: "We collect as little as we can. No ads, no trackers, and nothing is sold.",
+  sections: [
+    {
+      title: "Reading",
+      paragraphs: [
+        "Reading and searching need no account. Your browser sends the ordinary request information any website receives. Cookies and browser storage hold your preferences and your sign-in; clearing them resets the site and may sign you out. Country flags load from flagcdn.com, which receives the same request information. When something on the site fails, a report of the error goes to Sentry: what failed, the page's address, and your browser and system, with nothing from your account.",
+      ],
+    },
+    {
+      title: "History",
+      paragraphs: [
+        "So you can find your way back, we keep a history of what you read and search: each sura, verse, appendix, or Library work you look at for more than a moment, with when, for how long, how far you got, and whether you listened to it, and each search you run, with the result you opened from it. Without an account, your history stays in your browser or on your phone, and moves to your account when you sign in. Signed in, it is kept with your account so it follows you to every device. No one else can read it, our staff included. It is not used for advertising or to train AI, and it is not shared.",
+        "Pause history in History and nothing new is kept until you resume it. Forget one entry, the last hour, today, or all of it there at any time; what you forget is gone from the site at once, and from our database backups within 35 days. We keep your latest 50,000 readings and 10,000 searches, and closing your account deletes all of it.",
+      ],
+    },
+    {
+      title: "Prayer times and fasting",
+      paragraphs: [
+        "The prayer times and fasting need no account. Finding a city on the site sends what you type to Google Maps; in the app, it goes to Apple. On the site and in the app you can instead use your location. With your permission, your device finds a position and Google Maps names the city on the site, or Apple in the app. We request a coarse position, though your device may return a more accurate one. If you choose to follow your location, we check again while you use the site or app to keep the city current. Without an account, the city you choose stays in your browser. Signed in, your account keeps the city's name, coordinates and time zone, so your times follow you to every device and your dashboard; a city chosen in your browser before you signed in moves to your account and leaves the browser. No one else can read it, our staff included. Remove deletes it. Location is used only with your permission. The app also uses it while the Qibla compass is open to find true north. We keep no history of places.",
+      ],
+    },
+    {
+      title: "Notifications",
+      paragraphs: [
+        "Notifications are off until you turn them on. When you do, we keep the address your phone or browser gives us for them, the app's version, its language and clock, and a short name for the device, such as iPhone or Safari on Mac. Your reminders are read for the city your account keeps; without an account, a device that takes them keeps its own city with us. Apple, Google or your browser's maker carries each notification, so we never put your name or your city in one: only a prayer's name and time, or the day's words. Remove a device, sign out in a browser, take back its permission, or turn notifications off on the device, and we forget its address; we also forget it when the push service tells us it no longer exists. We keep a record of what was sent for 30 days, and forget a device we have not heard from in 180.",
+        "We send announcements, news of the site and the nonprofit, to your account's email address unless you turn them off, and, if you turn them on in your notifications, the day's verse each morning and your prayer times and fasting reminders. Amazon Web Services carries each email. We keep a record of each email sent and whether it went for 180 days. Every one ends on a link to a page where you turn each kind of email on or off, with no sign-in.",
+      ],
+    },
+    {
+      title: "Asking the AI",
+      paragraphs: [
+        "Your question, the conversation before it, and the passages it draws on are sent to Anthropic, whose Claude models write the AI's answers and search overviews; what you search for or ask is also sent to OpenAI to find the passages that match it. Both keep their own records, so leave private details out of a question. To keep the AI within its daily limits, we count the messages each account sends. Without an account, the count is kept under a keyed hash of your network address, not the address itself.",
+        "Without an account, a conversation stays in your browser until you start a new chat, and we keep none of it, unless you share it: a chat you share is kept under its link, as it stood when you shared it, so the link can open it for 30 days. Guest links then expire and their copies are removed. When you are signed in, your chats are saved to your account so you can return to them, with your questions, the answers, and when each was written. A chat you had before signing in is saved only if you choose Save this chat. Only you see your chats on the site; our team does not read them, except as needed to keep the service running or when the law requires. Share a chat and anyone with its link can read it, up to where you shared it, without signing in; Stop sharing takes the link away.",
+        "Your signed-in chats stay until you remove them or close your account. Remove one from your chat history, or download or remove them all in your account settings; a removed chat is gone from the site at once, and from our database backups within 35 days. An answer that drew on Library material only our team can read is held back from you if your account no longer has that access. We do not keep memories from your chats or use them to train AI.",
+      ],
+    },
+    {
+      title: "Accounts",
+      paragraphs: [
+        "You sign in through Apple or Google, or with a passkey you add once signed in. Apple or Google share the name, email, and picture you allow. A passkey stays on your device; we keep its public key, its name, and when it was added and last used. We keep these with your account, along with its role, your sign-in records, a bio if you write one, and the bookmarks you keep with their notes, which only you can read. You and our developers and administrators can see your profile. They also see your devices, your notification choices, the emails sent to you, and how much of the AI's daily allowance you used, to run and repair the service. If you hold a role on our team, your name, picture, bio, role, and community are shown to the people who help run the site (contributors and above). You can also upload a profile picture. Replaced pictures and deleted accounts' pictures are removed by scheduled cleanup, with retries if storage is unavailable; the next successful daily offsite copy also removes those files. Database backups expire within 35 days. We never see your password.",
+      ],
+    },
+    {
+      title: "Religion and community",
+      paragraphs: [
+        "Giving your religion is optional. You choose it in your own word, and we keep it with the date you last gave it. We keep it because a community on the site is for Submitters: joining one asks that your religion is Submitter. You can remove it at any time from your profile, which also takes you out of your community. Only you and our developers and administrators can see it; it is not published or shown to other members. The community you choose is kept with your account and seen by you and our developers and administrators. If you are on our team, the people who help run the site see it on your team card.",
+      ],
+    },
+    {
+      title: "Contact persons",
+      paragraphs: [
+        "A community's public page lists its contact persons by first name and last initial, with the phone, email, Instagram, and Discord given for them, so readers can reach them. Their full name is not published. Our contributors keep these entries. Ask us to change or remove one.",
+      ],
+    },
+    {
+      title: "Sharing",
+      paragraphs: [
+        "We do not sell personal information or use it for advertising. It reaches the providers that run the site and its AI, only as needed to do so. Our servers are in Germany; our providers may process it in the United States and elsewhere. We disclose information when the law requires it or to protect people and the service.",
+      ],
+    },
+    {
+      title: "Your choices",
+      paragraphs: [
+        `Delete your account, and everything kept with it, from your account settings on the site or Settings in the app. Email ${site.contact} to see, correct, or delete your information. We may keep what the law or the service's security requires, and will say so.`,
+      ],
+    },
+    {
+      title: "Children and changes",
+      paragraphs: [
+        "Accounts and the AI are not for children under 13. We date this policy when it changes and give notice of material changes where we can.",
+      ],
+    },
+  ],
+};
+
+/**
+ * Who holds what the site publishes, who made it, and how it may be shared. The facts it states
+ * about the Quran's translation and the works we host are the organization's position; a change
+ * to that position is a change here, dated. The translators' names are not written here: they
+ * are the Library's credits on the International shelf, which the page reads and lists.
+ */
+export const RIGHTS: Document = {
+  file: "apps/web/content/legal.ts",
+  title: "Rights and credits",
+  description:
+    "Who holds the rights to what WikiSubmission publishes, who translated the Quran into each language, and how the material may be shared.",
+  updated: "2026-11-05",
+  summary:
+    "WikiSubmission publishes the Quran in the translation of Dr. Rashad Khalifa, the writings and recordings of the community that grew around it, and translations of the Quran into other languages. This page says who holds what, who made it, and what you may do with it.",
+  sections: [
+    {
+      title: "The Quran and its translation",
+      paragraphs: [
+        "Quran: The Final Testament is the English translation of Dr. Rashad Khalifa (1935 to 1990), first published by Islamic Productions in Tucson, Arizona, with its sura titles, subtitles, footnotes, introduction and appendices. We reproduce it as published, correct our copy against the printed editions, and never alter the translation's words. The translation is his work; it is not ours, and we are not its publisher.",
+        "We publish it in the belief that its translator meant it to reach everyone, and that sharing it whole, credited and unsold honors that. If you hold rights in it and see it differently, write to us and we will answer.",
+        "The Arabic text of the Quran is not subject to copyright.",
+      ],
+    },
+    {
+      title: "Translations into other languages",
+      id: "translations",
+      paragraphs: [
+        "The Quran in other languages on this site is translated from Dr. Khalifa's English by the people and groups named below, each with the language they translated. Most come from editions those translators published themselves, whose text the site holds, corrects and credits; their own editions remain the reference. A translator keeps the rights to their translation. Where the translator named is a machine, the text is a machine translation of the English edition that no translator has yet reviewed, and it is offered as such. The list is the Library's record and changes as translations are added, reviewed or corrected.",
+      ],
+    },
+    {
+      title: "What we host",
+      paragraphs: [
+        "The Library holds books, newsletters, sermons, programs and recordings made by Dr. Khalifa, by Masjid Tucson and by others in the community, and links to where they were published. Each work's page names who made it and where it came from. We host copies so they stay available, and we take a work down or correct its credit when the person who made it asks. Write to us with the work's address.",
+      ],
+    },
+    {
+      title: "What is ours",
+      paragraphs: [
+        "The site, the apps and their software are open source under the license in our repository. What we write ourselves, the descriptions, the overviews and the guides, and the typesetting of the editions we make, such as the PDFs, belong to WikiSubmission and may be shared with credit and without charge. Answers written by the AI are readings of the texts it cites and carry no rights of their own.",
+      ],
+    },
+    {
+      title: "Sharing the material",
+      paragraphs: [
+        "You may read, print, copy and share the Quran and the works we host, whole and unchanged, with their credits, and without charging for them. Quote with the reference, such as 2:62, or the work's title and author. Do not present a translation as another's, change its words, or sell what is here. Reuse in a product, a publication or a service that is sold needs the permission of whoever holds the rights to that work, which is seldom us.",
+      ],
+    },
+    {
+      title: "Names and marks",
+      paragraphs: [
+        "WikiSubmission is the name of the organization and its site and apps. Masjid Tucson, the Submitters Perspective and the other names of the works are their owners'. We use them to credit, never to imply that they publish or endorse this site.",
+      ],
+    },
+    {
+      title: "Questions and requests",
+      paragraphs: [
+        `Write to ${site.contact} to claim a credit, correct one, ask about a reuse, or ask that something be taken down. We date this page when its text changes.`,
+      ],
+    },
+  ],
+};
+
+/**
+ * What every listing on the communities pages agrees to, and the only grounds on which one comes
+ * off. The grounds are acts shown on a record, never a judgment of a person, so the rule is
+ * applied the same way to every listing. A change to a ground or a period is a change here, dated.
+ */
+export const LISTINGS: Document = {
+  file: "apps/web/content/legal.ts",
+  title: "Listing standard",
+  description:
+    "What every community listed on WikiSubmission agrees to, the only grounds on which a listing is taken off, and what we do not judge.",
+  updated: "2026-11-28",
+  summary:
+    "The communities pages are a directory, not an endorsement. This page says what every listing agrees to, the only grounds on which one is taken off, and what we do not judge.",
+  sections: [
+    {
+      title: "What a listing is",
+      paragraphs: [
+        "A listing says that Submitters gather in a place or a group, and how to reach them. The people who keep it give its details, and we show them as given. WikiSubmission does not represent a listing, speak for it, or answer for what its people say or do. Verify for yourself, as 17:36 asks.",
+      ],
+    },
+    {
+      title: "Who can be listed",
+      paragraphs: [
+        "A contact person is a Submitter, agrees to be listed, gives details that are accurate and that a reader can reach them by, and accepts the terms below. Nothing else is asked.",
+      ],
+    },
+    {
+      title: "The terms",
+      paragraphs: [
+        "Toward anyone who reaches out through a listing, a contact does not call for violence or hatred against any person or group, does not harass or threaten, and sets no condition on a welcome: no payment, and no allegiance to a person.",
+      ],
+    },
+    {
+      title: "When a listing comes off",
+      id: "grounds",
+      paragraphs: [
+        "A contact is taken off only for one of these, shown on the record: a public statement by the contact that calls for violence or hatred; harassment or threats against someone who reached out through the listing, shown in the messages themselves; a court's finding of violence or abuse; details that are false, or no answer from the contact within 30 days; or the contact's own request.",
+        "A community with another contact stays listed.",
+      ],
+    },
+    {
+      title: "What we do not judge",
+      paragraphs: [
+        "We do not weigh an interpretation, a dispute between Submitters, a reputation, a tone or a manner, or anything from before a contact accepted these terms. We do not watch listings or take reports of character. We act on a record sent to us, and only on the grounds above.",
+      ],
+    },
+    {
+      title: "How it is decided",
+      paragraphs: [
+        "We write to the contact with the ground and the record, and they have 14 days to answer. A contact taken off may be listed again after six months by accepting the terms anew. The rule is the same for every listing.",
+      ],
+    },
+    {
+      title: "Listings we know",
+      paragraphs: [
+        "A listing's page carries the notice that WikiSubmission does not represent it. The notice comes off only for a listing WikiSubmission runs or knows firsthand, and that listing is held to the same terms.",
+      ],
+    },
+    {
+      title: "Writing to us",
+      paragraphs: [
+        `Send a record, a correction, or a request to ${site.contact}. We date this page when its text changes.`,
+      ],
+    },
+  ],
+};

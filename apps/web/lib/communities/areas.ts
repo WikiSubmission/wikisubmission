@@ -1,0 +1,41 @@
+import type { Row } from "@ws/db";
+
+/**
+ * An area of the world a community is listed under, as `community_areas` holds it: its id as the
+ * site's addresses carry it, its title, the order the page lists them in, and the countries that
+ * fall in it by ISO 3166 alpha-2 code as Google gives them. The rows are content: the site reads
+ * them (`communityAreas` in `lib/communities`) and the app reads the same table, so a change of
+ * grouping reaches both at their next read. A country in no area falls in none until someone
+ * chooses one. These helpers take the rows and keep no list of their own.
+ */
+export type Area = Pick<Row<"community_areas">, "id" | "title" | "position" | "countries">;
+
+/** The areas in the page's order. */
+export const areasInOrder = (areas: readonly Area[]): Area[] =>
+  [...areas].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+
+/** Every area's id in the page's order, then "" for the places in none. */
+export const areaOrder = (areas: readonly Area[]): string[] => [
+  ...areasInOrder(areas).map((a) => a.id),
+  "",
+];
+
+/** The area a country falls in, by its code whatever its case; "" for one in none. */
+export const areaOf = (country: string, areas: readonly Area[]): string => {
+  const code = country.toUpperCase();
+  return areas.find((a) => a.countries.some((c) => c.toUpperCase() === code))?.id ?? "";
+};
+
+/** A region's name; an id from before the ids took underscores (`united-states`) reads the same. */
+export const areaTitle = (id: string, areas: readonly Area[]): string =>
+  areas.find((a) => a.id === id.replaceAll("-", "_"))?.title ?? "Elsewhere";
+
+/** A region's segment in its page's address: its id with hyphens, `elsewhere` for none. */
+export const areaSlug = (id: string) => (id ? id.replaceAll("_", "-") : "elsewhere");
+
+/** The region an address names; null where it names none. */
+export const areaFromSlug = (slug: string, areas: readonly Area[]): string | null =>
+  slug === "elsewhere" ? "" : (areas.find((a) => a.id === slug.replaceAll("-", "_"))?.id ?? null);
+
+/** A region's page: every community in it, found by place. */
+export const areaHref = (id: string) => `/communities/areas/${areaSlug(id)}`;

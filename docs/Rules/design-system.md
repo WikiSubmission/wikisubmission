@@ -1,0 +1,323 @@
+# Design system
+
+A method, not a look. Short enough to check a screen against.
+
+## Inputs
+
+- Product: WikiSubmission. Open tools and creative works for the belief in God, in the
+  message of worldwide unity presented by Dr. Rashad Khalifa.
+- Owner: WikiSubmission, a nonprofit.
+- Direction: Quiet library, chosen 2026-09-13 from three boards. The text is the object.
+- Identity in one line: "A quiet library for the message of God." Settled 2026-09-13 with the design handoff.
+- Philosophy: Apple and Robinhood inspired, with clear headings, generous cards, compact controls,
+  and calm rows. One system sans carries the interface; serif belongs to scripture. Sheets and
+  the floating dock keep the reader's place. Dynamic Type and Reduce Motion are honored.
+- Ground: Apple's system backgrounds, nothing custom, the page the deepest tone in both
+  appearances so the bands lift from it the same way in each. Light is a white page with `#f2f2f7`
+  bands (`band`) and white panels and cards; dark is black with `#1c1c1e` bands and panels and
+  `#2c2c2e` cards (changed 2026-10-01 from a gray light page with white bands, which read as the
+  reverse of dark). Secondary text is Apple's opaque grays, never
+  an alpha label; in dark the second tier is `#d1d1d6` (changed 2026-10-01 from `#ebebf5`, which
+  stood beside white as white, so "Sura 44" and its name read as one tone). The page carries no tint; violet is the accent.
+- Surfaces: solid objects with an Apple gloss. A card and a sheet are near-opaque
+  surface color over a backdrop blur, with a sheen fading from the top edge and the liquid glass
+  edge: a specular rim where light catches the top and bottom (`glass-rim`) and a shade at the
+  sides (`glass-shade`), inset, so a capsule's rim thins toward its ends (2026-10-08, after the
+  Liquid Glass material; Button and the switch's knob take it as `glass-edge`). A control's glass
+  also darkens just inside its foot in light (`glass-depth`), as a lens does. In dark the rim is
+  faint and surfaces still lift by tone. The bar is the one exception: the navbar and its menu
+  (`bar-glass`, translucent over a stronger blur with a sheen down its height) and what floats over
+  the page are liquid glass. What floats is Apple's regular material, the same in light and dark
+  (2026-10-09): a frosted body (`bar-float`) over a 24 blur, a half-pixel highlight along its top
+  (`glass-rim`), a half-pixel stroke round it (`glass-stroke`) and a soft lift (`glass-lift`), with
+  no gradient. The dock, quiet and danger controls and the segmented track take it as `bar-float`;
+  menus and popovers as `glass-float`. Glass controls that belong together share one capsule, as
+  the app's toolbar groups its items (`glass-group` on a `bar-float`): the controls inside lie in
+  its glass with none of their own (a sheet's bar, the dock's steps). Over a picture, floating glass turns clear, as iOS's clear glass
+  over media: a page's picture header is `on-media`, and glass inside it takes a near-transparent
+  white body, a brighter highlight and stroke and white ink (`media-glass`), so a back button
+  over a photograph reads as glass rather than a gray patch (2026-10-09). Content surfaces stay solid. Controls are glass (2026-10-08): the primary button, the one action
+  that leads, is tinted glass (`glass-tinted`, the accent frosted with a sheen and the glass edge);
+  a choice made (a selected chip, a toggle that is on) is prominent glass (`glass-prominent`, the
+  first ink the same way); the rest are the floating glass or the panel. Ghost surfaces, faint fills, and
+  faint text are bugs.
+- Accent: deep violet, light `#341e76`, dark `#9a84ea` (raised on 2026-09-25 so it reads at AA as text on the dark panel and card). Darkened two steps on 2026-10-08 from `#4a2aa6` in light; the dark accent stays, since it sits at the AA floor as text on the card, and only its fills (the tinted primary button, the switch's track) took the darker steps, the button's label turning white in dark to keep its contrast. It marks the one action that leads (the
+  primary button's tinted glass) and a live state (a playing verse, a field being typed in, a switch
+  that is on, a link in prose); every other control is glass without it. Decorative accent is a bug, with one exception: an
+  accent backdrop, which every top-level area opens on, once per page on its opening section. An
+  opening section (a title band, a page header) sits on the page ground, never on the panel band,
+  with a hairline drawing on it where the area warrants one and no tint of its own, so sections
+  stay distinct; a section may ask to `fade` into the page at its foot, case by case. The home
+  takes the meridians, and the Quran front page's title band the `canopy` with the fade
+  (`docs/Features/backdrops.md`).
+- Tiles: six deep tones (`tile-indigo` to `tile-plum`) belong to the geometry on cards, where a set
+  of things to browse needs telling apart. They carry white words and never mark an action.
+- Faces: the system sans carries headings, entry names, navigation, body copy, and counts. Compact
+  badges may use the smaller `badge` role; ordinary interface text keeps its existing floor.
+  Counts use tabular figures. The serif voice remains for the Reading scroll, the introduction
+  and appendices, and quoted scripture; the Verses and Words modes set the translation in the
+  interface face at the same size (`verse`, 2026-10-01). Amiri
+  Quran remains the Arabic scripture face, bundled in the app and loaded when needed. Persian and
+  Urdu, in any role, take the system's Naskh (`naskh`, Geeza Pro) a quarter over the role's size,
+  upright, on the site and in the app, since left to the language tag the system set a slanted
+  Nastaliq that read small (2026-12-01). Link preview
+  images, whose renderer cannot reach system fonts, set in Inter, scripture included, and use it
+  nowhere else.
+- Geometry: controls are capsules. Cards 20, sheets 24, rows and focus shapes 10. Buttons and
+  selects are 32 tall by default; a hero action or form field can use 44. Labels use medium
+  weight, with 12 horizontal padding on small buttons; the primary button's label is a step up, at
+  the heading's weight. Swift's button styles draw the same two boxes. Table rows are 36 on a desk
+  and 44 on a phone. Search and filters occupy separate lines above a table. Row descriptions sit below
+  their titles instead of competing with them on one line.
+- Hover: a dedicated neutral wash, 4% in light and 6% in dark. Hairlines stay in place. Filters
+  have a solid surface and hairline border at rest, prominent glass when selected. Violet stays with actions and
+  live reader states. Press feedback is liquid glass: the control grows and lights from within
+  beneath the pointer.
+- Focus: keyboard focus is a 2 accent ring set 2 off the control (`focus` in the manifest), so it
+  reads on a filled control (a primary button, a switch that is on). It is the keyboard's alone:
+  after a press (`data-input` on the root, `INPUT_SCRIPT`), a focus a menu or a sheet moves as it
+  opens draws no ring. Inside a sideways scroller or
+  a list on one panel, which clip what overhangs them, it is drawn just inside the edge; a shelf
+  keeps room for it outside its cards instead, since a tile's tone would hide it.
+- Art direction: the crescent-and-tree mark, grayscale pencil illustration, used as a mark and
+  never as a backdrop. A set of fifteen warm monochrome figures on transparent ground, in
+  `packages/ui/assets/figures`, each assigned to a surface by meaning (see the Brand page). One
+  figure per surface, at a manifest size (hero 320, section 200, card 96), on the page, never
+  cropped, never a backdrop. Their ochre is artwork, not a UI color. No photography.
+  Generated paintings are a separate set: a card backdrop sits behind a tile's words, and a
+  section graphic may stand as a framed picture between two sections of a room (not a document),
+  at the card radius and with no words over it. See `docs/Rules/artwork.md`.
+- Forbidden: drop shadows (but the light lift of floating glass, below), decorative accent, hover movement, restyled system chrome, exclamation
+  marks, decorative backdrops beyond the one opening backdrop above, ghost or translucent-over-page surfaces, faint text, a control
+  that is not a capsule (controls are capsules since 2026-09-13), and eyebrow-style components
+  of any kind: no small label, mono line, or overline above a title or a group. Headings carry
+  their own weight.
+
+## The manifest, slimmed (2026-09-13)
+
+After the brand page showed the variety, the manifest was cut to what the screens use. Color was cut to
+the ideas the screens use: page, band, panel, one fill, glass and its highlight, three inks, two hairlines, scrim,
+accent with pressed, wash, and ink, danger, success. Type is 14 roles: hero, title,
+heading, reading, verse, entry, body, label, label-sm, caption, footnote, readout, quote, arabic.
+Since then (2026-09-24): `display`, the one title larger than hero, for the Quran front page;
+`headline`, the bold interface line Apple names so, for words on a colored tile; `numeral`, the
+same face at 40, for a figure a tile leads with; `subhead`, Apple's Subheadline, the interface
+face at 14 regular, for table cells and the line beneath a choice (2026-09-27); `danger-wash`, the
+danger ink's tint behind a danger badge (2026-09-27); `inset`, the tone a borderless card takes inside a
+white panel or sheet; `lead`, the interface face at 18 and a weight step up, for the line beneath a
+page's title (2026-10-05); and the six tile
+tones for geometry. Space is the named rhythms in the manifest. Anything removed had one use or duplicated a neighbor. The
+Transport and player wait for the audio feature and are not in the system today.
+
+On 2026-10-05 the near twins went, so a choice between two names is a choice between two looks:
+`readout` (identical to `subhead`) and `footnote` (15, between `subhead` and `body`) became
+`subhead`, `entry` became `label`, and `headline` (20) became `heading` (22). Fifteen roles remain.
+The rhythms became a scale named by size, `xs` 6, `sm` 10, `md` 16, `lg` 28, `xl` 40, with the rail
+gap (12) folded into `sm`; the margins, control paddings and hit sizes keep their names, since
+they say where they belong. A retired name goes from the web and the iOS app in the same change;
+the Swift package keeps no deprecated aliases (2026-10-17).
+
+## 1. One source of truth
+
+- Every visual value lives in `packages/tokens/tokens.json`.
+- Generators write `generated/tokens.css` and `Tokens.swift`. Nobody edits a generated file.
+- `pnpm lint` (`scripts/lint-design.mjs`) fails on raw colors, sizes, shadows, hover movement,
+  and dashes outside the system. A value in a client and not in the manifest is a bug, not a
+  variant. `pnpm tokens check` only says the generated files match the manifest, and `pnpm tokens
+  build` refuses a manifest the outputs would get wrong: a role naming no face, a role below its
+  face's floor, a rename pointing at a removed name.
+- The web's breakpoints are the manifest's (`breakpoint`: `md` 768, the narrow one, and `lg`
+  1024, the wide one). Tailwind's `md:` and `lg:` read them, and a stylesheet reaches them with
+  `@variant md`, never a written width.
+- The stacking order is the manifest's too (`layer`, named by surface: `backdrop`, `raised`,
+  `subbar`, `menu`, `sheet`, `dock-scrim`, `dock`, `bar`). A class is `z-sheet` and a stylesheet
+  reads `var(--z-index-sheet)`, never a number, so a new surface takes its place by name.
+- Platforms may add what they genuinely need (hover on web, the press gesture on touch) on a
+  line marked `tokens-allow` with a reason.
+
+## 2. Roles, not values
+
+- Type is the fixed set of roles in the manifest. Call `text-title` or `.role(.title)`, never a size.
+  Each role names an Apple text style so iOS scales with Dynamic Type; web sizes are the defaults.
+- Each face has one job. Floors (`floor` in the manifest, which the build enforces): voice never
+  below 14, interface never below 12, instrument never below 10, Arabic never below 16.
+- On iOS a role takes the manifest's size, scaled with Dynamic Type from its text style, and a
+  compact width takes the role's `phone` metrics, as a phone does on the web.
+- Italic means three things and nothing else: a quoted verse set apart, a sura subtitle, and a
+  footnote. Never in a right-to-left script, which has no italic: there it stands upright.
+- Color is Apple's semantic set: page, band, panel, one fill, three ink levels, two hairline levels,
+  one glass with a highlight, one accent with pressed, wash, and ink, danger, success. Every ink
+  that sets text, the status inks included, reads at AA (4.5:1) on the page, band, panel, card and
+  inset in both appearances, and the generator's test checks it: `success` is a darker green in
+  light than the system's (changed 2026-10-06 from `#34c759`, 2.2:1 on white), and `danger` a
+  lighter red in dark (from `#ff453a`, 4.1:1 on the dark card).
+  The ink on a filled control, a tile and a badge is `accent-ink`, white in both appearances; a
+  filled control that carries it (the primary button, the switch's track, the accent pill and
+  badge) is `tinted`, the accent frosted, which in dark is deep enough for white to read where the
+  lighter dark accent is not (2026-10-10; until then `accent-control` and `accent-control-ink`
+  did this with a second violet and a black ink). Anything else belongs to one feature and is
+  named for it. On 2026-10-10 the set lost eight names that said one thing twice: `glass-hi` is
+  `glass-rim`, the two control sheens are `control-sheen`, `tinted-ink` is `accent-ink`, `veil`
+  is `accent-wash`, `panel-hover` is the `hover` wash. `warning-wash`, never used, went on
+  2026-10-17.
+- Spacing is a scale named by size: `xs` 6, `sm` 10, `md` 16 (a card's padding), `lg` 28 (between
+  sections of a page), `xl` 40. Edges keep their own names: page margin 20, sheet margin 24, rail
+  margin 8, desk margin 40. Three margins carry every edge, through the `Shell` primitive
+  (`shell-gutter`) on web and `pageGutter()` on iOS. Control padding
+  is exact and off the grid so filled and hairlined controls share one outer box.
+- Four UI radii (control 10, card 20, sheet 24, pill), one hairline width, three icon sizes.
+  Devices on marketing surfaces are the app's own renders, cut from their ground, never a
+  drawing of an interface that has not been designed.
+- Hairlines and the card fill are alphas of the ink, so they sit on any wash in either appearance.
+
+## 3. One grammar, many rooms
+
+- The primitives in `docs/Rules/primitives.md` carry the product: Shell, Section, PageHeader,
+  Verse, Card with List and Row, Input, Sheet, Button. New screens compose them.
+- Sections separate by alternating treatment. The band is flat: no hairline, no sheen, no
+  highlight, the footer included.
+- Rooms differ by tone, crop, motion, and texture, never by a new layout.
+- A new primitive is a written decision in `docs/Features`, not a local improvisation.
+- Distinction comes from spacing and type. A card is a solid surface with a gloss and a hairline.
+- No drop shadows, but one: glass that floats over the page (`bar-float`, `glass-float`) is lifted
+  on a soft, diffuse shadow, `glass-lift`, drawn only by the tokens, in light and dark (2026-10-09).
+  Otherwise lift is glass over content, a hairline, and space. The glass edge is inset lines.
+- What scrolls beneath the bars softens as it nears them (a progressive blur below the lowest bar,
+  `styles.css`), in light and dark.
+
+## 4. Motion
+
+- Durations: fast (label flips), snap (symbol swaps), settle (expand and collapse), page (a
+  route's content entering), turn (a page of the book turning over), pause (a prompt standing
+  alone before its first sample), form (a backdrop forming in, once), drift (a backdrop's ambient
+  drift), trace (a line drawing itself and letting go), type (the step between letters of a line
+  typed in).
+- A sheet lowers on a pull past a quarter of its height or a quick flick (`motion.pull`), short of
+  both it settles back; every sheet that lowers on a pull takes the same two values.
+- One press gesture on filled controls only: buttons, the play control, dismiss and clear
+  buttons. As Liquid Glass presses (2026-10-08): the control grows to 1.05 on the `press` spring
+  and a light rises inside it beneath the pointer (`GlassLight`, mounted once at the root, moves
+  it there), then it settles back on the `release` spring with a small overshoot. A hover raises
+  a faint light. Springs are `motion.spring` in the manifest, a duration and a bounce as SwiftUI
+  names them, drawn on the web as `linear()` easings. The iOS app keeps its 0.98 press. Links,
+  rows, and text change color only and never scale. One exception, at the owner's request: a word in
+  Words and in the Arabic line of Verses grows to 1.06 under the pointer, never under Reduce
+  Motion.
+- Moving between pages: ready content replaces the previous page immediately. The navbar, the
+  section bar, and the dock hold their place. Route templates still handle scroll on arrival
+  through `PageTransition` in `apps/web/components/page-transition.tsx`. The reader and dashboard
+  manage their own sheets and scroll.
+- Entrances: sections marked `reveal` rise as they scroll into view, on the scroll's own timeline (CSS view
+  timelines, no script), so content is never hidden waiting for JavaScript and a browser without
+  view timelines shows it as it is (2026-10-29: a library computer's browser showed the home
+  page's sections as empty bands). The fade is over a fixed length of scroll (`12rem`), never a
+  share of the section, which for a tall one is most of its height; the sheet rises and its
+  scrim fades over `settle`. Every interactive element eases its color over `fast`.
+- Reduce Motion stills every backdrop and removes every entrance and transition. Nothing flashes or pulses.
+- Animate at the source: wrap the state change, let the appearing view carry the transition.
+- Controls never move on interaction. Same height empty, filled, and focused. Reserve slots.
+
+## 5. Chrome discipline
+
+- Never restyle system navigation chrome. Put the voice in the content.
+- A modal is told apart by light, not by gray. Its heading sits at the head of its content.
+- No drag indicator. One dismissal grammar: chevron lowers, x closes a flow, Cancel and Save for an editor.
+
+## 6. Product laws
+
+1. At a glance: show the thing itself, small, rather than a label pointing at it.
+2. Zero-cost structure: derive from what the person did, never ask at entry.
+3. Delay decisions: one default, one primary action, advanced controls behind one quiet door.
+4. Keep categories apart: presented (scripture, appendices), played (audio, prayer times),
+   entered (search, notes). Never blur their treatments.
+5. Capability without an account. An account buys durability, never features; the one exception
+   is more of what costs us per use, a larger daily allowance of AI answers. Lead with what it
+   carries forward.
+6. Privacy visible where it matters. If content leaves the device, the screen says so there, reversibly.
+7. Safety and limits in plain words, before first use, on the page where the action happens.
+
+## 7. Controls and marks
+
+Each of these was corrected more than once; check a screen against them before it is shown.
+
+- A button's label stands whole, at the size the design gives it, on the narrowest phone (375
+  wide) and beside its neighbors. When it does not fit, shorten the words. Never let it
+  truncate, and never step the buttons down a size or stack them to make room.
+- A symbol stands bare, in an ink: the second ink, or the accent where it marks the one action.
+  Never on a colored square, a tinted tile, a circle or a plate. Tile tones are for content
+  tiles (suras, works), never behind a symbol.
+- A control or a badge is not pinned to the far edge of a heading's line because the line had
+  room; set there it reads as a property of the heading. It takes its own line and real space.
+  A data row's own control stays on its row.
+- Nothing judges what is typed while it is typed: no live tally, no offer that pops up. Checks
+  report when the action is asked for.
+- A list that will grow is chosen in a sheet with a search, never laid out whole as chips.
+- Before adding a container, an accent, a figure, a primitive or a sentence, cut it and see
+  whether the screen still works. It usually does.
+
+## 8. Space, arrival and feedback
+
+- Spacing is the most frequent correction. Related things sit close and read as one unit: a
+  title and its author, a title and its description, a label and its value. Gaps are the same
+  between like components and between the site and the app. No dead space under a header and no
+  loose line spacing.
+- Content arrives whole, with the house fade, once it has loaded: no pieces popping in, no
+  layout shift, no loader inside a loader, no raw id or loud placeholder shown first. A tap is
+  answered at once. A picture's placeholder is the plain secondary fill.
+- A sheet or a card never changes state or size just before it dismisses, or when a control
+  inside it is tapped.
+- An error or the result of an action is a toast, never a line of red text or a word such as
+  "Copied" set beside the control.
+- Be generous with line limits: a title, an author or a description cut short is a defect.
+- An icon leads its label, keeps a fixed width, and aligns with the first line of text that
+  wraps. An icon that acts is a real button. Chevrons, icons and checkmarks sit centered on
+  their text; check this before handing a screen over.
+- Reading text is one regular weight everywhere, neither thin nor bold. It was changed in both
+  directions and put back; do not change it again without asking.
+- A change to the site is checked at a phone's width: nothing cramped, cut off or pushed off
+  the screen, tables included.
+
+## Documents
+
+A document (a policy, a statement, a long page of prose) is one paragraph in plain words, then
+the text. Decided 2026-10-01 on the policies, revised 2026-10-02, and the pattern for every page
+of prose. It is data (a `Document` in `apps/web/content`) rendered by one component,
+`DocumentPage`; the policies and the transparency page use it (About left the pattern on 2026-10-02).
+
+- It opens as every page does: the title on the band, and nothing beneath it. No lede, no
+  subtitle, no caption.
+- The first paragraph says what the document says, in the first ink. The sections follow in the
+  second ink, each one or two short paragraphs. A section whose particulars are a list sets
+  them as `Facts` before its paragraph, once.
+- A link lives in the sentence that needs it, as `[words](href)` in the text, and nowhere else: no
+  list of links beneath a paragraph, which reads as footnotes. A place a reader goes without a
+  sentence to carry it is a `Facts` row with an href. A source or a verse a sentence rests on is a
+  footnote: a raised numeral in the text, the note at the foot of the document (`Footnotes`; the
+  mark goes back into the package with the first document that cites).
+- The contents sit beside the text as an `Article` at reading width and follow the reader: the
+  section whose heading has passed under the bars is the current one. Beneath them, the date the text
+  changed, which links to its history in the repository, the document's provenance.
+- Nothing on the page is sticky but the bars and the contents. A heading is a hash link.
+- A founding document (the bylaws) is the one exception to the interface face: it is set in the
+  reading register, as the introduction and the appendices are, with the `document-*` styles.
+  It reads as a document, not as a web page; see `docs/Features/bylaws.md`.
+- The text is short, broad, and about the reader. Name no vendor, system, or internal tool unless
+  the reader needs it; "an AI provider" over its name, "the providers that run the site" over the
+  stack. Leave out what can be left out. What belongs to the people who run the site (staff tools,
+  uploads, records of their work) belongs in the handbook, not the policy.
+
+## Sheets and actions
+
+A sheet's actions are anchored at its bottom edge in an enclosed row: a hairline above them
+spanning the sheet, and a card padding of air between the rule and the buttons. Only the content region between the heading
+and the actions scrolls; the heading and the actions never move. This is the policy for every
+sheet and dialog-like surface, on every platform.
+
+A sheet rises from the bottom edge on a phone. A sheet whose content is a field hangs from the top
+edge instead (`anchor="top"`): its content changes as you type and the keyboard takes the bottom
+half, so the field must not move. The field marked `data-autofocus` takes the caret inside the tap
+that opened the sheet, which is the only focus a phone raises its keyboard for. A sheet's
+affirmative action is disabled until the draft differs from what is on the page.
+
+A page header has two sizes. `hero` opens a page. `compact` names a place the reader is already
+inside, at heading size on a shallow band, one line on a phone; the Quran band uses it.

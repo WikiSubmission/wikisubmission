@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm check)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(pnpm db functions:check)",
+      "Bash(deno check *)",
+      "Bash(pnpm db check)",
+      "Bash(gh run watch *)",
+      "Bash(pnpm exec tsc --noEmit)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm db prod:status)",
+      "Bash(dig *)",
+      "Bash(pnpm typecheck)",
+      "Bash(host *)",
+      "Bash(cf dns records list *)",
+      "Bash(pnpm test)",
+      "Bash(gcloud organizations get-iam-policy *)",
+      "Bash(gcloud projects get-iam-policy *)",
+      "Bash(gcloud identity groups memberships list *)",
+      "Bash(gh variable list)",
+      "Bash(gh secret list)",
+      "Bash(pnpm env:check)"
+    ],
+    "deny": [
+      "Bash(pnpm secrets *)",
+      "Bash(pnpm db prod:migrate*)",
+      "Bash(pnpm db prod:run*)",
+      "Bash(pnpm db quran:publish*)",
+      "Bash(git push --no-verify*)",
+      "Bash(git push * --no-verify*)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git add -A*)",
+      "Bash(git add --all*)",
+      "Bash(supabase link*)",
+      "Bash(supabase db push*)",
+      "Bash(supabase db pull*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/session-start.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

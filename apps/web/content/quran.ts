@@ -1,0 +1,34 @@
+import { siteGroups } from "@ws/site";
+
+const quran = siteGroups.flatMap((g) => g.links).find((l) => l.href === "/quran");
+if (!quran?.formal) throw new Error("The site map's Quran link has no formal name");
+
+/** The book's short name, the Quran link's `formal`: "The Final Testament". */
+export const BOOK_SHORT = quran.formal;
+
+/** The call to read it, on the home page and the not-found page. */
+export const READ_BOOK = "Read the Final Testament";
+
+/**
+ * What the book and its parts are called, wherever they are named: the reader's dock and tiles,
+ * search, the dashboard's counts, the head, the structured data and the cards. One spelling, so a
+ * rename is one edit; the short name comes from the site map, as above.
+ */
+export const DOCUMENTS = {
+  introduction: "Introduction",
+  /** The book, under the introduction's name in the dock. */
+  book: `Quran: ${BOOK_SHORT}`,
+  appendices: "Appendices",
+  /**
+   * The introduction and the appendices together, where matches from both are one group: named
+   * Appendices, the introduction being one of the documents the name brings to mind.
+   */
+  documents: "Appendices",
+  today: "Verse of the day",
+  random: "Random",
+  /** The introduction, the appendices and the verse tiles together, beneath the chapters. */
+  rest: "The rest of the book",
+} as const;
+
+/** The verse action that opens the chat on a verse, in the verse's menu and its study sheet. */
+export const ASK_ABOUT_VERSE = "Ask";

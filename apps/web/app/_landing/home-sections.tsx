@@ -1,0 +1,281 @@
+import { site } from "@ws/site";
+import {
+  ArrowGlyph,
+  BookmarkGlyph,
+  ButtonLink,
+  ChevronGlyph,
+  NavLink,
+  Rail,
+  Section,
+  Shelf,
+  Text,
+  VStack,
+} from "@ws/ui";
+import type { ReactNode } from "react";
+import { AskExamples, AskPrompt } from "../../components/ask-prompt";
+import {
+  DocumentShelf,
+  SubjectShelves,
+  SuraShelf,
+  subjectKinds,
+} from "../../components/book-shelves";
+import { WorkCard } from "../../components/library/work-card";
+import { RandomVerseButton } from "../../components/reader/random-verse";
+import { ShelfChoice } from "../../components/shelf-choice";
+import { ShelfName } from "../../components/shelf-name";
+import { BOOKMARKS } from "../../content/bookmarks";
+import { LIBRARY_LEDE } from "../../content/library";
+import { BOOK_SHORT } from "../../content/quran";
+import { libraryFront } from "../../lib/library/front";
+import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
+import { tracks } from "../../lib/music/catalog";
+import { getAppendices, getChapters, getChatOpenings } from "../../lib/quran";
+import { getTopicsOrNone } from "../../lib/quran/topics";
+import { bookmarksHref, DOCUMENTS, indexHref, plainState } from "../../lib/reader/href";
+import { MusicChoice } from "./music-choice";
+import { RAIL } from "./pill-rail";
+import { RecentlyRead } from "./recently-read";
+
+/** Where a section sits in the page's alternation of the band and the page. */
+interface Placed {
+  treatment: "band" | "page";
+}
+
+/** A section's heading and its one line, as each of the home's sections opens. */
+function Heading({
+  id,
+  title,
+  lede,
+  href,
+}: {
+  id: string;
+  title: string;
+  lede: string;
+  /** The section's own page, the title the way to it with a chevron, as the book's heading is. */
+  href?: string;
+}) {
+  return (
+    <VStack spacing="xs">
+      <Text as="h2" id={id} font="hero">
+        {href ? (
+          <NavLink
+            href={href}
+            font="hero"
+            color="primary"
+            className="inline-flex items-baseline gap-xs rounded-control"
+          >
+            {title}
+            <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+          </NavLink>
+        ) : (
+          title
+        )}
+      </Text>
+      <Text font="lead" width="status">
+        {lede}
+      </Text>
+    </VStack>
+  );
+}
+
+/**
+ * The Final Testament, as the app's Explore sets it: its name with a chevron, the way to the Quran's
+ * front page, then chips that choose what the row holds, every sura or the introduction and the
+ * appendices, each a poster as the front page draws them (on its tile until its painting is made),
+ * or the subjects. Beneath the row, Browse (the whole of what it holds), Bookmarks and a verse at
+ * random, then what was read lately; then, with `ask`, SubmissionAI folded in (`AskSection`), as
+ * the app's Explore closes the book's section on it.
+ */
+export async function BookSection({ treatment, ask = false }: Placed & { ask?: boolean }) {
+  const [chapters, appendices, subjects] = await Promise.all([
+    getChapters(),
+    getAppendices(),
+    getTopicsOrNone(),
+  ]);
+  const kinds = subjectKinds(subjects);
+  const counts = chapters.map((c) => ({ number: c.number, verses: c.verses }));
+  /**
+   * A row with the ways in beneath it, Bookmarks, a verse at random and History, one row of pills
+   * that scrolls, as the app's Explore sets it.
+   */
+  const withActions = (row: ReactNode) => (
+    <VStack spacing="md">
+      {row}
+      <Rail className={RAIL} aria-label="Ways in">
+        <ButtonLink variant="glass" href={bookmarksHref(plainState)} className="shrink-0">
+          <BookmarkGlyph aria-hidden />
+          {BOOKMARKS}
+        </ButtonLink>
+        <RandomVerseButton title={DOCUMENTS.random} chapters={counts} />
+        <RecentlyRead />
+      </Rail>
+    </VStack>
+  );
+  return (
+    <Section treatment={treatment} reveal aria-labelledby="book-title">
+      <VStack spacing="lg">
+        {/* The chips belong to the heading, so they sit close under it. */}
+        <VStack spacing="sm">
+          <Text as="h2" id="book-title" font="hero">
+            <NavLink
+              href={indexHref(plainState)}
+              font="hero"
+              color="primary"
+              className="inline-flex items-baseline gap-xs rounded-control"
+            >
+              {BOOK_SHORT}
+              {/* At the heading's own scale, as the app's section headings draw it. */}
+              <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+            </NavLink>
+          </Text>
+          <ShelfChoice
+            label={BOOK_SHORT}
+            shelves={[
+              {
+                id: "chapters",
+                label: "Chapters",
+                row: withActions(<SuraShelf chapters={chapters} />),
+              },
+              {
+                id: "appendices",
+                label: DOCUMENTS.appendices,
+                row: withActions(<DocumentShelf appendices={appendices} />),
+              },
+              ...(kinds.length
+                ? [
+                    {
+                      // The subjects a row a kind, each kind's name the way to all of it; called
+                      // Explore, since its first row is the Library's topics.
+                      id: "explore",
+                      label: "Explore",
+                      row: withActions(<SubjectShelves kinds={kinds} />),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </VStack>
+        {ask ? <AskSection /> : null}
+      </VStack>
+    </Section>
+  );
+}
+
+/**
+ * SubmissionAI within the book's section, as the app's Explore folds it in: the composer that
+ * raises the chat over the home page, which says what it is with no heading over it, then the
+ * day's questions to begin with. The chats themselves stand in search's panel (`BeforeSearch`).
+ */
+async function AskSection() {
+  const questions = await getChatOpenings();
+  return (
+    // The questions to begin with a small step under the field, so the two read as one.
+    <VStack spacing="xs">
+      <VStack width="reading">
+        <AskPrompt />
+      </VStack>
+      <AskExamples questions={questions} />
+    </VStack>
+  );
+}
+
+/**
+ * Music: a row of artwork, each a press that plays it here, chosen with chips
+ * (Featured, New, Favorites, each where it holds a track), and the way to the rest.
+ * Nothing published, no section.
+ */
+export async function MusicSection({ treatment }: Placed) {
+  const list = await tracks().catch(() => []);
+  if (!list.length) return null;
+  return (
+    <Section
+      treatment={treatment}
+      backdrop="echo"
+      place="section-head"
+      reveal
+      aria-labelledby="music-title"
+    >
+      <VStack spacing="lg">
+        <Heading id="music-title" title="Music" lede="Tracks from the community, free to hear." />
+        <MusicChoice tracks={list} />
+        <div>
+          <ButtonLink href={site.music} variant="glass" size="large">
+            Listen to all
+            <ArrowGlyph />
+          </ButtonLink>
+        </div>
+      </VStack>
+    </Section>
+  );
+}
+
+/**
+ * The Library, as the app's Explore sets it: every shelf a row of its own under its name, the
+ * name the way to the shelf, its works as cards of their words (`WorkCard`), one gap between every
+ * row: a section without series is its one shelf under the section's name (Books, International),
+ * a section with series a row a series under the series' name (Research, Sermons). Then Open the
+ * Library. Scripture is left out, as the app's Explore leaves it: the Final Testament leads the
+ * page already.
+ */
+export async function LibrarySection({ treatment }: Placed) {
+  const sections = (await libraryFront().catch(() => [])).filter(
+    ({ section }) => section.slug !== "scripture",
+  );
+  if (!sections.length) return null;
+  const shelves = sections.flatMap(({ section, rows }) =>
+    rows.map(({ shelf, works }) => ({
+      shelf,
+      works,
+      href: section.series.length
+        ? `/library/${section.slug}/${shelf.slug}`
+        : `/library/${section.slug}`,
+    })),
+  );
+  return (
+    <Section
+      treatment={treatment}
+      backdrop="shelves"
+      place="section-head"
+      reveal
+      aria-labelledby="library-title"
+    >
+      <VStack spacing="xl">
+        <Heading id="library-title" title="Library" lede={LIBRARY_LEDE} href={site.library} />
+        <VStack spacing="lg">
+          {shelves.map(({ shelf, works, href }) => (
+            <VStack
+              as="section"
+              key={shelf.id}
+              spacing="md"
+              aria-labelledby={`home-library-${shelf.id}`}
+            >
+              <ShelfName
+                id={`home-library-${shelf.id}`}
+                href={href}
+                title={shelf.title}
+                font="heading"
+                level="h3"
+              />
+              <Shelf label={shelf.title} size={SHELF_SIZE[shelfLook(works)]}>
+                {works.map((work) => (
+                  <WorkCard
+                    key={work.id}
+                    work={work}
+                    look={shelfLook(works)}
+                    shelfTitle={shelf.title}
+                  />
+                ))}
+              </Shelf>
+            </VStack>
+          ))}
+        </VStack>
+        <div>
+          <ButtonLink href="/library" variant="glass" size="large">
+            Open the Library
+            <ArrowGlyph />
+          </ButtonLink>
+        </div>
+      </VStack>
+    </Section>
+  );
+}

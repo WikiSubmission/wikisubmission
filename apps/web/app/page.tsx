@@ -1,0 +1,109 @@
+import { site } from "@ws/site";
+import { ArrowGlyph, ButtonLink, Feature, Section, Text, VStack } from "@ws/ui";
+import { AppStoreBadge } from "../components/app-store-badge";
+import { Beliefs } from "../components/beliefs";
+import { PairDevices, SuiteDevices } from "../components/devices";
+import { ScripturePassages } from "../components/scripture-passages";
+import { tenets } from "../content/beliefs";
+import { READ_BOOK } from "../content/quran";
+import { aiConfigured } from "../lib/ai";
+import { JsonLd } from "../lib/meta/json-ld";
+import { type PageMeta, pageMeta } from "../lib/meta/page-meta";
+import { indexHref, plainState } from "../lib/reader/href";
+import { CommunitiesGlobe } from "./_landing/communities-globe";
+import { BookSection, LibrarySection, MusicSection } from "./_landing/home-sections";
+
+const meta: PageMeta = {
+  kind: "site",
+  title: `${site.name}: ${site.tagline}`,
+  absoluteTitle: true,
+  description: site.summary,
+  path: "/",
+};
+
+export const metadata = pageMeta(meta);
+
+// The music and the Library's sections are read as the page is asked for, as their own pages are.
+export const dynamic = "force-dynamic";
+
+/**
+ * The sections under the opening: the book (SubmissionAI folded into it, as the app's Explore
+ * has it), then the communities, music and the Library; then the belief, the scriptures' words
+ * and the app.
+ */
+const SECTIONS = ["book", "communities", "music", "library", "beliefs", "passages", "app"] as const;
+
+/** A section's ground: the band and the page in turn, the band first under the opening. */
+const turn = (section: (typeof SECTIONS)[number]) =>
+  SECTIONS.indexOf(section) % 2 === 0 ? "band" : "page";
+
+export default function Landing() {
+  return (
+    <main id="content" className="flex-1">
+      <JsonLd page={meta} />
+      <Section padding="lg" backdrop="meridians">
+        {/* Centered copy, then the devices beneath it across the column: they are the picture, so
+            they get the room a picture needs rather than a slot beside the text. The App Store
+            badge follows them. */}
+        <VStack spacing="lg" alignment="center">
+          <VStack spacing="md" alignment="center" width="narrow" className="text-center">
+            <Text as="h1" font="display">
+              Scripture, prayer, and reflection.
+            </Text>
+            <Text width="status">
+              We create faith-based technology and creative works. All open-source, in the cause of
+              God.
+            </Text>
+            <div className="flex flex-wrap justify-center gap-sm pt-xs">
+              <ButtonLink variant="primary" href={indexHref(plainState)} size="large">
+                {READ_BOOK}
+              </ButtonLink>
+              <ButtonLink href="#beliefs-title" variant="glass" size="large">
+                Our belief
+                <ArrowGlyph />
+              </ButtonLink>
+            </div>
+          </VStack>
+          {/* The way to the app the devices show, close under them. */}
+          <VStack spacing="sm" alignment="center" className="w-full">
+            <SuiteDevices lead />
+            <AppStoreBadge />
+          </VStack>
+        </VStack>
+      </Section>
+
+      {/* The book: its suras, or its introduction and appendices, chosen with chips; then
+          SubmissionAI folded in, as the app's Explore closes the book's section on it. */}
+      <BookSection treatment={turn("book")} ask={aiConfigured} />
+
+      <Section treatment={turn("communities")} backdrop="town" place="section-head" reveal>
+        <CommunitiesGlobe />
+      </Section>
+
+      <MusicSection treatment={turn("music")} />
+
+      <LibrarySection treatment={turn("library")} />
+
+      <Section treatment={turn("beliefs")} reveal aria-labelledby="beliefs-title">
+        <Beliefs tenets={tenets} />
+      </Section>
+
+      {/* The scriptures' own words, a section of its own, then the app. */}
+      <Section treatment={turn("passages")} reveal aria-labelledby="passages-title">
+        <ScripturePassages />
+      </Section>
+
+      <Section treatment={turn("app")} reveal>
+        <Feature figure={<PairDevices />} picture="trailing">
+          <Text as="h2" font="title">
+            On iPhone and iPad
+          </Text>
+          <Text>The Quran, prayer times, the Library and music, in one app.</Text>
+          <div className="pt-xs">
+            <AppStoreBadge />
+          </div>
+        </Feature>
+      </Section>
+    </main>
+  );
+}

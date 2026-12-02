@@ -1,0 +1,16 @@
+import { DocumentPage, documentMeta } from "../../../components/document-page";
+import { LISTINGS } from "../../../content/legal";
+import { legalTrail } from "../../../lib/legal";
+import { pageMeta } from "../../../lib/meta/page-meta";
+
+const path = "/legal/listings";
+const trail = legalTrail(LISTINGS.title, path);
+
+export const metadata = pageMeta({
+  ...documentMeta(LISTINGS, path, trail),
+  image: { kind: "page", p: "listings" },
+});
+
+export default function Page() {
+  return <DocumentPage document={LISTINGS} path={path} breadcrumbs={trail} underBar />;
+}

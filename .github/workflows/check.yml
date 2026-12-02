@@ -1,0 +1,203 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  # To find the last commit whose check passed, from which the commit messages are read.
+  actions: read
+
+# A newer push makes an older run moot, on main as on a pull request: every run checks the whole
+# tree, so the newest commit's run covers the ones before it, and deploy-hetzner deploys only the
+# newest commit that passes. A quick second push no longer waits for the first run to finish.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Pinned, as every runner here is; move to the next Ubuntu once a run on it passes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      # The local stack's anon key is the Supabase CLI's demo key, the same on every machine and
+      # in the example env file. It opens nothing but a database on this runner.
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
+      REVALIDATE_SECRET: ci-only-secret
+    steps:
+      # The whole history: the commit messages and the secret scan read a push's commits from it,
+      # and what a push changed decides which checks run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # What this run checks against. On a pull request, its base. On main, the last commit whose
+      # check passed, not the push before: a newer push cancels an older run, and that run's
+      # commits would otherwise go unread and its images unbuilt. Without one that this clone
+      # holds, the push's own range, and failing that nothing, which the steps below read as the
+      # pushed commit alone and as every image.
+      - name: The range since the last passed check
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          held() { [ -n "$1" ] && [ "$1" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$1^{commit}" 2>/dev/null && git merge-base --is-ancestor "$1" "$SHA"; }
+          base=""
+          if [ "$EVENT" = "pull_request" ]; then
+            base=$PR_BASE
+          else
+            passed=$(gh run list -R "$REPO" --workflow check --branch main --status success --limit 1 --json headSha --jq '.[0].headSha' 2>/dev/null || true)
+            if held "$passed"; then
+              base=$passed
+            elif held "$BEFORE"; then
+              base=$BEFORE
+            fi
+          fi
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "Base: ${base:-none}"
+      # The commit hook runs only where it is installed; this holds every commit to the same rule
+      # whoever made it: a pull request's commits, and a push to main's, since commits land on main
+      # directly. Dependabot's commits carry upstream release notes, so they are left out.
+      - name: Every commit message follows CONTRIBUTING.md
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            range="$BASE..$PR_HEAD"
+          elif [ -n "$BASE" ]; then
+            range="$BASE..$SHA"
+          else
+            range="$SHA -1"
+          fi
+          failed=0
+          # $range is word-split on purpose: it can be a commit and an option.
+          # shellcheck disable=SC2086
+          for c in $(git rev-list --no-merges $range); do
+            [ "$(git log -1 --format=%an "$c")" = "dependabot[bot]" ] && continue
+            # Two commits pushed with scopes outside the list (privacy, security). Main is not
+            # rewritten under the sessions working on it, so they are passed over by name.
+            case "$c" in
+              dc6078dd6ff7a6bb920e0e7d7eaebc444d2b6ded | 6abbeb3897d82fdbe1896a93d6aee23a489f0a7e) continue ;;
+            esac
+            git log -1 --format=%B "$c" > "$RUNNER_TEMP/message"
+            node scripts/commit-msg.mjs "$RUNNER_TEMP/message" || failed=1
+          done
+          exit $failed
+      # Documentation changes are scanned and linted. The database, functions and site checks run
+      # when their files changed. Without a base, or after a change to this workflow, everything
+      # runs.
+      - name: What changed
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            range="$BASE...$PR_HEAD"
+          elif [ -n "$BASE" ]; then
+            range="$BASE..$SHA"
+          else
+            range=""
+          fi
+          all=true
+          files=""
+          if [ -n "$range" ] && files=$(git diff --name-only $range); then
+            all=false
+            printf '%s\n' "$files" | grep -q '^\.github/workflows/check\.yml$' && all=true
+          fi
+          # A third pattern names files that never count for the flag, though the second matches them.
+          touched() {
+            [ "$all" = true ] && return 0
+            kept=$(printf '%s\n' "$files" | grep -Ev "${2:-^$}" || true)
+            printf '%s\n' "$kept" | grep -Eq "$1"
+          }
+          flag() { if touched "$2" "${3:-}"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_ENV"; }
+          # A root manifest changes what every workspace installs and builds, so it counts for each.
+          root='^(package\.json|pnpm-(lock|workspace)\.yaml|turbo\.json|\.nvmrc)$'
+          # The root tsconfig files are what every workspace's typecheck and the web build extend.
+          ts='^tsconfig\.(base|react)\.json$'
+          # What the notify image copies from outside the functions folder (notify.Dockerfile).
+          shared='^packages/(practices|site|tokens)/src/|^packages/tokens/tokens\.json$'
+          flag CODE "^(apps|packages|scripts)/|$root|$ts"
+          flag FUNCTIONS "^packages/db/supabase/functions/|^packages/db/(deno\.|.*\.Dockerfile)|$shared|$root"
+          flag DB "^packages/db/(supabase/migrations/|supabase/config\.toml|scripts/|package\.json|src/types\.gen\.ts|supabase/functions/_shared/types\.gen\.ts)|$root"
+          # The Deno services and their images are no part of the site; only the contract and the
+          # types under _shared are, which the web app imports.
+          flag SITE "^apps/web/|^packages/|^scripts/smoke(\.sh|-session\.mjs)$|$root|$ts" \
+            "^packages/db/(supabase/functions/(ai|notify|quran|suggest)/|supabase/functions/deno\.|[^/]*Dockerfile)|README\.md$"
+          # The commits to scan, as git log takes them (two dots, where the diff above took three).
+          [ -n "$range" ] && echo "RANGE=${range/.../..}" >> "$GITHUB_ENV"
+          cat "$GITHUB_ENV" | grep -E '^(CODE|FUNCTIONS|DB|SITE)='
+      # Every commit of the range, not the whole history, which earlier runs scanned: a key that was
+      # ever committed is a key to rotate. Without a range, the whole history. The plain binary
+      # needs no license; the action does.
+      - name: No secret in any new commit
+        uses: docker://ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f # v8.30.1
+        with:
+          args: detect --source=. --config=.gitleaks.toml --no-banner --redact --exit-code=1 ${{ env.RANGE != '' && format('--log-opts={0}', env.RANGE) || '' }}
+      - run: pnpm install --frozen-lockfile
+      # Next's build cache, kept between runs, so the web build compiles only what changed. Each
+      # run saves its own and restores the newest; a stale one only costs a miss. Turbo's task
+      # cache stays out: it keeps every past task's output, so each run restored a larger one and
+      # saved a larger one still, until the runner's disk filled.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.SITE == 'true'
+        with:
+          path: |
+            apps/web/.next/cache
+          key: build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            build-${{ runner.os }}-
+      - name: Lint, design rules, generated tokens, typecheck, unit tests
+        if: env.CODE == 'true'
+        run: pnpm check
+      # Documents alone: the lint holds every quoted path, every doc rule and the commit scopes.
+      - name: Lint, for documents alone
+        if: env.CODE != 'true'
+        run: pnpm lint
+      # The same Deno the worker and ai images run on, read from the image so a bump to one moves
+      # the other. The tag only: the image is also pinned by digest, which setup-deno cannot read.
+      - name: Deno version of the images
+        if: env.FUNCTIONS == 'true'
+        run: |
+          v=$(sed -n 's/^FROM denoland\/deno:\([^@[:space:]]*\).*$/\1/p' packages/db/ai.Dockerfile)
+          [ -n "$v" ] || { echo "No denoland/deno tag in packages/db/ai.Dockerfile"; exit 1; }
+          echo "DENO_VERSION=$v" >> "$GITHUB_ENV"
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        if: env.FUNCTIONS == 'true'
+        with:
+          deno-version: ${{ env.DENO_VERSION }}
+      - name: Worker type-checks and its failure paths hold
+        if: env.FUNCTIONS == 'true'
+        run: pnpm db functions:check
+      - name: Local stack starts and migrations apply from zero
+        if: env.DB == 'true' || env.SITE == 'true'
+        run: pnpm --filter @ws/db exec supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor,realtime
+      - name: Sample data loads and database checks pass
+        if: env.DB == 'true' || env.SITE == 'true'
+        run: pnpm db load
+      - name: Generated types match the database
+        if: env.DB == 'true'
+        run: pnpm db types:check
+      - name: Web build against the local database
+        if: env.SITE == 'true'
+        run: pnpm build
+      - name: Built site answers a reader, a malformed URL and each signed-in role
+        if: env.SITE == 'true'
+        run: pnpm smoke

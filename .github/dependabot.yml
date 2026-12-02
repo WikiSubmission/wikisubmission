@@ -1,0 +1,54 @@
+# Weekly dependency updates. npm bumps come as two pull requests, what ships and what only builds,
+# so a failing tool does not hold back the week's runtime fixes. Majors of the framework and the
+# compiler are left to a person: each is a project, not a bump. Node's types and image follow the
+# runtime in .nvmrc, which moves by hand. Subjects are conventional commits (CONTRIBUTING.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      prod:
+        dependency-type: production
+      dev:
+        dependency-type: development
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: next
+        update-types: ["version-update:semver-major"]
+      # 16.4.5 and 16.4.6 drop a route's own content-length (FORBIDDEN_HEADERS in send-response),
+      # so the Library's file route loses its length, Cloudflare cannot serve byte ranges, and no
+      # recording plays. Their advisories need 'use cache' functions or Cache Components, which
+      # the site does not use (it calls unstable_cache alone): GHSA-mfr8-8qww-v76h ('use cache'
+      # through unstable_cache), GHSA-vc7v-qv4w-wrv8 (nested 'use cache' with root params) and
+      # GHSA-vvgp-ww4w-46vf (Cache Components' fallback shells). Held until a release keeps a set
+      # length; files.test.ts fails on one that does not.
+      - dependency-name: next
+        versions: ["16.4.5", "16.4.6"]
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(ci)
+  - package-ecosystem: docker
+    directories:
+      - /apps/web
+      - /packages/db
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

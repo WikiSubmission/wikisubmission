@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@import "@ws/tokens/css";
+@import "@ws/ui/styles.css";
+@import "@ws/reader/styles.css";
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink-1);
+    font-family: var(--font-interface);
+  }
+  /* The page never pans sideways. iOS Safari lets a page pan to overflow that its own container
+     clips everywhere else (a band's globe, a rail of chips), so the root and the body clip it too.
+     `clip` rather than `hidden`: neither becomes a scroll container, so sticky bars stay put. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+  /* The navbar's panel holds the page still. A rule rather than the root's inline overflow,
+     which the sheets' counted scroll lock owns, so neither can restore a value the other set. */
+  :root[data-menu="open"] {
+    overflow: hidden;
+  }
+}
+
+@layer components {
+  /* A search's filters pinned where they are read (`usePinnedFilters`): the row keeps the column's
+     width, its bar's glass drawn behind it across the screen, as a section's bar is. */
+  .results-bar {
+    position: sticky;
+    top: var(--spacing-hit);
+    z-index: var(--z-index-subbar);
+  }
+  .results-anchor {
+    scroll-margin-top: var(--spacing-hit);
+  }
+  /* A set's mark after its name in the filters: a magnifier that turns to a filled check once the
+     set is chosen, the one giving way to the other in place. */
+  .filter-mark {
+    display: inline-grid;
+  }
+  .filter-mark > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--duration-fast) var(--ease-standard),
+      scale var(--duration-fast) var(--ease-standard);
+  }
+  .filter-mark-chosen,
+  .filter-mark[data-chosen="true"] .filter-mark-open {
+    opacity: 0;
+    scale: 0.5;
+  }
+  .filter-mark[data-chosen="true"] .filter-mark-chosen {
+    opacity: 1;
+    scale: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .filter-mark > * {
+      transition: none;
+    }
+  }
+  /* In the reader's sheet there is no navbar over the scroll: the row pins at the sheet's top. */
+  [data-sheet-body] .results-bar {
+    top: 0;
+  }
+  [data-sheet-body] .results-anchor {
+    scroll-margin-top: 0;
+  }
+  .results-bar::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    z-index: var(--z-index-backdrop);
+    background-color: var(--color-bar);
+    -webkit-backdrop-filter: blur(var(--spacing-lg)) saturate(2);
+    backdrop-filter: blur(var(--spacing-lg)) saturate(2);
+    border-bottom: var(--spacing-hairline) solid var(--color-hairline-1);
+  }
+  /* A PDF read on a work's page (library/work/[slug]/pdf-pages.tsx): the pages scroll inside a
+     frame as tall as the screen leaves beneath the bars and the reader's toolbar, so the toolbar
+     stays in reach as the pages go by; the scroll stays in the frame at its ends. */
+  .pdf-pages {
+    height: calc(100dvh - var(--spacing-hit) * 3 - var(--spacing-lg) * 2);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  /* A way to reach someone's mark (communities): an emoji and a brand glyph drawn in one square,
+     the emoji's own width and bearings sized into it, so every way's words start at one edge. */
+  .way-mark {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--spacing-icon-md);
+    height: var(--spacing-icon-md);
+    font-size: calc(var(--spacing-icon-md) * 0.85);
+    line-height: 1;
+  }
+  .menu-panel {
+    max-height: calc(100dvh - var(--spacing-hit));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@layer utilities {
+  /* The PDF reader's page field holds three or four digits, centered: a utility, so it outranks
+     the field's own full width. */
+  .pdf-page-field {
+    width: calc(var(--spacing-hit) + var(--spacing-md));
+    text-align: center;
+  }
+}

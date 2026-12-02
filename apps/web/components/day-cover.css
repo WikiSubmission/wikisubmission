@@ -1,0 +1,100 @@
+/*
+ * The day's card (day-cover.tsx): the cover fills it behind the words, darkened from its middle
+ * to its foot where they stand. Every value is a token.
+ */
+.day-cover {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc(var(--spacing-xl) * 13);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background-color: var(--color-card);
+  color: var(--color-ink-1);
+}
+/* A card that stands only once its day is read fades in; Reduce Motion shows it at once. */
+.day-cover[data-enter] {
+  animation: ws-fade var(--duration-settle) var(--ease-settle) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-cover[data-enter] {
+    animation: none;
+  }
+}
+/* In a row of cards: as tall as the row, which its other cards set. */
+.day-cover[data-size="fill"] {
+  align-self: stretch;
+  min-height: 0;
+}
+.day-cover-picture {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-index-backdrop);
+  pointer-events: none;
+}
+.day-cover-picture > img {
+  object-fit: cover;
+}
+/* A card in the front's row is a wide strip across a portrait painting, and the middle of it is
+   a chest and a nose: the strip is taken higher, where a painting keeps its subject's head. */
+.day-cover[data-size="fill"] .day-cover-picture > img {
+  object-position: 50% 28%;
+}
+.day-cover-picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 30%,
+    color-mix(in srgb, black 35%, transparent) 55%,
+    color-mix(in srgb, black 85%, transparent)
+  );
+}
+.day-cover-body {
+  display: grid;
+  gap: calc(var(--spacing-sm) + var(--spacing-hairline) * 4);
+  padding: calc(var(--spacing-md) + var(--spacing-xs));
+}
+
+/* What stands over the foot: the kind of day as a clear capsule, then the actions. */
+.day-cover-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+.day-cover-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(var(--spacing-hairline) * 3) calc(var(--spacing-xs) + var(--spacing-hairline) * 3);
+  border-radius: var(--radius-pill);
+}
+/* A card that opens a page: its title's link covers the card, beneath the actions at its foot,
+   and its ring is drawn inside the card's edge, which clips anything outside it. */
+.day-cover-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.day-cover-link:focus-visible {
+  outline: none;
+}
+.day-cover-link:focus-visible::after {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: calc(-1 * var(--focus-width));
+  border-radius: var(--radius-card);
+}
+.day-cover-actions {
+  position: relative;
+  z-index: var(--z-index-raised);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+.day-cover-actions > .day-cover-lead {
+  flex: 1 1 auto;
+}

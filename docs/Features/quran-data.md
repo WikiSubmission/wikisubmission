@@ -1,0 +1,201 @@
+# Quran data
+
+How the Quran's stored words and recitations are kept, grown and corrected from the dashboard,
+and how a reader hears a verse recited. Update this file in the same change that makes it stale.
+
+## What it is
+
+Three places, one for each kind of work:
+
+- **Contributor, Quran** is where the data grows, a little at a time over months.
+  - **Translations** lists the languages, each with how many of English's verses, subtitles,
+    footnotes and sura titles it has. A language opens on one way on: the first verse it is
+    missing something in, or else the verse after the one the contributor last wrote in it. It
+    also says how many changes they made today, how far the language has come, and lists its
+    suras to go anywhere else.
+  - A verse's page sets the Arabic over everything, then each part: at a sura's start its title,
+    a subtitle where English has one, the verse, and a footnote where English has one. Each part
+    shows the English it is translated from, then a field in the language's own script and
+    direction. One button saves what changed and goes on to the next verse ("Save, then 2:15"),
+    or just goes on when nothing changed. Command or Control with Return does the same. When
+    someone else saved a part since the page opened, the save stops there and says so, and that
+    part's field takes their newer words, so the next Save is made over what they wrote.
+  - **Recitations** lists each reciter by language (Arabic first, then each translation) and
+    then by name, with how many verses have their file and whether readers hear it. One is added
+    in a dialog of its language, the reciter's name and a short name. Its sheet edits them, plays
+    1:1, takes its files (a folder or several files, each named for its verse: `2-255.mp3`, a
+    sura's unnumbered opening `2-0.mp3`; a padded name such as `002-255.mp3` or a verse the sura
+    lacks is left out and named) and lists them by sura. A sura opens to its verses one by one:
+    each with its words in the recitation's language, a Play for its file, Add or Replace and
+    Remove, and Play sura, which walks the recordings from the first and marks each as it is
+    heard. A chip narrows to the verses with no file.
+- **Developer, Data** is the administrative record: each dataset the site stores is a tool of
+  its own, and the Quran is the first.
+  - **Quran** is the verses a sura at a time, a row each: its key, its English, and whether it
+    has a subtitle or footnote. A sura picker and steps lead to the others. A field goes to a
+    verse by its key (`2:255`, `2:0` for an opening) or finds verses by their English words.
+  - A verse's sheet holds everything stored for it, every field editable in place: the Arabic,
+    plain Arabic, the transliteration and each translation; the subtitle and footnote in every
+    language (writing one where there is none adds it); the words, a table whose rows open each
+    word's Arabic, transliteration, gloss, root and meanings; and the sura's titles.
+- **The reader** plays a recitation, covered under How it works.
+
+A contributor changes a translation. The source words (the Arabic, plain Arabic, transliteration,
+English, the words' analysis, and the Arabic and transliterated titles) are a developer's. That
+is why correcting what is stored lives in Developer and growing it lives in Contributor.
+
+## Where it lives
+
+- The schema is `packages/db/supabase/migrations/20261014050000_quran_data.sql`, proved by
+  `packages/db/scripts/sql/check-quran-data.sql`.
+- What the dashboard knows of the data is `apps/web/lib/dashboard/quran-data.ts`: the tables and
+  keys, each field's script and direction, the languages, and the shared verse reads. The one
+  save is `apps/web/app/dashboard/_frame/quran-actions.ts`. A field's words, whole and editable,
+  are `DataText` (`apps/web/app/dashboard/_frame/data-text.tsx`).
+- Data: `apps/web/app/dashboard/developer/data/` at `/dashboard/developer/data`, with
+  `/<sura>` views and `/<sura>/<verse>` sheets.
+- Contributor: `apps/web/app/dashboard/contributor/quran/` at `/dashboard/contributor/quran`.
+  A language is at `/<language>`, its verse page at `/<language>/<sura>/<verse>`, a recitation
+  at `/recitations/<id>`, and one of its suras at `/recitations/<id>/<sura>`.
+- Playback is `apps/web/components/reader/recitation.tsx`, mounted by
+  `apps/web/app/quran/layout.tsx` with the published reciters (`getReciters` in
+  `apps/web/lib/quran/index.ts`). The verse's play action is in
+  `apps/web/components/reader/verse-actions.tsx`, the sura's play in
+  `apps/web/components/reader/sura-listen.tsx`, the mini player in
+  `apps/web/components/reader/recitation-row.tsx`, the full player in
+  `apps/web/components/reader/recitation-sheet.tsx`, and the choice of reciter in
+  `apps/web/components/reader/settings-sheet.tsx`. Addresses and names are in
+  `apps/web/lib/quran/recitations.ts`.
+- Bulk upload is `pnpm db quran:audio <dir>` (`packages/db/scripts/quran-audio.sh`, running
+  `packages/db/supabase/functions/quran/audio-run.ts`).
+- The PDF editions are `pnpm db quran:pdf` (`packages/db/scripts/quran-pdf.sh`, running
+  `scripts/quran-pdf.mjs`) and `pnpm db quran:publish` (`packages/db/scripts/quran-publish.sh`).
+
+## How it works
+
+- **One way to change the words.** `save_quran_text(table, key, column, was, value)` is the only
+  write path for `quran_verses`, `quran_subtitles`, `quran_footnotes`, `quran_words` and
+  `quran_chapters`, which browsers otherwise only read. It:
+  - checks the grant (a language's column, or for a sura's title its `title_<language>` column
+    read as the language) and that the column is a text field, not a key;
+  - adds a subtitle or footnote row where the verse has none;
+  - refuses a stale edit, when the field no longer holds `was`, so two people on one verse never
+    overwrite each other.
+
+  The change log (`content_changes`) records every change with its author, as every content
+  edit is. A change to verses, footnotes or titles also asks for a fresh AI check of the
+  Library's sura works (`library_domain_changed`). The reader's cache is expired at once
+  (`revalidateTag("quran")`).
+- **Progress and where to pick up** are computed, not stored:
+  - `quran_language_progress(languages)` counts each language against English.
+  - `quran_language_next(language, from)` finds the first verse missing something.
+  - `quran_language_mine(language)` reads the change log for the viewer's own last verse and
+    today's count. The log stays a developer's to read whole.
+- **Adding a language** is a developer's step, once it is approved:
+  1. A migration adds the column to `quran_verses`, `quran_subtitles`, `quran_footnotes` (all
+     `not null default ''`) and `title_<id>` to `quran_chapters`.
+  2. The language joins `TRANSLATIONS` (`packages/quran/src/translations.ts`) with
+     `drafting: true`.
+  3. `pnpm db types:gen` regenerates the types.
+
+  The language then appears in Translations to be written and Data to be corrected, but not to
+  readers (`isTranslation` refuses it). Taking `drafting` off publishes it. Word glosses are
+  English alone; a gloss in another language would be a column on `quran_words` in the same way.
+- **Recitations.**
+  - Each recitation is a row of `quran_reciters` and a folder of the public `quran-audio` bucket,
+    one MP3 a verse. `quran_reciter_files(id)` counts the files by sura from `storage.objects`,
+    only those named as a player asks for them and for a verse the Quran has.
+    `save_quran_reciter` publishes a recitation only once every verse is in.
+  - The dashboard uploads straight to Storage as the contributor, six at once, replacing a file
+    of the same verse (`isVerseFile` in `apps/web/lib/quran/recitations.ts` takes the same names
+    the count does). A new file is cached for a week; a file that replaces one for an hour, so a
+    correction reaches readers the same day.
+  - A recitation can be **in progress** (`quran_reciters.in_progress`, a switch on its sheet): it
+    may go live with at least one file instead of every verse, so a reciter can listen to it as
+    it grows. The player passes over a verse with no file (three misses in a row stop it) and
+    the reciter menu says In progress. Clearing the flag requires every verse before it can stay
+    live. A recitation made outside the repository can be published file by file to its folder
+    with the service role, as the bucket's persian-tina folder is, cached for a minute.
+  - `pnpm db quran:audio <dir>` uploads a directory of folders with the service role, twelve at
+    once, skipping what is there. It writes a reciters.sql beside them for `pnpm db prod:run`,
+    then `pnpm db prod:revalidate`.
+- **Playback.**
+  - One player serves the whole Quran frame. A verse's play action, or the play button in a
+    sura's toolbar (from the verse in view), recites from there verse by verse, fetching the
+    next ahead. On the verse playing, its play action is pause, and play again once paused. At a
+    sura's end it goes on to the next sura, stopping after the last, or with repeat on starts
+    the sura again. Going on into the next sura while the reader is on the sura that ended, the
+    page goes on with it, in the same mode and languages.
+  - While it plays, the row above the dock is the mini player (`DockMiniPlayer` in
+    `RecitationRow`). It belongs to the frame, not to a sura's page, so it stays when the sheet
+    is lowered and wherever the reader goes: the sura's painting, "Verse 2:255", the reciter
+    with their language's two letters boxed (`DockMark`), play or pause and the verse after (the
+    verse before too, on a desk), a hairline of how far through the verse it is, and the x that
+    stops it.
+  - A press on it opens the full player (`RecitationSheet`): the sura's painting with the verse
+    and the sura's name; the sura's verses in the reader's translation (`/api/sura`), with the
+    Arabic beneath each only when the reader has Arabic on, the one playing kept in view, each a
+    press that recites from it, or the painting with the verses off; how far through the sura
+    (`Meter`); the verse before, play or pause and the verse after; and at its foot the verses
+    or the painting, the reciter (a menu of every recitation by language), Repeat the sura and
+    the sura opened in the reader at the verse playing. Its x stops the recitation.
+  - The verse playing takes the highlight (`data-recited`, the `accent-highlight` token) in
+    every mode. When playing starts, the page glides to the verse, later whenever it is out of
+    view, and again when the page comes back from out of sight (a hidden page runs no frames, so
+    it misses verses). The system's media controls pause and step it.
+  - The reciter is chosen from the player or the reader's settings under Recitation, by short
+    name, grouped by language. It and repeat are kept in this browser. Until one is chosen it is
+    `DEFAULT_RECITER` in `apps/web/lib/quran/recitations.ts`. Files stream from
+    `<backend>/storage/v1/object/public/quran-audio/<id>/<c>-<v>.mp3`.
+- **The PDF editions.**
+  - `pnpm db quran:pdf <language|all> [--prod] [--arabic] [--translator bengali=Name,...]` reads
+    the text as it stands with the anon key, from the local stack or, with `--prod`, production,
+    sets it as a page in the brand's tones and type roles and prints it with this machine's
+    Chrome (`puppeteer-core` drives it; `CHROME` names another executable).
+  - An edition is A5: a cover, a notice, the suras with their page numbers (a second print reads
+    where each landed from the first's outline), every sura's title in the language with its
+    Arabic title and transliteration, the Basmalah, the verses with their numbers, the
+    subtitles, the footnotes beneath their verses, and bookmarks a sura and a subtitle. Every
+    sura opens a page, with a running header of its number and title at the start side and its
+    Arabic title at the end. Open fonts are embedded, one serif a script (Noto Serif, Noto Naskh
+    Arabic, Noto Nastaliq Urdu, Noto Serif Bengali, Noto Serif Tamil), Inter for figures and
+    labels, Amiri Quran for the Arabic (`--arabic` sets each verse's Arabic above its
+    translation). The PDF carries no date.
+  - The run leaves, in `packages/db/.written/quran/pdf`, each PDF under its hash with the uploads
+    manifest as `pnpm db library:upload` takes it, the HTML it was printed from, and the SQL for
+    `prod:run` after the upload: the Library's International shelf, a work a language on it
+    (format document, `language` in its meta, out of the AI since the Quran is already read from
+    its tables) and its hosted PDF, the older PDF of a work removed.
+  - A translator's credit is the Library's: the work's credit in the role translator, which
+    Contributor's Credits edits, the generator reads for the cover and the notice, and
+    `--translator` seeds.
+  - A built edition does not follow the text on its own: when the text changes,
+    `pnpm secrets run pnpm db quran:publish` rebuilds from production, uploads, records and
+    refreshes the site's reads, in one run. A work's meta keeps a hash of what its edition was
+    built from (the text, titles, credit, label and the layout's version), so a publish rebuilds
+    only the editions whose inputs moved; `--force` builds them all. The publish ends with
+    `pnpm db library:sweep`, which removes the kept files no resource names any more.
+
+## What it stores
+
+- `quran_reciters`: `id` (`<language>-<name>`, also the bucket folder), `name`, `short_name`
+  (what the player shows, empty for the name), `language` (`arabic` or a translation's column),
+  `position`, `published`, `in_progress`. It is content: production holds the rows,
+  `pnpm db sync` copies them, and the change log watches them.
+- The `quran-audio` bucket is public, MP3 only, at most 25 MB a file. Contributors add, replace and
+  remove files. Its objects are named `<reciter>/<chapter>-<verse>.mp3`; those names are a wire
+  contract.
+- Subtitle and footnote language columns default to `''`, so a row can be added for one
+  language.
+- The browser keeps `ws.quran.reciter` and `ws.quran.repeat` in `localStorage`, a reader's
+  reciter and repeat.
+
+## What it touches
+
+The reader's cache (`lib/quran/index.ts`), the change log, the Library's AI checks of sura works, Storage,
+the dock's accessory row (`docs/Features/dock.md`), the reader's settings
+(`docs/Features/quran-reader.md`) and the dashboard's registry (`docs/Features/dashboard.md`).
+
+## Decisions
+
+None yet.

@@ -1,0 +1,315 @@
+"use client";
+
+import { type ComponentProps, type InputHTMLAttributes, type ReactNode, useState } from "react";
+import { cn, focusRing } from "./cn.ts";
+import { UI_COPY } from "./copy.ts";
+import { CheckGlyph, CloseGlyph, SearchGlyph, UpDownGlyph } from "./icons.tsx";
+import type { ControlSize } from "./size.ts";
+
+/* 44 tall, a capsule, panel fill, hairline at rest, accent hairline on focus. Same height in every state. */
+const BOX = "flex h-hit items-center gap-xs rounded-pill border bg-panel ps-control-x-sm pe-xs";
+const REST = "border-hairline-1 focus-within:border-accent";
+const FIELD_BASE =
+  "h-hit w-full min-w-0 rounded-pill border border-hairline-1 bg-panel px-control-x text-body text-ink-1 caret-accent outline-none placeholder:text-ink-3 focus:border-accent disabled:opacity-disabled";
+
+export function Input({ className, ...props }: ComponentProps<"input">) {
+  return <input className={cn(FIELD_BASE, className)} {...props} />;
+}
+
+/**
+ * Text that runs to paragraphs: a prompt, a note. The field's panel fill, hairline and accent
+ * focus, at the row corner rather than a capsule, since a capsule cannot hold lines. It starts
+ * `rows` tall and the person can make it taller.
+ */
+export function TextArea({ className, rows = 4, ...props }: ComponentProps<"textarea">) {
+  return (
+    <textarea
+      rows={rows}
+      className={cn(
+        "w-full min-w-0 resize-y rounded-control border border-hairline-1 bg-panel px-control-x-sm py-rail-margin text-body text-ink-1 caret-accent outline-none placeholder:text-ink-3 focus:border-accent disabled:opacity-disabled",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+const SELECT_SIZE = {
+  large: "h-hit ps-control-x pe-hit-sm text-label",
+  regular: "h-hit-sm ps-control-x-sm pe-hit-xs text-label-sm",
+} as const satisfies Partial<Record<ControlSize, string>>;
+
+/* The native `size` attribute is the number of rows a select shows open; the design system's
+   `size` is a control height, as it is on Button, so the attribute gives way to it. */
+export interface SelectProps extends Omit<ComponentProps<"select">, "size"> {
+  size?: keyof typeof SELECT_SIZE;
+}
+
+/**
+ * The one choice among a closed set, as the system's pop-up button: a capsule in the fill with no
+ * edge, the chosen value in the label face, and the up and down chevron at its trailing end
+ * saying it opens a list. It is the platform's own select underneath, so the list that opens is
+ * the system's; it sizes to its content so it can stand in a row beside a button. The ink is the
+ * first ink, and the chevron the second; hover darkens the fill a step, and focus is the ring.
+ */
+export function Select({ size = "regular", className, disabled, ...props }: SelectProps) {
+  return (
+    <span
+      className={cn(
+        // Never narrower than its longest choice: a fitted table cell is drawn at no width, and the
+        // select inside may shrink to nothing, so the capsule would fold to its chevron.
+        "relative inline-flex min-w-max max-w-full shrink-0 items-center rounded-pill bg-fill text-ink-1",
+        disabled ? "opacity-disabled" : "hover:bg-hover",
+        className,
+      )}
+    >
+      <select
+        className={cn(
+          // The whole capsule is the control, so the ring draws round all of it, however wide.
+          "w-full min-w-0 appearance-none truncate rounded-pill bg-transparent",
+          SELECT_SIZE[size],
+          focusRing,
+        )}
+        disabled={disabled}
+        {...props}
+      />
+      <UpDownGlyph
+        color="secondary"
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute",
+          size === "large" ? "end-control-x-sm" : "end-xs",
+        )}
+      />
+    </span>
+  );
+}
+
+export interface SearchFieldProps extends Omit<ComponentProps<"input">, "onChange" | "value"> {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/*
+ * The words of a search inside its capsule: the body face, the caret in the accent, and no x of
+ * the browser's, since the capsule draws its own. The reader's dock field takes it too.
+ */
+export const searchInputClasses =
+  "text-body min-w-0 flex-1 bg-transparent text-ink-1 caret-accent outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden";
+
+const CLEAR = "flex size-icon-md items-center justify-center rounded-full bg-fill text-ink-2"; // tokens-allow: a 20 pixel dot is a circle, not a capsule control
+
+/*
+ * The clear button is a 32 target drawn as a 20 dot: the button overhangs its reserved 20 slot by
+ * six on every side, so the target grows without the field's layout moving.
+ */
+const CLEAR_HIT =
+  "press -m-xs flex size-hit-sm items-center justify-center rounded-pill transition-[opacity,transform] duration-snap";
+
+export interface ClearButtonProps extends Omit<ComponentProps<"button">, "type" | "children"> {
+  /**
+   * Whether there is anything to clear. False shrinks it out of sight and out of the tab order in
+   * its slot, so nothing beside it moves. Shown by default, as the x on a card always is.
+   */
+  shown?: boolean;
+}
+
+/**
+ * The one clear control: an x on a 20 dot in the fill, a 32 target, in a 20 slot that is always
+ * there. It scales in as there comes to be something to clear. Its label is Clear unless the
+ * caller names what it removes; `className` places the slot.
+ */
+export function ClearButton({
+  shown = true,
+  className,
+  "aria-label": label = UI_COPY.clear,
+  ...rest
+}: ClearButtonProps) {
+  return (
+    <span className={cn("flex size-icon-md shrink-0 items-center justify-center", className)}>
+      <button
+        type="button"
+        aria-label={label}
+        tabIndex={shown ? undefined : -1}
+        aria-hidden={shown ? undefined : true}
+        className={cn(
+          CLEAR_HIT,
+          focusRing,
+          shown ? "scale-100 opacity-100" : "pointer-events-none scale-50 opacity-0",
+        )}
+        {...rest}
+      >
+        <span className={CLEAR}>
+          <CloseGlyph />
+        </span>
+      </button>
+    </span>
+  );
+}
+
+/** A capsule: leading search glyph (the accent while the field has focus), the field, and a 20 clear slot that is always reserved so nothing reflows. The clear control scales in as text arrives. */
+export function SearchField({ value, onChange, className, disabled, ...props }: SearchFieldProps) {
+  return (
+    <div className={cn("group/field", BOX, REST, disabled && "opacity-disabled", className)}>
+      <SearchGlyph className="shrink-0 text-ink-3 transition-colors group-focus-within/field:text-accent" />
+      <input
+        type="search"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        className={searchInputClasses}
+        {...props}
+      />
+      <ClearButton shown={value !== ""} onClick={() => onChange("")} />
+    </div>
+  );
+}
+
+export interface SwitchProps extends Omit<ComponentProps<"button">, "onChange" | "children"> {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  /** What it turns on and off, read aloud; the words beside it on screen say the same. */
+  "aria-label": string;
+  /**
+   * A switch whose on state stops something (Pause all notifications): its track takes the danger
+   * fill while on, so turning it on reads as a loss, as the system draws such a switch.
+   */
+  destructive?: boolean | undefined;
+}
+
+/**
+ * A setting that is on or off, as the system's switch draws it: a 52 by 24 capsule, the accent
+ * control fill while on (the accent in light, a deeper violet in dark, so the white knob stands
+ * off it) and the stronger fill while off, so an off track still reads on a white panel, its white
+ * capsule knob at the end of the state. Held, the knob
+ * grows and turns to clear glass over the track, as Liquid Glass does, and settles back on a
+ * spring. It acts at once, as a switch does; a setting that needs a Save is a field, not a switch.
+ */
+export function Switch({
+  checked,
+  onChange,
+  disabled,
+  destructive = false,
+  className,
+  ...rest
+}: SwitchProps) {
+  // The knob springs only when a hand turns it. A change from anywhere else (a page arriving, the
+  // server's value replacing the first one drawn) puts it in place at once, so the knob never
+  // lags the track: before, it took the spring's near second to follow, and read as off on an on
+  // track.
+  const [moving, setMoving] = useState(false);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      data-moving={moving || undefined}
+      onClick={() => {
+        setMoving(true);
+        onChange(!checked);
+      }}
+      className={cn(
+        "switch inline-flex h-icon-lg w-hit-lg shrink-0 items-center rounded-pill transition-colors disabled:opacity-disabled",
+        checked ? (destructive ? "bg-danger" : "bg-tinted") : "bg-fill-2",
+        focusRing,
+        className,
+      )}
+      {...rest}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "switch-knob glass-edge h-icon-md w-hit-sm rounded-pill bg-accent-ink",
+          checked && "translate-x-icon-sm rtl:-translate-x-icon-sm",
+        )}
+        onTransitionEnd={(e) => {
+          if (e.propertyName === "translate") setMoving(false);
+        }}
+      />
+    </button>
+  );
+}
+
+export interface CheckboxProps
+  extends Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    "type" | "checked" | "onChange" | "children"
+  > {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  /** What ticking it says: the sentence the person agrees to. */
+  children: ReactNode;
+}
+
+/**
+ * Agreeing to a sentence: a round check at the leading edge, a capsule as every control is, filled
+ * in the first ink with a check in the page's tone once ticked, as a choice made is, and a ring in
+ * the third ink before (over 3:1 on the panel in both appearances, where a hairline is not), and
+ * the sentence beside it in the first ink, the whole row its label. The box is the browser's own,
+ * drawn over, so it is read and keyed as a checkbox. For a statement a person makes before a Save (an affirmation, a term),
+ * where a switch, which acts at once, would be wrong.
+ */
+export function Checkbox({ checked, onChange, className, children, ...rest }: CheckboxProps) {
+  return (
+    <label className={cn("flex w-full cursor-pointer items-start gap-sm text-start", className)}>
+      <span className="relative flex shrink-0">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          className={cn(
+            "peer size-icon-md cursor-pointer appearance-none rounded-pill border border-ink-3 bg-panel transition-colors checked:border-transparent checked:bg-ink-1 disabled:opacity-disabled",
+            focusRing,
+          )}
+          {...rest}
+        />
+        <CheckGlyph
+          aria-hidden
+          className="pointer-events-none absolute inset-0 m-auto size-icon-sm text-page opacity-0 peer-checked:opacity-100"
+        />
+      </span>
+      <span className="text-subhead text-pretty text-ink-1">{children}</span>
+    </label>
+  );
+}
+
+export interface SliderProps {
+  /** Where it stands, 0 to 1. */
+  value: number;
+  onChange: (value: number) => void;
+  /** What it sets, read aloud: "Volume", "Zoom". */
+  label: string;
+  /** Its value as a screen reader says it: "40 percent". */
+  valueText: string;
+  disabled?: boolean;
+  className?: string;
+}
+
+/**
+ * A value along a track, as the scrubber's: the share in the first ink on the fill, and a range
+ * input lying over the track for the press, the drag and the arrow keys, in hundredths. Its ends
+ * are the caller's (a speaker crossed out and one with its waves, a minus and a plus).
+ */
+export function Slider({ value, onChange, label, valueText, disabled, className }: SliderProps) {
+  const v = Math.min(1, Math.max(0, value));
+  return (
+    <div className={cn("relative h-hit-sm flex-1", disabled && "opacity-disabled", className)}>
+      <div className="absolute inset-x-0 top-1/2 h-xs -translate-y-1/2 overflow-hidden rounded-pill bg-fill">
+        <div className="h-full bg-ink-1" style={{ width: `${v * 100}%` }} />
+      </div>
+      <input
+        type="range"
+        aria-label={label}
+        min={0}
+        max={100}
+        step={1}
+        value={Math.round(v * 100)}
+        aria-valuetext={valueText}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        className={cn("absolute inset-0 size-full cursor-pointer opacity-0", focusRing)}
+      />
+    </div>
+  );
+}

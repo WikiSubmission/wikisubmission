@@ -36,6 +36,9 @@ next-env.d.ts
 /docs/Runbooks/
 /docs/OPEN.md
 /.claude/rules/operator.md
+/.github/workflows/deploy.yml
+/.github/workflows/deploy-hetzner.yml
+/.github/workflows/drift.yml
 /packages/db/scripts/restore/
 /packages/db/scripts/restore-drill.sh
 /scripts/check-hosts.mjs

@@ -205,14 +205,17 @@ struct WhatsNewSection: View {
         }
       }
     } header: {
-      Text(edition.isDraft ? String(localized: "Version \(edition.version), draft") : String(localized: "Version \(edition.version)"))
-    } footer: {
-      if !edition.title.isEmpty || standing == .current {
-        VStack(alignment: .leading, spacing: 2) {
-          if !edition.title.isEmpty { Text(edition.title) }
-          if standing == .current { Text("You are on this version") }
+      // The version the phone is on carries the green seal of a thing confirmed after its name.
+      HStack(spacing: WSTokens.Space.xs) {
+        Text(edition.isDraft ? String(localized: "Version \(edition.version), draft") : String(localized: "Version \(edition.version)"))
+        if standing == .current {
+          Image(systemName: "checkmark.seal.fill")
+            .foregroundStyle(WSTokens.Color.success)
+            .accessibilityLabel("You are on this version")
         }
       }
+    } footer: {
+      if !edition.title.isEmpty { Text(edition.title) }
     }
   }
 }

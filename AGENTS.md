@@ -1,5 +1,10 @@
 The house rules, the commands and where things live are in `CLAUDE.md` at the repository root. Read it first.
 
+Every agent keeps the same rules, whichever tool runs it: read `.claude/rules/team-sessions.md`
+too, and the rules in `docs/Rules` that your change touches. A change lands only as a pull
+request from a branch of its own, with `pnpm check` passing and the template in
+`.github/pull_request_template.md` filled in (`docs/Rules/team-workflow.md`).
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know

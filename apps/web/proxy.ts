@@ -21,12 +21,22 @@ import { KEPT, keptAction } from "./lib/reader/page-cache";
  * sura's layout, from its kept form, rendered once and read from the cache after; anything else
  * from its live form, rendered per request and never kept.
  */
+/**
+ * Next keeps a rewrite on the server only when its origin is the one built from the host the
+ * server listens on, and its adapter writes a loopback address (127.x, ::1) as `localhost`, so on
+ * a server bound to one every Quran rewrite looks foreign and is proxied back to the server until
+ * it times out. Nothing here can undo the adapter's spelling, so such a server fails at once and
+ * says why; the image listens on 0.0.0.0 and local runs on `localhost`, which both match.
+ */
+const LOOPBACK_BIND = /^(?:127(?:\.\d{1,3}){3}|::1|\[::1\])$/.test(process.env.HOSTNAME ?? "");
+const LOOPBACK_REFUSAL =
+  "HOSTNAME is a loopback address, where the Quran's rewrites cannot stay on the server: listen on localhost or 0.0.0.0 (apps/web/proxy.ts)";
+
 export async function proxy(request: NextRequest) {
   const kept = keptAction(request.nextUrl);
   // On the request's own origin. A rewrite keeps the query, Next's own marks in it included: the
-  // live form reads it, the kept one reads its key. Next reads a loopback host here as
-  // `localhost`, so a server bound to 127.0.0.1 takes every rewrite for an outside address and
-  // proxies it back to itself: the server binds 0.0.0.0, as the image does (`apps/web/Dockerfile`).
+  // live form reads it, the kept one reads its key.
+  if (kept && LOOPBACK_BIND) throw new Error(LOOPBACK_REFUSAL);
   const at = (path: string, search = request.nextUrl.search) => {
     const url = request.nextUrl.clone();
     url.pathname = path;

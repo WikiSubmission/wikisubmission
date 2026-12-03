@@ -1184,6 +1184,8 @@
     text-align: start;
     hyphens: manual;
     -webkit-hyphens: manual;
+    /* Pretty wrapping evens the rag in Safari, which on a phone stops every line a word short. */
+    text-wrap-style: auto;
   }
   .document-plain
     .document-block[data-shape="paragraph"]

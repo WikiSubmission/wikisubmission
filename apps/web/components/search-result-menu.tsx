@@ -1,6 +1,21 @@
 "use client";
 
-import { EllipsisGlyph, GlyphButton, Menu, Option, OptionList, useToast } from "@ws/ui";
+import {
+  ArrowOutGlyph,
+  BookmarkGlyph,
+  CheckGlyph,
+  CopyGlyph,
+  DocumentGlyph,
+  EllipsisGlyph,
+  GlyphButton,
+  InfoGlyph,
+  Menu,
+  Option,
+  OptionList,
+  ShareGlyph,
+  SparkleGlyph,
+  useToast,
+} from "@ws/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { BOOKMARK_ADD, BOOKMARK_REMOVE } from "../content/bookmarks";
 import { ASK_ABOUT_VERSE } from "../content/quran";
@@ -78,6 +93,7 @@ export function ResultMenu({
     options = (
       <>
         <Option
+          leading={<CopyGlyph aria-hidden />}
           title={RESULT_MENU.copy}
           onClick={choose(() => {
             looked();
@@ -85,6 +101,7 @@ export function ResultMenu({
           })}
         />
         <Option
+          leading={<ShareGlyph aria-hidden />}
           title={RESULT_MENU.share}
           onClick={choose(() => {
             looked();
@@ -93,6 +110,7 @@ export function ResultMenu({
         />
         {bookmarks ? (
           <Option
+            leading={<BookmarkGlyph filled={kept} aria-hidden />}
             title={kept ? BOOKMARK_REMOVE : BOOKMARK_ADD}
             disabled={bookmarks.list === null}
             onClick={choose(() => {
@@ -102,6 +120,7 @@ export function ResultMenu({
           />
         ) : null}
         <Option
+          leading={<DocumentGlyph aria-hidden />}
           title={RESULT_MENU.text}
           onClick={choose(() => {
             looked();
@@ -110,6 +129,7 @@ export function ResultMenu({
         />
         {aiConfigured ? (
           <Option
+            leading={<SparkleGlyph aria-hidden />}
             title={ASK_ABOUT_VERSE}
             onClick={choose(() => {
               looked();
@@ -119,11 +139,17 @@ export function ResultMenu({
         ) : null}
         {selection ? (
           <Option
+            leading={<CheckGlyph aria-hidden />}
             title={RESULT_MENU.select}
             onClick={choose(() => selection.start({ key, text: verse.text }))}
           />
         ) : null}
-        <Option href={verse.about} title={RESULT_MENU.about} onClick={() => setOpen(false)} />
+        <Option
+          href={verse.about}
+          leading={<InfoGlyph aria-hidden />}
+          title={RESULT_MENU.about}
+          onClick={() => setOpen(false)}
+        />
       </>
     );
   } else {
@@ -134,16 +160,19 @@ export function ResultMenu({
           <Option
             href={href}
             {...(external ? { as: "a" as const, target: "_blank", rel: "noreferrer" } : {})}
+            leading={<ArrowOutGlyph aria-hidden />}
             title={RESULT_MENU.open}
             onClick={() => setOpen(false)}
           />
         ) : null}
         <Option
+          leading={<CopyGlyph aria-hidden />}
           title={RESULT_MENU.copy}
           onClick={choose(() => void copy(words ? `${title}\n\n${words}` : title))}
         />
         {shared ? (
           <Option
+            leading={<ShareGlyph aria-hidden />}
             title={RESULT_MENU.share}
             onClick={choose(() => {
               void shareLink(title, new URL(shared, window.location.origin).toString()).then(

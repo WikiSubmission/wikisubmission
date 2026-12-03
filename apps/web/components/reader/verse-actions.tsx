@@ -1,13 +1,17 @@
 "use client";
 
 import {
+  BookmarkGlyph,
+  DocumentGlyph,
   EllipsisGlyph,
   GlyphButton,
+  InfoGlyph,
   Menu,
   Option,
   OptionList,
   PauseGlyph,
   PlayGlyph,
+  SparkleGlyph,
 } from "@ws/ui";
 import { useRef, useState } from "react";
 import { BOOKMARK_ADD, BOOKMARK_REMOVE } from "../../content/bookmarks";
@@ -110,19 +114,30 @@ export function VerseActions({
         <OptionList>
           {bookmarks ? (
             <Option
+              leading={<BookmarkGlyph filled={kept} aria-hidden />}
               title={kept ? BOOKMARK_REMOVE : BOOKMARK_ADD}
               disabled={bookmarks.list === null}
               onClick={choose(() => bookmarks.toggle(target))}
             />
           ) : null}
-          <Option title={RESULT_MENU.text} onClick={choose(() => textSheet.read(text))} />
+          <Option
+            leading={<DocumentGlyph aria-hidden />}
+            title={RESULT_MENU.text}
+            onClick={choose(() => textSheet.read(text))}
+          />
           {aiConfigured ? (
             <Option
+              leading={<SparkleGlyph aria-hidden />}
               title={ASK_ABOUT_VERSE}
               onClick={choose(() => open({ kind: "chat" }, askAbout(key)))}
             />
           ) : null}
-          <Option href={href} title={RESULT_MENU.about} onClick={choose(() => {})} />
+          <Option
+            href={href}
+            leading={<InfoGlyph aria-hidden />}
+            title={RESULT_MENU.about}
+            onClick={choose(() => {})}
+          />
         </OptionList>
       </Menu>
       {textSheet.sheet}

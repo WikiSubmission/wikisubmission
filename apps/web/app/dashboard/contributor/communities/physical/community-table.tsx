@@ -1,7 +1,7 @@
 import "server-only";
 
 import { atLeast } from "@ws/db";
-import { CheckSeal, Table, VStack } from "@ws/ui";
+import { Table, VStack } from "@ws/ui";
 import { getViewer } from "../../../../../lib/auth/server";
 import { communityAreas } from "../../../../../lib/communities";
 import { areaOrder, areaTitle } from "../../../../../lib/communities/areas";
@@ -24,7 +24,7 @@ import type { AreaRow } from "./sorted-area";
  * the areas for those places (`AreaGroups`); and whether the public page shows it. Within a country the
  * rows keep together by state, and within a state by vicinity, then by name, so California's
  * communities stand side by side and Greater Los Angeles's within them. Access is shown where it
- * is granted: an area the viewer holds carries the check seal after its heading, and one they do
+ * is granted: an area the viewer holds shows nothing beside its heading, and one they do
  * not, Request to edit at the heading's end for a contributor (Requested once asked); a
  * community held on its own, as a member keeps one, carries the seal after its name. A developer
  * and above edit everything and see neither. A row opens the community's sheet. A place is added from + Community at the trail's trailing end, from the
@@ -77,7 +77,6 @@ export async function CommunityTable() {
       groups={groups.map((g) => ({
         id: g.area || "elsewhere",
         title: areaTitle(g.area, areas),
-        mark: holds(g.area) ? <CheckSeal label="You can edit this area" /> : null,
         aside:
           g.area && contributor && !everything && !holds(g.area) ? (
             <RequestEdit

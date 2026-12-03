@@ -652,7 +652,7 @@ from `UI_COPY`. Added 2026-10-08.
 - **Toast** says what came of an act the reader just did where they will see it wherever they
   are: a capsule of floating glass (`glass-float`) at the foot of the viewport, centered above the
   dock, standing four seconds, read aloud as it arrives. `danger` leads with the `AlertGlyph`, for
-  an act that did not happen ("One test a minute"). Words only, never a control. A page renders
+  an act that did not happen ("One test a minute"). Words only, except one `action` for an act that leads somewhere ("Bookmarked", View). A page renders
   its one toast from `useToast()`. Why an act did not happen is a toast, never a line of red
   words beside the control (2026-11-18): `Failure` in `apps/web/components/failure.tsx` takes the
   reason a control keeps and says each new one once. Two things stay on the page: a dialog's own

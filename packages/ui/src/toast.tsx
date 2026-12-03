@@ -2,14 +2,21 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "./cn.ts";
+import { cn, focusRing } from "./cn.ts";
 import { AlertGlyph } from "./icons.tsx";
 
 export type ToastTone = "plain" | "danger";
 
+/** The one thing a toast offers beside its words: a word in the accent that does it. */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastMessage {
   text: ReactNode;
   tone: ToastTone;
+  action?: ToastAction | undefined;
   /** Tells one showing of the same words from the next, so each is announced and timed anew. */
   id: number;
 }
@@ -21,8 +28,9 @@ const STANDS = 4000;
  * What came of an act the reader just did, said where they will see it wherever they are on the
  * page: a capsule of floating glass at the foot of the viewport, centered, above the dock and any
  * sheet, that stands four seconds and goes. `danger` leads with the alert glyph in the danger ink,
- * for an act that did not happen ("One test a minute"). Words only, never a control: what can be
- * done about it lives on the page. Read aloud as it arrives; Reduce Motion drops its entrance.
+ * for an act that did not happen ("One test a minute"). Words only, unless the act is one that
+ * leads somewhere ("Bookmarked", View): then one `action` stands at its end, and the reader may
+ * take it or let the toast go. What can be done about a failure lives on the page. Read aloud as it arrives; Reduce Motion drops its entrance.
  * It is drawn in the body, so a page's transform (its fade) never moves it off the viewport; inside
  * a sheet it is drawn in place (`inline`), above the sheet.
  */
@@ -64,11 +72,24 @@ export function Toast({
         <div
           key={message.id}
           className={cn(
-            "toast glass-float text-subhead flex max-w-status items-center gap-xs rounded-pill px-md py-sm text-ink-1",
+            "toast glass-float text-subhead flex max-w-status items-center gap-sm rounded-pill px-md py-sm text-ink-1",
+            message.action && "pointer-events-auto",
           )}
         >
           {message.tone === "danger" ? <AlertGlyph color="danger" aria-hidden /> : null}
           <span>{message.text}</span>
+          {message.action ? (
+            <button
+              type="button"
+              onClick={() => {
+                message.action?.onClick();
+                done.current();
+              }}
+              className={cn("rounded-pill font-medium text-accent", focusRing)}
+            >
+              {message.action.label}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -80,9 +101,9 @@ export function Toast({
 export function useToast({ inline = false }: { inline?: boolean } = {}) {
   const [message, setMessage] = useState<ToastMessage | null>(null);
   const next = useRef(0);
-  const show = useCallback((text: ReactNode, tone: ToastTone = "plain") => {
+  const show = useCallback((text: ReactNode, tone: ToastTone = "plain", action?: ToastAction) => {
     next.current += 1;
-    setMessage({ text, tone, id: next.current });
+    setMessage({ text, tone, action, id: next.current });
   }, []);
   const toast = <Toast message={message} onDone={() => setMessage(null)} inline={inline} />;
   return { toast, show };

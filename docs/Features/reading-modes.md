@@ -8,7 +8,7 @@ A sura reads in one of two modes. The sheet's second row is three controls, read
 the language behind the globe (a press opens the list of translations; its name on a desk, its
 code on a phone), the modes as a segmented control (Verses, Reading), and Show behind the eye,
 what each verse carries besides its translation (Arabic, on unless turned off, with Word by word
-beneath it while it is on; Transliteration; Subtitles; Footnotes; and More translations), with a
+beneath it while it is on; Transliteration; Subtitles; Footnotes; and More translations, which unfolds its list in the menu), with a
 count of every switch that is on and each more translation. On a phone Show is the eye and the
 count alone. Reading has no Show; its language list offers the original Arabic
 first (`original=1`), which sets the book right to left in the Arabic face, without the

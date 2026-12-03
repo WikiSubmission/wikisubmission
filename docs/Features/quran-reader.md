@@ -117,9 +117,11 @@ fails on one that does.
   below), so a reader whose mode or day differs from the default sees the page change just after it
   paints. Search, the grids, topics, bookmarks, history and the Daily reading still render per
   request. A sheet raised over a page reads in the browser, kept for the tab (`lib/use-async.ts`).
-- Next reads a loopback host as `localhost` in the proxy, so a built server bound to 127.0.0.1
-  takes the proxy's rewrites for outside addresses and proxies them back to itself. It binds
-  0.0.0.0, as the image does; `scripts/smoke.sh` and `.claude/launch.json` start it so.
+- The built server listens on 0.0.0.0 in the image and on `localhost` in local runs (`scripts/smoke.sh`,
+  `.claude/launch.json`). Next keeps the proxy's rewrites on the server only when their origin is
+  the one built from the listening host, and its adapter writes a loopback address as
+  `localhost`, so a server bound to 127.0.0.1 or ::1 would proxy every Quran rewrite back to
+  itself. The proxy refuses at once on such a server and names `HOSTNAME`.
 - A CDN rule keyed on the address alone must leave `_rsc` addresses out, or key on the `RSC`
   header: Next answers a navigation's payload only where the query has `_rsc`, but an `_rsc`
   address asked for without the header answers the page's HTML, also with `s-maxage`.

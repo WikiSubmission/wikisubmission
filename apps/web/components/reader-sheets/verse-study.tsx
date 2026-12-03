@@ -14,6 +14,7 @@ import {
   ChevronGlyph,
   ChipLink,
   DocumentGlyph,
+  EmptyState,
   NavLink,
   PlayGlyph,
   ShareGlyph,
@@ -297,22 +298,15 @@ export function VerseStudy({
                   <NavLink href={stepTo(c ?? chapter, n ?? verse)} font="label-sm">
                     {k}
                   </NavLink>
-                  {/* The verse's own words as the verse, then apart, what links it here, under
-                      the glyph that marks what is written about the Quran rather than in it. */}
+                  {/* The verse's own words as the verse, then apart, what links it here, as the
+                      info note a detail's lack is told in, which marks it as written about the
+                      Quran rather than in it. */}
                   {words ? (
-                    <Text font="subhead" weight="light" color="primary" dir={t.dir} lang={t.lang}>
+                    <Text font="subhead" color="primary" dir={t.dir} lang={t.lang}>
                       {words}
                     </Text>
                   ) : null}
-                  {gists && gist ? (
-                    <Text font="caption" className="flex gap-xs italic">
-                      {/* A line's height, so the glyph centers on the first line however many wrap. */}
-                      <span className="flex h-lh shrink-0 items-center">
-                        <SparkleGlyph aria-hidden />
-                      </span>
-                      {gist}
-                    </Text>
-                  ) : null}
+                  {gists && gist ? <EmptyState compact>{gist}</EmptyState> : null}
                 </VStack>
               );
             })}

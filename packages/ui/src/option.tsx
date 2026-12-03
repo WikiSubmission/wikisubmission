@@ -87,6 +87,8 @@ export type OptionProps<T extends ElementType = "button"> = {
   value?: ReactNode | undefined;
   /** The row opens another screen: a chevron at the trailing end in place of the check. */
   opens?: boolean;
+  /** The row opens its choices beneath it instead: the chevron points down, and turns up once they show. */
+  expanded?: boolean | undefined;
   /** A choice that ends or removes something (signing out): its title and leading glyph in the danger ink. */
   destructive?: boolean;
   className?: string;
@@ -107,6 +109,7 @@ export function Option<T extends ElementType = "button">({
   selected,
   value,
   opens = false,
+  expanded,
   destructive = false,
   href,
   className,
@@ -117,6 +120,7 @@ export function Option<T extends ElementType = "button">({
     <Tag
       {...(href !== undefined ? { href } : {})}
       {...(Tag === "button" ? { type: "button", "aria-pressed": selected } : {})}
+      {...(expanded !== undefined ? { "aria-expanded": expanded } : {})}
       {...(Tag !== "button" && selected ? { "aria-current": "page" } : {})}
       className={cn(
         "option flex min-h-hit w-full items-center gap-sm px-md py-rail-margin text-start disabled:opacity-disabled",
@@ -154,7 +158,11 @@ export function Option<T extends ElementType = "button">({
         <span className="text-body min-w-0 truncate text-ink-3">{value}</span>
       ) : null}
       {opens ? (
-        <ChevronGlyph className="shrink-0 text-ink-3" aria-hidden />
+        <ChevronGlyph
+          {...(expanded !== undefined ? { direction: "down" as const } : {})}
+          className={cn("shrink-0 text-ink-3", expanded && "rotate-180")}
+          aria-hidden
+        />
       ) : selected !== undefined ? (
         <span
           className={cn(

@@ -27,9 +27,11 @@ the account.
   guest is told the list is this browser's, with Sign in. Nothing kept shows the empty cutout;
   an account's list that could not be read says so in the same place, never as an empty list.
   The page is out of search results (`index: false`).
-- Keeping one opens Bookmarks at once, as the app raises its list; removing one does not. It
-  rises as a sheet over the sheet the press was in, so closing it returns there; on the
-  Bookmarks page itself, the sheets over it lower to the list. A row in the sheet opens what it
+- Keeping one on the site says so in a toast ("Bookmarked") with View at its end, which opens
+  Bookmarks; the app raises its list at once instead. Removing one does neither. View raises
+  the list as a sheet over the sheet the press was in, so closing it returns there; on the
+  Bookmarks page itself, the sheets over it lower to the list. A press inside a sheet shows no
+  toast (a dialog stands above it); its ribbon fills instead. A row in the sheet opens what it
   keeps as any link in a sheet does (`reading-modes.md`).
 - **A note and tags** are changed together from a row: the pencil beside its ribbon on the site
   (a dialog, `BookmarkEditor`), Edit Note and Tags in its context menu in the app (a sheet). The
@@ -105,7 +107,7 @@ at most once in 30 seconds, so a bookmark kept in the app or another tab or devi
 a reload. No read starts while a write is on its way, and a read that began before a write is
 dropped when it lands, so a change still being written is never undone by it. A guest's other
 tabs write the same storage, and its `storage` event brings their changes into this one. The site
-uses no Realtime. A toggle that keeps one opens Bookmarks from the provider, so no caller repeats
+uses no Realtime. A toggle that keeps one offers Bookmarks from the provider's toast, so no caller repeats
 it: through the opener a mounted reader frame registers, else by going to `site.bookmarks`. A
 guest's copy that holds a reference the table would refuse, or a second copy of one, is dropped
 as it is read, so what goes up is what the table takes.

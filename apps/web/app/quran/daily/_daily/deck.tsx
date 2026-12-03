@@ -107,26 +107,26 @@ function VerseCards({ keys }: { keys: readonly string[] }) {
 }
 
 /**
- * What follows the answer, in one row: Ask first, the card's question put to SubmissionAI in its
- * sheet over the deck (lowering it returns to the same card on the same side), then See the verses
- * in the glass with its chevron, the verses the answer rests on folded so the answer stands alone
- * first; pressed, the reader's own verse cards fall open beneath the row, and pressed again fold.
+ * What follows the answer, in one row: See the verses in the glass with its chevron after it, the
+ * reader's own verse cards fallen open beneath the row (pressed, they fold, and the chevron turns
+ * up), then Ask, the card's question put to SubmissionAI in its sheet over the deck (lowering it
+ * returns to the same card on the same side).
  */
 function AnswerActions({ question, keys }: { question: string; keys: readonly string[] }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   return (
     <VStack spacing="sm">
       <HStack spacing="sm" wrap>
+        {keys.length ? (
+          <Button variant="glass" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            {DAILY.seeVerses(keys.length)}
+            <ChevronGlyph direction="down" className={cn(open && "rotate-180")} />
+          </Button>
+        ) : null}
         <Button variant="glass" onClick={() => openOverlay({ kind: "chat" }, question)}>
           <SparkleGlyph />
           {DAILY.ask}
         </Button>
-        {keys.length ? (
-          <Button variant="glass" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            <ChevronGlyph direction={open ? "down" : "right"} />
-            {DAILY.seeVerses(keys.length)}
-          </Button>
-        ) : null}
       </HStack>
       {open ? <VerseCards keys={keys} /> : null}
     </VStack>
@@ -228,8 +228,8 @@ function Front({
 
 /**
  * A card's back, on the card's own solid surface: the question kept small at its head so the
- * answer reads in its place, the answer at the heading's size where it is short, then Ask beside
- * See the verses (`AnswerActions`), then its deeper questions, each in the accent dropping its own
+ * answer reads in its place, the answer at the heading's size where it is short, then See the verses beside
+ * Ask (`AnswerActions`), then its deeper questions, each in the accent dropping its own
  * answer open beneath it. A long back scrolls inside the card, so the card keeps its size in the
  * stack.
  */

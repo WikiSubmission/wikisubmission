@@ -1,15 +1,17 @@
 # How the product changes
 
-Nobody edits source by hand. A person describes a change to a Claude Code session; the agent
-writes it on a branch of its own and opens a pull request; checks and an approval land it on
-`main`. This holds for the team and for anyone outside it: an outside contributor's pull request
-meets the same checks and the same approval. The agent's conduct is in `CLAUDE.md` and
+Nobody edits source by hand. A person describes a change to an agent; the agent writes it on a
+branch of its own and opens a pull request; checks and an approval land it on `main`. This holds
+for the team and for anyone outside it: an outside contributor's pull request meets the same
+checks and the same approval. The agent's conduct is in `CLAUDE.md` and
 `.claude/rules/team-sessions.md`; this document is the mechanism around it.
 
 ## A request, start to finish
 
-1. **Ask.** Open a cloud session on this repository and say what should be different, and for
-   whom, in your own words.
+1. **Ask.** Tag `@Claude` in the team's requests channel in Slack and say what should be
+   different, and for whom, in your own words. The agent works in the thread and posts the pull
+   request there. A request that needs a long back and forth can go to a Claude Code cloud
+   session on this repository instead; it ends the same way.
 2. **Agree.** The agent restates the request as the change a visitor or member will see, names
    the feature document and rules it read, and says at once when the request needs a guarded
    path, a decision on the look, or runs against a recorded decision.
@@ -18,10 +20,12 @@ meets the same checks and the same approval. The agent's conduct is in `CLAUDE.m
 4. **Show.** The pull request follows `.github/pull_request_template.md`: what changes in plain
    words, pictures of the screens touched, what was checked and what was not.
 5. **Approve.** Someone other than the person who asked reads the description, looks at the
-   pictures and approves. A pull request that touches a guarded path waits for the owner.
+   pictures and approves. A pull request that touches a guarded path waits for the owner. The
+   Slack agent's pull requests are authored by the Claude app, so GitHub cannot tell who asked;
+   the thread can, and the person who asked never approves their own.
 6. **Land.** Squash and merge. A merge to `main` is what production deploys from.
 
-To change something in an open pull request, say so in its session or as a comment on it; the
+To change something in an open pull request, say so in its thread or session, or as a comment on it; the
 agent pushes again and approvals start over.
 
 ## Guarded paths
@@ -66,6 +70,14 @@ starts, an agent lists the open pull requests (`gh pr list`) and reads any that 
 feature; it builds on that branch or waits, and says which. A pull request behind `main` is
 rebased by its own session. A migration's version is the time it was written, and two open pull
 requests never share one.
+
+## When Claude is unavailable
+
+The gates are GitHub's, not Claude's: the `check` workflow, the code owners, the ruleset and the
+pre-push hook hold for any author, and the rules are plain documents. When Claude is down or a
+limit is reached, another coding agent takes the request: `AGENTS.md` at the root sends it to
+`CLAUDE.md` and these rules, and its change lands through the same pull request, checks and
+approval. Nothing here waits on one provider.
 
 ## Decisions
 

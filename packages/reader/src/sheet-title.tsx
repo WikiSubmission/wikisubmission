@@ -60,7 +60,9 @@ export function SheetTitlePicker({
           aria-expanded={open}
           aria-label={label}
           onClick={() => setOpen((o) => !o)}
-          className={cn("flex min-w-0 flex-col items-start rounded-row text-start", focusRing)}
+          // Stretched, not start-aligned: a row of unbreakable text asks for its whole width as its
+          // minimum, so only a row held to the button's width can truncate.
+          className={cn("flex min-w-0 flex-col items-stretch rounded-row text-start", focusRing)}
         >
           <span className="flex min-w-0 items-center gap-xs">
             <Text as="span" font="label" color="primary" className="truncate">

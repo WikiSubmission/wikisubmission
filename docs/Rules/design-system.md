@@ -213,12 +213,13 @@ the Swift package keeps no deprecated aliases (2026-10-17).
   section bar, and the dock hold their place. Route templates still handle scroll on arrival
   through `PageTransition` in `apps/web/components/page-transition.tsx`. The reader and dashboard
   manage their own sheets and scroll.
-- Entrances: sections marked `reveal` rise as they scroll into view, on the scroll's own timeline (CSS view
-  timelines, no script), so content is never hidden waiting for JavaScript and a browser without
-  view timelines shows it as it is (2026-10-29: a library computer's browser showed the home
-  page's sections as empty bands). The fade is over a fixed length of scroll (`12rem`), never a
-  share of the section, which for a tall one is most of its height; the sheet rises and its
-  scrim fades over `settle`. Every interactive element eases its color over `fast`.
+- Entrances: a section marked `reveal` is in the markup and shows as it is until the page has
+  hydrated; then, if it is below the screen, it waits hidden and rises once as any of it comes
+  into view (`Reveal`, an observer, never the scroll's position), so where the script does not run
+  nothing is hidden (2026-10-29: a library computer's browser showed the home page's sections as
+  empty bands) and a scroll flung past a section cannot leave it part faded (2026-12-03, which
+  replaces the view timeline and its fixed `12rem` length). The sheet rises and its scrim fades
+  over `settle`. Every interactive element eases its color over `fast`.
 - Reduce Motion stills every backdrop and removes every entrance and transition. Nothing flashes or pulses.
 - Animate at the source: wrap the state change, let the appearing view carry the transition.
 - Controls never move on interaction. Same height empty, filled, and focused. Reserve slots.

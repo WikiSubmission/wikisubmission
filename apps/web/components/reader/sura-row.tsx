@@ -1,6 +1,6 @@
 "use client";
 
-import { TRANSLATIONS } from "@ws/quran";
+import { TRANSLATIONS, type Translation } from "@ws/quran";
 import { PageSheetRow } from "@ws/reader";
 import {
   Button,
@@ -19,6 +19,7 @@ import type { ReaderState } from "../../lib/reader/href";
 import type { ReaderMode } from "../../lib/reader/params";
 import { applySettings, openSettings } from "../../lib/reader/settings";
 import { ModeSwitch } from "./mode-switch";
+import { entries, native } from "./settings-sheet";
 
 /**
  * A sura's second row, three controls a reader reads left to right: the language the verses are
@@ -99,6 +100,13 @@ function LanguageButton({ state, original }: { state: ReaderState; original: boo
 function ShowMenu({ state }: { state: ReaderState }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
+  // The other translations unfold in the menu, as the app's menu unfolds them.
+  const [unfolded, setUnfolded] = useState(false);
+  const toggleAlso = (id: Translation) =>
+    applySettings({
+      ...state,
+      also: state.also.includes(id) ? state.also.filter((x) => x !== id) : [...state.also, id],
+    });
   const more = state.also.map((id) => TRANSLATIONS[id].label).join(", ") || "None";
   const on = [
     state.arabic && (state.words ? "Arabic word by word" : "Arabic"),
@@ -169,14 +177,24 @@ function ShowMenu({ state }: { state: ReaderState }) {
             />
             <Option
               title="More translations"
-              value={more}
+              value={unfolded ? undefined : more}
               opens
-              aria-haspopup="dialog"
-              onClick={() => {
-                setOpen(false);
-                openSettings("more");
-              }}
+              expanded={unfolded}
+              onClick={() => setUnfolded((u) => !u)}
             />
+            {unfolded
+              ? entries
+                  .filter(([id]) => id !== state.primary)
+                  .map(([id, t]) => (
+                    <Option
+                      key={id}
+                      title={t.label}
+                      subtitle={native(t)}
+                      selected={state.also.includes(id)}
+                      onClick={() => toggleAlso(id)}
+                    />
+                  ))
+              : null}
           </OptionGroup>
         </OptionList>
       </Menu>

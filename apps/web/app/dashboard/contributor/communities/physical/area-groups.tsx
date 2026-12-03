@@ -1,6 +1,6 @@
 "use client";
 
-import { Disclosure, EmptyState, HStack, VStack } from "@ws/ui";
+import { Disclosure, EmptyState, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { usePhysicalSearch } from "./search";
 import { matchesSearch } from "./search-match";
@@ -10,8 +10,6 @@ import { type AreaRow, SortedArea } from "./sorted-area";
 export interface AreaGroup {
   id: string;
   title: string;
-  /** The seal after the heading, where the viewer holds the area. */
-  mark: ReactNode;
   /** Request to edit at the heading's end, where the viewer may ask. */
   aside: ReactNode;
   rows: AreaRow[];
@@ -33,17 +31,7 @@ export function AreaGroups({ groups }: { groups: AreaGroup[] }) {
     <VStack spacing="lg">
       {shown.length ? (
         shown.map((g) => (
-          <Disclosure
-            key={g.id}
-            heading="h3"
-            defaultOpen
-            summary={
-              <HStack spacing="xs">
-                {g.title}
-                {g.mark}
-              </HStack>
-            }
-          >
+          <Disclosure key={g.id} heading="h3" defaultOpen summary={g.title}>
             <VStack spacing="md" className="pt-md">
               {g.aside}
               <SortedArea rows={g.rows} sortable={!words.length} />

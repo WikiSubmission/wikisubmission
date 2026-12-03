@@ -76,7 +76,7 @@ struct VerseSheet: View {
                     Button { nested = other } label: {
                       HStack(spacing: WSTokens.Space.md) {
                         // The verse's own words as the verse, and beneath them, apart, what the
-                        // notes say links it here, under the glyph that marks what is written
+                        // notes say links it here, as the info note that marks what is written
                         // about the Quran rather than in it.
                         VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
                           Text(ref).role(WSTokens.Role.label).monospacedDigit().foregroundStyle(WSTokens.Color.ink1)
@@ -85,12 +85,7 @@ struct VerseSheet: View {
                               .directed(settings.primary)
                           }
                           if settings.primary == .english, let gist = study.related.first(where: { $0.verseId == ref })?.gist {
-                            Label {
-                              Text(gist).role(WSTokens.Role.caption).italic().foregroundStyle(WSTokens.Color.ink2)
-                            } icon: {
-                              Image(systemName: "sparkles").role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3)
-                            }
-                            .labelStyle(.titleAndIcon)
+                            EmptyState(attributed: AttributedString(gist), compact: true)
                           }
                         }
                         Spacer(minLength: 0)

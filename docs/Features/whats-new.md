@@ -62,7 +62,7 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
   app's id, `AppConfig.appStoreID`), Notices sets the newest edition at or under the Store's
   version with Upgrade to this version beneath its features, to the app's page
   (`WhatsNewStore.upgrade`). An edition published before its version is out offers nothing. The
-  section of the version the phone is on says "You are on this version" beneath it.
+  section of the version the phone is on carries a green verified seal after its name.
 - The bell's red dot stands while that edition is above the version last seen on the device
   (`WhatsNewStore.pending`): three versions skipped is one dot and one notice. The rest are in
   Settings.

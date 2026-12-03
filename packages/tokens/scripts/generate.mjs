@@ -265,17 +265,16 @@ export function generateCss(t) {
   );
   css.push("  @keyframes ws-fade { from { opacity: 0; } to { opacity: 1; } }");
   css.push("  .enter { animation: ws-enter var(--duration-page) var(--ease-settle) both; }");
-  // A reveal rises in as it scrolls into view, driven by the scroll itself rather than a script:
-  // content waiting on JavaScript to unhide it stayed invisible wherever the script did not run
-  // (a library's locked browser, a slow machine, a page loaded mid deploy). Where the browser has
-  // no view timeline, the content simply shows. The range is a length, not a share of the section:
-  // a section taller than the screen takes most of its own height to enter, so a share left its
-  // words half faded while they were being read, and slid as the page's layout settled.
+  // A reveal waits hidden only once the page has hydrated and the section is below the screen
+  // (`Reveal` sets `data-reveal`), then takes its entrance once, the moment any of it is in view.
+  // Without the script nothing is ever hidden. It is not tied to the scroll's position: a scroll
+  // flung past a section left a position-driven fade stopped part of the way.
+  css.push("  .reveal[data-reveal='waiting'] { opacity: 0; }");
   css.push(
-    "  @supports (animation-timeline: view()) { .reveal { animation: ws-enter linear both; animation-timeline: view(); animation-range: entry 0% entry 12rem; } }",
+    "  .reveal[data-reveal='shown'] { animation: ws-enter var(--duration-page) var(--ease-settle) both; }",
   );
   css.push(
-    "  @media (prefers-reduced-motion: reduce) { .enter { animation: none; } .reveal { animation: none; } }",
+    "  @media (prefers-reduced-motion: reduce) { .enter { animation: none; } .reveal[data-reveal] { animation: none; opacity: 1; } }",
   );
   // Focus is an accent outline set off the control, on keyboard focus only. The gap is what lets it
   // read on an accent fill (a primary button, a switch that is on), where a flush line would not.

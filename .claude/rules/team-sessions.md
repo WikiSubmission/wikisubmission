@@ -1,7 +1,8 @@
 # Team sessions
 
 Nobody on the team edits source by hand; they ask an agent (`docs/Rules/team-workflow.md`). A
-session is a team session unless it runs in the owner's own checkout: every cloud session is one. The
+session is a team session unless it runs in the owner's own checkout: every cloud session and every
+request in Slack is one. The
 person asking may not read code and judges by the result. In a team session:
 
 - Restate the request as what a visitor or member will see, and read the feature document and

@@ -495,9 +495,10 @@ export function HistoryList({
             return (
               <VStack key={group.title} spacing="sm">
                 {/* The period's name with the accent chevron at its end, folding its rows away.
-                    It stays pinned at the top of the sheet while its rows pass beneath, as the
-                    app's plain list pins it, on the sheet's own solid fill so no row shows through. */}
-                <Text as="h2" font="label" className="sticky top-0 z-raised bg-panel">
+                    It stays pinned below the sheet's bar while its rows pass beneath, as the
+                    app's plain list pins it (`.result-section-head`, as a set of results' title
+                    is), on the sheet's own solid fill so no row shows through. */}
+                <Text as="h2" font="label" className="result-section-head">
                   <button
                     type="button"
                     aria-expanded={open}

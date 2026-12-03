@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { BOOKMARK_REMOVE_FAILED } from "../../content/bookmarks";
+import { BOOKMARK_REMOVE_FAILED, BOOKMARK_VIEW, BOOKMARKED } from "../../content/bookmarks";
 import { NOT_SAVED } from "../../content/errors";
 import { browserAuth } from "../../lib/auth/client";
 import { useViewer } from "../../lib/auth/viewer";
@@ -37,7 +37,7 @@ export interface BookmarksValue {
   /** Whether the bookmarks are the account's, or this browser's for a guest. */
   signedIn: boolean;
   has: (target: BookmarkTarget) => boolean;
-  /** Keep it, or forget it once kept. Keeping one opens Bookmarks, as the app raises its list. */
+  /** Keep it, or forget it once kept. Keeping one says so in a toast that offers to open Bookmarks. */
   toggle: (target: BookmarkTarget) => void;
   remove: (target: BookmarkTarget) => void;
   /**
@@ -312,7 +312,7 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       toggle: (t) => {
         const on = !has(t);
         change(t, on);
-        if (on) openBookmarks();
+        if (on) show(BOOKMARKED, "plain", { label: BOOKMARK_VIEW, onClick: openBookmarks });
       },
       remove: (t) => change(t, false),
       edit,
@@ -320,7 +320,7 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       refresh,
       openWith,
     };
-  }, [list, failed, id, change, edit, openBookmarks, refresh, openWith]);
+  }, [list, failed, id, change, edit, openBookmarks, refresh, openWith, show]);
 
   return (
     <BookmarksContext.Provider value={value}>

@@ -11,6 +11,9 @@ export const BOOKMARK_REMOVE = "Remove bookmark";
 /** A kept bookmark's toggle where it is a button with a label, as on a Library work's page. */
 export const BOOKMARKED = "Bookmarked";
 
+/** The toast's offer after one is kept: the way to the list, not forced on the reader. */
+export const BOOKMARK_VIEW = "View";
+
 /** The kinds the Bookmarks page narrows its one list to, beside All. */
 export const BOOKMARK_KIND_NAMES = {
   verse: "Verses",

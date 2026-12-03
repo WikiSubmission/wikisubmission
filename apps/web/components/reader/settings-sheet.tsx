@@ -17,12 +17,12 @@ import { type Place, type ReaderState, readerHref, withSettings } from "../../li
 import type { SettingsScreen } from "../../lib/reader/settings";
 
 // The languages readers are offered: one still being written is left out.
-const entries = (
+export const entries = (
   Object.entries(TRANSLATIONS) as Array<[Translation, (typeof TRANSLATIONS)[Translation]]>
 ).filter(([id]) => isTranslation(id));
 
 /** The native name beside a language, unless it is the same word. */
-const native = (t: (typeof TRANSLATIONS)[Translation]) =>
+export const native = (t: (typeof TRANSLATIONS)[Translation]) =>
   t.native === t.label ? undefined : t.native;
 
 /** Reading sets the primary alone, so the rest of the settings wait for the other modes. */

@@ -123,6 +123,15 @@ struct WorkView: View {
           .padding(.vertical, WSTokens.Space.md)
           .frame(maxWidth: WSTokens.Screen.reading)
           .frame(maxWidth: .infinity)
+          // The shelves the site's work page opens on, behind its title and fading into the page,
+          // as the Library's own header draws them (`pageSection`).
+          .background(alignment: .top) {
+            Backdrop(drawing: .shelves)
+              .frame(height: WSTokens.Figure.section)
+              .scaleEffect(1.10)
+              .opacity(0.72)
+              .frame(maxWidth: .infinity, alignment: .trailing)
+          }
         }
         .countsReading()
         .task(id: cited) {
@@ -164,11 +173,14 @@ struct WorkView: View {
 
   /// The title, then its credit, its kind and its year on one line, then its about.
   private func head(_ work: Work) -> some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+    // An article leads with its byline, as the site's does: who, what and the day it was
+    // published, and no note beneath it; any other work, its credit and year, then its note.
+    let article = work.format == "article"
+    return VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
       Text(work.title).role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
-      Text([work.credit, work.year ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
+      Text((article ? [work.credit, work.kind, work.date] : [work.credit, work.year ?? ""]).filter { !$0.isEmpty }.joined(separator: article ? " · " : ", "))
         .role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
-      if let about = work.description, !about.isEmpty {
+      if !article, let about = work.description, !about.isEmpty {
         Text(about).role(WSTokens.Role.body).foregroundStyle(WSTokens.Color.ink1).padding(.top, WSTokens.Space.xs)
       }
     }

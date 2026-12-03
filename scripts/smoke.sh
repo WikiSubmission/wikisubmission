@@ -8,7 +8,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 PORT="${SMOKE_PORT:-3100}"
-BASE="http://127.0.0.1:$PORT"
+BASE="http://localhost:$PORT"
 
 # A server already on the port would answer the probes in this build's place, and a stale one
 # once did, so the suite refuses rather than reads another build as its own.
@@ -31,10 +31,9 @@ LOG=$(mktemp "${TMPDIR:-/tmp}/ws-smoke.XXXXXX")
 # The revalidate probes need a secret to refuse and to accept; one exported in the shell wins.
 SECRET="${REVALIDATE_SECRET:-smoke-only}"
 # No Stripe key, whatever the shell holds: the Apple Pay route then refuses every request before
-# it reads a body, so no probe here can charge a card. Bound as the image binds it: Next reads a
-# loopback host as `localhost` in the proxy, so on 127.0.0.1 every rewrite there would be taken for
-# an outside address and proxied back to the server.
-REVALIDATE_SECRET="$SECRET" STRIPE_SECRET_KEY="" HOSTNAME=0.0.0.0 PORT=$PORT \
+# it reads a body, so no probe here can charge a card. On `localhost`: loopback only, and a host
+# the Quran's rewrites stay on, which a literal 127.0.0.1 is not (apps/web/proxy.ts).
+REVALIDATE_SECRET="$SECRET" STRIPE_SECRET_KEY="" HOSTNAME=localhost PORT=$PORT \
   node "$APP/server.js" >"$LOG" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; rm -f "$LOG"' EXIT

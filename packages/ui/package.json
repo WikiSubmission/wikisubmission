@@ -19,7 +19,7 @@
     "@heroicons/react": "^2.2.0",
     "@ws/tokens": "workspace:*",
     "clsx": "^2.1.1",
-    "simple-icons": "16.38.1",
+    "simple-icons": "16.39.0",
     "tailwind-merge": "^3.7.1"
   },
   "peerDependencies": {

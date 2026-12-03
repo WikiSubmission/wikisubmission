@@ -55,6 +55,7 @@ export {
   PageSheetFrame,
   PageSheetProgress,
   PageSheetRow,
+  PageSheetTitle,
   topSheetBody,
   useInPageSheet,
 } from "./page-sheet.tsx";
@@ -65,6 +66,7 @@ export {
   ResultList,
   ResultSection,
 } from "./results.tsx";
+export { SheetTitlePicker } from "./sheet-title.tsx";
 export {
   type Footnote,
   Highlight,

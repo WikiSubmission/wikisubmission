@@ -4,13 +4,13 @@ import { RecitationProvider } from "../../components/reader/recitation";
 import { RecitationRow } from "../../components/reader/recitation-row";
 import { withFallback } from "../../content/fallback-suggestions";
 import { supabaseEnv } from "../../lib/auth/env";
+import { utcDay } from "../../lib/daily/days";
 import {
   getAppendices,
   getChapters,
   getChatOpenings,
   getReciters,
   getSuggestions,
-  readerDay,
 } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
 import { Explore } from "./_explore/explore";
@@ -24,9 +24,13 @@ import { ReaderShell } from "./_shell/reader-shell";
  * Its names are the English ones, as the cards show them; the reader's languages ride on the links.
  * One recitation player serves the whole frame, so a sura recited plays on between pages; the
  * site's music, when a track plays, stands in the same place.
+ *
+ * It reads nothing of the request, so every Quran page is rendered once and kept, for as long as
+ * the suggestions are (five minutes). The day's verse is UTC's day as the page was rendered; a
+ * reader whose own calendar is on another day gets theirs in the browser (`DayVerse`).
  */
 export default async function QuranLayout({ children }: { children: ReactNode }) {
-  const day = await readerDay();
+  const day = utcDay();
   // The questions the daily run chose open the chat too, so its openers are the front page's,
   // read with them in one request.
   const [chapters, appendices, chosen, openers, topics, reciters] = await Promise.all([
@@ -51,6 +55,7 @@ export default async function QuranLayout({ children }: { children: ReactNode })
           base={
             <>
               <Explore
+                day={day}
                 chapters={chapters}
                 appendices={appendices}
                 suggestions={suggestions}

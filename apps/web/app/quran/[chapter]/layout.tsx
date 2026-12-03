@@ -1,7 +1,9 @@
 import { parseChapter } from "@ws/quran";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { oldQuranAddress } from "../../../lib/old-site/quran-query";
+import { oldQuranAddress, oldTopicSlug } from "../../../lib/old-site/quran-query";
+import { getTopicsOrNone } from "../../../lib/quran/topics";
+import { plainState, topicHref } from "../../../lib/reader/href";
 
 /**
  * Turns away a sura that does not exist before the page's loading state begins. Once the loading
@@ -18,7 +20,11 @@ export default async function ChapterLayout({
 }) {
   const { chapter } = await params;
   if (parseChapter(chapter)) return children;
-  // The old site's address, kept apart in `lib/old-site/`.
+  // The old site's address, kept apart in `lib/old-site/`: a topic it names, when there is one,
+  // rather than a search for its slug, which search engines may not list.
+  const slug = oldTopicSlug(chapter);
+  const topic = slug ? (await getTopicsOrNone()).find((t) => t.slug === slug) : undefined;
+  if (topic) permanentRedirect(topicHref(plainState, topic.slug));
   const old = oldQuranAddress(chapter);
   if (old) permanentRedirect(old);
   notFound();

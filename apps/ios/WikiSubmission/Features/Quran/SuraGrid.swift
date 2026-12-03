@@ -1,15 +1,16 @@
 import SwiftUI
 import WSTokens
 
-/// Every sura as a poster (`CoverTile`), two to a row on a phone and four on a wider screen,
-/// close set: the Chapters sheet (`BookSheet`). A tap opens the sura on the room's stack.
+/// Every sura as a poster (`CoverTile`), two to a row on a phone held upright and four on a wide
+/// screen (`screenWidth`), close set: the Chapters sheet (`BookSheet`). A tap opens the sura on the
+/// room's stack.
 struct SuraGrid: View {
   let chapters: [Chapter]
   let open: (Chapter) -> Void
-  @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.screenWidth) private var width
 
   private var columns: [GridItem] {
-    Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: sizeClass == .compact ? 2 : 4)
+    Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: width == .narrow ? 2 : 4)
   }
 
   var body: some View {
@@ -59,17 +60,18 @@ enum BookShelf: Hashable, Identifiable {
 }
 
 /// The introduction and the appendices as the suras' posters (`Poster`), two to a row on a phone
-/// and four on a wider screen: the title at the top and the appendix's number at the foot, over
-/// its cover, or until its painting is made its tile, the introduction in the tone its door has
-/// and each appendix in its number's. With `query`, only those it finds by number or title.
+/// held upright and four on a wide screen (`screenWidth`): the title at the top and the appendix's
+/// number at the foot, over its cover, or until its painting is made its tile, the introduction in
+/// the tone its door has and each appendix in its number's. With `query`, only those it finds by
+/// number or title.
 struct DocumentGrid: View {
   var query = ""
   let open: (BookDocument) -> Void
-  @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.screenWidth) private var width
   private let catalog = Catalog.shared
 
   private var columns: [GridItem] {
-    Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: sizeClass == .compact ? 2 : 4)
+    Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: width == .narrow ? 2 : 4)
   }
 
   var body: some View {
@@ -128,14 +130,14 @@ struct DocumentTile: View {
   }
 }
 
-/// One of the book's shelves whole in a sheet, from its row's heading on the Quran tab or Browse
-/// on Explore's: every card two to a row on a phone and four on a wider screen, under an inline
-/// title, Close at the leading end. The suras and the appendices are found by number or name in
-/// the field under the title; at the trailing end the suras' order (the book's, or as revealed)
-/// in a menu, or for a kind of subject the list of every topic (`TopicsView`), which is found by
-/// name there. A tap closes the sheet and opens what it names. `listed`, from the list button at
-/// the heading's end, sets the suras, the appendices or every subject as rows instead, under the
-/// same field.
+/// One of the book's shelves whole in a sheet, from its row's heading on the Quran tab or Browse on
+/// Explore's: every card two to a row on a phone held upright and four on a wide screen (`screenWidth`),
+/// under an inline title, Close at the leading end. The suras and the appendices are found by
+/// number or name in the field under the title; at the trailing end the suras' order (the book's,
+/// or as revealed) in a menu, or for a kind of subject the list of every topic (`TopicsView`),
+/// which is found by name there. A tap closes the sheet and opens what it names. `listed`, from the
+/// list button at the heading's end, sets the suras, the appendices or every subject as rows
+/// instead, under the same field.
 struct BookSheet: View {
   let shelf: BookShelf
   var listed = false

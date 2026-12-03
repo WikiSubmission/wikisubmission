@@ -21,7 +21,7 @@ import { indexingHref } from "../developer/ai/links";
 import { indexRuns, librarySources } from "../developer/ai/reads";
 import { notificationIssues } from "../developer/notifications/issues";
 import { sentByDay } from "../developer/notifications/reads";
-import { editRequests, suggestions } from "../organization/requests/reads";
+import { waiting } from "../organization/requests/reads";
 import { agoWords } from "./when";
 
 /** One thing that needs someone, in words, opening where it is seen to. */
@@ -145,11 +145,7 @@ export async function overviewState(viewer: Viewer): Promise<OverviewState> {
     // Members: who joined each day, and the requests and suggestions that wait on a decision.
     developer &&
       read("members", async () => {
-        const [{ moments, total }, requests, suggested] = await Promise.all([
-          made("profiles", DAYS),
-          editRequests(),
-          suggestions(),
-        ]);
+        const [{ moments, total }, open] = await Promise.all([made("profiles", DAYS), waiting()]);
         const days = byDay(moments, DAYS);
         const joined = days.reduce((sum, d) => sum + d.n, 0);
         insights.members = {
@@ -161,26 +157,24 @@ export async function overviewState(viewer: Viewer): Promise<OverviewState> {
           bars: days.map((d) => dayBar(d.date, d.n, "account", "accounts")),
         };
         const href = toolById("requests").href;
-        const waiting = requests.filter((r) => r.status === "pending").length;
-        if (waiting)
+        if (open.requests)
           needs.push({
             id: "requests",
             group: "people",
             tab: "requests",
             rank: 0,
             where: PERMISSIONS.requests,
-            words: `${count(waiting)} waiting`,
+            words: `${count(open.requests)} waiting`,
             href,
           });
-        const open = suggested.filter((s) => s.status === "open").length;
-        if (open)
+        if (open.suggestions)
           needs.push({
             id: "suggestions",
             group: "people",
             tab: "requests",
             rank: 1,
             where: "Suggestions",
-            words: `${count(open)} waiting`,
+            words: `${count(open.suggestions)} waiting`,
             href: href,
           });
       }),

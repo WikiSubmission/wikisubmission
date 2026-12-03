@@ -1,9 +1,9 @@
 import { ButtonLink } from "@ws/ui";
-import { NOT_FOUND } from "../../../../content/meta";
-import { pageMeta } from "../../../../lib/meta/page-meta";
-import { plainState, topicsHref } from "../../../../lib/reader/href";
-import { QuranFrame } from "../../_shell/frame";
-import { SheetState } from "../../_shell/sheet-state";
+import { NOT_FOUND } from "../../../content/meta";
+import { pageMeta } from "../../../lib/meta/page-meta";
+import { plainState, topicsHref } from "../../../lib/reader/href";
+import { QuranFrame } from "../_shell/frame";
+import { SheetState } from "../_shell/sheet-state";
 
 export const metadata = pageMeta({ kind: "page", ...NOT_FOUND, path: "/404", index: false });
 

@@ -153,6 +153,9 @@ export function ReadingActions({
       }}
       onPointerMove={(e) => {
         if (choosing || e.pointerType !== "mouse" || hovered?.pinned) return;
+        // On the actions, or the menu one of them opened over the lines beneath: the verse they
+        // belong to stays, and the menu with it.
+        if ((e.target as Element).closest(".verse-float")) return keep();
         const el = (e.target as Element).closest<HTMLElement>(".book-verse");
         if (!el) {
           if (hovered) leave();

@@ -11,8 +11,8 @@ permissions:
   actions: read
 
 # A newer push makes an older run moot, on main as on a pull request: every run checks the whole
-# tree, so the newest commit's run covers the ones before it, and deploy-hetzner deploys only the
-# newest commit that passes. A quick second push no longer waits for the first run to finish.
+# tree, so the newest commit's run covers the ones before it, and the deploy takes only the newest
+# commit that passes. A quick second push no longer waits for the first run to finish.
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true

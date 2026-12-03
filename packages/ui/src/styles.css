@@ -772,11 +772,17 @@
     padding-inline: var(--spacing-page-margin);
     scroll-padding-inline: var(--spacing-page-margin);
     /*
-     * Room above and below for a card's focus ring, outside the card as everywhere else. A card on
-     * a shelf is a colored tile, and a ring drawn inside it is lost in the tile's tone.
+     * Room above and below for a card's focus ring, outside the card as everywhere else (a card on
+     * a shelf is often a colored tile, and a ring drawn inside it is lost in the tile's tone), and
+     * for a card's lift, which the scroll would otherwise cut off at the row's foot.
      */
-    padding-block: calc(var(--focus-width) + var(--focus-offset));
-    margin-block: calc(-1 * (var(--focus-width) + var(--focus-offset)));
+    padding-block: max(var(--focus-width) + var(--focus-offset), var(--spacing-card-lift-above))
+      max(var(--focus-width) + var(--focus-offset), var(--spacing-card-lift-below));
+    margin-block: calc(
+        -1 *
+        max(var(--focus-width) + var(--focus-offset), var(--spacing-card-lift-above))
+      )
+      calc(-1 * max(var(--focus-width) + var(--focus-offset), var(--spacing-card-lift-below)));
   }
   .shelf-row > * {
     flex: 0 0 calc((100% - (var(--shelf-n) - 1) * var(--spacing-sm)) / var(--shelf-n));

@@ -11,7 +11,6 @@ import { areaOrder, areaTitle } from "../../lib/communities/areas";
 import { cityOf } from "../../lib/communities/labels";
 import { areaTone, together } from "../../lib/communities/order";
 import { communityEntries } from "../../lib/communities/search-entries";
-import { communityViewer, requestCountry, requestHere } from "../../lib/communities/viewer";
 import { CommunitiesNear } from "./communities-near";
 
 /**
@@ -20,14 +19,11 @@ import { CommunitiesNear } from "./communities-near";
  * the heading and the way to the page.
  */
 export async function CommunitiesGlobe() {
-  const [all, online, rows, viewer, country, vicinities, edge] = await Promise.all([
+  const [all, online, rows, vicinities] = await Promise.all([
     publishedCommunities().catch(() => []),
     publishedOnline().catch(() => []),
     communityAreas().catch(() => []),
-    communityViewer(),
-    requestCountry(),
     communityVicinities().catch(() => []),
-    requestHere(),
   ]);
   const order = areaOrder(rows);
   const areas = order
@@ -77,10 +73,6 @@ export async function CommunitiesGlobe() {
             ) : null
           }
           entries={communityEntries(all, online)}
-          here={viewer?.here ?? edge}
-          signedIn={!!viewer}
-          own={viewer?.community ?? null}
-          country={country}
         />
       ) : null}
     </VStack>

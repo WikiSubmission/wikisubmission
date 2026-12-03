@@ -10,8 +10,7 @@ import {
   introductionHref,
   type ReaderState,
 } from "../../../lib/reader/href";
-import { DocumentNav, type Neighbor } from "./document-nav";
-import type { DocumentStop } from "./document-picker";
+import { DocumentNav, type DocumentStop } from "./document-nav";
 
 /**
  * The run of documents behind the front page's Introduction and Appendices: the introduction, then
@@ -55,16 +54,12 @@ export function DocumentView({
   title,
   blocks,
   stops,
-  previous,
-  next,
   focus,
 }: {
   title: string;
   blocks: Array<Block & { position?: number }>;
-  /** The whole run, for the selector above the dock. */
+  /** The whole run, for the name in the sheet's bar. */
   stops: DocumentStop[];
-  previous?: Neighbor | undefined;
-  next?: Neighbor | undefined;
   /** The block a search result points at, brought into view. */
   focus?: number | undefined;
 }) {
@@ -73,7 +68,7 @@ export function DocumentView({
   const place = here && here.place !== title ? here.place : undefined;
   return (
     <div dir="ltr">
-      <DocumentNav stops={stops} previous={previous} next={next} />
+      <DocumentNav stops={stops} />
       <DocumentVisit number={here?.key.startsWith("appendix-") ? Number(here.key.slice(9)) : 0} />
       <DocumentCover
         docKey={here?.key ?? "introduction"}
@@ -83,7 +78,7 @@ export function DocumentView({
       />
       <Shell width="reading" className="pt-md">
         {focus !== undefined ? <ScrollTo target={`block-${focus}`} /> : null}
-        {/* What the dock's ring measures the reading by (`DocumentNav`). */}
+        {/* What the bar's ring measures the reading by (`DocumentNav`). */}
         <div data-document-text>
           <DocumentBody blocks={blocks} />
         </div>

@@ -55,8 +55,7 @@ export function SubjectChoice({
             key={t.slug}
             href={t.href}
             title={t.title}
-            seed={t.seed}
-            kind={t.pattern}
+            plain
             tone={placedTone(tones, i, cols)}
             shape="card"
             className="aspect-tile"

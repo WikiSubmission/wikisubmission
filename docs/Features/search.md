@@ -27,8 +27,9 @@ the conversation that follows draw on the same material.
   match marks, `SEARCH_PRIORITY` and `SCRIPTURE_LEADS_WITHIN`. The ai service and the web app
   both read it.
 - `packages/db/supabase/functions/ai/library/sections.ts` reads the sections for the service;
-  `apps/web/lib/search/scopes-server.ts` for the site, kept an hour under the `library` cache
-  tag and handed to the client through `apps/web/lib/search/scopes-context.tsx` (`useScopes`).
+  `apps/web/lib/search/scopes-server.ts` for the site, from `libraryShelvesKept` in
+  `apps/web/lib/library/index.ts` (kept an hour under the `library` cache tag, and read by the
+  Library's own bar too) and handed to the client through `apps/web/lib/search/scopes-context.tsx` (`useScopes`).
 - `packages/db/supabase/functions/ai/library/search.ts`: `searchForReaders`, the ranking
   (`rankedForReaders`, `mixed`) and the vectors of recent queries. The SQL is `search_library`
   (the reader's) and `search_ai_library` (the assistant's), with `search_quran` and

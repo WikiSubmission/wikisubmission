@@ -194,7 +194,8 @@ neither app calls them. Deleted with the account.
   against in `ai/write/quran-text.ts`, run by the ai service (`ai/writers/today.ts`). Its
   settings and jobs are `writer_settings` and `writer_jobs` (`writers.md`).
 - The database: `packages/db/supabase/migrations/20261124204958_daily_cards.sql` (the cards, their
-  checks, `write_quran_day`, `job_health()`), proved by `packages/db/scripts/sql/check-writers.sql`
+  checks, `job_health()`) and `packages/db/supabase/migrations/20261203174336_writer_day_claim.sql`
+  (`write_quran_day`), proved by `packages/db/scripts/sql/check-writers.sql`
   and `check-jobs.sql`. The sample stack uses three days of placeholder text in
   `packages/db/scripts/fixtures/sample/020_daily.sql`.
 - Notifications: the contract's streams (`_shared/contract/notifications.ts`), the notify worker.

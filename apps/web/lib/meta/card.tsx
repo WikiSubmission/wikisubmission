@@ -1,31 +1,23 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { designTokens } from "@ws/tokens";
-import {
-  BAND,
-  backdropSvg,
-  bandShade,
-  type GeometryKind,
-  type GeometryTone,
-  geometrySvg,
-  meanLight,
-} from "@ws/ui";
+import { BAND, backdropSvg, bandShade, meanLight } from "@ws/ui";
 import sharp from "sharp";
 import { RENDERS, type Sizes, suite } from "../devices";
 import { CARD_SIZE } from "./card-spec";
 import { publicBytes } from "./public-fetch";
 
 /*
- * The link preview's picture, every card set as the site's own: the white page, the meridian
- * globe faint behind, and the words quiet at the leading foot, the name semibold and tracked
- * tight at a modest size with its line under it in the regular weight and the third ink, the mark
- * small at the leading top, and no domain. The site's own card is the globe and the areas'
- * glyphs above its words. A page's card keeps its tile on the trailing side as the site draws it
- * (the tone, the geometry in white, the sheen, the number large), the globe behind it; a page
- * with a painted cover (a sura, a verse of it, an appendix) shows the painting in the tile's
- * place instead, cut cleanly at the tile's rounded edge as the site's posters are, its number at
- * the foot. A community with a photograph is the photograph itself, filling the card, its name at
- * the foot in white.
+ * The link preview's picture, every card set as the site's own in the dark appearance: the page's
+ * deepest tone, the meridian globe faint behind, the mark with the site's name beside it at the
+ * leading top, and the words large at the leading foot, the name semibold and tracked tight with
+ * its line under it in the regular weight and the second ink, read at a glance in a feed's small
+ * preview. The site's own card is the globe and the areas' glyphs above its tagline. A page's
+ * card names what it is over its title (a topic's kind, the area a page belongs to), the globe
+ * behind; a page with a painted cover (the Quran, a sura, a verse of it, an appendix) shows the
+ * painting on the trailing side, cut cleanly at a poster's rounded edge, its number at the foot.
+ * A page without one is its words alone, across the card. A community with a photograph is the
+ * photograph itself, filling the card, its name at the foot in white.
  *
  * Satori takes inline styles in pixels and cannot reach the system faces, so the sizes are the
  * card's own grid and the face is Inter (the design system's written exception for the card). A
@@ -34,38 +26,23 @@ import { publicBytes } from "./public-fetch";
  * dies.
  */
 
-const color = (name: keyof typeof designTokens.color) => designTokens.color[name].light;
-
-/** A tile as the site draws one: its tone, its pattern, a word at the top, a figure at the foot. */
-export interface CardTile {
-  tone: GeometryTone;
-  kind: GeometryKind;
-  label: string;
-  /** A glyph before the label: the note on a track's card, an area's mark on its pages'. */
-  glyph?: keyof typeof TILE_GLYPHS;
-  figure?: string;
-}
+/** The card's colors, from the dark appearance: a preview stands out on a feed's light or dark. */
+const color = (name: keyof typeof designTokens.color) => designTokens.color[name].dark;
 
 /**
- * The glyphs a tile's label may lead with, as the site's own icons draw them (24 by 24, stroked):
- * the outlines `@ws/ui`'s glyphs take from Heroicons, the paths of an icon with more than one run
- * together.
+ * The areas' glyphs the site's own card scatters, as the site's own icons draw them (24 by 24,
+ * stroked): the outlines `@ws/ui`'s glyphs take from Heroicons, the paths of an icon with more
+ * than one run together.
  */
-export const TILE_GLYPHS = {
+const GLYPHS = {
   book: "M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25",
   people:
     "M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z",
-  moon: "M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z",
   sun: "M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z",
   library:
     "M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z",
   sparkle:
     "M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z",
-  gift: "M21 11.25v8.25a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 1 0 9.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1 1 14.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z",
-  recording:
-    "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM15.91 11.672a.375.375 0 0 1 0 .656l-5.603 3.113a.375.375 0 0 1-.557-.328V8.887c0-.286.307-.466.557-.327l5.603 3.112Z",
-  globe:
-    "M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418",
   music:
     "m9 9 10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 0 1-.99-3.467l2.31-.66A2.25 2.25 0 0 0 9 15.553Z",
 } as const;
@@ -79,18 +56,16 @@ export interface CardContent {
   title: string;
   /** A verse, an opening sentence, a summary, or a sura's count ("286 verses"). */
   line?: string;
-  /** The page's tile. Without one the card is the site's own: the globe and the glyphs above. */
-  tile?: CardTile;
-  /** The areas' glyphs scattered around the site's own card's words, one an area. */
-  glyphs?: Array<keyof typeof TILE_GLYPHS>;
-  /** The page's cover as a picture the card can draw (`coverPicture`), shown in the tile's place. */
+  /** The site's own card: its tagline under the globe with the areas' glyphs about it. */
+  site?: boolean;
+  /** The page's cover as a picture the card can draw (`coverPicture`), on the trailing side. */
   picture?: string | undefined;
-  /** The app's devices as the card draws them (`devicesPicture`), in the tile's place, larger. */
+  /** The number on the painting's foot: a sura's, a verse's key, an appendix's. */
+  figure?: string | undefined;
+  /** The app's devices as the card draws them (`devicesPicture`), on the trailing side, larger. */
   devices?: string | undefined;
   /** The title is scripture, set at the regular weight as the verse it is rather than as a heading. */
   quote?: boolean;
-  /** The line is a fact about the page (a sura's verse count), set in the light weight. */
-  light?: boolean;
   /**
    * A photograph of the place (a community's, `photoPicture`) that fills the whole card, its
    * title and line in white at its foot over a shade, as the place's own page heads itself.
@@ -114,18 +89,16 @@ const file = (f: (typeof FACES)[number]) =>
  */
 export const CARD_FILES = {
   faces: FACES.map(file),
-  mark: "../../packages/ui/assets/logo.png",
-  /** The mark for a dark ground: a community's photograph. */
-  markOnDark: "../../packages/ui/assets/logo-dark.png",
+  /** The mark for a dark ground, which every card is. */
+  mark: "../../packages/ui/assets/logo-dark.png",
 };
 
 let assets: ReturnType<typeof load> | null = null;
 async function load() {
   // The paths are listed for tracing in next.config.ts, so the bundler need not follow this one.
   const read = (path: string) => readFile(join(/*turbopackIgnore: true*/ process.cwd(), path));
-  const [mark, markOnDark, ...faces] = await Promise.all([
+  const [mark, ...faces] = await Promise.all([
     read(CARD_FILES.mark),
-    read(CARD_FILES.markOnDark),
     ...CARD_FILES.faces.map(read),
   ]);
   return {
@@ -137,10 +110,7 @@ async function load() {
       weight: f.weight,
       style: "normal" as const,
     })),
-    marks: {
-      light: `data:image/png;base64,${(mark as Buffer).toString("base64")}`,
-      dark: `data:image/png;base64,${(markOnDark as Buffer).toString("base64")}`,
-    },
+    mark: `data:image/png;base64,${(mark as Buffer).toString("base64")}`,
   };
 }
 const SANS = SUBSETS.map((s) => `"Sans ${s}"`).join(", ");
@@ -250,7 +220,7 @@ export function photoPicture(address: string): Promise<Photo | undefined> {
 }
 
 /*
- * The app's devices on the card: the hero's suite, at the trailing side and wider than a tile,
+ * The app's devices on the card: the hero's suite, at the trailing side and wider than a poster,
  * centered on the card's height. Drawn at twice the card's scale.
  */
 const DEVICES = { left: 560, width: 600 };
@@ -340,8 +310,8 @@ export const cardAssets = () => {
 };
 
 /*
- * The card's grid, in Satori's pixels on the 1200 by 630 card. The tile's corner is the card
- * radius (20) at the scale the tile is drawn, as the site's tiles round theirs.
+ * The card's grid, in Satori's pixels on the 1200 by 630 card. The painting's corner is the card
+ * radius (20) at the scale the painting is drawn, as the site's posters round theirs.
  */
 const EDGE = 64;
 const TILE = { width: 400, height: CARD_SIZE.height - EDGE * 2, radius: 44, pad: 36 };
@@ -351,9 +321,26 @@ const TIGHT = "-0.03em";
 
 /** Shorter titles set larger, so a sura's name fills its room and a long one keeps to three lines. */
 const titleSize = (title: string, quote: boolean) => {
-  if (quote) return title.length > 150 ? 28 : title.length > 90 ? 32 : 38;
-  return title.length > 40 ? 44 : title.length > 22 ? 52 : 60;
+  if (quote) return title.length > 150 ? 34 : title.length > 90 ? 40 : 46;
+  return title.length > 40 ? 64 : title.length > 22 ? 76 : 88;
 };
+
+/** The line under a title, and the kicker over it, at the size a feed's preview still reads. */
+const LINE = 32;
+const KICKER = 28;
+
+/** The mark with the site's name beside it, at the leading top of every card. */
+function Brand({ mark, ink }: { mark: string; ink: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      {/* biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image */}
+      <img src={mark} width={44} height={46} alt="" />
+      <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em", color: ink }}>
+        WikiSubmission
+      </div>
+    </div>
+  );
+}
 
 const svgUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 const line = color("veil-line");
@@ -380,7 +367,7 @@ function Backdrop() {
 const GLOBE_FRAMES = {
   /** The site's own card: toward the trailing top, the glyphs about it. */
   site: { width: 920, height: 483, left: 400, top: -8 },
-  /** A page's card: behind its tile, the lines showing about the tile's top and leading edges. */
+  /** A painted page's card: behind its painting, the lines showing about its top and leading edges. */
   page: { width: 1100, height: 578, left: 250, top: -20 },
 } as const;
 function Globe({ place }: { place: keyof typeof GLOBE_FRAMES }) {
@@ -397,120 +384,23 @@ function Globe({ place }: { place: keyof typeof GLOBE_FRAMES }) {
   );
 }
 
-/** A tile's measures. */
-interface TileSize {
-  width: number;
-  height: number;
-  radius: number;
-  pad: number;
-  label: number;
-}
-const ONE: TileSize = { ...TILE, label: 34 };
-
-function Tile({
-  tile,
-  picture,
-  size = ONE,
-}: {
-  tile: CardTile;
-  /** The page's painting in the tile's place, cut cleanly at its corners as a poster is. */
-  picture?: string | undefined;
-  size?: TileSize;
-}) {
-  const figure = tile.figure ?? "";
-  if (picture) return <PaintedTile src={picture} figure={figure} size={size} />;
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        position: "relative",
-        overflow: "hidden",
-        width: size.width,
-        height: size.height,
-        borderRadius: size.radius,
-        padding: size.pad,
-        backgroundColor: color(`tile-${tile.tone}`),
-        // The sheen from the top leading corner the site's fill tiles carry.
-        backgroundImage: `linear-gradient(160deg, ${WHITE}2e, ${WHITE}00 60%)`, // tokens-allow: Satori has no color-mix; the 18% white of .geometry-fill as hex alpha
-        color: WHITE,
-      }}
-    >
-      {/* biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image */}
-      <img
-        src={svgUri(geometrySvg(tile.kind, WHITE))}
-        width={Math.max(size.width, size.height)}
-        height={Math.max(size.width, size.height)}
-        alt=""
-        style={{
-          position: "absolute",
-          top: 0,
-          left: size.width - Math.max(size.width, size.height),
-          opacity: 0.3,
-        }}
-      />
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          fontSize: size.label,
-          fontWeight: 600,
-          letterSpacing: "-0.02em",
-        }}
-      >
-        {tile.glyph ? (
-          // biome-ignore lint/a11y/noSvgWithoutTitle: drawn into a picture by Satori; the label beside it names it
-          <svg
-            width={size.label + 2}
-            height={size.label + 2}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke={WHITE}
-            strokeWidth={1.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d={TILE_GLYPHS[tile.glyph]} />
-          </svg>
-        ) : null}
-        {tile.label}
-      </div>
-      <div
-        style={{
-          alignSelf: "flex-end",
-          fontSize: figure.length > 3 ? 116 : 180,
-          fontWeight: 700,
-          letterSpacing: "-0.04em",
-          lineHeight: 1,
-        }}
-      >
-        {figure}
-      </div>
-    </div>
-  );
-}
-
 /**
  * The site's own card: the upper part the globe and the areas' glyphs about it (`Globe`,
- * `Scatter`); at the leading foot the words, quiet beside them, the name semibold and tracked
- * tight at a modest size with the tagline under it in the regular weight and the third ink; the
- * mark small at the leading top. No domain: the name is the site's.
+ * `Scatter`); the mark and the name at the leading top; at the leading foot the tagline large,
+ * semibold and tracked tight. No domain: the name is the site's.
  */
 function Hero({ content, mark }: { content: CardContent; mark: string }) {
   return (
     <div
       style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}
     >
-      {/* biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image */}
-      <img src={mark} width={44} height={46} alt="" />
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <div style={{ fontSize: 60, fontWeight: 600, letterSpacing: TIGHT, lineHeight: 1.1 }}>
+      <Brand mark={mark} ink={color("ink-1")} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ fontSize: 80, fontWeight: 600, letterSpacing: TIGHT, lineHeight: 1.05 }}>
           {content.title}
         </div>
         {content.line ? (
-          <div style={{ fontSize: 26, fontWeight: 400, lineHeight: 1.4, color: color("ink-3") }}>
+          <div style={{ fontSize: LINE, fontWeight: 400, lineHeight: 1.35, color: color("ink-2") }}>
             {content.line}
           </div>
         ) : null}
@@ -526,7 +416,7 @@ function Hero({ content, mark }: { content: CardContent; mark: string }) {
  */
 const SCATTER = [
   { left: 156, top: 96, turn: -8 },
-  { left: 326, top: 6, turn: 6 },
+  { left: 520, top: -20, turn: 6 },
   { left: 366, top: 196, turn: -6 },
   { left: 646, top: 66, turn: 8 },
   { left: 946, top: 176, turn: -10 },
@@ -534,11 +424,15 @@ const SCATTER = [
 ] as const;
 const SCATTER_SIZE = 52;
 
-/** The areas' glyphs about the site's card, quiet in the third ink, stroked as the site's icons are. */
-function Scatter({ glyphs }: { glyphs: Array<keyof typeof TILE_GLYPHS> }) {
+/**
+ * The areas' glyphs about the site's card, quiet in the third ink, stroked as the site's icons
+ * are: the Quran, the Practices, Music, the Library, the communities and SubmissionAI.
+ */
+function Scatter() {
+  const glyphs = ["book", "sun", "music", "library", "people", "sparkle"] as const;
   return (
     <>
-      {glyphs.slice(0, SCATTER.length).map((glyph, i) => {
+      {glyphs.map((glyph, i) => {
         const at = SCATTER[i] ?? SCATTER[0];
         return (
           // biome-ignore lint/a11y/noSvgWithoutTitle: drawn into a picture by Satori; the card's words name the site
@@ -560,7 +454,7 @@ function Scatter({ glyphs }: { glyphs: Array<keyof typeof TILE_GLYPHS> }) {
               transform: `rotate(${at.turn}deg)`,
             }}
           >
-            <path d={TILE_GLYPHS[glyph]} />
+            <path d={GLYPHS[glyph]} />
           </svg>
         );
       })}
@@ -568,14 +462,13 @@ function Scatter({ glyphs }: { glyphs: Array<keyof typeof TILE_GLYPHS> }) {
   );
 }
 
-/** The painting at the trailing edge, fading toward the words into the page. */
-
 /**
- * A painted page's tile (a sura, a verse of it, an appendix, the introduction): the painting fills
- * the tile and stops at its rounded edge, as the site's posters do, rather than fading into the
- * page; its number, where it has one, large in white at the trailing foot over a short shade.
+ * A painted page's poster (the Quran, a sura, a verse of it, an appendix, the introduction): the
+ * painting stops at its rounded edge, as the site's posters do, rather than fading into the page;
+ * its number, where it has one, large in white at the trailing foot over a short shade.
  */
-function PaintedTile({ src, figure, size }: { src: string; figure: string; size: TileSize }) {
+function Painting({ src, figure = "" }: { src: string; figure?: string | undefined }) {
+  const size = TILE;
   const shade = designTokens.color["sheet-scrim"].dark;
   return (
     <div
@@ -630,7 +523,7 @@ function PaintedTile({ src, figure, size }: { src: string; figure: string; size:
 }
 
 function Page({ content, mark }: { content: CardContent; mark: string }) {
-  const { kicker, title, line: text, tile, picture, devices, quote = false } = content;
+  const { kicker, title, line: text, picture, figure, devices, quote = false } = content;
   return (
     <div style={{ display: "flex", flex: 1, gap: EDGE }}>
       {/* The words at the leading foot, quiet, and the mark small at the leading top, as every
@@ -643,11 +536,12 @@ function Page({ content, mark }: { content: CardContent; mark: string }) {
           justifyContent: "space-between",
         }}
       >
-        {/* biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image */}
-        <img src={mark} width={44} height={46} alt="" />
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <Brand mark={mark} ink={color("ink-1")} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {kicker ? (
-            <div style={{ fontSize: 24, fontWeight: 400, color: color("ink-3"), marginBottom: 4 }}>
+            <div
+              style={{ fontSize: KICKER, fontWeight: 400, color: color("ink-3"), marginBottom: 2 }}
+            >
               {kicker}
             </div>
           ) : null}
@@ -657,7 +551,7 @@ function Page({ content, mark }: { content: CardContent; mark: string }) {
               fontSize: titleSize(title, quote),
               fontWeight: quote ? 400 : 600,
               letterSpacing: quote ? "0" : TIGHT,
-              lineHeight: quote ? 1.45 : 1.1,
+              lineHeight: quote ? 1.4 : 1.05,
               lineClamp: quote ? 7 : 3,
             }}
           >
@@ -667,10 +561,10 @@ function Page({ content, mark }: { content: CardContent; mark: string }) {
             <div
               style={{
                 display: "block",
-                fontSize: 26,
+                fontSize: LINE,
                 fontWeight: 400,
-                lineHeight: 1.4,
-                color: color("ink-3"),
+                lineHeight: 1.35,
+                color: color("ink-2"),
                 lineClamp: 3,
               }}
             >
@@ -681,22 +575,15 @@ function Page({ content, mark }: { content: CardContent; mark: string }) {
       </div>
       {devices ? (
         <div style={{ width: CARD_SIZE.width - DEVICES.left - EDGE }} />
-      ) : tile ? (
-        <Tile tile={tile} picture={picture} />
+      ) : picture ? (
+        <Painting src={picture} figure={figure} />
       ) : null}
     </div>
   );
 }
 
-/** The mark on the white page, and on a photograph. */
-export interface CardMarks {
-  light: string;
-  dark: string;
-}
-
-export function Card({ content, marks }: { content: CardContent; marks: CardMarks }) {
-  if (content.photo) return <PhotoCard content={content} mark={marks.dark} photo={content.photo} />;
-  const mark = marks.light;
+export function Card({ content, mark }: { content: CardContent; mark: string }) {
+  if (content.photo) return <PhotoCard content={content} mark={mark} photo={content.photo} />;
   return (
     <div
       style={{
@@ -710,13 +597,13 @@ export function Card({ content, marks }: { content: CardContent; marks: CardMark
         fontFamily: SANS,
       }}
     >
-      {content.devices ? <Backdrop /> : <Globe place={content.tile ? "page" : "site"} />}
+      {content.devices ? <Backdrop /> : <Globe place={content.picture ? "page" : "site"} />}
       {content.devices ? <Devices src={content.devices} /> : null}
-      {content.glyphs ? <Scatter glyphs={content.glyphs} /> : null}
-      {content.tile || content.devices ? (
-        <Page content={content} mark={mark} />
-      ) : (
+      {content.site ? <Scatter /> : null}
+      {content.site ? (
         <Hero content={content} mark={mark} />
+      ) : (
+        <Page content={content} mark={mark} />
       )}
     </div>
   );
@@ -777,14 +664,9 @@ function PhotoCard({ content, mark, photo }: { content: CardContent; mark: strin
           backgroundImage: "linear-gradient(to bottom, transparent 30%, black 62%)",
         }}
       />
-      {/* biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image */}
-      <img
-        src={mark}
-        width={44}
-        height={46}
-        alt=""
-        style={{ position: "absolute", top: EDGE, left: EDGE }}
-      />
+      <div style={{ display: "flex", position: "absolute", top: EDGE, left: EDGE }}>
+        <Brand mark={mark} ink={WHITE} />
+      </div>
       <div
         style={{
           position: "absolute",
@@ -828,7 +710,7 @@ function PhotoCard({ content, mark, photo }: { content: CardContent; mark: strin
             {content.title}
           </div>
           {content.line ? (
-            <div style={{ fontSize: 28, fontWeight: 400, marginTop: 8, opacity: 0.85 }}>
+            <div style={{ fontSize: LINE, fontWeight: 400, marginTop: 8, opacity: 0.85 }}>
               {content.line}
             </div>
           ) : null}

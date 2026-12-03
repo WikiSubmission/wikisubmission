@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
 import { GRAPHICS } from "../../../../lib/dashboard/artwork";
+import { NEWER_CHANGE } from "../../../../lib/dashboard/refusals";
 import { toolById } from "../../../../lib/dashboard/tools";
 import { type GraphicRun, graphicRuns } from "./reads";
 
@@ -45,7 +46,7 @@ export async function savePrompt(
   }
   if (!data.length) {
     const { data: row } = await db.from("graphics_prompts").select("id").eq("id", id).maybeSingle();
-    return row ? "Someone saved a newer change. Reload, then try again." : "No such prompt.";
+    return row ? NEWER_CHANGE : "No such prompt.";
   }
   refresh();
   return null;

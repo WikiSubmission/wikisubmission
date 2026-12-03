@@ -1,12 +1,6 @@
 import { CoverLink, Grid, GridGlyph, MoreLink, Shelf, shuffle, VStack } from "@ws/ui";
 import { type Cover, cover } from "@ws/ui/covers";
-import {
-  DOCUMENT_TILE,
-  documentTone,
-  SUBJECT_PATTERNS,
-  SUBJECT_TILES,
-  subjectTone,
-} from "../lib/quran/chapter-tile";
+import { DOCUMENT_TILE, documentTone, subjectTone } from "../lib/quran/chapter-tile";
 import type { TopicSummary } from "../lib/quran/topics";
 import {
   appendixHref,
@@ -132,7 +126,7 @@ const drawn = <T,>(list: readonly T[], most = SUBJECTS_A_SHELF): T[] =>
  * The subjects by kind, as the app holds them under Topics: the Library's topics, then the book's
  * themes and its figures, two dozen of each drawn at random every time the page is drawn, so each
  * visit shows others (the directory keeps them all, most discussed first); each kind its own
- * pattern, corner and turn of tones (`SUBJECT_TILES`), and a kind with none left out.
+ * turn of tones (`SUBJECT_TILES`), drawn plain, and a kind with none left out.
  */
 export function subjectKinds(topics: readonly TopicSummary[]) {
   return (
@@ -145,7 +139,6 @@ export function subjectKinds(topics: readonly TopicSummary[]) {
     .map(([kind, label]) => ({
       kind,
       label,
-      pattern: SUBJECT_PATTERNS[kind],
       topics: drawn(
         topics.filter((t) => t.kind === kind),
         kind === "topic" ? TOPIC_ROWS * TOPICS_A_ROW : SUBJECTS_A_SHELF,
@@ -183,8 +176,7 @@ export function SubjectShelves({ kinds }: { kinds: ReturnType<typeof subjectKind
                 key={t.slug}
                 href={topicHref(plainState, t.slug)}
                 title={t.title}
-                seed={SUBJECT_TILES[k.kind].seed}
-                kind={k.pattern}
+                plain
                 tone={subjectTone(k.kind, i)}
               />
             ))}
@@ -200,8 +192,6 @@ export interface SubjectTile {
   slug: string;
   title: string;
   href: string;
-  seed: string;
-  pattern: ReturnType<typeof subjectKinds>[number]["pattern"];
 }
 
 /** How many subjects All mixes: three rows of sixteen, as many as the topics' own rows hold. */
@@ -210,7 +200,7 @@ const SUBJECTS_ALL = TOPIC_ROWS * TOPICS_A_ROW;
 /**
  * Explore's subjects in rows that scroll as one, as the Chapters stand above them, drawn anew each
  * time the page is, with a chip for each kind after All (`SubjectChoice`): All mixes the kinds,
- * four dozen at random; a kind narrows to its own. Each tile keeps its kind's pattern; its tone
+ * four dozen at random; a kind narrows to its own. Each tile is its tone alone, which
  * comes from its place in the rows, so no two side by side or one above another share one.
  */
 export function SubjectExplore({ kinds }: { kinds: ReturnType<typeof subjectKinds> }) {
@@ -219,8 +209,6 @@ export function SubjectExplore({ kinds }: { kinds: ReturnType<typeof subjectKind
       slug: t.slug,
       title: t.title,
       href: topicHref(plainState, t.slug),
-      seed: SUBJECT_TILES[k.kind].seed,
-      pattern: k.pattern,
     }));
   const each = kinds.map((k) => [k.kind, tiled(k)] as const);
   const together = each.flatMap(([, tiles]) => tiles);
@@ -242,7 +230,7 @@ const SUBJECTS_A_GRID = 24;
  * What the book teaches by subject as one grid to wander, as the app's Search holds it before a
  * search (`ExploreGrid`): under Explore, its chevron the way to every subject with its filters, the
  * topics, themes and figures together, taken from each kind in turn so the three mix, in an order
- * of chance, each tile keeping its kind's pattern, its tone from its place in the grid, and
+ * of chance, each tile its tone alone, from its place in the grid, and
  * Explore all at its foot.
  */
 export function SubjectGrid({ kinds }: { kinds: ReturnType<typeof subjectKinds> }) {
@@ -275,8 +263,7 @@ export function SubjectGrid({ kinds }: { kinds: ReturnType<typeof subjectKinds> 
               <CoverLink
                 href={topicHref(plainState, t.slug)}
                 title={t.title}
-                seed={SUBJECT_TILES[k.kind].seed}
-                kind={k.pattern}
+                plain
                 tone={subjectTone("topic", place)}
                 shape="card"
                 className="aspect-tile"

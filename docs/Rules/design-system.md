@@ -19,7 +19,11 @@ A method, not a look. Short enough to check a screen against.
   reverse of dark). Secondary text is Apple's opaque grays, never
   an alpha label; in dark the second tier is `#d1d1d6` (changed 2026-10-01 from `#ebebf5`, which
   stood beside white as white, so "Sura 44" and its name read as one tone). The page carries no tint; violet is the accent.
-- Surfaces: solid objects with an Apple gloss. A card and a sheet are near-opaque
+- Surfaces: solid objects with an Apple gloss. A card is frosted glass (`card-surface`,
+  2026-12-02): a translucent body (`card-frost`) over the blur, a sheen down its upper half, a
+  bright rim along its top (`card-rim`), a stroke round it (`card-edge`) and the soft lift beneath
+  (`glass-lift`), so a card stands off a white page and reads as a lit pane on a black one, where
+  a solid white card was a ghost and a solid gray one a flat slab. A sheet is near-opaque
   surface color over a backdrop blur, with a sheen fading from the top edge and the liquid glass
   edge: a specular rim where light catches the top and bottom (`glass-rim`) and a shade at the
   sides (`glass-shade`), inset, so a capsule's rim thins toward its ends (2026-10-08, after the
@@ -36,7 +40,7 @@ A method, not a look. Short enough to check a screen against.
   its glass with none of their own (a sheet's bar, the dock's steps). Over a picture, floating glass turns clear, as iOS's clear glass
   over media: a page's picture header is `on-media`, and glass inside it takes a near-transparent
   white body, a brighter highlight and stroke and white ink (`media-glass`), so a back button
-  over a photograph reads as glass rather than a gray patch (2026-10-09). Content surfaces stay solid. Controls are glass (2026-10-08): the primary button, the one action
+  over a photograph reads as glass rather than a gray patch (2026-10-09). Content surfaces stay solid, but for cards, which are frosted (above). Controls are glass (2026-10-08): the primary button, the one action
   that leads, is tinted glass (`glass-tinted`, the accent frosted with a sheen and the glass edge);
   a choice made (a selected chip, a toggle that is on) is prominent glass (`glass-prominent`, the
   first ink the same way); the rest are the floating glass or the panel. Ghost surfaces, faint fills, and
@@ -54,8 +58,8 @@ A method, not a look. Short enough to check a screen against.
   of things to browse needs telling apart. They carry white words and never mark an action.
 - Faces: the system sans carries headings, entry names, navigation, body copy, and counts. Compact
   badges may use the smaller `badge` role; ordinary interface text keeps its existing floor.
-  Counts use tabular figures. The serif voice remains for the Reading scroll, the introduction
-  and appendices, and quoted scripture; the Verses and Words modes set the translation in the
+  Counts use tabular figures. The serif voice remains for the Reading scroll and quoted scripture
+  (the introduction and appendices are set in the interface face); the Verses and Words modes set the translation in the
   interface face at the same size (`verse`, 2026-10-01). Amiri
   Quran remains the Arabic scripture face, bundled in the app and loaded when needed. Persian and
   Urdu, in any role, take the system's Naskh (`naskh`, Geeza Pro) a quarter over the role's size,
@@ -87,8 +91,8 @@ A method, not a look. Short enough to check a screen against.
   Generated paintings are a separate set: a card backdrop sits behind a tile's words, and a
   section graphic may stand as a framed picture between two sections of a room (not a document),
   at the card radius and with no words over it. See `docs/Rules/artwork.md`.
-- Forbidden: drop shadows (but the light lift of floating glass, below), decorative accent, hover movement, restyled system chrome, exclamation
-  marks, decorative backdrops beyond the one opening backdrop above, ghost or translucent-over-page surfaces, faint text, a control
+- Forbidden: drop shadows (but the light lift of floating glass and of cards, below), decorative accent, hover movement, restyled system chrome, exclamation
+  marks, decorative backdrops beyond the one opening backdrop above, ghost or translucent-over-page surfaces (a card's frost is the one, and reads as a pane, never a ghost), faint text, a control
   that is not a capsule (controls are capsules since 2026-09-13), and eyebrow-style components
   of any kind: no small label, mono line, or overline above a title or a group. Headings carry
   their own weight.
@@ -178,9 +182,11 @@ the Swift package keeps no deprecated aliases (2026-10-17).
   highlight, the footer included.
 - Rooms differ by tone, crop, motion, and texture, never by a new layout.
 - A new primitive is a written decision in `docs/Features`, not a local improvisation.
-- Distinction comes from spacing and type. A card is a solid surface with a gloss and a hairline.
-- No drop shadows, but one: glass that floats over the page (`bar-float`, `glass-float`) is lifted
-  on a soft, diffuse shadow, `glass-lift`, drawn only by the tokens, in light and dark (2026-10-09).
+- Distinction comes from spacing and type. A card is frosted glass with a rim and a stroke.
+- No drop shadows, but two: glass that floats over the page (`bar-float`, `glass-float`) is lifted
+  on a soft, diffuse shadow, `glass-lift`, drawn only by the tokens, in light and dark (2026-10-09),
+  and a card stands on a smaller one (`card-lift-y`, `card-lift-blur`, 2026-12-02); a row that
+  scrolls keeps room for it (`.shelf-row`).
   Otherwise lift is glass over content, a hairline, and space. The glass edge is inset lines.
 - What scrolls beneath the bars softens as it nears them (a progressive blur below the lowest bar,
   `styles.css`), in light and dark.
@@ -299,7 +305,8 @@ of prose. It is data (a `Document` in `apps/web/content`) rendered by one compon
   changed, which links to its history in the repository, the document's provenance.
 - Nothing on the page is sticky but the bars and the contents. A heading is a hash link.
 - A founding document (the bylaws) is the one exception to the interface face: it is set in the
-  reading register, as the introduction and the appendices are, with the `document-*` styles.
+  reading register, with the `document-*` styles; the introduction and the appendices are set
+  plain.
   It reads as a document, not as a web page; see `docs/Features/bylaws.md`.
 - The text is short, broad, and about the reader. Name no vendor, system, or internal tool unless
   the reader needs it; "an AI provider" over its name, "the providers that run the site" over the

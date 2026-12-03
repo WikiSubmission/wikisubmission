@@ -32,6 +32,7 @@ import {
   DocumentDuplicateIcon as DocumentDuplicateIconDrawn,
   DocumentTextIcon as DocumentTextIconDrawn,
   EllipsisHorizontalIcon as EllipsisHorizontalIconDrawn,
+  EllipsisVerticalIcon as EllipsisVerticalIconDrawn,
   EnvelopeIcon as EnvelopeIconDrawn,
   ExclamationCircleIcon as ExclamationCircleIconDrawn,
   EyeIcon as EyeIconDrawn,
@@ -157,6 +158,7 @@ const Cog6ToothIcon = sprite("cog-6-tooth", Cog6ToothIconDrawn);
 const DocumentDuplicateIcon = sprite("document-duplicate", DocumentDuplicateIconDrawn);
 const DocumentTextIcon = sprite("document-text", DocumentTextIconDrawn);
 const EllipsisHorizontalIcon = sprite("ellipsis-horizontal", EllipsisHorizontalIconDrawn);
+const EllipsisVerticalIcon = sprite("ellipsis-vertical", EllipsisVerticalIconDrawn);
 const ExclamationCircleIcon = sprite("exclamation-circle", ExclamationCircleIconDrawn);
 const EyeIcon = sprite("eye", EyeIconDrawn);
 const ForwardIcon = sprite("forward", ForwardIconDrawn);
@@ -292,16 +294,19 @@ export function MenuGlyph({
   return <Icon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
 }
 
-/** Three dots: more of the same kind, in a menu (where a work also lives, a row's other actions). */
-export function EllipsisGlyph({ color, className, ...props }: GlyphProps) {
-  return (
-    <EllipsisHorizontalIcon
-      className={colorClass(color, className)}
-      width={SIZE}
-      height={SIZE}
-      {...props}
-    />
-  );
+/**
+ * Three dots: more of the same kind, in a menu (where a work also lives, a row's other actions).
+ * Stood upright at the end of a row of glyphs, so it reads as the row's overflow and not one more
+ * action beside the others.
+ */
+export function EllipsisGlyph({
+  vertical = false,
+  color,
+  className,
+  ...props
+}: GlyphProps & { vertical?: boolean }) {
+  const Icon = vertical ? EllipsisVerticalIcon : EllipsisHorizontalIcon;
+  return <Icon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
 }
 
 /** A box with an arrow leaving it: share this, or copy its link. */

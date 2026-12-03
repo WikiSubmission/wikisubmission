@@ -142,14 +142,21 @@ test("an error's body is read only so far, and a stalled one is cut off", async 
 });
 
 test("the framework keeps the length a file's route sets, so a player can ask for byte ranges", async () => {
-  // Next 16.4.5 and 16.4.6 drop every route's own content-length; the CDN then serves no byte
-  // range of a recording and no player starts it. Read from the installed framework, so an
-  // upgrade that brings the stripping back fails here rather than in the players. The smoke suite
+  // Next drops every route's own content-length from 16.4.5 on; the CDN then serves no byte range
+  // of a recording and no player starts it. patches/next.patch keeps it, and this reads the
+  // installed framework, so an upgrade the patch no longer covers fails here, not in the players. The smoke suite
   // asks the built server itself: HEAD, a 206 with its Content-Range, a seek and a 416.
   const { readFile } = await import("node:fs/promises");
   const { createRequire } = await import("node:module");
-  const send = createRequire(import.meta.url).resolve("next/dist/server/send-response.js");
-  const source = await readFile(send, "utf8");
-  const forbidden = /FORBIDDEN_HEADERS\s*=\s*\[([^\]]*)\]/.exec(source)?.[1] ?? "";
-  assert.ok(!/content-length/.test(forbidden), "next strips a route's content-length");
+  // Both copies: the server runs the CommonJS one, and the bundler builds routes from the ESM one.
+  const resolve = createRequire(import.meta.url).resolve;
+  for (const copy of [
+    "next/dist/server/send-response.js",
+    "next/dist/esm/server/send-response.js",
+  ]) {
+    const source = await readFile(resolve(copy), "utf8");
+    const forbidden = /FORBIDDEN_HEADERS\s*=\s*\[([^\]]*)\]/.exec(source)?.[1];
+    assert.ok(forbidden !== undefined, `${copy} no longer lists the headers it drops`);
+    assert.ok(!/content-length/.test(forbidden), `${copy} strips a route's content-length`);
+  }
 });

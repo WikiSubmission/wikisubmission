@@ -1,18 +1,11 @@
 "use client";
 
 import { Button, Card, NavLink, RefreshGlyph, Text } from "@ws/ui";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { localDay } from "../../../lib/daily/days";
+import type { DayVerseCard, DayVerseWords } from "../../../lib/quran";
 import { type ChapterSummary, plainState, verseHref } from "../../../lib/reader/href";
 import { useShownChapters } from "../../../lib/reader/shown-chapters";
-
-export interface DayVerseWords {
-  chapter: number;
-  verse: number;
-  /** The verse's words in the default translation. */
-  text: string;
-  /** The sura's name, for the citation ("The Bee, 16:60"). */
-  title: string;
-}
 
 /** Any verse of the book, each as likely as any other, so a long sura is found as often as it holds verses. */
 function pickVerse(chapters: ChapterSummary[]): { chapter: number; verse: number } {
@@ -30,22 +23,44 @@ function pickVerse(chapters: ChapterSummary[]): { chapter: number; verse: number
  * the verse whole in the book's voice, its citation beneath, a press opening it in its sura.
  * Another verse, at the card's head, draws one from the whole book in its place (its words read
  * from `/api/verse`) for as long as the page stands; a reload opens on the day's verse again.
+ *
+ * The page is rendered once for everyone, on UTC's day (`day`). Where the reader's own calendar is
+ * on another, their day's card is read once the page is in (`/api/verse?day=`) and takes the
+ * rendered one's place; a read that fails leaves the rendered one. No card is drawn while there
+ * is none to show.
  */
 export function DayVerse({
-  theme,
-  today,
+  day,
+  card,
   chapters,
 }: {
-  theme: string;
-  today: DayVerseWords;
+  day: string;
+  card: DayVerseCard | null;
   chapters: ChapterSummary[];
 }) {
+  const [own, setOwn] = useState<DayVerseCard | null>(null);
   const [drawn, setDrawn] = useState<DayVerseWords | null>(null);
   const [pending, start] = useTransition();
-  const drawnOrToday = drawn ?? today;
+  const current = own ?? card;
+  const drawnOrToday = drawn ?? current?.today;
   // The sura's name in the reader's language; the verse's own words stay as read.
-  const sura = useShownChapters(chapters).find((c) => c.number === drawnOrToday.chapter);
-  const shown = sura ? { ...drawnOrToday, title: sura.title } : drawnOrToday;
+  const sura = useShownChapters(chapters).find((c) => c.number === drawnOrToday?.chapter);
+  useEffect(() => {
+    const mine = localDay();
+    if (mine === day) return;
+    let live = true;
+    fetch(`/api/verse?day=${mine}`)
+      .then((res) => (res.ok ? (res.json() as Promise<DayVerseCard>) : null))
+      .then((read) => {
+        if (live && read) setOwn(read);
+      })
+      .catch(() => {
+        // The day could not be read: the card the page arrived with stands.
+      });
+    return () => {
+      live = false;
+    };
+  }, [day]);
   const draw = useCallback(() => {
     const next = pickVerse(chapters);
     start(async () => {
@@ -58,6 +73,9 @@ export function DayVerse({
       }
     });
   }, [chapters]);
+  if (!current || !drawnOrToday) return null;
+  const shown = sura ? { ...drawnOrToday, title: sura.title } : drawnOrToday;
+  const theme = current.theme;
   const href = verseHref(plainState, shown.chapter, shown.verse);
   return (
     <Card className="flex flex-col gap-sm" aria-busy={pending || undefined}>

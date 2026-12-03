@@ -22,6 +22,7 @@ import { inWork, quranWork } from "../lib/reader/work";
 import { claimSearch } from "../lib/search/open";
 import { useBookmarksOpener } from "./bookmarks/bookmarks";
 import { useHistoryOpener } from "./history/history";
+import { holdShownPlace } from "./reader/hold-place";
 import { SettingsSheet } from "./reader/settings-sheet";
 
 // Loaded when a sheet first rises, so a page that cites nothing never carries the sheets.
@@ -82,6 +83,7 @@ export function SiteVerseSheets({
             open: setSettings,
             apply: (next) => {
               if (readerHref(next) === readerHref(stateRef.current)) return;
+              holdShownPlace();
               apply(withSettings(`${window.location.pathname}${window.location.search}`, next));
             },
           }),

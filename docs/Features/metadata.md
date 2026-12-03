@@ -63,7 +63,10 @@ optionally a language, a card spec, breadcrumbs, `index: false`, and dates. It e
 - The old site's addresses live in `apps/web/lib/old-site/`: `redirects.ts` maps each fixed path
   with a home here, and `quran-query.ts` reads its reader's query in the path, which the sura's
   layout hands it when a segment is no sura: one verse (`/quran/2:62`, `/quran/2 255`) lands on
-  the verse, a range, a list or words (`/quran/god`) on the search; `/quran/games` stays a 404.
+  the verse, a range, a list or words (`/quran/god`) on the search; its index's topic query
+  (`/quran/topics people-of-the-scripture`) or a slug alone lands on the topic when there is one,
+  since search engines list those addresses and the search is not indexed; `/quran/games` stays a
+  404.
   Asked on another host, each of these paths goes to its home in one step (`direct` in
   `lib/redirects.ts`, ahead of the host rules).
 - Suras: "Sura 2: The Heifer (Al-Baqarah)", described by its opening verses alone, each after
@@ -101,23 +104,22 @@ optionally a language, a card spec, breadcrumbs, `index: false`, and dates. It e
 document, track, artist, apps, page, topic, work, community, vicinity and chat.
 
 - A page with nothing of its own to show takes its area's card (`page`, from the closed table in
-  `lib/meta/card-pages.ts`): the page's name, the site map's line for it, and the area's tile
-  with its glyph and name.
-- A topic, a Library work and a community have cards of their own: the name, then its facts (a
-  topic's passages, statements and works; a work's credit, kind and year; a community's region
-  and country) beside a tile.
-- Every card sets its words as the site's own does: quiet at the leading foot, a small line
-  naming the place above, the name semibold and tracked tight at a modest size, its line under it
-  in the regular weight and the third ink, the mark small at the leading top on every card. No
-  card names the domain. A verse keeps the regular weight, as scripture.
-- A page's card stands on the meridian globe, faint behind its tile on the trailing side, the
-  tile in its tone with the geometry (`geometrySvg`) and its number. A page with a painted cover
-  shows the painting instead (`coverPicture`, a JPEG made from the WebP once per process, since
-  Satori draws no WebP).
-- A community's photograph fills its card, its words in white over a shade at the foot and the
-  mark for dark grounds (`logo-dark.png`) at its leading top.
-- The site's own card carries the globe's meridians and the areas' glyphs above its name and
-  tagline.
+  `lib/meta/card-pages.ts`): the page's name, the site map's line for it, and the area's name
+  above, where the page's name does not already say it.
+- A topic, a Library work, a track and a community have cards of their own: what it is above
+  (Theme, Library, Music), the name, then its facts (a topic's passages, statements and works; a
+  work's credit, kind and year; a community's region and country).
+- Every card is drawn in the dark appearance and sets its words large, to read in a feed's small
+  preview: the mark with the site's name beside it at the leading top, then at the leading foot a
+  small line naming the place, the name semibold and tracked tight, and its line under it in the
+  regular weight and the second ink. No card names the domain. A verse keeps the regular weight,
+  as scripture.
+- A page with a painted cover (the Quran, a sura, a verse of it, the introduction, an appendix)
+  shows the painting on the trailing side with its number at the foot (`coverPicture`, a JPEG
+  made from the WebP once per process, since Satori draws no WebP). Any other page's card is its
+  words alone across the card, the meridian globe faint behind.
+- A community's photograph fills its card, its words in white over a shade at the foot.
+- The site's own card carries the globe's meridians and the areas' glyphs above its tagline.
 - The home page, the private pages and the dashboard keep the default card.
 
 The route parses the spec (a closed set of kinds, integer ids in range, a translation the card
@@ -127,7 +129,7 @@ day with a week of stale-while-revalidate, since its text is corrected in produc
 spelling of a valid card's address is a 301 to the one `cardPath` writes. `CARD_VERSION` in
 `card-spec.ts` is in every address and is bumped when the design changes.
 
-The card is drawn on the white page with the meridian globe in hairlines (`backdropSvg` from
+The card is drawn on the page's dark tone with the meridian globe in hairlines (`backdropSvg` from
 `@ws/ui`, `backdrops.md`). The face is Inter in its Latin, Latin Extended and Cyrillic subsets,
 read from `@fontsource/inter`; `outputFileTracingIncludes` in `next.config.ts` carries the files
 into the standalone build.

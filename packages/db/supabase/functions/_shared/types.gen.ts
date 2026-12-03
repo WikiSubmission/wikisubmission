@@ -2757,7 +2757,7 @@ isOneToOne: false
 { Args: { "p_announcement": string }; Returns: undefined
                            },
 "write_quran_day":
-{ Args: { "p_day": Json,"p_force"?: boolean,"p_model": string,"p_prompt_version": string }; Returns: string
+{ Args: { "p_day": Json,"p_force"?: boolean,"p_job"?: string,"p_model": string,"p_prompt_version": string }; Returns: string
                            },
 "writer_overview":
 { Args: { "p_limit"?: number,"p_writer": string }; Returns: Json

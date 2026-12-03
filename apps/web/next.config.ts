@@ -81,7 +81,6 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/og": [
       "./node_modules/@fontsource/inter/files/inter-{latin,latin-ext,cyrillic}-{300,400,500,600,700}-normal.woff",
-      "../../packages/ui/assets/logo.png",
       "../../packages/ui/assets/logo-dark.png",
       // A page's painted cover, drawn on its card (`coverPicture`).
       "../../packages/ui/assets/covers/*.webp",

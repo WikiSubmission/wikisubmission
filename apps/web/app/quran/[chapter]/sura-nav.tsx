@@ -1,13 +1,11 @@
 "use client";
 
-import { DockAccessory, DockProgress, DockStepper } from "@ws/reader";
-import { PickerButton, Sheet } from "@ws/ui";
-import { useEffect, useRef, useState } from "react";
+import { SheetTitlePicker } from "@ws/reader";
+import { useEffect, useRef } from "react";
 import { useHistory } from "../../../components/history/history";
 import { useRecitation } from "../../../components/reader/recitation";
 import { SuraListen } from "../../../components/reader/sura-listen";
 import { useVerseInView } from "../../../components/reader/verse-in-view";
-import { useVerseSelection } from "../../../components/reader/verse-selection";
 import { LISTEN_PARAM } from "../../../lib/quran/recitations";
 import type { ChapterSummary, ReaderState } from "../../../lib/reader/href";
 import { ChapterList } from "../_explore/chapter-list";
@@ -16,33 +14,26 @@ import { ChapterList } from "../_explore/chapter-list";
 const RECENT = 8;
 
 /**
- * The steps to the neighboring suras above the dock, as the documents keep theirs: the open sura
- * as one selection between them, led by a ring of how far through it the reader is, which opens the chapters in a sheet to swap it, those read lately first. The steps and
- * the rows are links, so the reader's frame keeps them in the sheet. Play stands in the sheet's
- * toolbar (`SuraListen`); while a recitation plays the frame's player (RecitationRow) takes the
- * row's place.
+ * The sura's name in the sheet's bar, as the app's reader titles it: "Sura 2" with a chevron, and
+ * beneath it a ring of how far through the sura the reader is after its name and the verse
+ * reached ("The Heifer · 40/286"). A press opens the suras in a menu beneath it, those read lately
+ * first, on the open sura's row; the rows are links, so the reader's frame keeps them in the sheet.
+ * Play stands in the sheet's toolbar (`SuraListen`).
  */
 export function SuraNav({
   state,
   chapter,
   verses,
   chapters,
-  previousHref,
-  nextHref,
 }: {
   state: ReaderState;
   chapter: number;
   /** The sura's count of verses, for the progress. */
   verses: number;
   chapters: ChapterSummary[];
-  previousHref?: string | undefined;
-  nextHref?: string | undefined;
 }) {
-  const [open, setOpen] = useState(false);
   const at = useVerseInView(chapter, verses) ?? 1;
-  const list = useRef<HTMLDivElement>(null);
   const recitation = useRecitation();
-  const selection = useVerseSelection();
   const visits = useHistory()?.visits;
   // A link that asks to listen (`?listen`, the home page's Listen) starts the sura's recitation
   // from its first verse as the page opens, then the mark leaves the address so a reload does not
@@ -57,58 +48,34 @@ export function SuraNav({
     url.searchParams.delete(LISTEN_PARAM);
     window.history.replaceState(window.history.state, "", url);
   }, [recitation, chapter]);
-  // The sheet opens on the open sura's row in the whole book, centered, rather than at the top of
-  // the list or on its row under Recent. The sheet's own effect has opened its dialog by now, since
-  // a child's effects run first.
-  useEffect(() => {
-    if (open)
-      [...(list.current?.querySelectorAll("[aria-current=page]") ?? [])]
-        .find((row) => !row.closest("[data-recent]"))
-        ?.scrollIntoView({ block: "center" });
-  }, [open]);
   // The suras read lately, the latest first, each once, to head the list, as the app's does.
   const recent = [
     ...new Set((visits ?? []).filter((v) => v.kind === "chapter").map((v) => Number(v.ref))),
   ]
     .slice(0, RECENT)
     .flatMap((n) => chapters.filter((c) => c.number === n));
-  const listen = <SuraListen chapter={chapter} at={at} />;
-  // While a recitation plays, the frame's player row holds this place (RecitationRow), and while
-  // verses are chosen, what can be done with them (VerseSelection).
-  if ((recitation?.reciter && recitation.current) || selection?.selecting) return listen;
+  const name = chapters.find((c) => c.number === chapter)?.title ?? "";
   return (
     <>
-      {listen}
-      <DockAccessory>
-        <DockStepper
-          label="Suras"
-          previousHref={previousHref}
-          nextHref={nextHref}
-          // A step with nowhere to go keeps the stepper's own name rather than naming Sura 0 or 115.
-          {...(previousHref ? { previousLabel: `Sura ${chapter - 1}` } : {})}
-          {...(nextHref ? { nextLabel: `Sura ${chapter + 1}` } : {})}
-        >
-          <PickerButton
-            aria-haspopup="dialog"
-            aria-label={`Sura ${chapter}, verse ${at} of ${verses}. Choose a sura`}
-            onClick={() => setOpen(true)}
-          >
-            <DockProgress progress={at / verses} label={`Verse ${at} of ${verses}`} />
-            Sura {chapter}
-          </PickerButton>
-        </DockStepper>
-        <Sheet open={open} onClose={() => setOpen(false)} title="Suras">
-          <div ref={list}>
-            <ChapterList
-              chapters={chapters}
-              state={state}
-              selected={chapter}
-              recent={recent}
-              onChoose={() => setOpen(false)}
-            />
-          </div>
-        </Sheet>
-      </DockAccessory>
+      <SuraListen chapter={chapter} at={at} />
+      <SheetTitlePicker
+        title={`Sura ${chapter}`}
+        caption={`${name} · ${at}/${verses}`}
+        progress={at / verses}
+        progressLabel={`Verse ${at} of ${verses}`}
+        label={`Sura ${chapter}, ${name}, verse ${at} of ${verses}. Choose a sura`}
+        menuLabel="Suras"
+      >
+        {(close) => (
+          <ChapterList
+            chapters={chapters}
+            state={state}
+            selected={chapter}
+            recent={recent}
+            onChoose={close}
+          />
+        )}
+      </SheetTitlePicker>
     </>
   );
 }

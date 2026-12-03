@@ -16,8 +16,9 @@ translation's subtitles and footnotes.
 
 - **Verses**, the reference: every verse a soft card headed by its full key ("44:31") on a row
   that also holds its actions (`components/reader/verse-actions.tsx`): recite from it (where a
-  recitation is published), copy, share, bookmark, Text (the words in a plain sheet to select or
-  mark up, kept nowhere), ask, and an info glyph that opens the verse's sheet. The actions show
+  recitation is published), copy and share as glyphs, then an upright ellipsis whose menu holds
+  Bookmark, Text (the words in a plain sheet to select or mark up, kept nowhere), Ask, and About
+  this verse, which opens the verse's sheet. Reading's floating row is the same. The actions show
   while the card is hovered, holds the focus or has one of their menus open, and always on a
   touch screen. The translation, the added languages, the Arabic when shown, and the footnotes
   follow. Each Arabic word is a button: under the pointer it opens the same glance as Word by
@@ -105,8 +106,12 @@ tab, so it can be found once lowered. The dock is the chat's composer while the 
 ## Where it lives
 
 - Addresses, all shareable:
-  - `/quran/2`: the mode the reader last chose, else Verses. `?mode=reading` and `?mode=verses`
-    name one, and an address that names a mode keeps it on every link built from it. `words=1`
+  - `/quran/2`: the mode the reader last chose, else Verses. The page arrives in Verses, kept
+    once for everyone; where the reader kept another mode, the address takes it on in place once
+    the page is in (`?mode=reading`, or `words=1` for a kept `words`) and the sura reads again in
+    it, the verse in view held (`app/quran/[chapter]/kept-mode.tsx`). `?mode=reading` and
+    `?mode=verses` name one, and an address that names a mode keeps it on every link built from
+    it. `words=1`
     sets Verses' Arabic word by word; the Arabic is on unless `arabic=0` turns it off;
     `?mode=words` reads as `?mode=verses&words=1`.
   - `/quran/2?verse=30` lands on the verse and marks it live, in every mode.
@@ -132,10 +137,11 @@ tab, so it can be found once lowered. The dock is the chat's composer while the 
 - The sura's parts its page and its sheet share, in `apps/web/components/reader/`:
   `sura-body.tsx` (the bodies and the Basmalah), `verse-actions.tsx` (a card's actions; its copy
   and the word glance come from `apps/web/components/reader-sheets/verse-parts.tsx`),
-  `mode-switch.tsx` and `verse-words.tsx`. The page's own `sura-nav.tsx` (the steps and the
-  selector above the dock) stays in `apps/web/app/quran/[chapter]/`.
+  `mode-switch.tsx` and `verse-words.tsx`. The page's own `sura-nav.tsx` (the sura's name in the
+  sheet's bar, which opens the suras) stays in `apps/web/app/quran/[chapter]/`.
 - `apps/web/components/reader/hold-place.tsx` holds the verse in view across a switch of mode
-  (`holdPlace`, `KeepPlace`), looking in the sheet on top alone (`topSheetBody` from
+  and across any setting the menus apply (the languages, word by word, footnotes): the settings
+  call `holdShownPlace` before they navigate, and `KeepPlace` keys on the whole layout. It looks in the sheet on top alone (`topSheetBody` from
   `@ws/reader`), since a sura's sheet over a results page shares its verses' ids with them.
   `verse-in-view.ts`, beside it, says which verse is being read, finding each verse by the work's
   anchor. Its hook changes its state only when the verse does, so a scroll re-renders nothing
@@ -191,8 +197,9 @@ tab, so it can be found once lowered. The dock is the chat's composer while the 
 ## What it stores
 
 One cookie: `ws.quran.mode` (`MODE_COOKIE`), holding the mode last chosen from the switch
-(`reading` or `verses`) for a year; the server reads it for a sura whose address names no mode. A
-kept `words` opens Verses word by word. Its name and values are a compatibility surface. `mode`,
+(`reading` or `verses`) for a year; the browser reads it once a sura whose address names no mode
+is in, and the server never does, so a sura is one kept page for everyone. A kept `words` opens
+Verses word by word. Its name and values are a compatibility surface. `mode`,
 `open` and `ask` are URL state and wire values; so are the `open` entries (`verse:`, `root:`,
 `sura:`, `document:`, `chat`, `bookmarks`, `history`).
 

@@ -197,6 +197,12 @@ export function generateCss(t) {
   css.push(`  --duration-press: ${t.motion.press.ms}ms;`);
   for (const [k, v] of values(t.opacity)) css.push(`  --opacity-${k}: ${v};`);
   css.push(`  --spacing-sheen-depth: ${t.material["sheen-depth"]}px;`);
+  // The room a card's lift takes beyond its top and its foot, which a row that scrolls keeps so
+  // the lift is not cut off at its edges.
+  const lift = t.material["card-lift-y"];
+  const spread = t.material["card-lift-blur"];
+  css.push(`  --spacing-card-lift-above: ${Math.max(0, spread - lift)}px;`);
+  css.push(`  --spacing-card-lift-below: ${spread + lift}px;`);
   css.push("}");
 
   css.push("@layer utilities {");
@@ -362,9 +368,16 @@ export function generateCss(t) {
   css.push(
     "  @media (hover: hover) { :is(a, button).bar-float:hover { --press-light: 0.35; } :is(a, button).glass-prominent:hover:not(:active) { --press-light: 0; background-color: color-mix(in srgb, var(--color-prominent) 88%, var(--color-page)); } :is(a, button).glass-tinted:hover:not(:active) { --press-light: 0; background-color: color-mix(in srgb, var(--color-tinted) 93%, var(--color-page)); } }",
   );
-  // The card surface: solid card fill, a step above the panel in dark, sheen, the liquid glass edge, hairline. No blur; nothing sits behind a card.
+  // The card surface: frosted glass. A translucent body over the blur,
+  // a sheen down its upper half, a bright rim along its top, a stroke round it, and a soft lift
+  // beneath, so a card stands off a white page and reads as a lit pane on a black one.
+  const cardEdge = [
+    "inset 0 1px 0 var(--color-card-rim)",
+    "inset 0 0 0 0.5px var(--color-card-edge)",
+    `0 ${t.material["card-lift-y"]}px ${t.material["card-lift-blur"]}px var(--color-glass-lift)`,
+  ].join(", ");
   css.push(
-    `  .card-surface { background-color: var(--color-card); background-image: ${glow}, ${sheen}; box-shadow: ${edge}; border: ${t.hairline}px solid var(--color-hairline-1); }`,
+    `  .card-surface { background-color: var(--color-card-frost); background-image: ${glow}, linear-gradient(to bottom, var(--color-card-sheen), transparent 45%); -webkit-backdrop-filter: ${blur}; backdrop-filter: ${blur}; box-shadow: ${cardEdge}; border: ${t.hairline}px solid var(--color-card-edge); }`,
   );
   // The panel band: the band tone alone, flat, with no sheen and no edge, so a band never reads
   // as fading at its top. Sections separate by tone alone.

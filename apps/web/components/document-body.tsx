@@ -15,7 +15,6 @@ import {
   DocumentSignature,
   DocumentTable,
   DocumentTotal,
-  splitInitial,
 } from "@ws/reader";
 import { ArabicInline, Text, type TextProps } from "@ws/ui";
 import type { ReactNode } from "react";
@@ -75,54 +74,23 @@ function split(runs: Run[]): { main: Run[]; aside: Run[] } {
     : { main: runs.slice(0, at), aside: runs.slice(at + 1) };
 }
 
-/**
- * The letter a document opens on, dropped two lines as the book drops its first verse's, by the
- * book's own rule (`splitInitial`). Only a plain run drops one: a bold or Arabic opening stays
- * whole.
- */
-function dropInitial(runs: Run[]): { initial: string; rest: Run[] } | undefined {
-  const first = runs[0];
-  if (!first || !("t" in first) || first.b || first.ar) return undefined;
-  const split = splitInitial(first.t);
-  if (!split) return undefined;
-  const [initial, after] = split;
-  return { initial, rest: after ? [{ ...first, t: after }, ...runs.slice(1)] : runs.slice(1) };
-}
-
-/**
- * Prose, justified and hyphenated. A citation it closes with sits beneath it on the trailing
- * side. The document's opening paragraph drops its first letter; a section's opening paragraph
- * sets its first line in small caps.
- */
-function Paragraph({
-  runs,
-  opens,
-  initial,
-}: {
-  runs: Run[];
-  opens?: boolean | undefined;
-  initial?: boolean | undefined;
-}) {
+/** Prose, left aligned. A citation it closes with sits beneath it on the trailing side. */
+function Paragraph({ runs }: { runs: Run[] }) {
   const { main, aside } = split(runs);
-  const dropped = initial ? dropInitial(main) : undefined;
   return (
-    <DocumentParagraph
-      opens={opens}
-      initial={dropped?.initial}
-      cite={aside.length ? inline(aside, SMALL) : undefined}
-    >
-      {inline(dropped ? dropped.rest : main)}
+    <DocumentParagraph cite={aside.length ? inline(aside, SMALL) : undefined}>
+      {inline(main)}
     </DocumentParagraph>
   );
 }
 
-/** A section head in the voice, centered; a subhead in small caps, as the book sets a subtitle. */
+/** A section head, centered; a subhead a label in the primary ink, a step under it. */
 function Heading({ block }: { block: Extract<Block, { kind: "heading" }> }) {
   return block.level === 1 ? (
     <DocumentHeading>{inline(block.runs, { font: "heading", color: "primary" })}</DocumentHeading>
   ) : (
-    <DocumentHeading level="subheading" as="h3">
-      {inline(block.runs, SMALL)}
+    <DocumentHeading level="subheading" as="h3" plain>
+      {inline(block.runs, ENTRY)}
     </DocumentHeading>
   );
 }
@@ -274,15 +242,7 @@ function shapeOf(b: Block): DocumentShape {
   return b.kind;
 }
 
-function BlockView({
-  block,
-  opens,
-  initial,
-}: {
-  block: Block;
-  opens?: boolean | undefined;
-  initial?: boolean | undefined;
-}) {
+function BlockView({ block }: { block: Block }) {
   switch (block.kind) {
     case "heading":
       return <Heading block={block} />;
@@ -290,7 +250,7 @@ function BlockView({
       if (block.caption) return <DocumentCaption>{inline(block.runs, SMALL)}</DocumentCaption>;
       if (block.signature)
         return <DocumentSignature>{inline(block.runs, ENTRY)}</DocumentSignature>;
-      return <Paragraph runs={block.runs} opens={opens} initial={initial} />;
+      return <Paragraph runs={block.runs} />;
     case "display":
       // A short formula in the voice, a long constructed number in lining figures.
       return <DocumentDisplay figures={block.numeric}>{inline(block.runs)}</DocumentDisplay>;
@@ -319,24 +279,13 @@ function BlockView({
 }
 
 /**
- * The introduction or an appendix, rendered from its blocks as the book sets a page, in one
- * column: the blocks in the reading voice, under the cover that names it (`CoverHead`). The first paragraph of the
- * document opens on a drop initial, and the first after each section head on a line of small
- * caps.
+ * The introduction or an appendix, rendered from its blocks in one column, under the cover that
+ * names it (`CoverHead`). The text is plain: the interface's face, left aligned, with lining
+ * figures and none of the print setting the bylaws keep (`Document`'s `plain`).
  */
 export function DocumentBody({ blocks }: { blocks: Array<Block & { position?: number }> }) {
-  const shapes = blocks.map(shapeOf);
-  const first = shapes.indexOf("paragraph");
-  const opens = new Set<number>();
-  if (first >= 0) opens.add(first);
-  shapes.forEach((s, i) => {
-    if (s === "heading") {
-      const next = shapes.findIndex((t, j) => j > i && t === "paragraph");
-      if (next >= 0 && shapes.slice(i + 1, next).every((t) => t === "subheading")) opens.add(next);
-    }
-  });
   return (
-    <Document className="pb-lg">
+    <Document className="pb-lg" plain>
       {blocks.map((b, i) => (
         <DocumentBlock
           // A search result links to the block it found, by its place in the document.
@@ -345,7 +294,7 @@ export function DocumentBody({ blocks }: { blocks: Array<Block & { position?: nu
           className={b.position === undefined ? undefined : "block-anchor"}
           shape={shapeOf(b)}
         >
-          <BlockView block={b} opens={opens.has(i)} initial={i === first} />
+          <BlockView block={b} />
         </DocumentBlock>
       ))}
     </Document>

@@ -290,7 +290,9 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   be granted is closed.
 - Every step is kept in `contribution_events` with who took it, read through
   `contribution_history`; grants and requests are read with what they cover in words through
-  `contribution_access` and `contribution_request_list`.
+  `contribution_access` and `contribution_request_list`. The queue reads every open request and
+  suggestion a page at a time past the API's row cap (`everyRow`), and the counts in navigation
+  and on the Overview are counted by the database (`waiting`), never from the rows read.
 - News goes on the `account` notification stream (`notification_messages`,
   `docs/Features/notifications.md`): deciders hear a request is waiting, and the person who asked
   hears the answer. A manual grant or removal is news only when the person making it chooses

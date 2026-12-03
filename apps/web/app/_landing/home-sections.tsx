@@ -180,8 +180,9 @@ async function AskSection() {
 }
 
 /**
- * Music: a row of artwork, each a press that plays it here, chosen with chips
- * (Featured, New, Favorites, each where it holds a track), and the way to the rest.
+ * Music: its name with a chevron, the way to the rest, as the Library's is; then a row of artwork,
+ * each a press that plays it here, chosen with chips (Featured, New, Favorites, each where it holds
+ * a track).
  * Nothing published, no section.
  */
 export async function MusicSection({ treatment }: Placed) {
@@ -196,14 +197,13 @@ export async function MusicSection({ treatment }: Placed) {
       aria-labelledby="music-title"
     >
       <VStack spacing="lg">
-        <Heading id="music-title" title="Music" lede="Tracks from the community, free to hear." />
+        <Heading
+          id="music-title"
+          title="Music"
+          lede="Tracks from the community, free to hear."
+          href={site.music}
+        />
         <MusicChoice tracks={list} />
-        <div>
-          <ButtonLink href={site.music} variant="glass" size="large">
-            Listen to all
-            <ArrowGlyph />
-          </ButtonLink>
-        </div>
       </VStack>
     </Section>
   );

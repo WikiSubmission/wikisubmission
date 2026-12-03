@@ -1,5 +1,6 @@
 import "server-only";
-import { createWsClient } from "@ws/db";
+import { createWsClient, libraryShelves } from "@ws/db";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { serverSupabaseEnv } from "../auth/env";
 import { timedFetch } from "../db-fetch";
@@ -12,6 +13,17 @@ export const publicLibrary = () => createWsClient({ ...serverSupabaseEnv(), fetc
  * front page's rows. The dashboard's Library saves refresh it.
  */
 export const LIBRARY_TAG = "library";
+
+/**
+ * The shelves as a reader sees them, kept an hour under the Library's tag, so a dashboard save
+ * shows at once. The root layout's search scopes and every Library page's bar ask, prefetches
+ * included, so a read per request was a database read for each.
+ */
+export const libraryShelvesKept = () =>
+  unstable_cache(() => libraryShelves(publicLibrary()), ["library-shelves"], {
+    revalidate: 3600,
+    tags: [LIBRARY_TAG],
+  })();
 
 /**
  * A work's row in the catalog by its slug, as a reader sees it, read once per request: the work's

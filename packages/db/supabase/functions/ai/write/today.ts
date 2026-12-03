@@ -1404,19 +1404,21 @@ export async function writeDay(
 
 /**
  * Writes a day straight to the database with its cards (write_quran_day). A day a person edited is
- * kept unless `force`, which writes over it and clears the edit. Answers whether it was written or
- * kept.
+ * kept unless `force`, which writes over it and clears the edit. With `job`, the database refuses
+ * the day unless that writer job still holds its claim on the date, so a job failed as left running
+ * never writes over a newer job's day. Answers whether it was written or kept.
  */
 export async function saveDay(
   db: Db,
   line: Line,
-  { model = WRITER, force = false }: { model?: string; force?: boolean } = {},
+  { model = WRITER, force = false, job }: { model?: string; force?: boolean; job?: string } = {},
 ): Promise<"written" | "kept"> {
   const { data, error } = await db.rpc("write_quran_day", {
     p_day: json(line.day),
     p_model: model,
     p_prompt_version: line.prompt_version,
     p_force: force,
+    ...(job ? { p_job: job } : {}),
   });
   if (error) {
     throw new Error(`the day ${line.date} was not saved: ${error.message}`);

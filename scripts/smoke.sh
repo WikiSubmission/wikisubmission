@@ -31,8 +31,10 @@ LOG=$(mktemp "${TMPDIR:-/tmp}/ws-smoke.XXXXXX")
 # The revalidate probes need a secret to refuse and to accept; one exported in the shell wins.
 SECRET="${REVALIDATE_SECRET:-smoke-only}"
 # No Stripe key, whatever the shell holds: the Apple Pay route then refuses every request before
-# it reads a body, so no probe here can charge a card.
-REVALIDATE_SECRET="$SECRET" STRIPE_SECRET_KEY="" HOSTNAME=127.0.0.1 PORT=$PORT \
+# it reads a body, so no probe here can charge a card. Bound as the image binds it: Next reads a
+# loopback host as `localhost` in the proxy, so on 127.0.0.1 every rewrite there would be taken for
+# an outside address and proxied back to the server.
+REVALIDATE_SECRET="$SECRET" STRIPE_SECRET_KEY="" HOSTNAME=0.0.0.0 PORT=$PORT \
   node "$APP/server.js" >"$LOG" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; rm -f "$LOG"' EXIT
@@ -220,6 +222,13 @@ expect 404 /quran/115
 expect 404 /quran/appendices/39
 expect 404 /quran/appendices/1e1
 expect 404 /quran/figures/nothing
+# A Quran page's kept and live forms (lib/reader/page-cache.ts) are no addresses of their own.
+expect 404 "/quran/2/~/dD1mcmVuY2g"
+expect 404 "/quran/~/dD1mcmVuY2g"
+expect 404 "/quran/2/~live"
+# The day card's verse is read only for a day some calendar is on now.
+expect 404 "/api/verse?day=1999-01-01"
+expect 404 "/api/verse?day=nope"
 # Sections not yet built are text in the site map, not pages.
 expect 404 /bible
 expect 404 /newsletters
@@ -291,6 +300,22 @@ redirects 308 "/quran/index?letter=A" "$BASE/quran/topics?letter=A"
 redirects 308 /quran/2:62 "$BASE/quran/2?verse=62"
 redirects 308 "/quran/2%20255" "$BASE/quran/2?verse=255"
 redirects 308 /quran/2/255 "$BASE/quran/2?verse=255"
+# A sura's address landing on a verse it lacks loses the verse and keeps the rest (proxy.ts).
+redirects 307 "/quran/1?verse=99&t=french" "$BASE/quran/1?t=french"
+# The Quran's pages, in their kept set, are rendered once and kept, and say the edge may keep
+# them too; any other query they read renders per request and is never kept.
+for path in /quran /quran/2 "/quran/2?t=french&mode=reading" /quran/introduction /quran/appendices/1; do
+  case "$(curl -s -D - -o /dev/null "$BASE$path" | tr -d '\r' | grep -i '^cache-control:')" in
+    *s-maxage=*) echo "ok   $path may be kept" ;;
+    *) echo "FAIL $path answered without s-maxage"; failed=1 ;;
+  esac
+done
+for path in "/quran/2?verse=255" "/quran?also=german" "/quran/appendices/1?block=3" /quran/115; do
+  case "$(curl -s -D - -o /dev/null "$BASE$path" | tr -d '\r' | grep -i '^cache-control:')" in
+    *no-store*) echo "ok   $path is never kept" ;;
+    *) echo "FAIL $path may be kept"; failed=1 ;;
+  esac
+done
 redirects 308 /quran/9:130 "$BASE/quran/9"
 redirects 308 /quran/2:255-257 "$BASE/quran/search?q=2%3A255-257"
 redirects 308 "/quran?q=god" "$BASE/quran/search?q=god"
@@ -385,7 +410,8 @@ trap 'kill $SERVER 2>/dev/null || true; rm -f "$LOG"; rm -rf "$SESSIONS"; forget
 # length, a first range 206 with its Content-Range, a range from the middle exactly those bytes
 # (the seek), and one past the end 416. The file and its row are this run's own, on a published
 # public work, and go when the script ends. A framework that drops the route's length, as Next
-# 16.4.5 did, fails here (lib/library/files.test.ts reads its source for the same).
+# does from 16.4.5 on without patches/next.patch, fails here (lib/library/files.test.ts reads its
+# source for the same).
 MEDIA_ID=$(node -e 'console.log(crypto.randomUUID())')
 MEDIA_PATH="smoke/$TAG.mp3"
 MEDIA_SIZE=65536

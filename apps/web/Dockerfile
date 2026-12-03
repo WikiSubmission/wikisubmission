@@ -2,8 +2,7 @@
 #   docker build -f apps/web/Dockerfile -t ws-web .
 # The public variables are baked in at build time because Next inlines them: the two Supabase
 # values, the AI function's address, the browsers' Web Push key and Sentry's DSN. The deploy
-# (.github/workflows/deploy-hetzner.yml) passes them as build arguments, so each is declared here
-# as an ARG.
+# passes them as build arguments, so each is declared here as an ARG.
 
 # Node pinned by version and digest, as the Deno images are; move both lines together.
 FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS base
@@ -57,7 +56,10 @@ RUN addgroup -S ws && adduser -S ws -G ws
 COPY --from=build --chown=ws:ws /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=ws:ws /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=ws:ws /repo/apps/web/public ./apps/web/public
-RUN mkdir -p apps/web/.next/cache && chown -R ws:ws apps/web/.next
+# The images folder is made here too: production keeps the resized pictures on a volume across
+# deploys, and Docker fills a new volume from the folder beneath it, owner included, so without it
+# the volume would belong to root and the server could not write there.
+RUN mkdir -p apps/web/.next/cache/images && chown -R ws:ws apps/web/.next
 USER ws
 EXPOSE 3000
 # Probed every two seconds while starting, so the proxy sends traffic within seconds of Next

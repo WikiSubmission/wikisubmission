@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { timed } from "./db-fetch.ts";
+import { inside, timed } from "./db-fetch.ts";
 
 /** A database that answers each attempt in turn: a status, a thrown error, or never. */
 const upstream = (...answers: Array<number | Error | "hang">) => {
@@ -69,4 +69,54 @@ test("a Request's signal stays attached when a timeout is added", async () => {
   stop.abort(new Error("reader left"));
   await assert.rejects(read, /reader left/);
   assert.equal(db.asked(), 1);
+});
+
+describe("inside", () => {
+  const withEnv = (internal: string | undefined, work: () => void) => {
+    const kept = {
+      internal: process.env.SUPABASE_INTERNAL_URL,
+      url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    };
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://api.example.org";
+    if (internal === undefined) delete process.env.SUPABASE_INTERNAL_URL;
+    else process.env.SUPABASE_INTERNAL_URL = internal;
+    try {
+      work();
+    } finally {
+      if (kept.internal === undefined) delete process.env.SUPABASE_INTERNAL_URL;
+      else process.env.SUPABASE_INTERNAL_URL = kept.internal;
+      if (kept.url === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = kept.url;
+    }
+  };
+
+  test("a request to the public address goes to the private gateway", () =>
+    withEnv("http://envoy:8000", () => {
+      assert.equal(
+        inside("https://api.example.org/auth/v1/user"),
+        "http://envoy:8000/auth/v1/user",
+      );
+      const moved = inside(new Request("https://api.example.org/rest/v1/x?a=1"));
+      assert.ok(moved instanceof Request);
+      assert.equal(moved.url, "http://envoy:8000/rest/v1/x?a=1");
+    }));
+
+  test("anything else, or a host without a gateway, is left as it is", () => {
+    withEnv("http://envoy:8000", () => {
+      assert.equal(
+        inside("https://appleid.apple.com/auth/token"),
+        "https://appleid.apple.com/auth/token",
+      );
+      assert.equal(
+        inside("https://api.example.org.evil.test/x"),
+        "https://api.example.org.evil.test/x",
+      );
+    });
+    withEnv(undefined, () => {
+      assert.equal(
+        inside("https://api.example.org/auth/v1/user"),
+        "https://api.example.org/auth/v1/user",
+      );
+    });
+  });
 });

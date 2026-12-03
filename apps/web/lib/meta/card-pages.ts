@@ -1,30 +1,26 @@
 import { site, siteGroups } from "@ws/site";
-import type { GeometryTone } from "@ws/ui";
 import { ASSISTANT } from "../../content/assistant.ts";
 import { DOCUMENTS } from "../../content/quran.ts";
-import type { TILE_GLYPHS } from "./card.tsx";
 
 /*
- * The cards of the site's own pages, drawn as a track's is: the page's name on the leading side,
- * a line from the site map where it has one, and on the trailing side its area's tile, the
- * area's tone and pattern with its glyph and name. A closed table, so the card route draws only
- * these, never text from an address. The home page keeps the mark alone.
+ * The cards of the site's own pages: the page's name, a line from the site map where it has one,
+ * and over the name the area it belongs to, where the name does not already say it. A closed
+ * table, so the card route draws only these, never text from an address. The home page has the
+ * site's own card.
  */
 
-type Glyph = keyof typeof TILE_GLYPHS;
-
-/** An area's tile: its name, its glyph, its tone. Its pattern comes from its id (`geometryFor`). */
+/** An area's name, as a page's card names it over the page's own. */
 export const CARD_AREAS = {
-  quran: { label: "Quran", glyph: "book", tone: "indigo" },
-  scripture: { label: "Scripture", glyph: "book", tone: "indigo" },
-  practices: { label: "Practices", glyph: "sun", tone: "amber" },
-  music: { label: "Music", glyph: "music", tone: "rose" },
-  media: { label: "Media", glyph: "recording", tone: "rose" },
-  library: { label: "Library", glyph: "library", tone: "teal" },
-  communities: { label: "Communities", glyph: "people", tone: "sage" },
-  nonprofit: { label: "Nonprofit", glyph: "globe", tone: "plum" },
-  ai: { label: ASSISTANT, glyph: "sparkle", tone: "plum" },
-} as const satisfies Record<string, { label: string; glyph: Glyph; tone: GeometryTone }>;
+  quran: "Quran",
+  scripture: "Scripture",
+  practices: "Practices",
+  music: "Music",
+  media: "Media",
+  library: "Library",
+  communities: "Communities",
+  nonprofit: "Nonprofit",
+  ai: ASSISTANT,
+} as const;
 
 export type CardArea = keyof typeof CARD_AREAS;
 
@@ -37,8 +33,6 @@ interface CardPageEntry {
   title: string;
   line?: string | undefined;
   area: CardArea;
-  /** In place of the area's glyph: fasting's moon among the Practices' sun. */
-  glyph?: Glyph;
 }
 
 export const CARD_PAGES = {
@@ -56,7 +50,6 @@ export const CARD_PAGES = {
     title: "Fasting",
     line: described(`${site.practices}/fasting`),
     area: "practices",
-    glyph: "moon",
   },
   music: { title: "Music", line: described(site.music), area: "music" },
   media: { title: "Media", line: group("media")?.description, area: "media" },
@@ -75,7 +68,7 @@ export const CARD_PAGES = {
   terms: { title: "Terms of service", line: described(site.terms), area: "nonprofit" },
   rights: { title: "Rights and credits", line: described(site.rights), area: "nonprofit" },
   listings: { title: "Listing standard", line: described(site.listings), area: "nonprofit" },
-  donate: { title: "Donate", area: "nonprofit", glyph: "gift" },
+  donate: { title: "Donate", area: "nonprofit" },
   chat: { title: ASSISTANT, area: "ai" },
 } as const satisfies Record<string, CardPageEntry>;
 

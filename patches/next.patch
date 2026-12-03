@@ -1,0 +1,30 @@
+diff --git a/dist/server/send-response.js b/dist/server/send-response.js
+index 6232e7a729e33f6550e83f8ff7ffe0581c891683..5d2d4c88ea00916f2c07b6eb3e3b356097a4f5c8 100644
+--- a/dist/server/send-response.js
++++ b/dist/server/send-response.js
+@@ -15,8 +15,9 @@ const _utils = require("./web/utils");
+ // gzip body but preserves the original headers), in which case forwarding
+ // these headers produces invalid response framing. Matches FORBIDDEN_HEADERS
+ // in web/sandbox/sandbox.ts.
++// Patched (patches/next.patch): a route's own content-length is kept, since the Library's file
++// route sets the stored length and a CDN serves byte ranges of a recording only with it.
+ const FORBIDDEN_HEADERS = [
+-    'content-length',
+     'content-encoding',
+     'transfer-encoding'
+ ];
+diff --git a/dist/esm/server/send-response.js b/dist/esm/server/send-response.js
+index 080d60cb20a57b7e81411c12ed16e41e1fdbf621..01c6a2860c529ce66e46fc02fe87126c8cb51626 100644
+--- a/dist/esm/server/send-response.js
++++ b/dist/esm/server/send-response.js
+@@ -5,8 +5,9 @@ import { splitCookiesString } from './web/utils';
+ // gzip body but preserves the original headers), in which case forwarding
+ // these headers produces invalid response framing. Matches FORBIDDEN_HEADERS
+ // in web/sandbox/sandbox.ts.
++// Patched (patches/next.patch): a route's own content-length is kept, since the Library's file
++// route sets the stored length and a CDN serves byte ranges of a recording only with it.
+ const FORBIDDEN_HEADERS = [
+-    'content-length',
+     'content-encoding',
+     'transfer-encoding'
+ ];

@@ -21,16 +21,10 @@ import { FoldTitle } from "../../components/communities/fold-title";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
 import { COMMUNITIES_GROWING } from "../../content/communities";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
-import {
-  byNearness,
-  countryNear,
-  type Here,
-  homeArea,
-  nearFirst,
-  ownFirst,
-} from "../../lib/communities/near";
+import { byNearness, countryNear, homeArea, nearFirst, ownFirst } from "../../lib/communities/near";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
 import { useHere } from "../../lib/communities/use-here";
+import { useViewpoint } from "../../lib/communities/use-viewpoint";
 import { listedPlaces } from "../../lib/communities/vicinities";
 import { CountryAll, LONG } from "../communities/country-all";
 
@@ -56,10 +50,6 @@ export function CommunitiesNear({
   areaCountries,
   online,
   entries,
-  here: kept,
-  signedIn,
-  own,
-  country,
 }: {
   areas: HomeArea[];
   /** The wider places communities share: those that share one stand as its one tile. */
@@ -68,11 +58,9 @@ export function CommunitiesNear({
   /** The groups online as their list, drawn on the server; null where there are none. */
   online: ReactNode;
   entries: CommunityEntry[];
-  here: Here | null;
-  signedIn: boolean;
-  own: string | null;
-  country: string;
 }) {
+  // The page is built ahead for everyone, so where the reader is comes once it is in the browser.
+  const { here: kept, signedIn, own, country } = useViewpoint();
   const here = useHere(kept, signedIn);
   const [kind, setKind] = useState<"physical" | "online">("physical");
   // Each choice draws its rows anew, so their cards rise in again.

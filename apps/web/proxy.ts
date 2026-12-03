@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { COOKIES, supabaseEnv } from "./lib/auth/env";
-import { timedFetch } from "./lib/db-fetch";
+import { sessionFetch } from "./lib/db-fetch";
+import { BASE } from "./lib/reader/href";
+import { KEPT, keptAction } from "./lib/reader/page-cache";
 
 /**
  * Keeps a signed-in person signed in: on every page request that carries a session cookie, the
@@ -13,12 +15,42 @@ import { timedFetch } from "./lib/db-fetch";
  * Every request also carries its own address on to the server as `x-ws-path`. A layout cannot
  * read the URL, and the dashboard's sends a stranger to sign in before any page's gate runs, so
  * `requireViewer` reads the address there to bring them back to the page they asked for.
+ *
+ * A Quran page whose address carries what its server render reads is served from another form of
+ * it, and the address in the browser stays (`lib/reader/page-cache.ts`): one translation, or a
+ * sura's layout, from its kept form, rendered once and read from the cache after; anything else
+ * from its live form, rendered per request and never kept.
  */
 export async function proxy(request: NextRequest) {
+  const kept = keptAction(request.nextUrl);
+  // On the request's own origin. A rewrite keeps the query, Next's own marks in it included: the
+  // live form reads it, the kept one reads its key. Next reads a loopback host here as
+  // `localhost`, so a server bound to 127.0.0.1 takes every rewrite for an outside address and
+  // proxies it back to itself: the server binds 0.0.0.0, as the image does (`apps/web/Dockerfile`).
+  const at = (path: string, search = request.nextUrl.search) => {
+    const url = request.nextUrl.clone();
+    url.pathname = path;
+    url.search = search;
+    return url;
+  };
+  if (kept?.kind === "redirect") {
+    const to = new URL(kept.href, request.nextUrl);
+    return NextResponse.redirect(at(to.pathname, to.search));
+  }
+  // A kept or live form asked for by its path is the reader's 404: the front page's kept form under a key
+  // no address makes.
+  const target =
+    kept?.kind === "rewrite"
+      ? at(kept.path)
+      : kept?.kind === "missing"
+        ? at(`${BASE}/${KEPT}/${KEPT}`, "")
+        : null;
   const forward = () => {
     const headers = new Headers(request.headers);
     headers.set("x-ws-path", `${request.nextUrl.pathname}${request.nextUrl.search}`);
-    return NextResponse.next({ request: { headers } });
+    return target
+      ? NextResponse.rewrite(target, { request: { headers } })
+      : NextResponse.next({ request: { headers } });
   };
   const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
   if (!hasSession) return forward();
@@ -32,7 +64,7 @@ export async function proxy(request: NextRequest) {
   let response = forward();
   const supabase = createServerClient(env.url, env.key, {
     cookieOptions: COOKIES,
-    global: { fetch: timedFetch },
+    global: { fetch: sessionFetch },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
@@ -40,6 +72,9 @@ export async function proxy(request: NextRequest) {
         // After the request's cookies change, so the page renders with the refreshed session.
         response = forward();
         for (const { name, value, options } of list) response.cookies.set(name, value, options);
+        // A kept page says the edge may keep it; with one reader's session in it, nothing may.
+        // Next leaves a Cache-Control already on the response as it is.
+        response.headers.set("Cache-Control", "private, no-store");
       },
     },
   });

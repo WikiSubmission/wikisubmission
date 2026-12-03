@@ -11,6 +11,10 @@ public enum WSTokens {
     public static let band = SwiftUI.Color(light: (0.9490, 0.9490, 0.9686, 1), dark: (0.1098, 0.1098, 0.1176, 1))
     public static let panel = SwiftUI.Color(light: (1.0000, 1.0000, 1.0000, 1), dark: (0.1098, 0.1098, 0.1176, 1))
     public static let card = SwiftUI.Color(light: (1.0000, 1.0000, 1.0000, 1), dark: (0.1725, 0.1725, 0.1804, 1))
+    public static let cardFrost = SwiftUI.Color(light: (0.9647, 0.9647, 0.9804, 0.6), dark: (0.2275, 0.2275, 0.2431, 0.42))
+    public static let cardEdge = SwiftUI.Color(light: (0.2353, 0.2353, 0.2627, 0.2), dark: (1.0000, 1.0000, 1.0000, 0.13))
+    public static let cardRim = SwiftUI.Color(light: (1.0000, 1.0000, 1.0000, 1), dark: (1.0000, 1.0000, 1.0000, 0.32))
+    public static let cardSheen = SwiftUI.Color(light: (1.0000, 1.0000, 1.0000, 0.9), dark: (1.0000, 1.0000, 1.0000, 0.07))
     public static let inset = SwiftUI.Color(light: (0.9490, 0.9490, 0.9686, 1), dark: (0.1725, 0.1725, 0.1804, 1))
     public static let fill = SwiftUI.Color(light: (0.4627, 0.4627, 0.5020, 0.12), dark: (0.4627, 0.4627, 0.5020, 0.24))
     public static let fill2 = SwiftUI.Color(light: (0.4627, 0.4627, 0.5020, 0.28), dark: (0.4627, 0.4627, 0.5020, 0.4))
@@ -147,6 +151,8 @@ public enum WSTokens {
     public static let floatBlur: CGFloat = 24
     public static let floatSaturate: CGFloat = 1.8
     public static let floatLift: CGFloat = 30
+    public static let cardLiftY: CGFloat = 8
+    public static let cardLiftBlur: CGFloat = 24
   }
   public enum Aspect {
     public static let tile: CGFloat = 4.0 / 3.0

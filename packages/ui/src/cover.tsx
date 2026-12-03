@@ -29,6 +29,8 @@ export type CoverLinkProps<T extends ElementType = "a"> = {
    * reached and a bar of how far through there.
    */
   foot?: ReactNode;
+  /** The tile's tone alone, without its geometry: a subject's card. */
+  plain?: boolean;
   /**
    * The card's shape: a poster at the cover's own portrait shape, in a row of them; or a card that
    * takes the height of the row it stands in (the Continue card beside the day's verse).
@@ -56,6 +58,7 @@ export function CoverLink<T extends ElementType = "a">({
   tone,
   kind,
   seed = "",
+  plain = false,
   figure,
   title,
   subtitle,
@@ -82,6 +85,7 @@ export function CoverLink<T extends ElementType = "a">({
           <Geometry
             seed={seed}
             intensity="fill"
+            plain={plain}
             {...(tone ? { tone } : {})}
             {...(kind ? { kind } : {})}
           />

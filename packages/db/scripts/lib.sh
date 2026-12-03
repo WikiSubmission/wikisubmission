@@ -129,10 +129,13 @@ prod_host() {
 # Production's database answers only through Cloudflare Access. prod_tunnel opens a local port to it with cloudflared for as long as the calling
 # script runs, and prod_url then connects there. A person signs in with Google once a day, in the
 # browser cloudflared opens; CI passes its service token as TUNNEL_SERVICE_TOKEN_ID and
-# TUNNEL_SERVICE_TOKEN_SECRET. A URL naming another host, a local one say, is left as it is.
-DB_ACCESS_HOST="postgres.wikisubmission.org"
+# TUNNEL_SERVICE_TOKEN_SECRET. The Access host is the one the URL names, so no address is written
+# here; a URL naming this machine (a local stack, a tunnel already open) is left as it is.
 prod_tunnel() {
-  [ "$(prod_host)" = "$DB_ACCESS_HOST" ] || return 0
+  DB_ACCESS_HOST=$(prod_host) || exit 1
+  case "$DB_ACCESS_HOST" in
+    ""|localhost|127.*|::1|\[::1\]|host.docker.internal|*.local) return 0 ;;
+  esac
   command -v cloudflared >/dev/null || {
     echo "Production's database is reached through cloudflared: brew install cloudflared" >&2
     exit 1

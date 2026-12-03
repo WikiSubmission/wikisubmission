@@ -621,13 +621,13 @@ struct SearchHome: View {
       TitledSection {
         SectionTitle(text: String(localized: "Topics"))
       } rows: {
-        // As the Quran tab's subjects stand: a row of tiles in each kind's tones and pattern, a
-        // theme or a figure saying so at its foot, set as Works' shelf is here.
+        // As the Quran tab's subjects stand: a row of plain tiles in each kind's tones, a theme or
+        // a figure saying so at its foot, set as Works' shelf is here.
         Shelf(size: .tiles) {
           ForEach(Array(topics.enumerated()), id: \.element.id) { index, topic in
             let kind = SubjectKind(rawValue: topic.kind ?? "topic") ?? .topic
             Button { open(.topic(topic.slug)) } label: {
-              TopicTile(title: topic.title, note: kind == .topic ? "" : Self.kindLabel(topic.kind), tone: kind.tone(index), flip: kind.flip)
+              TopicTile(title: topic.title, note: kind == .topic ? "" : Self.kindLabel(topic.kind), tone: kind.tone(index))
             }
             .cardLink()
             .shelfItem(.tiles)

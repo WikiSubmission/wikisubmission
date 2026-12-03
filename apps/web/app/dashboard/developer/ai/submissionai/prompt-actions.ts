@@ -4,6 +4,7 @@ import { AI_PROMPTS, MAX_AI_PROMPT } from "@ws/db/contract";
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { NEWER_CHANGE } from "../../../../../lib/dashboard/refusals";
 import { toolById } from "../../../../../lib/dashboard/tools";
 
 /** The tool's page shows the prompts, so it shows the change. The service reads them within a minute. */
@@ -48,9 +49,7 @@ export async function saveAiPrompt(
   }
   if (!data.length) {
     const { data: row } = await db.from("ai_prompts").select("id").eq("id", id).maybeSingle();
-    return row
-      ? "Someone saved a newer change. Reload, then try again."
-      : "This prompt has no row yet. Add it with pnpm db prod:run.";
+    return row ? NEWER_CHANGE : "This prompt has no row yet. Add it with pnpm db prod:run.";
   }
   refresh();
   return null;

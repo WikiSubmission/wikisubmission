@@ -1,4 +1,4 @@
-import { type Color, cn, Text } from "@ws/ui";
+import { type Color, cn, Rail, Text } from "@ws/ui";
 import type { ComponentProps, ReactNode } from "react";
 
 /*
@@ -24,9 +24,17 @@ export type DocumentShape =
   | "quote"
   | "note";
 
-/** The column a document is set in: the voice's figures, kerning, ligatures and hanging punctuation. */
-export function Document({ className, ...rest }: ComponentProps<"div">) {
-  return <div className={cn("document", className)} {...rest} />;
+/**
+ * The column a document is set in: the voice's figures, kerning, ligatures and hanging punctuation.
+ * `plain` sets it in the interface's face instead, left aligned, with lining figures and none of
+ * the print setting (the appendices).
+ */
+export function Document({
+  className,
+  plain = false,
+  ...rest
+}: ComponentProps<"div"> & { plain?: boolean }) {
+  return <div className={cn("document", plain && "document-plain", className)} {...rest} />;
 }
 
 /** The document's name, as the book's title page sets a sura's: one centered line. */
@@ -51,14 +59,21 @@ export function DocumentBlock({
 export function DocumentHeading({
   level = "heading",
   as = "h2",
+  plain = false,
   children,
 }: {
   level?: "heading" | "subheading" | undefined;
   as?: "h2" | "h3" | "p" | undefined;
+  /** In a plain document a subheading is a label in the primary ink, a step under the heading. */
+  plain?: boolean | undefined;
   children: ReactNode;
 }) {
   return level === "heading" ? (
     <Text as={as} font="heading" className="document-heading">
+      {children}
+    </Text>
+  ) : plain ? (
+    <Text as={as} font="label" color="primary" className="document-subheading">
       {children}
     </Text>
   ) : (
@@ -236,8 +251,10 @@ export function DocumentTable({
   figures: boolean[];
 }) {
   const side = (k: number) => (figures[k] ? "text-end" : "text-start");
+  // A figure never wraps: a column of them keeps its numbers whole and the table scrolls instead.
+  const cellSide = (k: number) => (figures[k] ? "text-end whitespace-nowrap" : "text-start");
   return (
-    <div className="scroll-quiet overflow-x-auto">
+    <Rail className="block">
       <table className="document-table">
         {head.length ? (
           <thead>
@@ -260,7 +277,7 @@ export function DocumentTable({
             <tr key={i}>
               {row.map((cell, k) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: cells have no identity beyond their place
-                <Text color="primary" as="td" key={k} font="label" className={side(k)}>
+                <Text color="primary" as="td" key={k} font="label" className={cellSide(k)}>
                   {cell}
                 </Text>
               ))}
@@ -268,7 +285,7 @@ export function DocumentTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </Rail>
   );
 }
 

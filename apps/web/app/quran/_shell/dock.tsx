@@ -31,6 +31,7 @@ import {
 } from "@ws/ui";
 import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { holdShownPlace } from "../../../components/reader/hold-place";
 import { SettingsSheet } from "../../../components/reader/settings-sheet";
 import {
   comboboxProps,
@@ -427,6 +428,7 @@ export function ReaderDock({
         open: setSettings,
         apply: (next) => {
           if (readerHref(next) === readerHref(state)) return;
+          holdShownPlace();
           navigate(withSettings(`${window.location.pathname}${window.location.search}`, next));
         },
       }),

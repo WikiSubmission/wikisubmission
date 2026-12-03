@@ -55,10 +55,30 @@ const STORAGE_MS = 300_000;
 const storageFetch = timed(undefined, STORAGE_MS);
 
 /**
- * The fetch the clients that act as a person use: `timedFetch` for the database and Auth, and a
- * longer bound for Storage, where a dashboard action keeps a file.
+ * A request to the public Supabase address sent to the gateway on the host's private network
+ * instead, where the host names one (`SUPABASE_INTERNAL_URL`). The clients that act as a person
+ * keep the public address, since their cookie's name, their sign-in links and the Storage links
+ * they hand a browser all follow it; only what the server itself sends goes the short way, rather
+ * than out through Cloudflare and back through the tunnel, once for each read a signed-in page
+ * makes in turn.
+ */
+export function inside(input: RequestInfo | URL): RequestInfo | URL {
+  const internal = process.env.SUPABASE_INTERNAL_URL;
+  const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!internal || !publicUrl) return input;
+  const from = publicUrl.replace(/\/$/, "");
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (url !== from && !url.startsWith(`${from}/`)) return input;
+  const moved = `${internal.replace(/\/$/, "")}${url.slice(from.length)}`;
+  return input instanceof Request ? new Request(moved, input) : moved;
+}
+
+/**
+ * The fetch the clients that act as a person use, the proxy's included: `timedFetch` for the
+ * database and Auth, and a longer bound for Storage, where a dashboard action keeps a file, each
+ * sent the short way (`inside`).
  */
 export const sessionFetch: typeof fetch = (input, init) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  return (url.includes("/storage/v1/") ? storageFetch : timedFetch)(input, init);
+  return (url.includes("/storage/v1/") ? storageFetch : timedFetch)(inside(input), init);
 };

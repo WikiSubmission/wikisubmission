@@ -2,11 +2,12 @@ import { atLeast } from "@ws/db";
 import { Shell } from "@ws/ui";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { authClient, requireViewer } from "../../lib/auth/server";
+import { requireViewer } from "../../lib/auth/server";
 import { NOINDEX } from "../../lib/meta/page-meta";
 import { DashboardBar } from "./_frame/dashboard-bar";
 import { DashboardFrame } from "./_frame/frame";
 import { DashboardSidebar } from "./_frame/sidebar";
+import { waiting } from "./organization/requests/reads";
 
 export const metadata: Metadata = { robots: NOINDEX };
 
@@ -26,16 +27,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   let requestCount: number | undefined;
   if (atLeast(viewer.role, "developer")) {
     try {
-      const db = await authClient();
-      const [requests, suggestions] = await Promise.all([
-        db
-          .from("contribution_requests")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "pending"),
-        db.from("suggestions").select("id", { count: "exact", head: true }).eq("status", "open"),
-      ]);
-      if (requests.error || suggestions.error) throw requests.error ?? suggestions.error;
-      requestCount = (requests.count ?? 0) + (suggestions.count ?? 0);
+      const open = await waiting();
+      requestCount = open.requests + open.suggestions;
     } catch (error) {
       console.error("dashboard requests:", error);
     }

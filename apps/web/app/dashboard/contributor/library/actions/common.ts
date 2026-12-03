@@ -6,7 +6,7 @@ import { isUuid, librarySlug } from "@ws/db";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NOT_SAVED } from "../../../../../content/errors";
 import type { authClient } from "../../../../../lib/auth/server";
-import { type Refusal, refusalOf } from "../../../../../lib/dashboard/refusals";
+import { NEWER_CHANGE, type Refusal, refusalOf } from "../../../../../lib/dashboard/refusals";
 import { tabById } from "../../../../../lib/dashboard/tools";
 import { LIBRARY_TAG } from "../../../../../lib/library";
 import { CACHE_TAG } from "../../../../../lib/quran";
@@ -26,7 +26,7 @@ const refresh = (counts: boolean) => {
 
 /** The database's refusals, in the dashboard's words. */
 const REFUSALS: ReadonlyArray<Refusal> = [
-  ["changed since", "Someone saved a newer change. Reload, then try again."],
+  ["changed since", NEWER_CHANGE],
   ["external public links", "Linked to a public source, so it stays public."],
   ["text is required", "Add its text before using it in AI."],
   ["only an empty shelf", "Move its works and series elsewhere first."],

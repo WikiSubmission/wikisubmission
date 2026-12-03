@@ -569,7 +569,7 @@ underline, a button. **NavLink** is the
   and `onDismiss` adds the same dismiss target beside the link, its own control.
   **GlyphLink** is a glyph that goes somewhere, with a required `aria-label`; **GlyphButton** is a
   glyph that does something: a 32 round target with no fill (`plain`), the second ink turning to
-  the first on hover, for a row of actions on an object (a verse card's copy, share, ask). A chip
+  the first on hover, for a row of actions on an object (a verse card's play, copy, share). A chip
   or a glyph takes `variant="glass"` to float in the dock's glass in the first ink, as a page
   sheet's corner buttons and a shelf's arrows do. A ChipLink that is `selected` is prominent glass
   and says `aria-current`.

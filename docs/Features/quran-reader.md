@@ -95,9 +95,34 @@ fails on one that does.
   `href.ts`, and every value in it is a wire value. A server layout cannot hand a client
   functions, so the layout names its work (`work="quran"`) and the shell reads it from `WORKS`.
   A second scripture is a second descriptor with its own routes and layout.
-- Every reader route renders per request: a sura reads its address and the kept mode's cookie, so
-  no reader page is built ahead. The reads behind a render are the day cache's, and a sheet
-  raised over a page reads in the browser, kept for the tab (`lib/use-async.ts`).
+- The front page, a sura, the introduction and each appendix are rendered once and kept in Next's
+  cache, for five minutes (the suggestions' time) or until the `quran` tag is revalidated
+  (`prod:revalidate`, the dashboard), and answer with `s-maxage`, so the edge may keep them too.
+  None of them reads the request. The proxy (`apps/web/proxy.ts`, `lib/reader/page-cache.ts`) sends
+  an address on to one form of its page, and the address in the browser stays as it was. A bare
+  address, or one whose query only the browser reads (the sheets other than a sura's own verse
+  sheet, `ask`), is the page itself, so a link to a root's sheet previews as its sura. One
+  translation, and for a sura one layout the mode writes (`mode=reading`, `mode=verses`, `words=1`)
+  beside it, is a kept form under `~` (`/quran/2?t=french` renders as `/quran/2/~/<key>`). The kept
+  set is closed: 12 translations, times 4 layouts for a sura, at most 5,952 pages in all (about 5 GB
+  on disk when every one is kept, 0.86 MB a page at least and 2.1 MB for sura 2), and Next's file
+  cache never drops one. Anything else the server reads (more translations, the display switches, a
+  verse to land on, a sura's verse sheet, a document's `block`) is the live form, `~live`, rendered
+  per request from the address as before and never kept. So is a path the sura or appendix route
+  answers that is no kept page (`/quran/god`, `/quran/002`, `/quran/115`), whose redirect or 404 the
+  route would otherwise keep under its segment, so a made-up address adds nothing to the cache. A
+  kept or live form asked for by its own path is a 404. A response that refreshes a signed-in
+  reader's session is `private, no-store`, whatever page it carries. The mode last chosen and the
+  reader's own day are read in the browser once the page is in (`reading-modes.md`, the front page
+  below), so a reader whose mode or day differs from the default sees the page change just after it
+  paints. Search, the grids, topics, bookmarks, history and the Daily reading still render per
+  request. A sheet raised over a page reads in the browser, kept for the tab (`lib/use-async.ts`).
+- Next reads a loopback host as `localhost` in the proxy, so a built server bound to 127.0.0.1
+  takes the proxy's rewrites for outside addresses and proxies them back to itself. It binds
+  0.0.0.0, as the image does; `scripts/smoke.sh` and `.claude/launch.json` start it so.
+- A CDN rule keyed on the address alone must leave `_rsc` addresses out, or key on the `RSC`
+  header: Next answers a navigation's payload only where the query has `_rsc`, but an `_rsc`
+  address asked for without the header answers the page's HTML, also with `s-maxage`.
 
 ### The address
 
@@ -124,10 +149,10 @@ fails on one that does.
   sura lacks redirects to the sura's address without it, the rest of the query kept
   (`lib/old-site/quran-query.ts` does the same for the old site's paths).
 - An address that names nothing (`app/quran/not-found.tsx`) registers a place as a page does, so
-  the sheet keeps its bar and the dock; a topic's has its own
-  (`app/quran/topics/[slug]/not-found.tsx`). The server answers with an empty 404 document that
-  the client draws into: the layouts turn it away above the loading state so the status can be a
-  404.
+  the sheet keeps its bar and the dock; a topic's has its own (`app/quran/topics/not-found.tsx`,
+  above the topic's layout, which turns the address away). The server answers with an empty 404
+  document that the client draws into: the layouts turn it away above the loading state so the
+  status can be a 404.
 
 ### Languages and settings
 
@@ -169,9 +194,14 @@ The dock (`dock.md`) sits at the foot of the viewport above the sheet.
   sura; the set's name over "5 passages"; a document's title over "Appendix 8 of 38". The verse
   in view is the last one whose top has passed a third of the way down the viewport, found by
   halving the list on any scroll, the sheet's included.
-- The sura selector above the dock lists the suras as rows with verse counts
-  (`_explore/chapter-list.tsx`): the eight read lately under Recent, then the whole book under
-  Every sura, opening on the open sura's row.
+- The sheet's bar names the sura as the app's reader does (`SheetTitlePicker` from `@ws/reader`,
+  set by `sura-nav.tsx`): "Sura 2" with a chevron, and beneath it the name and the verse reached
+  ("The Heifer · 40/286") with a ring of how far through the sura the reader is after them. A
+  press opens the suras in a menu hung beneath it (`_explore/chapter-list.tsx`): the eight read
+  lately as a compact row of chips under the field, then the whole book, opened
+  on the open sura's row. A
+  document's bar does the same ("Appendix 8", "The Myth of Intercession · 25%", the run of
+  documents beneath it). Neither keeps steps above the dock.
 - The capsule, `/`, the navbar's search glyph, and Cmd or Ctrl K open it; the dock claims site
   search while it is on screen (`claimSearch` in `lib/search/open.ts`). With nothing typed the
   panel offers example queries. As a query is typed it offers what the words could mean as chips
@@ -202,7 +232,9 @@ order (`_explore/explore.tsx`):
 1. A short band (`hero.tsx`): the work's name over the `canopy` backdrop (`backdrops.md`).
 2. The head (`head.tsx`), a shelf that swipes: the Daily reading's card (`daily-card.tsx`,
    `daily-reading.md`); the day's verse (`day-verse.tsx`) with Another verse, which draws one
-   from the whole book in its place (`/api/verse`); and Continue (`continue-tile.tsx`), the
+   from the whole book in its place (`/api/verse`). The page is rendered on UTC's day; where the
+   reader's own calendar is on another, that day's card is read from `/api/verse?day=` once the
+   page is in and takes the rendered one's place. And Continue (`continue-tile.tsx`), the
    latest of the Quran in the reader's history (`history.md`). Before history is known, and with
    none, Continue shows the place the browser keeps (`ws.quran.lastVerse`, written by
    `useVerseInView` as the reader scrolls); before anything is read, Begin and the first sura.
@@ -250,12 +282,11 @@ in one vocabulary for every document, set in one column of the reading measure:
 
 - The document opens on its name, one centered line: "Appendix 8" in the primary ink and its
   title in the secondary; "Introduction" alone.
-- Headings are centered, in two levels: a section in the `heading` role, a subsection in small
-  caps in the secondary ink.
-- Prose is justified and hyphenated in the `reading` role with old-style figures. Paragraphs run
-  on with the next one indented; the document's first paragraph drops its initial two lines, and
-  the first paragraph after each section head opens on a line of small caps. A citation that
-  closes a paragraph sits beneath it on the trailing side.
+- Headings are centered, in two levels: a section in the `heading` role, a subsection a `label`
+  in the primary ink.
+- Prose is plain: the `verse` role (the interface's face at the reading size), left aligned and
+  unhyphenated, with lining figures, each paragraph a step from the last, no drop initial and no
+  small caps. A citation that closes a paragraph sits beneath it on the trailing side.
 - A display line is set apart and centered; one of the book's long constructed numbers takes
   lining tabular figures and wraps anywhere.
 - An extract (scripture, an epigraph) is inset from both sides with no rule. Boxed matter sits

@@ -23,8 +23,10 @@ const meta: PageMeta = {
 
 export const metadata = pageMeta(meta);
 
-// The music and the Library's sections are read as the page is asked for, as their own pages are.
-export const dynamic = "force-dynamic";
+// Drawn ahead and kept five minutes, then drawn anew, its music, Library and random subjects
+// with it. Drawn for every visit, the page was over a megabyte of work each time, for each
+// visitor and each crawler, and a tap on a link to it waited on that work with nothing to show.
+export const revalidate = 300;
 
 /**
  * The sections under the opening: the book (SubmissionAI folded into it, as the app's Explore

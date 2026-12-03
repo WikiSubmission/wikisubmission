@@ -41,7 +41,8 @@ export interface TodayStore {
   used(date: string): Promise<Set<string>>;
   prompts(): Promise<TodayPrompts>;
   book(): Promise<Book>;
-  save(line: Line, force: boolean): Promise<"written" | "kept">;
+  /** Saves the day while `job` still holds its claim on the date; the database refuses it otherwise. */
+  save(line: Line, force: boolean, job: string): Promise<"written" | "kept">;
 }
 
 /** How a day is written: `writeDay`, which a test replaces. */
@@ -79,7 +80,7 @@ export function todayStore(db: Db): TodayStore {
       }
       return kept.book;
     },
-    save: (line, force) => saveDay(db, line, { force }),
+    save: (line, force, job) => saveDay(db, line, { force, job }),
   };
 }
 
@@ -137,7 +138,7 @@ export function todayWriter(store: TodayStore, write: WriteDay = writeDay): Writ
           detail: `Not written (${plan.unit}): ${made.problem}.${list("Dropped", made.dropped)}`,
         };
       }
-      const saved = await store.save(made.line, force);
+      const saved = await store.save(made.line, force, job.id);
       if (saved === "kept") {
         return {
           status: "done",

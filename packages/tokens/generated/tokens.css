@@ -5,6 +5,10 @@
   --color-band: #f2f2f7;
   --color-panel: #ffffff;
   --color-card: #ffffff;
+  --color-card-frost: rgba(246, 246, 250, 0.6);
+  --color-card-edge: rgba(60, 60, 67, 0.2);
+  --color-card-rim: rgba(255, 255, 255, 1);
+  --color-card-sheen: rgba(255, 255, 255, 0.9);
   --color-inset: #f2f2f7;
   --color-fill: rgba(118, 118, 128, 0.12);
   --color-fill-2: rgba(118, 118, 128, 0.28);
@@ -59,6 +63,10 @@
   --color-band: #1c1c1e;
   --color-panel: #1c1c1e;
   --color-card: #2c2c2e;
+  --color-card-frost: rgba(58, 58, 62, 0.42);
+  --color-card-edge: rgba(255, 255, 255, 0.13);
+  --color-card-rim: rgba(255, 255, 255, 0.32);
+  --color-card-sheen: rgba(255, 255, 255, 0.07);
   --color-inset: #2c2c2e;
   --color-fill: rgba(118, 118, 128, 0.24);
   --color-fill-2: rgba(118, 118, 128, 0.4);
@@ -113,6 +121,10 @@
   --color-band: #1c1c1e;
   --color-panel: #1c1c1e;
   --color-card: #2c2c2e;
+  --color-card-frost: rgba(58, 58, 62, 0.42);
+  --color-card-edge: rgba(255, 255, 255, 0.13);
+  --color-card-rim: rgba(255, 255, 255, 0.32);
+  --color-card-sheen: rgba(255, 255, 255, 0.07);
   --color-inset: #2c2c2e;
   --color-fill: rgba(118, 118, 128, 0.24);
   --color-fill-2: rgba(118, 118, 128, 0.4);
@@ -166,6 +178,10 @@
   --color-band: #1c1c1e;
   --color-panel: #1c1c1e;
   --color-card: #2c2c2e;
+  --color-card-frost: rgba(58, 58, 62, 0.42);
+  --color-card-edge: rgba(255, 255, 255, 0.13);
+  --color-card-rim: rgba(255, 255, 255, 0.32);
+  --color-card-sheen: rgba(255, 255, 255, 0.07);
   --color-inset: #2c2c2e;
   --color-fill: rgba(118, 118, 128, 0.24);
   --color-fill-2: rgba(118, 118, 128, 0.4);
@@ -223,6 +239,10 @@
   --color-band: #f2f2f7;
   --color-panel: #ffffff;
   --color-card: #ffffff;
+  --color-card-frost: rgba(246, 246, 250, 0.6);
+  --color-card-edge: rgba(60, 60, 67, 0.2);
+  --color-card-rim: rgba(255, 255, 255, 1);
+  --color-card-sheen: rgba(255, 255, 255, 0.9);
   --color-inset: #f2f2f7;
   --color-fill: rgba(118, 118, 128, 0.12);
   --color-fill-2: rgba(118, 118, 128, 0.28);
@@ -435,6 +455,8 @@
   --duration-press: 160ms;
   --opacity-disabled: 0.4;
   --spacing-sheen-depth: 24px;
+  --spacing-card-lift-above: 16px;
+  --spacing-card-lift-below: 32px;
 }
 @layer utilities {
   :where(.text-display) { font-family: var(--font-interface); font-size: 5rem; line-height: 5.25rem; font-weight: 600; letter-spacing: -0.0625em; text-wrap-style: balance; }
@@ -507,6 +529,6 @@
   .glass-prominent { background-color: var(--color-prominent); color: var(--color-page); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent), linear-gradient(to bottom, var(--color-control-sheen), transparent 75%); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-rim), inset 1px 0 0 var(--color-glass-shade), inset -1px 0 0 var(--color-glass-shade), inset 0 6px 10px -8px var(--color-glass-rim), inset 0 -6px 10px -8px var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-depth), inset 0 -10px 14px -10px var(--color-glass-depth); }
   .glass-tinted { background-color: var(--color-tinted); color: var(--color-accent-ink); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent), linear-gradient(to bottom, var(--color-control-sheen), transparent 55%); -webkit-backdrop-filter: blur(28px) saturate(2); backdrop-filter: blur(28px) saturate(2); box-shadow: inset 0 1px 0 var(--color-tinted-rim), inset 0 -1px 0 var(--color-tinted-rim), inset 1px 0 0 var(--color-glass-shade), inset -1px 0 0 var(--color-glass-shade); }
   @media (hover: hover) { :is(a, button).bar-float:hover { --press-light: 0.35; } :is(a, button).glass-prominent:hover:not(:active) { --press-light: 0; background-color: color-mix(in srgb, var(--color-prominent) 88%, var(--color-page)); } :is(a, button).glass-tinted:hover:not(:active) { --press-light: 0; background-color: color-mix(in srgb, var(--color-tinted) 93%, var(--color-page)); } }
-  .card-surface { background-color: var(--color-card); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent), linear-gradient(to bottom, var(--color-glass-highlight) 0%, transparent 24px); box-shadow: inset 0 1px 0 var(--color-glass-rim), inset 0 -1px 0 var(--color-glass-rim), inset 1px 0 0 var(--color-glass-shade), inset -1px 0 0 var(--color-glass-shade), inset 0 6px 10px -8px var(--color-glass-rim), inset 0 -6px 10px -8px var(--color-glass-rim); border: 1px solid var(--color-hairline-1); }
+  .card-surface { background-color: var(--color-card-frost); background-image: radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent), linear-gradient(to bottom, var(--color-card-sheen), transparent 45%); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--color-card-rim), inset 0 0 0 0.5px var(--color-card-edge), 0 8px 24px var(--color-glass-lift); border: 1px solid var(--color-card-edge); }
   .panel-surface { background-color: var(--color-band); }
 }

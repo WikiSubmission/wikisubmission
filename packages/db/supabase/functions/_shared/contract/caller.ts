@@ -56,7 +56,7 @@ function bits(address: string): bigint | null {
 /**
  * The addresses a request has when it comes through the server's own Cloudflare Tunnel. The
  * connector runs on the host and reaches the proxy's published port, which Docker hands on from a
- * network's gateway (10.0.1.1 as it stands today), or from loopback. A container on the
+ * network's gateway, or from loopback. A container on the
  * server reaching the proxy directly comes from its own address, never a gateway's, so it is not
  * believed; the firewall lets nothing else reach the port. The gateway is known by its shape and
  * not by a configured address on purpose: only a program on the server itself could pass for it,

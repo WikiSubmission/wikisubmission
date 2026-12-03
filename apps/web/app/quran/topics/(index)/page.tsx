@@ -1,10 +1,10 @@
 import { Shell, Text } from "@ws/ui";
-import { JsonLd } from "../../../lib/meta/json-ld";
-import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
-import { getTopics } from "../../../lib/quran/topics";
-import { BASE, plainState, readerStateFrom, topicsHref } from "../../../lib/reader/href";
-import { quranQuery, type RawQuery } from "../../../lib/reader/params";
-import { QuranFrame } from "../_shell/frame";
+import { JsonLd } from "../../../../lib/meta/json-ld";
+import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
+import { getTopics } from "../../../../lib/quran/topics";
+import { BASE, plainState, readerStateFrom, topicsHref } from "../../../../lib/reader/href";
+import { quranQuery, type RawQuery } from "../../../../lib/reader/params";
+import { QuranFrame } from "../../_shell/frame";
 import { TopicGrid } from "./topic-grid";
 import { TopicList } from "./topic-list";
 

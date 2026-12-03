@@ -10,9 +10,9 @@ note and optional tags. Anyone can keep them: a guest's stay in their browser, a
 go up to the account, each keeping the time it was kept. Signed in, every change goes straight to
 the account.
 
-- **A verse** is kept from its actions: the ribbon in a verse card's row, in the floating row
-  Reading raises over a verse, and on the card in the verse's own sheet. The ribbon fills once
-  kept; a second press removes it.
+- **A verse** is kept from its actions: Bookmark in the menu at the end of a verse card's row
+  and of the floating row Reading raises over a verse (Remove bookmark once kept), and the ribbon
+  on the card in the verse's own sheet, which fills once kept; a second press removes it.
 - **A sura and an appendix** are kept from Bookmark in their sheet's menu, which reads Remove
   bookmark once kept. Until the list is known the item is drawn disabled, as the ribbons are.
 - **A Library work** is kept from the Bookmark button in the row under its title. It reads

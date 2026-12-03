@@ -13,6 +13,9 @@ export const NOT_YOURS: Refusal = ["not yours to change", "Not yours to change."
 /** A record removed since the page was drawn. */
 export const GONE: Refusal = ["no such", "Gone since the page was drawn."];
 
+/** A save over a record someone else saved after the page was drawn. */
+export const NEWER_CHANGE = "Someone saved a newer change. Reload, then try again.";
+
 /** The sentence a table holds for an error, the first row whose words it carries, or none. */
 export const refusalOf = (
   error: { message: string },

@@ -2,10 +2,10 @@
 
 import { CoverLink, Grid, SearchField, Text, VStack } from "@ws/ui";
 import { useRef, useState } from "react";
-import { SUBJECT_PATTERNS, SUBJECT_TILES, subjectTone } from "../../../lib/quran/chapter-tile";
-import type { TopicSummary } from "../../../lib/quran/topics";
-import { useFindOnArrival } from "../../../lib/reader/find";
-import { type ReaderState, topicHref } from "../../../lib/reader/href";
+import { subjectTone } from "../../../../lib/quran/chapter-tile";
+import type { TopicSummary } from "../../../../lib/quran/topics";
+import { useFindOnArrival } from "../../../../lib/reader/find";
+import { type ReaderState, topicHref } from "../../../../lib/reader/href";
 
 /**
  * Every subject as a tile, as the app's Explore sheet sets them (`TopicGrid`): the front page's
@@ -35,8 +35,7 @@ export function TopicGrid({ topics, state }: { topics: TopicSummary[]; state: Re
               <CoverLink
                 href={topicHref(state, t.slug)}
                 title={t.title}
-                seed={SUBJECT_TILES[t.kind].seed}
-                kind={SUBJECT_PATTERNS[t.kind]}
+                plain
                 tone={subjectTone("topic", place)}
                 shape="card"
                 className="aspect-tile"

@@ -282,6 +282,30 @@
   .page-sheet-title {
     animation: ws-fade var(--duration-settle) var(--ease-settle) both;
   }
+  /*
+   * A page's own name in the bar (`PageSheetTitle`) stands in the sheet's, which gives way while
+   * it is there; with nothing in it the slot takes no room.
+   */
+  .page-sheet-title .page-sheet-named {
+    display: flex;
+    flex-direction: column;
+  }
+  .page-sheet-title-slot {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .page-sheet-title-slot:empty {
+    display: none;
+  }
+  :has(> .page-sheet-title-slot:not(:empty)) > .page-sheet-named {
+    display: none;
+  }
+  /* The name's ring of how far through the page the reader is, a notch under the caption's size. */
+  .sheet-title-ring {
+    inline-size: 0.8em;
+    block-size: 0.8em;
+  }
   @media (prefers-reduced-motion: reduce) {
     .page-sheet-title {
       animation: none;
@@ -1144,6 +1168,39 @@
     font-variant-caps: all-small-caps;
     font-variant-numeric: lining-nums;
     letter-spacing: 0.06em;
+  }
+  /*
+   * An appendix set plain: the interface's face in the voice's place, lining figures, left aligned
+   * and unhyphenated, each paragraph a step from the last and none indented, with no small caps
+   * and no drop initial (`DocumentBody` leaves the initial out). The print setting's marks are
+   * the ones this takes away.
+   */
+  .document-plain {
+    --font-voice: var(--font-interface);
+    font-variant-numeric: lining-nums proportional-nums;
+    hanging-punctuation: none;
+  }
+  .document-plain .document-para {
+    text-align: start;
+    hyphens: manual;
+    -webkit-hyphens: manual;
+  }
+  .document-plain
+    .document-block[data-shape="paragraph"]
+    + .document-block[data-shape="paragraph"] {
+    margin-block-start: var(--spacing-md);
+  }
+  .document-plain
+    .document-block[data-shape="paragraph"]
+    + .document-block[data-shape="paragraph"]
+    .document-para {
+    text-indent: 0;
+  }
+  .document-plain .document-subheading,
+  .document-plain .document-runin,
+  .document-plain .document-table th {
+    font-variant-caps: normal;
+    letter-spacing: 0;
   }
   /* A citation or a value the line closes with, set to the trailing side beneath it. */
   .document-cite {

@@ -10,5 +10,10 @@ onlyBuiltDependencies:
 # Advisories in transitive dependencies, pinned past until their parents move: GHSA-68fv-2mgg-jv7q
 # (source-map-js, through @tailwindcss/postcss) and GHSA-wq5f-xc86-pv6w (sharp, next's optional copy).
 overrides:
-  source-map-js@<1.2.2: ^1.2.2
   sharp@<0.35.5: 0.35.5
+  source-map-js@<1.2.2: ^1.2.2
+# Next drops a route's own content-length from 16.4.5 on, and the Library's file route needs it so a
+# CDN can serve a recording's byte ranges; the patch keeps it. Keyed by name, so each upgrade applies
+# it again and an install fails if it no longer fits (lib/library/files.test.ts reads the result).
+patchedDependencies:
+  next: patches/next.patch

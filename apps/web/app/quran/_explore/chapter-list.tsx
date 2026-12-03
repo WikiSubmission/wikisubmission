@@ -1,15 +1,15 @@
 "use client";
 
-import { SearchField, Table, type TableColumn, TableRow, Text, VStack } from "@ws/ui";
+import { ChipLink, Rail, SearchField, Table, type TableColumn, TableRow, VStack } from "@ws/ui";
 import { useRef, useState } from "react";
 import { useFindOnArrival } from "../../../lib/reader/find";
 import { type ChapterSummary, type ReaderState, suraHref } from "../../../lib/reader/href";
 
 /**
  * Every sura as a directory: number, name, transliterated name and verse count, one row each,
- * found by any of them. A row opens its sura in the sheet. The sura selector above the dock shows
+ * found by any of them. A row opens its sura in the sheet. The sura's name in the sheet's bar shows
  * it, with the open sura marked: a jump from inside a sura scans a list, and where suras were read
- * lately (`recent`) they stand first under Recent, the whole book under Every sura beneath them,
+ * lately (`recent`) they stand first as a row of chips, the whole book beneath them,
  * as the app's list of suras opens. The chapters page sets the suras as posters
  * (`chapters/sura-grid.tsx`).
  */
@@ -73,41 +73,32 @@ export function ChapterList({
       />
     </VStack>
   );
-  const footer = needle
-    ? `${shown.length} of ${chapters.length} suras`
-    : `${chapters.length} suras`;
-  if (!needle && recent.length)
-    return (
-      <VStack spacing="md">
-        {toolbar}
-        <VStack spacing="sm">
-          <Text as="h3" font="label">
-            Recent
-          </Text>
-          {/* Marked as a recent row, so the list opens on the open sura in the whole book. */}
-          <Table label="Recent" columns={columns} head={false} data-recent="">
-            {rows(recent)}
-          </Table>
-        </VStack>
-        <VStack spacing="sm">
-          <Text as="h3" font="label">
-            Every sura
-          </Text>
-          <Table label="Suras" columns={columns} footer={footer}>
-            {rows(chapters)}
-          </Table>
-        </VStack>
-      </VStack>
-    );
+  // A count only while finding, when it says how many of the book matched.
+  const footer = needle ? { footer: `${shown.length} of ${chapters.length} suras` } : {};
+  // One layout whether or not anything is typed, so the field stays the same element and keeps
+  // the caret: the suras read lately while nothing is typed, then the list, narrowed as one types.
   return (
-    <Table
-      label="Suras"
-      columns={columns}
-      toolbar={toolbar}
-      footer={footer}
-      empty="No sura matches."
-    >
-      {rows(shown)}
-    </Table>
+    <VStack spacing="sm">
+      {toolbar}
+      {!needle && recent.length ? (
+        // Marked as recent, so the list opens on the open sura in the whole book, not its chip.
+        <Rail role="group" aria-label="Recent" className="gap-xs" data-recent="">
+          {recent.map((c) => (
+            <ChipLink
+              key={c.number}
+              size="small"
+              href={suraHref(state, c.number)}
+              selected={c.number === selected}
+              onClick={onChoose}
+            >
+              {c.number} {c.title}
+            </ChipLink>
+          ))}
+        </Rail>
+      ) : null}
+      <Table label="Suras" columns={columns} empty="No sura matches." {...footer}>
+        {rows(shown)}
+      </Table>
+    </VStack>
   );
 }

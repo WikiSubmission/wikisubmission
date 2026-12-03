@@ -1,6 +1,6 @@
 import { site } from "@ws/site";
 import { describe } from "@ws/site/meta";
-import { clock, geometryFor } from "@ws/ui";
+import { clock } from "@ws/ui";
 import { ImageResponse } from "next/og";
 import { DOCUMENTS } from "../../content/quran";
 import {
@@ -12,11 +12,10 @@ import { cityOf, stateOf } from "../../lib/communities/labels";
 import { countryName } from "../../lib/communities/time";
 import { vicinityMembers, vicinityWhere } from "../../lib/communities/vicinities";
 import { publicLibrary } from "../../lib/library";
-import { libraryFormat, librarySectionTone } from "../../lib/library/labels";
+import { libraryFormat } from "../../lib/library/labels";
 import {
   Card,
   type CardContent,
-  type CardTile,
   cardAssets,
   coverPicture,
   devicesPicture,
@@ -27,14 +26,14 @@ import { CARD_SIZE, type CardSpec, cardPath, parseCard } from "../../lib/meta/ca
 import { creditLine } from "../../lib/music";
 import { artist, track } from "../../lib/music/catalog";
 import { getAppendices, getReading } from "../../lib/quran";
-import { CHAPTER_TILE, chapterTone } from "../../lib/quran/chapter-tile";
 import { suraFacts } from "../../lib/quran/sura-facts";
 import { getTopic } from "../../lib/quran/topics";
 
 /**
- * The default card draws the mark alone and its design has a version in the address, so it is kept
- * for good. A card that quotes the book is kept a day: a verse or title corrected in production is
- * drawn anew at the same address, and a cache may show the old one a while longer as it fetches.
+ * The default card draws only the site's own words, and its design has a version in the address,
+ * so it is kept for good. A card that quotes the book is kept a day: a verse or title corrected in
+ * production is drawn anew at the same address, and a cache may show the old one a while longer
+ * as it fetches.
  */
 const KEEP = {
   design: "public, max-age=31536000, immutable",
@@ -60,35 +59,18 @@ export async function GET(request: Request) {
       status: 301,
       headers: { location: canonical, "cache-control": KEEP.content },
     });
-  const { fonts, marks } = await cardAssets();
-  return new ImageResponse(<Card content={content} marks={marks} />, {
+  const { fonts, mark } = await cardAssets();
+  return new ImageResponse(<Card content={content} mark={mark} />, {
     ...CARD_SIZE,
     fonts,
     headers: { "cache-control": spec.kind === "default" ? KEEP.design : KEEP.content },
   });
 }
 
-/** An area's tile, as every page of the area shows it: its tone, its pattern, its glyph and name. */
-const areaTile = (area: CardArea, glyph?: CardTile["glyph"]): CardTile => {
-  const a = CARD_AREAS[area];
-  return {
-    tone: a.tone,
-    kind: geometryFor(`area-${area}`).kind,
-    label: a.label,
-    glyph: glyph ?? a.glyph,
-  };
-};
-
 const count = (n: number, one: string, many: string) =>
   `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-/** The topic's kinds, as its tile names it. */
+/** The topic's kinds, as its card names it over its title. */
 const TOPIC_LABELS = { topic: "Topic", theme: "Theme", figure: "Figure" } as const;
-
-/** A document's tile, from the same seed on every card. */
-const documentTile = (seed: string, label: string, figure?: string) => {
-  const { tone, kind } = geometryFor(seed);
-  return { tone, kind, label, ...(figure ? { figure } : {}) };
-};
 
 async function contentOf(spec: CardSpec): Promise<CardContent | null> {
   switch (spec.kind) {
@@ -99,26 +81,19 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         devices: await devicesPicture(),
       };
     case "default":
-      // The site's name and tagline centered over the meridians, as its 404 page stands, the
-      // areas' glyphs scattered about them.
-      return {
-        title: site.name,
-        line: site.tagline,
-        glyphs: (["quran", "practices", "music", "library", "communities", "ai"] as const).map(
-          (area) => CARD_AREAS[area].glyph,
-        ),
-      };
+      // The site's tagline under the globe, the name beside the mark above it, the areas' glyphs
+      // scattered about the globe.
+      return { title: site.tagline, site: true };
     case "page": {
-      const page: {
-        title: string;
-        line?: string | undefined;
-        area: CardArea;
-        glyph?: CardTile["glyph"];
-      } = CARD_PAGES[spec.p];
+      const page: { title: string; line?: string | undefined; area: CardArea } = CARD_PAGES[spec.p];
+      const area = CARD_AREAS[page.area];
       return {
+        // The area over the page's name, where the name does not say it already ("The Library").
+        ...(page.title.includes(area) ? {} : { kicker: area }),
         title: page.title,
         ...(page.line ? { line: page.line } : {}),
-        tile: areaTile(page.area, page.glyph),
+        // The Quran's own card shows the book's first painting, the introduction's.
+        ...(spec.p === "quran" ? { picture: await coverPicture("introduction") } : {}),
       };
     }
     case "topic": {
@@ -130,10 +105,9 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         topic.works ? count(topic.works, "work", "works") : "",
       ].filter(Boolean);
       return {
+        kicker: TOPIC_LABELS[topic.kind],
         title: topic.title,
         ...(facts.length ? { line: facts.join(" · ") } : {}),
-        light: true,
-        tile: { ...geometryFor(topic.slug), label: TOPIC_LABELS[topic.kind], glyph: "book" },
       };
     }
     case "work": {
@@ -144,17 +118,11 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         .maybeSingle();
       if (!w?.id || !w.title || w.status !== "published") return null;
       return {
+        kicker: CARD_AREAS.library,
         title: w.title,
         line: [w.author || w.publisher, libraryFormat(w.format), w.published_on?.slice(0, 4)]
           .filter(Boolean)
           .join(" · "),
-        light: true,
-        tile: {
-          tone: librarySectionTone(w.section_slug),
-          kind: geometryFor(w.id).kind,
-          label: CARD_AREAS.library.label,
-          glyph: CARD_AREAS.library.glyph,
-        },
       };
     }
     case "chat": {
@@ -162,22 +130,16 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       const { data } = await publicLibrary().rpc("ai_shared_conversation", { p_share: spec.share });
       const asked = data?.find((m) => m.role === "user")?.text ?? data?.[0]?.title;
       if (!asked?.trim()) return null;
-      return {
-        kicker: "Shared chat",
-        title: describe(asked, 140),
-        quote: true,
-        tile: areaTile("ai"),
-      };
+      return { kicker: "Shared chat", title: describe(asked, 140), quote: true };
     }
     case "community": {
       const c = await publishedCommunity(spec.id).catch(() => null);
       if (!c) return null;
       return {
+        kicker: "Community",
         title: cityOf(c),
         line: [stateOf(c), countryName(c.country)].filter(Boolean).join(", "),
-        light: true,
-        tile: areaTile("communities"),
-        // Its own photograph where it has one, filling the card; the area's tile otherwise.
+        // Its own photograph where it has one, filling the card; its words alone otherwise.
         photo: c.image_url ? await photoPicture(c.image_url) : undefined,
         badge: "Community",
       };
@@ -190,13 +152,12 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       const vicinity = vicinities.find((v) => v.id === spec.id);
       const members = vicinity ? vicinityMembers(vicinity.id, all) : [];
       if (!vicinity || !members.length) return null;
-      // Its own photograph, else the first of its places'; the area's tile where none has one.
+      // Its own photograph, else the first of its places'; its words alone where none has one.
       const photo = vicinity.image_url || members.find((c) => c.image_url)?.image_url;
       return {
+        kicker: "Communities",
         title: vicinity.title,
         line: vicinityWhere(members),
-        light: true,
-        tile: areaTile("communities"),
         photo: photo ? await photoPicture(photo) : undefined,
         badge: "Communities",
       };
@@ -209,14 +170,8 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         kicker: `Sura ${chapter.number}`,
         title: chapter.title,
         line: suraFacts(chapter, { place: false }),
-        light: true,
         picture: await coverPicture(`sura-${chapter.number}`),
-        tile: {
-          tone: chapterTone(chapter.number),
-          kind: CHAPTER_TILE.pattern,
-          label: "Sura",
-          figure: String(chapter.number),
-        },
+        figure: String(chapter.number),
       };
     }
     case "verse": {
@@ -228,34 +183,27 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         title: describe(verse.plain, 220),
         quote: true,
         picture: await coverPicture(`sura-${spec.c}`),
-        tile: {
-          tone: chapterTone(spec.c),
-          kind: CHAPTER_TILE.pattern,
-          label: "Quran",
-          figure: verse.key,
-        },
+        figure: verse.key,
       };
     }
     case "track": {
       const s = await track(spec.slug).catch(() => null);
       if (!s) return null;
       return {
+        kicker: CARD_AREAS.music,
         title: s.title,
         line: [creditLine(s.artists), s.released?.slice(0, 4), clock(s.duration)]
           .filter(Boolean)
           .join(" · "),
-        light: true,
-        tile: { ...geometryFor(s.id), label: "Music", glyph: "music" },
       };
     }
     case "artist": {
       const a = await artist(spec.slug).catch(() => null);
       if (!a) return null;
       return {
-        kicker: "Music",
+        kicker: CARD_AREAS.music,
         title: a.name,
         ...(a.bio ? { line: describe(a.bio, 140) } : {}),
-        tile: { ...geometryFor(a.id), label: "Artist" },
       };
     }
     case "document": {
@@ -264,7 +212,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
           kicker: DOCUMENTS.book,
           title: "Introduction",
           line: "The introduction to the authorized English translation by Dr. Rashad Khalifa.",
-          tile: documentTile("introduction", "Introduction"),
           picture: await coverPicture("introduction"),
         };
       const appendix = (await getAppendices()).find((a) => a.number === spec.appendix);
@@ -273,8 +220,8 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         kicker: DOCUMENTS.book,
         title: appendix.title,
         line: describe(appendix.preview, 140),
-        tile: documentTile(`appendix-${appendix.number}`, "Appendix", String(appendix.number)),
         picture: await coverPicture(`appendix-${appendix.number}`),
+        figure: String(appendix.number),
       };
     }
   }

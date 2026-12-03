@@ -8,17 +8,17 @@ import {
   isRange,
   isTranslation,
   QURAN_SHAPE,
+  type Suggestion,
   type Translation,
   type VerseKey,
   type VerseRange,
 } from "@ws/quran";
 import { unstable_cache } from "next/cache";
-import { headers } from "next/headers";
 import { cache } from "react";
 import { withFallback } from "../../content/fallback-suggestions";
+import { DOCUMENTS } from "../../content/quran";
 import { serverSupabaseEnv, supabaseEnv } from "../auth/env";
 import { timedFetch } from "../db-fetch";
-import { dayIn } from "../practices";
 
 const DAY = 60 * 60 * 24;
 
@@ -141,20 +141,21 @@ export const getWords = cache((n: number) => daily(() => quran.words(n), "quran-
 
 export { toAppendixSummaries, toChapterSummaries } from "../reader/href";
 
-/**
- * The reader's day, for the verse of the day: in the zone Cloudflare names for the visitor
- * (`cf-timezone`, its visitor location headers), as notifications use the city's; UTC without
- * one. Reads the request, so only a page rendered per request asks.
- */
-export const readerDay = async () => dayIn((await headers()).get("cf-timezone"));
+/** How long the suggestions are kept: a fresh run of the worker shows within it. */
+const SUGGESTIONS_KEPT = 5 * 60;
 
 /**
- * Places to begin on the sura index, read per request and deduped within it, so a fresh run of
- * the worker shows on the next load rather than after a cache window. A failed read is an empty
- * list: the page falls back to its built-in shelves rather than failing with them.
+ * Places to begin on the sura index, kept for five minutes under the Quran's tag, as long as the
+ * home page waits to rebuild. Every Quran page and every prefetch of one renders the layout that
+ * reads them, so read per request they were five database reads each time, which a crawler turned
+ * into thousands a minute. A failed read is not kept: it is an empty list for that request, and the
+ * page falls back to its built-in shelves rather than failing with them.
  */
 export const getSuggestions = cache((day?: string) =>
-  quran.suggestions(day).catch((error: unknown) => {
+  unstable_cache(() => quran.suggestions(day), ["quran-suggestions", shape(), day ?? "today"], {
+    revalidate: SUGGESTIONS_KEPT,
+    tags: [CACHE_TAG],
+  })().catch((error: unknown) => {
     console.warn(`suggestions unavailable, showing the built-in shelves: ${String(error)}`);
     return [];
   }),
@@ -169,6 +170,47 @@ export const getChatOpenings = cache(async (day?: string) =>
     .filter((s) => s.section === "questions" && s.kind === "question")
     .map((s) => s.title),
 );
+
+/** A verse's words in the default translation, with its sura's name for the citation. */
+export interface DayVerseWords {
+  chapter: number;
+  verse: number;
+  text: string;
+  /** The sura's name ("The Bee, 16:60"). */
+  title: string;
+}
+
+/** The day's verse as the front page's card sets it: its caption and the verse. */
+export interface DayVerseCard {
+  theme: string;
+  today: DayVerseWords;
+}
+
+/**
+ * The card for a day's verse among the suggestions read for that day (the verse the daily run
+ * chose, else the shelf's own); null when there is none or its words cannot be read.
+ */
+export async function dayVerseCard(
+  suggestions: Omit<Suggestion, "generatedAt">[],
+  chapters: ReadonlyArray<{ number: number; title: string }>,
+): Promise<DayVerseCard | null> {
+  const today = suggestions.find((s) => s.section === "today" && s.kind === "verse");
+  const words =
+    today?.chapter && today.verse
+      ? await getVerses(today.chapter, today.verse, today.verse).catch(() => [])
+      : [];
+  const verse = words[0];
+  const sura = verse ? chapters.find((c) => c.number === verse.chapter) : undefined;
+  if (!today || !verse || !sura) return null;
+  return {
+    theme: today.title || DOCUMENTS.today,
+    today: { chapter: verse.chapter, verse: verse.verse, text: verse.plain, title: sura.title },
+  };
+}
+
+/** The card for the verse of a day, read as the front page reads it. */
+export const dayVerseOn = async (day: string) =>
+  dayVerseCard(withFallback(await getSuggestions(day)), await getChapters("english"));
 
 export const getAppendices = cache(() => daily(() => quran.appendices(), "quran-appendices"));
 

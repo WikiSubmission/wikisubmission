@@ -325,7 +325,7 @@ struct DocumentView: View {
               .padding(.bottom, WSTokens.Space.lg + WSTokens.Space.md)
             }
             ForEach(Array(blocks.enumerated()), id: \.element.id) { index, block in
-              DocBlockView(block: block, opens: Self.opens(blocks, at: index), first: Self.firstProse(blocks) == index, runsOn: Self.runsOn(blocks, at: index))
+              DocBlockView(block: block)
                 .padding(.top, Self.room(blocks, at: index))
                 .id(block.position)
             }
@@ -466,31 +466,13 @@ struct DocumentView: View {
     }
   }
 
-  /// The site's rules for a paragraph (`document-body.tsx`): the first paragraph of the document
-  /// takes the drop initial; the first after a heading opens in small caps; one after another
-  /// runs on, indented.
-  private static func firstProse(_ blocks: [DocBlock]) -> Int? { blocks.firstIndex { $0.kind == "paragraph" && $0.shape == "paragraph" } }
-  /// A section's first paragraph opens on small caps: the document's first, and the first after
-  /// a section's head, with only subheads between, as the site opens them (`DocumentBody`).
-  private static func opens(_ blocks: [DocBlock], at index: Int) -> Bool {
-    guard blocks[index].shape == "paragraph" else { return false }
-    if index == firstProse(blocks) { return true }
-    var before = index - 1
-    while before >= 0, blocks[before].shape == "subheading" { before -= 1 }
-    return before >= 0 && blocks[before].shape == "heading"
-  }
-  private static func runsOn(_ blocks: [DocBlock], at index: Int) -> Bool {
-    index > 0 && blocks[index].shape == "paragraph" && blocks[index - 1].shape == "paragraph"
-  }
-
-  /// The room above a block, as the site's document rules give it: paragraphs run on with none; a
+  /// The room above a block, as the site's document rules give it: a
   /// section's head stands a section's gap above and close to what it heads, a subhead closer
   /// still; a caption sits with the table it names; the rest a step apart.
   private static func room(_ blocks: [DocBlock], at index: Int) -> CGFloat {
     guard index > 0 else { return 0 }
     let (shape, before) = (blocks[index].shape, blocks[index - 1].shape)
-    if shape == "paragraph", before == "paragraph" { return 0 }
-    if before == "heading" { return WSTokens.Space.sm }
+        if before == "heading" { return WSTokens.Space.sm }
     if before == "subheading" { return WSTokens.Space.xs }
     if before == "caption", shape == "table" { return WSTokens.Space.sm }
     if shape == "heading" { return WSTokens.Space.lg }
@@ -507,16 +489,13 @@ struct DocumentView: View {
 }
 
 /// One block, by its kind, set as the site's document sets it (`apps/web/app/quran/_document`,
-/// the `document-*` rules): the book's print setting, carried to the phone.
+/// the `document-*` rules), in the interface's face.
 private struct DocBlockView: View {
   let block: DocBlock
-  /// A section's first paragraph: its first line in small caps.
-  var opens = false
-  /// The document's first paragraph: its opening letter dropped.
-  var first = false
-  /// A paragraph after another: indented, run on from it.
-  var runsOn = false
   @Environment(\.colorScheme) private var scheme
+
+  /// The role the document's prose takes: the interface's face at the reading size.
+  private var prose: WSTokens.TextRole { WSTokens.Role.verse }
 
   var body: some View {
     switch block.kind {
@@ -529,10 +508,11 @@ private struct DocBlockView: View {
           .frame(maxWidth: .infinity)
           .accessibilityAddTraits(.isHeader)
       } else {
-        Text(DocRun.attributed(block.runs, role: WSTokens.Role.subhead))
-          .font(Font(Book.small(caps: true)))
-          .tracking(WSTokens.Role.subhead.size * 0.08)
-          .foregroundStyle(WSTokens.Color.ink2)
+        // A label in the primary ink, a step under the heading, where the subhead alone read as
+        // smaller than the text it heads.
+        Text(DocRun.attributed(block.runs, role: WSTokens.Role.label))
+          .role(WSTokens.Role.label)
+          .foregroundStyle(WSTokens.Color.ink1)
           .multilineTextAlignment(.center)
           .frame(maxWidth: .infinity)
           .accessibilityAddTraits(.isHeader)
@@ -552,10 +532,10 @@ private struct DocBlockView: View {
       }
     case "display":
       // A short formula in the voice; a long constructed number in lining figures, evenly spaced.
-      Text(DocRun.attributed(block.runs))
-        .role(WSTokens.Role.reading)
+      Text(DocRun.attributed(block.runs, role: prose))
+        .role(prose)
         .monospacedDigit()
-        .tracking(block.content["numeric"]?.boolValue == true ? WSTokens.Role.reading.size * 0.04 : 0)
+        .tracking(block.content["numeric"]?.boolValue == true ? prose.size * 0.04 : 0)
         .foregroundStyle(WSTokens.Color.ink1)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -607,20 +587,16 @@ private struct DocBlockView: View {
       .textSelection(.enabled)
   }
 
-  /// A role's face in small capitals, for the names of a table's columns as print sets them.
-  private static func smallCaps(_ role: WSTokens.TextRole) -> Font {
-    Font.system(size: role.size, weight: role.weight, design: role.design).smallCaps()
-  }
-
-  /// Prose set as the book's (`BookText`): justified and hyphenated, run on after another
-  /// paragraph, a section's first line in small caps, the document's opening letter dropped;
-  /// what its tab set aside (a citation) at the trailing side beneath it.
+  /// A paragraph in the interface's face, left aligned, what its tab set aside (a citation) at the
+  /// trailing side beneath it.
   private func paragraph(_ runs: [DocRun]) -> some View {
     let (main, aside) = DocRun.split(runs)
-    let initial = first ? main.first { !$0.br && !$0.tab }?.text.first : nil
-    let drops = initial?.isLetter == true && Book.wordCount(main) >= 45
     return VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-      BookText(text: Book.prose(main, flush: !runsOn, dropping: drops), initial: drops ? initial : nil, opens: opens)
+      Text(DocRun.attributed(main, role: WSTokens.Role.verse))
+        .role(WSTokens.Role.verse)
+        .foregroundStyle(WSTokens.Color.ink1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .textSelection(.enabled)
       if !aside.isEmpty {
         Text(DocRun.attributed(aside, role: WSTokens.Role.subhead))
           .role(WSTokens.Role.subhead)
@@ -644,7 +620,7 @@ private struct DocBlockView: View {
       return a.compactMap { if case .object(let o) = $0 { o } else { nil } }
     }()
     let valued = items.filter { !DocRun.runs($0["value"]).isEmpty }.count * 2 >= items.count
-    let role = valued ? WSTokens.Role.label : WSTokens.Role.reading
+    let role = valued ? WSTokens.Role.label : prose
     return VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
       ForEach(Array(items.enumerated()), id: \.offset) { _, item in
         let runs = DocRun.runs(item["runs"])
@@ -780,8 +756,7 @@ private struct DocBlockView: View {
         GridRow(alignment: .bottom) {
           ForEach(0..<width, id: \.self) { column in
             cell(row[safe: column] ?? [], column: column, figures: figures, fills: fills)
-              .font(Self.smallCaps(WSTokens.Role.subhead))
-              .tracking(WSTokens.Role.subhead.size * 0.06)
+              .role(WSTokens.Role.subhead)
               .foregroundStyle(WSTokens.Color.ink2)
           }
         }

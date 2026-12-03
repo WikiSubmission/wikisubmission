@@ -183,6 +183,7 @@ export function PageSheet({
   const wasOpen = useRef(open);
   const [slot, setSlot] = useState<HTMLSpanElement | null>(null);
   const [backSlot, setBackSlot] = useState<HTMLSpanElement | null>(null);
+  const [titleSlot, setTitleSlot] = useState<HTMLSpanElement | null>(null);
   const [row, setRow] = useState<HTMLDivElement | null>(null);
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const [main, setMain] = useState<HTMLDivElement | null>(null);
@@ -366,12 +367,13 @@ export function PageSheet({
                   {icon}
                 </span>
               ) : null}
-              <span className="flex min-w-0 flex-col">
+              <span className="page-sheet-named min-w-0">
                 {title ? <span className="text-label truncate text-ink-1">{title}</span> : null}
                 {caption ? (
                   <span className="text-caption truncate text-ink-3">{caption}</span>
                 ) : null}
               </span>
+              <span ref={setTitleSlot} className="page-sheet-title-slot" />
             </span>
             {/* Two capsules, as the app's toolbar groups its items: the page's (the sheet's menu,
                 then what the page adds, play), then the sheet's own (its size and close). */}
@@ -414,7 +416,15 @@ export function PageSheet({
         <div ref={setMain} className="page-sheet-main">
           <div ref={body} className="page-sheet-body" data-sheet-body="">
             <SlotContext.Provider
-              value={{ actions: slot, back: backSlot, row, footer, main, inside: true }}
+              value={{
+                actions: slot,
+                back: backSlot,
+                title: titleSlot,
+                row,
+                footer,
+                main,
+                inside: true,
+              }}
             >
               <WaitContext.Provider value={hold}>
                 <Content open={open} pageKey={pageKey}>
@@ -444,6 +454,8 @@ const SlotContext = createContext<{
   actions: HTMLElement | null;
   /** The bar's leading end, before the name: where a page pushed inside the sheet puts its back. */
   back: HTMLElement | null;
+  /** The bar's name, which a page may take over with its own (`PageSheetTitle`). */
+  title: HTMLElement | null;
   row: HTMLElement | null;
   footer: HTMLElement | null;
   /** Everything under the bar, which the scrolling page sits in: where every wait is centered. */
@@ -452,6 +464,7 @@ const SlotContext = createContext<{
 }>({
   actions: null,
   back: null,
+  title: null,
   row: null,
   footer: null,
   main: null,
@@ -467,16 +480,29 @@ const SlotContext = createContext<{
 export function PageSheetFrame({ title, children }: { title: string; children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLSpanElement | null>(null);
   const [backSlot, setBackSlot] = useState<HTMLSpanElement | null>(null);
+  const [titleSlot, setTitleSlot] = useState<HTMLSpanElement | null>(null);
   return (
     <SlotContext.Provider
-      value={{ actions: slot, back: backSlot, row: null, footer: null, main: null, inside: false }}
+      value={{
+        actions: slot,
+        back: backSlot,
+        title: titleSlot,
+        row: null,
+        footer: null,
+        main: null,
+        inside: false,
+      }}
     >
       <div className="page-sheet-frame">
         <div className="flex min-h-hit items-center gap-xs pb-lg">
           <span ref={setBackSlot} className="contents" />
-          <span className="text-title min-w-0 flex-1 truncate text-ink-1" aria-hidden>
+          <span
+            className="page-sheet-named text-title min-w-0 flex-1 truncate text-ink-1"
+            aria-hidden
+          >
             {title}
           </span>
+          <span ref={setTitleSlot} className="page-sheet-title-slot" />
           <div className="glass-group bar-float">
             <span ref={setSlot} className="contents" />
           </div>
@@ -495,6 +521,16 @@ export function PageSheetFrame({ title, children }: { title: string; children: R
 export function PageSheetActions({ children }: { children: ReactNode }) {
   const { actions } = useContext(SlotContext);
   return actions ? createPortal(children, actions) : null;
+}
+
+/**
+ * The page's own name in the bar, in place of the one the sheet was given: the sura's, which
+ * says how far through it the reader is and opens the suras. A page renders this anywhere in its
+ * content; while it does, the sheet's own name gives way, so the name is never in the bar twice.
+ */
+export function PageSheetTitle({ children }: { children: ReactNode }) {
+  const { title } = useContext(SlotContext);
+  return title ? createPortal(children, title) : null;
 }
 
 /**

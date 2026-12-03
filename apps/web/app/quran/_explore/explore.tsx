@@ -86,18 +86,20 @@ interface Row {
  * followed.
  */
 export function Explore({
+  day,
   chapters,
   appendices,
   suggestions,
   topics,
 }: {
+  /** The day the suggestions were read for: UTC's, as the page was rendered. */
+  day: string;
   chapters: ChapterSummary[];
   appendices: ReadonlyArray<{ number: number; title: string }>;
   suggestions: Omit<Suggestion, "generatedAt">[];
   /** The Library's topics with how many positions readers may see under each, most first. */
   topics: TopicSummary[];
 }) {
-  const today = suggestions.find((s) => s.section === "today" && s.kind === "verse");
   const kinds = subjectKinds(topics);
   // The chat as a row: its way in, drawn as the composer it opens so it stands apart from every
   // tile on the page, then the questions the daily run chose. A site with no AI service has no
@@ -144,7 +146,12 @@ export function Explore({
       <Section padding="sm">
         <VStack spacing="lg">
           <VStack spacing="md">
-            <QuranHead today={today} chapters={chapters} appendices={appendices} />
+            <QuranHead
+              day={day}
+              suggestions={suggestions}
+              chapters={chapters}
+              appendices={appendices}
+            />
             {/* The ways in that need no choosing, under the head row as the app's
                 `QuranHead` sets them: a verse at random, and what the reader keeps. */}
             <div className="flex flex-wrap gap-sm">

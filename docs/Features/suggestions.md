@@ -57,8 +57,9 @@ holds; the worker chooses which subjects are shown and words each card's note.
   `pnpm db check suggestions` proves it.
 - The run row records `ok`, `written`, `model`, `prompt_version` and the reasons
   when not.
-- The web reads the rows per request, so a publish shows on the next load with no call to the
-  site, and falls back to `FALLBACK` when there are none.
+- The web keeps the rows five minutes (`getSuggestions` in `apps/web/lib/quran/index.ts`), so a
+  publish shows within five minutes with no call to the site, and falls back to `FALLBACK` when
+  there are none. A failed read is not kept.
 
 ## What it stores
 

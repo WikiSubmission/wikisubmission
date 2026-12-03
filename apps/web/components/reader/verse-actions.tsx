@@ -1,33 +1,38 @@
 "use client";
 
 import {
-  DocumentGlyph,
+  EllipsisGlyph,
   GlyphButton,
-  GlyphLink,
-  InfoGlyph,
+  Menu,
+  Option,
+  OptionList,
   PauseGlyph,
   PlayGlyph,
-  SparkleGlyph,
 } from "@ws/ui";
+import { useRef, useState } from "react";
+import { BOOKMARK_ADD, BOOKMARK_REMOVE } from "../../content/bookmarks";
 import { ASK_ABOUT_VERSE } from "../../content/quran";
+import { RESULT_MENU } from "../../content/search";
 import { aiConfigured } from "../../lib/ai";
 import { verseBookmark } from "../../lib/bookmarks";
 import { shortName } from "../../lib/quran/recitations";
 import { askAbout } from "../../lib/reader/href";
 import { useOverlay } from "../../lib/reader/overlay";
-import { BookmarkToggle } from "../bookmarks/bookmark-toggle";
+import { useBookmarks } from "../bookmarks/bookmarks";
 import { useNoteVerse } from "../history/history";
 import { CopyVerse } from "../reader-sheets/verse-parts";
 import { useRecitation } from "./recitation";
 import { SelectToggle, ShareVerse, useTextSheet, useVerseSelection } from "./verse-selection";
 
 /**
- * The row of actions at the end of a verse card's key: recite from it on (where a recitation is
- * published; on the verse playing it pauses and resumes), copy the verse, share its words, keep it
- * as a bookmark, show it as plain text to select or change (Text), ask about it in the chat (which rises in a sheet over the page and is kept as a tab), and the
- * verse's own sheet, the last and the way to everything else about it. New quick actions join this row. Without an AI service there is no
- * chat to ask, so the row has no ask. While the sheet's verses are being chosen, the row is the
- * verse's check alone.
+ * The row of actions at the end of a verse card's key: the three a reader reaches for most stand
+ * as glyphs (recite from it on, where a recitation is published, which on the verse playing pauses
+ * and resumes it; copy the verse; share its words), and the rest wait in its menu: keep it as a
+ * bookmark, show it as plain text to select or change (Text), ask about it in the chat (which rises
+ * in a sheet over the page and is kept as a tab), and the verse's own sheet, the last and the way
+ * to everything else about it. A new action joins the menu unless it earns a place beside the
+ * three. Without an AI service there is no chat to ask, so the menu has no ask. While the sheet's
+ * verses are being chosen, the row is the verse's check alone.
  */
 export function VerseActions({
   chapter,
@@ -47,11 +52,22 @@ export function VerseActions({
   const selection = useVerseSelection();
   const noteVerse = useNoteVerse();
   const textSheet = useTextSheet();
+  const bookmarks = useBookmarks();
+  const [more, setMore] = useState(false);
+  const control = useRef<HTMLSpanElement>(null);
   const key = `${chapter}:${verse}`;
   if (selection?.selecting) return <SelectToggle verseKey={key} text={text} />;
   // The verse playing, or paused: its button pauses and resumes it rather than starting again.
   const here = recitation?.current?.chapter === chapter && recitation.current.verse === verse;
   const playing = here && !recitation?.paused;
+  const target = verseBookmark(chapter, verse);
+  const kept = bookmarks?.has(target) ?? false;
+  /** A choice in the menu closes it, and marks the verse as looked at in the history. */
+  const choose = (act: () => void) => () => {
+    setMore(false);
+    noteVerse(chapter, verse);
+    act();
+  };
   return (
     <>
       {recitation?.reciter ? (
@@ -73,33 +89,42 @@ export function VerseActions({
       ) : null}
       <CopyVerse text={text} verseKey={key} />
       <ShareVerse text={text} verseKey={key} />
-      <BookmarkToggle target={verseBookmark(chapter, verse)} name={`verse ${key}`} />
-      <GlyphButton
-        aria-label={`Verse ${key} as text`}
-        aria-haspopup="dialog"
-        title="Text"
-        onClick={() => {
-          noteVerse(chapter, verse);
-          textSheet.read(text);
-        }}
-      >
-        <DocumentGlyph />
-      </GlyphButton>
-      {aiConfigured ? (
+      <span ref={control} className="inline-flex shrink-0">
         <GlyphButton
-          aria-label={`Ask about verse ${key}`}
-          title={ASK_ABOUT_VERSE}
-          onClick={() => {
-            noteVerse(chapter, verse);
-            open({ kind: "chat" }, askAbout(key));
-          }}
+          aria-label={`${RESULT_MENU.more}, verse ${key}`}
+          title={RESULT_MENU.more}
+          aria-haspopup="menu"
+          aria-expanded={more}
+          onClick={() => setMore((o) => !o)}
         >
-          <SparkleGlyph />
+          <EllipsisGlyph vertical />
         </GlyphButton>
-      ) : null}
-      <GlyphLink href={href} aria-label={`About verse ${key}`} title="About this verse">
-        <InfoGlyph />
-      </GlyphLink>
+      </span>
+      <Menu
+        anchor={control}
+        open={more}
+        onClose={() => setMore(false)}
+        trailing
+        aria-label={`Verse ${key}`}
+      >
+        <OptionList>
+          {bookmarks ? (
+            <Option
+              title={kept ? BOOKMARK_REMOVE : BOOKMARK_ADD}
+              disabled={bookmarks.list === null}
+              onClick={choose(() => bookmarks.toggle(target))}
+            />
+          ) : null}
+          <Option title={RESULT_MENU.text} onClick={choose(() => textSheet.read(text))} />
+          {aiConfigured ? (
+            <Option
+              title={ASK_ABOUT_VERSE}
+              onClick={choose(() => open({ kind: "chat" }, askAbout(key)))}
+            />
+          ) : null}
+          <Option href={href} title={RESULT_MENU.about} onClick={choose(() => {})} />
+        </OptionList>
+      </Menu>
       {textSheet.sheet}
     </>
   );

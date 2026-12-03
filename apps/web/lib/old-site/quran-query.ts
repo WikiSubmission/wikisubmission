@@ -31,6 +31,24 @@ export function oldQuranAddress(segment: string): string | null {
 }
 
 /**
+ * The topic the old reader's query in the path names, if it names one: its index searched
+ * `topics people-of-the-scripture`, and a slug alone (`people-of-the-scripture`) reads as one
+ * too. Words a person would type (`god alone`, `god`) are no slug, so they stay a search. The
+ * route checks the slug against the topics before it leaves the search behind.
+ */
+export function oldTopicSlug(segment: string): string | null {
+  let text: string;
+  try {
+    text = decodeURIComponent(segment).trim().toLowerCase();
+  } catch {
+    return null;
+  }
+  const named = text.match(/^topics?\s+(\S+)$/);
+  const slug = named ? named[1] : text.includes("-") ? text : null;
+  return slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : null;
+}
+
+/**
  * Where the old reader's verse as two segments lands (`/quran/2/255`): the verse in its sura, the
  * sura alone when it has no such verse, as the query in one segment does. A number that names no
  * sura goes to its own address, which is the reader's 404. Null for anything but two numbers.

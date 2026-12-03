@@ -32,9 +32,9 @@ Library. Then come What we believe, the scriptures' own words, and the app.
 - **The Final Testament**: its name with a chevron (`NavLink`), the way to the Quran's front
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`) choosing what the row
   beneath holds: every sura, or the introduction and the appendices, each a poster
-  (`CoverLink`); or the subjects, a row a kind (Topics, Themes, Figures). The rows are drawn on
-  the server, so every link is in the page, and the ones not chosen are hidden. Beneath, one
-  row of pills that scrolls: Bookmarks; Random (`RandomVerseButton`); then Recently read.
+  (`CoverLink`); or the subjects, a row a kind (Topics, Themes, Figures), each tile its tone
+  alone (`plain`), with no geometry. The rows are drawn on the server, so every link is in the
+  page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: Bookmarks; Random (`RandomVerseButton`); then Recently read.
 - **Recently read**: History, the way to all of it, then the latest eight looks at the Quran,
   each thing once, each opening where the reader left it. Rows are named as History names them
   (`apps/web/components/history/visit-row.ts`) and chosen by `latestReadings` in
@@ -53,9 +53,10 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   guest the page first stands in the areas' own order and then moves. A read that fails leaves
   the heading. Under the last area, a footnote with Write to us (`COMMUNITIES_GROWING`).
   The town drawing sits behind the section's heading.
-- **Music**: chips choose Featured, New (the newest dozen) or Favorites, each offered where it
-  holds a track, over a row of artwork (`FeaturedShelf`) that plays in the site's player, and
-  Listen to all. The sound waves sit behind the heading. Nothing published, no section.
+- **Music**: its name with a chevron, the way to Music, as the Library's is; then chips choose
+  Featured, New (the newest dozen) or Favorites, each offered where it holds a track, over a row
+  of artwork (`FeaturedShelf`) that plays in the site's player. The sound waves sit behind the
+  heading. Nothing published, no section.
 - **The Library**: every shelf but scripture's a row of its own under its name, the name the way
   to the shelf, each a row of the Library's cards (`components/library/work-card.tsx`,
   `submission-library.md`); eight works a row, read once a day under the Library's tag
@@ -83,8 +84,9 @@ is not.
 ## What it stores
 
 Nothing of its own. Recently read reads History (the account's, or the browser's for a guest),
-and Favorites the music's favorites. The music and the Library's sections are read as the page
-is asked for, and a failed read leaves its section out. The passages are data in
+and Favorites the music's favorites. The page is drawn ahead and kept five minutes (`revalidate`),
+then drawn anew, the music, the Library and the subjects drawn at random with it; a Library save
+refreshes it through the Library's tag. A failed read leaves its section out. The passages are data in
 `content/scripture.ts` and the tenets in `content/beliefs.ts`. The book's suras and appendices
 are read from the Quran package through the day-long cache.
 

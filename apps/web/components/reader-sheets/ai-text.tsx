@@ -186,17 +186,17 @@ export function AiText({
   text,
   state,
   font = "body",
-  weight = "regular",
   article = false,
   streamed = false,
   sources,
 }: {
   text: string;
   state: ReaderState;
-  /** The prose's role: the body, or the lead for an opening paragraph that leads a read. */
+  /**
+   * The prose's role: the body, or the lead for an account that leads a read. Either is set at the
+   * regular weight, as the app sets it: the lead's own medium made a whole account read as bold.
+   */
   font?: "body" | "lead" | "reading";
-  /** Light for the search's overview; a topic's account, Learn and the chat keep the regular weight. */
-  weight?: "light" | "regular";
   /**
    * An account read as an article: its sections stand under headings in the heading role, with
    * room above each. A chat's headings stay labels, the size of its text.
@@ -232,7 +232,7 @@ export function AiText({
                 as="li"
                 key={k}
                 font={font}
-                weight={weight}
+                weight="regular"
                 color="primary"
                 dir="auto"
                 {...wrap}
@@ -252,7 +252,7 @@ export function AiText({
             </Text>
           )
         ) : (
-          <Text key={key} font={font} weight={weight} color="primary" dir="auto" {...wrap}>
+          <Text key={key} font={font} weight="regular" color="primary" dir="auto" {...wrap}>
             {inline(spansOf(block.text), state, notes)}
           </Text>
         ),

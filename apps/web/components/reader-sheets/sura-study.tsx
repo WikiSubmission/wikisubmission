@@ -5,7 +5,7 @@ import { PageSheetProgress } from "@ws/reader";
 import { Shell } from "@ws/ui";
 import { useRef, useState } from "react";
 import { browserQuran } from "../../lib/quran/browser";
-import { type ReaderState, verseHref } from "../../lib/reader/href";
+import { type ReaderState, readerHref, verseHref } from "../../lib/reader/href";
 import { DEFAULT_MODE, type ReaderMode, savedMode } from "../../lib/reader/params";
 import { quranWork } from "../../lib/reader/work";
 import { useAsync } from "../../lib/use-async";
@@ -113,7 +113,11 @@ export function SuraStudy({
       <SuraCover chapter={sura} as="h2" />
       {/* Reading keeps a page's measure; the rest read at the column. */}
       <Shell width={mode === "reading" ? "reading" : "narrow"} className="pt-md">
-        <KeepPlace chapter={sura.number} layout={mode} />
+        <KeepPlace
+          chapter={sura.number}
+          verses={sura.verses}
+          layout={`${mode} ${readerHref(state)}`}
+        />
         {focused ? <ScrollTo target={quranWork.anchor(sura.number, focused)} within={ref} /> : null}
         <article className="flex flex-col pb-lg">
           {mode === "reading" ? (

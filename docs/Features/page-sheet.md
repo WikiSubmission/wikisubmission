@@ -52,8 +52,7 @@ then the lower button, a chevron). It is the reader's way of opening anything, a
   lands below the bar) and the top of anything the page pins (search's sets, history's days).
   The glass is drawn beneath the bar's contents; the glass controls in the bar take no blur of
   their own, since the bar's glass has already blurred the page, so a scroll redraws one blur
-  rather than one under every capsule (eight on a sura's bar before). The dock's stepper, one
-  capsule, draws one blur where its three drew three.
+  rather than one under every capsule (eight on a sura's bar before).
 - It is one persistent element. Pages change inside it without it moving; `pageKey` changing
   scrolls it back to the top.
 - It rises with `@starting-style`, so a sheet that is open on first paint (a shared link) rises
@@ -65,7 +64,11 @@ then the lower button, a chevron). It is the reader's way of opening anything, a
   middle of what is under the bar, raised by half the room kept for the dock
   (`--page-sheet-foot`), since the dock floats over the foot. That room is the dock's capsule,
   its distance from the screen's foot and a margin above it, and on the page's own sheet the row
-  of steps a page puts above the dock while it has one.
+  a page puts above the dock while it has one (the recitation's player, chosen verses).
+- A page may set its own name in the bar (`PageSheetTitle`); the sheet's own gives way while it
+  does. `SheetTitlePicker` is the name a sura and a document set: their place with a chevron,
+  the name and the place reached beneath with a ring of how far through, opening the whole run
+  in a menu.
 - The stars keep quiet; the wait is said from a status region that stays on the page. Under a
   `DockHost` (the reader) the sheet hands its waits (`busy`, and a `PageSheetProgress` inside it)
   to the dock, which says "Loading"; elsewhere (the dashboard, the site's citations) the sheet's

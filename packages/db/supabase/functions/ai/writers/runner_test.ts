@@ -325,15 +325,15 @@ function line(plan: Plan, version: string): Line {
 
 /** quran_days in memory, and a write that asks no model, keeping what it was given. */
 function today(days: DayState[]) {
-  const saved: Array<{ date: string; force: boolean }> = [];
+  const saved: Array<{ date: string; force: boolean; job: string }> = [];
   const asked: Array<{ date: string; note: string; used: Set<string> }> = [];
   const store: TodayStore = {
     days: (from, to) => Promise.resolve(days.filter((d) => d.date >= from && d.date <= to)),
     used: () => Promise.resolve(new Set(["2:255"])),
     prompts: () => Promise.resolve(todayPrompts()),
     book: () => Promise.resolve(BOOK),
-    save(l, force) {
-      saved.push({ date: l.date, force });
+    save(l, force, job) {
+      saved.push({ date: l.date, force, job });
       const d = days.find((x) => x.date === l.date);
       return Promise.resolve(d?.edited && !force ? "kept" : "written");
     },
@@ -351,7 +351,7 @@ function today(days: DayState[]) {
 }
 
 const job = (target: string, reason: Job["reason"], note = ""): Job => ({
-  id: target,
+  id: `job ${target}`,
   writer: "today",
   target,
   reason,
@@ -393,7 +393,7 @@ Deno.test("a request writes over an edited day with its note; the schedule never
   );
   assertEquals(asked[0]?.note, "Easier cards.");
   assert(asked[0]?.used.has("2:255"));
-  assertEquals(saved, [{ date: "2026-12-02", force: true }]);
+  assertEquals(saved, [{ date: "2026-12-02", force: true, job: "job 2026-12-02" }]);
   assertEquals(Math.round(t.dollars() * 100), 20);
 });
 
@@ -401,7 +401,7 @@ Deno.test("Today's scheduled job writes a missing day, and fails one the checks 
   const { writer, saved } = today([]);
   const done = await writer.run(job("2026-12-08", "schedule"), new Tally(3), "2026-12-01");
   assertEquals(done.status, "done");
-  assertEquals(saved, [{ date: "2026-12-08", force: false }]);
+  assertEquals(saved, [{ date: "2026-12-08", force: false, job: "job 2026-12-08" }]);
   const failed = await writer.run(job("2026-12-09", "schedule"), new Tally(3), "2026-12-01");
   assertEquals(failed.status, "failed");
   assert(failed.detail.includes("the reminder is 12 characters"), failed.detail);

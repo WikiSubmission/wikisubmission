@@ -33,9 +33,6 @@ enum SubjectKind: String, CaseIterable, Hashable, Identifiable {
 
   /// The tone of the kind's tile at `index` in its row or grid.
   func tone(_ index: Int) -> Color { tones[index % tones.count] }
-
-  /// The figures' pattern stands mirrored, so their row differs in shape as well as in tone.
-  var flip: Bool { self == .figure }
 }
 
 /// What the book teaches by subject, laid out: under `title` where one heads it (Explore's book
@@ -120,7 +117,7 @@ struct TopicShelves: View {
   }
 
   /// The row that swipes, two dozen of the chosen kind or of all, as `topics` was shuffled when it
-  /// loaded; each tile keeps its own kind's pattern. Its tone is its place in the row, in the
+  /// loaded; each tile is its tone alone, with no geometry. Its tone is its place in the row, in the
   /// chosen kind's turn or the topics' for All: taken from each tile's own kind, a mixed row set
   /// one color twice running.
   /// With `rows` above one, the tiles stand in columns of that many, read down then across, and
@@ -150,9 +147,8 @@ struct TopicShelves: View {
         VStack(spacing: WSTokens.Space.sm) {
           ForEach(column, id: \.element.id) { item in
             let topic = item.element
-            let own = SubjectKind(rawValue: topic.kind ?? "topic") ?? .topic
             Button { router.show(.topic(topic.slug)) } label: {
-              TopicTile(title: topic.title, note: "", tone: (kind ?? .topic).tone(item.offset), flip: own.flip)
+              TopicTile(title: topic.title, note: "", tone: (kind ?? .topic).tone(item.offset))
             }
             .cardLink()
           }
@@ -168,13 +164,13 @@ struct TopicShelves: View {
 /// button opens them as rows, both found by name (`BookSheet`, `.subjects`), as Chapters and
 /// Appendices head theirs; the topics, themes and figures together, taken from each kind in turn so
 /// the three mix, two dozen at random in an order of chance drawn once a launch and kept (the
-/// shuffle button at the heading draws again), two to a row on a phone and four on a wider screen,
-/// each opening its topic's page, and Explore all at its foot, the directory with its filters
-/// (`TopicsView`). Until the subjects come it stands as blank tiles in the quiet fill; it folds
-/// away if they never come.
+/// shuffle button at the heading draws again), two to a row on a phone held upright and four on a
+/// wide screen (`screenWidth`), each opening its topic's page, and Explore all at its foot, the
+/// directory with its filters (`TopicsView`). Until the subjects come it stands as blank tiles in
+/// the quiet fill; it folds away if they never come.
 struct ExploreGrid: View {
   @Environment(Router.self) private var router
-  @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.screenWidth) private var width
   /// Every subject, as read once; the grid draws its own from them each time it shows.
   @State private var all: [LibraryAPI.Topic] = []
   @State private var tiles: [Tile] = []
@@ -182,7 +178,7 @@ struct ExploreGrid: View {
   /// Every subject opened in a sheet from the heading, as cards, or as rows from its list button.
   @State private var sheet: BookSheet.Opening?
 
-  /// A subject in the grid, with its kind, which gives it its pattern, and its place in that kind.
+  /// A subject in the grid, with its kind and its place in that kind.
   struct Tile: Identifiable {
     let kind: SubjectKind
     let index: Int
@@ -194,7 +190,7 @@ struct ExploreGrid: View {
   private static let count = 24
 
   var body: some View {
-    let columns = Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: sizeClass == .compact ? 2 : 4)
+    let columns = Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: width == .narrow ? 2 : 4)
     if loading || !tiles.isEmpty {
       VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
         // As Chapters and Appendices head theirs: the title every subject as cards, the list button
@@ -220,7 +216,7 @@ struct ExploreGrid: View {
           // side by side or one above another share one, whatever kinds the draw mixed.
           ForEach(Array(tiles.enumerated()), id: \.element.id) { place, tile in
             Button { router.show(.topic(tile.topic.slug)) } label: {
-              TopicTile(title: tile.topic.title, note: "", tone: SubjectKind.topic.tone(place), flip: tile.kind.flip)
+              TopicTile(title: tile.topic.title, note: "", tone: SubjectKind.topic.tone(place))
             }
             .cardLink()
           }
@@ -321,10 +317,10 @@ struct TopicTile: View {
   let title: String
   let note: String
   let tone: Color
-  let flip: Bool
 
   var body: some View {
-    GeometryTile(tone: tone, flip: flip) {
+    // Its tone alone, with no geometry, as the site's subject cards are.
+    GeometryTile(tone: tone, pattern: .plain) {
       VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
         Text(title).role(WSTokens.Role.heading).lineLimit(2)
         Spacer(minLength: 0)
@@ -403,20 +399,20 @@ struct TopicsView: View {
 }
 
 /// Every topic of a kind, or every subject, as a card, as the suras' and the appendices' grids set
-/// theirs: two to a row on a phone and four on a wider screen, at a poster's shape, each its name
-/// on a tone of its own over the tiles' geometry, the most discussed first, those `query` finds.
-/// A tap opens the topic's page (`TopicView`).
+/// theirs: two to a row on a phone held upright and four on a wide screen (`screenWidth`), at a poster's
+/// shape, each its name on a tone of its own over the tiles' geometry, the most discussed first,
+/// those `query` finds. A tap opens the topic's page (`TopicView`).
 struct TopicGrid: View {
   /// The kind it holds; nil holds every subject, each keeping its kind's turn, the tones by place.
   let kind: SubjectKind?
   /// Words that narrow it to the subjects whose name holds them.
   var query = ""
   let open: (String) -> Void
-  @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.screenWidth) private var width
   @State private var topics: Loadable<[LibraryAPI.Topic]> = .idle
 
   private var columns: [GridItem] {
-    Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: sizeClass == .compact ? 2 : 4)
+    Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: width == .narrow ? 2 : 4)
   }
 
   var body: some View {
@@ -430,7 +426,7 @@ struct TopicGrid: View {
           Button { open(topic.slug) } label: {
             GeometryTile(
               tone: (kind ?? .topic).tone(index),
-              flip: (kind ?? SubjectKind(rawValue: topic.kind ?? "topic") ?? .topic).flip,
+              pattern: .plain,
               aspect: WSTokens.Aspect.cover
             ) {
               Text(topic.title)

@@ -114,7 +114,7 @@ export function OverviewCard({
             {/* The text, and the way to the rest of it right beneath, before what it drew on. */}
             <VStack spacing="xs" alignment="leading">
               <div className={full ? undefined : "clamp-lines"}>
-                <AiText text={answer.text} state={state} sources={answer.sources} weight="light" />
+                <AiText text={answer.text} state={state} sources={answer.sources} />
               </div>
               <Button aria-expanded={full} onClick={() => setFull((f) => !f)}>
                 {full ? "Show less" : "Show more"}
@@ -133,7 +133,7 @@ export function OverviewCard({
                 openChat();
               }}
             >
-              <SparkleGlyph />
+              <SparkleGlyph color="accent" />
               {FOLLOW_UP_PROMPT}
             </Button>
           </VStack>

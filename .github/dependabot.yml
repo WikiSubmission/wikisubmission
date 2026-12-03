@@ -20,15 +20,6 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: next
         update-types: ["version-update:semver-major"]
-      # 16.4.5 and 16.4.6 drop a route's own content-length (FORBIDDEN_HEADERS in send-response),
-      # so the Library's file route loses its length, Cloudflare cannot serve byte ranges, and no
-      # recording plays. Their advisories need 'use cache' functions or Cache Components, which
-      # the site does not use (it calls unstable_cache alone): GHSA-mfr8-8qww-v76h ('use cache'
-      # through unstable_cache), GHSA-vc7v-qv4w-wrv8 (nested 'use cache' with root params) and
-      # GHSA-vvgp-ww4w-46vf (Cache Components' fallback shells). Held until a release keeps a set
-      # length; files.test.ts fails on one that does not.
-      - dependency-name: next
-        versions: ["16.4.5", "16.4.6"]
       - dependency-name: react
         update-types: ["version-update:semver-major"]
       - dependency-name: react-dom

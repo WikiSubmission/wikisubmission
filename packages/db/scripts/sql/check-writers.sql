@@ -4,7 +4,7 @@
 -- scheduled job only of a writer on its schedule, fails a job left running, and queues the schedule's targets past the
 -- live ones; a claim reserves the most its job may cost, so two claims never spend the same
 -- dollars, and a finish settles it; a day is written with its cards in one call, a day a person
--- edited kept unless the call forces it; a day's study and cards hold their shape; a member does
+-- edited kept unless the call forces it, and saved by a job only while it holds the claim; a day's study and cards hold their shape; a member does
 -- none of it, and no browser role reads the jobs or calls the service's functions. Rolled back.
 begin;
 insert into auth.users (id, email, aud, role, instance_id) values
@@ -263,6 +263,92 @@ begin
   if not refused then raise exception 'a browser role queued a writer''s job'; end if;
   execute 'reset role';
   raise notice 'a day is written with its cards in one call, an edited day kept unless forced, a day without cards refused';
+end
+$$;
+
+-- A job saves its day only while it holds the claim: a live claim saves; a job for another date,
+-- a job failed as left running, the same job once a newer one holds its date, and a finished job
+-- are each refused, and the day stays as the holder wrote it.
+delete from public.quran_days where date = '2099-01-08';
+do $$
+declare
+  cards_ constant jsonb := (select jsonb_agg(jsonb_build_object(
+      'front', format('What does the opening sura ask in part %s?', n),
+      'back', 'It asks God to guide the reader on the straight path.',
+      'verses', jsonb_build_array('1:' || n),
+      'deeper', case when n = 1 then jsonb_build_array(jsonb_build_object(
+        'front', 'Where else is the straight path named?',
+        'back', 'Abraham''s religion is called the straight path in another sura.',
+        'verses', jsonb_build_array('6:161'))) else '[]'::jsonb end) order by n)
+    from generate_series(1, 6) n);
+  day_ constant jsonb := jsonb_build_object('date', '2099-01-08', 'kind', 'passage', 'theme', 'Check claimed day',
+    'cover_chapter', 1, 'passage_from', '1:1', 'passage_to', '1:7', 'verse_id', '1:1',
+    'heading', 'God is merciful', 'reminder', 'God is the Most Gracious, the Most Merciful. Pray on time today.',
+    'study', jsonb_build_object('paragraphs', jsonb_build_array(
+        'The opening sura praises God and asks for His guidance on the straight path.',
+        'It is recited in every unit of the Contact Prayers, so a reader says it many times a day.'),
+      'quotes', jsonb_build_array(jsonb_build_object('key', '1:1', 'text', 'In the name of GOD', 'after', 0))),
+    'cards', cards_);
+  a public.writer_jobs;
+  b public.writer_jobs;
+  c public.writer_jobs;
+  refused boolean;
+begin
+  delete from public.writer_jobs;
+  insert into public.writer_settings (writer, enabled, ahead, daily_dollars) values ('today', true, 7, 100)
+    on conflict (writer) do update set daily_dollars = 100;
+  perform public.queue_writer_jobs('today', array['2099-01-08']);
+  a := public.claim_writer_job('{"today": 0.5}', array['today']);
+  if a.target <> '2099-01-08' then raise exception 'the check claimed % for its day', a.target; end if;
+  if public.write_quran_day(day_ || '{"theme": "Written by the first job"}', 'check', 'check-1', false, a.id) <> 'written' then
+    raise exception 'a job holding its claim did not write its day';
+  end if;
+
+  perform public.queue_writer_jobs('today', array['2099-01-09']);
+  b := public.claim_writer_job('{"today": 0.5}', array['today']);
+  refused := false;
+  begin
+    perform public.write_quran_day(day_ || '{"theme": "Written by another date''s job"}', 'check', 'check-2', true, b.id);
+  exception when object_not_in_prerequisite_state then refused := true;
+  end;
+  if not refused then raise exception 'a job wrote a day it was not claimed for'; end if;
+
+  update public.writer_jobs set started_at = now() - interval '2 hours' where id = a.id;
+  if (public.claim_writer_job('{"today": 0.5}', array['today'])).id is not null then
+    raise exception 'a claim found a job with nothing queued';
+  end if;
+  if (select status from public.writer_jobs where id = a.id) <> 'failed' then raise exception 'a job left running was not failed'; end if;
+  refused := false;
+  begin
+    perform public.write_quran_day(day_ || '{"theme": "Written late"}', 'check', 'check-3', true, a.id);
+  exception when object_not_in_prerequisite_state then refused := true;
+  end;
+  if not refused then raise exception 'a job failed as left running wrote its day'; end if;
+
+  perform public.queue_writer_jobs('today', array['2099-01-08']);
+  c := public.claim_writer_job('{"today": 0.5}', array['today']);
+  if c.target <> '2099-01-08' or c.id = a.id then raise exception 'the day was not claimed again by a new job'; end if;
+  refused := false;
+  begin
+    perform public.write_quran_day(day_ || '{"theme": "Written late"}', 'check', 'check-3', true, a.id);
+  exception when object_not_in_prerequisite_state then refused := true;
+  end;
+  if not refused then raise exception 'a stale job wrote over the day a newer job holds'; end if;
+  if public.write_quran_day(day_ || '{"theme": "Written by the holder"}', 'check', 'check-4', false, c.id) <> 'written' then
+    raise exception 'the job now holding the day did not write it';
+  end if;
+
+  perform public.finish_writer_job(c.id, 'done', 'Wrote it.', 0.1);
+  refused := false;
+  begin
+    perform public.write_quran_day(day_ || '{"theme": "Written after the finish"}', 'check', 'check-5', true, c.id);
+  exception when object_not_in_prerequisite_state then refused := true;
+  end;
+  if not refused then raise exception 'a finished job wrote its day again'; end if;
+  if (select theme from public.quran_days where date = '2099-01-08') <> 'Written by the holder' then
+    raise exception 'the day was left as %', (select theme from public.quran_days where date = '2099-01-08');
+  end if;
+  raise notice 'a job saves its day only while it holds the claim: a failed, finished, or other date''s job refused';
 end
 $$;
 

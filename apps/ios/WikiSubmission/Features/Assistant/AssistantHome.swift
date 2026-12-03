@@ -138,6 +138,9 @@ struct AssistantHome: View {
   /// False once the chat is popped from its stack; a screen pushed over it leaves it true.
   @Environment(\.isPresented) private var isPresented
   @Environment(\.pageMargin) private var margin
+  /// A short screen, a phone on its side: the invitation keeps to its title and one row of
+  /// questions, which is all the room above the field holds.
+  @Environment(\.verticalSizeClass) private var heightClass
   @FocusState private var focused: Bool
   @Environment(\.openURL) private var openURL
   @Environment(Session.self) private var session
@@ -335,12 +338,15 @@ struct AssistantHome: View {
   /// Before anything is said, as the site's chat invites: the sparkle and "Ask anything." standing
   /// in the middle on the backdrop, and above the composer, where the thumb is, the day's questions
   /// as a wall that runs the screen's full width, then what the question draws on. A question
-  /// pressed fills the field for the reader to send or change; nothing is sent for them.
+  /// pressed fills the field for the reader to send or change; nothing is sent for them. On a short
+  /// screen the sparkle is left out and the wall is one row, so nothing spills under the bar above
+  /// or the field below.
   private var invitation: some View {
-    VStack(spacing: WSTokens.Space.lg) {
-      Spacer(minLength: WSTokens.Space.lg)
+    let short = heightClass == .compact
+    return VStack(spacing: short ? WSTokens.Space.sm : WSTokens.Space.lg) {
+      Spacer(minLength: short ? WSTokens.Space.sm : WSTokens.Space.lg)
       VStack(spacing: WSTokens.Space.sm) {
-        Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(WSTokens.Color.ink1)
+        if !short { Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(WSTokens.Color.ink1) }
         (aboutWork.map { Text("Ask about \($0.title)") } ?? Text("Ask anything."))
           .role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
           .multilineTextAlignment(.center)
@@ -353,9 +359,11 @@ struct AssistantHome: View {
       }
       .frame(maxWidth: .infinity)
       .pageMargins()
-      Spacer(minLength: WSTokens.Space.lg)
+      Spacer(minLength: short ? WSTokens.Space.sm : WSTokens.Space.lg)
       VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-        Bricks(items: aboutWork == nil ? openings : Self.workOpenings, weight: \.count, pick: take) { Text($0) }
+        Bricks(
+          items: aboutWork == nil ? openings : Self.workOpenings, rows: short ? 1 : 3, weight: \.count, pick: take
+        ) { Text($0) }
         .accessibilityLabel("Questions to ask")
       }
       // A question of one's own being written sends the day's away; an empty field brings them back.

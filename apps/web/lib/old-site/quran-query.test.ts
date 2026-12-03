@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { oldQuranAddress, oldVerseAddress } from "./quran-query.ts";
+import { oldQuranAddress, oldTopicSlug, oldVerseAddress } from "./quran-query.ts";
+
+test("the old index's topic query and a bare slug name a topic; words do not", () => {
+  assert.equal(oldTopicSlug("topics%20people-of-the-scripture"), "people-of-the-scripture");
+  assert.equal(oldTopicSlug("Topic%20Prayer"), "prayer");
+  assert.equal(oldTopicSlug("people-of-the-scripture"), "people-of-the-scripture");
+  assert.equal(oldTopicSlug("god"), null);
+  assert.equal(oldTopicSlug("god%20alone"), null);
+  assert.equal(oldTopicSlug("2:255-257"), null);
+  assert.equal(oldTopicSlug("%E0%A4%A"), null);
+});
 
 test("the old reader's verse in the path lands on the verse, with a colon or a space", () => {
   assert.equal(oldQuranAddress("2:255"), "/quran/2?verse=255");

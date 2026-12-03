@@ -2,9 +2,9 @@
 
 import { SearchField, Table, TableRow, VStack } from "@ws/ui";
 import { useRef, useState } from "react";
-import type { TopicSummary } from "../../../lib/quran/topics";
-import { useFindOnArrival } from "../../../lib/reader/find";
-import { type ReaderState, topicHref } from "../../../lib/reader/href";
+import type { TopicSummary } from "../../../../lib/quran/topics";
+import { useFindOnArrival } from "../../../../lib/reader/find";
+import { type ReaderState, topicHref } from "../../../../lib/reader/href";
 
 /**
  * Every topic as a directory: its name, how many statements readers may see under it and how many

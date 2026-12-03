@@ -48,9 +48,10 @@ export const OLD_WORDS_MODE = "words";
 export const DEFAULT_MODE: ReaderMode = "verses";
 
 /**
- * The mode last chosen, kept for a year: a sura whose address names no mode opens in it. A
- * cookie rather than local storage, so the server lays the sura out in it on the first paint.
- * Its name and values are a compatibility surface.
+ * The mode last chosen, kept for a year: a sura whose address names no mode opens in it. The
+ * server never reads it, so a sura is one cached page for everyone; the browser reads it once the
+ * page is in (`app/quran/[chapter]/kept-mode.tsx`). A cookie rather than local storage only
+ * because it always was one: its name and values are a compatibility surface.
  */
 export const MODE_COOKIE = "ws.quran.mode";
 export const saveMode = (mode: ReaderMode) => {
@@ -58,14 +59,31 @@ export const saveMode = (mode: ReaderMode) => {
   document.cookie = `${MODE_COOKIE}=${mode}; path=/; max-age=31536000; samesite=lax`;
 };
 
-/** The mode last chosen, read in the browser; undefined when none was kept. */
-export const savedMode = (): ReaderMode | undefined => {
-  const kept = document.cookie
+/** The cookie's value as the browser holds it. */
+const keptValue = () =>
+  document.cookie
     .split("; ")
     .find((c) => c.startsWith(`${MODE_COOKIE}=`))
     ?.slice(MODE_COOKIE.length + 1);
-  return isReaderMode(kept) ? kept : kept === OLD_WORDS_MODE ? "verses" : undefined;
-};
+
+/**
+ * The layout a kept value asks for: its mode, and whether its words are on, which a kept choice
+ * of the old Words mode asks for with Verses. Undefined for no value or one the reader never wrote.
+ */
+export const keptLayout = (
+  value: string | undefined,
+): { mode: ReaderMode; words: boolean } | undefined =>
+  isReaderMode(value)
+    ? { mode: value, words: false }
+    : value === OLD_WORDS_MODE
+      ? { mode: "verses", words: true }
+      : undefined;
+
+/** The mode last chosen, read in the browser; undefined when none was kept. */
+export const savedMode = (): ReaderMode | undefined => keptLayout(keptValue())?.mode;
+
+/** The layout last chosen, read in the browser; undefined when none was kept. */
+export const savedLayout = () => keptLayout(keptValue());
 
 export const isReaderMode = (value: unknown): value is ReaderMode =>
   READER_MODES.some((m) => m.id === value);

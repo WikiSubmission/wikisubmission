@@ -1789,10 +1789,10 @@ struct OnlineRow: View {
   }
 }
 
-/// Short words as pills, a gathering's or a group's tags, as the site's `Pill`s: the caption at a
-/// medium weight in the first ink on the inset fill, wrapping as words do.
-/// One tag as a small capsule on the inset fill, as `TagPills` sets each and a gathering's row of
-/// chips sets them after its countdown.
+/// One tag as a small capsule on the system fill, as the site's quiet `Pill` is, as `TagPills`
+/// sets each and a gathering's row of chips sets them after its countdown. The fill reads on the
+/// page and on a band alike; the inset tone it had is the light band's own gray, so on a band
+/// (Explore's Communities) the capsule vanished and the words stood bare.
 struct TagPill: View {
   let tag: String
 
@@ -1802,9 +1802,12 @@ struct TagPill: View {
       .foregroundStyle(WSTokens.Color.ink1)
       .padding(.horizontal, WSTokens.Space.sm)
       .padding(.vertical, 3)
-      .background(WSTokens.Color.inset, in: Capsule())
+      .background(WSTokens.Color.fill, in: Capsule())
   }
 }
+
+/// Short words as pills, a gathering's or a group's tags, as the site's `Pill`s: the caption at a
+/// medium weight in the first ink on the fill, wrapping as words do.
 
 struct TagPills: View {
   let tags: [String]

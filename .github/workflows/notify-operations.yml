@@ -1,0 +1,33 @@
+name: notify-operations
+
+# Tells the operations repository that main moved, so it deploys the commit. Production's
+# secrets, its deploy workflow and its configuration are not here: this job holds one token,
+# which can start a workflow there and nothing else, and it says only which commit.
+# The deploy waits there for `check` to pass on the commit before anything reaches production.
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: notify-operations
+  cancel-in-progress: false
+
+jobs:
+  signal:
+    # Only in the public repository; the monorepo this came from deploys with its own workflow.
+    if: github.repository == 'WikiSubmission/wikisubmission'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The token lives in an environment that only main can use, so no other branch's run reads it.
+    environment: production
+    steps:
+      - name: Start the deploy of this commit
+        env:
+          GH_TOKEN: ${{ secrets.OPS_DISPATCH_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "No OPS_DISPATCH_TOKEN in the production environment."; exit 1; }
+          gh workflow run deploy.yml -R WikiSubmission/wikisubmission-ops --ref main -f sha="$SHA" -f from=push

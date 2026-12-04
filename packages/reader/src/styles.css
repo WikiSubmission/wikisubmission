@@ -325,12 +325,31 @@
     padding-top: var(--spacing-md);
     padding-bottom: calc(var(--spacing-hit-lg) + var(--spacing-lg) + var(--spacing-sm));
   }
-  /* The page's bar stays under the navbar as the conversation scrolls beneath it. */
+  /*
+   * The page's bar stays under the navbar as the conversation scrolls beneath it. Its ground is
+   * the page's own tone, solid behind the row and clear at its foot, with the bars' progressive
+   * blur hung beneath, so what scrolls up softens into it rather than meeting a hard edge.
+   */
   .page-sheet-frame-head {
     position: sticky;
     top: calc(var(--spacing-hit) + var(--notice-offset, 0rem));
     z-index: var(--z-index-raised);
-    background-color: var(--color-page);
+    background-image: linear-gradient(
+      to bottom,
+      var(--color-page) calc(100% - var(--spacing-lg)),
+      transparent
+    );
+  }
+  .page-sheet-frame-head::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% - var(--spacing-lg));
+    height: var(--spacing-lg);
+    -webkit-backdrop-filter: blur(var(--spacing-xs));
+    backdrop-filter: blur(var(--spacing-xs));
+    mask-image: linear-gradient(to bottom, black, transparent);
+    pointer-events: none;
   }
   .page-sheet-frame > [data-sheet-fill] {
     flex: 1 0 auto;

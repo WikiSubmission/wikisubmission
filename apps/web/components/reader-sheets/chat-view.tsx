@@ -435,6 +435,7 @@ export function ChatView({
         <ChatHistory onOpened={() => setHistory(false)} />
       ) : count === 0 ? (
         <Invitation
+          anchored
           glyph={<SparkleGlyph className="glyph-text" />}
           // A chat begun from a work's page names it, as the app's does, with no stop after the
           // title, which may carry its own punctuation.

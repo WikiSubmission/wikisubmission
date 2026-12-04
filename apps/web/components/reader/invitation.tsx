@@ -1,4 +1,4 @@
-import { HStack, Text, VStack } from "@ws/ui";
+import { cn, HStack, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 
 /**
@@ -11,17 +11,23 @@ export function Invitation({
   glyph,
   title,
   tries,
+  anchored = false,
   children,
 }: {
   glyph: ReactNode;
   title: string;
   /** The chips: examples to search or to ask. */
   tries: ReactNode;
+  /**
+   * In a page that fills the window above its dock (the chat): the invitation takes the room, its
+   * words centered in it and the chips resting at the foot, by the composer.
+   */
+  anchored?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <VStack spacing="md" className="pt-section-sm">
-      <VStack alignment="center" className="text-center">
+    <VStack spacing="md" className={anchored ? "flex-1" : "pt-section-sm"}>
+      <VStack alignment="center" className={cn("text-center", anchored && "flex-1 justify-center")}>
         <Text as="span" font="title" color="tertiary" aria-hidden className="flex">
           {glyph}
         </Text>

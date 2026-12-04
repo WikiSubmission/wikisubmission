@@ -1,9 +1,19 @@
 "use client";
 
 import { inSura, isRange, parseChapter, parseVerseKey } from "@ws/quran";
-import { Dock, DockButton, DockField, DockSend, DockStatus } from "@ws/reader";
+import { Dock, DockButton, DockField, DockSend, DockStatus, DockToggle } from "@ws/reader";
 import { site } from "@ws/site";
-import { NavLink, SearchGlyph, SparkleGlyph, StopGlyph, Text, ThinkingStar, VStack } from "@ws/ui";
+import {
+  BoltGlyph,
+  HStack,
+  NavLink,
+  SearchGlyph,
+  SparkleGlyph,
+  StopGlyph,
+  Text,
+  ThinkingStar,
+  VStack,
+} from "@ws/ui";
 import { usePathname, useRouter } from "next/navigation";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -13,9 +23,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ANSWERING_PROMPT, ASSISTANT, HELD_PROMPT } from "../content/assistant";
+import { ANSWERING_PROMPT, ASSISTANT, DEEPER_COST, HELD_PROMPT } from "../content/assistant";
 import { aiConfigured } from "../lib/ai";
 import { focusComposerField, onChatDraft, sendToChat } from "../lib/ai/chat-composer";
+import { useFast } from "../lib/ai/chat-fast";
 import { chatPrompt, useChatPhase, useChatWorkTitle, useHeldMessage } from "../lib/ai/chat-hooks";
 import { handScopeToChat, stopAnswer } from "../lib/ai/chat-session";
 import { plainState, suraHref, verseHref } from "../lib/reader/href";
@@ -113,6 +124,7 @@ function SearchDock() {
   // The work a chat was begun about from its page, which its prompt names.
   const workTitle = useChatWorkTitle();
   const answering = chatting && phase === "answering";
+  const [fast, setFast] = useFast();
   // Read by the opener registered once below, which must know what the field is for right now.
   const composing = useRef(chatting);
   composing.current = chatting;
@@ -282,12 +294,27 @@ function SearchDock() {
         scrim={false}
         contentKey={open ? "compose" : `chat:${phase}`}
         waiting={answering ? (held.held ? HELD_PROMPT : ANSWERING_PROMPT) : undefined}
+        // Stop while an answer is on its way, then the switch between quick and deeper answers, as
+        // the reader's dock holds it.
         trailing={
-          answering ? (
-            <DockButton aria-label="Stop the answer" title="Stop" onClick={stop}>
-              <StopGlyph />
-            </DockButton>
-          ) : null
+          <HStack>
+            {answering ? (
+              <DockButton aria-label="Stop the answer" title="Stop" onClick={stop}>
+                <StopGlyph />
+              </DockButton>
+            ) : null}
+            <DockToggle
+              pressed={fast}
+              onClick={() => setFast(!fast)}
+              glyph={<BoltGlyph />}
+              label="Fast"
+              title={
+                fast
+                  ? "Fast. Quicker answers; turn off for deeper ones"
+                  : `Fast off. ${DEEPER_COST}`
+              }
+            />
+          </HStack>
         }
       >
         {open ? (

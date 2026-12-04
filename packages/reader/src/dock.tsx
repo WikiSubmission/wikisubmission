@@ -196,6 +196,13 @@ interface DockProps {
    */
   bare?: boolean;
   /**
+   * Closed, the capsule is a round button at the trailing end of the foot, the status reduced to
+   * its glyph (`DockStatus` `iconOnly`), and opening widens it from there into the field: a page
+   * whose search is only a prompt (a Library section, Communities) keeps the foot clear until the
+   * reader reaches for it.
+   */
+  compact?: boolean;
+  /**
    * What the reader is waiting on, said to a screen reader: an answer being written, a page on its
    * way. Said from one status region the dock always holds, since a region that mounts with each
    * wait is one some screen readers skip. Without it, the dock says Loading while a wait held
@@ -229,6 +236,7 @@ export function Dock({
   scrim = true,
   summoned = false,
   bare = false,
+  compact = false,
   waiting,
   className,
 }: DockProps) {
@@ -272,6 +280,7 @@ export function Dock({
         data-open={up}
         data-summoned={summoned ? "" : undefined}
         data-bare={bare && !open ? "" : undefined}
+        data-compact={compact ? "" : undefined}
         hidden={summoned && !open}
         className={cn(fixed ? "dock px-page-margin md:px-desk-margin" : "relative", className)}
         style={style}
@@ -284,7 +293,7 @@ export function Dock({
         <span role="status" className="sr-only">
           {waiting ?? (host?.waiting ? UI_COPY.loading : "")}
         </span>
-        <div className="dock-body mx-auto flex w-full flex-col gap-sm">
+        <div className={cn("dock-body flex w-full flex-col gap-sm", !compact && "mx-auto")}>
           {open && panel ? (
             // A press inside the panel keeps the caret in the field, so a phone keeps its keyboard.
             // biome-ignore lint/a11y/noStaticElementInteractions: the options inside are the controls; this only holds focus
@@ -465,6 +474,8 @@ export interface DockStatusProps extends Omit<ComponentProps<"button">, "title">
    * into search, and says so without words.
    */
   searchHint?: boolean;
+  /** Only the glyph, centered, for a capsule drawn as a round button (`Dock` `compact`). */
+  iconOnly?: boolean;
 }
 
 /**
@@ -480,10 +491,26 @@ export function DockStatus({
   busy,
   prompt,
   searchHint,
+  iconOnly,
   className,
   type = "button",
   ...rest
 }: DockStatusProps) {
+  if (iconOnly)
+    return (
+      <button
+        type={type}
+        className={cn(
+          "flex h-full w-full items-center justify-center rounded-pill text-ink-1 outline-none [&>svg]:size-icon-md",
+          className,
+        )}
+        {...rest}
+      >
+        <span className="flex size-icon-md items-center justify-center" aria-hidden>
+          {busy ? <ThinkingStar announce={false} /> : glyph}
+        </span>
+      </button>
+    );
   return (
     <button
       type={type}

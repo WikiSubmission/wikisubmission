@@ -354,6 +354,9 @@ const Transcript = memo(function Transcript({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const touched = useRef(0);
+  // The first line lit is where the recording already is (opened at a timestamp, or reopened
+  // midway): the view jumps there once, and only the lines after it are followed smoothly.
+  const placed = useRef(false);
   useEffect(() => {
     const el = box.current;
     const line = el?.querySelector<HTMLElement>(`[data-cue="${current}"]`);
@@ -361,8 +364,9 @@ const Transcript = memo(function Transcript({
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollTo({
       top: line.offsetTop - el.clientHeight * 0.3,
-      behavior: still ? "auto" : "smooth",
+      behavior: still || !placed.current ? "auto" : "smooth",
     });
+    placed.current = true;
   }, [current]);
   useEffect(() => {
     const el = box.current;

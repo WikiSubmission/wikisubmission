@@ -9,7 +9,7 @@ import type { Playable } from "../../../../lib/music";
  * A recording hosted here, played in the site's one player, as the app's: so it plays on as the
  * reader moves around the site, the mini player and the lock screen drive it, and the full player
  * skips fifteen seconds and shows its transcript. An audio recording is a card with its play
- * button; a video, a stage at 16:9 with the play button until it plays, then its picture with the
+ * button; a video, a stage at 16:9 that plays wherever it is pressed (its play button the one a keyboard reaches) until it plays, then its picture with the
  * system's controls and its transcript as captions, which keeps playing unseen once the page is
  * left. It starts where a citation points (`?t=`, or `#t=` as the older links wrote it), the first
  * press on it while it already plays going there.
@@ -68,7 +68,18 @@ export function Recording({
     return live ? (
       <VideoStage controls />
     ) : (
-      <Card className="flex aspect-video items-center justify-center">{button}</Card>
+      <Card className="relative flex aspect-video items-center justify-center">
+        {/* The whole stage plays it, as a video's poster does; the button stays the one a
+            keyboard or a screen reader reaches. */}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          onClick={press}
+          className="absolute inset-0 rounded-card"
+        />
+        <span className="relative">{button}</span>
+      </Card>
     );
   return (
     <Card>

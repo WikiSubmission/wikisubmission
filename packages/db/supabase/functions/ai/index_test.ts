@@ -578,7 +578,9 @@ Deno.test("a prompt row stands in for the code's default, and an empty one leave
     assertEquals(res.status, 200);
     const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
     const sent = claude ? await claude.json() : {};
-    assertEquals(sent.system, "Custom standing instructions.");
+    // The row stands in for the standing instructions; the paradigm, with no row, keeps its default.
+    assertEquals(sent.system.startsWith("Custom standing instructions.\n\n"), true);
+    assertEquals(sent.system.includes("How the message holds together."), true);
     assertEquals(
       sent.messages
         .at(-1)

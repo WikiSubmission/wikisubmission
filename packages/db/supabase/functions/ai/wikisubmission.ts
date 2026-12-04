@@ -410,7 +410,9 @@ export async function answerFromLibrary(
             model,
             max_tokens: maxTokens,
             messages,
-            system: chat ? `${told.system}\n\n${told.chat}` : told.system,
+            system: chat
+              ? `${told.system}\n\n${told.paradigm}\n\n${told.chat}`
+              : `${told.system}\n\n${told.paradigm}`,
             ...(chat
               ? {
                   tools: withPositions ? TOOLS : TOOLS.filter((t) => t.name !== "search_positions"),

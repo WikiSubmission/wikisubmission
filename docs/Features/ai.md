@@ -300,7 +300,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   protected, imported, model): an account's saved chats, runtime data never copied down. An
   account reads its own alone; only the service writes them; removing a chat or closing the
   account removes its messages. `pnpm db check ai-chats` proves it.
-- `ai_prompts`: content, one row a use (`system`, `chat`, `overview`, `theme`, `figure`,
+- `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `overview`, `theme`, `figure`,
   `topic`, `sura`, `document`, and the Daily reading writer's `today-passage`, `today-topic`,
   `today-rules`). A row missing or empty leaves the code's default in force. The service reads
   the rows at most once a minute, and a failed read keeps the prompts it had. Developers read

@@ -93,7 +93,10 @@ be monitored; updating the text does not provision mail or automate deletion req
 
 ## Decisions
 
-None yet.
+- 2026-12-04: the Listing standard cites the verses each rule rests on, and says that disowning
+  idol worship [60:4] is a belief the terms do not touch, after a contact read the hatred term
+  as forbidding it. The grounds and periods did not change. Verses are cited by number, not
+  quoted, so the text never drifts from the translation.
 
 ## Reading and navigation
 

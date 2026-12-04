@@ -211,14 +211,14 @@ export const LISTINGS: Document = {
   title: "Listing standard",
   description:
     "What every community listed on WikiSubmission agrees to, the only grounds on which a listing is taken off, and what we do not judge.",
-  updated: "2026-11-28",
+  updated: "2026-12-04",
   summary:
-    "The communities pages are a directory, not an endorsement. This page says what every listing agrees to, the only grounds on which one is taken off, and what we do not judge.",
+    "The communities pages are a directory, not an endorsement. This page says what every listing agrees to, the only grounds on which one is taken off, and what we do not judge. Each rule cites the verses it rests on.",
   sections: [
     {
       title: "What a listing is",
       paragraphs: [
-        "A listing says that Submitters gather in a place or a group, and how to reach them. The people who keep it give its details, and we show them as given. WikiSubmission does not represent a listing, speak for it, or answer for what its people say or do. Verify for yourself, as 17:36 asks.",
+        "A listing says that Submitters gather in a place or a group, and how to reach them. The people who keep it give its details, and we show them as given. WikiSubmission does not represent a listing, speak for it, or answer for what its people say or do. Verify for yourself [17:36].",
       ],
     },
     {
@@ -230,27 +230,34 @@ export const LISTINGS: Document = {
     {
       title: "The terms",
       paragraphs: [
-        "Toward anyone who reaches out through a listing, a contact does not call for violence or hatred against any person or group, does not harass or threaten, and sets no condition on a welcome: no payment, and no allegiance to a person.",
+        "A contact treats anyone who reaches out through a listing with kindness and fairness [60:8], and invites with wisdom and a good word [16:125].",
+        "A contact does not call for violence or hatred against any person or group. Hatred of a people is no excuse for injustice [5:8].",
+        "A contact does not harass or threaten. A wrong is answered with what is better [41:34].",
+        "A contact sets no condition on a welcome. There is no compulsion in religion [2:256]. No payment is asked: the guided ask no wage [36:21]. No allegiance to a person is asked, and no one is set up as a lord beside God [9:31].",
+        "Disowning idol worship [60:4] is a belief, and these terms do not touch it. To each their own religion [109:6]. The terms govern how people are treated.",
       ],
     },
     {
       title: "When a listing comes off",
       id: "grounds",
       paragraphs: [
-        "A contact is taken off only for one of these, shown on the record: a public statement by the contact that calls for violence or hatred; harassment or threats against someone who reached out through the listing, shown in the messages themselves; a court's finding of violence or abuse; details that are false, or no answer from the contact within 30 days; or the contact's own request.",
+        "A contact is taken off only for one of these, shown on the record: a public statement by the contact that calls for violence or hatred against a person or group; harassment or threats against someone who reached out through the listing, shown in the messages themselves; a court's finding of violence or abuse; details that are false, or no answer from the contact within 30 days; or the contact's own request.",
+        "A report alone is not a record. News is verified before it is acted on [49:6].",
         "A community with another contact stays listed.",
       ],
     },
     {
       title: "What we do not judge",
       paragraphs: [
-        "We do not weigh an interpretation, a dispute between Submitters, a reputation, a tone or a manner, or anything from before a contact accepted these terms. We do not watch listings or take reports of character. We act on a record sent to us, and only on the grounds above.",
+        "We do not weigh an interpretation, a belief, a dispute between Submitters, a reputation, a tone or a manner, or anything from before a contact accepted these terms. We do not tell anyone who offers peace that they are not a believer [4:94].",
+        "We do not watch listings or take reports of character, since spying and suspicion are forbidden [49:12]. We act on a record sent to us, and only on the grounds above.",
       ],
     },
     {
       title: "How it is decided",
       paragraphs: [
-        "We write to the contact with the ground and the record, and they have 14 days to answer. A contact taken off may be listed again after six months by accepting the terms anew. The rule is the same for every listing.",
+        "We write to the contact with the ground and the record, and they have 14 days to answer. A contact taken off may be listed again after six months by accepting the terms anew.",
+        "The rule is the same for every listing, including those we know, and against ourselves [4:135].",
       ],
     },
     {

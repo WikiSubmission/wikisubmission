@@ -444,6 +444,21 @@ struct WorkView: View {
   /// the lock screen drive it. While it is the one playing, the glyph opens the player again.
   private func video(_ file: WorkResource, work: Work, poster: URL?) -> some View {
     let live = player.current?.id == "work:\(work.id)"
+    // The whole picture does what its button does, as a video's poster does; the button stays the
+    // one VoiceOver reaches.
+    let act: () -> Void = {
+      // A citation's moment is gone to on the first tap even where the video already plays,
+      // as a recording's card does; after that the player opens where it is.
+      if live, let at, !reachedMoment {
+        reachedMoment = true
+        player.seek(to: Double(at))
+        if !player.isPlaying { player.toggle() }
+      } else if !live {
+        reachedMoment = true
+        player.play([item(file, work: work, video: true, poster: poster)])
+      }
+      player.showsNowPlaying = true
+    }
     return ZStack {
       WSTokens.Color.card
       // The thumbnail's 4:3 frame filled to 16:9 leaves its letterbox bars outside.
@@ -452,17 +467,7 @@ struct WorkView: View {
       }
       WSTokens.Color.scrim
       Button {
-        // A citation's moment is gone to on the first tap even where the video already plays,
-        // as a recording's card does; after that the player opens where it is.
-        if live, let at, !reachedMoment {
-          reachedMoment = true
-          player.seek(to: Double(at))
-          if !player.isPlaying { player.toggle() }
-        } else if !live {
-          reachedMoment = true
-          player.play([item(file, work: work, video: true, poster: poster)])
-        }
-        player.showsNowPlaying = true
+        act()
       } label: {
         Image(systemName: live ? "arrow.up.left.and.arrow.down.right" : "play.fill")
           .frame(width: WSTokens.Space.hitSm, height: WSTokens.Space.hitSm)
@@ -473,6 +478,8 @@ struct WorkView: View {
     }
     .aspectRatio(WSTokens.Aspect.video, contentMode: .fit)
     .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+    .contentShape(Rectangle())
+    .onTapGesture(perform: act)
   }
 
   /// An audio recording hosted here, as a card that plays in the app's one player: the play glyph

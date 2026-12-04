@@ -619,14 +619,20 @@ private struct DocBlockView: View {
       guard case .array(let a) = block.content["items"] ?? .null else { return [] }
       return a.compactMap { if case .object(let o) = $0 { o } else { nil } }
     }()
-    let valued = items.filter { !DocRun.runs($0["value"]).isEmpty }.count * 2 >= items.count
+    // A list of entries is one whose values fit a leader; prose items that merely carry a long
+    // value stay in the reading face, as the site's list does.
+    let fits: ([String: AnyJSON]) -> Bool = {
+      let value = DocRun.runs($0["value"])
+      return !value.isEmpty
+        && value.map(\.text).joined().trimmingCharacters(in: .whitespaces).count <= Self.leaderValue
+    }
+    let valued = items.filter(fits).count * 2 >= items.count
     let role = valued ? WSTokens.Role.label : prose
     return VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
       ForEach(Array(items.enumerated()), id: \.offset) { _, item in
         let runs = DocRun.runs(item["runs"])
         let value = DocRun.runs(item["value"])
-        let leads = valued && !value.isEmpty
-          && value.map(\.text).joined().trimmingCharacters(in: .whitespaces).count <= Self.leaderValue
+        let leads = valued && fits(item)
         HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
           Text(item["marker"]?.stringValue ?? "")
             .role(role).monospacedDigit()

@@ -100,7 +100,12 @@ export function Popover({
     // Scroll events do not bubble; capturing them hears the sheet's scroller as well as the page.
     document.addEventListener("scroll", again, { passive: true, capture: true });
     window.addEventListener("resize", again);
+    // Content that grows or shrinks after it opens (a menu unfolding its choices) is measured
+    // again, or the card outgrows the room with no cap to scroll within.
+    const watch = new ResizeObserver(() => again());
+    watch.observe(el);
     return () => {
+      watch.disconnect();
       cancelAnimationFrame(frame);
       document.removeEventListener("scroll", again, { capture: true });
       window.removeEventListener("resize", again);

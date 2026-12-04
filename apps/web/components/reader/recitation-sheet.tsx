@@ -298,12 +298,19 @@ function Verses({
   onPlay: (verse: number) => void;
 }) {
   const list = useRef<HTMLOListElement>(null);
+  // The first verse placed is where the recitation already is: the list jumps there, and only the
+  // verses after it are followed smoothly.
+  const placed = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the verses arriving is a trigger too
   useEffect(() => {
     const line = list.current?.querySelector<HTMLElement>(`[data-verse="${playing}"]`);
     if (!line) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    line.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+    line.scrollIntoView({
+      block: "center",
+      behavior: still || !placed.current ? "auto" : "smooth",
+    });
+    placed.current = true;
   }, [playing, text]);
   return (
     <div className="size-full overflow-y-auto">

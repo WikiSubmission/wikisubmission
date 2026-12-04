@@ -104,10 +104,13 @@ const LEADER_VALUE = 24;
  * long for a leader, run on in the reading measure.
  */
 function List({ items }: { items: ListItem[] }) {
-  const valued = items.filter((it) => it.value?.length).length * 2 >= items.length;
+  // A list of entries is one whose values fit a leader; prose items that merely carry a long
+  // value stay in the reading face, so one appendix never sets its items in two sizes.
+  const fits = (it: ListItem) =>
+    !!it.value?.length && textOf(it.value).trim().length <= LEADER_VALUE;
+  const valued = items.filter(fits).length * 2 >= items.length;
   const line = valued ? ENTRY : READING;
-  const leads = (it: ListItem) =>
-    valued && !!it.value?.length && textOf(it.value).trim().length <= LEADER_VALUE;
+  const leads = (it: ListItem) => valued && fits(it);
   return (
     <DocumentList>
       {items.map((it, i) => (

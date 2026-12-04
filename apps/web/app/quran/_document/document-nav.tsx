@@ -19,8 +19,8 @@ export interface DocumentStop {
 
 /**
  * The document's name in the sheet's bar, as a sura's is: its place ("Appendix 8") with a
- * chevron, and beneath it a ring of how far through the document the reader is after its name and
- * the share read ("The Myth of Intercession · 40%"). A press opens the whole run, the introduction
+ * chevron, and beneath it the document's name with a ring of how far through it the reader is
+ * ("The Myth of Intercession"). A press opens the whole run, the introduction
  * and every appendix by name, with the open one checked; the rows are links, so the reader's frame
  * keeps them in the sheet.
  */
@@ -29,8 +29,8 @@ export function DocumentNav({ stops }: { stops: DocumentStop[] }) {
   const here = stops.find((s) => s.selected);
   if (!here) return null;
   const read = `${Math.round(progress * 100)}%`;
-  // The introduction's place is its name, so its line says the share alone.
-  const caption = here.place === here.title ? `${read} read` : `${here.title} · ${read}`;
+  // The ring says how far; the line is the name alone.
+  const caption = here.place === here.title ? "" : here.title;
   return (
     <SheetTitlePicker
       title={here.place}

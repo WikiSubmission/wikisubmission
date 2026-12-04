@@ -191,6 +191,7 @@ function ShowMenu({ state }: { state: ReaderState }) {
                       title={t.label}
                       subtitle={native(t)}
                       selected={state.also.includes(id)}
+                      className="ps-lg"
                       onClick={() => toggleAlso(id)}
                     />
                   ))

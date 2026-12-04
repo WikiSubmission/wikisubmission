@@ -447,6 +447,23 @@
     max-width: var(--container-reading);
   }
   /*
+ * A compact dock closed is a round button at the trailing end, and opening widens it leftward from
+ * there to the column's width, centered at the end of the move: the margin at its trailing side
+ * moves from nothing to the column's own margin on the same curve as the width.
+ */
+  .dock[data-compact] .dock-body {
+    margin-inline: auto 0;
+    transition:
+      max-width var(--duration-settle) var(--ease-settle),
+      margin var(--duration-settle) var(--ease-settle);
+  }
+  .dock[data-compact]:not([data-open="true"]) .dock-body {
+    max-width: var(--spacing-hit-lg);
+  }
+  .dock[data-compact][data-open="true"] .dock-body {
+    margin-inline-end: max(0rem, calc((100% - var(--container-reading)) / 2));
+  }
+  /*
  * A fixed dock arrives once, a beat after the page: it rises from beneath the screen's foot and
  * fades in, so the eye finds it without being called to it. A summoned dock opens as a field and
  * does not; neither does a dock drawn in place. The animation lets go when it ends, so no transform

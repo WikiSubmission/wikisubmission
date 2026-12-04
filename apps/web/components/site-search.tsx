@@ -365,6 +365,9 @@ function SearchDock() {
       label="Search"
       summoned={!resting && !playing && !reading}
       bare={!resting && !reading && playing}
+      // A page whose search is only a prompt (a Library section, Communities) rests it as a round
+      // button at the trailing end, which widens into the field.
+      compact={Boolean(resting && !resting.query && !reading)}
       open={open}
       onClose={close}
       contentKey={
@@ -468,6 +471,7 @@ function SearchDock() {
         <DockStatus
           glyph={<SearchGlyph />}
           title={resting.own?.placeholder ?? sitePlaceholder(resting.scope, scopes)}
+          iconOnly
           prompt
           aria-label={resting.own?.placeholder ?? "Search"}
           onClick={() => openSearch()}

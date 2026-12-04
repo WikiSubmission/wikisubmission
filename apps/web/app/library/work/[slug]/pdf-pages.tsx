@@ -383,9 +383,25 @@ export function PdfPages({
           >
             <MinusGlyph />
           </GlyphButton>
-          <Text font="subhead" color="secondary" className="tabular-nums" aria-live="polite">
-            {`${Math.round((ZOOMS[zoom] ?? 1) * 100)}%`}
-          </Text>
+          {/* The zoom is also the way back to the pages as wide as the frame. */}
+          <button
+            type="button"
+            aria-label="Fit to width"
+            title="Fit to width"
+            disabled={!doc || zoom === FIT}
+            onClick={() => setZoom(FIT)}
+            className={cn("rounded-pill px-xs disabled:cursor-default", focusRing)}
+          >
+            <Text
+              as="span"
+              font="subhead"
+              color="secondary"
+              className="tabular-nums"
+              aria-live="polite"
+            >
+              {`${Math.round((ZOOMS[zoom] ?? 1) * 100)}%`}
+            </Text>
+          </button>
           <GlyphButton
             aria-label="Zoom in"
             disabled={!doc || zoom === ZOOMS.length - 1}
@@ -397,6 +413,17 @@ export function PdfPages({
         <section
           ref={frame}
           onScroll={onScroll}
+          onKeyDown={(e) => {
+            // Left and right turn the page while the pages fit the frame; zoomed past it they
+            // keep their own meaning, scrolling sideways.
+            const el = frame.current;
+            if (!el || e.altKey || e.ctrlKey || e.metaKey) return;
+            if (el.scrollWidth > el.clientWidth + 1) return;
+            if (e.key === "ArrowRight") goTo(current + 1);
+            else if (e.key === "ArrowLeft") goTo(current - 1);
+            else return;
+            e.preventDefault();
+          }}
           // The ring inside the frame's edge, where the card's clipping leaves it whole.
           className={cn(
             "pdf-pages relative bg-band focus-visible:[outline-offset:calc(-1*var(--focus-width))]",

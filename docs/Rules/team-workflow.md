@@ -6,27 +6,23 @@ for the team and for anyone outside it: an outside contributor's pull request me
 checks and the same approval. The agent's conduct is in `AGENTS.md`; this document is the
 mechanism around it.
 
-## The agents
+## Where to ask
 
-Two providers, each on the seats the team already has, so neither is the only way in:
+Every route is an agent on the asking person's own seat, reading `AGENTS.md`, running
+`scripts/agent-setup.sh` in the cloud and ending in a pull request:
 
-- **Claude Code**, on a Claude Team seat: a cloud session on this repository at `claude.ai/code`.
-- **Codex**, on a ChatGPT Business seat: a cloud task in the ChatGPT app, or `@ChatGPT` in the
-  team's requests channel in Slack.
+- a cloud session on this repository at `claude.ai/code`, on a Claude Team seat;
+- a cloud task in ChatGPT, or `@ChatGPT` in the team's requests channel in Slack, on a ChatGPT
+  Business seat.
 
-Everyone works on their own seat and their own account; nobody shares a login, and no request
-draws on a pay-as-you-go balance. Members' extra usage stays off, so a seat that reaches its
-limit stops rather than bills, and the request moves to the other provider. Claude in Slack is
-not used in channels, since channel work there bills a separate balance rather than seats. Both
-cloud environments run `scripts/agent-setup.sh` as their setup script, and both agents read
-`AGENTS.md`.
+Nobody shares a login, and no request draws on a pay-as-you-go balance: extra usage stays off, so
+a seat at its limit stops, and the request goes to another route.
 
 ## A request, start to finish
 
-1. **Ask.** Start a session with either agent and say what should be different, and for whom,
-   in your own words. In Slack, tag `@ChatGPT` in the requests channel and the work stays in the
-   thread, where the team can follow it; a request with a long back and forth goes to a cloud
-   session or task instead. Every route ends the same way.
+1. **Ask.** On any route, say what should be different, and for whom, in your own words. In
+   Slack the work stays in the thread, where the team can follow it; a request with a long back
+   and forth suits a cloud session instead. Every route ends the same way.
 2. **Agree.** The agent restates the request as the change a visitor or member will see, names
    the feature document and rules it read, and says at once when the request needs a guarded
    path, a decision on the look, or runs against a recorded decision.
@@ -90,7 +86,7 @@ requests never share one.
 
 The gates are GitHub's, not an agent's: the `check` workflow, the code owners, the ruleset and
 the pre-push hook hold for any author, and the rules are plain documents in git. When one
-provider is down, slow or at its limit, the request goes to the other; any other coding agent
+route is down, slow or at its limit, the request goes to another; any other coding agent
 that reads `AGENTS.md` works too, and so does a person at a terminal, since `pnpm bootstrap`,
 `pnpm dev` and `pnpm check` need no AI at all. Every route lands through the same pull request,
 checks and approval. Nothing here waits on one provider.

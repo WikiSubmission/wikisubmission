@@ -139,7 +139,7 @@ export function NowPlaying() {
       <VStack spacing="md" className="min-h-0 flex-1">
         <MediaStage>
           {view === "lyrics" && work ? (
-            <TranscriptInPlace cues={cues ?? NO_CUES} onSeek={music.seek} />
+            <TranscriptInPlace key={work.id} cues={cues ?? NO_CUES} onSeek={music.seek} />
           ) : view === "lyrics" ? (
             <Lyrics id={track.id} />
           ) : view === "queue" ? (

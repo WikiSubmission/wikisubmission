@@ -3,15 +3,30 @@
 Nobody edits source by hand. A person describes a change to an agent; the agent writes it on a
 branch of its own and opens a pull request; checks and an approval land it on `main`. This holds
 for the team and for anyone outside it: an outside contributor's pull request meets the same
-checks and the same approval. The agent's conduct is in `CLAUDE.md` and
-`.claude/rules/team-sessions.md`; this document is the mechanism around it.
+checks and the same approval. The agent's conduct is in `AGENTS.md`; this document is the
+mechanism around it.
+
+## The agents
+
+Two providers, each on the seats the team already has, so neither is the only way in:
+
+- **Claude Code**, on a Claude Team seat: a cloud session on this repository at `claude.ai/code`.
+- **Codex**, on a ChatGPT Business seat: a cloud task in the ChatGPT app, or `@ChatGPT` in the
+  team's requests channel in Slack.
+
+Everyone works on their own seat and their own account; nobody shares a login, and no request
+draws on a pay-as-you-go balance. Members' extra usage stays off, so a seat that reaches its
+limit stops rather than bills, and the request moves to the other provider. Claude in Slack is
+not used in channels, since channel work there bills a separate balance rather than seats. Both
+cloud environments run `scripts/agent-setup.sh` as their setup script, and both agents read
+`AGENTS.md`.
 
 ## A request, start to finish
 
-1. **Ask.** Tag `@Claude` in the team's requests channel in Slack and say what should be
-   different, and for whom, in your own words. The agent works in the thread and posts the pull
-   request there. A request that needs a long back and forth can go to a Claude Code cloud
-   session on this repository instead; it ends the same way.
+1. **Ask.** Start a session with either agent and say what should be different, and for whom,
+   in your own words. In Slack, tag `@ChatGPT` in the requests channel and the work stays in the
+   thread, where the team can follow it; a request with a long back and forth goes to a cloud
+   session or task instead. Every route ends the same way.
 2. **Agree.** The agent restates the request as the change a visitor or member will see, names
    the feature document and rules it read, and says at once when the request needs a guarded
    path, a decision on the look, or runs against a recorded decision.
@@ -20,9 +35,9 @@ checks and the same approval. The agent's conduct is in `CLAUDE.md` and
 4. **Show.** The pull request follows `.github/pull_request_template.md`: what changes in plain
    words, pictures of the screens touched, what was checked and what was not.
 5. **Approve.** Someone other than the person who asked reads the description, looks at the
-   pictures and approves. A pull request that touches a guarded path waits for the owner. The
-   Slack agent's pull requests are authored by the Claude app, so GitHub cannot tell who asked;
-   the thread can, and the person who asked never approves their own.
+   pictures and approves. A pull request that touches a guarded path waits for the owner. When
+   an app rather than a person authors the pull request, GitHub cannot tell who asked; the
+   thread or session can, and the person who asked never approves their own.
 6. **Land.** Squash and merge. A merge to `main` is what production deploys from.
 
 To change something in an open pull request, say so in its thread or session, or as a comment on it; the
@@ -38,7 +53,7 @@ guarded when a mistake in it is not fixed by the next commit, or when it is the 
 - sign-in, roles and donations;
 - CI, hooks and the repository's scripts;
 - dependencies, since a package is code nobody here wrote;
-- the agents' own rules (`CLAUDE.md`, `.claude`, `docs/Rules`) and the design values, since every
+- the agents' own rules (`AGENTS.md`, `CLAUDE.md`, `.claude`, `docs/Rules`) and the design values, since every
   later session inherits them.
 
 An agent may still change a guarded path when the request needs it. The pull request then says
@@ -71,13 +86,14 @@ feature; it builds on that branch or waits, and says which. A pull request behin
 rebased by its own session. A migration's version is the time it was written, and two open pull
 requests never share one.
 
-## When Claude is unavailable
+## When a provider is unavailable
 
-The gates are GitHub's, not Claude's: the `check` workflow, the code owners, the ruleset and the
-pre-push hook hold for any author, and the rules are plain documents. When Claude is down or a
-limit is reached, another coding agent takes the request: `AGENTS.md` at the root sends it to
-`CLAUDE.md` and these rules, and its change lands through the same pull request, checks and
-approval. Nothing here waits on one provider.
+The gates are GitHub's, not an agent's: the `check` workflow, the code owners, the ruleset and
+the pre-push hook hold for any author, and the rules are plain documents in git. When one
+provider is down, slow or at its limit, the request goes to the other; any other coding agent
+that reads `AGENTS.md` works too, and so does a person at a terminal, since `pnpm bootstrap`,
+`pnpm dev` and `pnpm check` need no AI at all. Every route lands through the same pull request,
+checks and approval. Nothing here waits on one provider.
 
 ## Decisions
 

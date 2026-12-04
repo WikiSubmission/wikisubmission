@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 # Production is the self-hosted stack on Hetzner; a hosted Supabase project is never in play
-# (CLAUDE.md). A link pins the local stack to that project's images and points the CLI at it.
+# (AGENTS.md). A link pins the local stack to that project's images and points the CLI at it.
 [ ! -f supabase/.temp/project-ref ] || {
   echo "packages/db is linked to a hosted Supabase project. Run: cd packages/db && pnpm exec supabase unlink" >&2
   exit 1

@@ -65,7 +65,7 @@ const config: NextConfig = {
   serverExternalPackages: ["geo-tz"],
   allowedDevOrigins: ["127.0.0.1"],
   // `next dev` writes its own AGENTS.md and CLAUDE.md into the app otherwise; the repository's
-  // CLAUDE.md is the one an agent reads.
+  // AGENTS.md is the one an agent reads.
   agentRules: false,
   // The crawlers that get each page whole, its title and canonical in the head before the body.
   // Next leaves Googlebot out, trusting it to run the page, and so streamed a slow page's metadata

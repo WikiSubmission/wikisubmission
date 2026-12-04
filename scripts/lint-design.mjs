@@ -209,7 +209,7 @@ const rules = [
     voice: true,
   },
   // The words the app shows are Swift string literals, and the site's shared words are the copy
-  // modules' (CLAUDE.md, copy on more than one surface lives in one module).
+  // modules' (AGENTS.md, copy on more than one surface lives in one module).
   {
     name: "exclamation mark in a Swift string",
     test: (line) => literals(line, ['"']).some(exclaims),

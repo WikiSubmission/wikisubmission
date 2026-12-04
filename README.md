@@ -65,7 +65,7 @@ See [Contributing](CONTRIBUTING.md), the [documentation index](docs/README.md), 
    edited by hand. `pnpm check` fails on stale tokens, and CI fails on stale database types.
 
 The long form of all of this is in `docs/`, and the working agreement for agents is in
-`CLAUDE.md`.
+`AGENTS.md`.
 
 ## License
 

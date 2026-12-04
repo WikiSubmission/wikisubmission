@@ -12,7 +12,7 @@ nowhere else. If a change makes a document wrong, fix it in the same commit.
 ## Where the rest of the words live
 
 - `README.md` at the root: what the repository is, how to install and run it.
-- `CLAUDE.md`: the working agreement for agents and the short version of every rule here.
+- `AGENTS.md`: the working agreement for agents and the short version of every rule here.
 - A `README.md` in each package and app: what that piece owns, its commands, and its boundary.
 - Git history: what a document used to say. No document is kept for its history alone.
 - Code comments: why a thing is the way it is. Never a summary of what the line does.

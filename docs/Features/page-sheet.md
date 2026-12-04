@@ -14,6 +14,9 @@ trailing end holds two capsules of the bar's glass, as the app's toolbar groups 
 page's (the sheet's menu and what the page adds) and the sheet's own (on a desk an expand button,
 then the lower button, a chevron). It is the reader's way of opening anything, and is built to open any routed content.
 
+A sheet's page set as a page of its own (`PageSheetFrame`, the chat at `/chat`) keeps its bar pinned
+under the navbar, fading into the page with the bars' soft blur beneath it.
+
 ## Where it lives
 
 - `packages/reader/src/page-sheet.tsx`: `PageSheet`; `PageSheetButton` (a corner glyph button,

@@ -193,12 +193,13 @@ The page leads with the work itself, under a back button to where it came from.
 
 - A recording hosted here plays in the site's one player, the music's (`media.tsx`), so it plays
   on as the reader moves around the site. Audio is a card with its play button; video is a 16:9
-  stage, then its picture with the system's controls and its transcript as a captions track.
+  stage that plays wherever it is pressed, then its picture with the system's controls and its transcript as a captions track.
   The full player gives a recording its credit, Share, fifteen-second skips, Open in Library and
   the transcript lit line by line (`apps/web/lib/library/transcript.ts`).
 - A PDF kept here reads in a reader drawn with pdf.js (`pdf-pages.tsx`): a toolbar with the
   page, the pages before and after and the zoom, over a frame the pages scroll in, each drawn
-  as it nears view. It reads the file a byte range at a time (`rangesOf`, since the route's
+  as it nears view; Left and Right turn the page while the pages fit the frame, and the zoom
+  figure returns them to the frame's width. It reads the file a byte range at a time (`rangesOf`, since the route's
   answers carry no `Content-Length`), and serves the decoders for scanned pages from its own
   package (`app/pdfjs/[file]`).
 - Scripture opens in the Quran reader.

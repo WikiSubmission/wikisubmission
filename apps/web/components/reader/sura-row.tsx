@@ -140,7 +140,11 @@ function ShowMenu({ state }: { state: ReaderState }) {
       <Menu
         anchor={anchor}
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          // Reopened, the menu starts folded, as it first opened.
+          setUnfolded(false);
+        }}
         aria-label="With each verse"
         trailing
         wide

@@ -165,7 +165,8 @@ person asking may not read code and judges by the result. In a team session:
   of your own diff, then one push. Read the tail of a check, not a grep of it, and run a new test
   by its own runner, reading its pass and fail counts, before committing it. Fill in every part
   of the pull request template, in plain words, with what was not checked. Its title is the
-  commit that lands: a conventional subject of at most 64 characters.
+  commit that lands: a conventional subject of at most 64 characters. The `pull-request` check
+  fails on either until it is.
 - A cloud session cannot compile Swift. Say so on a pull request that touches `apps/ios`, and
   dispatch the `ios` workflow on the branch once, when the work is finished.
 - Production is out of reach and stays so: no `prod:` or `secrets` script, no production key,

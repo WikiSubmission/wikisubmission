@@ -29,15 +29,18 @@ a seat at its limit stops, and the request goes to another route.
 3. **Build.** One request, one branch, one pull request. The agent runs `pnpm check` and the
    checks the changed files call for before it pushes, and pushes once.
 4. **Show.** The pull request follows `.github/pull_request_template.md`: what changes in plain
-   words, pictures of the screens touched, what was checked and what was not.
+   words, pictures of the screens touched, what was checked and what was not. The
+   `pull-request` check fails until every section is written and the title is a commit subject
+   of at most 64 characters, so the description reads the same whichever agent wrote it.
 5. **Approve.** Someone other than the person who asked reads the description, looks at the
    pictures and approves. A pull request that touches a guarded path waits for the owner. When
    an app rather than a person authors the pull request, GitHub cannot tell who asked; the
    thread or session can, and the person who asked never approves their own.
 6. **Land.** Squash and merge. A merge to `main` is what production deploys from.
 
-To change something in an open pull request, say so in its thread or session, or as a comment on it; the
-agent pushes again and approvals start over.
+To change something in an open pull request, say so in its thread or session, or as a comment
+on it; the agent pushes again and approvals start over. A review comment left open blocks the
+merge until it is resolved.
 
 ## Guarded paths
 
@@ -64,7 +67,7 @@ whose role allows it.
 ## What an approval means
 
 The approver is not asked to read code. They confirm that the description is what is wanted,
-that the pictures show it, and that `check` is green. The agent is answerable for the code: it
+that the pictures show it, and that `check` and `pull-request` are green. The agent is answerable for the code: it
 reviews its own diff before it asks for approval and lists what it found and fixed.
 
 - **The look.** A change to how a screen looks, beyond what the request's function needs, asks
@@ -84,11 +87,11 @@ requests never share one.
 
 ## When a provider is unavailable
 
-The gates are GitHub's, not an agent's: the `check` workflow, the code owners, the ruleset and
-the pre-push hook hold for any author, and the rules are plain documents in git. When one
-route is down, slow or at its limit, the request goes to another; any other coding agent
-that reads `AGENTS.md` works too, and so does a person at a terminal, since `pnpm bootstrap`,
-`pnpm dev` and `pnpm check` need no AI at all. Every route lands through the same pull request,
+The gates are GitHub's, not an agent's: the `check` and `pull-request` workflows, the code
+owners, the ruleset and the pre-push hook hold for any author, and the rules are plain documents
+in git. When one route is down, slow or at its limit, the request goes to another; any other
+coding agent that reads `AGENTS.md` works too, and so does a person at a terminal, since
+`pnpm bootstrap`, `pnpm dev` and `pnpm check` need no AI at all. Every route lands through the same pull request,
 checks and approval. Nothing here waits on one provider.
 
 ## Decisions

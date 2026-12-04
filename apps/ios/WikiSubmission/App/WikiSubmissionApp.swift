@@ -101,6 +101,10 @@ struct WikiSubmissionApp: App {
         Packs.refresh()
         Task { await PlaceFollower.refresh(session: session) }
       }
+      // A newer Quran pack: the sura names, reciters and documents held in memory are read again.
+      .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
+        if note.object as? String == "quran" { Task { await Catalog.shared.refresh() } }
+      }
       // A connection back: the packs are checked and what waited for the account goes up now,
       // rather than at the next launch or coming to the front.
       .onReceive(NotificationCenter.default.publisher(for: Connection.returned)) { _ in

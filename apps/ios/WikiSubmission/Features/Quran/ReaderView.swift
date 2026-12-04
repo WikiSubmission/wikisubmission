@@ -281,6 +281,11 @@ struct ReaderView: View {
     .onChange(of: chapter.chapterNumber) { endSelecting() }
     .onChange(of: chosen) { copiedChosen = false }
     .task(id: reading) { await load() }
+    // A newer Quran pack read again as it lands, so a correction shows in the sura that is open
+    // rather than at the next one opened.
+    .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
+      if note.object as? String == "quran" { Task { await load() } }
+    }
     .task { await catalog.loadReciters() }
   }
 

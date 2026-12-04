@@ -472,6 +472,15 @@ final class Catalog {
     reading = nil
   }
 
+  /// A newer Quran pack carries the names, reciters and documents again: whatever was read from
+  /// the older one is read once more, the old kept on screen until the new is in. Without this a
+  /// corrected sura title showed only after the app was closed and opened.
+  func refresh() async {
+    if chapters.value != nil, let fresh = try? await QuranAPI.chapters() { chapters = .loaded(fresh) }
+    if !reciters.isEmpty, let fresh = try? await QuranAPI.reciters(), !fresh.isEmpty { reciters = fresh }
+    if documents.value != nil, let fresh = try? await DocumentAPI.documents() { documents = .loaded(fresh) }
+  }
+
   func chapter(_ number: Int) -> Chapter? {
     chapters.value?.first { $0.chapterNumber == number }
   }

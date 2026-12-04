@@ -78,7 +78,7 @@ export const site = {
   },
   source,
   /** This repository, for a link to a file's source or its history. */
-  repository: `${source}/wikisubmission-monorepo`,
+  repository: `${source}/wikisubmission`,
   /**
    * Whether the repository is public. While it is private, nothing links into it: a page shows
    * a document's date without its history, and llms.txt names no source.

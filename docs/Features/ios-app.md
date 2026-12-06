@@ -295,6 +295,9 @@ in its own room.
   in starts a new chat (Ask SubmissionAI, a verse, a work, an overview, a draft), which stops the
   old one's answer, except a plain open while the last is still answering, which comes back to
   it; a kept chat opened from History is that one. The site's chat does the same (`chatAnew`).
+- The chat's bar holds the usage gauge, New Chat (dimmed until something is said, never added
+  later, since an item added to the bar rebuilt it under an open menu and ended the app on
+  iOS 26) and More, whose first item is an account's Chats.
 - The allowance (`AllowanceStore`) is an account's from `my_ai_allowance` and a guest's from the
   service's `allowance` task. Its gauge is in the bar from the first frame, since an item added to
   the bar later rebuilt it under an open menu and ended the app on iOS 26.
@@ -471,5 +474,7 @@ Not tried on a device:
   inline bar with Close, as every sheet does; the in-page title and Cancel are gone.
 - 2026-12-05: Searching within one sura is gone, on the site and in the app.
 - 2026-12-05: A chat's answer goes on when the chat is left; it no longer stops on disappear.
+- 2026-12-05: New Chat stands in the chat's bar and Chats moves into More, as Messages and Notes
+  keep compose in the bar.
 - 2026-12-05: Explore's closing card opens the site in Safari's sheet, so a look at the site
   leaves the reader where they were.

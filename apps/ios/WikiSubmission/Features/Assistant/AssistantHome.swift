@@ -251,14 +251,14 @@ struct AssistantHome: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       // While the field is being typed in, the bar holds the checkmark that puts the keyboard
-      // away, as Notes and Messages do; otherwise History and New chat.
+      // away, as Notes and Messages do; otherwise New chat and More.
       if focused {
         DoneItem { focused = false }
       } else {
         TrailingItems(
-          showsHistory: signedIn,
+          canStartNew: !messages.isEmpty,
           level: allowance.allowance?.level,
-          history: { router.show(.conversations) }, usage: { showsUsage = true }
+          newChat: reset, usage: { showsUsage = true }
         ) { moreMenu }
       }
     }
@@ -289,13 +289,17 @@ struct AssistantHome: View {
     .alert("The chat was not deleted. Try again.", isPresented: $deleteFailed) {}
   }
 
-  /// The bar's More, each item with its symbol as the system's menus set them: while nothing is
-  /// said, what the answers draw on, as the site's Answers from (a work asked about stands checked
-  /// until a scope is chosen, which lets it go); once something is, New chat and Share chat; and
-  /// Delete chat last, asked first. How deep an answer goes is chosen in the composer, where the
-  /// next message is written (`modeMenu`).
+  /// The bar's More, each item with its symbol as the system's menus set them: an account's Chats
+  /// first, its kept conversations; while nothing is said, what the answers draw on, as the site's
+  /// Answers from (a work asked about stands checked until a scope is chosen, which lets it go);
+  /// once something is, Share chat, and Delete chat last, asked first. New chat stands in the bar.
+  /// How deep an answer goes is chosen in the composer, where the next message is written
+  /// (`modeMenu`).
   @ViewBuilder private var moreMenu: some View {
     Menu {
+      if signedIn {
+        Section { Button("Chats", systemImage: "clock.arrow.circlepath") { router.show(.conversations) } }
+      }
       // The answer mode, as the field's own menu sets it, for an account.
       if signedIn { modeChoices.pickerStyle(.menu) }
       if messages.isEmpty {
@@ -307,7 +311,6 @@ struct AssistantHome: View {
         }
         .pickerStyle(.menu)
       } else {
-        Button("New Chat", systemImage: "square.and.pencil", action: reset)
         if canShare { Button("Share Chat", systemImage: "square.and.arrow.up", action: shareChat) }
         Section { Button("Delete Chat", systemImage: "trash", role: .destructive) { deleting = true } }
       }
@@ -1279,10 +1282,12 @@ private struct DoneItem: ToolbarContent {
 /// The bar's trailing controls, each its own on iOS 26 rather than one grouped glass: the usage
 /// gauge, History when signed in, and More, the chat's menu (`moreMenu`).
 private struct TrailingItems<More: View>: ToolbarContent {
-  let showsHistory: Bool
+  /// Whether there is a conversation to leave for a new one; with none, New chat stands dimmed,
+  /// never added later (`usageItem`).
+  let canStartNew: Bool
   /// How near the day's limit is, which tints the usage glyph; nil until it is read.
   let level: AllowanceStore.Level?
-  let history: () -> Void
+  let newChat: () -> Void
   let usage: () -> Void
   @ViewBuilder let more: () -> More
 
@@ -1297,23 +1302,24 @@ private struct TrailingItems<More: View>: ToolbarContent {
       .accessibilityValue(level.map { $0 == .ample ? "Plenty left" : $0 == .half ? "Running low" : "Nearly out" } ?? "")
   }
 
+  /// New chat, as Messages and Notes keep compose in the bar.
+  private var newChatItem: some View {
+    Button("New Chat", systemImage: "square.and.pencil", action: newChat).disabled(!canStartNew)
+  }
+
   var body: some ToolbarContent {
-    // The usage gauge first, then History beside More, the two ways about conversations
-    // together at the trailing end.
+    // The usage gauge first, then New chat beside More at the trailing end, the chats themselves
+    // in More.
     if #available(iOS 26, *) {
       ToolbarItem(placement: .topBarTrailing) { usageItem }
       ToolbarSpacer(.fixed, placement: .topBarTrailing)
-      if showsHistory {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Chats", systemImage: "clock.arrow.circlepath", action: history)
-        }
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-      }
+      ToolbarItem(placement: .topBarTrailing) { newChatItem }
+      ToolbarSpacer(.fixed, placement: .topBarTrailing)
       ToolbarItem(placement: .topBarTrailing) { more() }
     } else {
       ToolbarItemGroup(placement: .topBarTrailing) {
         usageItem
-        if showsHistory { Button("Chats", systemImage: "clock.arrow.circlepath", action: history) }
+        newChatItem
         more()
       }
     }

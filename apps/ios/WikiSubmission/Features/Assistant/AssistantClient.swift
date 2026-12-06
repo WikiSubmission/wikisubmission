@@ -74,6 +74,8 @@ enum AssistantClient {
     /// The whole answer. A guest's carries the service's seal on it and its sources exactly as
     /// the service wrote them, which sharing the chat hands back for the seal to hold.
     case done(text: String, sources: [Source], seal: Sealed?)
+    /// What the reader might ask next, written by the service a moment after the answer is done.
+    case followUps([String])
     case refused(Refusal)
   }
 
@@ -146,7 +148,7 @@ enum AssistantClient {
           urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
           urlRequest.setValue(AppConfig.supabaseAnonKey, forHTTPHeaderField: "apikey")
           urlRequest.setValue("application/json", forHTTPHeaderField: "content-type")
-          var body: [String: Any] = ["message": message, "deep": deep, "scope": scope]
+          var body: [String: Any] = ["message": message, "deep": deep, "scope": scope, "followUps": true]
           if let work { body["work"] = work }
           if let conversation, let request {
             body["conversation"] = conversation.uuidString.lowercased()
@@ -205,6 +207,7 @@ enum AssistantClient {
       let retryAfter: Double?
       let resetsAt: String?
       let seal: String?
+      let questions: [String]?
     }
     guard let raw = try? JSONDecoder().decode(Raw.self, from: Data(line.utf8)) else { return nil }
     switch raw.type {
@@ -213,6 +216,7 @@ enum AssistantClient {
     case "done":
       let sealed = raw.seal.flatMap { seal in rawArray("sources", in: line).map { Sealed(seal: seal, sources: $0) } }
       return .done(text: raw.text ?? "", sources: raw.sources ?? [], seal: sealed)
+    case "followups": return .followUps(raw.questions ?? [])
     case "error": return .refused(Refusal(error: raw.error, reason: raw.reason, retryAfter: raw.retryAfter, resetsAt: raw.resetsAt, message: nil))
     default: return nil
     }

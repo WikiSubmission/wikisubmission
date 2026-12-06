@@ -71,6 +71,12 @@ final class Player {
   /// was asked to play, so the controls show it loading rather than a clock standing still.
   private(set) var waiting = false
   var loading: Bool { isPlaying && waiting }
+  /// Shows the wait only once it has lasted, so the moment between one verse and the next, or a
+  /// seek landing, never flashes a spinner where the pause stands.
+  @ObservationIgnored private var waitShown: Task<Void, Never>?
+  private static let waitBeforeShown: Duration = .milliseconds(400)
+  /// The verses after the one playing, fetched ahead so a recitation runs on without waiting.
+  @ObservationIgnored private let ahead = Ahead()
   var current: Item? { queue.indices.contains(index) ? queue[index] : nil }
   /// How far into the item, and how long it is, in seconds, kept four times a second.
   private(set) var elapsed: Double = 0
@@ -162,10 +168,22 @@ final class Player {
     if let timeObserver, let before { before.removeTimeObserver(timeObserver) }
     waitObserver = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] observed, _ in
       let waiting = observed.timeControlStatus == .waitingToPlayAtSpecifiedRate
-      Task { @MainActor in self?.waiting = waiting }
+      Task { @MainActor in self?.waits(waiting) }
     }
     timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] time in
       MainActor.assumeIsolated { self?.tick(time) }
+    }
+  }
+
+  /// The player waiting on its file, or not: shown once the wait has lasted, cleared at once.
+  private func waits(_ now: Bool) {
+    waitShown?.cancel()
+    waitShown = nil
+    guard now else { waiting = false; return }
+    waitShown = Task { [weak self] in
+      try? await Task.sleep(for: Self.waitBeforeShown)
+      guard !Task.isCancelled else { return }
+      self?.waiting = true
     }
   }
 
@@ -388,6 +406,7 @@ final class Player {
   func stop() {
     settleFade()
     engine.replaceCurrentItem(with: nil)
+    ahead.keep(playing: nil, upcoming: [])
     observeEnd(of: nil)
     next = nil
     queue = []
@@ -473,7 +492,9 @@ final class Player {
       try? AVAudioSession.sharedInstance().setCategory(.playback, mode: video ? .moviePlayback : .default)
       try? AVAudioSession.sharedInstance().setActive(true)
     }
-    let playerItem = AVPlayerItem(url: item.url)
+    // A verse fetched ahead plays from the phone; the verses after it are fetched now.
+    let playerItem = AVPlayerItem(url: ahead.file(for: item.url) ?? item.url)
+    fetchAhead(after: item)
     statusObserver = playerItem.observe(\.status) { [weak self] observed, _ in
       let status = observed.status
       Task { @MainActor in self?.changed(status) }
@@ -489,6 +510,18 @@ final class Player {
       pendingStart = start
       elapsed = start
     }
+  }
+
+  /// The verses after `item` in the list, while it is a verse of a recitation; anything else lets
+  /// go of what was fetched. A sura's last verses fetch none past its end, where the next sura is
+  /// only asked for once it comes.
+  private func fetchAhead(after item: Item) {
+    guard item.verse != nil, let at = queue.firstIndex(where: { $0.id == item.id }) else {
+      ahead.keep(playing: nil, upcoming: [])
+      return
+    }
+    let upcoming = queue[(at + 1)...].prefix(Ahead.most).map(\.url)
+    ahead.keep(playing: item.url, upcoming: Array(upcoming))
   }
 
   /// What the player keeps on the phone between launches, as the site's `ws.music.place`: the

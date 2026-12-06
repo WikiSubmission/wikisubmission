@@ -409,16 +409,16 @@ private struct DeckCardView: View {
     .accessibilityAction(named: Text("Show question"), turn)
   }
 
-  /// See the verses, in the glass with its chevron after it, before Ask: the verses the answer
+  /// See the verses, in the glass with its chevron leading, before Ask: the verses the answer
   /// rests on stand open beneath the row; pressed, they fold and the chevron turns down.
   private var seeVerses: some View {
     Button {
       withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { seeing.toggle() }
     } label: {
       HStack(spacing: WSTokens.Space.xs) {
-        card.verses.count == 1 ? Text("See the verse") : Text("See the verses")
         Image(systemName: "chevron.down")
           .rotationEffect(.degrees(seeing ? 180 : 0))
+        card.verses.count == 1 ? Text("See the verse") : Text("See the verses")
       }
       .lineLimit(1)
     }

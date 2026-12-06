@@ -63,6 +63,8 @@ struct AssistantHome: View {
     var blocks: [AiBlockText] = []
     /// A guest's answer as the service sealed it, which lets the chat be shared as its own words.
     var sealed: AssistantClient.Sealed?
+    /// What the reader might ask next, written by the service a moment after the answer was done.
+    var followUps: [String] = []
   }
 
   /// Openings for a chat, the site's (`CHAT_EXAMPLES` in `apps/web/content/assistant.ts`).
@@ -110,12 +112,7 @@ struct AssistantHome: View {
     "Thanks for waiting",
   ]
 
-  @State private var messages: [Message] = []
   @State private var draft = ""
-  @State private var answering = false
-  @State private var chosenScope = Scope.everything.id
-  @State private var aboutWork: WorkScope?
-  @State private var aboutVerse: VerseKey?
   /// Whether the scope and work the screen was opened with are taken.
   @State private var tookRoute = false
   /// Whether a signed-in reader asks for deeper answers, chosen in the composer (`modeMenu`).
@@ -123,11 +120,7 @@ struct AssistantHome: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Whether the backdrop, faded out after an answer, has stopped its clock.
   @State private var drawingAsleep = false
-  @State private var conversationID: UUID?
   @State private var tookConversation = false
-  /// The overview opened on, handed to the service with a kept conversation's first message so
-  /// it keeps it as its own, then let go.
-  @State private var seed: AssistantClient.Opening?
   @State private var seeded = false
   @State private var about: VerseKey?
   /// The day's allowance in a sheet, from the bar's gauge.
@@ -137,12 +130,6 @@ struct AssistantHome: View {
   @State private var opening = false
   /// Settings, raised for a guest to sign in when the day's share is spent.
   @State private var showsSettings = false
-  /// The answer on its way, so Stop can end it.
-  @State private var inFlight: Task<Void, Never>?
-  /// Its words come but not yet set on the screen, so Stop can set them before it ends.
-  @State private var unshown = Unshown()
-  /// False once the chat is popped from its stack; a screen pushed over it leaves it true.
-  @Environment(\.isPresented) private var isPresented
   @Environment(\.pageMargin) private var margin
   /// A short screen, a phone on its side: the invitation keeps to its title and one row of
   /// questions, which is all the room above the field holds.
@@ -160,9 +147,40 @@ struct AssistantHome: View {
   /// The deletion from the bar's More, asked first.
   @State private var deleting = false
   @State private var deleteFailed = false
-  /// A guest's link and how many messages it holds: the link stands as the chat stood, so it is
-  /// shared again until more is said.
-  @State private var guestLink: (count: Int, url: URL)?
+
+  /// The conversation, held apart from the screen (`ChatSession`): resumed where the chat is
+  /// opened with no subject of its own, a new one where it is opened on a verse, a work, a
+  /// question, an overview or another kept conversation.
+  @State private var chat: ChatSession
+
+  init(
+    conversation: UUID? = nil, scope: String? = nil, prefill: String? = nil, typing: Bool = false,
+    work: WorkScope? = nil, overview: AssistantClient.Opening? = nil, verse: VerseKey? = nil
+  ) {
+    self.conversation = conversation
+    self.scope = scope
+    self.prefill = prefill
+    self.typing = typing
+    self.work = work
+    self.overview = overview
+    self.verse = verse
+    // Only read here, never changed: a view is made again on every redraw of its stack, and the
+    // new conversation becomes the current one as the screen comes in (`begin`).
+    let current = ChatStore.current
+    let subject = prefill?.isEmpty == false || work != nil || overview != nil || verse != nil
+      || (conversation != nil && conversation != current.conversationID)
+    _chat = State(initialValue: subject ? ChatSession() : current)
+  }
+
+  // The conversation's parts, as the screen reads and writes them.
+  private var messages: [Message] { get { chat.messages } nonmutating set { chat.messages = newValue } }
+  private var answering: Bool { chat.answering }
+  private var chosenScope: String { get { chat.chosenScope } nonmutating set { chat.chosenScope = newValue } }
+  private var aboutWork: WorkScope? { get { chat.aboutWork } nonmutating set { chat.aboutWork = newValue } }
+  private var aboutVerse: VerseKey? { get { chat.aboutVerse } nonmutating set { chat.aboutVerse = newValue } }
+  private var conversationID: UUID? { get { chat.conversationID } nonmutating set { chat.conversationID = newValue } }
+  private var seed: AssistantClient.Opening? { get { chat.seed } nonmutating set { chat.seed = newValue } }
+  private var guestLink: (count: Int, url: URL)? { get { chat.guestLink } nonmutating set { chat.guestLink = newValue } }
 
   private var signedIn: Bool { session.user != nil }
   /// A deeper answer is asked for only by an account, the one the service gives it to.
@@ -224,9 +242,8 @@ struct AssistantHome: View {
     .background(WSTokens.Color.page.ignoresSafeArea())
     .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.page), value: messages.isEmpty)
     .task { await begin() }
-    // Popped mid-answer, the answer's stream ends with the chat. A citation or History pushed
-    // over it, or another tab, lets it finish.
-    .onDisappear { if !isPresented { stop() } }
+    // Left mid-answer, popped or covered, the answer goes on: the conversation is held apart
+    // from the screen and stands written when the chat is opened again.
     .navigationTitle("SubmissionAI")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -439,31 +456,11 @@ struct AssistantHome: View {
     ]
   }
 
-  /// The questions offered under the last answer, as the site's (`followUps` in
-  /// `apps/web/lib/ai/chat-follow-ups.ts`): the verses it cites to explain (two at most, never the
-  /// verse the chat is about), the appendix it cites, then the standing ones, to three. Drawn from
-  /// the answer's own sources, so they cost nothing to make.
+  /// The questions offered under the last answer: the ones the service wrote from the question
+  /// and the answer, as the site offers them. None come, none show.
   private func followUps(after message: Message) -> [String] {
-    guard message.role == "assistant", message.refusal == nil, !message.withheld else { return [] }
-    return Self.followUps(message.sources, about: aboutVerse)
-  }
-
-  static func followUps(_ sources: [AssistantClient.Source], about: VerseKey? = nil) -> [String] {
-    var verses: [VerseKey] = []
-    var cited = false
-    for source in sources where source.note != true {
-      guard let key = source.verseKey else { continue }
-      cited = true
-      if key != about, !verses.contains(key) { verses.append(key) }
-    }
-    var offered = verses.prefix(2).map { VerseCopy.question([$0]) }
-    if let appendix = sources.first(where: { $0.kind == "appendix" })?.number {
-      offered.append(String(localized: "What does Appendix \(appendix) say?"))
-    }
-    var standing = [String(localized: "Tell me more."), String(localized: "Explain it more simply.")]
-    if !cited { standing.append(String(localized: "Which verses support this?")) }
-    for question in standing where offered.count < 3 { offered.append(question) }
-    return offered
+    guard message.role == "assistant", message.refusal == nil, !message.withheld, !message.stopped else { return [] }
+    return message.followUps
   }
 
   /// A question of the day, taken into the field with the caret after it, for the reader to send.
@@ -673,6 +670,7 @@ struct AssistantHome: View {
   /// As the screen opens: the scopes, the conversation to carry on, or the offered question once,
   /// set in the field.
   private func begin() async {
+    ChatStore.adopt(chat)
     // A search's overview stands as the first answer at once, the field ready for the follow-up.
     if !seeded, let overview {
       seeded = true
@@ -709,11 +707,14 @@ struct AssistantHome: View {
     // it, and a scope chosen in More or a work let go stays as it was left.
     if !tookRoute {
       tookRoute = true
-      if let scope { chosenScope = scope }
-      if let work { aboutWork = work }
-      if let verse { aboutVerse = verse }
+      // A conversation resumed keeps what it was about.
+      if messages.isEmpty {
+        if let scope { chosenScope = scope }
+        if let work { aboutWork = work }
+        if let verse { aboutVerse = verse }
+      }
     }
-    if !tookConversation, let conversation, signedIn {
+    if !tookConversation, let conversation, signedIn, conversation != conversationID {
       tookConversation = true
       await load(conversation)
       return
@@ -868,24 +869,8 @@ struct AssistantHome: View {
     return false
   }
 
-  /// Ends the answer on its way, marked stopped with Try again, as the service keeps it. What it
-  /// had written stands, every word that had come included; one stopped before its first words
-  /// says so, as the site's does (`STOPPED`).
-  private func stop() {
-    guard let task = inFlight else { return }
-    inFlight = nil
-    task.cancel()
-    answering = false
-    if let i = messages.lastIndex(where: { $0.role == "assistant" }), messages[i].request != nil, !messages[i].failed {
-      if !unshown.text.isEmpty {
-        messages[i].text += unshown.text
-        messages[i].blocks = AiBlockText.set(messages[i].text, sources: messages[i].sources)
-      }
-      if messages[i].text.isEmpty { messages[i].text = String(localized: "Stopped.") }
-      messages[i].stopped = true
-    }
-    unshown.text = ""
-  }
+  /// Ends the answer on its way (`ChatSession.stop`).
+  private func stop() { chat.stop() }
 
   /// A failed answer asked again, under the same request, so the service replaces it; `deep`
   /// where the retry chooses the model itself, as Ask in fast mode does.
@@ -900,7 +885,77 @@ struct AssistantHome: View {
     ask(question, request: request, deep: deep ?? asksDeep)
   }
 
-  private func ask(_ question: String, request: UUID, deep: Bool, fellBack: Bool = false) {
+  private func ask(_ question: String, request: UUID, deep: Bool) {
+    chat.ask(question, request: request, deep: deep, signedIn: signedIn)
+  }
+}
+
+/// The words of an answer on their way that are not yet on the screen: a class, so gathering
+/// them redraws nothing, which is why they are gathered.
+@MainActor private final class Unshown {
+  var text = ""
+}
+
+/// The current conversation with SubmissionAI, one at a time, as the site's chat store holds it:
+/// the chat opened with no subject of its own takes it up again, and a new one takes its place,
+/// ending any answer the old one had on its way, as the site's does.
+@MainActor enum ChatStore {
+  static private(set) var current = ChatSession()
+
+  /// The conversation a chat screen shows becomes the current one as it comes in.
+  static func adopt(_ chat: ChatSession) {
+    guard current !== chat else { return }
+    current.stop()
+    current = chat
+  }
+}
+
+/// A conversation held apart from the screen that shows it, so an answer on its way goes on when
+/// the chat is popped or covered by a screen pushed over it, and stands written when the chat is
+/// opened again: what was said, the answer on its way, and what the conversation is about.
+@MainActor @Observable final class ChatSession {
+  var messages: [AssistantHome.Message] = []
+  private(set) var answering = false
+  var chosenScope = Scope.everything.id
+  var aboutWork: AssistantHome.WorkScope?
+  var aboutVerse: VerseKey?
+  var conversationID: UUID?
+  /// The overview opened on, handed to the service with a kept conversation's first message so
+  /// it keeps it as its own, then let go.
+  var seed: AssistantClient.Opening?
+  /// A guest's link and how many messages it holds: the link stands as the chat stood, so it is
+  /// shared again until more is said.
+  var guestLink: (count: Int, url: URL)?
+  /// The answer on its way, so Stop can end it.
+  @ObservationIgnored private var inFlight: Task<Void, Never>?
+  /// The message the field waits on. Once its answer is done the field is let go while the stream
+  /// is read on for the follow-ups, so an ask that ends later never lets go of a newer one.
+  @ObservationIgnored private var asking: UUID?
+  /// Its words come but not yet set on the screen, so Stop can set them before it ends.
+  private let unshown = Unshown()
+
+  /// Ends the answer on its way, marked stopped with Try again, as the service keeps it. What it
+  /// had written stands, every word that had come included; one stopped before its first words
+  /// says so, as the site's does (`STOPPED`).
+  func stop() {
+    guard let task = inFlight else { return }
+    inFlight = nil
+    asking = nil
+    task.cancel()
+    answering = false
+    if let i = messages.lastIndex(where: { $0.role == "assistant" }), messages[i].request != nil, !messages[i].failed {
+      if !unshown.text.isEmpty {
+        messages[i].text += unshown.text
+        messages[i].blocks = AiBlockText.set(messages[i].text, sources: messages[i].sources)
+      }
+      if messages[i].text.isEmpty { messages[i].text = String(localized: "Stopped.") }
+      messages[i].stopped = true
+    }
+    unshown.text = ""
+  }
+
+  func ask(_ question: String, request: UUID, deep: Bool, signedIn: Bool, fellBack: Bool = false) {
+    typealias Message = AssistantHome.Message
     let turns = messages.filter { !$0.failed && !$0.withheld }.map { AssistantClient.Turn(role: $0.role, text: $0.text) }
     if signedIn, conversationID == nil { conversationID = UUID() }
     let conversation = signedIn ? conversationID : nil
@@ -911,16 +966,18 @@ struct AssistantHome: View {
     pending.fellBack = fellBack
     messages.append(pending)
     let id = pending.id
+    asking = id
     answering = true
     // Felt as the question goes, and again as the answer is written or fails.
     Haptics.play(.tap)
-    inFlight = Task {
-      defer {
-        if !Task.isCancelled {
-          answering = false
-          inFlight = nil
-        }
+    inFlight = Task { [self] in
+      @MainActor func letGo() {
+        guard asking == id else { return }
+        asking = nil
+        answering = false
+        inFlight = nil
       }
+      defer { if !Task.isCancelled { letGo() } }
       // Tokens are gathered and shown a few times a second, so a long answer is not set again
       // on every word.
       let buffer = unshown
@@ -955,16 +1012,20 @@ struct AssistantHome: View {
             // The conversation is kept with its opening now; later messages carry none.
             seed = nil
             Haptics.play(.success)
+            // The field is free now; the follow-ups may still come.
+            letGo()
+          case .followUps(let questions):
+            messages[i].followUps = questions
           case .refused(let refusal) where refusal.deepSpent && deep:
             // The day's deeper answers are spent: the chat turns to Fast and asks again itself,
             // once this send has let go of the field, the answer saying so above it.
             buffer.text = ""
-            self.deep = false
+            UserDefaults.standard.set(false, forKey: AssistantClient.deepKey)
             let turn = messages.count - 2
-            Task { @MainActor in
+            Task { [self] in
               guard !answering, messages.indices.contains(turn + 1), messages[turn + 1].id == id else { return }
               messages.removeSubrange(turn...)
-              ask(question, request: request, deep: false, fellBack: true)
+              ask(question, request: request, deep: false, signedIn: signedIn, fellBack: true)
             }
             return
           case .refused(let refusal):
@@ -987,12 +1048,6 @@ struct AssistantHome: View {
       }
     }
   }
-}
-
-/// The words of an answer on their way that are not yet on the screen: a class, so gathering
-/// them redraws nothing, which is why they are gathered.
-@MainActor private final class Unshown {
-  var text = ""
 }
 
 /// One turn: what was asked in a bubble of glass; an answer as text, its sources beneath it as

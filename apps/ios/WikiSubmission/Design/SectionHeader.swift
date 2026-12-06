@@ -101,14 +101,12 @@ extension VerticalAlignment {
 }
 
 /// A title that folds what stands beneath it, its chevron after its last word: pointing on while
-/// folded, down once open. The deck's deeper questions, in the accent, and the verse sheet's
-/// sections (Word by word, Related verses, Topics), in the first ink, alike, as the site's folds.
+/// folded, down once open. The deck's deeper questions, in the accent, as the site's folds. A
+/// section's title is a `FoldTitle`.
 struct FoldLabel: View {
   let title: Text
   let open: Bool
   var color: Color = WSTokens.Color.ink1
-  /// A section's heading, read as one; a deeper question is not.
-  var header = false
   let toggle: () -> Void
 
   var body: some View {
@@ -122,7 +120,6 @@ struct FoldLabel: View {
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityAddTraits(header ? .isHeader : [])
     .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
   }
 }

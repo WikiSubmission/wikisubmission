@@ -278,26 +278,30 @@ struct VerseSheet: View {
   }
 }
 
-/// A section that folds, open by default: its title with a chevron after it, as the deck's deeper
-/// questions fold (`FoldLabel`), its contents settling in and out.
+/// A section that folds, open by default, set as a community page's sections are: apart under a
+/// hairline, its title folding it (`FoldTitle`), its contents settling in and out.
 private struct Fold<Content: View>: View {
-  let title: LocalizedStringKey
+  let title: String
   @ViewBuilder let content: Content
   @State private var open: Bool
 
-  init(_ title: LocalizedStringKey, opensFolded: Bool = false, @ViewBuilder content: () -> Content) {
-    self.title = title
+  init(_ title: String.LocalizationValue, opensFolded: Bool = false, @ViewBuilder content: () -> Content) {
+    self.title = String(localized: title)
     self.content = content()
     _open = State(initialValue: !opensFolded)
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      FoldLabel(title: Text(title), open: open, header: true) {
-        withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { open.toggle() }
+    VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+      Rectangle().fill(WSTokens.Color.hairline1).frame(height: WSTokens.hairline)
+      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+        FoldTitle(title: title, open: open) {
+          withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { open.toggle() }
+        }
+        if open { content.transition(.opacity) }
       }
-      if open { content.transition(.opacity) }
     }
+    .padding(.top, WSTokens.Space.sm)
     .clipped()
   }
 }

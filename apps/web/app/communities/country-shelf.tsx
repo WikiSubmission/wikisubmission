@@ -8,9 +8,9 @@ import { listedPlaces } from "../../lib/communities/vicinities";
 import { CountryAll, LONG } from "./country-all";
 
 /**
- * One country's places under an area: its name as a group's heading where the area holds more
- * than one country (`titled`), the places as a row that scrolls sideways. An area of one country
- * shows the area's title alone over the row. A long row ends on how many it holds and See all.
+ * One country's places under an area: its name as a group's heading (`titled`) wherever the area
+ * is not one country's own (Europe) or holds another beside it, the places as a row that scrolls
+ * sideways. A country's own area holding only its places shows the area's title alone over the row. A long row ends on how many it holds and See all.
  */
 export function CountryShelf({
   country,

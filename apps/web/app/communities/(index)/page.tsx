@@ -7,7 +7,7 @@ import {
   publishedCommunities,
   publishedOnline,
 } from "../../../lib/communities";
-import { areaOrder, areaTitle } from "../../../lib/communities/areas";
+import { areaIsCountry, areaOrder, areaTitle } from "../../../lib/communities/areas";
 import { areaTone, together } from "../../../lib/communities/order";
 import { communityEntries } from "../../../lib/communities/search-entries";
 import { communityViewer, requestCountry, requestHere } from "../../../lib/communities/viewer";
@@ -35,7 +35,7 @@ export const dynamic = "force-dynamic";
 /**
  * The places: a signed-in Submitter's own community first, or the way to choose one; then an area
  * at a time, ordered for the reader by nearness (`NearAreas`), and within it a row a country,
- * titled only where the area has more than one, the places as tiles in the area's tone kept
+ * titled unless the area is one country's own and holds no other, the places as tiles in the area's tone kept
  * together by region, those near the reader's city first. Each area starts open and folds under
  * its title. The groups online are the other view.
  */
@@ -56,6 +56,7 @@ export default async function Communities() {
       title: areaTitle(area, rows),
       tone: areaTone(area, order),
       rows: all.filter((c) => c.area === area).sort(together),
+      country: areaIsCountry(area, rows),
     }))
     .filter((g) => g.rows.length);
   return (

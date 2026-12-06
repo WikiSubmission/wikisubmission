@@ -1,4 +1,5 @@
 import type { Row } from "@ws/db";
+import { countryName } from "./time.ts";
 
 /**
  * An area of the world a community is listed under, as `community_areas` holds it: its id as the
@@ -39,3 +40,14 @@ export const areaFromSlug = (slug: string, areas: readonly Area[]): string | nul
 
 /** A region's page: every community in it, found by place. */
 export const areaHref = (id: string) => `/communities/areas/${areaSlug(id)}`;
+
+/**
+ * Whether an area is one country's own, its title that country's name (the United States, which
+ * also holds Puerto Rico; Canada), rather than a part of the world that holds many (Europe). The
+ * places in no area are no country's. An area of many names the country over each of its rows,
+ * however few countries have places in it yet, so Stockholm reads as Sweden's.
+ */
+export const areaIsCountry = (id: string, areas: readonly Area[]): boolean => {
+  const area = areas.find((a) => a.id === id);
+  return Boolean(area?.countries.some((c) => countryName(c) === area.title));
+};

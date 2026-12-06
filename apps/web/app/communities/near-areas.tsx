@@ -17,12 +17,16 @@ import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
 import { CountryShelf } from "./country-shelf";
 
-/** An area as the page lists it: its id, its title, its tone and its places kept together. */
+/**
+ * An area as the page lists it: its id, its title, its tone, its places kept together, and whether
+ * it is one country's own (`areaIsCountry`).
+ */
 export interface AreaShelves {
   area: string;
   title: string;
   tone: GeometryTone;
   rows: PublicCommunity[];
+  country: boolean;
 }
 
 /**
@@ -56,7 +60,7 @@ function byCountry(
  * The places, an area at a time, ordered for the reader as the app's list orders them
  * (`Community.byNearness`): the area holding their community first, then by how near each stands
  * to the city they keep, then the area holding their country, then the areas' own order. Within an
- * area a row a country, titled only where the area has more than one; the places within a drive of
+ * area a row a country, titled unless the area is one country's own and holds no other; the places within a drive of
  * the city lead it with the Nearby pill. Each area's title folds its places away and opens them
  * again under the accent chevron at its end, as the app's region headings do. Every area starts
  * open, so a reader sees every place without a tap.
@@ -105,7 +109,7 @@ export function NearAreas({
               country={country}
               rows={rows}
               tone={g.tone}
-              titled={countries.length > 1}
+              titled={!g.country || countries.length > 1}
               near={near}
               own={own}
               vicinities={vicinities}

@@ -4,6 +4,7 @@ import {
   type Area,
   areaFromSlug,
   areaHref,
+  areaIsCountry,
   areaOf,
   areaOrder,
   areaSlug,
@@ -39,4 +40,11 @@ test("a region's address names it again, hyphens and all", () => {
   assert.equal(areaFromSlug("united-kingdom", areas), "united_kingdom");
   assert.equal(areaFromSlug(areaSlug(""), areas), "");
   assert.equal(areaFromSlug("atlantis", areas), null);
+});
+
+test("an area titled for one of its countries is that country's, and Europe is no one's", () => {
+  assert.equal(areaIsCountry("united_states", areas), true);
+  assert.equal(areaIsCountry("canada", areas), true);
+  assert.equal(areaIsCountry("europe", areas), false);
+  assert.equal(areaIsCountry("", areas), false);
 });

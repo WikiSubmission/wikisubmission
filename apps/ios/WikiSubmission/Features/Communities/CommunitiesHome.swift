@@ -530,6 +530,14 @@ struct Community: Decodable, Identifiable, Hashable {
     let title: String
     let position: Int
     let countries: [String]?
+
+    /// Whether it is one country's own, its title that country's name in English, as the rows
+    /// write titles (the United States, which also holds Puerto Rico; Canada), rather than a part
+    /// of the world that holds many (Europe), as the site's `areaIsCountry`.
+    var isCountry: Bool {
+      let english = Locale(identifier: "en")
+      return (countries ?? []).contains { english.localizedString(forRegionCode: $0) == title }
+    }
   }
 
   /// A kind of gathering as `community_meetup_kinds` holds it.
@@ -735,6 +743,13 @@ struct Community: Decodable, Identifiable, Hashable {
   @MainActor static func areaID(of items: [Community]) -> String {
     guard let area = items.first?.area, areas.contains(where: { $0.id == area }) else { return "" }
     return area
+  }
+
+  /// Whether a group of `byArea` or `byNearness` is one country's own area (`Area.isCountry`);
+  /// Elsewhere is no country's.
+  @MainActor static func isCountryArea(of items: [Community]) -> Bool {
+    let id = areaID(of: items)
+    return areas.first { $0.id == id }?.isCountry ?? false
   }
 
   /// How far a drive reaches, as the site's `NEAR_KM`.
@@ -1096,7 +1111,8 @@ struct CommunitiesHome: View {
             let nearIDs = Set(near.map(\.id))
             // Each region folds under its title, as the site's page folds its areas, every one
             // open at first, and within one, a shelf of cards a country, those within a drive
-            // first, the country named only where the region holds more than one.
+            // first, the country named unless the region is one country's own and holds no
+            // other, so Stockholm reads as Sweden's under Europe.
             ForEach(groups, id: \.title) { region in
               let open = !turned.contains(region.title)
               regionHeader(region.title, open: open)
@@ -1112,7 +1128,7 @@ struct CommunitiesHome: View {
                 ForEach(countries, id: \.self) { country in
                   let items = ordered.filter { $0.country == country }
                   VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-                    if countries.count > 1, let first = items.first {
+                    if countries.count > 1 || !Community.isCountryArea(of: items), let first = items.first {
                       Text(first.countryName).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
                         .padding(.horizontal, margin)
                     }

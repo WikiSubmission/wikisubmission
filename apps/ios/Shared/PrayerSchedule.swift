@@ -241,11 +241,12 @@ enum Clock {
     (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? "a").contains("a")
   }
 
-  /// "5h 18m" or "18m", never less than a minute.
+  /// "5h 18m", "1h" on the hour, or "18m", never less than a minute.
   static func span(_ seconds: TimeInterval) -> String {
     let minutes = max(1, Int((abs(seconds) / 60).rounded()))
     let hours = minutes / 60
-    return hours > 0 ? "\(hours)h \(minutes % 60)m" : "\(minutes)m"
+    guard hours > 0 else { return "\(minutes)m" }
+    return minutes % 60 == 0 ? "\(hours)h" : "\(hours)h \(minutes % 60)m"
   }
 
   /// The zone's short name now: "PDT", or "GMT+3" where it has no letters.

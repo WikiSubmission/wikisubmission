@@ -34,13 +34,13 @@ actor LocalSearch {
   private var blocks: [Block]?
 
   /// One set (`quran_verses`, `quran_subtitles`, `quran_footnotes`) in one language.
-  func segment(_ table: String, column: String, words: [String], phrase: String, chapter: Int?, rows: Int) async throws -> [Hit] {
+  func segment(_ table: String, column: String, words: [String], phrase: String, rows: Int) async throws -> [Hit] {
     let wanted = Self.wanted(words)
     guard !wanted.isEmpty else { return [] }
     let whole = Self.fold(phrase).replacingOccurrences(of: "\"", with: "")
     let all = try await held(table, column: column)
     var found: [(line: Line, score: Int)] = []
-    for line in all where chapter == nil || line.chapter == chapter {
+    for line in all {
       guard wanted.allSatisfy({ Self.matches($0, in: line.folded) }) else { continue }
       var score = !whole.isEmpty && line.folded.contains(whole) ? 100 : 0
       for word in wanted where word.core.count > 1 { score += 10 * Self.wholeWords(word.core, in: line.folded) }

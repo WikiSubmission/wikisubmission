@@ -4,8 +4,10 @@ import WSTokens
 /// The chat with SubmissionAI, a screen of its own on any room's stack (`Route.chat`), held as
 /// Messages holds a conversation (docs/Rules/ios.md): what was asked in a bubble at the trailing
 /// edge, the answer as text on the page with the verses and works it rests on beneath it, each a
-/// step to that verse. Before anything is said, the site's invitation: "Ask anything." over the
-/// day's questions as a wall of brick, the field already holding the caret, and in the bar's More
+/// step to that verse, and beneath the last answer the questions to carry it on. Before anything
+/// is said, the site's invitation: "Ask anything." over the day's questions as a wall of brick
+/// (in a chat about one verse, its card over the questions to ask of it), the field already
+/// holding the caret, and in the bar's More
 /// what the answers draw on. While an answer is on its way, Send becomes Stop, and what
 /// was written stands. Signed in, the conversation is kept by the service and found again under
 /// History; a guest's lives here until the screen goes. The caution stands once, under the last
@@ -27,6 +29,9 @@ struct AssistantHome: View {
   /// A search's overview the chat opens on, as its first answer, for the reader to follow up as
   /// the site's Ask a follow-up does. Nothing is asked until they do.
   var overview: AssistantClient.Opening? = nil
+  /// One verse the chat is about: its card stands at the head of the chat, the questions to ask
+  /// of it in place of the day's, and the first question names it where it does not already.
+  var verse: VerseKey? = nil
 
   /// A Library work a conversation is about: its id for the service, its title for the reader.
   struct WorkScope: Hashable {
@@ -110,6 +115,7 @@ struct AssistantHome: View {
   @State private var answering = false
   @State private var chosenScope = Scope.everything.id
   @State private var aboutWork: WorkScope?
+  @State private var aboutVerse: VerseKey?
   /// Whether the scope and work the screen was opened with are taken.
   @State private var tookRoute = false
   /// Whether a signed-in reader asks for deeper answers, chosen in the composer (`modeMenu`).
@@ -175,11 +181,18 @@ struct AssistantHome: View {
               .foregroundStyle(WSTokens.Color.ink2)
               .lineLimit(1)
           }
+          // The verse the chat is about, its card at the head of the conversation, as it stood
+          // over the questions before anything was said.
+          if let aboutVerse, !messages.isEmpty {
+            StudyVerse(key: aboutVerse) { about = $0 }
+          }
           ForEach(messages) { message in
             let last = message.id == messages.last?.id
             MessageView(
               message: message, writing: answering && last,
               share: shareAction(last: last),
+              followUps: last && !answering ? followUps(after: message) : [],
+              pick: take,
               retry: { retry(message) },
               useFast: {
                 deep = false
@@ -341,7 +354,11 @@ struct AssistantHome: View {
   /// pressed fills the field for the reader to send or change; nothing is sent for them. On a short
   /// screen the sparkle is left out and the wall is one row, so nothing spills under the bar above
   /// or the field below.
-  private var invitation: some View {
+  @ViewBuilder private var invitation: some View {
+    if let aboutVerse { verseInvitation(aboutVerse) } else { generalInvitation }
+  }
+
+  private var generalInvitation: some View {
     let short = heightClass == .compact
     return VStack(spacing: short ? WSTokens.Space.sm : WSTokens.Space.lg) {
       Spacer(minLength: short ? WSTokens.Space.sm : WSTokens.Space.lg)
@@ -377,6 +394,78 @@ struct AssistantHome: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
+  /// Before anything is said in a chat about one verse: "Ask about 2:255" over the verse's own
+  /// card at the head of the screen (scrolling where the verse is long), and above the composer
+  /// the questions to ask of it, as the day's stand in a chat about anything.
+  private func verseInvitation(_ key: VerseKey) -> some View {
+    let short = heightClass == .compact
+    return VStack(spacing: WSTokens.Space.md) {
+      ScrollView {
+        VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+            Text("Ask about \(key.description)")
+              .role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
+              .accessibilityAddTraits(.isHeader)
+            if signedIn { modeMenu { modePill } }
+          }
+          StudyVerse(key: key) { about = $0 }
+        }
+        .pageMargins()
+        .padding(.vertical, WSTokens.Space.md)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .scrollIndicators(.hidden)
+      Bricks(items: Self.verseOpenings(key), rows: short ? 1 : 2, weight: \.count, pick: take) { Text($0) }
+        .accessibilityLabel("Questions to ask")
+        .opacity(draft.isEmpty ? 1 : 0)
+        .allowsHitTesting(draft.isEmpty)
+        .accessibilityHidden(!draft.isEmpty)
+        .animation(.easeOut(duration: WSTokens.Motion.fast), value: draft.isEmpty)
+        .padding(.bottom, WSTokens.Space.sm)
+    }
+    .frame(maxWidth: WSTokens.Screen.reading)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  /// The questions a chat about one verse opens with, as the site's (`verseOpenings` in
+  /// `apps/web/content/assistant.ts`).
+  static func verseOpenings(_ key: VerseKey) -> [String] {
+    let verse = key.description
+    return [
+      VerseCopy.question([key]),
+      String(localized: "What is the context of verse \(verse)?"),
+      String(localized: "Which verses relate to \(verse)?"),
+      String(localized: "How does \(verse) apply today?"),
+    ]
+  }
+
+  /// The questions offered under the last answer, as the site's (`followUps` in
+  /// `apps/web/lib/ai/chat-follow-ups.ts`): the verses it cites to explain (two at most, never the
+  /// verse the chat is about), the appendix it cites, then the standing ones, to three. Drawn from
+  /// the answer's own sources, so they cost nothing to make.
+  private func followUps(after message: Message) -> [String] {
+    guard message.role == "assistant", message.refusal == nil, !message.withheld else { return [] }
+    return Self.followUps(message.sources, about: aboutVerse)
+  }
+
+  static func followUps(_ sources: [AssistantClient.Source], about: VerseKey? = nil) -> [String] {
+    var verses: [VerseKey] = []
+    var cited = false
+    for source in sources where source.note != true {
+      guard let key = source.verseKey else { continue }
+      cited = true
+      if key != about, !verses.contains(key) { verses.append(key) }
+    }
+    var offered = verses.prefix(2).map { VerseCopy.question([$0]) }
+    if let appendix = sources.first(where: { $0.kind == "appendix" })?.number {
+      offered.append(String(localized: "What does Appendix \(appendix) say?"))
+    }
+    var standing = [String(localized: "Tell me more."), String(localized: "Explain it more simply.")]
+    if !cited { standing.append(String(localized: "Which verses support this?")) }
+    for question in standing where offered.count < 3 { offered.append(question) }
+    return offered
+  }
+
   /// A question of the day, taken into the field with the caret after it, for the reader to send.
   private func take(_ question: String) {
     draft = question
@@ -403,6 +492,7 @@ struct AssistantHome: View {
   /// What the empty field says: a follow-up once something is said, else the work asked about, else anything.
   private var prompt: String {
     if !messages.isEmpty { return String(localized: "Ask a follow-up") }
+    if let aboutVerse { return String(localized: "Ask about \(aboutVerse.description)") }
     if let aboutWork { return String(localized: "Ask about \(aboutWork.title)") }
     return String(localized: "Ask anything")
   }
@@ -621,6 +711,7 @@ struct AssistantHome: View {
       tookRoute = true
       if let scope { chosenScope = scope }
       if let work { aboutWork = work }
+      if let verse { aboutVerse = verse }
     }
     if !tookConversation, let conversation, signedIn {
       tookConversation = true
@@ -682,6 +773,7 @@ struct AssistantHome: View {
     messages = []
     conversationID = nil
     aboutWork = nil
+    aboutVerse = nil
     guestLink = nil
     seed = nil
     draft = ""
@@ -751,7 +843,29 @@ struct AssistantHome: View {
     draft = ""
     // The keyboard goes as the question does, so the answer has the screen.
     focused = false
-    ask(question, request: UUID(), deep: asksDeep)
+    ask(Self.naming(question, aboutVerse, first: messages.isEmpty), request: UUID(), deep: asksDeep)
+  }
+
+  /// A chat's first question about its verse names the verse where it does not already, so the
+  /// service knows what "it" is: "About verse 2:255: What does the throne mean?"
+  static func naming(_ question: String, _ verse: VerseKey?, first: Bool) -> String {
+    guard first, let verse, !names(question, verse) else { return question }
+    return String(localized: "About verse \(verse.description): \(question)")
+  }
+
+  /// Whether the words name the verse's key itself, not a longer number around it: "79:18" in
+  /// "Is 79:18 literal?", never in "79:180" or "179:18", as the site's `namesVerse`.
+  static func names(_ text: String, _ verse: VerseKey) -> Bool {
+    let key = verse.description
+    var from = text.startIndex
+    while let found = text.range(of: key, range: from..<text.endIndex) {
+      let before = found.lowerBound == text.startIndex ? nil : text[text.index(before: found.lowerBound)]
+      let after = found.upperBound == text.endIndex ? nil : text[found.upperBound]
+      let bound: (Character?) -> Bool = { c in c.map { !$0.isNumber && $0 != ":" } ?? true }
+      if bound(before), bound(after) { return true }
+      from = text.index(after: found.lowerBound)
+    }
+    return false
   }
 
   /// Ends the answer on its way, marked stopped with Try again, as the service keeps it. What it
@@ -891,6 +1005,10 @@ private struct MessageView: View {
   var writing = false
   /// Opens the chat's share sheet; offered under the last answer only, since the link holds them all.
   var share: (() -> Void)?
+  /// The questions offered beneath the last answer, to carry the conversation on.
+  var followUps: [String] = []
+  /// Takes one into the field, for the reader to send or change; nothing is sent for them.
+  var pick: (String) -> Void = { _ in }
   let retry: () -> Void
   /// Asks again for a quick answer, where the day's deeper ones are spent.
   let useFast: () -> Void
@@ -961,8 +1079,25 @@ private struct MessageView: View {
           AiSourceRows(sources: message.sources, bleed: margin, openVerse: openVerse, openDocument: openDocument)
         }
         if finished { actions }
+        if finished, !followUps.isEmpty { suggestions }
       }
     }
+  }
+
+  /// The ways on from the answer, each a capsule that fills the field, as the site's.
+  private var suggestions: some View {
+    FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
+      ForEach(followUps, id: \.self) { question in
+        Button { pick(question) } label: {
+          // Whole, wrapping where it is long, never cut.
+          Label(question, systemImage: "arrow.turn.down.right").multilineTextAlignment(.leading)
+        }
+        .glassAction(size: .small)
+      }
+    }
+    .padding(.top, WSTokens.Space.xs)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Follow-up questions")
   }
 
   /// A whole answer, written to its end.

@@ -322,7 +322,7 @@ struct TopicTile: View {
     // Its tone alone, with no geometry, as the site's subject cards are.
     GeometryTile(tone: tone, pattern: .plain) {
       VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-        Text(title).role(WSTokens.Role.heading).lineLimit(2)
+        Text(title).role(WSTokens.Role.heading).lineLimit(3)
         Spacer(minLength: 0)
         if !note.isEmpty {
           Text(note).role(WSTokens.Role.subhead).lineLimit(2)

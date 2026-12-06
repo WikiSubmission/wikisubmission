@@ -231,7 +231,9 @@ private struct RoomView: View {
         SettingsItem { showsSettings = true }
       }
       .toolbarForeground()
-      .navigationDestination(for: Route.self) { $0.destination }
+      // A pushed screen takes its environment from the stack, not from the room it was pushed
+      // from, so its bar's glyphs had fallen to the accent: each takes the first ink as the room's.
+      .navigationDestination(for: Route.self) { $0.destination.toolbarForeground() }
     }
     .environment(\.decorativeMotion, roomsShown && router.room == room)
     // Presented views take the app's objects by hand: what the system hosts apart from the tree

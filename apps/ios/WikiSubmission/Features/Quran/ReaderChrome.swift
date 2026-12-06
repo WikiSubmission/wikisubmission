@@ -37,8 +37,6 @@ struct ReaderMenu: View {
           Label("Share", systemImage: "square.and.arrow.up")
         }
         Button("Select", systemImage: "checkmark.circle", action: select)
-        // Search narrowed to this sura, as the site's dock offers "In Sura N".
-        Button("Search in Sura", systemImage: "magnifyingglass") { router.search(inSura: chapter.chapterNumber) }
       }
       if let overview {
         Button("Overview", systemImage: "sparkles") {
@@ -47,12 +45,15 @@ struct ReaderMenu: View {
           router.show(.chat(scope: "scripture", typing: true, opening: overview.opening(question)))
         }
       }
-      // Every choice below keeps the menu open, so several are made in one visit; the rows are
-      // words alone, so each lines up after the check, and a row that opens a list names the
-      // choice it holds.
+      // Every choice below keeps the menu open, so several are made in one visit. Each row
+      // carries its symbol, as the system's menus set theirs, so a row is found by its shape; a
+      // row that opens a list is named by the choice it holds, the section above saying what it
+      // is, so no second line stands under it with the system's wide gap between the two.
       Section("Reading style") {
         ForEach(ReadingMode.allCases) { mode in
-          Toggle(mode.label, isOn: Binding(get: { settings.mode == mode }, set: { if $0 { settings.mode = mode } }))
+          Toggle(isOn: Binding(get: { settings.mode == mode }, set: { if $0 { settings.mode = mode } })) {
+            Label(mode.label, systemImage: mode.symbol)
+          }
         }
       }
       .menuActionDismissBehavior(.disabled)
@@ -73,7 +74,7 @@ struct ReaderMenu: View {
             ))
           }
         } label: {
-          Text(settings.readsOriginal ? "Arabic" : settings.primary.label)
+          Label(settings.readsOriginal ? "Arabic" : settings.primary.label, systemImage: "character.book.closed")
         }
         .menuActionDismissBehavior(.disabled)
         // The others beside it, each verse carrying them under its own, in Verses only: Reading is
@@ -82,9 +83,9 @@ struct ReaderMenu: View {
           Menu {
             ForEach(Translation.allCases.filter { $0 != settings.primary }) { shown(.translation($0)) }
           } label: {
-            Text("More translations")
+            // The ones shown, where any are, as the row's own name, so it reads in one line.
             let on = settings.additional.compactMap { if case .translation(let t) = $0 { t.label } else { nil } }
-            if !on.isEmpty { Text(on.formatted(.list(type: .and))) }
+            Label(on.isEmpty ? "More translations" : on.formatted(.list(type: .and)), systemImage: "plus.square.on.square")
           }
           .menuActionDismissBehavior(.disabled)
         }
@@ -99,8 +100,8 @@ struct ReaderMenu: View {
           // A way of setting the Arabic, so offered only beneath it, as the site's is.
           if settings.additional.contains(.arabic) { shown(.words) }
           shown(.transliteration)
-          Toggle("Subtitles", isOn: $settings.subtitles)
-          Toggle("Footnotes", isOn: $settings.footnotes)
+          Toggle(isOn: $settings.subtitles) { Label("Subtitles", systemImage: "text.line.first.and.arrowtriangle.forward") }
+          Toggle(isOn: $settings.footnotes) { Label("Footnotes", systemImage: "asterisk") }
         }
         .menuActionDismissBehavior(.disabled)
       }
@@ -110,9 +111,10 @@ struct ReaderMenu: View {
           Menu {
             ReciterChoices(selection: $settings.reciter, reciters: catalog.reciters)
           } label: {
-            Text("Reciter")
             if let reciter = catalog.reciter(settings.reciter) {
-              Text("\(reciter.shown), \(NowPlaying.languageLabel(reciter.language))")
+              Label("\(reciter.shown), \(NowPlaying.languageLabel(reciter.language))", systemImage: "person.wave.2")
+            } else {
+              Label("Reciter", systemImage: "person.wave.2")
             }
           }
         }
@@ -138,7 +140,9 @@ struct ReaderMenu: View {
 
   /// A switch for one thing a card can carry, on while it is shown.
   private func shown(_ language: Additional) -> some View {
-    Toggle(language.label, isOn: Binding(get: { settings.additional.contains(language) }, set: { _ in settings.toggle(language) }))
+    Toggle(isOn: Binding(get: { settings.additional.contains(language) }, set: { _ in settings.toggle(language) })) {
+      Label(language.label, systemImage: language.symbol)
+    }
   }
 
   /// A new voice restarts the verse being recited, as the site's does.

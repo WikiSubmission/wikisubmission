@@ -10,7 +10,8 @@ import WSTokens
 /// leaves none.
 struct CommunityStep: View {
   let done: () -> Void
-  /// On the way in it is a stage; from Settings it is a sheet, closer set.
+  /// On the way in it is a stage; from Settings, Practices and a community's page it is a sheet,
+  /// named inline in its bar with Close at the leading end, as every sheet is.
   var greets = true
   @Environment(Session.self) private var session
   @State private var communities: Loadable<[Community]> = .idle
@@ -30,23 +31,44 @@ struct CommunityStep: View {
   private var compact: Bool { searching || !greets }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-        Text(greets ? "Your community" : "Community")
-          .role(compact ? WSTokens.Role.heading : WSTokens.Role.display)
-          .fixedSize(horizontal: false, vertical: true)
-          .foregroundStyle(WSTokens.Color.ink1)
-        if !compact {
-          Text("Submitters who gather near you. Choose yours if you belong to one.")
-            .role(WSTokens.Role.lead)
-            .fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(WSTokens.Color.ink2)
-        }
+    if greets {
+      page
+    } else {
+      NavigationStack {
+        page
+          .pageBackground()
+          .navigationTitle("Community")
+          .navigationBarTitleDisplayMode(.inline)
+          .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+              Button("Close", systemImage: "xmark", action: done)
+            }
+          }
       }
-      .entering(appeared, after: 0.3)
-      .padding(.top, compact ? WSTokens.Space.lg : WSTokens.Space.xl)
-      .padding(.bottom, WSTokens.Space.lg)
-      .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: compact)
+    }
+  }
+
+  private var page: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      // As a sheet the bar names it.
+      if greets {
+        VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+          Text("Your community")
+            .role(compact ? WSTokens.Role.heading : WSTokens.Role.display)
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(WSTokens.Color.ink1)
+          if !compact {
+            Text("Submitters who gather near you. Choose yours if you belong to one.")
+              .role(WSTokens.Role.lead)
+              .fixedSize(horizontal: false, vertical: true)
+              .foregroundStyle(WSTokens.Color.ink2)
+          }
+        }
+        .entering(appeared, after: 0.3)
+        .padding(.top, compact ? WSTokens.Space.lg : WSTokens.Space.xl)
+        .padding(.bottom, WSTokens.Space.lg)
+        .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: compact)
+      }
 
       LoadState(state: communities, retry: load) { all in
         let near = Set((LocalStore.shared.contents.place.map { Community.near(all, to: $0) } ?? []).map(\.id))
@@ -115,6 +137,7 @@ struct CommunityStep: View {
           named = marks.first.flatMap { $0.locality ?? $0.administrativeArea ?? $0.country }
         }
       }
+      .padding(.top, greets ? 0 : WSTokens.Space.md)
       .entering(appeared, after: 0.7)
 
       if !searching {
@@ -129,7 +152,8 @@ struct CommunityStep: View {
         }
         .primaryAction()
         .disabled(choice == nil || saving)
-        // From Settings, with a community chosen, Remove takes the second button's place.
+        // As a sheet, with a community chosen, Remove is the second button; otherwise the sheet's
+        // way out is Close in its bar.
         if !greets, session.profile?.communityID != nil {
           Button(role: .destructive) { confirmsRemoval = true } label: {
             Text("Remove").frame(maxWidth: .infinity)
@@ -139,8 +163,8 @@ struct CommunityStep: View {
           .confirmationDialog("Leave your community?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
             Button("Leave", role: .destructive) { Task { await remove() } }
           }
-        } else {
-          Button(action: done) { Text(greets ? "Skip" : "Cancel").frame(maxWidth: .infinity) }
+        } else if greets {
+          Button(action: done) { Text("Skip").frame(maxWidth: .infinity) }
             .glassAction()
             .disabled(saving)
         }

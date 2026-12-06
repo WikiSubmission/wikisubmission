@@ -190,7 +190,8 @@ struct NowPlaying: View {
       let line: String? = recited == "arabic" ? verse.arabic : second.map { verse.plain($0) }
       return TranscriptCue(
         position: verse.verseNumber, body: verse.plain(translation), start: Double(verse.verseNumber),
-        recited: line?.isEmpty == false ? line : nil, recitedArabic: recited == "arabic"
+        recited: line?.isEmpty == false ? line : nil, recitedArabic: recited == "arabic",
+        bodyTranslation: translation, recitedTranslation: second
       )
     }
   }

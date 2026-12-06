@@ -24,11 +24,14 @@ struct MiniPlayer: View {
         // verse its sura's cover), or a verse of a sura without one its tone, moving with it.
         Button { player.showsNowPlaying = true } label: {
           HStack(spacing: WSTokens.Space.sm) {
-            if item.artwork == nil, let verse = item.verse {
-              Waveform(playing: player.isPlaying, size: WSTokens.Space.hitSm, tone: ChapterTile.tone(verse.chapter))
-            } else {
-              Artwork(url: item.artwork, size: WSTokens.Space.hitSm, seed: item.id)
+            Group {
+              if item.artwork == nil, let verse = item.verse {
+                Waveform(playing: player.isPlaying, size: WSTokens.Space.hitSm, tone: ChapterTile.tone(verse.chapter))
+              } else {
+                Artwork(url: item.artwork, size: WSTokens.Space.hitSm, seed: item.id)
+              }
             }
+            .overlay { PlayRing() }
             VStack(alignment: .leading, spacing: 0) {
               Text(item.title).role(WSTokens.Role.labelSm).foregroundStyle(WSTokens.Color.ink1)
               HStack(spacing: WSTokens.Space.xs) {
@@ -69,6 +72,58 @@ struct MiniPlayer: View {
       .padding(.vertical, WSTokens.Space.xs)
       .modifier(ZoomSource(namespace: zoom))
     }
+  }
+}
+
+/// How far what plays has gone, as a ring in the accent around the artwork, over a hairline track:
+/// a recitation through its sura (the verses before and the one recited so far), anything else
+/// through itself. The one live state the bar marks, so the only accent on it. Drawn apart from the
+/// bar, since the clock it reads moves four times a second.
+private struct PlayRing: View {
+  @Environment(Player.self) private var player
+
+  /// The gap between the artwork's edge and the ring, and the ring's weight.
+  private static let gap: CGFloat = 3
+  private static let weight: CGFloat = 2
+
+  var body: some View {
+    let shape = RoundRing(radius: WSTokens.Radius.control + Self.gap)
+    ZStack {
+      shape.stroke(WSTokens.Color.hairline2, lineWidth: Self.weight)
+      shape.trim(from: 0, to: fraction)
+        .stroke(WSTokens.Color.accent, style: StrokeStyle(lineWidth: Self.weight, lineCap: .round))
+        .animation(.linear(duration: 0.25), value: fraction)
+    }
+    .padding(-Self.gap)
+    .accessibilityHidden(true)
+  }
+
+  private var fraction: Double {
+    let within = player.duration > 0 ? min(1, max(0, player.elapsed / player.duration)) : 0
+    guard player.current?.verse != nil, player.queue.count > 1 else { return within }
+    return min(1, (Double(player.index) + within) / Double(player.queue.count))
+  }
+}
+
+/// A rounded square traced from the middle of its top edge clockwise, so a ring drawn along it
+/// starts at twelve o'clock, as a clock's hand and the system's progress rings do.
+private struct RoundRing: Shape {
+  let radius: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    let r = min(radius, rect.width / 2, rect.height / 2)
+    var path = Path()
+    path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+    path.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
+    path.addArc(center: CGPoint(x: rect.maxX - r, y: rect.minY + r), radius: r, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+    path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - r))
+    path.addArc(center: CGPoint(x: rect.maxX - r, y: rect.maxY - r), radius: r, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+    path.addLine(to: CGPoint(x: rect.minX + r, y: rect.maxY))
+    path.addArc(center: CGPoint(x: rect.minX + r, y: rect.maxY - r), radius: r, startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
+    path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
+    path.addArc(center: CGPoint(x: rect.minX + r, y: rect.minY + r), radius: r, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+    path.closeSubpath()
+    return path
   }
 }
 

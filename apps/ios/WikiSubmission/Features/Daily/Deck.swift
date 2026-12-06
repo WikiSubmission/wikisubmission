@@ -258,10 +258,11 @@ struct DeckCover: View {
 }
 
 /// A card of the deck. Its front is the day's painting, darkened toward its foot as the day's
-/// cover is, with the question over it at the heading's size and a turn glyph in its corner; a
+/// cover is, with the question over it at the title's size and a turn glyph in its corner; a
 /// card behind the one in hand shows its painting alone, so no question shows through as the one
 /// in hand turns. A tap on the front turns it over on its upright axis, as the site's deck turns,
-/// a cross fade under Reduce Motion. The back stands on glass, as the day's verse does on the Quran tab: the
+/// a cross fade under Reduce Motion. The back is the card's own solid surface, as the site's is, since glass
+/// turned in perspective draws wrongly (docs/Rules/ios.md): the
 /// question small, the answer at the heading's size where it is short, then See the verses, which
 /// folds the reader's own verse cards (`StudyVerse`, each opening its sheet, open to begin with),
 /// beside Ask (which raises SubmissionAI over the deck with the question), then each deeper question in the accent
@@ -342,7 +343,7 @@ private struct DeckCardView: View {
               .role(WSTokens.Role.labelSm, weight: .semibold)
               .foregroundStyle(WSTokens.Color.accentInk.opacity(0.8))
             Text(verbatim: card.front)
-              .role(WSTokens.Role.heading)
+              .role(WSTokens.Role.title)
               .foregroundStyle(WSTokens.Color.accentInk)
               .fixedSize(horizontal: false, vertical: true)
               .accessibilityAddTraits(.isHeader)
@@ -402,8 +403,8 @@ private struct DeckCardView: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollIndicators(.hidden)
-    // The glass the day's verse stands on (`DayVerse`), never the gloss of a solid card.
-    .glassSurface()
+    // Solid, as the site's back is: glass turned in perspective drew wrongly and stuttered.
+    .solidSurface()
     .clipShape(shape)
     .accessibilityAction(named: Text("Show question"), turn)
   }
@@ -425,30 +426,18 @@ private struct DeckCardView: View {
     .accessibilityValue(seeing ? Text("Shown") : Text("Folded"))
   }
 
-  /// A deeper question as words in the accent, a chevron after them, quieter than the glass of See the
-  /// verses, so the one control in the glass stands apart: pressed, its answer, set as the card's
+  /// A deeper question as words in the accent, a chevron after them (`FoldLabel`), quieter than the glass
+  /// of See the verses, so the one control in the glass stands apart: pressed, its answer, set as the card's
   /// answer is, and its verses fall open beneath it on the card itself, and pressed again they fold.
   private func question(_ more: DeckCard, at index: Int) -> some View {
     let shown = open.contains(index)
     return VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      Button {
+      // At the card's own leading edge, lined up with the answer above it.
+      FoldLabel(title: Text(verbatim: more.front), open: shown, color: WSTokens.Color.accent) {
         withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) {
           if shown { open.remove(index) } else { open.insert(index) }
         }
-      } label: {
-        // The question at the card's own leading edge, its chevron after its last word, so it
-        // lines up with the answer above it: pointing on while folded, down once open, as See the
-        // verses does.
-        Text("\(Text(verbatim: more.front)) \(Image(systemName: shown ? "chevron.down" : "chevron.right"))")
-          .role(WSTokens.Role.label, weight: .semibold)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
-          .foregroundStyle(WSTokens.Color.accent)
-        .frame(maxWidth: .infinity, minHeight: WSTokens.Space.hitSm, alignment: .leading)
-        .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
-      .accessibilityValue(shown ? Text("Shown") : Text("Folded"))
       if shown {
         VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
           Text(verbatim: more.back)
@@ -505,7 +494,9 @@ private struct FaceTurn: ViewModifier {
       .rotation3DEffect(
         .degrees(still ? 0 : (back ? angle - 180 : angle)),
         axis: (x: 0, y: 1, z: 0),
-        perspective: 0.2
+        // The site's perspective (forty steps of xl) over a card about a third its height: at a
+        // fifth the turn read nearly flat, as a squeeze rather than a card turning over.
+        perspective: 0.3
       )
       .opacity(shown ? 1 : 0)
       .allowsHitTesting(shown)

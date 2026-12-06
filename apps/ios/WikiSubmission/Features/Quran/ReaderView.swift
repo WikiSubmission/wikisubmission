@@ -53,6 +53,9 @@ struct ReaderView: View {
   @State private var following: Task<Void, Never>?
   /// When the page's last glide comes to rest, so the next move waits for it.
   @State private var glide = Glide()
+  /// Whether the page follows the verse recited, let go once the reader moves the page by hand,
+  /// and which way the verse recited lies while it is out of sight (`JumpToLive`).
+  @State private var follow = Follow()
   /// The bookmarks, raised over the page once one is added here.
   @State private var bookmarking = false
   /// Reading's paragraphs and their set text, kept between passes, so a verse picked or recited
@@ -87,6 +90,10 @@ struct ReaderView: View {
   private static let landing = UnitPoint(x: 0.5, y: 0.08)
   /// Where the verse is set before the glide: its top at the foot of what is visible.
   private static let arriving = UnitPoint(x: 0.5, y: 1)
+  /// Where the verse recited is held while the page follows it: its top a little under the bar,
+  /// the same place verse after verse, as Music holds the line sung, so the eye stays put and the
+  /// page moves beneath it.
+  private static let steady = UnitPoint(x: 0.5, y: 0.12)
 
   /// What is read and in what; a change reads it again.
   private var reading: [String] {
@@ -137,7 +144,12 @@ struct ReaderView: View {
           var now = Transaction()
           now.disablesAnimations = true
           withTransaction(now) { proxy.scrollTo(anchor(for: key, in: text), anchor: Self.landing) }
+          // A place chosen by hand is the reader's: the recitation no longer pulls the page.
+          letGo()
         }
+        // The page moved by hand lets the recitation go on without pulling it back, until the
+        // reader asks for the verse again or it comes back into view.
+        .onScrollTouched { letGo() }
         // Where a link or a step landed, once the sura is laid out: the scroll's own position
         // first, which a lazy stack honors before it has built the rows, then the reader's.
         .task(id: landing) {
@@ -189,16 +201,21 @@ struct ReaderView: View {
             position = place
           }
         }
-        // The verse recited is kept in view; a recitation that runs on into the next sura takes
-        // the reader with it.
-        // It moves only when the verse would be out of sight: a verse in the paragraph already
-        // followed, or one standing whole on the screen, leaves the page where the reader has it.
-        // It lands where a step lands, its top under the bar: centered, a verse taller than half
-        // the screen began above it, cut into.
+        // The verse recited is followed, held at the same place under the bar verse after verse
+        // (`steady`), so the page moves smoothly beneath the eye rather than letting the verse drift
+        // to the foot and turning a whole screen; a recitation that runs on into the next sura takes
+        // the reader with it. A verse in the paragraph already followed leaves the page where it
+        // is, and so does the first verse of a recitation begun on the screen, so Listen never
+        // pulls the opening away. Once the reader moves the page by hand it is let go (`follow`):
+        // the page stays where they took it and the way back to the verse is offered over it.
         .onChange(of: player.current?.id) { old, id in
-          guard let id, let key = VerseKey(id) else { return }
+          guard let id, let key = VerseKey(id) else {
+            follow.take()
+            return
+          }
           if key.chapter == chapter.chapterNumber {
             let place = anchor(for: key, in: text)
+            follow.live = place
             let was = old.flatMap(VerseKey.init).map { anchor(for: $0, in: text) }
             guard place != was else { return }
             // One move at a time: the next verse's move replaces this one's.
@@ -210,26 +227,46 @@ struct ReaderView: View {
               // snapped the page to the sura's top. Once the page is still, what stands on the
               // screen is true again, so the move is judged from there.
               await glide.finish()
-              guard !Task.isCancelled, player.current?.id == id, !inView.ids.contains(place) else { return }
-              // The verse before is on screen, so the one after is next to rows already built and
-              // the glide is direct. Otherwise (the reader scrolled away, or the recitation began
-              // elsewhere) the page is set with the verse at its foot, unseen, and glides the last
-              // screen, as a landing does, rather than gliding over rows not yet built.
-              let near = was.map { inView.ids.contains($0) } ?? false
-              if !near {
-                var jump = Transaction()
-                jump.disablesAnimations = true
-                withTransaction(jump) { proxy.scrollTo(place, anchor: Self.arriving) }
-                try? await Task.sleep(for: .milliseconds(50))
-                guard !Task.isCancelled, player.current?.id == id else { return }
+              guard !Task.isCancelled, player.current?.id == id else { return }
+              let shown = inView.ids.contains(place)
+              if follow.letGo {
+                // Let go, the page stays; the verse coming back into sight takes the page up again.
+                if shown { follow.take() } else { follow.away = Self.side(of: place, in: inView, sura: chapter.chapterNumber) }
+                return
               }
-              glide.start(WSTokens.Motion.page)
-              withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.page)) {
-                proxy.scrollTo(near ? place : LandingMark.id(place), anchor: near ? Self.landing : .top)
-              }
+              if was == nil, shown { return }
+              await glideTo(place, near: was.map { inView.ids.contains($0) } ?? false, id: id, proxy: proxy)
             }
           } else if key.chapter == chapter.chapterNumber + 1 {
             router.replaceSura(chapter.chapterNumber, with: .sura(key.chapter))
+          }
+        }
+        // The way back to the verse recited, while the page has been taken elsewhere by hand.
+        .overlay(alignment: .bottom) {
+          JumpToLive(follow: follow, verse: player.current.flatMap { VerseKey($0.id) }.flatMap { $0.chapter == chapter.chapterNumber ? $0 : nil }) { key in
+            follow.take()
+            following?.cancel()
+            following = Task { @MainActor in
+              await glide.finish()
+              guard !Task.isCancelled else { return }
+              await glideTo(anchor(for: key, in: text), near: false, id: key.description, proxy: proxy)
+            }
+          }
+          .padding(.bottom, WSTokens.Space.sm)
+        }
+        // The verse recited coming back into sight under the reader's hand takes the page up
+        // again; leaving it, the way back is offered at once.
+        .onAppear {
+          let sura = chapter.chapterNumber
+          let follow = self.follow
+          let rows = inView
+          rows.seen = { place, visible in
+            guard place == follow.live else { return }
+            if visible {
+              follow.take()
+            } else if follow.letGo {
+              follow.away = Self.side(of: place, in: rows, sura: sura)
+            }
           }
         }
       }
@@ -472,7 +509,12 @@ struct ReaderView: View {
         }
         Button("Ask", systemImage: "sparkles") {
           noteChosen()
-          router.show(.chat(draft: VerseCopy.question(chosen)))
+          // One verse is the chat's subject, its card and its questions; several, a question.
+          if chosen.count == 1, let key = chosen.first {
+            router.show(.chat(verse: key))
+          } else {
+            router.show(.chat(draft: VerseCopy.question(chosen)))
+          }
           endSelecting()
         }
       }
@@ -481,6 +523,40 @@ struct ReaderView: View {
   }
 
   private func isLive(_ key: VerseKey) -> Bool { player.current?.id == key.description }
+
+  /// Glides the page to hold `place` where the recited verse is held (`steady`). Next to rows
+  /// already built (`near`, the verse before on the screen) the glide is direct; otherwise the
+  /// page is set with the verse at its foot, unseen, and glides the last screen, as a landing
+  /// does, rather than gliding over rows not yet built, which jitters as each takes its height.
+  private func glideTo(_ place: String, near: Bool, id: String, proxy: ScrollViewProxy) async {
+    if !near {
+      var jump = Transaction()
+      jump.disablesAnimations = true
+      withTransaction(jump) { proxy.scrollTo(place, anchor: Self.arriving) }
+      try? await Task.sleep(for: .milliseconds(50))
+      guard !Task.isCancelled, player.current?.id == id else { return }
+    }
+    glide.start(WSTokens.Motion.page)
+    withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.page)) {
+      proxy.scrollTo(LandingMark.id(place), anchor: Self.steady)
+    }
+  }
+
+  /// The reader took the page by hand while this sura is recited: the page is theirs until they
+  /// ask for the verse again or it comes back into sight.
+  private func letGo() {
+    guard player.current.flatMap({ VerseKey($0.id) })?.chapter == chapter.chapterNumber else { return }
+    follow.letGo = true
+  }
+
+  /// Which way a row or paragraph lies from what stands on the screen: below where it comes after
+  /// the first verse in view, or where nothing is in view yet (the opening).
+  private static func side(of place: String, in rows: VisibleRows, sura: Int) -> Follow.Side {
+    guard let verse = VerseKey(place)?.verse,
+      let top = rows.ids.compactMap(VerseKey.init).filter({ $0.chapter == sura }).map(\.verse).min()
+    else { return .below }
+    return verse > top ? .below : .above
+  }
 
   /// How far through the sura the reader stands, for history: the verse at the top of the screen,
   /// or past it the one the scroll's fraction reaches, so the sura's foot reads its last verse.
@@ -500,14 +576,15 @@ struct ReaderView: View {
 
   private func play(_ key: VerseKey) {
     VisitTracker.shared.noteVerse(key)
+    follow.take()
     if isLive(key) { player.toggle() } else { Recitation.play(key.chapter, from: key.verse, on: player) }
   }
 
-  /// "Explain verse 2:255.", as the site asks about a verse: the chat, as its own screen, the
-  /// question waiting in the field for the reader to send or change.
+  /// The chat about the verse, as its own screen: the verse's card at its head and the questions
+  /// to ask of it, one pressed waiting in the field for the reader to send or change.
   private func ask(_ key: VerseKey) {
     VisitTracker.shared.noteVerse(key)
-    router.show(.chat(draft: VerseCopy.question([key])))
+    router.show(.chat(verse: key))
   }
 
   /// The verses chosen, each a look of its own, as a verse acted on alone is.
@@ -517,6 +594,7 @@ struct ReaderView: View {
 
   /// Listen: the recitation from the verse in view, or a pause where it is this sura already.
   private func reciteFromView() {
+    follow.take()
     if player.current.flatMap({ VerseKey($0.id) })?.chapter == chapter.chapterNumber {
       player.toggle()
     } else {
@@ -841,6 +919,7 @@ extension View {
     if #available(iOS 18, *) {
       onScrollVisibilityChange(threshold: 0.95) { visible in
         if visible { rows.ids.insert(id) } else { rows.ids.remove(id) }
+        rows.seen?(id, visible)
       }
     } else {
       self
@@ -872,6 +951,65 @@ final class Glide {
 @MainActor
 final class VisibleRows {
   var ids: Set<String> = []
+  /// Told each time a row comes whole into sight or leaves it.
+  var seen: (@MainActor (String, Bool) -> Void)?
+}
+
+/// Whether the reader's page follows the verse recited. The reader moving the page by hand lets it
+/// go (`letGo`), read only when a verse changes, so it redraws nothing; while let go and the verse
+/// is out of sight, which way it lies (`away`), which the way back over the page alone draws.
+@MainActor @Observable
+final class Follow {
+  enum Side { case above, below }
+  @ObservationIgnored var letGo = false
+  /// The verse recited's place on the page: its row, or in Reading the paragraph that holds it.
+  @ObservationIgnored var live: String?
+  var away: Side?
+
+  /// The page follows again.
+  func take() {
+    letGo = false
+    if away != nil { away = nil }
+  }
+}
+
+extension View {
+  /// Calls `touched` as the person puts a finger on this scroll, from iOS 18, where a scroll
+  /// reports its phase; before, a hand cannot be told from the app's own glide.
+  @ViewBuilder
+  func onScrollTouched(_ touched: @escaping () -> Void) -> some View {
+    if #available(iOS 18, *) {
+      onScrollPhaseChange { _, phase in
+        if phase == .interacting { touched() }
+      }
+    } else {
+      self
+    }
+  }
+}
+
+/// The way back to the verse recited, while the reader has taken the page elsewhere: a small glass
+/// capsule at the page's foot, above the bars, with the verse and which way it lies. Gone once the
+/// page follows again.
+private struct JumpToLive: View {
+  let follow: Follow
+  let verse: VerseKey?
+  let jump: (VerseKey) -> Void
+
+  var body: some View {
+    Group {
+      if let side = follow.away, let verse {
+        Button { jump(verse) } label: {
+          Label(verse.description, systemImage: side == .below ? "arrow.down" : "arrow.up")
+            .monospacedDigit()
+        }
+        .glassAction(size: .small)
+        .accessibilityLabel("Back to verse \(verse.description)")
+        .transition(.scale(scale: 0.8).combined(with: .opacity))
+      }
+    }
+    .animation(.easeOut(duration: WSTokens.Motion.fast), value: follow.away)
+  }
 }
 
 /// The reader's column: eager, or lazy for a mode whose rows are heavy, either one the scroll's

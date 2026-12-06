@@ -34,10 +34,12 @@ extension View {
     }
   }
 
-  /// Rows grouped as a list groups them, solid on every version, as the system's inset grouped
-  /// list is. Glass casts a soft shadow that grows with its height, and under a tall group of rows
-  /// in a scroll view it spread past the scroll's frame, which cut it into a hard grey box.
-  func rowsSurface(radius: CGFloat = WSTokens.Radius.card) -> some View {
+  /// The solid card on every version, for the two places glass draws wrongly: rows grouped as a
+  /// list groups them, as the system's inset grouped list is (glass casts a soft shadow that grows
+  /// with its height, and under a tall group of rows in a scroll view it spread past the scroll's
+  /// frame, which cut it into a hard grey box), and a face that turns over in perspective
+  /// (`rotation3DEffect`), as the site's deck card turns its own solid surface.
+  func solidSurface(radius: CGFloat = WSTokens.Radius.card) -> some View {
     solidCard(radius: radius, tint: nil)
   }
 

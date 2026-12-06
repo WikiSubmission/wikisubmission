@@ -392,11 +392,13 @@ private struct DayVerse: View {
           .disabled(key == nil)
       }
       // The verse under its theme; its citation at the card's foot, however tall the row makes it.
+      // Persian and Urdu in the system's Naskh, set from the right, as the reader sets them: left
+      // to the book's serif they fell to a slanted Nastaliq face with its lines all but touching.
       Text(text.map { "\u{201C}\($0)\u{201D}" } ?? "Placeholder words held for the day's verse while it is read in its sura.")
-        .font(Font(Book.text(WSTokens.Role.quote.size)))
+        .font(Font(settings.primary.rightToLeft ? Book.naskh(WSTokens.Role.quote.size) ?? Book.text(WSTokens.Role.quote.size) : Book.text(WSTokens.Role.quote.size)))
         .foregroundStyle(WSTokens.Color.ink1)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .directed(settings.primary)
         .redacted(reason: text == nil ? .placeholder : [])
         .id("verse \(key?.description ?? "")")
         .transition(.opacity)

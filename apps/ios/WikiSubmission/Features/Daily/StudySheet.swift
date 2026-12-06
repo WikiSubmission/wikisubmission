@@ -7,7 +7,7 @@ import WSTokens
 /// they name linked and the verses it leans on among them as the reader's own verse cards
 /// (`StudyVerse`), each opening its sheet; then Read on, the day's own passage and the readings the
 /// study sends a reader on to, each a sura's poster that closes the sheet and opens the sura at the
-/// range, where the whole passage is read. At its foot Cards where the
+/// range, where the whole passage is read. At its foot Flashcards where the
 /// day has a deck to go through, else Done.
 struct StudySheet: View {
   let day: QuranDay
@@ -132,7 +132,7 @@ struct StudySheet: View {
     Group {
       if let cards {
         Button(action: cards) {
-          Label("Cards", systemImage: "rectangle.stack").frame(maxWidth: .infinity)
+          Label("Flashcards", systemImage: "rectangle.stack").frame(maxWidth: .infinity)
         }
         .primaryAction(size: .large, feel: .open)
       } else {

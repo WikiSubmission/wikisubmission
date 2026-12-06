@@ -240,27 +240,25 @@ struct Overview: Decodable, Hashable {
 
 /// The search's reads, as the site makes them (`createQuran().search`, `lib/ai.ts`).
 enum SearchService {
-  /// Every set at once, `rows` of each, in the primary language, narrowed to a sura when `sura`:
+  /// Every set at once, `rows` of each, in the primary language, over the whole Quran:
   /// over the phone's copy of the `quran` pack where it is held (`LocalSearch`), else the server.
   @MainActor
-  static func search(_ query: String, in translation: Translation, rows: Int = 100, sura: Int? = nil) async throws -> SearchResults {
+  static func search(_ query: String, in translation: Translation, rows: Int = 100) async throws -> SearchResults {
     let words = SearchQuery.words(query)
     // The results mark and cut around the words without their quotes, which the search reads.
     var results = SearchResults(words: SearchQuery.shown(words))
     guard !words.isEmpty else { return results }
     let phrase = words.joined(separator: " ")
-    if sura == nil {
-      results.suras = (Catalog.shared.chapters.value ?? []).filter {
-        $0.names.contains { $0.localizedStandardContains(phrase) }
-      }
+    results.suras = (Catalog.shared.chapters.value ?? []).filter {
+      $0.names.contains { $0.localizedStandardContains(phrase) }
     }
     if await ContentDatabase.holds("quran") {
       do {
         let local = LocalSearch.shared, column = translation.rawValue
-        async let verses = local.segment("quran_verses", column: column, words: words, phrase: phrase, chapter: sura, rows: rows)
-        async let subtitles = local.segment("quran_subtitles", column: column, words: words, phrase: phrase, chapter: sura, rows: rows)
-        async let footnotes = local.segment("quran_footnotes", column: column, words: words, phrase: phrase, chapter: sura, rows: rows)
-        async let documents = sura == nil ? local.documents(words: words, rows: rows) : []
+        async let verses = local.segment("quran_verses", column: column, words: words, phrase: phrase, rows: rows)
+        async let subtitles = local.segment("quran_subtitles", column: column, words: words, phrase: phrase, rows: rows)
+        async let footnotes = local.segment("quran_footnotes", column: column, words: words, phrase: phrase, rows: rows)
+        async let documents = local.documents(words: words, rows: rows)
         results.verses = try await verses.map { $0.cleaned }
         results.subtitles = try await subtitles.map { $0.cleaned }
         results.footnotes = try await footnotes.map { $0.cleaned }
@@ -271,21 +269,18 @@ enum SearchService {
       }
     }
     func segment(_ name: String) async throws -> [Hit] {
-      var params: [String: AnyJSON] = [
+      let params: [String: AnyJSON] = [
         "p_words": .array(words.map(AnyJSON.string)), "p_phrase": .string(phrase),
         "p_translation": .string(translation.rawValue), "p_segment": .string(name), "p_max_rows": .integer(rows),
       ]
-      if let sura { params["p_only_chapter"] = .integer(sura) }
       return try await Backend.client.rpc("search_quran", params: params).execute().value
     }
     async let verses = segment("verses")
     async let subtitles = segment("subtitles")
     async let footnotes = segment("footnotes")
-    async let documents: [DocumentHit] = sura == nil
-      ? Backend.client.rpc("search_quran_documents", params: [
-          "p_words": AnyJSON.array(words.map(AnyJSON.string)), "p_phrase": .string(phrase), "p_max_rows": .integer(rows),
-        ]).execute().value
-      : []
+    async let documents: [DocumentHit] = Backend.client.rpc("search_quran_documents", params: [
+      "p_words": AnyJSON.array(words.map(AnyJSON.string)), "p_phrase": .string(phrase), "p_max_rows": .integer(rows),
+    ]).execute().value
     results.verses = try await verses.map { $0.cleaned }
     results.subtitles = try await subtitles.map { $0.cleaned }
     results.footnotes = try await footnotes.map { $0.cleaned }

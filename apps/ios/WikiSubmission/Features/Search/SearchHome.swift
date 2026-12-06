@@ -14,9 +14,7 @@ import WSTokens
 /// the closest thirty), each body as a filter of its own, searched whole when chosen, and in
 /// Scripture the complete word search beneath (Verses, Subtitles, Footnotes, Appendices, which hold
 /// the introduction too), each a filter of its own with no count. A verse or a sura named outright
-/// opens at once; several references set out as passages. From a sura's reader (`search(inSura:)`)
-/// the search is narrowed to that sura, as the site's dock offers it: the word search alone, In
-/// Sura N leading the filters with the way back to the whole Quran, a bare number the sura's verse.
+/// opens at once; several references set out as passages.
 /// Before a search, the recent searches and a few to try in the scope, with the way to ask
 /// (`BeforeSearch`); the book's themes, figures and topics are the Quran's front's.
 /// Opening the tab never raises the keyboard; the field waits to be touched. Select, in the bar's More or
@@ -35,9 +33,6 @@ struct SearchHome: View {
   @State private var showsAIConsent = false
   @State private var searched: String?
   @State private var scope = Scope.everything.id
-  /// The sura the search is narrowed to, asked for from its reader; it holds within Scripture
-  /// alone, and leaving Scripture lets it go (`inSura`).
-  @State private var sura: Int?
   /// The ranked search over the library in the scope.
   @State private var ranked: Loadable<[RankedHit]> = .idle
   /// Each section of everything's results searched whole, once its filter is chosen: the filter
@@ -88,7 +83,6 @@ struct SearchHome: View {
   private let catalog = Catalog.shared
   private let settings = ReaderSettings.shared
   private let scopes = Scopes.shared
-  private let suraSearch = SuraSearch.shared
 
   /// How a set of word matches is ordered: the closest first, or as they stand in the Quran.
   enum Order: String, CaseIterable {
@@ -175,8 +169,6 @@ struct SearchHome: View {
   private static var fieldPlacement: SearchFieldPlacement { .navigationBarDrawer(displayMode: .always) }
 
   private var scripture: Bool { scope == "scripture" }
-  /// The sura the search is narrowed to, while it is within Scripture.
-  private var inSura: Int? { scripture ? sura : nil }
   /// Whether the word search's sets are shown: in Scripture, or in place of the ranked search.
   private var wordSearch: Bool { scripture || wordsInstead }
   private var everything: Bool { scope == Scope.everything.id }
@@ -201,26 +193,15 @@ struct SearchHome: View {
     listed
       .onSubmit(of: AppSearch.usesInlineField ? .text : .search) { run(query) }
       // An emptied field starts afresh: the search goes, and with it a narrowing to one place,
-      // which held on unseen under the empty field; a sura's search keeps its sura.
+      // which held on unseen under the empty field.
       .onChange(of: query) { _, text in
         guard text.isEmpty else { return }
         searched = nil
-        if sura == nil { scope = Scope.everything.id }
+        scope = Scope.everything.id
       }
-      // A new scope, or a sura entered or left, searches again where a search is made; a scope
-      // past Scripture lets the sura go.
-      .onChange(of: scopeKey) {
-        if !scripture { sura = nil }
+      // A new scope searches again where a search is made.
+      .onChange(of: scope) {
         if let searched { run(searched) }
-      }
-      // A sura's reader asked for a search within it: the field waits, empty, narrowed to the sura.
-      .onChange(of: suraSearch.asked, initial: true) { _, asked in
-        guard let asked else { return }
-        suraSearch.asked = nil
-        query = ""
-        searched = nil
-        scope = "scripture"
-        sura = asked
       }
       // The search glyph in another room's bar: the field takes the keyboard once the room shows.
       .onChange(of: router.searchFocus, initial: true) { _, asked in
@@ -256,12 +237,6 @@ struct SearchHome: View {
       }
   }
 
-  /// Where a search runs, the scope and the sura within it, as one value to watch.
-  private var scopeKey: String {
-    guard let inSura else { return scope }
-    return "\(scope) \(inSura)"
-  }
-
   /// The list, its look, its bar and its field.
   private var listed: some View {
     List {
@@ -295,7 +270,7 @@ struct SearchHome: View {
     // The field stands under the title and stays there as the results scroll.
     .appSearchable(
       text: $query, isPresented: $searching, placement: Self.fieldPlacement,
-      prompt: inSura.map { Text("Search Sura \($0)") } ?? Text("Words, a phrase, 2:255, or a sura")
+      prompt: Text("Words, a phrase, 2:255, or a sura")
     )
     .appSearchEdges()
     .listSectionSpacing(.compact)
@@ -307,7 +282,7 @@ struct SearchHome: View {
   /// What the words typed may mean, each a row that takes it; the keyboard goes down as one is
   /// chosen, or Return sent the search a second time.
   private var suggestionRows: some View {
-    ForEach(Suggestion.list(for: query, scope: inSura == nil ? scope : nil)) { suggestion in
+    ForEach(Suggestion.list(for: query, scope: scope)) { suggestion in
       SuggestionRow(suggestion: suggestion, scopeLabel: scopeLabel) { chooseSuggestion(suggestion) }
     }
   }
@@ -328,7 +303,6 @@ struct SearchHome: View {
 
   /// Where a search runs, as the field's rows say it.
   private var scopeLabel: String {
-    if let inSura { return String(localized: "In Sura \(inSura)") }
     return everything ? String(localized: "Everything") : String(localized: "In \(scopes.scope(scope).label)")
   }
 
@@ -380,8 +354,8 @@ struct SearchHome: View {
         }
         if nothing {
           WaysOn(
-            query: searched, scope: scope, sura: inSura, aiAllowed: AIConsent.allowed(),
-            everything: { scope = Scope.everything.id }, wholeQuran: { sura = nil }, ask: { ask(searched) },
+            query: searched, scope: scope, aiAllowed: AIConsent.allowed(),
+            everything: { scope = Scope.everything.id }, ask: { ask(searched) },
             turnOnAI: { showsAIConsent = true }
           ) { run($0) }
         }
@@ -457,9 +431,9 @@ struct SearchHome: View {
   private func results(_ searched: String) -> Results {
     let hits = ranked.value ?? []
     let works = self.works.value ?? []
-    let suras = inSura == nil && (scripture || everything) ? (own.value?.suras ?? named(searched)) : []
+    let suras = scripture || everything ? (own.value?.suras ?? named(searched)) : []
     // The topics the words name, a few, under Everything, as the site's search names them.
-    let topics = inSura == nil && everything ? SearchQuery.topicsNamed(subjects, searched) : []
+    let topics = everything ? SearchQuery.topicsNamed(subjects, searched) : []
     let sets = wordSearch ? Segment.allCases.filter { $0 != .best && (own.value?.count($0) ?? 0) > 0 } : []
     // A ranking by meaning that could not be made (no connection) says nothing while the word
     // matches stand: the sets show at once, the first of them chosen.
@@ -472,10 +446,9 @@ struct SearchHome: View {
   }
 
   /// A row of one stands for its count alone: how much the search found. With AI off the row also
-  /// carries the way to the overview, and in a sura the way back to the whole Quran, so it stands
-  /// for those too.
+  /// carries the way to the overview, so it stands for that too.
   private func showsFilters(_ results: Results) -> Bool {
-    results.options.count > 1 || results.options.first?.count != nil || !AIConsent.allowed() || inSura != nil
+    results.options.count > 1 || results.options.first?.count != nil || !AIConsent.allowed()
   }
 
   /// The sets as one row of chips pinned under the field, sideways when they run past the screen:
@@ -487,15 +460,7 @@ struct SearchHome: View {
     return ScrollViewReader { row in
       ScrollView(.horizontal) {
         HStack(spacing: WSTokens.Space.xs) {
-          if let inSura {
-            // In Sura N, as the site's chip: leaving it searches the whole Quran.
-            Button { sura = nil } label: {
-              Label("In Sura \(inSura)", systemImage: "xmark")
-                .labelStyle(TrailingIcon())
-            }
-            .chip(selected: false)
-            .accessibilityLabel("Searching in Sura \(inSura). Search the whole Quran")
-          } else if !everything {
+          if !everything {
             Button { scope = Scope.everything.id } label: {
               Label(scopes.scope(scope).label, systemImage: "xmark")
                 .labelStyle(TrailingIcon())
@@ -523,8 +488,8 @@ struct SearchHome: View {
             .id(option.id)
           }
           // With AI off, the overview it would write ends the row in the accent; choosing it asks
-          // to turn AI on, and the search runs again once it is. A sura's search writes none.
-          if !AIConsent.allowed(), inSura == nil {
+          // to turn AI on, and the search runs again once it is.
+          if !AIConsent.allowed() {
             // Laid out as the other chips are: a bare Label here draws as its glyph alone,
             // stretched to the row's height.
             Button { showsAIConsent = true } label: {
@@ -1001,7 +966,7 @@ struct SearchHome: View {
       key: key, text: VerseCopy.text([(key, text)]),
       recite: catalog.reciters.isEmpty ? nil : { play(key) },
       show: { shown = $0 },
-      ask: { router.show(.chat(scope: scope, draft: VerseCopy.question([key]))) },
+      ask: { router.show(.chat(scope: scope, verse: key)) },
       about: { about = key },
       select: select
     )
@@ -1062,7 +1027,12 @@ struct SearchHome: View {
         }
         Button("Ask", systemImage: "sparkles") {
           noteChosen()
-          router.show(.chat(scope: scope, draft: VerseCopy.question(chosen.keys)))
+          // One verse is the chat's subject, its card and its questions; several, a question.
+          if chosen.count == 1, let key = chosen.keys.first {
+            router.show(.chat(scope: scope, verse: key))
+          } else {
+            router.show(.chat(scope: scope, draft: VerseCopy.question(chosen.keys)))
+          }
           endSelecting()
         }
       }
@@ -1082,12 +1052,6 @@ struct SearchHome: View {
   private func run(_ text: String, keep: Bool = false, opens: Bool = true) {
     let q = text.trimmingCharacters(in: .whitespaces)
     guard !q.isEmpty else { return }
-    // Within a sura, a bare number is its verse.
-    if opens, !keep, let inSura, let verse = SearchQuery.number(q), verse <= VerseKey.count(in: inSura) {
-      History.shared.recordSearch(q, scope: scope)
-      open(.sura(inSura, verse: verse))
-      return
-    }
     // A verse, a sura or an appendix named outright opens at once, as the site's search does,
     // rather than waiting on a row to be chosen.
     if opens, !keep, let place = SearchQuery.destination(q) {
@@ -1146,18 +1110,6 @@ struct SearchHome: View {
           await reveal(token)
         }
         running.append(finding)
-      }
-      // Within a sura, the word search alone, narrowed to it, as the site's reader searches.
-      if let inSura {
-        ranked = .loaded([])
-        own = .loading
-        overviewSettled = true
-        reading = false
-        let matched = try? await SearchService.search(q, in: settings.primary, rows: rows, sura: inSura)
-        guard current == token else { return }
-        own = matched.map { .loaded($0) } ?? .failed(String(localized: "Search is unavailable right now"))
-        await reveal(token)
-        return
       }
       if !AIConsent.allowed() {
         wordsInstead = true
@@ -1259,19 +1211,3 @@ private struct AfterCards: ViewModifier {
   }
 }
 
-/// A search narrowed to one sura, asked for from its reader, which Search takes up as it opens.
-@MainActor @Observable
-final class SuraSearch {
-  static let shared = SuraSearch()
-  /// The sura the next search is narrowed to, until Search takes it.
-  var asked: Int?
-}
-
-extension Router {
-  /// Goes to Search narrowed to a sura, its field taking the keyboard, as the site's dock offers
-  /// In Sura N from the reader.
-  func search(inSura sura: Int) {
-    SuraSearch.shared.asked = sura
-    focusSearch()
-  }
-}

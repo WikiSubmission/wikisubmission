@@ -85,7 +85,7 @@ struct DailyArt: View {
 /// The day chosen, as a picture card the way Explore's communities stand (`CommunityCard`): its
 /// painting shaded at its head and its foot, the kind of day in the quiet caption Practices heads
 /// its modules with, the title in the title role and the passage beneath at the top leading
-/// corner; at its foot Cards, which leads, with Learn beside it, each only where the day has it,
+/// corner; at its foot Learn, which leads, with Flashcards beside it, each only where the day has it,
 /// and for a day to come a line on when it opens. A day with no painting stands on its tile.
 struct DailyCover: View {
   let day: QuranDay
@@ -135,28 +135,30 @@ struct DailyCover: View {
     .environment(\.colorScheme, .dark)
   }
 
+  /// Learn leads, Flashcards beside it in the media glass; a day with a deck and no study leads
+  /// with its Flashcards.
   @ViewBuilder
   private var actions: some View {
-    if let cards {
+    if let study {
       HStack(spacing: WSTokens.Space.sm) {
-        Button(action: cards) {
-          Label("Cards", systemImage: "rectangle.stack")
+        Button(action: study) {
+          Label("Learn", systemImage: "book")
             .lineLimit(1)
             .frame(maxWidth: .infinity)
         }
         .primaryAction(size: .large, feel: .open)
-        studyButton
+        if let cards {
+          Button(action: cards) { Label("Flashcards", systemImage: "rectangle.stack").lineLimit(1) }
+            .mediaAction(size: .large)
+        }
       }
-    } else if study != nil {
-      HStack { studyButton; Spacer(minLength: 0) }
-    }
-  }
-
-  @ViewBuilder
-  private var studyButton: some View {
-    if let study {
-      Button(action: study) { Label("Learn", systemImage: "book") }
-        .mediaAction(size: .large)
+    } else if let cards {
+      Button(action: cards) {
+        Label("Flashcards", systemImage: "rectangle.stack")
+          .lineLimit(1)
+          .frame(maxWidth: .infinity)
+      }
+      .primaryAction(size: .large, feel: .open)
     }
   }
 }
@@ -164,7 +166,7 @@ struct DailyCover: View {
 /// The Daily reading at the head of the Quran tab's row, as the site's Quran front shows it: the
 /// day's painting fills the card, shaded toward its foot, and over the foot the kind of day in a
 /// clear capsule, the title in the title role, the sura and passage. The whole card opens the
-/// Daily reading; Cards (the deck on its cover) and Learn stand quietly at its foot in the media
+/// Daily reading; Learn and Flashcards (the deck on its cover) stand quietly at its foot in the media
 /// glass, either only where the day has it, and none leads. A day with no painting stands on its
 /// tile. It fills the height of the row it stands in.
 struct DailyCard: View {
@@ -173,7 +175,7 @@ struct DailyCard: View {
   @Environment(Session.self) private var session
   @Environment(Player.self) private var player
   @State private var studying: QuranDay?
-  /// Cards pressed in the study, which opens the deck once the sheet is down.
+  /// Flashcards pressed in the study, which opens the deck once the sheet is down.
   @State private var cardsAfterStudy = false
 
   var body: some View {
@@ -206,7 +208,7 @@ struct DailyCard: View {
     .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
     .environment(\.colorScheme, .dark)
     .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
-    // The card opens the Daily reading; Cards and Learn, buttons of their own, take their own taps.
+    // The card opens the Daily reading; Learn and Flashcards, buttons of their own, take their own taps.
     .onTapGesture {
       Haptics.play(.open)
       router.show(.daily())
@@ -238,12 +240,12 @@ struct DailyCard: View {
   /// narrowest phone.
   private var actions: some View {
     HStack(spacing: WSTokens.Space.sm) {
-      if day.hasCards {
-        Button { router.deck = day } label: { Label("Cards", systemImage: "rectangle.stack").lineLimit(1) }
-          .mediaAction(size: .large)
-      }
       if day.hasStudy {
         Button { studying = day } label: { Label("Learn", systemImage: "book").lineLimit(1) }
+          .mediaAction(size: .large)
+      }
+      if day.hasCards {
+        Button { router.deck = day } label: { Label("Flashcards", systemImage: "rectangle.stack").lineLimit(1) }
           .mediaAction(size: .large)
       }
     }

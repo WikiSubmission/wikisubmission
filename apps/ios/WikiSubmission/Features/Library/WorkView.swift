@@ -460,12 +460,18 @@ struct WorkView: View {
       player.showsNowPlaying = true
     }
     return ZStack {
-      WSTokens.Color.card
-      // The thumbnail's 4:3 frame filled to 16:9 leaves its letterbox bars outside.
-      RemoteImage(url: poster, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
-        if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
+      if let poster {
+        // The thumbnail's 4:3 frame filled to 16:9 leaves its letterbox bars outside, and the
+        // scrim under the glyph only over a picture.
+        WSTokens.Color.card
+        RemoteImage(url: poster, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
+          if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
+        }
+        WSTokens.Color.scrim
+      } else {
+        // No poster: the card the site's video stands on, never a grey fill under a scrim.
+        Color.clear.cardSurface()
       }
-      WSTokens.Color.scrim
       Button {
         act()
       } label: {

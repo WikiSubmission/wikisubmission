@@ -7,7 +7,8 @@ import WSTokens
 struct ReligionStep: View {
   /// Moves on, with the religion given, or none.
   let done: (Religion?) -> Void
-  /// On the way in it greets; from Settings it is a sheet, with its own title and no greeting.
+  /// On the way in it greets; from Settings it is a sheet, named inline in its bar with Close at
+  /// the leading end, as every sheet is.
   var greets = true
   @Environment(Session.self) private var session
   @State private var choice: Religion?
@@ -17,6 +18,24 @@ struct ReligionStep: View {
   @State private var appeared = false
 
   var body: some View {
+    if greets {
+      page
+    } else {
+      NavigationStack {
+        page
+          .pageBackground()
+          .navigationTitle("Religion")
+          .navigationBarTitleDisplayMode(.inline)
+          .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+              Button("Close", systemImage: "xmark") { done(nil) }
+            }
+          }
+      }
+    }
+  }
+
+  private var page: some View {
     VStack(alignment: .leading, spacing: 0) {
       ScrollView {
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
@@ -25,9 +44,12 @@ struct ReligionStep: View {
               .entering(appeared, after: 0.3, rise: false)
           }
           VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-            Text(greets ? "What is your religion?" : "Religion")
-              .role(WSTokens.Role.heading)
-              .foregroundStyle(WSTokens.Color.ink1)
+            // As a sheet the bar names it.
+            if greets {
+              Text("What is your religion?")
+                .role(WSTokens.Role.heading)
+                .foregroundStyle(WSTokens.Color.ink1)
+            }
             Text("It is yours to give, and you can change or remove it any time.")
               .role(WSTokens.Role.subhead)
               .foregroundStyle(WSTokens.Color.ink2)
@@ -36,7 +58,7 @@ struct ReligionStep: View {
           ChoiceRows(items: Religion.allCases, selection: $choice, disabled: saving) { Text($0.label) }
             .entering(appeared, after: 0.95)
         }
-        .padding(.top, greets ? WSTokens.Space.xl : WSTokens.Space.lg)
+        .padding(.top, greets ? WSTokens.Space.xl : WSTokens.Space.md)
         .padding(.bottom, WSTokens.Space.md)
       }
       .scrollIndicators(.hidden)
@@ -60,8 +82,8 @@ struct ReligionStep: View {
         }
         .primaryAction()
         .disabled(choice == nil || saving)
-        // From Settings, with a religion given, Remove takes Cancel's place: the sheet's way out
-        // is its swipe, and taking the religion back is what this second button is for.
+        // From Settings, with a religion given, Remove is the second button: the sheet's way out
+        // is Close in its bar, and taking the religion back is what this button is for.
         if !greets, session.profile?.religion != nil {
           Button(role: .destructive) { confirmsRemoval = true } label: {
             Text("Remove").frame(maxWidth: .infinity)
@@ -73,8 +95,8 @@ struct ReligionStep: View {
           } message: {
             if session.profile?.communityID != nil { Text("Your community goes with it.") }
           }
-        } else {
-          Button { done(nil) } label: { Text(greets ? "Not now" : "Cancel").frame(maxWidth: .infinity) }
+        } else if greets {
+          Button { done(nil) } label: { Text("Not now").frame(maxWidth: .infinity) }
             .glassAction()
             .disabled(saving)
         }

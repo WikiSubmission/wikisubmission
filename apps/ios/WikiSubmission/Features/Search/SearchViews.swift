@@ -206,6 +206,8 @@ struct HitRow: View {
   var chosen: Bool?
   var toggle: () -> Void = {}
   let open: () -> Void
+  /// The language searched, whose face and direction the words are set in.
+  private let primary = ReaderSettings.shared.primary
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
@@ -222,14 +224,16 @@ struct HitRow: View {
         Group {
           if segment == .footnotes {
             Text(footnoteText(hit.key, "") + highlighted(SearchQuery.excerpt(hit.body, words: words), words: words))
-              .role(WSTokens.Role.body)
-              .italic()
+              .translationFace(primary, role: WSTokens.Role.body)
+              .italic(!primary.rightToLeft)
           } else {
             // A verse whole, as the site sets it; only a footnote is cut to its words' window.
             Text(highlighted(hit.body, words: words))
-              .role(WSTokens.Role.verse)
+              .translationFace(primary, role: WSTokens.Role.verse)
           }
         }
+        // In the language's own face and direction, as the reader sets it.
+        .directed(primary)
         .foregroundStyle(WSTokens.Color.ink1)
         .fixedSize(horizontal: false, vertical: true)
       }
@@ -625,20 +629,16 @@ struct ResultShapes: View {
 
 /// A search that found nothing, as a state rather than a line (the site's `NoMatches`): the
 /// glyph, what was searched and where, then the ways on as buttons, the one that leads first:
-/// SubmissionAI asked the same words, or, while AI is off, the way to turn it on; the whole Quran,
-/// when the search was narrowed to a sura, else everything, when it was narrowed to a section.
+/// SubmissionAI asked the same words, or, while AI is off, the way to turn it on; everything, when
+/// it was narrowed to a section.
 /// Beneath, each word on its own, or for one word a search or two the scope is known to answer,
 /// as chips under their name. Centered, as every empty state is.
 struct WaysOn: View {
   let query: String
   let scope: String
-  /// The sura the search was narrowed to, if it was.
-  var sura: Int? = nil
   /// Whether SubmissionAI may be asked; else the leading way turns it on.
   let aiAllowed: Bool
   let everything: () -> Void
-  /// Leaves the sura for the whole Quran.
-  var wholeQuran: () -> Void = {}
   let ask: () -> Void
   let turnOnAI: () -> Void
   let search: (String) -> Void
@@ -657,7 +657,6 @@ struct WaysOn: View {
 
   /// What was searched, and where, when the search was narrowed.
   private var heading: String {
-    if let sura { return String(localized: "No matches for \u{201C}\(query)\u{201D} in Sura \(sura)") }
     return narrowed ? String(localized: "No matches for \u{201C}\(query)\u{201D} \(SearchQuery.place(of: scope))") : String(localized: "No matches for \u{201C}\(query)\u{201D}")
   }
 
@@ -685,10 +684,7 @@ struct WaysOn: View {
           Button(action: turnOnAI) { Label("Enable AI", systemImage: "sparkles") }
             .primaryAction(size: .small)
         }
-        if sura != nil {
-          Button(action: wholeQuran) { Label("Search the whole Quran", systemImage: "magnifyingglass") }
-            .glassAction(size: .small)
-        } else if narrowed {
+        if narrowed {
           Button(action: everything) { Label("Search everything", systemImage: "magnifyingglass") }
             .glassAction(size: .small)
         }

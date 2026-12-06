@@ -64,6 +64,6 @@ struct ChoiceRows<Item: Identifiable & Hashable, Label: View>: View {
         .accessibilityAddTraits(selection == item ? .isSelected : [])
       }
     }
-    .rowsSurface()
+    .solidSurface()
   }
 }

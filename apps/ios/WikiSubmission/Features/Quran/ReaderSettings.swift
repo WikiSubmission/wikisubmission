@@ -93,6 +93,16 @@ enum Additional: Hashable, Codable, Identifiable {
     }
   }
 
+  /// Its symbol in the reader's menu.
+  var symbol: String {
+    switch self {
+    case .words: "text.word.spacing"
+    case .arabic: "character.textbox"
+    case .transliteration: "character.phonetic"
+    case .translation: "globe"
+    }
+  }
+
   /// As the gear and the Also show menu say it.
   var label: String {
     switch self {

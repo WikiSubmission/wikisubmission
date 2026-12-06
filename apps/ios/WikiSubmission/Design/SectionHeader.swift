@@ -99,3 +99,30 @@ extension VerticalAlignment {
 
   static var headingLine: VerticalAlignment { VerticalAlignment(HeadingLine.self) }
 }
+
+/// A title that folds what stands beneath it, its chevron after its last word: pointing on while
+/// folded, down once open. The deck's deeper questions, in the accent, and the verse sheet's
+/// sections (Word by word, Related verses, Topics), in the first ink, alike, as the site's folds.
+struct FoldLabel: View {
+  let title: Text
+  let open: Bool
+  var color: Color = WSTokens.Color.ink1
+  /// A section's heading, read as one; a deeper question is not.
+  var header = false
+  let toggle: () -> Void
+
+  var body: some View {
+    Button(action: toggle) {
+      Text("\(title) \(Image(systemName: open ? "chevron.down" : "chevron.right"))")
+        .role(WSTokens.Role.label, weight: .semibold)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(color)
+        .frame(maxWidth: .infinity, minHeight: WSTokens.Space.hitSm, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(header ? .isHeader : [])
+    .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
+  }
+}

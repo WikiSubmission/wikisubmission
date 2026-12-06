@@ -5,8 +5,8 @@ import WSTokens
 /// A verse studied, in a sheet as Dictionary holds one entry (docs/Rules/ios.md): the bar names
 /// it, and it opens straight on what to do with it (the actions as a wrapping row, since the
 /// verse itself stands on the page beneath, its subtitle above it and its footnotes under its card
-/// as the reader shows them), then its words, the verses SubmissionAI found bear on it (each opening a sheet of its own over this one) and its topics,
-/// each a fold open by default. The site's verse sheet (`VerseStudy`), set for a phone.
+/// as the reader shows them), then its words, the verses SubmissionAI found bear on it (each the
+/// reader's verse card, opening a sheet of its own over this one) and its topics, each a fold. The site's verse sheet (`VerseStudy`), set for a phone.
 struct VerseSheet: View {
   /// The verse studied, which the steps in the bar move along its sura in place.
   @State private var key: VerseKey
@@ -70,31 +70,20 @@ struct VerseSheet: View {
           }
           if let related = study.note?.related, !related.isEmpty {
             Fold("Related verses") {
-              VStack(spacing: 0) {
+              // Each the reader's own verse card, opening its sheet over this one, as the deck's
+              // verses stand; beneath it, apart, what the notes say links it here.
+              VStack(alignment: .leading, spacing: WSTokens.Space.md) {
                 ForEach(related, id: \.self) { ref in
                   if let other = VerseKey(ref) {
-                    Button { nested = other } label: {
-                      HStack(spacing: WSTokens.Space.md) {
-                        // The verse's own words as the verse, and beneath them, apart, what the
-                        // notes say links it here, as the info note that marks what is written
-                        // about the Quran rather than in it.
-                        VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-                          Text(ref).role(WSTokens.Role.label).monospacedDigit().foregroundStyle(WSTokens.Color.ink1)
-                          if let words = study.relatedTexts[ref], !words.isEmpty {
-                            Text(words).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink1)
-                              .directed(settings.primary)
-                          }
-                          if settings.primary == .english, let gist = study.related.first(where: { $0.verseId == ref })?.gist {
-                            EmptyState(attributed: AttributedString(gist), compact: true)
-                          }
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(WSTokens.Color.ink3)
+                    VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+                      StudyVerse(key: other, quoted: study.relatedTexts[ref] ?? "") { nested = $0 }
+                      if settings.primary == .english, let gist = study.related.first(where: { $0.verseId == ref })?.gist {
+                        Text(gist)
+                          .role(WSTokens.Role.subhead)
+                          .foregroundStyle(WSTokens.Color.ink2)
+                          .fixedSize(horizontal: false, vertical: true)
                       }
-                      .padding(.vertical, WSTokens.Space.sm)
-                      .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
                   }
                 }
               }
@@ -216,7 +205,7 @@ struct VerseSheet: View {
           .glassAction(size: .regular)
         Button {
           close()
-          router.show(.chat(draft: VerseCopy.question([key])))
+          router.show(.chat(verse: key))
         } label: { Label("Ask", systemImage: "sparkles") }
           .glassAction(size: .regular)
     }
@@ -289,8 +278,8 @@ struct VerseSheet: View {
   }
 }
 
-/// A section that folds: its heading with a chevron at the trailing end, open by default, its
-/// contents settling in and out.
+/// A section that folds, open by default: its title with a chevron after it, as the deck's deeper
+/// questions fold (`FoldLabel`), its contents settling in and out.
 private struct Fold<Content: View>: View {
   let title: LocalizedStringKey
   @ViewBuilder let content: Content
@@ -304,22 +293,9 @@ private struct Fold<Content: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      Button {
+      FoldLabel(title: Text(title), open: open, header: true) {
         withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { open.toggle() }
-      } label: {
-        HStack(spacing: WSTokens.Space.xs) {
-          Text(title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-          Spacer(minLength: WSTokens.Space.sm)
-          Image(systemName: "chevron.down")
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(WSTokens.Color.ink3)
-            .rotationEffect(.degrees(open ? 0 : -90))
-        }
-        .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
-      .accessibilityAddTraits(.isHeader)
-      .accessibilityValue(open ? "Expanded" : "Collapsed")
       if open { content.transition(.opacity) }
     }
     .clipped()

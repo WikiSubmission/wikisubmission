@@ -291,10 +291,10 @@ in its own room.
 - Every way in that offers a question fills the field (`Route.chat(draft:)`); nothing is sent
   until the reader sends it.
 - The conversation lives apart from its screen (`ChatSession`, the one in hand in `ChatStore`),
-  so an answer on its way goes on when the chat is popped or a source pushed over it, and stands
-  written when the chat is opened again. A plain open resumes it, as the site's chat does; a
-  chat opened about something (a verse, a work, an overview, a draft) starts a new one, which
-  stops the old one's answer.
+  so an answer on its way goes on when the chat is popped or a source pushed over it. Every way
+  in starts a new chat (Ask SubmissionAI, a verse, a work, an overview, a draft), which stops the
+  old one's answer, except a plain open while the last is still answering, which comes back to
+  it; a kept chat opened from History is that one. The site's chat does the same (`chatAnew`).
 - The allowance (`AllowanceStore`) is an account's from `my_ai_allowance` and a guest's from the
   service's `allowance` task. Its gauge is in the bar from the first frame, since an item added to
   the bar later rebuilt it under an open menu and ended the app on iOS 26.

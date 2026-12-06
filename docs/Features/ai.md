@@ -343,6 +343,8 @@ repository.
 
 ## Decisions
 
+- 2026-12-05: Ask SubmissionAI, the front page's composer and New chat start a new chat, on the
+  site and in the app, unless the last is still writing its answer, which they come back to.
 - 2026-12-05: A chat about one verse keeps the verse's card at its head with questions about it,
   on the site and in the app.
 - 2026-12-05: Follow-up questions are written by the quick model after each answer, asked for by

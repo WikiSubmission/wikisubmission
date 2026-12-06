@@ -16,9 +16,9 @@ translation's subtitles and footnotes.
 
 - **Verses**, the reference: every verse a soft card headed by its full key ("44:31") on a row
   that also holds its actions (`components/reader/verse-actions.tsx`): recite from it (where a
-  recitation is published), copy and share as glyphs, then an upright ellipsis whose menu holds
-  Bookmark, Text (the words in a plain sheet to select or mark up, kept nowhere), Ask, and About
-  this verse, which opens the verse's sheet. Reading's floating row is the same. The actions show
+  recitation is published), copy, share and About this verse (the info glyph, which opens the
+  verse's sheet) as glyphs, then an upright ellipsis whose menu holds Bookmark, Text (the words in
+  a plain sheet to select or mark up, kept nowhere) and Ask. Reading's floating row is the same. The actions show
   while the card is hovered, holds the focus or has one of their menus open, and always on a
   touch screen. The translation, the added languages, the Arabic when shown, and the footnotes
   follow. Each Arabic word is a button: under the pointer it opens the same glance as Word by
@@ -225,4 +225,5 @@ sheet opens with "Explain verse 2:255."
 
 ## Decisions
 
+- 2026-12-05: A verse card's About this verse is the info glyph after Share, out of the menu.
 None yet.

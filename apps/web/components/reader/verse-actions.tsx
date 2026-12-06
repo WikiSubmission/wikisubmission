@@ -5,6 +5,7 @@ import {
   DocumentGlyph,
   EllipsisGlyph,
   GlyphButton,
+  GlyphLink,
   InfoGlyph,
   Menu,
   Option,
@@ -15,7 +16,7 @@ import {
 } from "@ws/ui";
 import { useRef, useState } from "react";
 import { BOOKMARK_ADD, BOOKMARK_REMOVE } from "../../content/bookmarks";
-import { ASK_ABOUT_VERSE } from "../../content/quran";
+import { ABOUT_VERSE, ASK_ABOUT_VERSE } from "../../content/quran";
 import { RESULT_MENU } from "../../content/search";
 import { aiConfigured } from "../../lib/ai";
 import { beginVerseChat } from "../../lib/ai/chat-session";
@@ -29,13 +30,13 @@ import { useRecitation } from "./recitation";
 import { SelectToggle, ShareVerse, useTextSheet, useVerseSelection } from "./verse-selection";
 
 /**
- * The row of actions at the end of a verse card's key: the three a reader reaches for most stand
- * as glyphs (recite from it on, where a recitation is published, which on the verse playing pauses
- * and resumes it; copy the verse; share its words), and the rest wait in its menu: keep it as a
- * bookmark, show it as plain text to select or change (Text), ask about it in the chat (which rises
- * in a sheet over the page and is kept as a tab), and the verse's own sheet, the last and the way
- * to everything else about it. A new action joins the menu unless it earns a place beside the
- * three. Without an AI service there is no chat to ask, so the menu has no ask. While the sheet's
+ * The row of actions at the end of a verse card's key: what a reader reaches for most stands as
+ * glyphs (recite from it on, where a recitation is published, which on the verse playing pauses
+ * and resumes it; copy the verse; share its words; and the verse's own sheet, the info glyph, the
+ * way to everything else about it, as a study's verse card offers it), and the rest wait in its
+ * menu: keep it as a bookmark, show it as plain text to select or change (Text), and ask about it
+ * in the chat (which rises in a sheet over the page and is kept as a tab). A new action joins the
+ * menu unless it earns a place beside the glyphs. Without an AI service there is no chat to ask, so the menu has no ask. While the sheet's
  * verses are being chosen, the row is the verse's check alone.
  */
 export function VerseActions({
@@ -93,6 +94,14 @@ export function VerseActions({
       ) : null}
       <CopyVerse text={text} verseKey={key} />
       <ShareVerse text={text} verseKey={key} />
+      <GlyphLink
+        href={href}
+        aria-label={ABOUT_VERSE.label(key)}
+        title={ABOUT_VERSE.title}
+        onClick={() => noteVerse(chapter, verse)}
+      >
+        <InfoGlyph />
+      </GlyphLink>
       <span ref={control} className="inline-flex shrink-0">
         <GlyphButton
           aria-label={`${RESULT_MENU.more}, verse ${key}`}
@@ -135,12 +144,6 @@ export function VerseActions({
               })}
             />
           ) : null}
-          <Option
-            href={href}
-            leading={<InfoGlyph aria-hidden />}
-            title={RESULT_MENU.about}
-            onClick={choose(() => {})}
-          />
         </OptionList>
       </Menu>
       {textSheet.sheet}

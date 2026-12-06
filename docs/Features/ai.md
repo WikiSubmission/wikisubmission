@@ -348,3 +348,7 @@ repository.
 - 2026-12-05: Follow-up questions are written by the quick model after each answer, asked for by
   the client, at about $0.0002 an answer; the questions drawn on the device from an answer's
   sources read as generic and are gone.
+- 2026-12-05: Every AI text reads as a topic's account does, at the lead's size in the regular
+  weight with headings in the heading role: a chat's answer, a search's overview, a shared chat
+  and the day's study, on the site (`AiText`) and in the app (`AiBlocks`), neither of which takes
+  a size from its caller any more.

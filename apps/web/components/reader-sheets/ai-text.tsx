@@ -174,8 +174,11 @@ const blockText = (b: Block) => (b.kind === "list" ? b.items.join(" ") : b.text)
 /**
  * An answer's text as the reader sees it. It comes as plain paragraphs with a little markdown:
  * bold, italics, lists, the odd heading, read by `ai-markup.ts`. Paragraphs stay paragraphs, list
- * lines become a list (numbered when they are), a heading is set bold, and every verse it cites
- * becomes a link into the reader, which opens in the sheet.
+ * lines become a list (numbered when they are), a heading stands in the heading role with room
+ * above it, and every verse it cites becomes a link into the reader, which opens in the sheet.
+ * Every AI text reads alike, a chat's answer as a topic's account, a search's overview and the
+ * day's study: at the lead's size in the regular weight, as the app sets it, since the lead's own
+ * medium made a whole account read as bold.
  * Every paragraph keeps plain line breaks. Pretty wrapping rebalances a paragraph's lines as words
  * are added, so words of an answer written in as it arrives (`streamed`) would jump between lines,
  * and in Safari it evens every line of a settled one, which left a wide empty edge on a phone. A
@@ -185,23 +188,11 @@ const blockText = (b: Block) => (b.kind === "list" ? b.items.join(" ") : b.text)
 export function AiText({
   text,
   state,
-  font = "body",
-  article = false,
   streamed = false,
   sources,
 }: {
   text: string;
   state: ReaderState;
-  /**
-   * The prose's role: the body, or the lead for an account that leads a read. Either is set at the
-   * regular weight, as the app sets it: the lead's own medium made a whole account read as bold.
-   */
-  font?: "body" | "lead" | "reading";
-  /**
-   * An account read as an article: its sections stand under headings in the heading role, with
-   * room above each. A chat's headings stay labels, the size of its text.
-   */
-  article?: boolean;
   streamed?: boolean;
   /** What the answer drew on: each footnote opens its source. */
   sources?: readonly AiSource[] | undefined;
@@ -231,7 +222,7 @@ export function AiText({
               <Text
                 as="li"
                 key={k}
-                font={font}
+                font="lead"
                 weight="regular"
                 color="primary"
                 dir="auto"
@@ -242,17 +233,11 @@ export function AiText({
             ))}
           </VStack>
         ) : block.kind === "heading" ? (
-          article ? (
-            <Text as="h2" color="primary" key={key} font="heading" dir="auto" className="pt-md">
-              {inline(spansOf(block.text), state, notes)}
-            </Text>
-          ) : (
-            <Text color="primary" key={key} font="label" dir="auto">
-              {inline(spansOf(block.text), state, notes)}
-            </Text>
-          )
+          <Text as="h2" color="primary" key={key} font="heading" dir="auto" className="pt-md">
+            {inline(spansOf(block.text), state, notes)}
+          </Text>
         ) : (
-          <Text key={key} font={font} weight="regular" color="primary" dir="auto" {...wrap}>
+          <Text key={key} font="lead" weight="regular" color="primary" dir="auto" {...wrap}>
             {inline(spansOf(block.text), state, notes)}
           </Text>
         ),

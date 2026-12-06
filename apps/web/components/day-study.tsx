@@ -16,11 +16,11 @@ import { StudyVerse } from "./study-verse";
 export function StudyContent({ study }: { study: Study }) {
   return (
     <VStack spacing="md">
-      {study.context ? <AiText text={study.context} state={plainState} font="lead" /> : null}
+      {study.context ? <AiText text={study.context} state={plainState} /> : null}
       {studyFlow(study).map(({ paragraph, quotes }, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a paragraph is its place in the study
         <Fragment key={i}>
-          <AiText text={paragraph} state={plainState} font="lead" />
+          <AiText text={paragraph} state={plainState} />
           {quotes.map((q) => (
             <StudyVerse key={q.key} verseKey={q.key} quoted={q.text} />
           ))}

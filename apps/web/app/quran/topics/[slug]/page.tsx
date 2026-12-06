@@ -186,7 +186,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
               />
             ) : null}
             {/* The entry only until the topic has an account, set as one is, its verses linked. */}
-            {entry && !account ? <AiText text={entry.entry} state={state} font="lead" /> : null}
+            {entry && !account ? <AiText text={entry.entry} state={state} /> : null}
             {/* Then what the Quran says of it, after what is said about it. */}
             {read ? (
               <VStack as="section" spacing="md" aria-labelledby="topic-verses">

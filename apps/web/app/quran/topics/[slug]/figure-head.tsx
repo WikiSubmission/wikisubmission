@@ -14,7 +14,7 @@ export function FigureAccount({ account, state }: { account: AiAnswer; state: Re
   return (
     <VStack>
       {/* In the lead's size, as the Daily deck's answers read. */}
-      <AiText text={account.text} state={state} sources={account.sources} article font="lead" />
+      <AiText text={account.text} state={state} sources={account.sources} />
       <AiSources sources={account.sources} state={state} />
     </VStack>
   );

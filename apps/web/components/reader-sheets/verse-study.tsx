@@ -40,6 +40,7 @@ import { useRecitation } from "../reader/recitation";
 import { shareWords, useTextSheet } from "../reader/verse-selection";
 import { type PageWord, type RootGlance, RootsProvider, VerseWords } from "../reader/verse-words";
 import { StudyVerse } from "../study-verse";
+import { AiText } from "./ai-text";
 import { StudyFailed, StudySection } from "./study-section";
 import { CopyVerse, WordGlance } from "./verse-parts";
 
@@ -98,20 +99,25 @@ export function VerseStudy({
       return v ? ({ verse: v, words: words[0]?.words ?? [] } satisfies Detail) : null;
     },
   );
-  // The verse's note, and the verses it names, each with its own words in the reader's language,
-  // as the app lists them. Notes are extra: one that fails to load, or a verse without one, leaves
-  // the sheet as it was.
+  // The verse's note, and the verses it names, each with its own words in the reader's language
+  // and its gist, as the app lists them. Notes are extra: one that fails to load, or a verse
+  // without one, leaves the sheet as it was.
   const notes = useAsync(
     exists ? `verse-notes:${chapter}:${verse}:${state.primary}` : null,
     async () => {
       const q = browserQuran();
       const [note] = await q.verseNotes([`${chapter}:${verse}`]);
       if (!note) return null;
-      const texts = await q.verseTexts(note.related, state.primary);
-      return { note, texts };
+      const [related, texts] = await Promise.all([
+        q.verseNotes(note.related),
+        q.verseTexts(note.related, state.primary),
+      ]);
+      return { note, related, texts };
     },
   );
   const note = notes.state === "done" ? notes.value : null;
+  // The gists are written in English, so they are shown to a reader reading in English.
+  const gists = state.primary === "english";
 
   const detail: Detail | "failed" | "missing" | null = !exists
     ? "missing"
@@ -291,21 +297,25 @@ export function VerseStudy({
 
         {note?.note.related.length ? (
           <StudySection title="Related verses" fold="open">
-            <VStack spacing="md">
+            <VStack spacing="lg">
               {note.note.related.map((k) => {
                 const [c, n] = k.split(":").map(Number);
+                const gist = note.related.find((r) => r.key === k)?.gist;
                 const words = note.texts.find((r) => r.key === k)?.text;
                 // Compact, to compare with the verse above: the translation alone, its info
-                // glyph opening the verse's own sheet for the rest.
+                // glyph opening the verse's own sheet for the rest. Beneath it, its gist set as
+                // every AI text is (`AiText`), on the page rather than on the verse's card.
                 return (
-                  <StudyVerse
-                    key={k}
-                    verseKey={k}
-                    quoted={words ?? ""}
-                    state={state}
-                    about={stepTo(c ?? chapter, n ?? verse)}
-                    compact
-                  />
+                  <VStack key={k} spacing="sm">
+                    <StudyVerse
+                      verseKey={k}
+                      quoted={words ?? ""}
+                      state={state}
+                      about={stepTo(c ?? chapter, n ?? verse)}
+                      compact
+                    />
+                    {gists && gist ? <AiText text={gist} state={state} /> : null}
+                  </VStack>
                 );
               })}
             </VStack>

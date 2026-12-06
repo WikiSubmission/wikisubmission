@@ -312,7 +312,9 @@ in one vocabulary for every document, set in one column of the reading measure:
   the same way. A verse's sheet ends with Related verses, each a compact verse card (`compact` on
   `StudyVerse`, both platforms): its key and the reader's translation alone, with no Arabic,
   other languages or footnotes, to compare with the verse above, and a tap on it opens that
-  verse's own sheet for the rest. Then its Topics as chips that search for them. Word by word, Related verses and Topics are set as a community page's sections are: each
+  verse's own sheet for the rest. Beneath each, for a reader reading in English, its gist set
+  as every AI text is (`AiText`, `AiBlocks`), on the page rather than on the card. Then its
+  Topics as chips that search for them. Word by word, Related verses and Topics are set as a community page's sections are: each
   under a hairline, its title folding it under the accent chevron (`Disclosure` with a heading
   on the site, `FoldTitle` in the app), all open but Word by word. A page or a verse without a note
   shows none of this.
@@ -359,7 +361,8 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
-- 2026-12-05: Related verses are compact cards, the translation alone, and the related verse's
-  gist no longer stands under each, on the site and in the app.
+- 2026-12-05: Related verses are compact cards, the translation alone, each with its gist
+  beneath set as every AI text is rather than as a faint secondary line, on the site and in the
+  app.
 - 2026-12-05: The verse sheet's sections take the community pages' folding sections, all open
   but Word by word, on the site and in the app.

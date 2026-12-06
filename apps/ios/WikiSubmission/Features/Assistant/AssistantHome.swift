@@ -74,44 +74,6 @@ struct AssistantHome: View {
     "How should the Contact Prayers be observed?",
   ]
 
-  /// Said beside the star while an answer is on its way, after a first pass of the star alone,
-  /// as the site's `ANSWERING`: plain and warm, never naming a source or a step, which reads as a
-  /// claim about where an answer comes from.
-  static let answering = [
-    "Reflecting",
-    "Thinking it through",
-    "Gathering thoughts",
-    "Considering carefully",
-    "Weighing it up",
-    "Taking a closer look",
-    "Following the thread",
-    "Connecting the ideas",
-    "Turning it over",
-    "Reading carefully",
-    "Sorting it out",
-    "Taking it step by step",
-    "Finding the heart of it",
-    "Bringing it together",
-    "Laying it out",
-    "Shaping an answer",
-    "Choosing the clearest words",
-    "Measuring each word",
-    "Putting it into words",
-    "Keeping it simple",
-    "Making it clear",
-    "Checking the details",
-    "Getting it right",
-    "Counting to nineteen",
-    "One moment",
-  ]
-  /// Said in their place once a wait runs long (`ANSWERING_LONG`), so it reads as still going.
-  static let answeringLong = [
-    "Still working on it",
-    "Taking a little longer",
-    "Still putting it together",
-    "Thanks for waiting",
-  ]
-
   @State private var draft = ""
   /// Whether the scope and work the screen was opened with are taken.
   @State private var tookRoute = false
@@ -207,9 +169,12 @@ struct AssistantHome: View {
           if let aboutVerse, !messages.isEmpty {
             StudyVerse(key: aboutVerse) { about = $0 }
           }
-          ForEach(messages) { message in
-            let last = message.id == messages.last?.id
-            MessageView(
+          // As a thread of messages: an answer close under its question, a new question a
+          // step apart from the turn before it.
+          VStack(alignment: .leading, spacing: 0) {
+            ForEach(messages) { message in
+              let last = message.id == messages.last?.id
+              MessageView(
               message: message, writing: answering && last,
               share: shareAction(last: last),
               followUps: last && !answering ? followUps(after: message) : [],
@@ -220,7 +185,13 @@ struct AssistantHome: View {
                 retry(message, deep: false)
               },
               signIn: { showsSettings = true }, openVerse: { about = $0 }, openDocument: openDocument
-            ).id(message.id)
+              )
+              .padding(.top, message.id == messages.first?.id ? 0 : message.role == "user" ? WSTokens.Space.lg : WSTokens.Space.md)
+              // A question sent rises into place from the field, as a message does; the answer's
+              // bubble comes in beside it.
+              .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+              .id(message.id)
+            }
           }
         }
         .pageMargins()
@@ -978,12 +949,15 @@ struct AssistantHome: View {
     let turns = messages.filter { !$0.failed && !$0.withheld }.map { AssistantClient.Turn(role: $0.role, text: $0.text) }
     if signedIn, conversationID == nil { conversationID = UUID() }
     let conversation = signedIn ? conversationID : nil
-    messages.append(Message(role: "user", text: question))
     var pending = Message(role: "assistant", text: "")
     pending.request = request
     pending.question = question
     pending.fellBack = fellBack
-    messages.append(pending)
+    // Animated, so the question and the bubble that answers it come in rather than appear.
+    withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) {
+      messages.append(Message(role: "user", text: question))
+      messages.append(pending)
+    }
     let id = pending.id
     asking = id
     answering = true
@@ -1070,7 +1044,7 @@ struct AssistantHome: View {
 }
 
 /// One turn: what was asked in a bubble of glass; an answer as text, its sources beneath it as
-/// capsules, each a step to where it is; while it is on its way, the star and a line beside it.
+/// capsules, each a step to where it is; while it is on its way, the typing indicator.
 private struct MessageView: View {
   @Environment(\.pageMargin) private var margin
   @State private var copied = false
@@ -1091,17 +1065,21 @@ private struct MessageView: View {
   let openDocument: (Route) -> Void
 
   var body: some View {
-    if message.fellBack {
-      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-        // Plain words above the answer, so the turn to Fast is never missed or taken for a fault.
-        Label("Today's deeper answers are used. Answered in Fast.", systemImage: "bolt")
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink2)
+    Group {
+      if message.fellBack {
+        VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+          // Plain words above the answer, so the turn to Fast is never missed or taken for a fault.
+          Label("Today's deeper answers are used. Answered in Fast.", systemImage: "bolt")
+            .role(WSTokens.Role.subhead)
+            .foregroundStyle(WSTokens.Color.ink2)
+          turn
+        }
+      } else {
         turn
       }
-    } else {
-      turn
     }
+    // The dots give way to the first words with a fade, as a reply replaces its typing bubble.
+    .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: message.text.isEmpty)
   }
 
   @ViewBuilder private var turn: some View {
@@ -1128,8 +1106,7 @@ private struct MessageView: View {
       // An answer with nothing written: a notice, as a refusal stands, rather than a bare line.
       UnfinishedNotice(stopped: message.stopped, retry: message.request != nil ? retry : nil)
     } else if message.text.isEmpty {
-      ThinkingStar(label: "Writing an answer", messages: AssistantHome.answering, quiet: 1, later: AssistantHome.answeringLong)
-        .frame(maxWidth: .infinity, alignment: .leading)
+      AnswerWait().transition(.opacity)
     } else {
       // Set as a topic's account is: its text, then its sources and what to do with it, a step apart.
       VStack(alignment: .leading, spacing: WSTokens.Space.md) {
@@ -1156,6 +1133,7 @@ private struct MessageView: View {
         if finished { actions }
         if finished, !followUps.isEmpty { related }
       }
+      .transition(.opacity)
     }
   }
 
@@ -1377,6 +1355,29 @@ private enum DrawingPhase {
     case .invite, .awaiting: .easeOut(duration: WSTokens.Motion.page)
     case .writing: .easeInOut(duration: WSTokens.Motion.pause * 2)
     case .rest: .easeInOut(duration: WSTokens.Motion.trace)
+    }
+  }
+}
+
+/// An answer on its way: the typing indicator, and once the wait runs long a plain line beneath
+/// it, so a slow answer reads as still coming, as the site's (`STILL_WORKING`).
+private struct AnswerWait: View {
+  @State private var long = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+      TypingIndicator()
+      if long {
+        Text("Still working. Some answers take a minute.")
+          .role(WSTokens.Role.caption)
+          .foregroundStyle(WSTokens.Color.ink3)
+          .transition(.opacity)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .task {
+      try? await Task.sleep(for: .seconds(10))
+      withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { long = true }
     }
   }
 }

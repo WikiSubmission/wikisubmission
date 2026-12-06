@@ -344,8 +344,10 @@ The rules are `docs/Rules/ios.md` and `docs/Rules/design-system.md`. What the co
 - Rows: `Shelf` (`Design/Shelf.swift`) is the row of cards every room uses.
 - Tiles: `Design/GeometryTile.swift` draws the site's filled tiles (`docs/Features/geometry.md`);
   `ChapterTile` is a sura's, toned as `apps/web/lib/quran/chapter-tile.ts`.
-- Waiting: every wait is the tracing star (`Design/ThinkingStar.swift`). `LoadState`, the chat,
-  search and a busy button take it; there is no spinner.
+- Waiting: every wait is the tracing star (`Design/ThinkingStar.swift`). `LoadState`, search and
+  a busy button take it; there is no spinner. A chat's answer on its way is the one other wait:
+  the typing indicator (`Design/TypingIndicator.swift`), three dots in a bubble, as Messages
+  shows a reply being typed.
 - Arrival (`Design/Arrival.swift`): `LoadState` fades its content in, and rows that ask
   (`arrives()`) rise in order. Only what is drawn in the first second moves, and nothing under
   Reduce Motion.
@@ -469,6 +471,7 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-05: A chat's answer on its way is a typing indicator rather than the tracing star.
 - 2026-12-05: A screen pushed on a room's stack takes the room's first ink for its bar, so its
   glyphs no longer fall to the accent. Community and Religion, raised as sheets, carry the
   inline bar with Close, as every sheet does; the in-page title and Cancel are gone.

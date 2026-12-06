@@ -217,8 +217,8 @@ enum ResultLink {
   }
 }
 
-/// An answer set as the site sets it: headings in the heading role, paragraphs as body text a
-/// paragraph's space apart, lists with their markers hanging, each run with its marks and links.
+/// An answer set as the site sets it: headings in the heading role, paragraphs a step apart
+/// (`md`, with the line's own leading about a blank line, so a long answer never reads cramped), lists with their markers hanging, each run with its marks and links.
 struct AiBlocks: View {
   let blocks: [AiBlockText]
   var ink: Color = WSTokens.Color.ink1
@@ -229,7 +229,7 @@ struct AiBlocks: View {
   private static let weight = Font.Weight.regular
 
   var body: some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+    VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
         switch block {
         case .heading(let text):

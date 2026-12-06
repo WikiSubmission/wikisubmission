@@ -1,9 +1,9 @@
 import SwiftUI
 import WSTokens
 
-/// An answer on its way, as Messages shows a reply being typed: three dots in a bubble at the
-/// leading side, on the surface the reader's own question stands on (`glassSurface`), the height
-/// of a line of it, each dot rising and brightening in turn over `typing`. Reduce Motion, or
+/// An answer on its way, as Messages shows a reply being typed: three dots in a small bubble at
+/// the leading side, on the surface the reader's own question stands on (`glassSurface`), each dot
+/// rising and brightening in turn over `typing`. Reduce Motion, or
 /// decorative motion off, holds them still. The site's `TypingIndicator` draws the same.
 struct TypingIndicator: View {
   /// What is going on, for VoiceOver.
@@ -31,7 +31,8 @@ struct TypingIndicator: View {
             .offset(y: -lift * Self.dot / 2)
         }
       }
-      .frame(height: WSTokens.Role.body.lineHeight)
+      // Room for a dot to rise its half height and no more, so the bubble stays small.
+      .frame(height: Self.dot * 2)
     }
     .padding(.horizontal, WSTokens.Space.md)
     .padding(.vertical, WSTokens.Space.sm)

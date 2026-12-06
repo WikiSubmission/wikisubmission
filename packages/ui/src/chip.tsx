@@ -29,7 +29,7 @@ const SELECTED = "glass-prominent border-transparent";
 /* The small capsule sits inside a full-height target, so the target stays 32 as the shape shrinks. */
 const CAPSULE = {
   regular: "text-label-sm h-hit-sm px-control-x-sm",
-  small: "text-caption h-hit-xs px-control-x-xs",
+  small: "text-caption min-h-hit-xs px-control-x-xs",
 } as const satisfies Record<ChipSize, string>;
 
 export interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
@@ -71,7 +71,8 @@ export function Chip({
       <button
         type={type}
         className={cn(
-          "group inline-flex h-hit-sm shrink-0 items-center rounded-pill disabled:pointer-events-none disabled:opacity-disabled",
+          // As wide as its words, never past its row: words longer than the row wrap within it.
+          "group inline-flex min-h-hit-sm max-w-full shrink-0 items-center rounded-pill disabled:pointer-events-none disabled:opacity-disabled",
           focusRing,
           className,
         )}
@@ -80,7 +81,7 @@ export function Chip({
       >
         <span
           className={cn(
-            "inline-flex items-center gap-xs whitespace-nowrap rounded-pill border",
+            "inline-flex min-w-0 items-center gap-xs rounded-pill border text-start",
             CAPSULE.small,
             selected
               ? SELECTED

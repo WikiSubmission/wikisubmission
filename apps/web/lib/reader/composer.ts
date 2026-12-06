@@ -17,9 +17,9 @@ export function provideComposer(open: () => void) {
 }
 
 /*
- * A new chat, asked for by a link (the front page's New chat tile) in the same tap: the chat's
- * store lets the open conversation go. The store provides it as it loads, so the link rule needs
- * nothing of the store itself.
+ * A new chat, asked for by a link (the front page's composer and New chat tile) in the same tap:
+ * the chat's store starts one, unless the open conversation is still answering. The store
+ * provides it as it loads, so the link rule needs nothing of the store itself.
  */
 let newChat: (() => void) | null = null;
 

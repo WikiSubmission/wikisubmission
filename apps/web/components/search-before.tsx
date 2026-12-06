@@ -29,7 +29,7 @@ import {
 import { BEFORE_SEARCH } from "../content/search";
 import { aiConfigured } from "../lib/ai";
 import { listSavedChats, type SavedChat } from "../lib/ai/chat-saved";
-import { handScopeToChat, openSavedChat } from "../lib/ai/chat-session";
+import { chatAnew, handScopeToChat, openSavedChat } from "../lib/ai/chat-session";
 import { browserAuth } from "../lib/auth/client";
 import { useViewer } from "../lib/auth/viewer";
 import { browserQuran } from "../lib/quran/browser";
@@ -153,6 +153,7 @@ export function BeforeSearch({
 
   const ask = () => {
     onLeave?.();
+    chatAnew();
     handScopeToChat(scope);
     openOverlay({ kind: "chat" });
   };

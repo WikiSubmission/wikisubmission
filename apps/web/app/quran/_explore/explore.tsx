@@ -111,7 +111,12 @@ export function Explore({
     tones: ["indigo", "plum", "teal", "amber", "rose", "sage"],
     lead: (
       <VStack width="reading">
-        <PromptButton glyph={<SparkleGlyph />} href={chatHref(plainState)} data-compose="">
+        <PromptButton
+          glyph={<SparkleGlyph />}
+          href={chatHref(plainState)}
+          data-compose=""
+          data-new-chat=""
+        >
           {MESSAGE_PROMPT}
         </PromptButton>
       </VStack>

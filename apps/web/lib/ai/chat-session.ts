@@ -611,8 +611,17 @@ export function resetConversation() {
   stopAnswer();
   set(fresh());
 }
+/**
+ * A chat asked for afresh (Ask, the composer, New chat): a new conversation, unless the one in
+ * hand is still writing its answer, which it comes back to rather than stopping, as the app's
+ * does. One with nothing said is already new.
+ */
+export function chatAnew() {
+  if (inFlight || !current().messages.length) return;
+  resetConversation();
+}
 // A link that asks for a new chat (`data-new-chat`) starts one through the link rule.
-provideNewChat(resetConversation);
+provideNewChat(chatAnew);
 
 /**
  * Opens a saved conversation in the chat, as the account may read it now; `still` false once it

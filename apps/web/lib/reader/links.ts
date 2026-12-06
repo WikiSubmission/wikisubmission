@@ -151,8 +151,9 @@ export function useReaderLinks(
       );
       if (!action) return;
       e.preventDefault();
-      // A link that asks for a new chat lets the open one go first (it stays in History when
-      // saved); one that asks for the chat's composer opens it in the dock in the same tap.
+      // A link that asks for a new chat starts one, unless the open one is still answering (a
+      // saved one stays in History); one that asks for the chat's composer opens it in the dock
+      // in the same tap.
       if (a.hasAttribute("data-new-chat")) startNewChat();
       if (a.hasAttribute("data-compose")) openComposer();
       // One that asks for the sheet's search has its field take the caret as the sheet arrives;

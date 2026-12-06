@@ -166,10 +166,13 @@ struct AssistantHome: View {
     self.verse = verse
     // Only read here, never changed: a view is made again on every redraw of its stack, and the
     // new conversation becomes the current one as the screen comes in (`begin`).
+    // A kept conversation opened again is the one in hand where it is that one. Otherwise every
+    // way in starts a new chat, except a plain one while the last is still writing its answer: it
+    // comes back to that answer rather than stopping it.
     let current = ChatStore.current
     let subject = prefill?.isEmpty == false || work != nil || overview != nil || verse != nil
-      || (conversation != nil && conversation != current.conversationID)
-    _chat = State(initialValue: subject ? ChatSession() : current)
+    let resumes = conversation.map { $0 == current.conversationID } ?? (!subject && current.answering)
+    _chat = State(initialValue: resumes ? current : ChatSession())
   }
 
   // The conversation's parts, as the screen reads and writes them.
@@ -896,9 +899,9 @@ struct AssistantHome: View {
   var text = ""
 }
 
-/// The current conversation with SubmissionAI, one at a time, as the site's chat store holds it:
-/// the chat opened with no subject of its own takes it up again, and a new one takes its place,
-/// ending any answer the old one had on its way, as the site's does.
+/// The current conversation with SubmissionAI, one at a time: a chat opened plainly while it is
+/// still answering takes it up again, and any other new chat takes its place, ending any answer
+/// the old one had on its way.
 @MainActor enum ChatStore {
   static private(set) var current = ChatSession()
 

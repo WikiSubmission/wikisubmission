@@ -107,6 +107,12 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     A question offered or carried in is set in the composer (`draftForChat`), never sent for the
     reader. While an answer is on its way, Enter holds the message in the field and sends it
     once the answer is in (`useHeldMessage`).
+  - The chat reads as a thread of messages: an answer close under its question, a new question a
+    step apart from the turn before, each coming in as it is sent. While an answer is on its way
+    its place holds a typing indicator, three dots in a bubble on the leading side
+    (`TypingIndicator` in `@ws/ui`, `Design/TypingIndicator.swift`), with "Still working. Some
+    answers take a minute." (`STILL_WORKING`) beneath it after ten seconds. The first words fade
+    in where the dots were.
   - The openings on an empty chat are the day's questions from the suggestions run
     (`suggestions.md`), or a work's own questions when Ask on a work's page began the chat.
   - Ask on one verse (the reader, the verse sheet, a search result) opens a chat about that
@@ -345,6 +351,9 @@ repository.
 
 ## Decisions
 
+- 2026-12-05: An answer on its way shows a typing indicator, as Messages does, in place of the
+  tracing star and its rotating lines, on the site and in the app. The chat's turns are spaced as
+  a thread and come in as they are sent.
 - 2026-12-05: Follow-ups are rows under "Related" rather than capsules, and a press asks the
   question rather than setting it in the composer, on the site and in the app.
 - 2026-12-05: Ask SubmissionAI, the front page's composer and New chat start a new chat, on the

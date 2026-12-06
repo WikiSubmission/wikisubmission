@@ -186,10 +186,13 @@ The words are SwiftUI's wherever SwiftUI has one.
   place of the pattern, the tone beneath it and washed down from the top so the white title
   reads; a tile with a backdrop is a fill tile. Hover brightens the lines and nothing else. See
   `docs/Features/geometry.md`.
-  **ThinkingStar** is every wait: the star's one line traces point to point in `ink-3` and lets
-  go. By default it fills a glyph's slot (the dock, a button); `large` holds the middle of a
-  surface (a sheet's page on its way). Only a long wait, an answer being written, takes `messages` beside it: each
-  types in letter by letter as the star draws and fades as it lets go, in a shuffled order. There is no spinner and no skeleton. Still under reduced motion.
+  **ThinkingStar** is every wait but one: the star's one line traces point to point in `ink-3`
+  and lets go. By default it fills a glyph's slot (the dock, a button); `large` holds the middle
+  of a surface (a sheet's page on its way). `messages` beside it type in letter by letter as the
+  star draws and fade as it lets go, in a shuffled order. There is no spinner and no skeleton.
+  Still under reduced motion. The one other wait is a chat's answer on its way:
+  **TypingIndicator**, three `ink-3` dots in the fill bubble a reader's message stands in, each
+  rising in turn over `--duration-typing`, as Messages shows a reply being typed.
   It says its wait to a screen reader from a status region of its own, which mounts with the wait
   and some screen readers skip, so where a region that stays on the page says it instead (the
   reader's dock, a page sheet's frame) the star takes `announce={false}`.

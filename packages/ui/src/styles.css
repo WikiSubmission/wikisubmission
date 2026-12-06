@@ -1131,6 +1131,47 @@
     background-color: var(--color-fill);
   }
   /*
+   * A reply being typed (typing.tsx): the bubble the reader's own message stands in, a line of it
+   * tall, its three dots each rising and brightening in turn over one round, then resting while
+   * the next rise.
+   */
+  .typing {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-card);
+    background-color: var(--color-fill);
+    color: var(--color-ink-3);
+  }
+  .typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    height: var(--text-body--line-height);
+  }
+  .typing-dot {
+    width: var(--spacing-xs);
+    height: var(--spacing-xs);
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0.4;
+    animation: ws-typing var(--duration-typing) var(--ease-standard) infinite;
+    animation-delay: calc(var(--i) * var(--duration-typing) * 0.18);
+  }
+  @keyframes ws-typing {
+    0%,
+    40%,
+    100% {
+      opacity: 0.4;
+      transform: none;
+    }
+    20% {
+      opacity: 1;
+      transform: translateY(calc(var(--spacing-xs) / -2));
+    }
+  }
+  /*
    * Something that arrives after the page around it (a search's overview): it opens from no height
    * to its own and fades in, so what is beneath moves down smoothly rather than jumping. Its one
    * child clips while it opens. Reduce Motion shows it at once.
@@ -1170,7 +1211,8 @@
     }
     .thinking-message,
     .thinking-letter,
-    .prompt-sample {
+    .prompt-sample,
+    .typing-dot {
       animation: none;
     }
   }

@@ -176,6 +176,7 @@ public enum WSTokens {
     public static let drift: Double = 28  // a backdrop's ambient drift, one way and back
     public static let trace: Double = 3.2  // a line drawing itself through and letting go, once
     public static let type: Double = 0.045  // the step between letters of a line typed in
+    public static let typing: Double = 1.4  // one round of the typing indicator's dots, each rising in turn
     public static let pause: Double = 1.6  // a prompt standing alone before its first sample, so the page settles first
     public static let crossfade: Double = 5  // one song fading out as the next fades in
     public static let pressScale: CGFloat = 0.98

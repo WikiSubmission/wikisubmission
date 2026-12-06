@@ -441,6 +441,7 @@
   --duration-drift: 28000ms;
   --duration-trace: 3200ms;
   --duration-type: 45ms;
+  --duration-typing: 1400ms;
   --duration-pause: 1600ms;
   --duration-crossfade: 5000ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -509,6 +510,7 @@
   .duration-drift { transition-duration: var(--duration-drift); }
   .duration-trace { transition-duration: var(--duration-trace); }
   .duration-type { transition-duration: var(--duration-type); }
+  .duration-typing { transition-duration: var(--duration-typing); }
   .duration-pause { transition-duration: var(--duration-pause); }
   .duration-crossfade { transition-duration: var(--duration-crossfade); }
   .duration-press { transition-duration: var(--duration-press); }

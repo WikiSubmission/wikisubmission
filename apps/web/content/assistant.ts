@@ -55,7 +55,7 @@ export const ANSWERING_PROMPT = "Writing an answer";
  */
 export const HELD_PROMPT = "Writing an answer. Your message goes once it is in";
 
-/** Said beneath the star once an answer has been on its way a while: it is still coming. */
+/** Said beneath the typing indicator once an answer has been on its way a while: it is still coming. */
 export const STILL_WORKING = "Still working. Some answers take a minute.";
 
 /** What Fast off costs, beside the switch and in the chat's note while it is off. */
@@ -106,45 +106,3 @@ export const CHAT_EXAMPLES = [
   "What does the Quran say about intercession?",
   "How should the Contact Prayers be observed?",
 ];
-
-/**
- * Said beside the star while an answer is on its way, a new one each pass after the first, which
- * the star makes alone. Plain and warm, about the answer being thought through and written, never
- * naming a source or a step (a footnote read, the library searched), which reads as a claim about
- * where an answer comes from. The app says the same.
- */
-export const ANSWERING = [
-  "Reflecting",
-  "Thinking it through",
-  "Gathering thoughts",
-  "Considering carefully",
-  "Weighing it up",
-  "Taking a closer look",
-  "Following the thread",
-  "Connecting the ideas",
-  "Turning it over",
-  "Reading carefully",
-  "Sorting it out",
-  "Taking it step by step",
-  "Finding the heart of it",
-  "Bringing it together",
-  "Laying it out",
-  "Shaping an answer",
-  "Choosing the clearest words",
-  "Measuring each word",
-  "Putting it into words",
-  "Keeping it simple",
-  "Making it clear",
-  "Checking the details",
-  "Getting it right",
-  "Counting to nineteen",
-  "One moment",
-] as const;
-
-/** Said in their place once a wait runs long, so it reads as still going rather than stuck. */
-export const ANSWERING_LONG = [
-  "Still working on it",
-  "Taking a little longer",
-  "Still putting it together",
-  "Thanks for waiting",
-] as const;

@@ -26,16 +26,14 @@ import {
   Sheet,
   SparkleGlyph,
   Text,
-  ThinkingStar,
   TrashGlyph,
+  TypingIndicator,
   UsageGlyph,
   VStack,
 } from "@ws/ui";
 import { usePathname } from "next/navigation";
 import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import {
-  ANSWERING,
-  ANSWERING_LONG,
   ANSWERING_PROMPT,
   ASSISTANT,
   CUT_SHORT,
@@ -106,8 +104,8 @@ const STILL_WORKING_MS = 10_000;
 const waitingSince = new Map<string, number>();
 
 /**
- * An answer on its way: the star, and past STILL_WORKING_MS a plain line that it is still coming,
- * since the star alone says nothing of how long.
+ * An answer on its way: the typing indicator, and past STILL_WORKING_MS a plain line that it is
+ * still coming, since the dots alone say nothing of how long.
  */
 function Waiting({ id, announce }: { id: string; announce: boolean }) {
   const [long, setLong] = useState(false);
@@ -122,13 +120,7 @@ function Waiting({ id, announce }: { id: string; announce: boolean }) {
   }, [id]);
   return (
     <>
-      <ThinkingStar
-        label={ANSWERING_PROMPT}
-        messages={ANSWERING}
-        later={ANSWERING_LONG}
-        quiet={1}
-        announce={announce}
-      />
+      <TypingIndicator label={ANSWERING_PROMPT} announce={announce} />
       {long ? (
         <Text font="caption" className="enter">
           {STILL_WORKING}
@@ -495,10 +487,16 @@ export function ChatView({
             </Text>
           ) : null}
           {/* Safari drops a list's semantics once its markers are hidden; the role keeps them. */}
-          <VStack as="ol" role="list" spacing="lg" aria-label="Conversation">
+          {/* As a thread of messages: an answer close under its question, a new question a step
+              apart from the turn before it, each coming in as it is sent. */}
+          <VStack as="ol" role="list" spacing="md" aria-label="Conversation">
             {chat.messages.map((m) =>
               m.role === "user" ? (
-                <li key={m.id} id={`message-${m.id}`} className="chat-message flex justify-end">
+                <li
+                  key={m.id}
+                  id={`message-${m.id}`}
+                  className="chat-message enter flex justify-end not-first:mt-sm"
+                >
                   <Text color="primary" dir="auto" className="chat-bubble rounded-card px-md py-sm">
                     {m.text}
                   </Text>
@@ -509,7 +507,7 @@ export function ChatView({
                   key={m.id}
                   id={`message-${m.id}`}
                   aria-busy={m.status === "pending" || m.status === "writing"}
-                  className="chat-message"
+                  className="chat-message enter"
                 >
                   {m.status === "pending" ? (
                     // In the reader the dock, the chat's composer, says the wait from its status

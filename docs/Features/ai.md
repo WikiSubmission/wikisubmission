@@ -366,4 +366,5 @@ repository.
 - 2026-12-05: Every AI text reads as a topic's account does, at the lead's size in the regular
   weight with headings in the heading role: a chat's answer, a search's overview, a shared chat
   and the day's study, on the site (`AiText`) and in the app (`AiBlocks`), neither of which takes
-  a size from its caller any more.
+  a size from its caller any more. Its paragraphs stand `md` apart, about a blank line, so a long answer
+  never reads cramped.

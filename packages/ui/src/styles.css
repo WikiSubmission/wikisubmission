@@ -1131,9 +1131,9 @@
     background-color: var(--color-fill);
   }
   /*
-   * A reply being typed (typing.tsx): the bubble the reader's own message stands in, a line of it
-   * tall, its three dots each rising and brightening in turn over one round, then resting while
-   * the next rise.
+   * A reply being typed (typing.tsx): a small bubble on the fill the reader's own message stands
+   * on, its three dots each rising and brightening in turn over one round, then resting while the
+   * next rise. The dots' row is room for one to rise its half height and no more.
    */
   .typing {
     display: inline-flex;
@@ -1148,7 +1148,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--spacing-xs);
-    height: var(--text-body--line-height);
+    height: calc(var(--spacing-xs) * 2);
   }
   .typing-dot {
     width: var(--spacing-xs);

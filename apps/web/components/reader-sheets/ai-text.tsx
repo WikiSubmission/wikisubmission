@@ -207,8 +207,10 @@ export function AiText({
   // Each block takes its direction from its own first letters, so an answer in Persian, Arabic
   // or Hebrew reads from the right and starts at the right edge, its list markers and indent on
   // that side too, while one quoting a verse key or an English title stays in its own run.
+  // Blocks stand a step apart (`md`): with the line's own leading about a blank line, so a long
+  // answer never reads cramped. The app sets the same.
   return (
-    <VStack>
+    <VStack spacing="md">
       {keyed(blocks, blockText).map(([key, block]) =>
         block.kind === "list" ? (
           <VStack

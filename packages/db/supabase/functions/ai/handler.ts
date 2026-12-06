@@ -2,13 +2,14 @@
 // `POST ?task=chat` with a JSON body for a conversation. Answers are JSON, `{ ok: true, task, text,
 // sources, useful? }` or `{ ok: false, error }`. A chat asked with `stream=1` is answered as it is
 // written instead: newline-delimited JSON parts (`text`, `reset`), then `done` with the answer as
-// JSON would have given it, or `error`. A plain search and a useful overview may be kept by the
+// JSON would have given it, or `error`; a chat then sends `followups`, the questions it offers
+// to ask next, before the stream closes. A plain search and a useful overview may be kept by the
 // reader's browser for five minutes (`KEPT`); every other answer, a chat, a stream, an error or a
 // refusal, is `no-store`. Every call carries a bearer token: the site's anon
 // key, or a reader's session, which is what lets a signed-in reader ask for the deeper model and a
 // developer for the Graphics tool.
 
-import type { AiErrorKind, AnswerPart } from "../_shared/contract/index.ts";
+import type { AiAnswer, AiErrorKind, AnswerPart } from "../_shared/contract/index.ts";
 import { admitAddress, admitCaller } from "./admission.ts";
 import { reserveChat, returnServiceAllowance, takeServiceAllowance } from "./allowances.ts";
 import { authenticate, ready, requireRole } from "./auth.ts";
@@ -123,6 +124,7 @@ function streamed(
   headers: Record<string, string>,
   ended: (error?: AiError) => void,
   cancel: () => void,
+  after?: (answer: Awaited<ReturnType<Task<unknown>["ask"]>>) => Promise<string[]>,
 ): Response {
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -147,6 +149,9 @@ function streamed(
         const answer = await ask(send);
         send({ type: "done", ok: true, task: name, ...answer });
         ended();
+        // What to ask next, once the answer stands: the reader may already be reading it.
+        const questions = after ? await after(answer).catch(() => []) : [];
+        if (questions.length) send({ type: "followups", questions });
       } catch (error) {
         const e = error instanceof AiError ? error : new AiError("upstream", String(error));
         ended(e);
@@ -292,6 +297,9 @@ export async function handle(
             ? logged(name, who, LEFT, started, undefined, spent)
             : logged(name, who, e ? STATUS[e.kind] : 200, started, e, spent),
         () => answerController.abort(),
+        task.followUps
+          ? (answer) => task.followUps?.(input, answer as AiAnswer, signal) ?? Promise.resolve([])
+          : undefined,
       );
     }
     const answer = await run();

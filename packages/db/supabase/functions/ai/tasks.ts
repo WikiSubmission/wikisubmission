@@ -44,6 +44,7 @@ import {
   seedOf,
 } from "./conversations.ts";
 import { AiError } from "./errors.ts";
+import { followUpsFor } from "./follow-ups.ts";
 import { publicDb, serviceDb } from "./library/db.ts";
 import { type ExtractInput, extractResource, readExtractInput } from "./library/extract.ts";
 import {
@@ -142,6 +143,11 @@ export interface Task<I> {
   >;
   /** Whether a caller may watch the answer being written, as a stream of its parts. */
   streams?: boolean;
+  /**
+   * What a streamed answer offers to ask next, sent once it is done as a `followups` line. Never
+   * throws; none is an empty list.
+   */
+  followUps?(input: I, answer: AiAnswer, signal: AbortSignal): Promise<string[]>;
   /**
    * Whether the reader's browser may keep this answer to a GET for a few minutes, so Back or the
    * same search again does not ask again. Only for an answer anyone asking the same would get,
@@ -267,6 +273,8 @@ function readTurns(body: unknown): {
   turns: ChatTurn[];
   message: string;
   deep: boolean;
+  /** Asked for by a client that shows them; a build from before them is never kept waiting. */
+  followUps: boolean;
   scope: Scope;
   work?: string;
   saved?: Saved;
@@ -294,6 +302,7 @@ function readTurns(body: unknown): {
     turns: saved ? [] : turns,
     message,
     deep: b.deep === true,
+    followUps: b.followUps === true,
     scope: scopeOf(b.scope),
     ...(isUuid(b.work) ? { work: b.work } : {}),
     ...(saved ? { saved } : {}),
@@ -380,7 +389,8 @@ export const TASKS: Record<string, Task<unknown>> = {
    * A conversation with SubmissionAI: `POST { message, turns, deep, scope }`, the turns being the
    * conversation so far, `scope` what the reader narrowed it to (Everything without it), and
    * `deep: true` asking for the deeper, slower model, which only a signed-in reader gets: it
-   * costs the most, and an account is what makes a caller answerable for it. A signed-in reader's
+   * costs the most, and an account is what makes a caller answerable for it. `followUps: true`
+   * asks for the questions to offer next, sent on a stream after the answer (follow-ups.ts). A signed-in reader's
    * send names its saved conversation and request instead of turns (`conversation`, `request`):
    * the service keeps the question and the answer it wrote, and reads the context from the
    * conversation itself (conversations.ts). A guest's is kept nowhere here. Never cached.
@@ -463,6 +473,8 @@ export const TASKS: Record<string, Task<unknown>> = {
     },
     day: "answers",
     streams: true,
+    followUps: (input, answer, signal) =>
+      input.followUps ? followUpsFor(input.message, answer.text, signal) : Promise.resolve([]),
   } satisfies Task<ReturnType<typeof readTurns>> as Task<unknown>,
 
   share,

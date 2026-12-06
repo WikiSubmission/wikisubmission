@@ -309,9 +309,10 @@ in one vocabulary for every document, set in one column of the reading measure:
 - A sura's overview, written ahead (`ai.md`), is Overview in the sheet's menu for a reader
   reading in English: a press raises the chat over the sura on "What is sura 2, The Heifer,
   about?" and the overview, to be followed up. The introduction and each appendix carry theirs
-  the same way. A verse's sheet ends with Related verses, each the reader's own verse card
-  opening that verse, its one-line gist beneath it, then its Topics as chips that search for
-  them. Word by word, Related verses and Topics are set as a community page's sections are: each
+  the same way. A verse's sheet ends with Related verses, each a compact verse card (`compact` on
+  `StudyVerse`, both platforms): its key and the reader's translation alone, with no Arabic,
+  other languages or footnotes, to compare with the verse above, and a tap on it opens that
+  verse's own sheet for the rest. Then its Topics as chips that search for them. Word by word, Related verses and Topics are set as a community page's sections are: each
   under a hairline, its title folding it under the accent chevron (`Disclosure` with a heading
   on the site, `FoldTitle` in the app), all open but Word by word. A page or a verse without a note
   shows none of this.
@@ -358,5 +359,7 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-05: Related verses are compact cards, the translation alone, and the related verse's
+  gist no longer stands under each, on the site and in the app.
 - 2026-12-05: The verse sheet's sections take the community pages' folding sections, all open
   but Word by word, on the site and in the app.

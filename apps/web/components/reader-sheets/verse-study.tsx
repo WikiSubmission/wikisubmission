@@ -98,25 +98,20 @@ export function VerseStudy({
       return v ? ({ verse: v, words: words[0]?.words ?? [] } satisfies Detail) : null;
     },
   );
-  // The verse's note, and the verses it names, each with its own words in the reader's language
-  // and its gist, as the app lists them. Notes are extra: one that fails to load, or a verse
-  // without one, leaves the sheet as it was.
+  // The verse's note, and the verses it names, each with its own words in the reader's language,
+  // as the app lists them. Notes are extra: one that fails to load, or a verse without one, leaves
+  // the sheet as it was.
   const notes = useAsync(
     exists ? `verse-notes:${chapter}:${verse}:${state.primary}` : null,
     async () => {
       const q = browserQuran();
       const [note] = await q.verseNotes([`${chapter}:${verse}`]);
       if (!note) return null;
-      const [related, texts] = await Promise.all([
-        q.verseNotes(note.related),
-        q.verseTexts(note.related, state.primary),
-      ]);
-      return { note, related, texts };
+      const texts = await q.verseTexts(note.related, state.primary);
+      return { note, texts };
     },
   );
   const note = notes.state === "done" ? notes.value : null;
-  // The gists are written in English, so they are shown to a reader reading in English.
-  const gists = state.primary === "english";
 
   const detail: Detail | "failed" | "missing" | null = !exists
     ? "missing"
@@ -299,25 +294,18 @@ export function VerseStudy({
             <VStack spacing="md">
               {note.note.related.map((k) => {
                 const [c, n] = k.split(":").map(Number);
-                const gist = note.related.find((r) => r.key === k)?.gist;
                 const words = note.texts.find((r) => r.key === k)?.text;
+                // Compact, to compare with the verse above: the translation alone, its info
+                // glyph opening the verse's own sheet for the rest.
                 return (
-                  <VStack key={k} spacing="xs">
-                    {/* The verse as the reader's own card, its info glyph opening its sheet;
-                        then, beneath it, what links it here, a quiet line written about the
-                        Quran rather than in it. */}
-                    <StudyVerse
-                      verseKey={k}
-                      quoted={words ?? ""}
-                      state={state}
-                      about={stepTo(c ?? chapter, n ?? verse)}
-                    />
-                    {gists && gist ? (
-                      <Text font="subhead" color="secondary" className="px-md">
-                        {gist}
-                      </Text>
-                    ) : null}
-                  </VStack>
+                  <StudyVerse
+                    key={k}
+                    verseKey={k}
+                    quoted={words ?? ""}
+                    state={state}
+                    about={stepTo(c ?? chapter, n ?? verse)}
+                    compact
+                  />
                 );
               })}
             </VStack>

@@ -20,14 +20,17 @@ import { CopyVerse } from "./reader-sheets/verse-parts";
  * translation, the Arabic beneath and its footnotes, read in the browser by its key. Until the
  * verse arrives, and where it cannot be read, the card holds the words the study quotes, so the
  * read never stands empty and nothing jumps as the rest fills in. The day's cards set their
- * verses with it too, and a verse's sheet its related verses, in the reader's own settings
- * (`state`) and with the way to each verse's own sheet among its actions (`about`).
+ * verses with it too, in the reader's own settings (`state`) and with the way to each verse's
+ * own sheet among its actions (`about`). Compact, it is the key and the translation alone, the
+ * info glyph its one action, for verses set side by side to compare (a verse sheet's related
+ * verses): the rest is a tap away on the verse's own sheet.
  */
 export function StudyVerse({
   verseKey,
   quoted = "",
   state = plainState,
   about,
+  compact = false,
 }: {
   verseKey: string;
   /** The words a study quotes, held until the verse is read; a card's verse has none. */
@@ -36,6 +39,8 @@ export function StudyVerse({
   state?: ReaderState | undefined;
   /** The address of the verse's own sheet, offered from its info glyph. */
   about?: string | undefined;
+  /** The key and the translation alone, with no Arabic, other languages, footnotes or Copy. */
+  compact?: boolean | undefined;
 }) {
   const at = keyOf(verseKey);
   const t = TRANSLATIONS[state.primary];
@@ -55,7 +60,18 @@ export function StudyVerse({
   ) : null;
   return (
     <div dir={t.dir} lang={t.lang}>
-      {v ? (
+      {v && compact ? (
+        <Verse
+          surface="card"
+          anchor={false}
+          verseKey={v.key}
+          number={v.verse}
+          text={v.text}
+          footnoteMark={FOOTNOTE_MARK}
+          showArabic={false}
+          actions={info}
+        />
+      ) : v ? (
         <Verse
           {...verseView(v, state)}
           surface="card"

@@ -213,7 +213,7 @@ struct AssistantHome: View {
               message: message, writing: answering && last,
               share: shareAction(last: last),
               followUps: last && !answering ? followUps(after: message) : [],
-              pick: take,
+              ask: askFollowUp,
               retry: { retry(message) },
               useFast: {
                 deep = false
@@ -853,6 +853,19 @@ struct AssistantHome: View {
     ask(Self.naming(question, aboutVerse, first: messages.isEmpty), request: UUID(), deep: asksDeep)
   }
 
+  /// A follow-up pressed beneath an answer, asked at once as if it were typed and sent; the field
+  /// keeps what was being written in it.
+  private func askFollowUp(_ question: String) {
+    guard !answering, !opening else { return }
+    guard AIConsent.allowed() else {
+      focused = false
+      showsAIConsent = true
+      return
+    }
+    focused = false
+    ask(Self.naming(question, aboutVerse, first: messages.isEmpty), request: UUID(), deep: asksDeep)
+  }
+
   /// A chat's first question about its verse names the verse where it does not already, so the
   /// service knows what "it" is: "About verse 2:255: What does the throne mean?"
   static func naming(_ question: String, _ verse: VerseKey?, first: Bool) -> String {
@@ -1068,8 +1081,8 @@ private struct MessageView: View {
   var share: (() -> Void)?
   /// The questions offered beneath the last answer, to carry the conversation on.
   var followUps: [String] = []
-  /// Takes one into the field, for the reader to send or change; nothing is sent for them.
-  var pick: (String) -> Void = { _ in }
+  /// Asks one, as if it were typed and sent.
+  var ask: (String) -> Void = { _ in }
   let retry: () -> Void
   /// Asks again for a quick answer, where the day's deeper ones are spent.
   let useFast: () -> Void
@@ -1141,25 +1154,42 @@ private struct MessageView: View {
           AiSourceRows(sources: message.sources, bleed: margin, openVerse: openVerse, openDocument: openDocument)
         }
         if finished { actions }
-        if finished, !followUps.isEmpty { suggestions }
+        if finished, !followUps.isEmpty { related }
       }
     }
   }
 
-  /// The ways on from the answer, each a capsule that fills the field, as the site's.
-  private var suggestions: some View {
-    FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
-      ForEach(followUps, id: \.self) { question in
-        Button { pick(question) } label: {
-          // Whole, wrapping where it is long, never cut.
-          Label(question, systemImage: "arrow.turn.down.right").multilineTextAlignment(.leading)
+  /// What to ask next, a part of its own beneath the answer set as its sources' parts are: a quiet
+  /// label, then each question whole on a row of its own under a hairline, wrapping where it is
+  /// long, an arrow at its end. A press asks it. As the site's (`FollowUps`).
+  private var related: some View {
+    VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+      Text("Related").role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3)
+        .accessibilityAddTraits(.isHeader)
+      VStack(spacing: 0) {
+        ForEach(followUps, id: \.self) { question in
+          Rectangle().fill(WSTokens.Color.hairline1).frame(height: WSTokens.hairline)
+          Button { ask(question) } label: {
+            HStack(spacing: WSTokens.Space.sm) {
+              Text(question)
+                .role(WSTokens.Role.body)
+                .foregroundStyle(WSTokens.Color.ink1)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+              Image(systemName: "arrow.right")
+                .role(WSTokens.Role.labelSm)
+                .foregroundStyle(WSTokens.Color.ink3)
+            }
+            .padding(.vertical, WSTokens.Space.sm)
+            .frame(minHeight: WSTokens.Space.hit)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityHint("Asks it")
         }
-        .glassAction(size: .small)
       }
     }
-    .padding(.top, WSTokens.Space.xs)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Follow-up questions")
+    .padding(.top, WSTokens.Space.sm)
   }
 
   /// A whole answer, written to its end.

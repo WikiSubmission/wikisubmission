@@ -36,8 +36,8 @@ routes and differences:
   Library and the foot. The book section holds the suras, the introduction and appendices or the
   topics (chosen by chips), Browse, Bookmarks and Random, the Recent row from History, and Ask
   SubmissionAI with the day's questions (`quran_suggestions`). Communities shows the person's own
-  area first (`Community.byNearness`). The foot (`AboutSection`) offers Donate, Contact, Share and
-  Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.
+  area first (`Community.byNearness`). The foot (`AboutSection`) is the work's card, which opens the
+  site in Safari's sheet over the app (`SafariSheet`), then Donate, Contact, Share and Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.
 - `Quran/`: the Quran tab, the reader, a verse's sheet, a root's sheet, the introduction and
   appendices (`DocumentView`), bookmarks, topics. See `docs/Features/quran-reader.md`,
   `docs/Features/reading-modes.md` and `docs/Features/bookmarks.md`. Routes: `/quran`,
@@ -450,4 +450,5 @@ Not tried on a device:
 
 ## Decisions
 
-None yet.
+- 2026-12-05: Explore's closing card opens the site in Safari's sheet, so a look at the site
+  leaves the reader where they were.

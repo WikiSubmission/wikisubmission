@@ -3,7 +3,7 @@ import WSTokens
 
 /// The foot of Explore, the work's own card closing the page: a window's light on a wall, crossed
 /// by the shade of leaves (the `window` drawing, which no room takes), with the mark and the name
-/// at its foot; beneath it the ways to stand with the work as four glass capsules in two rows,
+/// at its foot, which opens the site in Safari's sheet (`SafariSheet`); beneath it the ways to stand with the work as four glass capsules in two rows,
 /// each with its glyph: Donate (a
 /// contribution with Apple Pay where the phone has it, `DonateSheet`, else the site's donate page),
 /// Contact (a letter to us with the app's version in it), Share (the app's place in the App Store)
@@ -13,6 +13,7 @@ struct AboutSection: View {
   @Environment(\.openURL) private var openURL
   @Environment(\.colorScheme) private var scheme
   @State private var donating = false
+  @State private var visiting = false
 
   private let columns = [GridItem(.flexible(), spacing: WSTokens.Space.sm), GridItem(.flexible(), spacing: WSTokens.Space.sm)]
 
@@ -24,30 +25,35 @@ struct AboutSection: View {
       // drawing once scrolled past (`Backdrop`). The mark and the name stand together at its foot,
       // below the light.
       let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
-      Color.clear
-        .aspectRatio(2.2, contentMode: .fit)
-        .background {
-          DrawnGround { Backdrop(drawing: .window, prominence: scheme == .light ? 3 : 2.5, fade: false) }
-        }
-        .overlay(alignment: .bottomLeading) {
-          HStack(spacing: WSTokens.Space.sm) {
-            Image("Mark")
-              .resizable()
-              .scaledToFit()
-              .frame(width: WSTokens.Space.hitSm, height: WSTokens.Space.hitSm)
-              .accessibilityHidden(true)
-            Text("WikiSubmission")
-              .role(WSTokens.Role.heading)
-              .foregroundStyle(WSTokens.Color.ink1)
-              .lineLimit(1)
-              .minimumScaleFactor(0.8)
+      Button { visiting = true } label: {
+        Color.clear
+          .aspectRatio(2.2, contentMode: .fit)
+          .background {
+            DrawnGround { Backdrop(drawing: .window, prominence: scheme == .light ? 3 : 2.5, fade: false) }
           }
-          .padding(WSTokens.Space.md)
-        }
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(WSTokens.Color.hairline1, lineWidth: WSTokens.hairline / 2))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("WikiSubmission")
+          .overlay(alignment: .bottomLeading) {
+            HStack(spacing: WSTokens.Space.sm) {
+              Image("Mark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: WSTokens.Space.hitSm, height: WSTokens.Space.hitSm)
+                .accessibilityHidden(true)
+              Text("WikiSubmission")
+                .role(WSTokens.Role.heading)
+                .foregroundStyle(WSTokens.Color.ink1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            }
+            .padding(WSTokens.Space.md)
+          }
+          .clipShape(shape)
+          .overlay(shape.strokeBorder(WSTokens.Color.hairline1, lineWidth: WSTokens.hairline / 2))
+          .contentShape(shape)
+      }
+      .buttonStyle(.plain)
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel("WikiSubmission")
+      .accessibilityHint("Opens wikisubmission.org")
 
       LazyVGrid(columns: columns, spacing: WSTokens.Space.sm) {
         Button {
@@ -90,6 +96,7 @@ struct AboutSection: View {
     .padding(.vertical, WSTokens.Space.md)
     .padding(.top, WSTokens.Space.lg)
     .sheet(isPresented: $donating) { DonateSheet() }
+    .sheet(isPresented: $visiting) { SafariSheet(url: AppConfig.siteURL).ignoresSafeArea() }
   }
 }
 

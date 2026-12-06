@@ -4,6 +4,7 @@ import { PageSheetAction, PageSheetActions, PageSheetBack, PageSheetButton } fro
 import { site } from "@ws/site";
 import { designTokens } from "@ws/tokens";
 import {
+  ArrowGlyph,
   Bricks,
   Button,
   ButtonLink,
@@ -11,8 +12,10 @@ import {
   Chip,
   ComposeGlyph,
   CopyGlyph,
+  cn,
   EllipsisGlyph,
   FieldDialog,
+  focusRing,
   HistoryGlyph,
   HStack,
   Menu,
@@ -62,6 +65,7 @@ import {
   carryOnSignIn,
   current,
   SIGN_IN_AGAIN,
+  sendMessage,
   takeHandedScope,
 } from "../../lib/ai/chat-session";
 import { useViewer } from "../../lib/auth/viewer";
@@ -618,10 +622,9 @@ export function ChatView({
  * A question offered to ask, as a chip that fills the composer for the reader to send or change,
  * never sent for them. The keyboard comes up within the tap, then stays for the composer.
  */
-function Ask({ question, size }: { question: string; size?: "small" }) {
+function Ask({ question }: { question: string }) {
   return (
     <Chip
-      {...(size ? { size } : {})}
       onClick={() => {
         holdKeyboard();
         draftForChat(question);
@@ -633,16 +636,38 @@ function Ask({ question, size }: { question: string; size?: "small" }) {
 }
 
 /**
- * Up to three questions to ask next beneath the last answer, as small chips: the ones the service
- * wrote from the question and the answer, a moment after the answer is whole. None come, none show.
+ * Up to three questions to ask next beneath the last answer, the ones the service wrote from the
+ * question and the answer a moment after it was whole; none come, none show. A part of its own set
+ * as the sources' parts are: a quiet label, then each question whole on a row of its own under a
+ * hairline, wrapping where it is long, an arrow at its end. A press asks it, as if typed and sent;
+ * the composer keeps what was being written in it. As the app's (`related`).
  */
 function FollowUps({ questions }: { questions: readonly string[] }) {
   return (
-    <HStack spacing="xs" wrap role="group" aria-label={FOLLOW_UPS.label} className="enter">
-      {questions.map((q) => (
-        <Ask key={q} question={q} size="small" />
-      ))}
-    </HStack>
+    <VStack spacing="xs" className="enter pt-sm">
+      <Text font="caption" id="follow-ups">
+        {FOLLOW_UPS.label}
+      </Text>
+      <ul aria-labelledby="follow-ups">
+        {questions.map((q) => (
+          <li key={q} className="border-t border-hairline-1">
+            <button
+              type="button"
+              onClick={() => void sendMessage(q)}
+              className={cn(
+                "group flex min-h-hit w-full items-center gap-sm rounded-control py-sm text-start",
+                focusRing,
+              )}
+            >
+              <Text as="span" color="primary" className="min-w-0 flex-1">
+                {q}
+              </Text>
+              <ArrowGlyph color="tertiary" className="shrink-0" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </VStack>
   );
 }
 

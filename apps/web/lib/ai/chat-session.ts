@@ -117,6 +117,10 @@ function messageOf(m: unknown): ChatMessage | null {
     text: v.text,
     ...(Array.isArray(v.sources) ? { sources: v.sources as AiSource[] } : {}),
     ...(typeof v.seal === "string" ? { seal: v.seal } : {}),
+    // What to ask next stands again after a reload, as it stood.
+    ...(Array.isArray(v.followUps) && v.followUps.every((q) => typeof q === "string")
+      ? { followUps: v.followUps as string[] }
+      : {}),
     ...(isUuid(v.request) ? { request: v.request } : {}),
     ...(v.withheld === true ? { withheld: true } : {}),
     ...(v.status === "failed" || v.status === "stopped" ? { status: v.status } : {}),

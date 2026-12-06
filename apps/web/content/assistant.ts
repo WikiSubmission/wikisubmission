@@ -35,13 +35,12 @@ export const verseOpenings = (key: string) => [
 export const aboutVerse = (key: string, question: string) => `About verse ${key}: ${question}`;
 
 /**
- * What the chat offers to ask next: the question that leads a verse chat's openings, and the name
- * of the row of questions the service writes beneath the last answer. The app says the same.
+ * What the chat offers to ask next: the question that leads a verse chat's openings, and the label
+ * over the questions the service writes beneath the last answer. The app says the same.
  */
 export const FOLLOW_UPS = {
   verse: (key: string) => `Explain verse ${key}.`,
-  /** Names the row of them, for assistive technology. */
-  label: "Follow-up questions",
+  label: "Related",
 } as const;
 
 /** The dock's prompt once the chat has an answer: the next message carries the conversation on. */

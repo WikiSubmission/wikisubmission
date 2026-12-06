@@ -121,8 +121,10 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     the answer stands and the field is free while they are written, and a build that does not
     ask (iOS 4.0) neither waits nor pays for them. Each is a call to the quick model of about
     $0.0002, counted against the day's answers. A refusal, an error or twelve seconds passing
-    offers none, and none show. A follow-up pressed is set in the composer, never sent for the
-    reader.
+    offers none, and none show. They stand under "Related", set as the sources' parts are: each
+    question whole on a full-width row under a hairline, an arrow at its end (`FollowUps` on the
+    site, `related` in the app). A follow-up pressed is asked at once, as if typed and sent; the
+    composer keeps what was in it. A reload of the tab keeps them.
   - Stop ends an answer where it is: the words written stand under "Stopped" with Try again,
     and a stopped answer is never context for the next question and never on a share. A failure
     offers Try again and keeps the words written. A question the model declined says
@@ -343,6 +345,8 @@ repository.
 
 ## Decisions
 
+- 2026-12-05: Follow-ups are rows under "Related" rather than capsules, and a press asks the
+  question rather than setting it in the composer, on the site and in the app.
 - 2026-12-05: Ask SubmissionAI, the front page's composer and New chat start a new chat, on the
   site and in the app, unless the last is still writing its answer, which they come back to.
 - 2026-12-05: A chat about one verse keeps the verse's card at its head with questions about it,

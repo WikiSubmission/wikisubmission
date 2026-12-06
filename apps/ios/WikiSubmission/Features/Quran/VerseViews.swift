@@ -144,6 +144,9 @@ struct VerseRow: View {
   var study = false
   var marked: Set<Int> = []
   var highlight: [String] = []
+  /// The key and the primary translation alone, whatever else the settings turn on: no other
+  /// languages, Arabic, transliteration or footnotes, for verses set side by side to compare.
+  var compact = false
   /// A finger on the text, washing the card before the tap is told from a scroll.
   @State private var pressing = false
   /// The gloss of the word whose glance is open, marked in the English beneath.
@@ -159,7 +162,7 @@ struct VerseRow: View {
     // the verse ends where the note does.
     VStack(alignment: .leading, spacing: Self.gap) {
       card
-      if !study, !footnotes.isEmpty {
+      if !study, !compact, !footnotes.isEmpty {
         VStack(alignment: .leading, spacing: Self.gap) {
           ForEach(footnotes, id: \.self) { note in
             Text(footnoteText(verse.key, note))
@@ -281,7 +284,7 @@ struct VerseRow: View {
         .directed(settings.primary)
         .fixedSize(horizontal: false, vertical: true)
         .selectable(selectable)
-      ForEach(settings.additional) { language in
+      ForEach(compact ? [] : settings.additional) { language in
         switch language {
         case .words:
           // Set in the Arabic's place (`.arabic`).

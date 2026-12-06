@@ -48,13 +48,12 @@ struct VerseSheet: View {
     let footnotes: [String]
     let words: [WordRow.Word]
     let note: VerseNote?
-    let related: [VerseNote]
     /// The related verses' own words, by key.
     let relatedTexts: [String: String]
 
     /// The verse alone, before its subtitle, footnotes, words and notes are read.
     static func only(_ verse: Verse) -> Study {
-      Study(verse: verse, subtitle: nil, footnotes: [], words: [], note: nil, related: [], relatedTexts: [:])
+      Study(verse: verse, subtitle: nil, footnotes: [], words: [], note: nil, relatedTexts: [:])
     }
   }
 
@@ -70,20 +69,12 @@ struct VerseSheet: View {
           }
           if let related = study.note?.related, !related.isEmpty {
             Fold("Related verses") {
-              // Each the reader's own verse card, opening its sheet over this one, as the deck's
-              // verses stand; beneath it, apart, what the notes say links it here.
+              // Each a compact verse card, the translation alone to compare with the verse above,
+              // opening its own sheet over this one for the rest, as the site's.
               VStack(alignment: .leading, spacing: WSTokens.Space.md) {
                 ForEach(related, id: \.self) { ref in
                   if let other = VerseKey(ref) {
-                    VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-                      StudyVerse(key: other, quoted: study.relatedTexts[ref] ?? "") { nested = $0 }
-                      if settings.primary == .english, let gist = study.related.first(where: { $0.verseId == ref })?.gist {
-                        Text(gist)
-                          .role(WSTokens.Role.subhead)
-                          .foregroundStyle(WSTokens.Color.ink2)
-                          .fixedSize(horizontal: false, vertical: true)
-                      }
-                    }
+                    StudyVerse(key: other, quoted: study.relatedTexts[ref] ?? "", compact: true) { nested = $0 }
                   }
                 }
               }
@@ -258,14 +249,13 @@ struct VerseSheet: View {
       if study.value?.verse.key != key { study = .loaded(Study.only(verse)) }
       let note = try? await own.first
       let refs = note?.related ?? []
-      async let gists = primary == .english ? ((try? await QuranAPI.notes(refs)) ?? []) : []
       async let texts = QuranAPI.texts(refs, in: primary)
       let whole = Study(
         verse: verse,
         subtitle: (try? await heading) ?? nil,
         footnotes: try await notes,
         words: (try? await words.first?.words) ?? [],
-        note: note, related: await gists, relatedTexts: await texts
+        note: note, relatedTexts: await texts
       )
       // Settled into place beneath what already stands.
       withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { study = .loaded(whole) }

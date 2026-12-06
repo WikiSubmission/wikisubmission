@@ -165,7 +165,9 @@ const STREAM_IDLE_MS = 45_000;
  * the function knows who is asking and lets them choose the deeper model. `onText` is given the
  * text so far each time more arrives (empty when what came turned out not to be the answer), and
  * the finished answer is returned, its text the one that stands. A function that answers with
- * plain JSON (an error before the answer began) is read as any other answer.
+ * plain JSON (an error before the answer began) is read as any other answer. `onFollowUps` is
+ * given the questions the service writes once the answer is done, if it writes any; the answer
+ * is returned without waiting for them, and the stream is read on for them in the background.
  */
 export async function streamAi(
   task: string,
@@ -174,7 +176,13 @@ export async function streamAi(
     signal,
     token,
     onText,
-  }: { signal?: AbortSignal; token?: string | null; onText: (text: string) => void },
+    onFollowUps,
+  }: {
+    signal?: AbortSignal;
+    token?: string | null;
+    onText: (text: string) => void;
+    onFollowUps?: (questions: string[]) => void;
+  },
 ): Promise<AiAnswer> {
   if (!url) throw new Error("the AI function is not configured");
   const anon = anonKey();
@@ -202,7 +210,7 @@ export async function streamAi(
     });
     wind();
     if (!res.body || !res.headers.get("content-type")?.includes("ndjson")) return await read(res);
-    return await readStream(res.body, onText, wind);
+    return await readStream(res.body, onText, wind, onFollowUps);
   } finally {
     clearTimeout(timer);
   }
@@ -213,6 +221,7 @@ async function readStream(
   body: NonNullable<Response["body"]>,
   onText: (text: string) => void,
   wind: () => void,
+  onFollowUps?: (questions: string[]) => void,
 ): Promise<AiAnswer> {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -240,12 +249,49 @@ async function readStream(
         text = "";
         onText("");
       } else if (part.type === "done") {
-        return answerOf(part);
+        const answer = answerOf(part);
+        if (onFollowUps) void readFollowUps(reader, buffer, onFollowUps);
+        else void reader.cancel().catch(() => {});
+        return answer;
       } else if (part.type === "error") {
         throw new AiRequestError(part.reason, part.retryAfter, part.resetsAt, part.error);
       }
     }
     if (done) throw new Error("the AI function stopped before its answer");
+  }
+}
+
+/**
+ * The rest of a stream after its answer, read for the `followups` line. Losing it costs nothing:
+ * the answer already stands, so a stream cut or aborted here offers no questions.
+ */
+async function readFollowUps(
+  reader: ReadableStreamDefaultReader<string>,
+  start: string,
+  onFollowUps: (questions: string[]) => void,
+): Promise<void> {
+  let buffer = start;
+  try {
+    for (;;) {
+      for (let at = buffer.indexOf("\n"); at >= 0; at = buffer.indexOf("\n")) {
+        const line = buffer.slice(0, at).trim();
+        buffer = buffer.slice(at + 1);
+        if (!line) continue;
+        const part = JSON.parse(line) as { type: string; questions?: unknown };
+        if (part.type === "followups" && Array.isArray(part.questions)) {
+          const questions = part.questions.filter((q): q is string => typeof q === "string");
+          if (questions.length) onFollowUps(questions);
+          return;
+        }
+      }
+      const { value, done } = await reader.read();
+      if (done) return;
+      buffer += value;
+    }
+  } catch {
+    // The answer stands without them.
+  } finally {
+    void reader.cancel().catch(() => {});
   }
 }
 

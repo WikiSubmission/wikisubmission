@@ -35,15 +35,11 @@ export const verseOpenings = (key: string) => [
 export const aboutVerse = (key: string, question: string) => `About verse ${key}: ${question}`;
 
 /**
- * What the chat offers to ask next beneath its last answer, from the answer itself: a verse it
- * cites, an appendix it draws on, then the standing ones. The app offers the same.
+ * What the chat offers to ask next: the question that leads a verse chat's openings, and the name
+ * of the row of questions the service writes beneath the last answer. The app says the same.
  */
 export const FOLLOW_UPS = {
   verse: (key: string) => `Explain verse ${key}.`,
-  appendix: (n: number) => `What does Appendix ${n} say?`,
-  more: "Tell me more.",
-  simpler: "Explain it more simply.",
-  support: "Which verses support this?",
   /** Names the row of them, for assistive technology. */
   label: "Follow-up questions",
 } as const;

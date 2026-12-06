@@ -48,7 +48,6 @@ import {
 import { TRY_AGAIN } from "../../content/errors";
 import { claimComposer, draftForChat } from "../../lib/ai/chat-composer";
 import { useFast } from "../../lib/ai/chat-fast";
-import { followUps } from "../../lib/ai/chat-follow-ups";
 import {
   chatPrompt,
   useChat,
@@ -536,8 +535,12 @@ export function ChatView({
                   ) : null}
                   {/* What to ask next, beneath the last answer once it is whole: never while it
                       is written, nor under a refusal, a stop or an answer cut short. */}
-                  {m.id === last?.id && !m.status && m.text && !m.withheld ? (
-                    <FollowUps message={m} verse={verse} />
+                  {m.id === last?.id &&
+                  !m.status &&
+                  m.text &&
+                  !m.withheld &&
+                  m.followUps?.length ? (
+                    <FollowUps questions={m.followUps} />
                   ) : null}
                   {m.status === "failed" || m.status === "stopped" ? (
                     // With words written, a short line beneath them; with none, a notice of its
@@ -630,14 +633,13 @@ function Ask({ question, size }: { question: string; size?: "small" }) {
 }
 
 /**
- * Up to three questions to ask next beneath the last answer, as small chips, read from the answer
- * itself (`followUps`): the verses it cites, an appendix it draws on, then the standing ones. They
- * come with Copy, once the answer is whole.
+ * Up to three questions to ask next beneath the last answer, as small chips: the ones the service
+ * wrote from the question and the answer, a moment after the answer is whole. None come, none show.
  */
-function FollowUps({ message, verse }: { message: ChatMessage; verse: string }) {
+function FollowUps({ questions }: { questions: readonly string[] }) {
   return (
     <HStack spacing="xs" wrap role="group" aria-label={FOLLOW_UPS.label} className="enter">
-      {followUps(message.sources, verse).map((q) => (
+      {questions.map((q) => (
         <Ask key={q} question={q} size="small" />
       ))}
     </HStack>

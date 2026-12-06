@@ -9,16 +9,14 @@ import "./fold.css";
  * leading edge with a chevron after its last word, pointing on while folded and turned down once
  * open; the chevron is tied to the last word, so it never wraps to a line of its own. What it
  * holds is in the markup folded as well, so the opening is one settle of its height rather than a
- * jump of everything around it. The deck's deeper questions (in the accent) and the study sheets'
- * sections (in the first ink, under a heading) are folds. Pass `open` and `onToggle` to keep the
- * state outside, or `folded` to start it folded.
+ * jump of everything around it. The deck's deeper questions, in the accent, are folds; a section's
+ * title is a `Disclosure` heading. Pass `open` and `onToggle` to keep the state outside, or
+ * `folded` to start it folded.
  */
 export function Fold({
   title,
   color = "primary",
   weight,
-  heading,
-  spacing = "xs",
   open: kept,
   onToggle,
   folded = false,
@@ -27,10 +25,6 @@ export function Fold({
   title: string;
   color?: "primary" | "accent" | undefined;
   weight?: "semibold" | undefined;
-  /** The title is this heading's, for a fold that is a part of a page. */
-  heading?: "h2" | "h3" | undefined;
-  /** The room between the title and what it holds once open. */
-  spacing?: "xs" | "sm" | undefined;
   open?: boolean | undefined;
   onToggle?: (() => void) | undefined;
   /** Where the fold keeps its own state, whether it starts folded. */
@@ -62,10 +56,9 @@ export function Fold({
       </Text>
     </button>
   );
-  const Heading = heading;
   return (
-    <VStack spacing={spacing}>
-      {Heading ? <Heading>{button}</Heading> : button}
+    <VStack spacing="xs">
+      {button}
       <div
         className="fold-body"
         data-open={open || undefined}

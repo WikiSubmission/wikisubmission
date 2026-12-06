@@ -108,7 +108,7 @@ function VerseCards({ keys }: { keys: readonly string[] }) {
 }
 
 /**
- * What follows the answer, in one row: See the verses in the glass with its chevron after it, the
+ * What follows the answer, in one row: See the verses in the glass with its chevron leading, the
  * reader's own verse cards fallen open beneath the row (pressed, they fold, and the chevron turns
  * up), then Ask, the card's question put to SubmissionAI in its sheet over the deck (lowering it
  * returns to the same card on the same side).
@@ -120,8 +120,8 @@ function AnswerActions({ question, keys }: { question: string; keys: readonly st
       <HStack spacing="sm" wrap>
         {keys.length ? (
           <Button variant="glass" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {DAILY.seeVerses(keys.length)}
             <ChevronGlyph direction="down" className={cn(open && "rotate-180")} />
+            {DAILY.seeVerses(keys.length)}
           </Button>
         ) : null}
         <Button variant="glass" onClick={() => openOverlay({ kind: "chat" }, question)}>
@@ -136,8 +136,7 @@ function AnswerActions({ question, keys }: { question: string; keys: readonly st
 
 /**
  * A deeper question as a fold in the accent (`Fold`), its chevron after its last word so the words
- * line up with the answer's, pointing on while folded and turned down once open, as See the verses
- * does. Quieter than the glass of See the verses, so the one control in the glass stands apart:
+ * line up with the answer's, pointing on while folded and turned down once open. Quieter than the glass of See the verses, so the one control in the glass stands apart:
  * pressed, its answer, set as the card's is, settles open close beneath it on the card itself,
  * its verses with it, and pressed again they fold.
  */

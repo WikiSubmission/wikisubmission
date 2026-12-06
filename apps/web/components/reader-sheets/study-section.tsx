@@ -1,13 +1,12 @@
-import { Button, Text, VStack } from "@ws/ui";
+import { Button, Disclosure, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { TRY_AGAIN } from "../../content/errors";
-import { Fold } from "../fold";
 
 /**
  * One part of a study sheet, a verse's or a root's: its name as a group heading in sentence case,
  * in the first ink, then what it holds. The sheets are a run of these, so a new part is one more
- * section. With `fold` the heading opens and folds what it holds, as the deck's deeper questions
- * do (`Fold`), starting `open` or `folded`.
+ * section. With `fold` it is set as a community page's sections are: apart under a hairline, its
+ * title folding what it holds under the accent chevron (`Disclosure`), starting `open` or `folded`.
  */
 export function StudySection(
   props:
@@ -17,9 +16,14 @@ export function StudySection(
   if (props.fold)
     return (
       <section>
-        <Fold title={props.title} heading="h3" spacing="sm" folded={props.fold === "folded"}>
-          <VStack>{props.children}</VStack>
-        </Fold>
+        <Disclosure
+          heading="h3"
+          defaultOpen={props.fold === "open"}
+          className="border-t border-hairline-1 pt-xl"
+          summary={props.title}
+        >
+          <VStack className="pt-md">{props.children}</VStack>
+        </Disclosure>
       </section>
     );
   return (

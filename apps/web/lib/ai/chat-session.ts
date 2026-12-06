@@ -13,7 +13,7 @@ import { provideNewChat } from "../reader/composer";
 import { sessionStore } from "../storage";
 import { AiRequestError, aiLimitMessage, chatTurns, postAi, streamAi } from ".";
 import { fastNow } from "./chat-fast";
-import { aboutVerseQuestion } from "./chat-follow-ups";
+import { aboutVerseQuestion } from "./verse-question";
 
 /**
  * The chat, as the web app holds it. A guest's conversation lives in this tab only (session
@@ -34,6 +34,8 @@ import { aboutVerseQuestion } from "./chat-follow-ups";
 export interface ChatMessage extends ChatTurn {
   id: string;
   sources?: AiSource[];
+  /** What the reader might ask next, written by the service once the answer was done. */
+  followUps?: string[];
   /** The service's seal on a guest's answer, which lets the chat be shared as its own words. */
   seal?: string;
   /** The send a question and its answer belong to, in a saved conversation: a retry repeats it. */
@@ -391,6 +393,7 @@ async function answer(question: string, pendingId: string, turns: unknown[], req
           ? { conversation: c.id, request, ...(c.seed ? { seed: c.seed } : {}) }
           : { turns }),
         deep: !fastNow(),
+        followUps: true,
         scope: c.scope ?? EVERYTHING,
         ...(c.work ? { work: c.work } : {}),
       },
@@ -403,6 +406,8 @@ async function answer(question: string, pendingId: string, turns: unknown[], req
           if (mine())
             settle(pendingId, (m) => ({ ...m, text, status: text ? "writing" : "pending" }));
         },
+        // They come after the answer has settled, and belong to it alone.
+        onFollowUps: (followUps) => settle(pendingId, (m) => ({ ...m, followUps })),
       },
     );
     if (!mine()) return;

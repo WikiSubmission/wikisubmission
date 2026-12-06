@@ -109,6 +109,18 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     once the answer is in (`useHeldMessage`).
   - The openings on an empty chat are the day's questions from the suggestions run
     (`suggestions.md`), or a work's own questions when Ask on a work's page began the chat.
+  - Ask on one verse (the reader, the verse sheet, a search result) opens a chat about that
+    verse: its card stands at the head of the chat, before and after anything is said, and the
+    openings are the questions to ask of it (explain it, its context, the verses that relate,
+    how it applies today). The composer says "Ask about 2:255", and a first question that does
+    not name the verse is sent as "About verse 2:255: ...". Several verses chosen together still
+    set "Explain verses ..." in the composer.
+  - Under the last finished answer stand up to three follow-up questions, made on the device from
+    the answer's own sources at no cost: the verses it cites to explain (two at most), the
+    appendix it cites, then "Tell me more.", "Explain it more simply." and, where no verse was
+    cited, "Which verses support this?"; never the verse the chat is about. A follow-up pressed is set
+    in the composer, never sent for the reader. Questions the model writes itself would need the
+    ai service to send them and would cost tokens on every answer.
   - Stop ends an answer where it is: the words written stand under "Stopped" with Try again,
     and a stopped answer is never context for the next question and never on a share. A failure
     offers Try again and keeps the words written. A question the model declined says
@@ -329,4 +341,6 @@ repository.
 
 ## Decisions
 
-None yet.
+- 2026-12-05: A chat about one verse keeps the verse's card at its head with questions about it,
+  and every finished answer offers follow-ups drawn from its sources, on the site and in the app.
+  They are made on the device rather than by the model, so they add no spend.

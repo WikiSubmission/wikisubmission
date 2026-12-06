@@ -208,7 +208,7 @@ The dock (`dock.md`) sits at the foot of the viewport above the sheet.
   search while it is on screen (`claimSearch` in `lib/search/open.ts`). With nothing typed the
   panel offers example queries. As a query is typed it offers what the words could mean as chips
   (`suggestionsFor` in `lib/reader/suggestions.ts`, which site search shares): the search in the
-  chosen scope first, "In Sura 2" inside a sura, Ask SubmissionAI when the words read as a
+  chosen scope first, Ask SubmissionAI when the words read as a
   question, then what the words name (a sura, a verse, an appendix, the introduction). The arrow
   keys move the mark and Enter takes it. The reader's dock searches Scripture unless the reader
   widens the scope, and any other scope goes to the site's results page (`search.md`).
@@ -309,8 +309,10 @@ in one vocabulary for every document, set in one column of the reading measure:
 - A sura's overview, written ahead (`ai.md`), is Overview in the sheet's menu for a reader
   reading in English: a press raises the chat over the sura on "What is sura 2, The Heifer,
   about?" and the overview, to be followed up. The introduction and each appendix carry theirs
-  the same way. A verse's sheet ends with Related verses, each a step to that verse with its
-  one-line gist, then its Topics as chips that search for them. A page or a verse without a note
+  the same way. A verse's sheet ends with Related verses, each the reader's own verse card
+  opening that verse, its one-line gist beneath it, then its Topics as chips that search for
+  them. Word by word, Related verses and Topics fold as the deck's deeper questions do, the
+  chevron after the title (`Fold` on the site, `FoldLabel` in the app). A page or a verse without a note
   shows none of this.
 - An AI answer links every verse it names that exists (`components/reader-sheets/ai-markup.ts`,
   tested beside it): a citation as the service counts one (a parenthesis of keys, "(2:255)",

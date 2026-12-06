@@ -187,8 +187,10 @@ neither app calls them. Deleted with the account.
   `apps/web/app/quran/_explore/daily-card.tsx` over `apps/web/components/day-cover.tsx`.
 - iOS: `apps/ios/WikiSubmission/Features/Daily/` (`DailyView`, `DailyCover`, `DailyCard`,
   `StudySheet`, `Deck.swift`), the route `.daily` in the Quran room. The Quran tab's head row
-  leads with the day's card; Cards opens the deck on a full-screen cover over the rooms
-  (`DeckCover`, raised by `Router.deck`, no address of its own); Learn is a sheet.
+  leads with the day's card; Flashcards opens the deck on a full-screen cover over the rooms
+  (`DeckCover`, raised by `Router.deck`, no address of its own); Learn is a sheet. The deck's
+  back is the solid card (`solidSurface`), as the site's is, since glass turned in perspective
+  draws wrongly.
   `docs/Features/ios-app.md` has the screens.
 - The writer: `packages/db/supabase/functions/ai/write/today.ts`, with the Quran text it checks
   against in `ai/write/quran-text.ts`, run by the ai service (`ai/writers/today.ts`). Its
@@ -210,15 +212,15 @@ neither app calls them. Deleted with the account.
   Today is the browser's and moves on just past midnight and whenever the tab is shown again on a
   new day; a reader on today moves with it, one on an earlier day stays there.
 - **The day's card**: the cover, Passage or Topic with the date, the title and the place in the
-  Quran; then Cards (the lead) beside Learn where the day has cards, else Learn alone. A day to
-  come says when it opens.
+  Quran; then Learn (the lead) beside Flashcards where the day has cards, else Learn alone. A day
+  to come says when it opens.
 - **Read on** is a `Shelf` of sura `CoverLink`s, read in context: a card raises its sura's sheet
   at the range from the Daily reading, and opens the sura from the Quran front.
 - **The deck** is a full-screen surface beneath the site's navbar, over the sheet and its dock,
   which hides while it is up, always dark on the day's painting blurred behind it. The bar holds
   the close and a segment a card. The cards stand as a stack: the one in hand with the next two
   showing beneath it. A front is the painting with the question over it; a tap on it, or Show
-  answer, turns it over. The back holds the question small, the answer, then Ask and See the
+  answer, turns it over. The question on the front is set in the title role. The back holds the question small, the answer, then Ask and See the
   verses, which drops open the reader's own verse cards, then each deeper question, which drops
   its answer and verse cards open beneath it. The back scrolls inside the card. Ask raises
   SubmissionAI as a sheet over the deck with the card's question in the composer (`openOverlay`),
@@ -230,9 +232,9 @@ neither app calls them. Deleted with the account.
   Nothing is kept or sent. The deck renders only after hydration, and its close always leaves
   `?cards`.
 - **The Quran front's card** is passive: the cover, Passage or Topic, the title and the passage,
-  the whole card a link to the Daily reading. Cards (`/quran/daily?cards`) and Learn (the Learn
-  sheet, raised over the front itself) stand at its foot in glass, each only where the day has
-  it. Nothing stands until the day is read; then the card fades in (`settle`, none under Reduce
+  the whole card a link to the Daily reading. Learn (the Learn sheet, raised over the front
+  itself) and Flashcards (`/quran/daily?cards`) stand at its foot in glass, each only where the
+  day has it. Nothing stands until the day is read; then the card fades in (`settle`, none under Reduce
   Motion), and a day not written shows no card.
 
 ## What it stores
@@ -247,4 +249,5 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
-None yet.
+- 2026-12-05: Learn leads the day's card and the deck is called Flashcards, on the site and in
+  the app; a deeper question folds as the verse sheet's sections do, its chevron after its words.

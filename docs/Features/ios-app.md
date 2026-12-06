@@ -176,6 +176,15 @@ in its own room.
   screen, since a glide over rows a lazy stack has not built jitters.
 - A copy from Reading carries only what Reading shows.
 - A root's sheet reads `quran_root` and `quran_root_verses` from the network.
+- While a recitation plays, the page follows the verse recited, gliding it to a steady place near
+  the top (`ReaderView.steady`). On iOS 18 a finger on the page, or a jump on the progress bar,
+  lets the page go (`Follow`): it stays where the reader put it, and a small capsule over the foot
+  (`JumpToLive`) names the verse recited with an arrow toward it, until it is pressed or the verse
+  comes back into view. iOS 17 follows as before.
+- Persian and Urdu are set in their own face and direction (`translationFace`, `directed`)
+  wherever a translation's words stand: the reader's cards, the Quran tab's verse of the day,
+  search results and Now Playing's lines. Left to the system they fell to a slanted Nastaliq
+  face, set from the left, its lines all but touching.
 - Recitation follows the site's: the Basmalah first where there is one, on into the next sura
   unless it repeats. A recitation still in progress (`in_progress`) passes over a verse with no
   file; three in a row stop it.
@@ -196,8 +205,8 @@ in its own room.
   (`search_quran`, `search_quran_documents`, matched on the phone once it holds the Quran) and
   stands in under Everything when the ranked search cannot be made. With AI off, the word search
   alone runs.
-- The scope is Everything or one Library section (`library_shelves`, `Scopes`). From a sura's
-  reader the search is narrowed to that sura (`Router.search(inSura:)`).
+- The scope is Everything or one Library section (`library_shelves`, `Scopes`). A search is never
+  narrowed to one sura, from the reader or anywhere else.
 - The service names an excerpt by its path on the site, which the router reads (`ResultLink`); the
   chat's source chips open the same way.
 - Select chooses verses among results from any set and acts on them in the book's order.
@@ -230,7 +239,9 @@ in its own room.
 ### Music and the player
 
 - One `Player` for the app, with the lock screen's controls. On iOS 26.1 the mini player rides the
-  tab bar as its bottom accessory; before that it floats above. A call or another app's audio
+  tab bar as its bottom accessory; before that it floats above. A ring in the accent round its
+  artwork (`PlayRing`) shows how far it has played: a recitation over its whole queue, anything
+  else over the one item. A call or another app's audio
   pauses it and it resumes when the system says to; headphones taken out pause it.
 - Audio comes from the public `quran-audio` bucket (`<reciter>/<chapter>-<verse>.mp3`) and the
   public `music` bucket.
@@ -310,8 +321,8 @@ in its own room.
 The rules are `docs/Rules/ios.md` and `docs/Rules/design-system.md`. What the code provides:
 
 - Glass (`Design/Glass.swift`): Liquid Glass on iOS 26 and the tokens' materials before it.
-  `glassSurface()` is a card; `rowsSurface()` is the solid card for grouped rows on every version,
-  since glass's shadow grows with its height; `floatingGlass` is what floats over text. System
+  `glassSurface()` is a card; `solidSurface()` is the solid card on every version, for grouped
+  rows (glass's shadow grows with its height) and a face that turns in perspective; `floatingGlass` is what floats over text. System
   chrome is never restyled.
 - Backdrops (`Design/Backdrop.swift`, `docs/Features/backdrops.md`): the site's drawings ported to
   Metal, one pass, drawn at a point to the pixel at 30 frames a second. `drawing` names the
@@ -450,5 +461,9 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-05: A screen pushed on a room's stack takes the room's first ink for its bar, so its
+  glyphs no longer fall to the accent. Community and Religion, raised as sheets, carry the
+  inline bar with Close, as every sheet does; the in-page title and Cancel are gone.
+- 2026-12-05: Searching within one sura is gone, on the site and in the app.
 - 2026-12-05: Explore's closing card opens the site in Safari's sheet, so a look at the site
   leaves the reader where they were.

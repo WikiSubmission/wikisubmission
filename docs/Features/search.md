@@ -5,7 +5,7 @@ One search for the whole site, the Quran reader's dock called up anywhere, over 
 ## What it is
 
 The navbar's magnifier, Cmd or Ctrl K, and `/` open search on every page. Inside the Quran the
-reader's own dock answers, with its sura and verse in context ("In Sura 2"). Everywhere else the
+reader's own dock answers, over the whole Quran: a search is never narrowed to one sura. Everywhere else the
 site search rises at the foot of the page: the same dock, field and row of options. There is no
 other search surface.
 

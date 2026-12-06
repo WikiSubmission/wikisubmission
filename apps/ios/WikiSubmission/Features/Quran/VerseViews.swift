@@ -595,7 +595,7 @@ struct FlowLayout: Layout {
     let width = proposal.width ?? .infinity
     var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
     for view in subviews {
-      let size = view.sizeThatFits(.unspecified)
+      let size = fitted(view, in: width)
       if x > 0, x + size.width > width {
         y += line + lineSpacing
         x = 0
@@ -610,13 +610,22 @@ struct FlowLayout: Layout {
     return CGSize(width: proposal.width ?? widest, height: y + line)
   }
 
+  /// A view at its own width, or at the line's where its own runs past it, so a long label (a
+  /// follow-up question, a long name at a large text size) wraps within the line rather than
+  /// running off the screen.
+  private func fitted(_ view: LayoutSubview, in width: CGFloat) -> CGSize {
+    let ideal = view.sizeThatFits(.unspecified)
+    guard width.isFinite, ideal.width > width else { return ideal }
+    return view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+  }
+
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     // The lines first, each its views and its width, so a centered line knows where to start.
     var lines: [(views: [(LayoutSubview, CGSize)], width: CGFloat, height: CGFloat)] = []
     var current: [(LayoutSubview, CGSize)] = []
     var x: CGFloat = 0, height: CGFloat = 0
     for view in subviews {
-      let size = view.sizeThatFits(.unspecified)
+      let size = fitted(view, in: bounds.width)
       if !current.isEmpty, x + size.width > bounds.width {
         lines.append((current, x - spacing, height))
         current = []

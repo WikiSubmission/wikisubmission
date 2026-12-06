@@ -97,7 +97,7 @@ struct TopicView: View {
       Section {
         // The entry alone, set as an account is, with no heading or line on who wrote it: the
         // statements and their quotes stand beside it under Library.
-        AiBlocks(blocks: AiBlockText.set(entry.entry), role: WSTokens.Role.lead, weight: .regular)
+        AiBlocks(blocks: AiBlockText.set(entry.entry))
           .listRowSeparator(.hidden)
           .listRowBackground(WSTokens.Color.page)
           .listRowInsets(EdgeInsets(top: WSTokens.Space.sm, leading: margin, bottom: WSTokens.Space.sm, trailing: margin))

@@ -37,10 +37,10 @@ struct StudySheet: View {
             // the paragraph placing the passage, then the rest, each verse they name a link that
             // opens the verse's sheet.
             if let context = study.context {
-              AiBlocks(blocks: AiBlockText.set(context), role: WSTokens.Role.lead, weight: .regular)
+              AiBlocks(blocks: AiBlockText.set(context))
             }
             ForEach(Array(study.paragraphs.enumerated()), id: \.offset) { index, paragraph in
-              AiBlocks(blocks: AiBlockText.set(paragraph), role: WSTokens.Role.lead, weight: .regular)
+              AiBlocks(blocks: AiBlockText.set(paragraph))
               ForEach(study.quoted(after: index), id: \.self) { quote in
                 if let key = VerseKey(quote.key) {
                   StudyVerse(key: key, quoted: quote.text) { about = $0 }

@@ -222,10 +222,11 @@ enum ResultLink {
 struct AiBlocks: View {
   let blocks: [AiBlockText]
   var ink: Color = WSTokens.Color.ink1
-  /// The paragraphs' and items' role: a search's overview reads in the verses' own, beside them.
-  var role: WSTokens.TextRole = WSTokens.Role.body
-  /// The role's own weight unless set: a long read takes the lead's size at the regular weight.
-  var weight: Font.Weight?
+  /// Every AI text reads alike, a chat's answer as a topic's account, a search's overview and the
+  /// Daily study: at the lead's size in the regular weight, since the lead's own medium set a whole
+  /// answer too heavy beside the verses under it.
+  private static let role = WSTokens.Role.lead
+  private static let weight = Font.Weight.regular
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
@@ -238,18 +239,18 @@ struct AiBlocks: View {
             .accessibilityAddTraits(.isHeader)
             .reads(text)
         case .paragraph(let text):
-          Text(text).role(role, weight: weight).foregroundStyle(ink)
+          Text(text).role(Self.role, weight: Self.weight).foregroundStyle(ink)
             .reads(text)
         case .list(let ordered, let items):
           VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
               HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
                 Text(ordered ? "\(index + 1)." : "•")
-                  .role(role, weight: weight)
+                  .role(Self.role, weight: Self.weight)
                   .monospacedDigit()
                   .foregroundStyle(WSTokens.Color.ink3)
                   .frame(minWidth: WSTokens.Space.md, alignment: .trailing)
-                Text(item).role(role, weight: weight).foregroundStyle(ink)
+                Text(item).role(Self.role, weight: Self.weight).foregroundStyle(ink)
                   .multilineTextAlignment(.leading)
                   .frame(maxWidth: .infinity, alignment: .leading)
               }

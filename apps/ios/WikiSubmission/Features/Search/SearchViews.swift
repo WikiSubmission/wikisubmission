@@ -733,14 +733,8 @@ struct OverviewSection: View {
           }
           .accessibilityAddTraits(.isHeader)
         }
-        // As blocks, so an account's sections stand under their headings as the site's do. At the
-        // lead's size in the regular weight, as the Daily study reads: the lead's own medium set a
-        // whole overview too heavy beside the verses under it.
-        AiBlocks(
-          blocks: AiBlockText.set(overview.text ?? "", sources: overview.sources ?? []),
-          role: WSTokens.Role.lead,
-          weight: .regular
-        )
+        // As blocks, so an account's sections stand under their headings as the site's do.
+        AiBlocks(blocks: AiBlockText.set(overview.text ?? "", sources: overview.sources ?? []))
           .textSelection(.enabled)
           .modifier(CitationLinks(openVerse: open, openDocument: openDocument))
         AiSourceRows(sources: overview.sources ?? [], bleed: margin, openVerse: open, openDocument: openDocument)

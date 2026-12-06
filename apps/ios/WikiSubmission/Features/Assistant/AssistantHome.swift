@@ -1112,7 +1112,8 @@ private struct MessageView: View {
       ThinkingStar(label: "Writing an answer", messages: AssistantHome.answering, quiet: 1, later: AssistantHome.answeringLong)
         .frame(maxWidth: .infinity, alignment: .leading)
     } else {
-      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+      // Set as a topic's account is: its text, then its sources and what to do with it, a step apart.
+      VStack(alignment: .leading, spacing: WSTokens.Space.md) {
         AiBlocks(
           blocks: message.blocks.isEmpty ? AiBlockText.set(message.text, sources: message.sources) : message.blocks,
           ink: message.failed ? WSTokens.Color.danger : message.stopped ? WSTokens.Color.ink3 : WSTokens.Color.ink1

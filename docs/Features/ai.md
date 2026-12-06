@@ -115,12 +115,14 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     how it applies today). The composer says "Ask about 2:255", and a first question that does
     not name the verse is sent as "About verse 2:255: ...". Several verses chosen together still
     set "Explain verses ..." in the composer.
-  - Under the last finished answer stand up to three follow-up questions, made on the device from
-    the answer's own sources at no cost: the verses it cites to explain (two at most), the
-    appendix it cites, then "Tell me more.", "Explain it more simply." and, where no verse was
-    cited, "Which verses support this?"; never the verse the chat is about. A follow-up pressed is set
-    in the composer, never sent for the reader. Questions the model writes itself would need the
-    ai service to send them and would cost tokens on every answer.
+  - Under the last finished answer stand up to three follow-up questions the quick model writes
+    from the question and the answer (`ai/follow-ups.ts`, the `follow-ups` prompt row). A client
+    asks for them with `followUps: true`; the stream sends `done`, then a `followups` line, so
+    the answer stands and the field is free while they are written, and a build that does not
+    ask (iOS 4.0) neither waits nor pays for them. Each is a call to the quick model of about
+    $0.0002, counted against the day's answers. A refusal, an error or twelve seconds passing
+    offers none, and none show. A follow-up pressed is set in the composer, never sent for the
+    reader.
   - Stop ends an answer where it is: the words written stand under "Stopped" with Try again,
     and a stopped answer is never context for the next question and never on a share. A failure
     offers Try again and keeps the words written. A question the model declined says
@@ -342,5 +344,7 @@ repository.
 ## Decisions
 
 - 2026-12-05: A chat about one verse keeps the verse's card at its head with questions about it,
-  and every finished answer offers follow-ups drawn from its sources, on the site and in the app.
-  They are made on the device rather than by the model, so they add no spend.
+  on the site and in the app.
+- 2026-12-05: Follow-up questions are written by the quick model after each answer, asked for by
+  the client, at about $0.0002 an answer; the questions drawn on the device from an answer's
+  sources read as generic and are gone.

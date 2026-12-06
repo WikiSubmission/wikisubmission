@@ -290,6 +290,11 @@ in its own room.
   choice is kept on the device alone and Reset clears it.
 - Every way in that offers a question fills the field (`Route.chat(draft:)`); nothing is sent
   until the reader sends it.
+- The conversation lives apart from its screen (`ChatSession`, the one in hand in `ChatStore`),
+  so an answer on its way goes on when the chat is popped or a source pushed over it, and stands
+  written when the chat is opened again. A plain open resumes it, as the site's chat does; a
+  chat opened about something (a verse, a work, an overview, a draft) starts a new one, which
+  stops the old one's answer.
 - The allowance (`AllowanceStore`) is an account's from `my_ai_allowance` and a guest's from the
   service's `allowance` task. Its gauge is in the bar from the first frame, since an item added to
   the bar later rebuilt it under an open menu and ended the app on iOS 26.
@@ -465,5 +470,6 @@ Not tried on a device:
   glyphs no longer fall to the accent. Community and Religion, raised as sheets, carry the
   inline bar with Close, as every sheet does; the in-page title and Cancel are gone.
 - 2026-12-05: Searching within one sura is gone, on the site and in the app.
+- 2026-12-05: A chat's answer goes on when the chat is left; it no longer stops on disappear.
 - 2026-12-05: Explore's closing card opens the site in Safari's sheet, so a look at the site
   leaves the reader where they were.

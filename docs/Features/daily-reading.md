@@ -250,4 +250,5 @@ Notifications; the Daily verse on the Quran page.
 ## Decisions
 
 - 2026-12-05: Learn leads the day's card and the deck is called Flashcards, on the site and in
-  the app; a deeper question folds as the verse sheet's sections do, its chevron after its words.
+  the app; a deeper question folds in the accent, its chevron after its words.
+- 2026-12-05: See the verses sets its chevron before its words, on the site and in the app.

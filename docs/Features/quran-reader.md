@@ -311,8 +311,9 @@ in one vocabulary for every document, set in one column of the reading measure:
   about?" and the overview, to be followed up. The introduction and each appendix carry theirs
   the same way. A verse's sheet ends with Related verses, each the reader's own verse card
   opening that verse, its one-line gist beneath it, then its Topics as chips that search for
-  them. Word by word, Related verses and Topics fold as the deck's deeper questions do, the
-  chevron after the title (`Fold` on the site, `FoldLabel` in the app). A page or a verse without a note
+  them. Word by word, Related verses and Topics are set as a community page's sections are: each
+  under a hairline, its title folding it under the accent chevron (`Disclosure` with a heading
+  on the site, `FoldTitle` in the app), all open but Word by word. A page or a verse without a note
   shows none of this.
 - An AI answer links every verse it names that exists (`components/reader-sheets/ai-markup.ts`,
   tested beside it): a citation as the service counts one (a parenthesis of keys, "(2:255)",
@@ -357,4 +358,5 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
-None yet.
+- 2026-12-05: The verse sheet's sections take the community pages' folding sections, all open
+  but Word by word, on the site and in the app.

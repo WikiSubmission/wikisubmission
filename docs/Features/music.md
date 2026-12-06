@@ -82,6 +82,13 @@ the track paused where it was left; stop clears them. The app keeps them on the 
 way (`KeptPlace`), a list of songs or a Library recording, never playing on its own at launch; a
 recitation is not kept.
 
+A recitation runs verse into verse without waiting on the network: the site warms the verse
+after the one playing on a second element, and the app fetches the next three into its caches
+(`Ahead.swift`), playing each from the phone; the folder is let go at a stop and emptied at
+launch. A sura's first verse, which the next sura brings only once it comes, still streams. The
+app shows the wait where the pause stands only once it has lasted 0.4 seconds, so the step from
+one verse to the next never flashes it.
+
 A Library recording plays in this player too (`submission-library.md`): its credit, Share and no
 heart, fifteen-second skips in place of the steps, no shuffle or repeat, Open in Library, and
 its transcript at the foot.
@@ -199,4 +206,5 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
-None yet.
+- 2026-12-05: The app fetches a recitation's next three verses ahead and holds the loading
+  spinner back until a wait has lasted, so verse runs into verse without it.

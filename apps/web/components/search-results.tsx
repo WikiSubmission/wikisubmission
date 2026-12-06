@@ -10,15 +10,13 @@ import {
   ResultSection,
   Verse,
 } from "@ws/reader";
-import { Chip, List, Row, Text, TextLink, VStack } from "@ws/ui";
-import { useRouter } from "next/navigation";
+import { List, Row, Text, TextLink, VStack } from "@ws/ui";
 import { useContext, useState } from "react";
 import { RESULT_ACTIONS } from "../content/search";
 import {
   DOCUMENTS,
   documentBlockHref,
   type ReaderState,
-  scopeOf,
   searchHref,
   studyHref,
   suraHref,
@@ -109,9 +107,7 @@ export function SearchResults({
   /** On the site's results page, where asking for more rows stays; the reader's own without it. */
   onSite?: boolean;
 }) {
-  const router = useRouter();
   const selecting = Boolean(useVerseSelection()?.selecting);
-  const scope = scopeOf(state);
   const shared = useContext(ResultFilterContext);
   // The row of filters, pinned, and where a set chosen from past it lands.
   const { anchor, row, land } = usePinnedFilters();
@@ -165,7 +161,7 @@ export function SearchResults({
                 ? scopedSearchHref(result.query, "scripture", state, {
                     rows: Math.min(all, MAX_SEARCH_ROWS),
                   })
-                : searchHref(state, result.query, scope, Math.min(all, MAX_SEARCH_ROWS))
+                : searchHref(state, result.query, Math.min(all, MAX_SEARCH_ROWS))
             }
             font="caption"
           >
@@ -185,8 +181,8 @@ export function SearchResults({
     // A result opens its verse where it stands in the sura, not the verse's own sheet.
     // Its top is where the row of filters first stands, which a set chosen lands at (`land`).
     <VStack ref={anchor} spacing="lg" className="results-anchor" data-in-context>
-      {/* Standing alone (a search in one sura, or with no AI service), the word search heads its
-          results with its own row of filters, as a staged search does. */}
+      {/* Standing alone (with no AI service), the word search heads its results with its own row
+          of filters, as a staged search does. */}
       {shared ? null : (
         <nav
           ref={row}
@@ -201,17 +197,6 @@ export function SearchResults({
             onOrder={setOrder}
             onBack={land}
             showOrder={chosen !== null && chosen !== "chapters"}
-            extra={
-              scope ? (
-                <Chip
-                  onClick={() => router.push(searchHref(state, result.query))}
-                  onDismiss={() => router.push(searchHref(state, result.query))}
-                  dismissLabel="Search the whole Quran instead"
-                >
-                  In Sura {scope}
-                </Chip>
-              ) : null
-            }
           />
         </nav>
       )}

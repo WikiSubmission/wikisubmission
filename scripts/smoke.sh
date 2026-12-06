@@ -72,7 +72,6 @@ expect 200 /quran/introduction
 expect 200 "/quran/search?q=mercy"
 expect 200 "/quran/search?q=1:3"
 expect 200 "/quran/search?q=2:3,%208:4-5"
-expect 200 "/quran/search?q=mercy&c=2"
 expect 200 /quran/daily
 expect 200 "/quran/daily?cards"
 expect 200 /quran/daily/2026-11-18

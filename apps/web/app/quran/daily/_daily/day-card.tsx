@@ -1,6 +1,6 @@
 "use client";
 
-import { BookGlyph, Button, cn, TabsGlyph, Text } from "@ws/ui";
+import { BookGlyph, Button, TabsGlyph, Text } from "@ws/ui";
 import { DayCover } from "../../../../components/day-cover";
 import { DAILY } from "../../../../content/daily";
 import type { QuranDay } from "../../../../lib/daily";
@@ -8,8 +8,8 @@ import { dayLabel } from "../../../../lib/practices";
 
 /**
  * The selected day's card, led by its cover: the kind of day as a clear capsule (a passage or a
- * topic) beside its date, the title and its place in the Quran; then Cards, which leads where the
- * day has them, beside Learn. A day to come says when it opens.
+ * topic) beside its date, the title and its place in the Quran; then Learn, which leads, beside
+ * Flashcards where the day has them. A day to come says when it opens.
  */
 export function DayCard({
   date,
@@ -70,21 +70,16 @@ export function DayCard({
         </Text>
       ) : (
         <div className="day-cover-actions">
+          <Button variant="primary" size="large" className="day-cover-lead" onClick={onStudy}>
+            <BookGlyph />
+            {DAILY.study}
+          </Button>
           {day.cards ? (
-            <Button variant="primary" size="large" className="day-cover-lead" onClick={onCards}>
+            <Button variant="glass" size="large" onClick={onCards}>
               <TabsGlyph />
               {DAILY.cards}
             </Button>
           ) : null}
-          <Button
-            variant={day.cards ? "glass" : "primary"}
-            size="large"
-            className={cn(!day.cards && "day-cover-lead")}
-            onClick={onStudy}
-          >
-            <BookGlyph />
-            {DAILY.study}
-          </Button>
         </div>
       )}
     </DayCover>

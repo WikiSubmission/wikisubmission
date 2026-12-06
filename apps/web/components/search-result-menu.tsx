@@ -21,8 +21,8 @@ import { BOOKMARK_ADD, BOOKMARK_REMOVE } from "../content/bookmarks";
 import { ASK_ABOUT_VERSE } from "../content/quran";
 import { RESULT_MENU } from "../content/search";
 import { aiConfigured } from "../lib/ai";
+import { beginVerseChat } from "../lib/ai/chat-session";
 import { verseBookmark } from "../lib/bookmarks";
-import { askAbout } from "../lib/reader/href";
 import { useOverlay } from "../lib/reader/overlay";
 import { useBookmarks } from "./bookmarks/bookmarks";
 import { useNoteVerse } from "./history/history";
@@ -133,7 +133,8 @@ export function ResultMenu({
             title={ASK_ABOUT_VERSE}
             onClick={choose(() => {
               looked();
-              overlay.open({ kind: "chat" }, askAbout(key));
+              beginVerseChat(key);
+              overlay.open({ kind: "chat" });
             })}
           />
         ) : null}

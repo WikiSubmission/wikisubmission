@@ -17,8 +17,8 @@ const StudySheet = dynamic(() => import("../daily/_daily/study").then((m) => m.S
 /**
  * The Daily reading at the head of the Quran's front, the first card of its row: the day's cover,
  * whether it is a passage day or a topic, its title and passage. The card opens the Daily reading;
- * Cards (the day's deck, opened there) and Learn (the day's study, raised here as the page raises
- * it) stand quietly at its foot, each only where the day has it. The day is the reader's own
+ * Learn (the day's study, raised here as the page raises it) and Flashcards (the day's deck,
+ * opened there) stand quietly at its foot, each only where the day has it. The day is the reader's own
  * calendar's, read in the browser: nothing stands until it is read, then the card fades in; a day
  * not written, or a read that fails, shows no card.
  */
@@ -71,17 +71,17 @@ export function DailyCard({ names }: { names: readonly string[] }) {
         ) : null}
         {cards.length || study ? (
           <div className="day-cover-actions">
-            {cards.length ? (
-              <ButtonLink variant="glass" href={`${site.daily}?${DECK_PARAM}`}>
-                <TabsGlyph />
-                {DAILY.cards}
-              </ButtonLink>
-            ) : null}
             {study ? (
               <Button variant="glass" onClick={() => setLearning(true)}>
                 <BookGlyph />
                 {DAILY.study}
               </Button>
+            ) : null}
+            {cards.length ? (
+              <ButtonLink variant="glass" href={`${site.daily}?${DECK_PARAM}`}>
+                <TabsGlyph />
+                {DAILY.cards}
+              </ButtonLink>
             ) : null}
           </div>
         ) : null}

@@ -27,7 +27,7 @@ import { ANSWERING_PROMPT, ASSISTANT, DEEPER_COST, HELD_PROMPT } from "../conten
 import { aiConfigured } from "../lib/ai";
 import { focusComposerField, onChatDraft, sendToChat } from "../lib/ai/chat-composer";
 import { useFast } from "../lib/ai/chat-fast";
-import { chatPrompt, useChatPhase, useChatWorkTitle, useHeldMessage } from "../lib/ai/chat-hooks";
+import { chatPrompt, useChatPhase, useChatSubject, useHeldMessage } from "../lib/ai/chat-hooks";
 import { handScopeToChat, stopAnswer } from "../lib/ai/chat-session";
 import { plainState, suraHref, verseHref } from "../lib/reader/href";
 import { openOverlay, showSheets, useAddressSearch } from "../lib/reader/overlay";
@@ -121,8 +121,8 @@ function SearchDock() {
   const readingNow = useRef(reading);
   readingNow.current = reading;
   const phase = useChatPhase();
-  // The work a chat was begun about from its page, which its prompt names.
-  const workTitle = useChatWorkTitle();
+  // The work or the verse a chat was begun about, which its prompt names.
+  const subject = useChatSubject();
   const answering = chatting && phase === "answering";
   const [fast, setFast] = useFast();
   // Read by the opener registered once below, which must know what the field is for right now.
@@ -324,8 +324,8 @@ function SearchDock() {
             autoFocus
             type="text"
             enterKeyHint="send"
-            placeholder={chatPrompt(phase, workTitle)}
-            aria-label={chatPrompt(phase, workTitle)}
+            placeholder={chatPrompt(phase, subject)}
+            aria-label={chatPrompt(phase, subject)}
             aria-busy={answering || undefined}
             glyph={answering ? <ThinkingStar announce={false} /> : <SparkleGlyph />}
             // What the answers draw on is chosen in the chat's toolbar, not here.
@@ -347,10 +347,10 @@ function SearchDock() {
         ) : (
           <DockStatus
             glyph={answering ? <ThinkingStar announce={false} /> : <SparkleGlyph />}
-            title={chatPrompt(phase, workTitle)}
+            title={chatPrompt(phase, subject)}
             prompt
             busy={answering}
-            aria-label={chatPrompt(phase, workTitle)}
+            aria-label={chatPrompt(phase, subject)}
             onClick={() => {
               setQuery("");
               setOpen(true);

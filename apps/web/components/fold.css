@@ -1,0 +1,47 @@
+/* A fold (fold.tsx): its title free to wrap at the leading edge, the chevron after its last word,
+   pointing on while folded and turned down once open. */
+.fold-title {
+  display: block;
+  width: 100%;
+  padding-block: var(--spacing-xs);
+  border-radius: var(--radius-control);
+  text-align: start;
+  cursor: pointer;
+}
+.fold-chevron {
+  display: inline-block;
+  vertical-align: middle;
+  transition: transform var(--duration-settle) var(--ease-settle);
+}
+.fold-title[aria-expanded="true"] .fold-chevron {
+  transform: rotate(90deg);
+}
+/* The last word keeps its chevron: the two wrap together or not at all. */
+.fold-tail {
+  white-space: nowrap;
+}
+/* What it holds settles open from nothing to its height and folds the same way, so what stands
+   around it moves at the settle's pace rather than jumping; folded, it takes no room and no
+   focus. It clips only while folded or moving, so a focus ring inside it is whole once it
+   stands open. Reduce Motion opens it in place, in a moment short enough to see as none, so the
+   end of the move still arrives. */
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--duration-settle) var(--ease-settle);
+}
+.fold-body[data-open] {
+  grid-template-rows: 1fr;
+}
+.fold-body-inner {
+  min-height: 0;
+}
+.fold-body:not([data-open]) > .fold-body-inner,
+.fold-body[data-moving] > .fold-body-inner {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-body {
+    transition-duration: 1ms; /* tokens-allow: the shortest move, so its end is still told */
+  }
+}

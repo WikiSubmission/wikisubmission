@@ -4,7 +4,7 @@ import { PageSheetFrame } from "@ws/reader";
 import { useEffect } from "react";
 import { ChatView } from "../../components/reader-sheets/chat-view";
 import { ASSISTANT } from "../../content/assistant";
-import { releaseUnaskedWork } from "../../lib/ai/chat-session";
+import { releaseUnaskedSubject } from "../../lib/ai/chat-session";
 import { readerStateFrom, withStack } from "../../lib/reader/href";
 import {
   dropAsk,
@@ -41,7 +41,7 @@ const takeHere = (ask?: string) => {
 export function ChatPage() {
   useEffect(() => provideChatHere(takeHere), []);
   // The page is the chat at large: a work it was begun about, with nothing asked, is let go.
-  useEffect(() => releaseUnaskedWork(), []);
+  useEffect(() => releaseUnaskedSubject(), []);
   const query = quranQuery(new URLSearchParams(useAddressSearch()));
   return (
     <PageSheetFrame title={ASSISTANT}>

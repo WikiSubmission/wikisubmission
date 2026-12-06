@@ -14,7 +14,6 @@ import {
   ChevronGlyph,
   ChipLink,
   DocumentGlyph,
-  EmptyState,
   NavLink,
   PlayGlyph,
   ShareGlyph,
@@ -26,9 +25,10 @@ import {
 import { useMemo, useState } from "react";
 import { ASK_ABOUT_VERSE } from "../../content/quran";
 import { aiConfigured } from "../../lib/ai";
+import { beginVerseChat } from "../../lib/ai/chat-session";
 import { verseBookmark } from "../../lib/bookmarks";
 import { browserQuran } from "../../lib/quran/browser";
-import { askAbout, type ReaderState, raise, searchHref, withStack } from "../../lib/reader/href";
+import { type ReaderState, raise, searchHref, withStack } from "../../lib/reader/href";
 import { currentStack, useOverlay } from "../../lib/reader/overlay";
 import { verseCopy } from "../../lib/reader/selection";
 import { verseView } from "../../lib/reader/verse-view";
@@ -39,6 +39,7 @@ import { useVerseVisit } from "../history/visits";
 import { useRecitation } from "../reader/recitation";
 import { shareWords, useTextSheet } from "../reader/verse-selection";
 import { type PageWord, type RootGlance, RootsProvider, VerseWords } from "../reader/verse-words";
+import { StudyVerse } from "../study-verse";
 import { StudyFailed, StudySection } from "./study-section";
 import { CopyVerse, WordGlance } from "./verse-parts";
 
@@ -254,7 +255,12 @@ export function VerseStudy({
               Text
             </Button>
             {aiConfigured ? (
-              <Button onClick={() => open({ kind: "chat" }, askAbout(key))}>
+              <Button
+                onClick={() => {
+                  beginVerseChat(key);
+                  open({ kind: "chat" });
+                }}
+              >
                 <SparkleGlyph />
                 {ASK_ABOUT_VERSE}
               </Button>
@@ -264,7 +270,8 @@ export function VerseStudy({
         </VStack>
 
         {words.length ? (
-          <StudySection title="Word by word">
+          // Folded until asked for: the verse stands above it, and the words are a long read.
+          <StudySection title="Word by word" fold="folded">
             <WordRow
               aria-label={`Verse ${key}, word by word`}
               words={words}
@@ -288,33 +295,37 @@ export function VerseStudy({
         ) : null}
 
         {note?.note.related.length ? (
-          <StudySection title="Related verses">
-            {note.note.related.map((k) => {
-              const [c, n] = k.split(":").map(Number);
-              const gist = note.related.find((r) => r.key === k)?.gist;
-              const words = note.texts.find((r) => r.key === k)?.text;
-              return (
-                <VStack key={k} spacing="xs" alignment="leading">
-                  <NavLink href={stepTo(c ?? chapter, n ?? verse)} font="label-sm">
-                    {k}
-                  </NavLink>
-                  {/* The verse's own words as the verse, then apart, what links it here, as the
-                      info note a detail's lack is told in, which marks it as written about the
-                      Quran rather than in it. */}
-                  {words ? (
-                    <Text font="subhead" color="primary" dir={t.dir} lang={t.lang}>
-                      {words}
-                    </Text>
-                  ) : null}
-                  {gists && gist ? <EmptyState compact>{gist}</EmptyState> : null}
-                </VStack>
-              );
-            })}
+          <StudySection title="Related verses" fold="open">
+            <VStack spacing="md">
+              {note.note.related.map((k) => {
+                const [c, n] = k.split(":").map(Number);
+                const gist = note.related.find((r) => r.key === k)?.gist;
+                const words = note.texts.find((r) => r.key === k)?.text;
+                return (
+                  <VStack key={k} spacing="xs">
+                    {/* The verse as the reader's own card, its info glyph opening its sheet;
+                        then, beneath it, what links it here, a quiet line written about the
+                        Quran rather than in it. */}
+                    <StudyVerse
+                      verseKey={k}
+                      quoted={words ?? ""}
+                      state={state}
+                      about={stepTo(c ?? chapter, n ?? verse)}
+                    />
+                    {gists && gist ? (
+                      <Text font="subhead" color="secondary" className="px-md">
+                        {gist}
+                      </Text>
+                    ) : null}
+                  </VStack>
+                );
+              })}
+            </VStack>
           </StudySection>
         ) : null}
 
         {note?.note.topics.length ? (
-          <StudySection title="Topics">
+          <StudySection title="Topics" fold="open">
             <div className="flex flex-wrap gap-xs">
               {note.note.topics.map((topic) => (
                 <ChipLink key={topic} href={searchHref(state, topic)}>

@@ -249,13 +249,8 @@ export const getFigureOverview = cache((kind: AccountKind, name: string) => {
  * milliseconds, and a cache keyed by the free text of an address would grow on the container's
  * disk without end, one entry per query a crawler or a script makes up.
  */
-export const searchQuran = cache(
-  (
-    q: string,
-    t: Translation = DEFAULT_TRANSLATION,
-    chapter: number | undefined = undefined,
-    limit = 100,
-  ) => quran.search(q, t, { chapter, limit }),
+export const searchQuran = cache((q: string, t: Translation = DEFAULT_TRANSLATION, limit = 100) =>
+  quran.search(q, t, { limit }),
 );
 
 /** Appended translations from a comma list, deduplicated, without the primary. */

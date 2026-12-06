@@ -18,8 +18,8 @@ const MAX_SUGGESTIONS = 8;
 /**
  * Reads a query as it is typed and offers what it could mean: a sura number opens that sura (and,
  * inside a sura, that verse of it; past the last sura's number, only the verse), a verse key opens
- * the verse or its sura, words search the Quran or within the current sura, and suras,
- * appendices and the introduction whose names match are listed. The first suggestion is what
+ * the verse or its sura, words search the Quran, and suras, appendices and the introduction
+ * whose names match are listed. The first suggestion is what
  * Enter chooses.
  */
 export function suggestionsFor(
@@ -89,15 +89,6 @@ export function suggestionsFor(
   const out: Array<SearchSuggestion | null> = [
     { id: "search", label: q, meta: "In Quran", kind: "search", href: searchHref(state, q) },
   ];
-  if (here) {
-    out.push({
-      id: "here",
-      label: q,
-      meta: `In Sura ${here}`,
-      kind: "search",
-      href: searchHref(state, q, here),
-    });
-  }
   for (const c of chapters) {
     if (c.title.toLowerCase().includes(needle) || c.transliterated.toLowerCase().includes(needle))
       out.push(openSura(c.number));

@@ -272,48 +272,6 @@ dialog.deck[open] {
 .deck-back .verse-card {
   background-color: var(--color-fill);
 }
-/* A deeper question: words in the accent at the back's own leading edge, free to wrap, its chevron
-   after its last word, turned up once the question is open. */
-.deck-question {
-  display: block;
-  width: 100%;
-  padding-block: var(--spacing-xs);
-  border-radius: var(--radius-control);
-  text-align: start;
-  cursor: pointer;
-}
-.deck-question-chevron {
-  display: inline-block;
-  vertical-align: middle;
-  transition: transform var(--duration-settle) var(--ease-settle);
-}
-.deck-question[aria-expanded="true"] .deck-question-chevron {
-  transform: rotate(90deg);
-}
-/* The last word keeps its chevron: the two wrap together or not at all. */
-.deck-question-tail {
-  white-space: nowrap;
-}
-/* The answer settles open from nothing to its height and folds the same way, so what stands
-   around it moves at the settle's pace rather than jumping; folded, it takes no room and no
-   focus. Reduce Motion opens it in place. */
-.deck-question-answer {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows var(--duration-settle) var(--ease-settle);
-}
-.deck-question-answer[data-open] {
-  grid-template-rows: 1fr;
-}
-.deck-question-answer-body {
-  min-height: 0;
-  overflow: hidden;
-}
-@media (prefers-reduced-motion: reduce) {
-  .deck-question-answer {
-    transition: none;
-  }
-}
 
 /* The foot: Previous and Next as round glass at either side, the one action that leads between. */
 .deck-foot {

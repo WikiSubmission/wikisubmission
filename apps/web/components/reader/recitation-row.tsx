@@ -1,10 +1,11 @@
 "use client";
 
 import { DockAccessory, DockMark, DockMiniPlayer } from "@ws/reader";
-import { Artwork } from "@ws/ui";
+import { Artwork, Button } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { backToRecited } from "../../content/quran";
 import { languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
 import { useRecitation } from "./recitation";
 import { RecitationSheet } from "./recitation-sheet";
@@ -20,7 +21,9 @@ const SURA_PATH = /^\/quran\/(\d{1,3})$/;
  * reciter and Repeat. It belongs to the frame, not a page, so it stays wherever the reader goes
  * while something plays: over a sura, and on the front page once the sheet is lowered. When
  * playing goes on into the next sura while the reader is on the sura that ended, the page goes on
- * with it.
+ * with it. Once the reader scrolls away from the verse playing, a quiet glass button floats above
+ * the player to go back to it, and to follow it again; where the verse is not on the page, it
+ * opens the sura at the verse.
  */
 export function RecitationRow() {
   const recitation = useRecitation();
@@ -46,33 +49,55 @@ export function RecitationRow() {
 
   if (!recitation?.reciter || !current) return null;
   const reciter = recitation.reciter;
+  const key = `${current.chapter}:${current.verse}`;
+  const back = () => {
+    if (recitation.rejoin()) return;
+    const query = new URLSearchParams(window.location.search);
+    for (const k of ["open", "ask"]) query.delete(k);
+    query.set("verse", String(current.verse));
+    router.push(`/quran/${current.chapter}?${query}`);
+  };
   return (
     <>
       <DockAccessory>
-        <DockMiniPlayer
-          artwork={
-            <Artwork
-              src={cover("sura", current.chapter)?.src}
-              seed={`sura-${current.chapter}`}
+        {/* The frame's, as the player is, so it stays over a raised sheet; it floats above the
+            player rather than taking a row of its own, so nothing beneath it moves. */}
+        <div data-dock-player="" className="relative w-full">
+          {recitation.following ? null : (
+            <Button
+              variant="glass"
               size="small"
-            />
-          }
-          title={`Verse ${current.chapter}:${current.verse}`}
-          subtitle={shortName(reciter)}
-          mark={
-            <DockMark label={languageLabel(reciter.language)}>
-              {languageMark(reciter.language)}
-            </DockMark>
-          }
-          paused={recitation.paused}
-          progress={recitation.progress}
-          onOpen={() => setOpen(true)}
-          onToggle={recitation.toggle}
-          onPrevious={() => recitation.step(-1)}
-          onNext={() => recitation.step(1)}
-          onStop={recitation.stop}
-          stopLabel="Stop the recitation"
-        />
+              onClick={back}
+              className="enter absolute inset-x-0 bottom-full mx-auto mb-sm w-fit"
+            >
+              {backToRecited(key)}
+            </Button>
+          )}
+          <DockMiniPlayer
+            artwork={
+              <Artwork
+                src={cover("sura", current.chapter)?.src}
+                seed={`sura-${current.chapter}`}
+                size="small"
+              />
+            }
+            title={`Verse ${current.chapter}:${current.verse}`}
+            subtitle={shortName(reciter)}
+            mark={
+              <DockMark label={languageLabel(reciter.language)}>
+                {languageMark(reciter.language)}
+              </DockMark>
+            }
+            paused={recitation.paused}
+            progress={recitation.progress}
+            onOpen={() => setOpen(true)}
+            onToggle={recitation.toggle}
+            onPrevious={() => recitation.step(-1)}
+            onNext={() => recitation.step(1)}
+            onStop={recitation.stop}
+            stopLabel="Stop the recitation"
+          />
+        </div>
       </DockAccessory>
       {/* Apart from the accessory, which hides while the dock is open. */}
       <RecitationSheet open={open} onClose={() => setOpen(false)} />

@@ -54,7 +54,10 @@ test("times read on the city's clock and counts never fall below a minute", () =
   const now = new Date("2026-03-15T00:00:00Z");
   assert.equal(timeUntil("2026-03-15T06:14:00Z", now), "6h 14m");
   assert.equal(timeUntil("2026-03-15T00:00:20Z", now), "1m");
-  assert.equal(timeSince("2026-03-14T20:00:00Z", now), "4h 0m");
+  assert.equal(timeSince("2026-03-14T20:00:00Z", now), "4h");
+  assert.equal(timeUntil("2026-03-15T01:00:10Z", now), "1h");
+  assert.equal(timeUntil("2026-03-15T05:18:00Z", now), "5h 18m");
+  assert.equal(timeUntil("2026-03-15T00:18:00Z", now), "18m");
   const morning = prayerDay(mecca, new Date("2026-03-15T05:00:00Z"));
   assert.equal(morning.current?.event, "sunrise");
   assert.equal(morning.next?.event, "noon");
@@ -81,7 +84,7 @@ test("the month of fasting says the days to go, the fast's day and phase, and it
   assert.ok(last?.sunset);
   const done = fastingNow(month, zone, new Date(Date.parse(last.sunset) + 60000));
   assert.ok(done.kind === "broken" && done.day === 29 && done.tomorrow === null);
-  assert.match(fastLength(first) ?? "", /^\d+h \d+m$/);
+  assert.match(fastLength(first) ?? "", /^\d+h( \d+m)?$/);
 });
 
 test("the verse of the day follows the reader's zone, and UTC without a usable one", () => {

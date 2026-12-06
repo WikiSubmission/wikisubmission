@@ -26,8 +26,39 @@ const KEPT_RECITER = "ws.quran.reciter";
 const KEPT_REPEAT = "ws.quran.repeat";
 /** Verses without a file a recitation in progress passes over in a row before it stops. */
 const MAX_MISSES = 3;
+/** Where the verse playing is kept while the page follows it: its top this far down the view. */
+const STEADY = 0.25;
+/** How soon after the reader's own wheel, touch or key a scroll counts as theirs. */
+const INTENT_MS = 600;
+/** How long a scroll rests before the page asks whether the reader has left the verse playing. */
+const SETTLED_MS = 150;
+/** The keys that scroll a page. */
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
 type Place = { chapter: number; verse: number };
+
+/** What a verse scrolls in, the sheet's body it is drawn in or the window, and the part in view. */
+function viewOf(el: HTMLElement) {
+  const body = el.closest<HTMLElement>("[data-sheet-body]");
+  if (!body) return { scroller: window, top: 0, height: window.innerHeight };
+  return { scroller: body, top: body.getBoundingClientRect().top, height: body.clientHeight };
+}
+
+/** Whether any of a verse is in view. */
+function inView(el: HTMLElement) {
+  const { top, height } = viewOf(el);
+  const box = el.getBoundingClientRect();
+  return box.bottom > top && box.top < top + height;
+}
+
+/** Brings a verse to the steady place in the upper part of the view, where the page keeps it. */
+function bringToSteady(el: HTMLElement) {
+  const { scroller, top, height } = viewOf(el);
+  const by = el.getBoundingClientRect().top - (top + height * STEADY);
+  if (Math.abs(by) < 2) return;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scroller.scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
+}
 
 export interface RecitationValue {
   /** The recitations readers hear, the Arabic first. */
@@ -48,6 +79,13 @@ export interface RecitationValue {
   /** The verse before or after. */
   step: (by: 1 | -1) => void;
   stop: () => void;
+  /**
+   * Whether the page keeps the verse playing in view. Scrolling away from it lets it go; playing
+   * from a press, a new sura, or bringing the verse back into view takes it up again.
+   */
+  following: boolean;
+  /** Back to the verse playing, followed again. False where it is not on the page. */
+  rejoin: () => boolean;
 }
 
 const RecitationContext = createContext<RecitationValue | null>(null);
@@ -67,8 +105,10 @@ const write = (key: string, value: string) => {
  * by verse, each next one fetched ahead; at a sura's end it goes on to the next sura (and stops
  * after the last), or, with repeat on, starts the sura again. The verse playing is marked on the
  * page (`data-recited`, the highlight in every mode): when playing starts, or reaches a new sura,
- * the page glides to it, and after that it is brought into view whenever it is out of it. The system's controls (a
- * lock screen, a headset) pause it and step it. The reciter and repeat are the reader's choices,
+ * the page glides to it, and after that it follows, keeping each verse at a steady place in the
+ * upper part of the view rather than letting it drift to the foot. A reader who scrolls away from
+ * it is left there, with a way back (`rejoin`). The system's controls (a lock screen, a headset)
+ * pause it and step it. The reciter and repeat are the reader's choices,
  * kept in this browser; Callum (DEFAULT_RECITER) until one is chosen. Files stream straight
  * from Storage's public bucket. It shares the sound with the site's music: whichever begins, the
  * other stops.
@@ -97,6 +137,9 @@ export function RecitationProvider({
   const misses = useRef(0);
   // Set when playing starts from a press, so the page glides to that verse whatever is in view.
   const started = useRef(false);
+  const [following, setFollowing] = useState(true);
+  const followingNow = useRef(true);
+  followingNow.current = following;
 
   useEffect(() => {
     setChosen(read(KEPT_RECITER));
@@ -248,8 +291,8 @@ export function RecitationProvider({
     if (at.current) load(at.current);
   }, [reciter?.id, load]);
 
-  // The verse playing, marked on the page; glided to as playing starts, and later whenever it
-  // has gone out of view.
+  // The verse playing, marked on the page; glided to as playing starts, then kept at the steady
+  // place while the page follows it.
   // A new sura's verse may not be on the page yet (the page follows into the next sura), so it is
   // looked for again each frame for a few seconds, and found again whenever the page changes.
   // A page out of sight runs no frames and may have missed verses, so coming back to it finds the
@@ -271,6 +314,8 @@ export function RecitationProvider({
     metReturn.current = returned;
     const glide = started.current || back || shownIn.current !== current.chapter;
     started.current = false;
+    if (glide) setFollowing(true);
+    const follow = glide || followingNow.current;
     let el: HTMLElement | null = null;
     let frame = 0;
     const until = performance.now() + 4000;
@@ -282,11 +327,7 @@ export function RecitationProvider({
       }
       shownIn.current = current.chapter;
       el.setAttribute("data-recited", "");
-      const box = el.getBoundingClientRect();
-      if (glide || box.top < 0 || box.bottom > window.innerHeight) {
-        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        el.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
-      }
+      if (follow) bringToSteady(el);
     };
     mark();
     return () => {
@@ -294,6 +335,53 @@ export function RecitationProvider({
       el?.removeAttribute("data-recited");
     };
   }, [current, returned]);
+
+  // A scroll of the reader's own (a wheel, a touch, a key) that leaves the verse playing out of
+  // view lets it go; one that brings it back into view follows it again. The page's own glides
+  // come with no wheel, touch or key, so they never count.
+  const playing = current !== null;
+  useEffect(() => {
+    if (!playing) return;
+    let intent = 0;
+    let timer = 0;
+    const mine = () => {
+      intent = performance.now();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(e.key)) mine();
+    };
+    const onScroll = () => {
+      if (performance.now() - intent > INTENT_MS) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const place = at.current;
+        const el = place && document.getElementById(`${place.chapter}:${place.verse}`);
+        if (el) setFollowing(inView(el));
+      }, SETTLED_MS);
+    };
+    const quiet = { passive: true, capture: true } as const;
+    window.addEventListener("wheel", mine, quiet);
+    window.addEventListener("touchmove", mine, quiet);
+    window.addEventListener("keydown", onKey, true);
+    // Captured, so a sheet's own scroll is heard too.
+    window.addEventListener("scroll", onScroll, quiet);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("wheel", mine, quiet);
+      window.removeEventListener("touchmove", mine, quiet);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("scroll", onScroll, quiet);
+    };
+  }, [playing]);
+
+  const rejoin = useCallback(() => {
+    const place = at.current;
+    setFollowing(true);
+    const el = place && document.getElementById(`${place.chapter}:${place.verse}`);
+    if (!el) return false;
+    bringToSteady(el);
+    return true;
+  }, []);
 
   // The system's controls: the lock screen, a headset, the keyboard's media keys.
   useEffect(() => {
@@ -334,6 +422,8 @@ export function RecitationProvider({
       toggle,
       step,
       stop,
+      following,
+      rejoin,
     }),
     [
       reciters,
@@ -348,6 +438,8 @@ export function RecitationProvider({
       toggle,
       step,
       stop,
+      following,
+      rejoin,
     ],
   );
   return <RecitationContext.Provider value={value}>{children}</RecitationContext.Provider>;

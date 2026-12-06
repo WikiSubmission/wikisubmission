@@ -34,8 +34,7 @@ export function scopedSearchHref(
   state: ReaderState = plainState,
   { reader = false, rows }: { reader?: boolean; rows?: number } = {},
 ) {
-  if ((reader && scope === "scripture") || !aiConfigured)
-    return searchHref(state, query, undefined, rows);
+  if ((reader && scope === "scripture") || !aiConfigured) return searchHref(state, query, rows);
   const params = writeParams({ q: query, ...(rows ? { n: rows } : {}) }, settingsParams(state));
   if (scope !== EVERYTHING) params.set("in", scope);
   return withQuery("/search", params);

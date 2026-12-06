@@ -64,10 +64,11 @@ const glyphFor = ({ kind, place }: SearchSuggestion) =>
 
 /**
  * The options above an open search dock, one row of chips: the search with the magnifier leading
- * and where it looks ("Everything", "In Media"), a narrower search ("In Sura 2") with an arrow
- * after it, SubmissionAI with the sparkle (leading when the words read as a question), the same
- * search over everything with the magnifier where a scope narrows it, the word alone in quotes, then what the words name, each with a glyph for its kind and where it is in
- * the quieter ink, and last the same search in each other scope. The Quran dock and the site
+ * and where it looks ("Everything", "In Media"), SubmissionAI with the sparkle (leading when the
+ * words read as a question), the same search over everything with the magnifier where a scope
+ * narrows it, the word alone in quotes, then what the words name, each with a glyph for its kind
+ * and where it is in the quieter ink, and last the same search in each other scope, its name with
+ * an arrow after it. The Quran dock and the site
  * search show the same row.
  */
 export function SearchOptions({

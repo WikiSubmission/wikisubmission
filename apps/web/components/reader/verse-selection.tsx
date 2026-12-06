@@ -27,6 +27,7 @@ import {
   useState,
 } from "react";
 import { aiConfigured } from "../../lib/ai";
+import { beginVerseChat } from "../../lib/ai/chat-session";
 import { useOverlay } from "../../lib/reader/overlay";
 import { type ChosenVerse, selectionQuestion, selectionText } from "../../lib/reader/selection";
 import { useNoteVerses } from "../history/history";
@@ -308,7 +309,14 @@ function SelectionBar({
                 disabled={none}
                 onClick={() => {
                   used();
-                  overlay.open({ kind: "chat" }, selectionQuestion(verses.map((v) => v.key)));
+                  // One verse is the chat's subject, its card and its questions; several, a question.
+                  const [only] = verses;
+                  if (verses.length === 1 && only) {
+                    beginVerseChat(only.key);
+                    overlay.open({ kind: "chat" });
+                  } else {
+                    overlay.open({ kind: "chat" }, selectionQuestion(verses.map((v) => v.key)));
+                  }
                   onDone();
                 }}
               >

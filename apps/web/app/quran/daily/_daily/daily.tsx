@@ -58,7 +58,7 @@ function daysFrom(from: string, to: string): string[] {
  * month on a desk, a strip on a phone), then the day chosen beneath it, its card led by its cover.
  * Today is the reader's own calendar's, known only once the page is in the browser, and moves on
  * at midnight or when the tab is shown again on a new day. Choosing a day names it in the address
- * (`/quran/daily/<yyyy-mm-dd>`) without leaving the page; Cards opens the deck over it
+ * (`/quran/daily/<yyyy-mm-dd>`) without leaving the page; Flashcards opens the deck over it
  * (`?cards`), and Learn a sheet. The calendar reads only the days it shows; a read that fails says
  * so with Try again, the days already read staying in place.
  */

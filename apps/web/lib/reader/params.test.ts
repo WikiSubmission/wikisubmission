@@ -89,8 +89,6 @@ describe("quranQuery", () => {
   });
 
   test("reads numbers, bounding the rows", () => {
-    assert.equal(quranQuery({ c: "2" }).c, 2);
-    assert.equal(quranQuery({ c: "115" }).c, undefined);
     assert.equal(quranQuery({ verse: "255" }).verse, 255);
     assert.equal(quranQuery({ block: "1e1" }).block, undefined);
     assert.equal(quranQuery({ n: "999" }).n, MAX_SEARCH_ROWS);
@@ -219,7 +217,6 @@ describe("writeParams", () => {
       arabic: false,
       mode: "reading",
       q: "2:3, 8:4-5",
-      c: 8,
       n: 200,
       verse: 4,
       block: 12,
@@ -261,7 +258,7 @@ describe("settings", () => {
       "original",
       "mode",
     ]);
-    assert.deepEqual(keysOf("page"), ["q", "c", "n"]);
+    assert.deepEqual(keysOf("page"), ["q", "n"]);
     assert.deepEqual(keysOf("landing"), ["verse", "block", "ask"]);
     assert.deepEqual(keysOf("overlay"), ["open"]);
   });
@@ -298,11 +295,8 @@ describe("readerHref", () => {
       "/quran/appendices/8",
     );
     assert.equal(
-      readerHref({
-        ...plainState,
-        route: { kind: "search", query: "mercy", scope: 2 },
-      }),
-      "/quran/search?q=mercy&c=2",
+      readerHref({ ...plainState, route: { kind: "search", query: "mercy" } }),
+      "/quran/search?q=mercy",
     );
     assert.equal(
       readerHref({ ...plainState, route: { kind: "search", query: "" } }),
@@ -327,7 +321,7 @@ describe("readerHref", () => {
 
   test("lands on a verse after the settings", () => {
     assert.equal(verseHref(french, 12, 4), "/quran/12?t=french&arabic=0&verse=4");
-    assert.equal(searchHref(plainState, "mercy", undefined, 500), "/quran/search?q=mercy&n=500");
+    assert.equal(searchHref(plainState, "mercy", 500), "/quran/search?q=mercy&n=500");
   });
 
   test("sets the sheets and reads them back", () => {
@@ -418,7 +412,7 @@ describe("tabs", () => {
 
   test("a tab's key is its page, whatever the language or rows", () => {
     assert.equal(tabKey("/quran/2?t=french&mode=words"), "/quran/2");
-    assert.equal(tabKey("/quran/search?t=french&q=mercy&c=2&n=500"), "/quran/search?q=mercy&c=2");
+    assert.equal(tabKey("/quran/search?t=french&q=mercy&n=500"), "/quran/search?q=mercy");
   });
 
   test("a kept tab goes first, the same page gives way to it, and the oldest goes past the limit", () => {

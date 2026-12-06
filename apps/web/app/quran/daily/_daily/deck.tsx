@@ -26,6 +26,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { CoverImage } from "../../../../components/cover-image";
+import { Fold } from "../../../../components/fold";
 import { StudyVerse } from "../../../../components/study-verse";
 import { DAILY } from "../../../../content/daily";
 import {
@@ -134,49 +135,28 @@ function AnswerActions({ question, keys }: { question: string; keys: readonly st
 }
 
 /**
- * A deeper question as words in the accent, a chevron after its last word so the words line up
- * with the answer's, pointing on while folded and turned down once open, as See the verses does;
- * the chevron is tied to the last word, so it never wraps to a line of its own. Quieter than the
- * glass of See the verses, so the one control in the glass stands apart: pressed, its answer, set
- * as the card's is, settles open close beneath it on the card itself, its verses with it, and
- * pressed again they fold. The answer is in the markup folded as well, so the opening is one
- * settle of its height rather than a jump of everything around it.
+ * A deeper question as a fold in the accent (`Fold`), its chevron after its last word so the words
+ * line up with the answer's, pointing on while folded and turned down once open, as See the verses
+ * does. Quieter than the glass of See the verses, so the one control in the glass stands apart:
+ * pressed, its answer, set as the card's is, settles open close beneath it on the card itself,
+ * its verses with it, and pressed again they fold.
  */
 function Deeper({ card, open, onToggle }: { card: CardData; open: boolean; onToggle: () => void }) {
-  const words = card.front.trim().split(/\s+/);
-  const last = words.pop();
   return (
-    <VStack spacing="xs">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-        className={cn("deck-question", focusRing)}
-      >
-        <Text as="span" font="label" weight="semibold" color="accent">
-          {words.length ? `${words.join(" ")} ` : null}
-          <span className="deck-question-tail">
-            {last} <ChevronGlyph direction="right" className="deck-question-chevron" />
-          </span>
+    <Fold title={card.front} color="accent" weight="semibold" open={open} onToggle={onToggle}>
+      <VStack spacing="sm">
+        <Text font={answerFont(card.back)} color="primary">
+          {card.back}
         </Text>
-      </button>
-      <div className="deck-question-answer" data-open={open || undefined} inert={!open}>
-        <div className="deck-question-answer-body">
-          <VStack spacing="sm">
-            <Text font={answerFont(card.back)} color="primary">
-              {card.back}
-            </Text>
-            {open ? <VerseCards keys={card.verses} /> : null}
-          </VStack>
-        </div>
-      </div>
-    </VStack>
+        {open ? <VerseCards keys={card.verses} /> : null}
+      </VStack>
+    </Fold>
   );
 }
 
 /**
  * A card's front: the day's painting filling it, darkened toward its foot as the day's cover is,
- * and the question over it at the heading's size; a small turn glyph in its corner says it turns.
+ * and the question over it at the title's size; a small turn glyph in its corner says it turns.
  * A card behind the one in hand shows its painting alone, so no question shows through the gap as
  * the card in hand turns.
  */
@@ -215,7 +195,7 @@ function Front({
             {art.title}
           </Text>
         ) : null}
-        <Text as="span" font="heading" color="primary" className="text-balance">
+        <Text as="span" font="title" color="primary" className="text-balance">
           {card.front}
         </Text>
       </span>

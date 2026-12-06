@@ -58,8 +58,8 @@ export type ReaderRoute =
   | { kind: "chapter"; chapter: number }
   /** Every sura, as a grid of tiles. */
   | { kind: "chapters" }
-  /** The results page: a query, possibly empty, narrowed to a sura. */
-  | { kind: "search"; query: string; scope?: number | undefined }
+  /** The results page: a query, possibly empty. */
+  | { kind: "search"; query: string }
   | { kind: "introduction" }
   /** Every appendix, as a list. */
   | { kind: "appendices" }
@@ -92,10 +92,6 @@ export const plainState: ReaderState = {
   words: false,
   original: false,
 };
-
-/** The sura the results are narrowed to, on the results page. */
-export const scopeOf = (state: ReaderState) =>
-  state.route.kind === "search" ? state.route.scope : undefined;
 
 /** The sura a state is reading, if any. Not book.ts's `chapterOf`, which reads a verse's id. */
 export const chapterOfState = (state: ReaderState) =>
@@ -130,7 +126,7 @@ export type Place =
    * A search; `total` is the count of its word matches, absent while the closest matches are still
    * being found (a staged search), since no count known up front would be the whole of it.
    */
-  | { kind: "search"; query: string; total?: number | undefined; scope?: number | undefined }
+  | { kind: "search"; query: string; total?: number | undefined }
   /** A set of passages; `caption` names what it is where a count would undersell it (the topics). */
   | { kind: "passages"; label: string; count: number; caption?: string | undefined }
   | { kind: "document"; title: string; caption?: string | undefined }
@@ -181,7 +177,6 @@ export function routeOf(path: string): ReaderRoute | null {
 export const searchHref = (
   state: Settings,
   query: string,
-  scope?: number,
   /** Rows per segment beyond the closest 100, for a reader who asked to see them all. */
   rows?: number,
 ) =>
@@ -190,7 +185,6 @@ export const searchHref = (
     writeParams(
       {
         q: query,
-        ...(scope ? { c: scope } : {}),
         ...(rows ? { n: rows } : {}),
       },
       settingsParams(state),
@@ -202,7 +196,7 @@ export const readerHref = (state: ReaderState): string => {
   const { route } = state;
   switch (route.kind) {
     case "search":
-      return searchHref(state, route.query, route.scope);
+      return searchHref(state, route.query);
     case "index":
       return withQuery(BASE, settingsParams(state));
     case "chapter":
@@ -333,7 +327,10 @@ export function withSettings(href: string, settings: Settings) {
   return addressOf(url);
 }
 
-/** What the chat is first asked about a verse, from its card or its sheet. */
+/**
+ * What the chat is first asked about one verse chosen among others in a selection. A verse's own
+ * Ask begins a chat about the verse instead (`beginVerseChat`).
+ */
 export const askAbout = (key: string) => `Explain verse ${key}.`;
 
 /**

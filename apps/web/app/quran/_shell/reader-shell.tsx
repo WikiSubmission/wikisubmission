@@ -23,7 +23,7 @@ import { useBookmarksOpener } from "../../../components/bookmarks/bookmarks";
 import { useHistoryOpener } from "../../../components/history/history";
 import { SheetMenu, SheetMenuProvider } from "../../../components/reader/sheet-menu";
 import { VerseSelection } from "../../../components/reader/verse-selection";
-import { releaseUnaskedWork } from "../../../lib/ai/chat-session";
+import { releaseUnaskedSubject } from "../../../lib/ai/chat-session";
 import {
   type AppendixSummary,
   type ChapterSummary,
@@ -425,7 +425,7 @@ export function ReaderShell({
   const closeChat = useCallback(() => {
     setTabs((all) => all.filter((t) => t.key !== CHAT_KEY));
     dropOverlays("chat");
-    releaseUnaskedWork();
+    releaseUnaskedSubject();
   }, []);
 
   /**

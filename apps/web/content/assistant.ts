@@ -12,9 +12,41 @@ export const MESSAGE_PROMPT = "Ask anything";
 
 /**
  * The dock's prompt and the chat's opening words for a conversation begun about one work (Ask on
- * a work's page), as the app says them: "Ask about Quran, Hadith, and Islam".
+ * a work's page) or one verse (Ask on a verse), as the app says them: "Ask about Quran, Hadith,
+ * and Islam", "Ask about 79:18".
  */
 export const askAbout = (title: string) => `Ask about ${title}`;
+
+/**
+ * The questions a chat about one verse opens with (Ask on a verse), in this order, in place of the
+ * day's. The app offers the same.
+ */
+export const verseOpenings = (key: string) => [
+  FOLLOW_UPS.verse(key),
+  `What is the context of verse ${key}?`,
+  `Which verses relate to ${key}?`,
+  `How does ${key} apply today?`,
+];
+
+/**
+ * A chat about one verse's first question, as sent and as its bubble shows it, where the question
+ * does not name the verse itself, so the answer knows what "this" is.
+ */
+export const aboutVerse = (key: string, question: string) => `About verse ${key}: ${question}`;
+
+/**
+ * What the chat offers to ask next beneath its last answer, from the answer itself: a verse it
+ * cites, an appendix it draws on, then the standing ones. The app offers the same.
+ */
+export const FOLLOW_UPS = {
+  verse: (key: string) => `Explain verse ${key}.`,
+  appendix: (n: number) => `What does Appendix ${n} say?`,
+  more: "Tell me more.",
+  simpler: "Explain it more simply.",
+  support: "Which verses support this?",
+  /** Names the row of them, for assistive technology. */
+  label: "Follow-up questions",
+} as const;
 
 /** The dock's prompt once the chat has an answer: the next message carries the conversation on. */
 export const FOLLOW_UP_PROMPT = "Ask a follow-up";

@@ -49,7 +49,7 @@ export function SubjectChoice({
           ))}
         </ChipGroup>
       ) : null}
-      <Shelf key={chosen} label={label} size="large" rows={rows} fade>
+      <Shelf key={chosen} label={label} size="large" rows={rows}>
         {shown.map((t, i) => (
           <CoverLink
             key={t.slug}

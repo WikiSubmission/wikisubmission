@@ -13,6 +13,7 @@ import { provideNewChat } from "../reader/composer";
 import { sessionStore } from "../storage";
 import { AiRequestError, aiLimitMessage, chatTurns, postAi, streamAi } from ".";
 import { fastNow } from "./chat-fast";
+import { aboutVerseQuestion } from "./chat-follow-ups";
 
 /**
  * The chat, as the web app holds it. A guest's conversation lives in this tab only (session
@@ -70,6 +71,11 @@ export interface Conversation {
   scope?: ScopeId;
   work?: string | undefined;
   workTitle?: string | undefined;
+  /**
+   * The verse it was begun about (Ask on a verse), as a key: "79:18". It stands at the head of the
+   * conversation, and its first question is sent naming it.
+   */
+  verse?: string | undefined;
   /** A guest's chat kept under a link, as it stood when shared: the link. */
   shared?: string;
 }
@@ -89,6 +95,9 @@ const isUuid = (v: unknown): v is string =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 const fresh = (): Conversation => ({ id: conversationId(), messages: [] });
+
+/** A verse's key as a conversation keeps the verse it is about. */
+const VERSE_KEY = /^\d{1,3}:\d{1,3}$/;
 
 export const busy = (m: ChatMessage) => m.status === "pending" || m.status === "writing";
 
@@ -177,6 +186,7 @@ function load(): Conversation | null {
       ...(typeof c.scope === "string" ? { scope: c.scope } : {}),
       ...(typeof c.work === "string" ? { work: c.work } : {}),
       ...(typeof c.workTitle === "string" ? { workTitle: c.workTitle } : {}),
+      ...(typeof c.verse === "string" && VERSE_KEY.test(c.verse) ? { verse: c.verse } : {}),
     };
   });
 }
@@ -448,12 +458,17 @@ async function signedIn() {
   return Boolean(await sessionToken());
 }
 
-/** Sends a message and asks for the answer, with the conversation so far as context. */
+/**
+ * Sends a message and asks for the answer, with the conversation so far as context. A chat about
+ * one verse sends its first question naming the verse, where the question does not.
+ */
 export async function sendMessage(raw: string) {
-  const text = raw.trim();
-  if (!text) return;
+  const typed = raw.trim();
+  if (!typed) return;
   stopAnswer();
   const before = current();
+  const text =
+    before.verse && !before.messages.length ? aboutVerseQuestion(before.verse, typed) : typed;
   const revision = accountRevision;
   const opening = before.seed ? 2 : 0;
   const signed = await signedIn();
@@ -568,15 +583,21 @@ export function beginWorkChat(work: string, title: string) {
   set({ ...fresh(), work, workTitle: title });
 }
 
+/** A new conversation about one verse (Ask on a verse), by its key: nothing is asked yet. */
+export function beginVerseChat(key: string) {
+  stopAnswer();
+  set({ ...fresh(), verse: key });
+}
+
 /**
- * A conversation begun about a work with nothing asked in it yet lets the work go, once the reader
- * has left it (its sheet closed, the chat's own page opened): the chat had stayed "Ask about" that
- * work wherever it opened next. One with something asked keeps its work.
+ * A conversation begun about a work or a verse with nothing asked in it yet lets it go, once the
+ * reader has left it (its sheet closed, the chat's own page opened): the chat had stayed "Ask
+ * about" that work wherever it opened next. One with something asked keeps what it is about.
  */
-export function releaseUnaskedWork() {
+export function releaseUnaskedSubject() {
   const c = current();
-  if (!c.work || c.messages.length) return;
-  const { work: _work, workTitle: _title, ...rest } = c;
+  if ((!c.work && !c.verse) || c.messages.length) return;
+  const { work: _work, workTitle: _title, verse: _verse, ...rest } = c;
   set(rest);
 }
 

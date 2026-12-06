@@ -25,6 +25,7 @@ import {
   VStack,
 } from "@ws/ui";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { ABOUT_VERSE } from "../../content/quran";
 import { count, plural } from "../../lib/format";
 import { browserQuran } from "../../lib/quran/browser";
 import { type ReaderState, raise, withStack } from "../../lib/reader/href";
@@ -86,8 +87,8 @@ function RootVerseCard({ v, state }: { v: RootVerse; state: ReaderState }) {
       actions={
         <GlyphLink
           href={hereWith({ kind: "verse", chapter: v.chapter, verse: v.verse })}
-          aria-label={`About verse ${v.key}`}
-          title="About this verse"
+          aria-label={ABOUT_VERSE.label(v.key)}
+          title={ABOUT_VERSE.title}
         >
           <InfoGlyph />
         </GlyphLink>

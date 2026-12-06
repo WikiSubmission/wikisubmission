@@ -19,7 +19,7 @@ export const DAILY = {
   topic: "Topic",
   sura: (n: number, name: string | null) => (name ? `Sura ${n}, ${name}` : `Sura ${n}`),
   study: "Learn",
-  cards: "Cards",
+  cards: "Flashcards",
   opensOn: (day: string) => `Opens on ${day}.`,
   noDay: "Nothing is written for this day.",
   /** The Learn sheet. */

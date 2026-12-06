@@ -40,8 +40,7 @@ const SURAS_A_ROW = 38;
 /**
  * Every sura, a poster each, its number at the head and its names at the foot, in three rows of
  * thirty-eight (1 to 38, 39 to 76, 77 to 114) that scroll sideways as one, as the app's do, where
- * one row of 114 ran on and on. The rows scroll freely, no card catching a swipe, and fade at the
- * trailing edge while more follows.
+ * one row of 114 ran on and on. The rows scroll freely, no card catching a swipe.
  */
 export function SuraShelf({
   chapters,
@@ -49,7 +48,7 @@ export function SuraShelf({
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
-    <Shelf label="Suras" rows={Math.ceil(chapters.length / SURAS_A_ROW)} fade>
+    <Shelf label="Suras" rows={Math.ceil(chapters.length / SURAS_A_ROW)}>
       {chapters.map((c) => (
         <CoverLink
           key={c.number}
@@ -91,7 +90,7 @@ export function DocumentShelf({
     })),
   ];
   return (
-    <Shelf label={DOCUMENTS.documents} rows={2} fade>
+    <Shelf label={DOCUMENTS.documents} rows={2}>
       {documents.map((d) => (
         <CoverLink
           key={d.key}
@@ -165,10 +164,7 @@ export function SubjectShelves({ kinds }: { kinds: ReturnType<typeof subjectKind
           <Shelf
             label={k.label}
             {...(k.kind === "topic"
-              ? {
-                  rows: Math.min(TOPIC_ROWS, Math.ceil(k.topics.length / TOPICS_A_ROW)),
-                  fade: true,
-                }
+              ? { rows: Math.min(TOPIC_ROWS, Math.ceil(k.topics.length / TOPICS_A_ROW)) }
               : {})}
           >
             {k.topics.map((t, i) => (

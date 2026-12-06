@@ -27,7 +27,7 @@ export const metadata = pageMeta(meta);
 
 /**
  * The Daily reading, in the Quran's sheet: the calendar and the day chosen, today being the
- * reader's own calendar's, read in the browser. Cards opens the deck over it, named in the
+ * reader's own calendar's, read in the browser. Flashcards opens the deck over it, named in the
  * address (`?cards`).
  */
 export default async function DailyPage({ searchParams }: { searchParams: Promise<RawQuery> }) {

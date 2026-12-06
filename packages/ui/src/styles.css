@@ -790,41 +790,6 @@
        (and a square artwork with it) and stretches the whole row. */
     min-width: 0;
   }
-  /*
-   * The trailing edge shades while more follows. In light each card darkens as it comes in at the
-   * trailing edge and clears once it is wholly in view, on the scroll's own timeline, so the
-   * shadow falls on the cards alone and never on the page between them; a fade into the white
-   * page washed them out, and a band over the edge greyed the gaps. In dark the row fades into the
-   * dark page, which reads as the same shadow, and lifts once the last card is in.
-   */
-  .shelf-fade[data-after="true"] {
-    @variant dark {
-      -webkit-mask-image: linear-gradient(
-        to right,
-        black calc(100% - var(--spacing-xl)),
-        transparent
-      );
-      mask-image: linear-gradient(to right, black calc(100% - var(--spacing-xl)), transparent);
-    }
-  }
-  @supports (animation-timeline: view()) {
-    .shelf-fade > * {
-      animation: shelf-shade linear both;
-      animation-timeline: view(inline);
-      animation-range: entry 0% entry 100%;
-      @variant dark {
-        animation: none;
-      }
-    }
-  }
-  @keyframes shelf-shade {
-    from {
-      filter: brightness(0.55);
-    }
-    to {
-      filter: none;
-    }
-  }
   .shelf-lg {
     --shelf-n: 1.5;
   }

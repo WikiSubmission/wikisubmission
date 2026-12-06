@@ -50,10 +50,10 @@ describe("what Enter opens", () => {
     assert.deepEqual(hrefs("appendix 19"), ["/quran/appendices/19"]);
   });
 
-  test("words search the Quran first, then in the open sura", () => {
+  test("words search the whole Quran, in a sura as well", () => {
     assert.deepEqual(
       suggestionsFor("mercy", inSura(2), chapters, appendices).map((s) => s.id),
-      ["search", "here"],
+      ["search"],
     );
     assert.equal(hrefs("mercy")[0], "/quran/search?q=mercy");
   });

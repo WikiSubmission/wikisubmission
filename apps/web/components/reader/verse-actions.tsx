@@ -18,9 +18,9 @@ import { BOOKMARK_ADD, BOOKMARK_REMOVE } from "../../content/bookmarks";
 import { ASK_ABOUT_VERSE } from "../../content/quran";
 import { RESULT_MENU } from "../../content/search";
 import { aiConfigured } from "../../lib/ai";
+import { beginVerseChat } from "../../lib/ai/chat-session";
 import { verseBookmark } from "../../lib/bookmarks";
 import { shortName } from "../../lib/quran/recitations";
-import { askAbout } from "../../lib/reader/href";
 import { useOverlay } from "../../lib/reader/overlay";
 import { useBookmarks } from "../bookmarks/bookmarks";
 import { useNoteVerse } from "../history/history";
@@ -129,7 +129,10 @@ export function VerseActions({
             <Option
               leading={<SparkleGlyph aria-hidden />}
               title={ASK_ABOUT_VERSE}
-              onClick={choose(() => open({ kind: "chat" }, askAbout(key)))}
+              onClick={choose(() => {
+                beginVerseChat(key);
+                open({ kind: "chat" });
+              })}
             />
           ) : null}
           <Option

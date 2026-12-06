@@ -95,9 +95,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
   // translation, as the reader's own results page has them.
   const translation = translationFrom(raw.t);
   const result =
-    query && scope === "scripture"
-      ? await searchQuran(query, translation, undefined, rowsFrom(raw))
-      : null;
+    query && scope === "scripture" ? await searchQuran(query, translation, rowsFrom(raw)) : null;
   // The suras the query names by title lead, under Everything and in the Quran: a reader who types
   // a sura's name most likely means the sura.
   const suras = (

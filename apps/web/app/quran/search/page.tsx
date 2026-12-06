@@ -70,7 +70,6 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
   const q = query.q?.trim() ?? "";
   const translation = translationFrom(query.t);
   const also = alsoFrom(query.also, translation);
-  const scope = query.c ?? null;
   // References, "2:3, 8:4-5" or one verse that exists, "97 5", are a set of passages and nothing
   // else: the words of a reference only match other verses' numbers. A key past its sura's end,
   // "9:130", still names the sura, which leads the matches; "16" is Sura 16 first.
@@ -85,7 +84,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
   // Each passage, and a searched key, is also read on its own (getPassages).
   const parts = passages ?? (key ? [key] : []);
   const [result, chapters, direct, read] = await Promise.all([
-    q && !passages ? searchQuran(q, translation, scope ?? undefined, rowsFrom(query)) : null,
+    q && !passages ? searchQuran(q, translation, rowsFrom(query)) : null,
     getChapters(translation),
     key ? getReading(key.chapter, translation, also) : null,
     parts.length ? getPassages(parts, translation, also) : null,
@@ -97,11 +96,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
       )
     : [];
   const directChapter = suraN ? (chapters.find((c) => c.number === suraN) ?? null) : null;
-  const state = readerStateFrom(query, {
-    kind: "search",
-    query: q,
-    ...(scope ? { scope } : {}),
-  });
+  const state = readerStateFrom(query, { kind: "search", query: q });
   const total = passages
     ? passages.length
     : directVerses.length +
@@ -112,7 +107,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
       (result?.footnotes.total ?? 0) +
       (result?.documents.total ?? 0);
   // A word search in the whole book is done in stages, with the suras it names leading.
-  const staged = Boolean(aiConfigured && result && !key && !suraN && !scope);
+  const staged = Boolean(aiConfigured && result && !key && !suraN);
   const place: Place = passages
     ? {
         kind: "passages",
@@ -124,7 +119,6 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
         query: q,
         // The closest matches are found in the sheet, so a staged search's count is not known here.
         ...(staged ? {} : { total }),
-        ...(scope ? { scope } : {}),
       };
 
   // Every match of the words, as the database ranks the whole book.

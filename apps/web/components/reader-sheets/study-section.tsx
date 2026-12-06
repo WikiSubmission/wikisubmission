@@ -1,18 +1,33 @@
 import { Button, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { TRY_AGAIN } from "../../content/errors";
+import { Fold } from "../fold";
 
 /**
  * One part of a study sheet, a verse's or a root's: its name as a group heading in sentence case,
- * then what it holds. The sheets are a run of these, so a new part is one more section.
+ * in the first ink, then what it holds. The sheets are a run of these, so a new part is one more
+ * section. With `fold` the heading opens and folds what it holds, as the deck's deeper questions
+ * do (`Fold`), starting `open` or `folded`.
  */
-export function StudySection({ title, children }: { title: ReactNode; children: ReactNode }) {
+export function StudySection(
+  props:
+    | { title: string; fold: "open" | "folded"; children: ReactNode }
+    | { title: ReactNode; fold?: undefined; children: ReactNode },
+) {
+  if (props.fold)
+    return (
+      <section>
+        <Fold title={props.title} heading="h3" spacing="sm" folded={props.fold === "folded"}>
+          <VStack>{props.children}</VStack>
+        </Fold>
+      </section>
+    );
   return (
     <VStack as="section">
       <Text color="primary" as="h3" font="label">
-        {title}
+        {props.title}
       </Text>
-      {children}
+      {props.children}
     </VStack>
   );
 }

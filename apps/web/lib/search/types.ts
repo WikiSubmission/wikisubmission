@@ -12,7 +12,7 @@ export interface SearchSuggestion {
   id: string;
   /** The name: the words, "The Heifer", "Verse 84:3", "The Myth of Intercession". */
   label: string;
-  /** Where it is or what it does: "Everything", "In Media", "In Sura 2", "Sura 2", "Appendix 8". */
+  /** Where it is or what it does: "Everything", "In Media", "Sura 2", "Appendix 8". */
   meta: string;
   /**
    * Picks the glyph. A new target adds its kinds here; `ask` hands the words to SubmissionAI,

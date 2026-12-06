@@ -32,3 +32,15 @@ export const DOCUMENTS = {
 
 /** The verse action that opens the chat on a verse, in the verse's menu and its study sheet. */
 export const ASK_ABOUT_VERSE = "Ask";
+
+/**
+ * The way back to the verse being recited, above the recitation's player once the reader has
+ * scrolled away from it.
+ */
+export const backToRecited = (key: string) => `Back to ${key}`;
+
+/** The info glyph on a verse card that opens the verse's own sheet: its name, and its tooltip. */
+export const ABOUT_VERSE = {
+  label: (key: string) => `About verse ${key}`,
+  title: "About this verse",
+} as const;

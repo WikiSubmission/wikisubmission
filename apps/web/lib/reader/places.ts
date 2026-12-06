@@ -52,9 +52,7 @@ export const barOf = (
             // A staged search's count comes in with its results, and the sheet says it there.
             ...(place.total === undefined
               ? {}
-              : {
-                  caption: `${count(place.total, "result", "results")}${place.scope ? ` in ${chapter} ${place.scope}` : ""}`,
-                }),
+              : { caption: count(place.total, "result", "results") }),
           }
         : { title: "Search" };
     case "passages":

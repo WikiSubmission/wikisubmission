@@ -201,8 +201,6 @@ export interface QuranQuery {
   mode?: ReaderMode;
   /** The query on the results page. */
   q?: string;
-  /** The sura the results are narrowed to. */
-  c?: number;
   /** Rows per result segment; the page shows the closest 100 unless asked for more. */
   n?: number;
   /** The verse a link points at: scrolled to on arrival and marked live. */
@@ -313,12 +311,6 @@ export const PARAMS: { [K in ParamKey]-?: Param<NonNullable<QuranQuery[K]>> } = 
         : words.slice(0, MAX_SEARCH_WORDS).join(" ");
     }),
     serialize: (q) => q || undefined,
-  },
-  c: {
-    class: "page",
-    max: 3,
-    parse: first((s) => parseChapter(s) ?? undefined),
-    serialize: String,
   },
   n: {
     class: "page",

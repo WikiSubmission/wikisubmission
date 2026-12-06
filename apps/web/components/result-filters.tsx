@@ -2,7 +2,7 @@
 
 import { topSheetBody } from "@ws/reader";
 import { CheckGlyph, Chip, Menu, Option, OptionList, Rail, SearchGlyph, SortGlyph } from "@ws/ui";
-import { createContext, type ReactNode, useCallback, useRef, useState } from "react";
+import { createContext, useCallback, useRef, useState } from "react";
 
 /** How a set of word matches is ordered: the closest first, or as they stand in the book. */
 export type ResultOrder = "relevance" | "verse";
@@ -65,8 +65,7 @@ export const ResultFilterContext = createContext<{ filter: string; order: Result
  * first, and each other set is a choice of its own. The order sits at the row's trailing end while
  * a set of word matches is shown, named, opening a small menu of the two orders; it is a setting,
  * not a narrowing, so it is never marked as selected. Either choice goes back to the top, or
- * `onBack` says where the set starts instead. `extra` follows the chips (a search narrowed to one
- * sura says so, with the way back).
+ * `onBack` says where the set starts instead.
  */
 export function ResultFilters({
   options,
@@ -75,7 +74,6 @@ export function ResultFilters({
   order,
   onOrder,
   showOrder,
-  extra,
   onBack = toTop,
 }: {
   options: FilterOption[];
@@ -84,7 +82,6 @@ export function ResultFilters({
   order: ResultOrder;
   onOrder: (order: ResultOrder) => void;
   showOrder: boolean;
-  extra?: ReactNode;
   /** Brings the start of the chosen set into view; the top of what scrolls without it. */
   onBack?: () => void;
 }) {
@@ -113,7 +110,6 @@ export function ResultFilters({
             ) : null}
           </Chip>
         ))}
-        {extra}
       </Rail>
       {showOrder ? (
         <>

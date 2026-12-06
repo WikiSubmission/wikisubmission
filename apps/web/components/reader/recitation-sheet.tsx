@@ -314,7 +314,9 @@ function Verses({
   }, [playing, text]);
   return (
     <div className="size-full overflow-y-auto">
-      <ol ref={list} dir={text?.dir} aria-label="Verses" className="flex flex-col gap-sm">
+      {/* A verse's lines a step apart, and a wider gap from one verse to the next, so the line
+          recited reads as its verse's own. */}
+      <ol ref={list} dir={text?.dir} aria-label="Verses" className="flex flex-col gap-lg">
         {text?.verses.map((v) => (
           <li key={v.verse} data-verse={v.verse}>
             <button
@@ -338,7 +340,7 @@ function Verses({
                   color={v.verse === playing ? "primary" : "tertiary"}
                   lang={text?.alsoLang}
                   dir={text?.alsoDir}
-                  className="mt-xs block"
+                  className="mt-sm block"
                 >
                   {v.also}
                 </Text>
@@ -350,7 +352,7 @@ function Verses({
                   color={v.verse === playing ? "primary" : "tertiary"}
                   lang="ar"
                   dir="rtl"
-                  className="mt-xs block"
+                  className="mt-sm block"
                 >
                   {v.arabic}
                 </Text>

@@ -44,6 +44,27 @@ export function useChatWorkTitle() {
   );
 }
 
+/** The verse the conversation in this tab was begun about, as its key; empty for none. */
+export function useChatVerse() {
+  return useSyncExternalStore(
+    subscribeChat,
+    () => current().verse ?? "",
+    () => "",
+  );
+}
+
+/**
+ * What the conversation in this tab is about, for the composer's prompt: the work it was begun
+ * from, or the verse ("Ask about 79:18"); empty for everything.
+ */
+export function useChatSubject() {
+  return useSyncExternalStore(
+    subscribeChat,
+    () => current().workTitle || current().verse || "",
+    () => "",
+  );
+}
+
 /** What the conversation in this tab draws on, and a way to narrow it. Everything on the server. */
 export function useChatScope(): [ScopeId, (scope: ScopeId) => void] {
   const scope = useSyncExternalStore(
@@ -68,13 +89,13 @@ function phaseOf(messages: ChatMessage[]): ChatPhase {
 }
 
 /**
- * The composer's prompt for where the chat stands: an opening (about the work the chat was begun
- * from, where it was), a wait, or a follow-up.
+ * The composer's prompt for where the chat stands: an opening (about the work or the verse the
+ * chat was begun from, where it was), a wait, or a follow-up.
  */
-export function chatPrompt(phase: ChatPhase, workTitle = "") {
+export function chatPrompt(phase: ChatPhase, subject = "") {
   if (phase === "answering") return ANSWERING_PROMPT;
   if (phase === "answered") return FOLLOW_UP_PROMPT;
-  return workTitle ? askAbout(workTitle) : MESSAGE_PROMPT;
+  return subject ? askAbout(subject) : MESSAGE_PROMPT;
 }
 
 /** Where the chat in this tab stands; empty during the server render. */

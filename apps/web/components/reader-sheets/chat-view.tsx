@@ -37,16 +37,25 @@ import {
   ASSISTANT,
   CUT_SHORT,
   FAST_OFF,
+  FOLLOW_UPS,
   STILL_WORKING,
   STOPPED,
   STOPPED_EARLY,
   UNWRITTEN,
+  verseOpenings,
   WORK_OPENINGS,
 } from "../../content/assistant";
 import { TRY_AGAIN } from "../../content/errors";
 import { claimComposer, draftForChat } from "../../lib/ai/chat-composer";
 import { useFast } from "../../lib/ai/chat-fast";
-import { chatPrompt, useChat, useChatScope, useChatWorkTitle } from "../../lib/ai/chat-hooks";
+import { followUps } from "../../lib/ai/chat-follow-ups";
+import {
+  chatPrompt,
+  useChat,
+  useChatScope,
+  useChatVerse,
+  useChatWorkTitle,
+} from "../../lib/ai/chat-hooks";
 import { useChatOpenings } from "../../lib/ai/chat-openings";
 import { guestShareable, removeSavedChats, saveThisChat } from "../../lib/ai/chat-saved";
 import {
@@ -57,12 +66,14 @@ import {
   takeHandedScope,
 } from "../../lib/ai/chat-session";
 import { useViewer } from "../../lib/auth/viewer";
-import type { ReaderState } from "../../lib/reader/href";
+import { keyOf } from "../../lib/daily";
+import { type ReaderState, verseHref } from "../../lib/reader/href";
 import { holdKeyboard } from "../../lib/reader/overlay";
 import { inWork, quranWork } from "../../lib/reader/work";
 import { AllowanceSummary, allowanceTone, useAiAllowance } from "../ai-allowance";
 import { Invitation } from "../reader/invitation";
 import { ScopeMenu } from "../search-options";
+import { StudyVerse } from "../study-verse";
 import { plainOf } from "./ai-markup";
 import { AiSources, AiText } from "./ai-text";
 import { ChatHistory } from "./chat-history";
@@ -74,9 +85,12 @@ import { useUnfurled } from "./unfurl";
  * below is its composer while it is on top. A first
  * message can arrive in the address (`&ask=`: an opening offered on the page, Ask on a verse, or
  * Ask AI from search); it starts a new conversation and is set in the composer for the reader to
- * send (`draftForChat`), never sent for them, then dropped from the address. Without one, the conversation in this tab carries on, an
- * answer that was on its way while the sheet was down included. The newest question and its
- * answer are kept in view. The reminder to verify sits at the foot of the sheet.
+ * send (`draftForChat`), never sent for them, then dropped from the address. Without one, the
+ * conversation in this tab carries on, an answer that was on its way while the sheet was down
+ * included. A conversation begun about one verse (Ask on a verse, `beginVerseChat`) stands under
+ * that verse's own card, and offers questions about it where the day's would be. The newest
+ * question and its answer are kept in view, and beneath the last answer, once it is whole, up to
+ * three questions to ask next. The reminder to verify sits at the foot of the sheet.
  */
 
 /** How long an answer is on its way, with nothing written yet, before the chat says it is still coming. */
@@ -189,10 +203,13 @@ export function ChatView({
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [chatScope, setChatScope] = useChatScope();
   const workTitle = useChatWorkTitle();
+  const verse = useChatVerse();
+  const at = verse ? keyOf(verse) : null;
   const [saving, setSaving] = useState<"" | "saving" | "failed" | "full">("");
-  // A chat about one work opens on questions any work answers; the day's are about everything.
+  // A chat about one work opens on questions any work answers, one about a verse on questions
+  // about it, in their order; the day's are about everything.
   const dayOpenings = useChatOpenings(openers);
-  const openings = workTitle ? WORK_OPENINGS : dayOpenings;
+  const openings = workTitle ? WORK_OPENINGS : verse ? verseOpenings(verse) : dayOpenings;
   const [fast, setFast] = useFast();
   const path = usePathname();
   const reader = inWork(quranWork, path);
@@ -431,33 +448,38 @@ export function ChatView({
           </Text>
         </VStack>
       </Sheet>
+      {/* The verse a chat was begun about, as the reader's own card opening its sheet, at the
+          head of the conversation for as long as it goes on. */}
+      {!history && verse ? (
+        <StudyVerse
+          verseKey={verse}
+          state={state}
+          {...(at ? { about: verseHref(state, at.chapter, at.verse) } : {})}
+        />
+      ) : null}
       {history ? (
         <ChatHistory onOpened={() => setHistory(false)} />
       ) : count === 0 ? (
         <Invitation
           anchored
           glyph={<SparkleGlyph className="glyph-text" />}
-          // A chat begun from a work's page names it, as the app's does, with no stop after the
-          // title, which may carry its own punctuation.
-          title={workTitle ? chatPrompt("empty", workTitle) : `${chatPrompt("empty")}.`}
+          // A chat begun from a work's page or a verse names it, as the app's does, with no stop
+          // after the title, which may carry its own punctuation.
+          title={
+            workTitle || verse ? chatPrompt("empty", workTitle || verse) : `${chatPrompt("empty")}.`
+          }
           // Buttons, not links: a link here would also be followed by the frame, sending twice.
+          // A verse's questions keep their order, so they wrap as they come rather than as bricks.
           tries={
-            openings ? (
+            !openings ? null : verse && !workTitle ? (
+              openings.map((q) => <Ask key={q} question={q} />)
+            ) : (
               <Bricks label="Questions to ask" shuffle={!workTitle}>
                 {openings.map((q) => (
-                  <Chip
-                    key={q}
-                    onClick={() => {
-                      // The keyboard comes up within the tap, then stays for the composer.
-                      holdKeyboard();
-                      draftForChat(q);
-                    }}
-                  >
-                    {q}
-                  </Chip>
+                  <Ask key={q} question={q} />
                 ))}
               </Bricks>
-            ) : null
+            )
           }
         />
       ) : (
@@ -511,6 +533,11 @@ export function ChatView({
                         ) : null
                       }
                     />
+                  ) : null}
+                  {/* What to ask next, beneath the last answer once it is whole: never while it
+                      is written, nor under a refusal, a stop or an answer cut short. */}
+                  {m.id === last?.id && !m.status && m.text && !m.withheld ? (
+                    <FollowUps message={m} verse={verse} />
                   ) : null}
                   {m.status === "failed" || m.status === "stopped" ? (
                     // With words written, a short line beneath them; with none, a notice of its
@@ -581,6 +608,39 @@ export function ChatView({
         </Text>
       )}
     </VStack>
+  );
+}
+
+/**
+ * A question offered to ask, as a chip that fills the composer for the reader to send or change,
+ * never sent for them. The keyboard comes up within the tap, then stays for the composer.
+ */
+function Ask({ question, size }: { question: string; size?: "small" }) {
+  return (
+    <Chip
+      {...(size ? { size } : {})}
+      onClick={() => {
+        holdKeyboard();
+        draftForChat(question);
+      }}
+    >
+      {question}
+    </Chip>
+  );
+}
+
+/**
+ * Up to three questions to ask next beneath the last answer, as small chips, read from the answer
+ * itself (`followUps`): the verses it cites, an appendix it draws on, then the standing ones. They
+ * come with Copy, once the answer is whole.
+ */
+function FollowUps({ message, verse }: { message: ChatMessage; verse: string }) {
+  return (
+    <HStack spacing="xs" wrap role="group" aria-label={FOLLOW_UPS.label} className="enter">
+      {followUps(message.sources, verse).map((q) => (
+        <Ask key={q} question={q} size="small" />
+      ))}
+    </HStack>
   );
 }
 

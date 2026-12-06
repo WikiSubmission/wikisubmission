@@ -1,11 +1,13 @@
 "use client";
 
-import { FOOTNOTE_MARK } from "@ws/quran";
+import { FOOTNOTE_MARK, TRANSLATIONS } from "@ws/quran";
 import { Verse } from "@ws/reader";
+import { GlyphLink, InfoGlyph } from "@ws/ui";
+import { ABOUT_VERSE } from "../content/quran";
 import { verseBookmark } from "../lib/bookmarks";
 import { keyOf } from "../lib/daily";
 import { browserQuran } from "../lib/quran/browser";
-import { plainState } from "../lib/reader/href";
+import { plainState, type ReaderState } from "../lib/reader/href";
 import { verseCopy } from "../lib/reader/selection";
 import { verseView } from "../lib/reader/verse-view";
 import { useAsync } from "../lib/use-async";
@@ -18,52 +20,69 @@ import { CopyVerse } from "./reader-sheets/verse-parts";
  * translation, the Arabic beneath and its footnotes, read in the browser by its key. Until the
  * verse arrives, and where it cannot be read, the card holds the words the study quotes, so the
  * read never stands empty and nothing jumps as the rest fills in. The day's cards set their
- * verses with it too.
+ * verses with it too, and a verse's sheet its related verses, in the reader's own settings
+ * (`state`) and with the way to each verse's own sheet among its actions (`about`).
  */
 export function StudyVerse({
   verseKey,
   quoted = "",
+  state = plainState,
+  about,
 }: {
   verseKey: string;
   /** The words a study quotes, held until the verse is read; a card's verse has none. */
-  quoted?: string;
+  quoted?: string | undefined;
+  /** The reader's language and what they have on; a plain reader's where it is not given. */
+  state?: ReaderState | undefined;
+  /** The address of the verse's own sheet, offered from its info glyph. */
+  about?: string | undefined;
 }) {
   const at = keyOf(verseKey);
-  const read = useAsync(at ? `study-verse:${verseKey}:${plainState.primary}` : null, async () => {
+  const t = TRANSLATIONS[state.primary];
+  const read = useAsync(at ? `study-verse:${verseKey}:${state.primary}` : null, async () => {
     if (!at) return null;
     const [v] = await browserQuran().verses(
       { chapter: at.chapter, verse: at.verse },
-      plainState.primary,
+      state.primary,
     );
     return v ?? null;
   });
   const v = read.state === "done" ? read.value : null;
-  if (!v)
-    return (
-      <Verse
-        surface="card"
-        anchor={false}
-        verseKey={verseKey}
-        number={at?.verse ?? 0}
-        text={quoted}
-        showArabic={false}
-      />
-    );
+  const info = about ? (
+    <GlyphLink href={about} aria-label={ABOUT_VERSE.label(verseKey)} title={ABOUT_VERSE.title}>
+      <InfoGlyph />
+    </GlyphLink>
+  ) : null;
   return (
-    <Verse
-      {...verseView(v)}
-      surface="card"
-      anchor={false}
-      number={v.verse}
-      footnoteMark={FOOTNOTE_MARK}
-      showArabic={plainState.arabic}
-      showTransliteration={plainState.translit}
-      actions={
-        <>
-          <CopyVerse text={verseCopy(v, plainState)} verseKey={v.key} />
-          <BookmarkToggle target={verseBookmark(v.chapter, v.verse)} name={`verse ${v.key}`} />
-        </>
-      }
-    />
+    <div dir={t.dir} lang={t.lang}>
+      {v ? (
+        <Verse
+          {...verseView(v, state)}
+          surface="card"
+          anchor={false}
+          number={v.verse}
+          footnoteMark={FOOTNOTE_MARK}
+          showArabic={state.arabic}
+          showTransliteration={state.translit}
+          actions={
+            <>
+              <CopyVerse text={verseCopy(v, state)} verseKey={v.key} />
+              <BookmarkToggle target={verseBookmark(v.chapter, v.verse)} name={`verse ${v.key}`} />
+              {info}
+            </>
+          }
+        />
+      ) : (
+        <Verse
+          surface="card"
+          anchor={false}
+          verseKey={verseKey}
+          number={at?.verse ?? 0}
+          text={quoted}
+          showArabic={false}
+          actions={info}
+        />
+      )}
+    </div>
   );
 }

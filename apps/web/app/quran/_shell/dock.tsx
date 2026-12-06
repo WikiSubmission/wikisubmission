@@ -48,7 +48,7 @@ import {
   type ChatPhase,
   chatPrompt,
   useChatPhase,
-  useChatWorkTitle,
+  useChatSubject,
   useHeldMessage,
 } from "../../../lib/ai/chat-hooks";
 import { handScopeToChat, stopAnswer } from "../../../lib/ai/chat-session";
@@ -156,7 +156,7 @@ function statusOf(
   work: Work,
   place: DockPlace,
   phase: ChatPhase,
-  workTitle: string,
+  subject: string,
 ): Omit<DockStatusProps, "onClick"> {
   const sura = work.labels.chapter;
   switch (place.kind) {
@@ -201,9 +201,9 @@ function statusOf(
     case "chat":
       return {
         glyph: <SparkleGlyph />,
-        title: chatPrompt(phase, workTitle),
+        title: chatPrompt(phase, subject),
         prompt: true,
-        "aria-label": chatPrompt(phase, workTitle),
+        "aria-label": chatPrompt(phase, subject),
       };
     case "study":
       return {
@@ -291,17 +291,16 @@ export function ReaderDock({
   const chatting = place.kind === "chat" || composing;
   const [fast, setFast] = useFast();
   const phase = useChatPhase();
-  // The work a chat was begun about from its page, which its prompt names.
-  const workTitle = useChatWorkTitle();
+  // The work or the verse a chat was begun about, which its prompt names.
+  const subject = useChatSubject();
   const scopes = useScopes();
   const answering = chatting && phase === "answering";
   // Inside the reader a search looks in the Quran unless the reader widens it.
   const [scope, setScope] = useState<ScopeId>("scripture");
   // One row of chips: the search in the Quran (or the scope chosen) and SubmissionAI (leading
-  // when the words read as a question), the search in the open sura, the word alone, then what
-  // the words name (a sura, a verse, a document), and the search in each other scope. A query
-  // that names a place outright offers only the place. The marked option moves through them in
-  // that order.
+  // when the words read as a question), the word alone, then what the words name (a sura, a
+  // verse, a document), and the search in each other scope. A query that names a place outright
+  // offers only the place. The marked option moves through them in that order.
   const suggestions =
     open && !chatting
       ? scoped(query, scope, scopes, suggestionsFor(query, state, chapters, appendices), state)
@@ -435,7 +434,7 @@ export function ReaderDock({
     [state, navigate],
   );
 
-  const status = statusOf(work, place, phase, workTitle);
+  const status = statusOf(work, place, phase, subject);
 
   // Before anything is typed: the way to ask rather than search, as the site search opens, then
   // a few to try. The chat rises over this page, asked in the scope the field is set to.
@@ -580,14 +579,14 @@ export function ReaderDock({
             autoFocus
             placeholder={
               chatting
-                ? chatPrompt(phase, workTitle)
+                ? chatPrompt(phase, subject)
                 : scope !== "scripture"
                   ? sitePlaceholder(scope, scopes)
                   : place.kind === "chapter"
                     ? `Words, 2:255, or a verse of ${work.labels.chapter} ${place.chapter}`
                     : `Words, a phrase, 2:255, or a ${work.labels.counted[0]}`
             }
-            aria-label={chatting ? chatPrompt(phase, workTitle) : "Search"}
+            aria-label={chatting ? chatPrompt(phase, subject) : "Search"}
             aria-busy={answering || undefined}
             {...(chatting
               ? {
@@ -662,8 +661,7 @@ export function ReaderDock({
 
 /**
  * The reader's options in a scope. In the Quran they are the reader's own (the search in the
- * Quran and in the open sura, then the names); in any other scope the one search there takes the
- * place of both. SubmissionAI follows the search when the words read as a question. A query that
+ * Quran, then the names); in any other scope the one search there takes its place. SubmissionAI follows the search when the words read as a question. A query that
  * names a place outright (a verse key, a sura number) offers only the place.
  */
 function scoped(
@@ -677,7 +675,7 @@ function scoped(
   if (!searches.length) return base;
   const named = base.filter((s) => s.kind !== "search");
   const q = query.trim();
-  const [search, ...narrower] = scope === "scripture" ? searches : [searchOption(q, scope, scopes)];
+  const [search] = scope === "scripture" ? searches : [searchOption(q, scope, scopes)];
   if (!search) return base;
   // The word alone searches the reader's own results page, as the search above it does.
   const whole = wholeWordOption(
@@ -689,7 +687,6 @@ function scoped(
     ...searchAndAsk(search, askOption(q)),
     ...everythingOption(q, scope, scopes),
     ...scriptureOption(q, scope, scopes),
-    ...narrower,
     ...(whole ? [whole] : []),
     ...named,
     ...scopeOptions(q, scope, scopes),

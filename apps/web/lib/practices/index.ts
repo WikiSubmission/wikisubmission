@@ -108,11 +108,16 @@ export function clockAt(at: string | null, zone: string): string {
   return at ? timeOfDay(new Date(at), { timeZone: zone }) : "Unavailable";
 }
 
-/** A span of time to the minute, as "5h 18m" or "18m", never less than a minute. */
+/**
+ * A span of time to the minute, as "5h 18m" or "18m", never less than a minute; a whole hour
+ * drops its minutes ("1h"), as a time on the hour does.
+ */
 function span(ms: number): string {
   const minutes = Math.max(1, Math.round(Math.abs(ms) / 60000));
   const hours = Math.floor(minutes / 60);
-  return hours ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+  const rest = minutes % 60;
+  if (!hours) return `${minutes}m`;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 
 /** How long until an instant, as "5h 18m". */

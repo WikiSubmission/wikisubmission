@@ -25,7 +25,6 @@ export function Shelf({
   label,
   size = "regular",
   rows = 1,
-  fade = false,
   children,
   className,
 }: {
@@ -34,8 +33,6 @@ export function Shelf({
   size?: keyof typeof SIZE;
   /** How many rows the cards stand in, scrolling together. */
   rows?: number;
-  /** The trailing edge shades while more follows, saying the row goes on. */
-  fade?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -70,13 +67,7 @@ export function Shelf({
     <section aria-label={label} className={cn("shelf relative", className)}>
       <div
         ref={row}
-        className={cn(
-          "shelf-row scroll-quiet",
-          SIZE[size],
-          rows > 1 && "shelf-rows",
-          fade && "shelf-fade",
-        )}
-        data-after={after}
+        className={cn("shelf-row scroll-quiet", SIZE[size], rows > 1 && "shelf-rows")}
         style={
           rows > 1
             ? ({

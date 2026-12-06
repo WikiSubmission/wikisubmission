@@ -166,8 +166,8 @@ struct DailyCover: View {
 /// The Daily reading at the head of the Quran tab's row, as the site's Quran front shows it: the
 /// day's painting fills the card, shaded toward its foot, and over the foot the kind of day in a
 /// clear capsule, the title in the title role, the sura and passage. The whole card opens the
-/// Daily reading; Learn and Flashcards (the deck on its cover) stand quietly at its foot in the media
-/// glass, either only where the day has it, and none leads. A day with no painting stands on its
+/// Daily reading; at its foot Learn leads, Flashcards (the deck on its cover) beside it in the
+/// media glass, either only where the day has it. A day with no painting stands on its
 /// tile. It fills the height of the row it stands in.
 struct DailyCard: View {
   let day: QuranDay
@@ -242,7 +242,7 @@ struct DailyCard: View {
     HStack(spacing: WSTokens.Space.sm) {
       if day.hasStudy {
         Button { studying = day } label: { Label("Learn", systemImage: "book").lineLimit(1) }
-          .mediaAction(size: .large)
+          .primaryAction(size: .large, feel: .open)
       }
       if day.hasCards {
         Button { router.deck = day } label: { Label("Flashcards", systemImage: "rectangle.stack").lineLimit(1) }

@@ -233,8 +233,8 @@ neither app calls them. Deleted with the account.
   `?cards`.
 - **The Quran front's card** is passive: the cover, Passage or Topic, the title and the passage,
   the whole card a link to the Daily reading. Learn (the Learn sheet, raised over the front
-  itself) and Flashcards (`/quran/daily?cards`) stand at its foot in glass, each only where the
-  day has it. Nothing stands until the day is read; then the card fades in (`settle`, none under Reduce
+  itself), which leads, and Flashcards (`/quran/daily?cards`) in glass stand at its foot, each
+  only where the day has it. Nothing stands until the day is read; then the card fades in (`settle`, none under Reduce
   Motion), and a day not written shows no card.
 
 ## What it stores

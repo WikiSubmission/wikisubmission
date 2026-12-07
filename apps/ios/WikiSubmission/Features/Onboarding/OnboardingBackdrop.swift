@@ -5,7 +5,7 @@ import WSTokens
 struct OnboardingBackdrop: View {
   // These are the scene numbers used by onboardingJourney in Drawing.metal.
   enum Scene: Int {
-    case entrance, passage, gallery, horizon, town, signals, folds, plain
+    case entrance, passage, gallery, horizon, town, signals, folds
   }
 
   enum Route {
@@ -54,7 +54,7 @@ struct OnboardingBackdrop: View {
         let elapsed = now.timeIntervalSince(born)
         let frame = route.frame(at: now, still: reduceMotion)
         let traveling = crossing || frame.from != frame.to
-        let gentle = frame.to == .horizon || frame.from == .folds || frame.to == .folds || frame.to == .plain
+        let gentle = frame.to == .horizon || frame.from == .folds || frame.to == .folds
         let speed = traveling ? (gentle ? 1.25 : 2.5) : 1
         let time = reduceMotion ? 8 : clock.advance(to: now, toward: speed)
         let presence = reduceMotion ? 1 : Self.ease(elapsed / 0.6)

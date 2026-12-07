@@ -29,12 +29,12 @@ struct GateView: View {
     var scene: OnboardingBackdrop.Scene {
       switch self {
       case .welcome: .entrance
-      case .earlier, .religion, .arrival: .gallery
+      // Ready ends where the arrival stands, in the room of tall panes.
+      case .earlier, .religion, .arrival, .ready: .gallery
       case .city: .horizon
       case .community: .town
       case .notifications: .signals
       case .ai: .folds
-      case .ready: .plain
       }
     }
   }
@@ -61,13 +61,11 @@ struct GateView: View {
     .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.form), value: shown)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(alignment: .top) {
-      if route.scene != .plain || route.settlesAt != nil {
-        GeometryReader { proxy in
-          OnboardingBackdrop(route: route, crossing: moving)
-            .frame(height: proxy.size.height * 0.6)
-        }
-        .ignoresSafeArea()
+      GeometryReader { proxy in
+        OnboardingBackdrop(route: route, crossing: moving)
+          .frame(height: proxy.size.height * 0.6)
       }
+      .ignoresSafeArea()
     }
     .background(WSTokens.Color.page.ignoresSafeArea())
     .task {
@@ -173,10 +171,6 @@ struct GateView: View {
       }
       await wait(until: textReady)
       if let next {
-        if next == .ready {
-          if !reduceMotion { await wait(until: route.settlesAt) }
-          route = .resting(.plain)
-        }
         moving = false
         shown = next
       } else {

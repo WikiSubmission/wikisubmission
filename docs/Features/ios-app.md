@@ -129,7 +129,7 @@ opens once. The view goes through the passage when the welcome gives way. The ea
 account steps open into a gallery, the city onto a shoreline, the community onto lit windows,
 notifications onto rings of light, and SubmissionAI onto the plasma's slow folds. The art
 fades where it meets the words. The shoreline and plasma dissolve in with a small amount of
-movement. The plasma fades away before Ready appears on the plain page. Steps in the same
+movement. Ready returns to the gallery the account steps stand in. Steps in the same
 gallery keep its light moving. Skipped steps skip their views. A later sign-in starts inside the
 passage. With Reduce Motion, the artwork shows a still frame.
 

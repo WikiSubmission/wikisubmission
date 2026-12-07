@@ -541,13 +541,8 @@ static float4 onboardingScene(float t, int scene, float2 p, float2 view, float2 
   float trailing = smoothstep(0.18, 0.92, pixel.x / view.x);
   float upper = smoothstep(0.28, 0.83, pixel.y / view.y);
   float presence = look.y * mix(0.28, 0.69, trailing) * mix(0.55, 1.0, upper);
-  // Leave Ready on the plain page. Fade the outgoing scene without moving it.
-  if (from == 7 && to == 7) return half4(0.0);
   float4 light;
-  if (to == 7) {
-    light = onboardingScene(t, from, p, view, pixel, route.w, 1.0);
-    presence *= 1.0 - progress;
-  } else if (from == to) {
+  if (from == to) {
     light = onboardingScene(t, to, p, view, pixel, route.w, 1.0);
   } else {
     // Only the entrance moves close. The city and the folds come in with little movement,

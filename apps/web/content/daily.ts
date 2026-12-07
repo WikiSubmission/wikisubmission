@@ -40,6 +40,6 @@ export const DAILY = {
   ask: "Ask",
   /** Names the row of verses under an answer, for assistive technology. */
   verses: "Verses",
-  /** The fold over the verses an answer rests on. */
-  seeVerses: (n: number) => (n === 1 ? "See the verse" : "See the verses"),
+  /** The fold over the verses an answer rests on, after Ask. */
+  seeVerses: (n: number) => (n === 1 ? "Verse" : "Verses"),
 } as const;

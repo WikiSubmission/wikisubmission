@@ -141,6 +141,17 @@ struct EmptyState<Action: View>: View {
   }
 }
 
+/// Every switch in the app: the system's own, on in the accent's violet, since a switch's on
+/// state is a live one. Set once at the root, which sheets inherit, because a screen's tint is
+/// the first ink for its bar (`toolbarForeground`), and a switch left to that fills the color of
+/// its own knob in dark. It restyles nothing else: a toggle in a menu stays the checked row the
+/// menu draws. A switch that warns sets `.toggleStyle(.switch)` and its own tint.
+struct AccentToggleStyle: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Toggle(configuration).tint(WSTokens.Color.tinted)
+  }
+}
+
 /// A row that opens somewhere to change its value, as Settings sets one: the name, the value in
 /// the third ink, and the chevron that says it opens, or the up-right arrow where it leaves the
 /// app for the browser.

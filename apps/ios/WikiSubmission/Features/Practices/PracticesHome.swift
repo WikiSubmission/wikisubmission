@@ -966,7 +966,6 @@ private struct PrayerNotificationsCard: View {
         })) {
           title("Prayer notifications", symbol: NotifyGroup.prayer.symbol)
         }
-        .tint(WSTokens.Color.tinted)
         if on {
           // How long before, as the card's other buttons are drawn, naming it and opening the
           // choices in the system's sheet: a menu stands bare of its glass on iOS 26.

@@ -674,6 +674,8 @@ private struct NotificationsSection: View {
             .foregroundStyle(WSTokens.Color.ink3)
         }
       }
+      // The system's switch named here, so the root's style does not set its violet over this.
+      .toggleStyle(.switch)
       .tint(WSTokens.Color.danger)
     }
   }
@@ -698,7 +700,6 @@ private struct NotificationsSection: View {
         })) {
           Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.accent) }
         }
-        .tint(WSTokens.Color.tinted)
         .disabled(notifications.paused)
       }
       // The sound every notification plays: the system's, or one of the app's, heard as chosen.
@@ -739,7 +740,6 @@ private struct NotificationsSection: View {
     })) {
       Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.accent) }
     }
-    .tint(WSTokens.Color.tinted)
     .disabled(notifications.paused)
   }
 
@@ -752,7 +752,6 @@ private struct NotificationsSection: View {
     })) {
       Label { Text(String(localized: group.title)) } icon: { Image(systemName: group.symbol).foregroundStyle(WSTokens.Color.accent) }
     }
-    .tint(WSTokens.Color.tinted)
     .disabled(notifications.paused)
   }
 }
@@ -802,7 +801,6 @@ private struct EmailsList: View {
             })) {
               Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.accent) }
             }
-            .tint(WSTokens.Color.tinted)
           }
         } footer: {
           if let address, !address.isEmpty {

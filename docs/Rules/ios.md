@@ -27,9 +27,10 @@ for a sheet about one thing.
   A conversation is not a study: the chat is a screen pushed on the room's stack, so the way
   back is the bar's, and what it opens (a verse's sheet, a document) stands over or after it.
 - A row that opens somewhere to change its value says so: the value in the third ink and a
-  chevron after it (`SettingRow`). A switch is a switch. Sign out and Remove stand in the danger
-  ink. An empty list is the site's `EmptyState`: the fill, one quiet sentence, the action that
-  fills it beneath; never a symbol with a headline.
+  chevron after it (`SettingRow`). A switch is a switch, on in the accent's violet from the
+  root's `AccentToggleStyle`, never tinted where it stands. Sign out and Remove stand in the
+  danger ink. An empty list is the site's `EmptyState`: the fill, one quiet sentence, the action
+  that fills it beneath; never a symbol with a headline.
 
 ## Text is the object
 

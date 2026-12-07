@@ -67,7 +67,6 @@ struct NotificationsStep: View {
                   }
                 }
               }
-              .tint(WSTokens.Color.tinted)
               .frame(minHeight: WSTokens.Space.hit)
               .entering(appeared, after: Cue.rows + Double(index) * Cue.step)
             }

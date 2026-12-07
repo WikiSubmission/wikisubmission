@@ -108,9 +108,6 @@ struct CommunityEditor: View {
               get: { d.community.published },
               set: { on in save { try await Contribute.call("setCommunity", .string(id), .string("published"), .string(on ? "true" : "false")) } }
             ))
-            // The sheet inherits the bar's first ink as its tint, which fills an on switch the
-            // color of its own knob in dark.
-            .tint(WSTokens.Color.tinted)
           }
           Section("Gatherings") {
             ForEach(d.meetups) { meetup in
@@ -370,7 +367,7 @@ private struct GatheringForm: View {
           }
         }
         DatePicker("Starts", selection: $starts, displayedComponents: .hourAndMinute)
-        Toggle("Ends", isOn: $hasEnd).tint(WSTokens.Color.tinted)
+        Toggle("Ends", isOn: $hasEnd)
         if hasEnd { DatePicker("Ends at", selection: $ends, displayedComponents: .hourAndMinute) }
       }
       Section("Where") {

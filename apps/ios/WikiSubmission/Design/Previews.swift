@@ -10,5 +10,6 @@ extension View {
       .environment(Player())
       .environment(Router())
       .tint(WSTokens.Color.accent)
+      .toggleStyle(AccentToggleStyle())
   }
 }

@@ -46,6 +46,7 @@ struct WikiSubmissionApp: App {
       .environment(player)
       .environment(router)
       .tint(WSTokens.Color.accent)
+      .toggleStyle(AccentToggleStyle())
       .systemPageMargin()
       .task { await session.start() }
       .alert("History was not changed", isPresented: Binding(

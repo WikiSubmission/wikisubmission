@@ -26,7 +26,8 @@ the account.
   kept, opens it on a press (a verse in its sura, landing on it), and its ribbon removes it. A
   guest is told the list is this browser's, with Sign in. Nothing kept shows the empty cutout;
   an account's list that could not be read says so in the same place, never as an empty list.
-  The page is out of search results (`index: false`).
+  The page is out of search results (`index: false`). In the app the list is plain on the page,
+  as History's is, each period's name pinned under the search field while its rows pass beneath.
 - Keeping one on the site says so in a toast ("Bookmarked") with View at its end, which opens
   Bookmarks; the app raises its list at once instead. Removing one does neither. View raises
   the list as a sheet over the sheet the press was in, so closing it returns there; on the
@@ -161,4 +162,5 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 
 ## Decisions
 
-None yet.
+- 2026-12-06: the app's list is plain, as History's, not grouped: grouped, its rounded panels
+  scrolled up under the search field and showed through it as a dark slab.

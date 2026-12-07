@@ -140,15 +140,22 @@ struct BookmarksView: View {
   var body: some View {
     List(selection: $selected) {
       ForEach(periods, id: \.period) { section in
-        Section(section.title) {
+        Section {
           ForEach(section.rows, id: \.self) { bookmark in
             row(bookmark, stamp: section.period.stamp(bookmark.createdAt))
           }
           .onDelete { offsets in
             remove(offsets.map { section.rows[$0] })
           }
-          // On the panel's tone, alike at every height of the sheet (`panelRows`).
-          .panelRows()
+          // On the page's own tone, alike at every height of the sheet, where the system's rows
+          // turned the raised sheet's gray once it was pulled up.
+          .listRowBackground(WSTokens.Color.page)
+        } header: {
+          // As History names its periods: the label, the first ink, as written.
+          Text(section.title)
+            .role(WSTokens.Role.label)
+            .foregroundStyle(WSTokens.Color.ink1)
+            .textCase(nil)
         }
       }
       if session.user == nil, !store.contents.bookmarks.isEmpty {
@@ -166,8 +173,11 @@ struct BookmarksView: View {
         }
       }
     }
-    .listStyle(.insetGrouped)
-    .groupedBackground()
+    // Plain on the page, as History is: each period's name pins under the field while its rows
+    // pass beneath, as Safari's history and Music's library hold theirs. Grouped, the rows stood
+    // in rounded panels that scrolled up under the field and showed through it as a dark slab.
+    .listStyle(.plain)
+    .pageBackground()
     .appSearchable(
       text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Verses, notes and tags"
     )

@@ -277,7 +277,10 @@ struct VerseSheet: View {
 }
 
 /// A section that folds, open by default, set as a community page's sections are: apart under a
-/// hairline, its title folding it (`FoldTitle`), its contents settling in and out.
+/// hairline, its title folding it (`FoldTitle`), its contents settling in and out. Never clipped,
+/// as a community page's sections are not: its contents fade, so nothing spills to cut, and a
+/// clip to its bounds cut the rim and lift of the verse cards inside (Related verses) at the
+/// page's margins, each card's leading edge looking sheared off.
 private struct Fold<Content: View>: View {
   let title: String
   @ViewBuilder let content: Content
@@ -300,7 +303,6 @@ private struct Fold<Content: View>: View {
       }
     }
     .padding(.top, WSTokens.Space.sm)
-    .clipped()
   }
 }
 

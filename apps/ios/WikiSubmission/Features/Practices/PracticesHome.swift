@@ -11,6 +11,8 @@ struct PracticesHome: View {
   @Environment(Session.self) private var session
   @Environment(\.scenePhase) private var scenePhase
   @State private var choosing = false
+  /// How to pray (`PrayerGuideSheet`), which needs no city.
+  @State private var guiding = false
   private let store = LocalStore.shared
 
   var body: some View {
@@ -18,8 +20,11 @@ struct PracticesHome: View {
       if let place = store.contents.place {
         PrayerTimesView(place: place) { choosing = true }
       } else {
-        EmptyState("Prayer times and fasting are timed for your city.") {
-          Button("Choose a city") { choosing = true }.glassAction(size: .small)
+        VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+          EmptyState("Prayer times and fasting are timed for your city.") {
+            Button("Choose a city") { choosing = true }.glassAction(size: .small)
+          }
+          PrayerGuideCard { guiding = true }
         }
         .pageMargins()
         .padding(.top, WSTokens.Space.lg)
@@ -38,6 +43,7 @@ struct PracticesHome: View {
     .sheet(isPresented: $choosing) {
       CitySheet { keep($0) }.environment(session)
     }
+    .sheet(isPresented: $guiding) { PrayerGuideSheet() }
   }
 
   /// Keeps the city on the phone and where the backend keeps it; nil forgets it
@@ -75,6 +81,8 @@ struct PrayerTimesView: View {
   @State private var explainingMidpoint = false
   /// The times for any place, from its card (`AnyPlaceSheet`).
   @State private var lookingUp = false
+  /// How to pray, from its card (`PrayerGuideSheet`).
+  @State private var guiding = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.pageMargin) private var margin
   @Environment(\.scenePhase) private var scenePhase
@@ -103,6 +111,8 @@ struct PrayerTimesView: View {
             direction
             PrayerNotificationsCard()
             standing(PracticesGlance(place: place, now: now))
+            // How to pray, after where the practices stand, as the site sets it under the times.
+            PrayerGuideCard { guiding = true }
             footCard
             // The community a Submitter gathers with, under the city its times are kept for.
             YourCommunityCard()
@@ -132,6 +142,7 @@ struct PrayerTimesView: View {
     }
     .sheet(isPresented: $explainingMidpoint) { MidpointSheet() }
     .sheet(isPresented: $lookingUp) { AnyPlaceSheet().environment(session) }
+    .sheet(isPresented: $guiding) { PrayerGuideSheet() }
     .task {
       await PrayerWidgetTip.watch { widgetTip = $0 }
     }

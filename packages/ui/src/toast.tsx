@@ -85,7 +85,11 @@ export function Toast({
                 message.action?.onClick();
                 done.current();
               }}
-              className={cn("rounded-pill font-medium text-accent", focusRing)}
+              // The message wraps; the action's label stands whole on one line beside it.
+              className={cn(
+                "shrink-0 whitespace-nowrap rounded-pill font-medium text-accent",
+                focusRing,
+              )}
             >
               {message.action.label}
             </button>

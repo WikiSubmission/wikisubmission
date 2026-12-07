@@ -162,7 +162,6 @@ export { Shelf } from "./shelf.tsx";
 export { Page, PageHeader, Section, Shell, type ShellWidth } from "./shell.tsx";
 export { SidebarGroup, SidebarLink } from "./sidebar.tsx";
 export { Grid, HStack, Spacer, type Spacing, VStack } from "./stack.tsx";
-export type { PillTint } from "./surfaces.tsx";
 export { Card, CardLink, CardTitle, List, Pill, Row } from "./surfaces.tsx";
 export { Fact, Facts, NamedCell, Table, TableRow } from "./table.tsx";
 export type { TableColumn } from "./table-columns.ts";

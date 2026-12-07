@@ -1,6 +1,5 @@
 import type { ComponentProps, ElementType, ReactNode } from "react";
 import { cn, focusRing } from "./cn.ts";
-import type { GeometryTone } from "./geometry-seed.ts";
 import { CheckGlyph, PlusGlyph } from "./icons.tsx";
 import { LinkElement } from "./link.tsx";
 import { Text, type TextProps } from "./text.tsx";
@@ -248,8 +247,6 @@ const PILL_SIZE = {
   small: "text-caption h-icon-sm px-xs rounded-pill",
 } as const;
 
-export type PillTint = GeometryTone | "warning";
-
 /** A state badge, a capsule, sentence case. `fullText` exposes a clipped label on hover. */
 export function Pill({
   tone = "quiet",
@@ -257,14 +254,11 @@ export function Pill({
   className,
   children,
   fullText,
-  tint,
-  style,
   ...rest
 }: ComponentProps<"span"> & {
   tone?: keyof typeof PILL_TONE;
   size?: keyof typeof PILL_SIZE;
   fullText?: string;
-  tint?: PillTint;
 }) {
   return (
     <span
@@ -277,14 +271,6 @@ export function Pill({
         className,
       )}
       {...rest}
-      style={
-        tint
-          ? {
-              ...style,
-              backgroundColor: `color-mix(in srgb, var(--color-${tint === "warning" ? "warning" : `tile-${tint}`}) 14%, var(--color-card))`,
-            }
-          : style
-      }
       {...(fullText ? { title: fullText, role: "img", "aria-label": fullText } : {})}
     >
       {tone === "live" ? <span className={DOT} aria-hidden /> : null}

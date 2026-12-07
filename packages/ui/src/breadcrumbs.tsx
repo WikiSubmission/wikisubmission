@@ -91,9 +91,17 @@ export function Breadcrumbs({
             ))}
           </ol>
         ) : null}
-        <div className="flex min-w-0 items-center gap-md">
-          <div key={place?.label} className="breadcrumb flex min-w-0 flex-1 items-center gap-xs">
-            <h1 aria-current="page" className="text-title truncate text-ink-1">
+        {/* The trailing action drops beneath the title where the two do not fit, so the title
+            never breaks inside a word to make room. */}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-md gap-y-sm">
+          <div
+            key={place?.label}
+            className="breadcrumb flex max-w-full flex-auto items-center gap-xs"
+          >
+            <h1
+              aria-current="page"
+              className="text-title min-w-0 text-balance break-words text-ink-1"
+            >
               {place?.label}
             </h1>
             {current ? (

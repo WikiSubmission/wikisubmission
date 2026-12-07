@@ -514,7 +514,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   never a landmark, so a screen reader's list of a page's regions does not offer it. Button
   segments make it a radio group (2026-10-17): the chosen segment is the one stop for Tab, so one
   is always chosen, and the arrow keys (following the reading direction), Home and End move the
-  choice. Link segments stay links, the current page marked `aria-current`. It is never
+  choice. Link segments stay links, the current page marked `aria-current`. A `count` follows the
+  label in the third ink (the first when chosen), as a Chip's does. It is never
   wider than what holds it (`min-w-0`, since a fieldset keeps its content's width otherwise): a set
   too long scrolls inside its capsule. Disabled, the set dims and takes no pointer, so nothing
   changes on hover.

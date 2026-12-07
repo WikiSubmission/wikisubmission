@@ -91,6 +91,8 @@ export type SegmentedItemProps<T extends ElementType = typeof LinkElement> = {
   /** The view on screen now. A link says so as the current page, a button as the checked radio. */
   selected: boolean;
   children: ReactNode;
+  /** A count after the label, in the tertiary ink unless chosen: "Contacts 4". */
+  count?: ReactNode;
   className?: string;
 } & Omit<ComponentProps<T>, "as" | "children" | "className">;
 
@@ -101,7 +103,9 @@ export type SegmentedItemProps<T extends ElementType = typeof LinkElement> = {
 export function SegmentedItem<T extends ElementType = typeof LinkElement>({
   as,
   selected,
+  count,
   className,
+  children,
   ...rest
 }: SegmentedItemProps<T>) {
   const Tag = (as ?? LinkElement) as ElementType;
@@ -126,9 +130,15 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
       className={cn(
         "text-label-sm inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-pill border border-transparent px-control-x-sm",
         selected ? "card-surface text-ink-1" : "text-ink-2 hover:text-ink-1",
+        count !== undefined && "gap-xs",
         focusRing,
         className,
       )}
-    />
+    >
+      {children}
+      {count !== undefined ? (
+        <span className={cn("tabular-nums", !selected && "text-ink-3")}>{count}</span>
+      ) : null}
+    </Tag>
   );
 }

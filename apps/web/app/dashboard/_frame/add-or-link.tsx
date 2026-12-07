@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, FieldDialog, Text } from "@ws/ui";
+import { Button, FieldDialog } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { SuggestField } from "../../../components/suggest-field";
@@ -63,6 +63,7 @@ function AddOrLinkControl({
         open={open}
         onClose={() => setOpen(false)}
         title={field}
+        {...(chosen ? { note: chosen.hint } : {})}
         canSave={picked.shown.trim().length > 0 && !typedOnly}
         busy={pending}
         error={why}
@@ -93,7 +94,7 @@ function AddOrLinkControl({
           label={field}
           value={picked.value}
           shown={picked.shown}
-          placeholder={placeholder ?? "A name; a match to link appears beneath"}
+          placeholder={placeholder ?? "Name"}
           disabled={pending}
           suggest={async (q) => {
             const own = choices
@@ -107,11 +108,6 @@ function AddOrLinkControl({
           }}
           onChange={setPicked}
         />
-        {typedOnly && picked.shown.trim().length > 2 ? (
-          <Text font="caption" color="secondary">
-            {chosen?.hint}
-          </Text>
-        ) : null}
       </FieldDialog>
     </>
   );

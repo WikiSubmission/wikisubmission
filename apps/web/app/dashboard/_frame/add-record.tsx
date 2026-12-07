@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, FieldDialog, GlyphButton, Input, Option, OptionList, PlusGlyph } from "@ws/ui";
+import { Button, FieldDialog, Input, Option, OptionList, PlusGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import { SuggestField } from "../../../components/suggest-field";
@@ -9,7 +9,7 @@ import { useEditAccess } from "./edit-access";
 
 /**
  * Add a record by its name, and one choice where the record needs it from the start (a group's
- * platform): a pill, a plus glyph at a heading's trailing end, or the primary button with a plus
+ * platform): a pill, the small button with a plus beneath a group's list, or the primary button with a plus
  * at the trail's trailing end ("+ Community"), that opens the field dialog,
  * and on a save goes to the new record's sheet. With `suggest` the field offers matches as it is
  * typed (a city from Google), and the one chosen travels as its value with the words shown. `add`
@@ -32,7 +32,7 @@ function AddRecordControl({
   placeholder?: string;
   /** Matches for what is typed, from the server or a list in hand. */
   suggest?: (query: string) => Promise<Suggested[]>;
-  /** A plus glyph in place of the pill, for a heading's trailing end. */
+  /** The small form, with the plus leading the label, for a group's action beneath its list. */
   glyph?: boolean;
   /** The primary button with a plus before the label, for the panel trail's trailing end. */
   primary?: boolean;
@@ -66,9 +66,10 @@ function AddRecordControl({
   return (
     <>
       {glyph ? (
-        <GlyphButton aria-label={label} onClick={begin}>
-          <PlusGlyph />
-        </GlyphButton>
+        <Button size="small" onClick={begin}>
+          <PlusGlyph aria-hidden />
+          {label}
+        </Button>
       ) : primary ? (
         <Button variant="primary" onClick={begin}>
           <PlusGlyph aria-hidden />

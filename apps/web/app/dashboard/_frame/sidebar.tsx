@@ -1,6 +1,6 @@
 "use client";
 
-import { SidebarGroup, SidebarLink, Text, VStack } from "@ws/ui";
+import { SidebarGroup, SidebarLink, VStack } from "@ws/ui";
 import { GLYPH, OverviewGlyph } from "../../../lib/dashboard/glyphs";
 import {
   dashboardGroupsFor,
@@ -11,6 +11,7 @@ import {
   tabAt,
 } from "../../../lib/dashboard/tools";
 import { useDashboardAccess, useDashboardPath } from "./frame";
+import { RequestCount } from "./request-count";
 
 /**
  * The dashboard's navigation on a desk: one flat column. The Overview leads it for a role with
@@ -61,18 +62,7 @@ export function DashboardSidebar() {
                     current={item.id === tab?.id}
                   >
                     {item.title}
-                    {item.id === "requests" && access.requestCount ? (
-                      <Text
-                        as="span"
-                        font="caption"
-                        color="danger"
-                        className="ms-xs inline-flex items-center gap-xs"
-                      >
-                        <span className="size-xs rounded-pill bg-danger" aria-hidden />
-                        {access.requestCount}
-                        <span className="sr-only"> open requests</span>
-                      </Text>
-                    ) : null}
+                    {item.id === "requests" ? <RequestCount count={access.requestCount} /> : null}
                   </SidebarLink>
                 </li>
               );

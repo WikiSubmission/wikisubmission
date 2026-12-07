@@ -1,4 +1,4 @@
-import { Pill, Text } from "@ws/ui";
+import { Pill } from "@ws/ui";
 import { PERMISSIONS } from "../../../content/access";
 import {
   type PermissionLabel,
@@ -28,27 +28,16 @@ export function PermissionPills({
     ? [{ label: PERMISSIONS.everything, fullText: PERMISSIONS.everything }]
     : permissionSummaries(grants);
   const asked = requestedSummary(requested);
-  const font = size === "small" ? "badge" : "label-sm";
   return (
     <>
       {held.map((pill) => (
-        <Pill
-          key={pill.label}
-          size={size}
-          tint="teal"
-          className="shrink-0"
-          fullText={pill.fullText}
-        >
-          <Text as="span" font={font} color="primary" className="truncate">
-            {pill.label}
-          </Text>
+        <Pill key={pill.label} size={size} className="shrink-0" fullText={pill.fullText}>
+          {pill.label}
         </Pill>
       ))}
       {asked ? (
         <Pill size={size} className="shrink-0" fullText={asked.fullText}>
-          <Text as="span" font={font} color="primary" className="truncate">
-            {asked.label}
-          </Text>
+          {asked.label}
         </Pill>
       ) : null}
     </>

@@ -3,6 +3,7 @@
 import { ROLES, type Role } from "@ws/db";
 import { MAX_AUDIENCE_PEOPLE } from "@ws/db/contract";
 import {
+  Button,
   CheckGlyph,
   Chip,
   ChipGroup,
@@ -191,9 +192,9 @@ export function PeopleTable<P extends Person>({
         empty={empty}
         footer={
           !onlyChosen && state === "read" && rows.length < total ? (
-            <TextButton font="subhead" onClick={more}>
+            <Button size="small" onClick={more}>
               Show more
-            </TextButton>
+            </Button>
           ) : undefined
         }
       >
@@ -213,9 +214,9 @@ export function PeopleTable<P extends Person>({
                       className="flex size-icon-md shrink-0 items-center justify-center"
                       aria-hidden
                     >
-                      {on ? <CheckGlyph color="accent" /> : null}
+                      {on ? <CheckGlyph /> : null}
                     </span>
-                    <NamedCell name={p.name}>{p.email ?? "No email"}</NamedCell>
+                    <NamedCell name={p.name}>{p.email ?? "None"}</NamedCell>
                   </HStack>
                 ),
                 role: roleLabel(p.role),

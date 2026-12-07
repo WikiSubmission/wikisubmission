@@ -21,6 +21,9 @@ import { tried } from "../../../lib/dashboard/refusals";
 import type { Suggested } from "../../../lib/suggested";
 import { useEditAccess } from "./edit-access";
 
+/** What an empty fact reads, as DataText says it, unless its record words it otherwise. */
+const NONE = "None";
+
 /**
  * What a fact's dialog holds: words in a field, words with suggestions beneath, a moment on the
  * browser's clock (`datetime`, as a datetime-local field writes it, to the minute), or one choice
@@ -39,7 +42,7 @@ export type EditableKind =
       suggest: (query: string) => Promise<Suggested[]>;
       /** Save waits until this holds of the value: a suggestion chosen, not words typed. */
       accepts?: ((value: string) => boolean) | undefined;
-      /** Said beneath the field while the value is typed words that `accepts` refuses. */
+      /** The dialog's note from the start: what `accepts` asks for, so nothing pops up as it is typed. */
       hint?: string | undefined;
     }
   | {
@@ -114,15 +117,17 @@ export function EditableFact({
   return (
     <>
       {missing ? (
-        <Text as="span" font="subhead" color="danger" className="min-w-0 truncate">
+        <Text as="span" font="subhead" color="danger" className="min-w-0">
           Required
         </Text>
       ) : empty ? (
-        <Text as="span" font="subhead" color="secondary" className="min-w-0 truncate">
-          {shown ?? ""}
+        <Text as="span" font="subhead" color="secondary" className="min-w-0">
+          {shown || NONE}
         </Text>
       ) : (
-        <span className="min-w-0 truncate">{shown ?? value}</span>
+        <span className="min-w-0 whitespace-pre-line text-pretty break-words">
+          {shown ?? value}
+        </span>
       )}
       {editable ? (
         <>
@@ -145,6 +150,7 @@ export function EditableFact({
             }
             busy={pending}
             error={why}
+            {...(field.kind === "suggest" && field.hint ? { note: field.hint } : {})}
           >
             {field.kind === "choice" ? (
               <OptionList aria-label={label}>
@@ -165,28 +171,18 @@ export function EditableFact({
                 ))}
               </OptionList>
             ) : field.kind === "suggest" ? (
-              <>
-                <SuggestField
-                  label={label}
-                  value={draft}
-                  shown={typed}
-                  placeholder={field.placeholder}
-                  disabled={pending}
-                  suggest={field.suggest}
-                  onChange={(next) => {
-                    setDraft(next.value);
-                    setTyped(next.shown);
-                  }}
-                />
-                {field.hint &&
-                draft !== value &&
-                typed.trim().length > 2 &&
-                !(field.accepts?.(draft) ?? true) ? (
-                  <Text font="caption" color="secondary">
-                    {field.hint}
-                  </Text>
-                ) : null}
-              </>
+              <SuggestField
+                label={label}
+                value={draft}
+                shown={typed}
+                placeholder={field.placeholder}
+                disabled={pending}
+                suggest={field.suggest}
+                onChange={(next) => {
+                  setDraft(next.value);
+                  setTyped(next.shown);
+                }}
+              />
             ) : field.kind === "paragraph" ? (
               <TextArea
                 aria-label={label}

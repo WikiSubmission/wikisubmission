@@ -324,7 +324,7 @@ export function LinkFields({
   return (
     <HStack spacing="sm" wrap alignment="top">
       <div className="min-w-0 flex-1">
-        <Labeled id={`${id}-href`} label="Link, optional">
+        <Labeled id={`${id}-href`} label="Link">
           <Input
             id={`${id}-href`}
             value={href}
@@ -349,14 +349,4 @@ export function LinkFields({
       ) : null}
     </HStack>
   );
-}
-
-/** How many characters a field has left, once it comes near its end. */
-export function Left({ value, max }: { value: string; max: number }) {
-  const left = max - value.length;
-  return left <= max / 5 ? (
-    <Text as="span" font="caption">
-      {`${count(left)} left`}
-    </Text>
-  ) : null;
 }

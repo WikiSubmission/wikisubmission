@@ -1,6 +1,6 @@
 "use client";
 
-import { Segmented, SegmentedItem, Text, VStack } from "@ws/ui";
+import { Segmented, SegmentedItem, VStack } from "@ws/ui";
 import { type ReactNode, useEffect, useState } from "react";
 
 /** One view of a record: its name, how much it holds where that is a count, and its content. */
@@ -47,13 +47,9 @@ export function SheetViews({ label, views }: { label: string; views: SheetView[]
             as="button"
             selected={v.id === view?.id}
             onClick={() => choose(v.id)}
+            {...(v.count ? { count: v.count } : {})}
           >
             {v.label}
-            {v.count ? (
-              <Text as="span" font="label-sm" color="secondary" className="ms-xs tabular-nums">
-                {v.count}
-              </Text>
-            ) : null}
           </SegmentedItem>
         ))}
       </Segmented>

@@ -1,6 +1,6 @@
 "use client";
 
-import { HStack, Menu, Option, OptionGroup, OptionList, PickerButton, Shell, Text } from "@ws/ui";
+import { HStack, Menu, Option, OptionGroup, OptionList, PickerButton, Shell } from "@ws/ui";
 import { useRef, useState } from "react";
 import { GLYPH, OverviewGlyph } from "../../../lib/dashboard/glyphs";
 import {
@@ -12,6 +12,7 @@ import {
   tabAt,
 } from "../../../lib/dashboard/tools";
 import { useDashboardAccess, useDashboardPath } from "./frame";
+import { RequestCount } from "./request-count";
 
 /**
  * The phone's dashboard bar: the picker alone, carrying what the desk sidebar does, the Overview
@@ -63,7 +64,7 @@ export function DashboardBar() {
                     <Option
                       href={g.href}
                       leading={<OverviewGlyph aria-hidden />}
-                      title={`${g.title} overview`}
+                      title="Overview"
                       selected={group === g.id}
                       onClick={close}
                     />
@@ -78,17 +79,8 @@ export function DashboardBar() {
                         title={
                           <>
                             {item.title}
-                            {item.id === "requests" && access.requestCount ? (
-                              <Text
-                                as="span"
-                                font="caption"
-                                color="danger"
-                                className="ms-xs inline-flex items-center gap-xs"
-                              >
-                                <span className="size-xs rounded-pill bg-danger" aria-hidden />
-                                {access.requestCount}
-                                <span className="sr-only"> open requests</span>
-                              </Text>
+                            {item.id === "requests" ? (
+                              <RequestCount count={access.requestCount} />
                             ) : null}
                           </>
                         }

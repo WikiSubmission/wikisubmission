@@ -1,4 +1,4 @@
-import { cn, HStack, Spacer, Text, VStack } from "@ws/ui";
+import { cn, HStack, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 
 /**
@@ -16,54 +16,35 @@ export function TabMain({ className, children }: { className?: string; children:
 
 /**
  * A titled part of a page: the heading with a mark right after it where one says something of the
- * whole group, an aside at its trailing end, and, where the group needs a word of what it is, one
- * line close beneath the heading in the caption.
+ * whole group, what it holds, and beneath that the group's own action (its Add), on a line of its
+ * own. Nothing stands at the heading's far edge, where a control reads as a property of the
+ * heading, and no sentence stands under it: what the group is shows in what it holds.
  */
 export function Group({
   id,
   title,
   mark,
-  aside,
-  note,
+  action,
   children,
 }: {
   id: string;
   title: string;
   /** Right after the title: a seal or a badge that holds for the whole group. */
   mark?: ReactNode;
-  /** At the heading's trailing end: the plus that adds to the group, as a store's sections have. */
-  aside?: ReactNode;
-  /** What the group is, in a line, held close to the heading rather than with the content. */
-  note?: ReactNode;
+  /** Beneath what the group holds: its Add, a small button with the plus leading its label. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
-  const heading = (
-    <HStack>
+  return (
+    <VStack as="section" aria-labelledby={id} spacing="md" className="min-w-0">
       <HStack spacing="xs" className="min-w-0">
         <Text as="h2" id={id} font="heading">
           {title}
         </Text>
         {mark}
       </HStack>
-      {aside ? (
-        <>
-          <Spacer />
-          {aside}
-        </>
-      ) : null}
-    </HStack>
-  );
-  return (
-    <VStack as="section" aria-labelledby={id} spacing="md" className="min-w-0">
-      {note ? (
-        <VStack spacing="xs">
-          {heading}
-          <Text font="caption">{note}</Text>
-        </VStack>
-      ) : (
-        heading
-      )}
       {children}
+      {action ? <HStack spacing="sm">{action}</HStack> : null}
     </VStack>
   );
 }

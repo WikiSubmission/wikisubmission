@@ -37,14 +37,10 @@ export function TrendCard({
   const [view, setView] = useState<"daily" | "total">("total");
   const accumulated = runningTrend(bars, baseline, tab.id === "members");
   const title =
-    view === "daily"
-      ? label
-      : tab.id === "members"
-        ? "Current accounts created by each day"
-        : "Running total in this period";
+    view === "daily" ? label : tab.id === "members" ? "Accounts, running total" : "Running total";
   const Glyph = GLYPH[tab.glyph];
   return (
-    <Card padding="none" className="relative flex min-w-0 flex-col hover:bg-band">
+    <Card padding="none" className="relative flex min-w-0 flex-col">
       <Link
         href={tab.href}
         aria-label={`${tab.title}: ${value}, ${note}`}

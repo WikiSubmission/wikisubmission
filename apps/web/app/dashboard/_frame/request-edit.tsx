@@ -31,7 +31,7 @@ export function RequestEdit({
   if (asked) return <Pill>{EDIT_REQUEST.sent}</Pill>;
   return (
     <>
-      <Button size="small" variant="primary" onClick={() => setOpen(true)}>
+      <Button size="small" onClick={() => setOpen(true)}>
         {EDIT_REQUEST.action}
       </Button>
       <FieldDialog

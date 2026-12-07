@@ -115,7 +115,7 @@ function accessWords(
 ): string {
   const role = roleLabel(viewer.role);
   if (tool.changes && !atLeast(viewer.role, tool.changes))
-    return `Only ${roleLabel(tool.changes)} and above edit this. You are ${role}.`;
+    return `Editing takes ${roleLabel(tool.changes)} or above. You are ${role}.`;
   const concern = gate?.concern;
   if (!concern || atLeast(viewer.role, "developer"))
     return gate?.readOnly ? `You view this as ${role}.` : `You edit all of this as ${role}.`;
@@ -128,7 +128,7 @@ function accessWords(
     g.title.startsWith(`${title}, `) ? g.title.slice(title.length + 2) : g.title,
   );
   const yours = `You edit ${title}: ${listed.format(names)}.`;
-  if (!gate?.part) return gate?.readOnly ? `${yours} Adding to the list takes an area.` : yours;
+  if (!gate?.part) return gate?.readOnly ? `${yours} Adding takes a whole area.` : yours;
   if (gate.readOnly) return `${yours} Not ${gate.part}.${ask}`;
   return names.includes(gate.part) ? yours : `${yours} That covers ${gate.part}.`;
 }
@@ -208,8 +208,9 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
   const items = [
     hasWork(access) ? { label: group.title, href: group.href } : { label: group.title },
     { label: tab.title, href: tab.href },
-    // A section of one page goes by the section's name alone; among several, the page is named.
-    ...(tool && (!tool.root || tabHasPages(tab.id))
+    // A section goes by its own name: among several pages the capsule beneath names the page, so
+    // the title never repeats the segment chosen; the page joins the trail once a record opens.
+    ...(tool && (!tool.root || tabHasPages(tab.id)) && (!choosing || record)
       ? [{ label: tool.title, href: record ? tool.href : undefined }]
       : []),
     ...(record ? [{ label: record.title }] : []),

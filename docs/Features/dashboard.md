@@ -62,9 +62,9 @@ a group's own address opens the page narrowed to it.
 ### The panel
 
 Beside the sidebar is the tool's panel. Its head (`Breadcrumbs` with `heading`) is the trail in
-one small row (the work group, the section, and the page where the section has several), the
-place's name in the title role, and, where the section has several pages, a segmented capsule
-that chooses among them. The page's own action (+ Work, Request to edit) stands at the end of the
+one small row (the work group and the section), the section's name in the title role, wrapping
+rather than cut short, and, where the section has several pages, a segmented capsule that names
+and chooses among them, so the title never repeats the segment chosen. The page's own action (+ Work, Request to edit) stands at the end of the
 title's line. While a record's sheet is up, the head names the record. On a phone the trail folds
 away.
 
@@ -184,7 +184,7 @@ feature is `docs/Features/notifications.md`. Four pages:
 - Activity, where it opens. Its head (`activity/health.tsx`) lists Needs attention (a stopped
   worker, deliveries stuck or overdue, a failing pass, unwritten days) and the outcomes of
   deliveries due in the last day (sent, failed as a share, missed), each opening the log filtered
-  to it; failed emails are counted apart. Then sends by day, what is coming up, and the log: the
+  to it, with failed emails as a figure of their own when there are any. Then sends by day, what is coming up, and the log: the
   last month, newest first, one row a notification however many devices it went to, chosen by
   status. A row opens to when it was due, how close to its time each went, what it said, and
   whom and which devices it reached; an account opens its member card and a device its sheet,
@@ -281,7 +281,7 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 - Requests (`organization/requests`): developers and above approve a request, which grants, or
   decline it with a note (`decide_contribution_request`). Suggestions, the changes anyone signed
   in has suggested to a thing the site shows (`suggestions`), stand in the same queue, each
-  opening in a sheet with Made or Dismiss; the sender is told the answer and never who gave it
+  opening in a sheet with Mark as made or Dismiss (asked first); the sender is told the answer and never who gave it
   (`decide_suggestion`).
 - By hand: an admin grants a contributor on their sheet in Accounts (`grant_contribution`); a
   developer and above take a grant back there with a note (`revoke_contribution`).
@@ -375,4 +375,10 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
-None yet.
+- 2026-12-06: a dashboard-wide pass brought every section, sheet and dialog back to the design
+  rules. A group's add stands beneath its list on a line of its own (`Group`'s `action`), never
+  at the heading's far edge, and no sentence stands under a heading. Failures are toasts
+  (`LiveSwitch` included), sheet actions sit in the footer, data-losing acts ask first, live
+  "N left" tallies and while-typing hints are gone, Pill tints are retired for quiet pills, the
+  Requests count is the danger-ink figure alone, and titles and fact values wrap. The trail's own
+  action (+ Work, Request to edit) keeps its place at the title's line, as recorded above.

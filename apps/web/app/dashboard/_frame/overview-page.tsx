@@ -3,11 +3,13 @@ import "server-only";
 import {
   Breadcrumbs,
   CardLink,
+  EmptyState,
   Grid,
   HStack,
   MeasurePreview,
   MeasureTiles,
   Metric,
+  Spacer,
   Text,
   TrendLine,
   VStack,
@@ -122,11 +124,7 @@ function GroupBody({ group, state }: { group: DashboardGroup; state: OverviewSta
           {plain.map((tab) => {
             const Glyph = GLYPH[tab.glyph];
             return (
-              <CardLink
-                key={tab.id}
-                href={tab.href}
-                className="flex min-w-0 items-center gap-sm hover:bg-band"
-              >
+              <CardLink key={tab.id} href={tab.href} className="flex min-w-0 items-center gap-sm">
                 <Glyph aria-hidden />
                 <Text as="span" font="label">
                   {tab.title}
@@ -162,7 +160,7 @@ function SectionChart({ tab, insight }: { tab: Tab; insight: Insight | undefined
     <CardLink
       href={tab.href}
       aria-label={`${tab.title}: ${insight.value}, ${insight.note}`}
-      className="flex min-w-0 flex-col gap-md hover:bg-band"
+      className="flex min-w-0 flex-col gap-md"
     >
       <HStack spacing="sm">
         <Glyph aria-hidden />
@@ -173,23 +171,23 @@ function SectionChart({ tab, insight }: { tab: Tab; insight: Insight | undefined
       <Metric value={insight.value} note={insight.note} />
       <div className="mt-auto min-w-0">
         {tab.id === "music" ? (
-          <VStack spacing="sm">
-            <Text font="caption">Recently added</Text>
-            {insight.recent?.length ? (
-              insight.recent.map((track) => (
-                <HStack key={track.id} className="min-w-0 justify-between" spacing="sm">
-                  <Text as="span" font="label-sm" className="min-w-0 truncate">
+          insight.recent?.length ? (
+            <VStack spacing="sm">
+              {insight.recent.map((track) => (
+                <HStack key={track.id} className="min-w-0" spacing="sm" alignment="baseline">
+                  <Text as="span" font="label-sm" className="min-w-0 text-pretty">
                     {track.title}
                   </Text>
+                  <Spacer />
                   <Text as="span" font="caption" className="shrink-0">
                     {track.detail}
                   </Text>
                 </HStack>
-              ))
-            ) : (
-              <Text font="subhead">No tracks yet.</Text>
-            )}
-          </VStack>
+              ))}
+            </VStack>
+          ) : (
+            <EmptyState>No tracks yet.</EmptyState>
+          )
         ) : tab.id === "library" || tab.id === "quran" ? (
           <VStack spacing="sm">
             <MeasureTiles label={insight.label} bars={insight.bars} />

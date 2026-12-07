@@ -48,6 +48,7 @@ export function Practices({
   notify = null,
   manage = "",
   community = null,
+  guide = null,
 }: {
   /** The open view's address, from the site map. */
   path: string;
@@ -61,6 +62,8 @@ export function Practices({
   manage?: string;
   /** A Submitter's community card (`CommunityCard`), drawn on the server; null for anyone else. */
   community?: ReactNode;
+  /** How to pray (`PrayerGuide`), on the prayer times under their cards, with a city or without. */
+  guide?: ReactNode;
 }) {
   const { city, ready, choose, remove, setMidpoint } = useCity({ initial, signedIn });
   const following = useFollow({ city, choose });
@@ -153,6 +156,7 @@ export function Practices({
       ) : (
         <FastingMonthView city={city} now={now} place={placeLine(city)} />
       )}
+      {guide && path.endsWith("/prayer-times") ? guide : null}
       {ready && !signedIn ? (
         // Centered on the cards' column, not the page, so it reads as theirs.
         <VStack width="sheet">

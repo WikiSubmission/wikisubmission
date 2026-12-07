@@ -12,6 +12,7 @@ import { prayerNotify } from "../../../lib/practices/notify";
 import { CommunityCard } from "../community-card";
 import { Practices } from "../frame";
 import { PRACTICES_HEADER } from "../header";
+import { PrayerGuide } from "../prayer-guide";
 
 const PATH = `${site.practices}/prayer-times`;
 const meta: PageMeta = {
@@ -59,6 +60,7 @@ export default async function PrayerTimesPage({ searchParams }: Props) {
         notify={notify}
         manage={toolById("my-notifications").href}
         community={yours ? <CommunityCard yours={yours} /> : null}
+        guide={<PrayerGuide />}
       />
     </Page>
   );

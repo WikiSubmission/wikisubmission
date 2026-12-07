@@ -14,6 +14,7 @@ import {
   RefreshButton,
   Row,
   Spacer,
+  SunGlyph,
   Text,
   VStack,
 } from "@ws/ui";
@@ -169,6 +170,17 @@ export function PrayerTimes({
               Updated <time dateTime={read.toISOString()}>{clockAt(read.toISOString(), zone)}</time>{" "}
               {zoneShort(zone, now)}.
               <RefreshButton onRefresh={() => setRead(new Date())} />
+            </Text>
+          ) : null}
+          {/* When the sun rises, which the rows leave out since it is no prayer, as the app's
+              footnote and widget say it, for the reader's city and a place looked up alike. */}
+          {day.sunrise ? (
+            <Text font="caption" className="flex items-center gap-xs">
+              <SunGlyph aria-hidden className="size-icon-sm shrink-0" />
+              <span>
+                Sunrise at <time dateTime={day.sunrise}>{clockAt(day.sunrise, zone)}</time>{" "}
+                {zoneShort(zone, new Date(day.sunrise))}
+              </span>
             </Text>
           ) : null}
         </div>

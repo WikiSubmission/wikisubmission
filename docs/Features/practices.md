@@ -84,6 +84,23 @@ The app's `AnyPlaceSheet` tells a place the same way but opens no look-up from a
 association leaves a practices address with `q` to the browser
 (`packages/site/src/app-links.json`).
 
+### How to pray
+
+A card under the prayer times, signed in or not, opens the Contact Prayer step by step in a
+sheet (`app/practices/prayer-guide.tsx`, its words in `content/prayer-guide.ts`): what it is,
+preparing (the times, the ablution, the direction, the intention), the prayer itself position by
+position, how many units each prayer has, and notes. Each step that Dr. Rashad Khalifa's
+recording Principles of Contact Prayer shows opens a clip of it, played from the Library's file
+between two times. Progress is a segment a part with the part's pages as dots; a verse cited in a
+step opens its verse sheet over the guide, and the guide comes back on the same step. The address
+`#how-to-pray` opens it. The words of The Key stand as the site's scripture passages: the
+transliteration, the meaning in the voice, the verse beneath.
+
+The app holds the same guide (`Features/Practices/PrayerGuideSheet.swift`, its words in
+`PrayerGuideContent.swift`, kept in step with the site's by hand): a card among Practices' modules,
+and under Choose a city where no city is kept, opening a sheet with the same parts, progress,
+clips in the system's player and verse sheets.
+
 ### Fasting
 
 Fasting opens on where today stands: how many days until the month begins, or which fast it is

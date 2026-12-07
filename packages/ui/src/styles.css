@@ -1396,6 +1396,34 @@
       opacity: 1;
     }
   }
+  /*
+   * A step of a stepper turning: the new step slides in from the side it comes from, ahead from
+   * the trailing edge and back from the leading one, and settles; with reduced motion it fades.
+   */
+  .step-turn {
+    animation: step-in-ahead var(--duration-settle) var(--ease-settle) both;
+  }
+  .step-turn[data-way="back"] {
+    animation-name: step-in-back;
+  }
+  @keyframes step-in-ahead {
+    from {
+      opacity: 0;
+      translate: var(--spacing-lg) 0;
+    }
+  }
+  @keyframes step-in-back {
+    from {
+      opacity: 0;
+      translate: calc(-1 * var(--spacing-lg)) 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .step-turn,
+    .step-turn[data-way="back"] {
+      animation: glance-fade var(--duration-fast) var(--ease-standard) both;
+    }
+  }
   @keyframes glance-fade {
     from {
       opacity: 0;

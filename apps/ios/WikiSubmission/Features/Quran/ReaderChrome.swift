@@ -5,9 +5,9 @@ import WSTokens
 /// Bookmark, Share and Select (several verses to act on at once) side by side at its top, then
 /// Ask, the chat about the sura with the questions to ask of it, as the site's `SuraMenu` does, then
 /// the reading style, the translation and the others beside it, what each card carries in Verses
-/// (the Arabic, the words, the transliteration) and who recites. Whether the sura repeats is the
-/// now playing bar's, beside the recitation it governs. Each is the site's setting (`PARAMS`), kept
-/// on the phone.
+/// (the Arabic, the words, the transliteration), the whole Quran as a book in the edition those
+/// choices name (`BookSheet`), and who recites. Whether the sura repeats is the now playing bar's,
+/// beside the recitation it governs. Each is the site's setting (`PARAMS`), kept on the phone.
 struct ReaderMenu: View {
   let chapter: Chapter
   /// Starts choosing verses (`ReaderView`).
@@ -17,6 +17,8 @@ struct ReaderMenu: View {
   @Environment(Router.self) private var router
   /// The bookmarks, raised over the page once one is added here.
   @State private var bookmarking = false
+  /// The edition raised as a book over the reader, once Book is chosen.
+  @State private var book: BookEdition?
   private let settings = ReaderSettings.shared
   private let catalog = Catalog.shared
 
@@ -98,6 +100,14 @@ struct ReaderMenu: View {
         }
         .menuActionDismissBehavior(.disabled)
       }
+      // The whole Quran as a PDF, in the edition the choices above name, which is the row's own
+      // name as a translation's row is; the site's sura menu carries the same row (`SuraMenu`).
+      // It closes the menu, since the book rises over the reader.
+      Section("Book") {
+        Button { book = settings.book } label: {
+          Label(settings.book.label, systemImage: "book.closed")
+        }
+      }
       if !catalog.reciters.isEmpty {
         Section("Recitation") {
           // A menu of the voices under their languages, the one chosen beneath its title.
@@ -121,6 +131,7 @@ struct ReaderMenu: View {
       restart()
     }
     .bookmarksSheet(isPresented: $bookmarking)
+    .sheet(item: $book) { BookSheet(edition: $0) }
   }
 
   /// A switch for one thing a card can carry, on while it is shown.

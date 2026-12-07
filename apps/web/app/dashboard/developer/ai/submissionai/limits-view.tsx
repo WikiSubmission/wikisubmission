@@ -33,7 +33,7 @@ export async function LimitsView({ editable }: { editable: boolean }) {
     : { data: [] };
   const names = new Map((people ?? []).map((p) => [p.id, p.display_name || p.email || "Account"]));
   return (
-    <VStack spacing="xl" width="reading">
+    <VStack spacing="lg" width="reading">
       {error || !limits?.[0] ? (
         <ReadFailed>AI limits could not be loaded.</ReadFailed>
       ) : (

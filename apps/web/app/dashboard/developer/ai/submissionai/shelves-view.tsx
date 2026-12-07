@@ -14,13 +14,9 @@ import { ShelfList } from "./shelf-list";
 export async function ShelvesView({ editable }: { editable: boolean }) {
   const shelves = await libraryShelvesAi();
   return (
-    <VStack spacing="xl">
+    <VStack spacing="lg">
       <LibraryFigures />
-      <Group
-        id="shelves"
-        title="Shelves"
-        note="As the Library arranges them. In answers says whether a shelf's works answer; Weight how much they count, a series as its section does unless given its own."
-      >
+      <Group id="shelves" title="Shelves">
         <ShelfList shelves={shelves} editable={editable} />
       </Group>
     </VStack>

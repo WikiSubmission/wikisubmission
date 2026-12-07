@@ -1,5 +1,5 @@
 import { atLeast, isUuid } from "@ws/db";
-import { Fact, Facts, Text, TextLink, VStack } from "@ws/ui";
+import { Fact, Facts, TextLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../../../../lib/auth/server";
 import { pageMeta } from "../../../../../../../../../lib/meta/page-meta";
@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: Params) {
 }
 
 /**
- * One document, a page within its source's sheet, with back to the source: its switch, the error
- * the indexer met if any, its key and address, then every passage it holds, in order, with the
+ * One document, a page within its source's sheet, with back to the source: its switch, its key
+ * and address, when it was indexed or why it could not be, then every passage it holds, in order, with the
  * quality each was given. The passages are read a page at a time past the API's row cap, since
  * a book by page holds more than one page of them, and the table finds words among all of them.
  */
@@ -73,11 +73,6 @@ export default async function Document({ params }: Params) {
         back={{ label: sourceTitle, href: sourceHref(source) }}
       />
       <VStack spacing="lg">
-        {d.last_error ? (
-          <Text color="danger" className="break-words">
-            {d.last_error}
-          </Text>
-        ) : null}
         <Facts label="Document">
           <Fact name="On">
             <LiveSwitch
@@ -98,10 +93,15 @@ export default async function Document({ params }: Params) {
           <Fact name="Indexed">
             <When iso={d.indexed_at} />
           </Fact>
-          {d.last_error_at ? (
-            <Fact name="Failed">
-              <When iso={d.last_error_at} />
-            </Fact>
+          {d.last_error ? (
+            <>
+              <Fact name="Not indexed">
+                <When iso={d.last_error_at} empty="Yes" />
+              </Fact>
+              <Fact name="Why" long>
+                {d.last_error}
+              </Fact>
+            </>
           ) : null}
         </Facts>
         <Group id="passages" title="Passages">

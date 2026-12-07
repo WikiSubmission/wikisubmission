@@ -14,8 +14,6 @@ import { indexRun } from "../../../reads";
 
 type Params = { params: Promise<{ id: string }> };
 
-const documents = (total: number) => `${count(total)} ${total === 1 ? "document" : "documents"}`;
-
 export async function generateMetadata({ params }: Params) {
   const id = decodeURIComponent((await params).id);
   return pageMeta({
@@ -29,9 +27,8 @@ export async function generateMetadata({ params }: Params) {
 }
 
 /**
- * One index run, in the sheet over Internal: how it ended in one line, when and for how long,
- * what it read and changed, then, for a run that did not go clean, its error and the reasons it
- * gave. A run whose only failures were documents finished: it reads as indexed and says how many
+ * One index run, in the sheet over Internal: how it ended, when and for how long, what it read
+ * and changed, then, for a run that did not go clean, its error and the reasons it gave. A run whose only failures were documents finished: it reads as indexed and says how many
  * failed.
  */
 export default async function IndexRun({ params }: Params) {
@@ -45,23 +42,10 @@ export default async function IndexRun({ params }: Params) {
     : [];
   const stop = stopped(run);
   const going = running(run);
-  const said = going
-    ? "The run is still going."
-    : stop
-      ? "The run stopped with an error."
-      : [
-          run.documents_changed
-            ? `${documents(run.documents_changed)} changed, ${count(run.passages_embedded)} passages embedded.`
-            : "Nothing changed.",
-          run.documents_failed ? `${documents(run.documents_failed)} failed.` : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
   return (
     <>
       <SheetTitle title="Index run" />
       <VStack spacing="lg">
-        <Text>{said}</Text>
         <Facts label="Index run">
           <Fact name="Result">
             {going ? (
@@ -87,7 +71,7 @@ export default async function IndexRun({ params }: Params) {
               ? (lasted(run.started_at, run.finished_at) ?? "An unknown time")
               : "Still going"}
           </Fact>
-          <Fact name="Sources">{run.sources.join(", ") || "none"}</Fact>
+          <Fact name="Sources">{run.sources.join(", ") || "None"}</Fact>
           <Fact name="Documents read">{count(run.documents_seen)}</Fact>
           <Fact name="Changed">{count(run.documents_changed)}</Fact>
           <Fact name="Removed">{count(run.documents_removed)}</Fact>
@@ -102,13 +86,11 @@ export default async function IndexRun({ params }: Params) {
         ) : null}
         {reasons.length ? (
           <Group id="reasons" title="What it said">
-            <VStack as="ul" spacing="xs" className="list-inside list-disc">
+            <VStack spacing="xs">
               {reasons.map((reason) => (
-                <li key={reason}>
-                  <Text as="span" font="subhead" className="break-words">
-                    {reason}
-                  </Text>
-                </li>
+                <Text key={reason} className="break-words">
+                  {reason}
+                </Text>
               ))}
             </VStack>
           </Group>

@@ -11,25 +11,28 @@ import { aheadOf, dollarsOf, LIMITS, usd, type WriterSettings } from "./writers"
  * How a writer runs, each fact saved on its own with the others as they stand: on or off, how
  * many days ahead it keeps written, and what it may spend a day; then what it has spent today in
  * UTC against that cap, in the danger ink once it is reached, since the writer then waits for
- * tomorrow.
+ * tomorrow; last, the way to its prompts in SubmissionAI.
  */
 export function WriterSettingsFacts({
   writer,
   title,
   settings,
   spentToday,
+  prompts,
 }: {
   writer: string;
   title: string;
   settings: WriterSettings;
   spentToday: number;
+  /** Where its instructions are edited, and their names. */
+  prompts: { href: string; names: string };
 }) {
   const save = (next: Partial<WriterSettings>) =>
     saveWriterSettings(writer, { ...settings, ...next });
   const reached = settings.dailyDollars > 0 && spentToday >= settings.dailyDollars;
   return (
     <Facts label={`${title} settings`}>
-      <Fact name="On" detail="Off, it writes only the days asked for here.">
+      <Fact name="On" detail="When off, it writes only the days asked for.">
         <LiveSwitch
           label={`${title} writer on`}
           value={settings.enabled}
@@ -47,7 +50,7 @@ export function WriterSettingsFacts({
           save={async (typed) => {
             const ahead = aheadOf(typed);
             return ahead === null
-              ? `Days ahead is a whole number from 0 to ${LIMITS.ahead}.`
+              ? `Enter a whole number from 0 to ${LIMITS.ahead}.`
               : save({ ahead });
           }}
         />
@@ -62,7 +65,7 @@ export function WriterSettingsFacts({
           save={async (typed) => {
             const dailyDollars = dollarsOf(typed);
             return dailyDollars === null
-              ? `The daily cap is from $0 to $${LIMITS.dailyDollars}, to the cent.`
+              ? `Enter an amount from $0 to $${LIMITS.dailyDollars}.`
               : save({ dailyDollars });
           }}
         />
@@ -71,6 +74,9 @@ export function WriterSettingsFacts({
         <Text as="span" font="subhead" color={reached ? "danger" : "primary"}>
           {`${usd(spentToday)} of ${usd(settings.dailyDollars)}`}
         </Text>
+      </Fact>
+      <Fact name="Prompts" href={prompts.href}>
+        {prompts.names}
       </Fact>
     </Facts>
   );

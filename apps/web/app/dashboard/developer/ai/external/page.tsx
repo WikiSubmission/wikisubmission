@@ -1,4 +1,4 @@
-import { Pill, Table, TableRow, Text, VStack } from "@ws/ui";
+import { EmptyState, Pill, Table, TableRow, VStack } from "@ws/ui";
 import { requireTool, toolMeta } from "../../../_frame/access";
 import { When } from "../../../_frame/local-time";
 import { Group } from "../../../_frame/tab-page";
@@ -8,7 +8,7 @@ import { UsageSection } from "../usage-section";
 
 export const metadata = toolMeta("external");
 
-/** A key's status as the provider names it ("active"), in sentence case. */
+/** A key's status as the provider names it ("inactive"), in sentence case; active is the norm and goes unmarked. */
 const statusLabel = (status: string) => status.charAt(0).toUpperCase() + status.slice(1);
 
 /** A read of a provider's keys that fails leaves a line, not a broken page. */
@@ -36,17 +36,11 @@ export default async function External() {
     claude ? keysOf<ClaudeKey>(claudeKeys, "Anthropic") : [],
     openai ? keysOf<OpenAiKey>(openAiKeys, "OpenAI") : [],
   ]);
-  if (!claude && !openai)
-    return (
-      <Text>
-        No provider's admin key is set on this server, so there is nothing to read. Set
-        ANTHROPIC_ADMIN_KEY or OPENAI_ADMIN_KEY on the web service.
-      </Text>
-    );
+  if (!claude && !openai) return <EmptyState>No provider's admin key is set.</EmptyState>;
   return (
     <VStack spacing="lg">
       {claude ? (
-        <Group id="claude" title="Claude">
+        <Group id="claude" title="Anthropic">
           <VStack spacing="md">
             <UsageSection provider="claude" detail />
             {typeof claudeKeyList === "string" ? (
@@ -60,7 +54,7 @@ export default async function External() {
                   { key: "status", header: "Status", size: "fit" },
                   { key: "created", header: "Created", kind: "mono", wide: true },
                 ]}
-                footer="Every key of the organization. A key is made or revoked in the Claude Console."
+                footer="Every key of the organization. A key is made or revoked in the Anthropic console."
                 empty="No API keys listed."
               >
                 {claudeKeyList.map((k) => (
@@ -69,7 +63,10 @@ export default async function External() {
                     cells={{
                       name: k.name,
                       hint: k.partial_key_hint ?? "",
-                      status: <Pill size="small">{statusLabel(k.status)}</Pill>,
+                      status:
+                        k.status === "active" ? null : (
+                          <Pill size="small">{statusLabel(k.status)}</Pill>
+                        ),
                       created: <When iso={k.created_at} date />,
                     }}
                   />

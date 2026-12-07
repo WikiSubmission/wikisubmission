@@ -10,12 +10,13 @@ import {
   Spacer,
   Table,
   TableRow,
-  Text,
   TextButton,
+  ThinkingStar,
   VStack,
 } from "@ws/ui";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Failure } from "../../../../../components/failure";
 import { TRY_AGAIN } from "../../../../../content/errors";
 import { count } from "../../../../../lib/format";
 import { LiveSwitch } from "../../../_frame/live-switch";
@@ -50,7 +51,7 @@ function updated(
  * A source's documents, a page at a time from the server: found by title or key and, where some
  * are off or could not be indexed, narrowed to those. Each row has its switch, which turns the
  * document off or on at once, and beside its title a danger Not indexed pill, the indexer's error
- * on hover, where it could not read the document, or a quiet Off pill where it is off. A row opens
+ * on hover, where it could not read the document. A row opens
  * the document's page in the sheet, with every passage it holds. `first` is the unsearched,
  * unnarrowed first page; a fresh one, after a switch here or on a document's page, updates the
  * rows it holds in place, so the pages drawn below it stay and the table does not jump. In the Off
@@ -160,121 +161,120 @@ export function DocumentTable({
   };
 
   const left = found.total - shown;
-  const retry = <TextButton onClick={() => setAttempt((a) => a + 1)}>{TRY_AGAIN}</TextButton>;
+  const retry = <Button onClick={() => setAttempt((a) => a + 1)}>{TRY_AGAIN}</Button>;
   const narrowable = DOCUMENT_SHOWS.filter((s) => held[s.id] > 0);
   return (
-    <Table
-      label="Documents"
-      columns={[
-        { key: "title", header: "Document" },
-        { key: "passages", header: "Passages", kind: "mono", alignment: "trailing" },
-        { key: "indexed", header: "Indexed", kind: "mono", wide: true },
-        { key: "on", header: "On", kind: "control", alignment: "trailing" },
-      ]}
-      toolbar={
-        total > 8 || narrowable.length ? (
-          <VStack className="w-full">
-            {total > 8 ? (
-              <VStack width="sheet" className="w-full">
-                <SearchField
-                  value={query}
-                  onChange={setQuery}
-                  placeholder="Find a document"
-                  aria-label="Find a document by title or key"
-                />
-              </VStack>
-            ) : null}
-            {narrowable.length ? (
-              <ChipGroup label="Show" visibleLabel>
-                <Chip selected={!show} count={total} onClick={() => setShow(null)}>
-                  All
-                </Chip>
-                {narrowable.map((s) => (
-                  <Chip
-                    key={s.id}
-                    selected={show === s.id}
-                    count={held[s.id]}
-                    onClick={() => setShow(show === s.id ? null : s.id)}
-                  >
-                    {s.label}
+    <>
+      {/* A page past the first that did not come says so here; an empty table says it in place. */}
+      <Failure why={failed && found.documents.length ? "The search did not run." : null} />
+      <Table
+        label="Documents"
+        columns={[
+          { key: "title", header: "Document" },
+          { key: "passages", header: "Passages", kind: "mono", alignment: "trailing" },
+          { key: "indexed", header: "Indexed", kind: "mono", wide: true },
+          { key: "on", header: "On", kind: "control", alignment: "trailing" },
+        ]}
+        toolbar={
+          total > 8 || narrowable.length ? (
+            <VStack className="w-full">
+              {total > 8 ? (
+                <VStack width="sheet" className="w-full">
+                  <SearchField
+                    value={query}
+                    onChange={setQuery}
+                    placeholder="Find a document"
+                    aria-label="Find a document by title or key"
+                  />
+                </VStack>
+              ) : null}
+              {narrowable.length ? (
+                <ChipGroup label="Show" visibleLabel>
+                  <Chip selected={!show} count={total} onClick={() => setShow(null)}>
+                    All
                   </Chip>
-                ))}
-              </ChipGroup>
+                  {narrowable.map((s) => (
+                    <Chip
+                      key={s.id}
+                      selected={show === s.id}
+                      count={held[s.id]}
+                      onClick={() => setShow(show === s.id ? null : s.id)}
+                    >
+                      {s.label}
+                    </Chip>
+                  ))}
+                </ChipGroup>
+              ) : null}
+            </VStack>
+          ) : null
+        }
+        footer={
+          <HStack wrap>
+            <span aria-live="polite">
+              {left > 0
+                ? `${count(shown)} of ${count(found.total)}`
+                : `${count(found.total)} ${found.total === 1 ? "document" : "documents"}`}
+            </span>
+            <Spacer />
+            {failed && found.documents.length ? (
+              <TextButton font="caption" onClick={() => setAttempt((a) => a + 1)}>
+                {TRY_AGAIN}
+              </TextButton>
             ) : null}
-          </VStack>
-        ) : null
-      }
-      footer={
-        <HStack wrap>
-          <span aria-live="polite">
-            {failed ? (
-              <Text as="span" font="caption" color="danger">
-                The search did not run. {retry}
-              </Text>
-            ) : left > 0 ? (
-              `${count(shown)} of ${count(found.total)} shown`
-            ) : (
-              `${count(found.total)} ${found.total === 1 ? "document" : "documents"}`
-            )}
-          </span>
-          <Spacer />
-          {left > 0 ? (
-            <Button disabled={loading} onClick={more}>
-              Show {count(Math.min(DOCUMENT_PAGE, left))} more
-            </Button>
-          ) : null}
-        </HStack>
-      }
-      empty={
-        failed ? (
-          <>The search did not run. {retry}</>
-        ) : loading ? (
-          "Searching"
-        ) : total ? (
-          "No documents match."
-        ) : (
-          "Nothing indexed yet."
-        )
-      }
-    >
-      {found.documents.map((d) => (
-        <TableRow
-          key={d.id}
-          href={documentHref(source, d.id)}
-          selected={path === documentHref(source, d.id)}
-          cells={{
-            title: (
-              <MarkedName name={d.title}>
-                {d.last_error ? (
-                  <Pill
-                    size="small"
-                    tone="danger"
-                    className="shrink-0"
-                    fullText={`Not indexed: ${d.last_error}`}
-                  >
-                    Not indexed
-                  </Pill>
-                ) : null}
-                {d.enabled ? null : (
-                  <Pill size="small" className="shrink-0">
-                    Off
-                  </Pill>
-                )}
-              </MarkedName>
-            ),
-            passages: count(d.passage_count),
-            indexed: <When iso={d.indexed_at} />,
-            on: (
-              <LiveSwitch
-                label={`${d.title} on`}
-                value={d.enabled}
-                editable={editable}
-                save={(v) => turn(d.id, v)}
-              />
-            ),
-          }}
-        />
-      ))}
-    </Table>
+            {left > 0 ? (
+              <Button disabled={loading} onClick={more}>
+                Show {count(Math.min(DOCUMENT_PAGE, left))} more
+              </Button>
+            ) : null}
+          </HStack>
+        }
+        empty={
+          failed ? (
+            "The search did not run."
+          ) : loading ? (
+            <ThinkingStar />
+          ) : total ? (
+            "No documents match."
+          ) : (
+            "Nothing indexed yet."
+          )
+        }
+        {...(failed ? { emptyAction: retry } : {})}
+      >
+        {found.documents.map((d) => (
+          <TableRow
+            key={d.id}
+            href={documentHref(source, d.id)}
+            selected={path === documentHref(source, d.id)}
+            cells={{
+              title: (
+                <MarkedName name={d.title}>
+                  {d.last_error ? (
+                    <Pill
+                      size="small"
+                      tone="danger"
+                      className="shrink-0"
+                      fullText={`Not indexed: ${d.last_error}`}
+                    >
+                      Not indexed
+                    </Pill>
+                  ) : null}
+                </MarkedName>
+              ),
+              passages: count(d.passage_count),
+              indexed: <When iso={d.indexed_at} />,
+              on: (
+                <LiveSwitch
+                  label={`${d.title} on`}
+                  value={d.enabled}
+                  editable={editable}
+                  save={(v) => turn(d.id, v)}
+                />
+              ),
+            }}
+          />
+        ))}
+      </Table>
+    </>
   );
 }

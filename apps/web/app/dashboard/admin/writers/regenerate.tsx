@@ -22,7 +22,7 @@ export interface RegenerateTarget {
 /** Regenerate for a day written, Write for one not. */
 export const verbOf = (written: boolean) => (written ? "Regenerate" : "Write");
 
-/** The button that opens the dialog, closed while the day's job is running. */
+/** The button that opens the dialog, closed while the day's job is running; its pill says so. */
 export function RegenerateButton({
   day,
   size,
@@ -34,7 +34,7 @@ export function RegenerateButton({
 }) {
   return (
     <Button size={size} disabled={day.status === "running"} onClick={onPress}>
-      {day.status === "running" ? "Writing" : verbOf(day.written)}
+      {verbOf(day.written)}
     </Button>
   );
 }
@@ -42,7 +42,8 @@ export function RegenerateButton({
 /**
  * A small dialog with an optional note, an instruction for this day alone, that queues a job the
  * writer takes within a minute. It says plainly when the day is past or may already be read,
- * and when a person's edits would be written over. Drawn apart from any table, so a press in it
+ * and when a person's edits would be written over, which puts its button in the danger register.
+ * Drawn apart from any table, so a press in it
  * never reaches a row's link.
  */
 export function RegenerateDialog({
@@ -81,6 +82,7 @@ export function RegenerateDialog({
       note={shown ? regenerateNote(shown) || undefined : undefined}
       busy={pending}
       error={why}
+      destructive={shown?.edited ?? false}
       saveLabel={verb}
       onSave={() =>
         day &&

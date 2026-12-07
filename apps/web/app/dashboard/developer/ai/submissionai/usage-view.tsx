@@ -38,12 +38,12 @@ export async function UsageView() {
   const spent = series.reduce((sum, d) => sum + d.microdollars, 0);
   const askers = people.length >= ACCOUNTS ? `${count(ACCOUNTS)}+` : count(people.length);
   return (
-    <VStack spacing="xl">
+    <VStack spacing="lg">
       <Grid cols={4} base={2}>
         <Peak value={count(today?.answers ?? 0)} note="Answers today" />
-        <Peak value={count(answers)} note={`Answers, the last ${DAYS} days`} />
-        <Peak value={askers} note={`Accounts that asked, ${DAYS} days`} />
-        <Peak value={dollars(cents(spent))} note={`Spent, the last ${DAYS} days`} />
+        <Peak value={count(answers)} note={`Answers in ${DAYS} days`} />
+        <Peak value={askers} note={`Accounts in ${DAYS} days`} />
+        <Peak value={dollars(cents(spent))} note={`Spent in ${DAYS} days`} />
       </Grid>
       <Group id="trend" title="By day">
         <Card>
@@ -61,11 +61,7 @@ export async function UsageView() {
           />
         </Card>
       </Group>
-      <Group
-        id="accounts"
-        title="Accounts"
-        note={`Who asked most in the last ${DAYS} days, from their saved chats. A guest's questions count above and are not kept here.`}
-      >
+      <Group id="accounts" title="Accounts">
         {people.length ? (
           <UsageAccounts
             accounts={people.map((p) => ({

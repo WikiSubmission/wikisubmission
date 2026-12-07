@@ -80,7 +80,7 @@ export async function LibraryFigures() {
       {share.length ? (
         <ShareBar segments={share} total={passages} />
       ) : (
-        <EmptyState>Nothing indexed yet. The indexer runs hourly.</EmptyState>
+        <EmptyState>Nothing indexed yet.</EmptyState>
       )}
     </VStack>
   );

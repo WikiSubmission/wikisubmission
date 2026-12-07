@@ -1,17 +1,29 @@
 "use client";
 
 import { MAX_AI_PROMPT } from "@ws/db/contract";
-import { Button, Disclosure, HStack, Pill, Text, TextArea, VStack } from "@ws/ui";
-import { type ReactNode, useState, useTransition } from "react";
+import {
+  Button,
+  Disclosure,
+  FieldDialog,
+  HStack,
+  Pill,
+  Text,
+  TextArea,
+  useToast,
+  VStack,
+} from "@ws/ui";
+import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { Failure } from "../../../../../components/failure";
 import { tried } from "../../../../../lib/dashboard/refusals";
 import { saveAiPrompt } from "./prompt-actions";
 
 /**
- * One prompt's text, saved on its own. Its edits go to content_changes like any content. A
- * prompt with no row yet, or an empty one, shows the default the code ships and says so; a save
- * that is refused says why, such as a prompt over the length kept or one someone else saved
- * since this page read it. Use the default empties an edited prompt's row, which puts the code's
- * default back in force. Only an admin edits; anyone else reads it.
+ * One prompt's text, saved on its own, as a row of the page's DisclosureGroup. Its edits go to
+ * content_changes like any content. A prompt with no row yet, or an empty one, shows the default
+ * the code ships; one with no row reads only, since there is nothing here to save it to. A save
+ * that is refused says why in a toast, such as a prompt over the length kept or one someone else
+ * saved since this page read it. Use default asks first, since it throws away the edited words.
+ * Only an admin edits; anyone else reads it.
  */
 export function PromptEditor({
   id,
@@ -39,77 +51,79 @@ export function PromptEditor({
 }) {
   const inForce = body?.trim() || fallback;
   const [text, setText] = useState(inForce);
-  const [state, setState] = useState<"" | "saved" | "failed">("");
+  // A save refreshes the page with the words now in force; the row stays open and takes them.
+  useEffect(() => setText(inForce), [inForce]);
   const [why, setWhy] = useState("");
+  const [asking, setAsking] = useState(false);
   const [saving, start] = useTransition();
+  const { toast, show } = useToast();
   const edited = text.trim() !== inForce.trim();
   const custom = Boolean(body?.trim());
-  const standing = custom ? <>Changed {changed}.</> : "The default the code ships.";
-  const save = (words: string) =>
+  // A prompt with no row has nowhere to save; it reads as the default.
+  const savable = editable && stamp !== null;
+  const save = (words: string, done: string) =>
     start(async () => {
+      setWhy("");
       const refused = await tried(saveAiPrompt(id, words, stamp));
-      setWhy(refused ?? "");
-      setState(refused ? "failed" : "saved");
+      setAsking(false);
+      if (refused) setWhy(refused);
+      else show(done);
     });
   return (
     <Disclosure
-      className="rounded-card border border-hairline-1 px-md"
-      summaryClassName="py-sm"
       summary={
         <VStack spacing="xs">
           <HStack spacing="sm">
             <Text as="h3" id={`prompt-${id}`} font="label">
               {title}
             </Text>
-            {custom ? (
-              <Pill size="small" tone="accent">
-                Edited
-              </Pill>
-            ) : (
-              <Pill size="small">Default</Pill>
-            )}
+            {custom ? <Pill size="small">Edited</Pill> : null}
           </HStack>
           <Text font="caption">{note}</Text>
         </VStack>
       }
     >
-      <VStack as="section" aria-labelledby={`prompt-${id}`} spacing="sm" className="pb-md">
+      <VStack as="section" aria-labelledby={`prompt-${id}`} spacing="sm">
         <TextArea
           aria-label={title}
           rows={id === "system" ? 18 : 6}
           maxLength={MAX_AI_PROMPT}
-          readOnly={!editable}
+          readOnly={!savable}
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setState("");
-          }}
+          onChange={(e) => setText(e.target.value)}
         />
-        <HStack wrap>
-          {editable && edited ? (
-            <>
-              <Button variant="primary" disabled={saving} onClick={() => save(text)}>
-                {saving ? "Saving" : "Save"}
-              </Button>
-              <Button disabled={saving} onClick={() => setText(inForce)}>
-                Undo
-              </Button>
-            </>
-          ) : null}
-          {editable && custom ? (
-            <Button disabled={saving} onClick={() => save("")}>
-              Use the default
+        {savable ? (
+          <HStack wrap>
+            <Button
+              variant="primary"
+              disabled={!edited || saving}
+              onClick={() => save(text, "Saved")}
+            >
+              Save
             </Button>
-          ) : null}
-          <Text
-            as="span"
-            font="caption"
-            color={state === "failed" ? "danger" : "tertiary"}
-            aria-live="polite"
-          >
-            {state === "failed" ? why : state === "saved" ? "Saved" : standing}
-          </Text>
-        </HStack>
+            <Button disabled={!edited || saving} onClick={() => setText(inForce)}>
+              Cancel
+            </Button>
+            {custom ? (
+              <Button disabled={saving} onClick={() => setAsking(true)}>
+                Use default
+              </Button>
+            ) : null}
+          </HStack>
+        ) : null}
+        {custom ? <Text font="caption">Changed {changed}.</Text> : null}
+        <FieldDialog
+          open={asking}
+          onClose={() => setAsking(false)}
+          title="Use default"
+          note="The edited words are replaced by the default the code ships."
+          destructive
+          busy={saving}
+          saveLabel="Use default"
+          onSave={() => save("", "Default in use")}
+        />
+        <Failure why={why} />
+        {toast}
       </VStack>
     </Disclosure>
   );

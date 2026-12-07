@@ -1,8 +1,9 @@
 "use client";
 
-import { HStack, Pill, Table, TableRow, Text } from "@ws/ui";
+import { HStack, Pill, Table, TableRow, Text, VStack } from "@ws/ui";
 import { useState } from "react";
 import { passageLabel } from "../../../../lib/daily";
+import { dayOf } from "../../../../lib/format";
 import { targetHref } from "./links";
 import type { DayLine } from "./reads";
 import { RegenerateButton, RegenerateDialog, type RegenerateTarget } from "./regenerate";
@@ -24,8 +25,9 @@ export const JobPill = ({ status }: { status: JobStatus }) => (
 );
 
 /**
- * The Daily reading's days from yesterday to the window's end: each its day, its title or Not written, its
- * kind and passage, Edited where a person changed it, its live job, and Regenerate. A row opens
+ * The Daily reading's days from yesterday to the window's end: each its day, its title or Not
+ * written with Edited where a person changed it and its live job beneath, its kind and passage
+ * (dropped on a phone), and Regenerate. A row opens
  * the day's sheet. The one dialog stands after the table, so a press in it never reaches a row.
  */
 export function DayList({ writer, days }: { writer: string; days: WindowDay[] }) {
@@ -40,7 +42,6 @@ export function DayList({ writer, days }: { writer: string; days: WindowDay[] })
           { key: "title", header: "Title", name: true },
           { key: "kind", header: "Kind", size: "fit", wide: true },
           { key: "passage", header: "Passage", kind: "mono", size: "fit", wide: true },
-          { key: "marks", header: "", kind: "control", size: "fit" },
           { key: "act", header: "", kind: "control", size: "fit" },
         ]}
       >
@@ -49,22 +50,27 @@ export function DayList({ writer, days }: { writer: string; days: WindowDay[] })
             key={d.target}
             href={targetHref(writer, d.target)}
             cells={{
-              date: d.name,
-              title: d.day ? (
-                d.day.title
-              ) : (
-                <Text as="span" font="subhead" color="secondary">
-                  Not written
-                </Text>
+              date: dayOf(d.target),
+              // The marks stand under the title, so a phone's row leaves the title its width.
+              title: (
+                <VStack spacing="xs" alignment="leading">
+                  {d.day ? (
+                    <span className="text-pretty">{d.day.title}</span>
+                  ) : (
+                    <Text as="span" font="subhead" color="secondary">
+                      Not written
+                    </Text>
+                  )}
+                  {d.edited || d.status ? (
+                    <HStack spacing="xs" wrap>
+                      {d.edited ? <Pill size="small">Edited</Pill> : null}
+                      {d.status ? <JobPill status={d.status} /> : null}
+                    </HStack>
+                  ) : null}
+                </VStack>
               ),
               kind: d.day?.kind ? (KIND_LABELS[d.day.kind] ?? d.day.kind) : "",
               passage: d.day ? (passageLabel(d.day.from, d.day.to) ?? "") : "",
-              marks: (
-                <HStack spacing="xs">
-                  {d.edited ? <Pill size="small">Edited</Pill> : null}
-                  {d.status ? <JobPill status={d.status} /> : null}
-                </HStack>
-              ),
               act: <RegenerateButton day={d} size="small" onPress={() => setChosen(d.target)} />,
             }}
           />

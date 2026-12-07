@@ -1,5 +1,5 @@
 import { atLeast } from "@ws/db";
-import { Fact, Facts, Pill, Text, TextLink, VStack } from "@ws/ui";
+import { Fact, Facts, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { tabById } from "../../../../../../../lib/dashboard/tools";
 import { count } from "../../../../../../../lib/format";
@@ -10,8 +10,9 @@ import { SheetTitle } from "../../../../../_frame/sheet-frame";
 import { Group } from "../../../../../_frame/tab-page";
 import { sourceHref } from "../../../links";
 import { documentPage, librarySources } from "../../../reads";
-import { stateLabel, stateOf } from "../../../state";
+import { stateOf } from "../../../state";
 import { DocumentTable } from "../../document-table";
+import { ReaderSwitch } from "../../source-list";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -30,8 +31,8 @@ export async function generateMetadata({ params }: Params) {
 /**
  * One source, in the sheet over the list: what it is and holds as facts, then its documents,
  * found by words and narrowed to those off or not indexed, fifty at a time, each with its switch
- * and, beside its title, a pill where it is off or the indexer could not read it. Whether the
- * source reads is set in the list; how much its works count is set by their shelves.
+ * and, beside its title, a pill where the indexer could not read it. Whether the reader reads is
+ * its switch here and in the list; how much its works count is set by their shelves.
  */
 export default async function Source({ params }: Params) {
   const id = decodeURIComponent((await params).id);
@@ -43,12 +44,17 @@ export default async function Source({ params }: Params) {
   const failed = source.documents_failed ?? 0;
   return (
     <>
-      <SheetTitle title={source.title ?? id} caption="A connector" />
+      <SheetTitle title={source.title ?? id} caption="Reader" />
       <VStack spacing="lg">
         {source.description ? <Text>{source.description}</Text> : null}
         <Facts label="Source">
-          <Fact name="Indexing">
-            <Pill size="small">{stateLabel(stateOf(source))}</Pill>
+          <Fact name="On">
+            <ReaderSwitch
+              id={id}
+              title={source.title ?? id}
+              on={stateOf(source) === "on"}
+              editable={editable}
+            />
           </Fact>
           <Fact name="Passages">{count(source.passages)}</Fact>
           <Fact name="Changed">
@@ -59,11 +65,11 @@ export default async function Source({ params }: Params) {
               {failed === 1 ? "One document" : `${count(failed)} documents`}, marked below.
             </Fact>
           ) : null}
+          <Fact name="Library" href={tabById("library").href}>
+            Works
+          </Fact>
         </Facts>
         <Group id="documents" title="Documents">
-          <TextLink href={tabById("library").href}>
-            Manage resources in Contributor Library
-          </TextLink>
           <DocumentTable
             source={id}
             first={first}

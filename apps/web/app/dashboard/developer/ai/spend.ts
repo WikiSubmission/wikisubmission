@@ -14,7 +14,7 @@ import {
 } from "../../../../lib/ai/spend";
 
 /** Days the tab looks back, the most Anthropic's reports give in one page. */
-const WINDOW_DAYS = 31;
+export const WINDOW_DAYS = 31;
 /**
  * How long a read is kept before the next render asks the providers again. Every render in an
  * hour shares one read, kept in this process alone: Next's data cache is not used, since it

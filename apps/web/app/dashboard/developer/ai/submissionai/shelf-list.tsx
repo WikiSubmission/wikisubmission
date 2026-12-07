@@ -1,10 +1,11 @@
 "use client";
 
-import { HStack, Pill, Select, Switch, Table, TableRow, Text, VStack } from "@ws/ui";
+import { Fact, Facts, HStack, Pill, Select, Table, TableRow, Text, VStack } from "@ws/ui";
 import { useState, useTransition } from "react";
 import { Failure } from "../../../../../components/failure";
 import { tried } from "../../../../../lib/dashboard/refusals";
 import { count } from "../../../../../lib/format";
+import { LiveSwitch } from "../../../_frame/live-switch";
 import { setShelfAi } from "../actions";
 import type { AiShelf } from "../reads";
 import { WEIGHTS } from "../state";
@@ -13,9 +14,10 @@ import { MarkedName } from "./marked-name";
 /**
  * The Library as the assistant reads it: each section with its series as the Shelves board has
  * them, each row what the AI library holds of the shelf (its works and passages, and a pill
- * beside the name for works that could not be indexed), whether it is in answers, and how much
- * it counts. The switches and weights are the shelves' own, so what the Library is arranged by
- * is what answers are weighed by; a series without a weight counts as its section does.
+ * beside the name for works that could not be indexed), how much it counts, and whether it is in
+ * answers. A section with series sets its own two above them. The switches and weights are the
+ * shelves' own, so what the Library is arranged by is what answers are weighed by; a series
+ * without a weight counts as its section does.
  */
 export function ShelfList({ shelves, editable }: { shelves: AiShelf[]; editable: boolean }) {
   const sections = shelves.filter((s) => !s.parent_id);
@@ -24,7 +26,6 @@ export function ShelfList({ shelves, editable }: { shelves: AiShelf[]; editable:
       {sections.map((section) => {
         const series = shelves.filter((s) => s.parent_id === section.id);
         const rows = series.length ? series : [section];
-        const off = !section.ai_enabled;
         return (
           <VStack
             key={section.id}
@@ -32,20 +33,14 @@ export function ShelfList({ shelves, editable }: { shelves: AiShelf[]; editable:
             aria-labelledby={`shelves-${section.slug}`}
             spacing="sm"
           >
-            <HStack wrap>
-              <Text as="h2" id={`shelves-${section.slug}`} font="heading">
-                {section.title}
-              </Text>
-              {series.length ? (
-                // The section's own switch and weight, at its heading's trailing end, where the
-                // Shelves board keeps a section's controls; each series has its own in its row.
-                <HStack spacing="sm" className="ms-auto">
-                  <Answers
-                    id={section.id}
-                    title={section.title}
-                    enabled={section.ai_enabled}
-                    editable={editable}
-                  />
+            <Text as="h3" id={`shelves-${section.slug}`} font="label">
+              {section.title}
+            </Text>
+            {series.length ? (
+              // The section's own weight and switch, as settings of their own above its series,
+              // each of which has its own in its row.
+              <Facts label={`${section.title} in answers`}>
+                <Fact name="Weight" detail={null}>
                   <Weight
                     id={section.id}
                     title={section.title}
@@ -53,9 +48,17 @@ export function ShelfList({ shelves, editable }: { shelves: AiShelf[]; editable:
                     editable={editable}
                     section
                   />
-                </HStack>
-              ) : null}
-            </HStack>
+                </Fact>
+                <Fact name="In answers" detail={null}>
+                  <Answers
+                    id={section.id}
+                    title={section.title}
+                    enabled={section.ai_enabled}
+                    editable={editable}
+                  />
+                </Fact>
+              </Facts>
+            ) : null}
             <Table
               label={section.title}
               columns={[
@@ -82,7 +85,6 @@ export function ShelfList({ shelves, editable }: { shelves: AiShelf[]; editable:
               {rows.map((s) => (
                 <TableRow
                   key={s.id}
-                  {...(off ? { className: "opacity-disabled" } : {})}
                   cells={{
                     shelf: (
                       <MarkedName name={s.title}>
@@ -123,44 +125,25 @@ export function ShelfList({ shelves, editable }: { shelves: AiShelf[]; editable:
   );
 }
 
-/** Whether a shelf's works are in answers: the system's switch, saving at once. */
+/** Whether a shelf's works are in answers: the dashboard's switch that saves as it turns. */
 function Answers({
   id,
   title,
   enabled,
   editable,
-  className,
 }: {
   id: string;
   title: string;
   enabled: boolean;
   editable: boolean;
-  className?: string;
 }) {
-  const [shown, setShown] = useState(enabled);
-  const [why, setWhy] = useState("");
-  const [pending, start] = useTransition();
   return (
-    <HStack spacing="xs" className={className ? `${className} justify-end` : "justify-end"}>
-      {why ? <Failure why={why} /> : null}
-      <Switch
-        aria-label={`${title} in answers`}
-        checked={shown}
-        disabled={!editable || pending}
-        onChange={(next) => {
-          const prior = shown;
-          setShown(next);
-          setWhy("");
-          start(async () => {
-            const refused = await tried(setShelfAi(id, { enabled: next }));
-            if (refused) {
-              setShown(prior);
-              setWhy(refused);
-            }
-          });
-        }}
-      />
-    </HStack>
+    <LiveSwitch
+      label={`${title} in answers`}
+      value={enabled}
+      editable={editable}
+      save={(next) => setShelfAi(id, { enabled: next })}
+    />
   );
 }
 

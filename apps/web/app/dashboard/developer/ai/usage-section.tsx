@@ -1,13 +1,14 @@
 import "server-only";
 
-import { EmptyState, Grid, Table, TableRow, Text, VStack } from "@ws/ui";
+import { EmptyState, Grid, Table, TableRow, VStack } from "@ws/ui";
 import { dollars, modelName } from "../../../../lib/ai/spend";
 import { count, dayOf } from "../../../../lib/format";
 import { Peak } from "../../_frame/peak";
 import { refreshSpend } from "./actions";
 import { CostBars } from "./charts";
 import { DaysSheet } from "./days-sheet";
-import { type Provider, refreshable, spendOrWhy } from "./spend";
+import { ReadFailed } from "./read-failed";
+import { type Provider, refreshable, spendOrWhy, WINDOW_DAYS } from "./spend";
 import { SpendFooter } from "./spend-footer";
 
 const PROVIDER = {
@@ -18,13 +19,12 @@ const PROVIDER = {
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /**
- * One provider's bill, the same for each: four peaks (this month so far, the last month, the
+ * One provider's bill, the same for each: four peaks (this month so far, the window's days, the
  * share of input read from the cache, and the requests or the tokens written), a bar a day for
- * the last month, and what each model cost with its tokens. With `detail`, Detailed usage after
- * the bars' caption opens the days as a table in a sheet, newest first. Beneath the table, when
- * the bill was last read and Refresh, which reads it again now where the provider allows. Absent
- * without the provider's admin key; a failed first read says so in a line, and a read kept past
- * its hour says it is older.
+ * the window, and what each model cost with its tokens. With `detail`, By day after the bars'
+ * caption opens the days as a table in a sheet, newest first. Beneath the table, when the bill was
+ * last read and the refresh glyph, which reads it again now where the provider allows. Absent
+ * without the provider's admin key; a failed first read says so with Try again.
  */
 export async function UsageSection({
   provider,
@@ -35,31 +35,26 @@ export async function UsageSection({
 }) {
   const spend = await spendOrWhy(provider);
   if (spend === null) return null;
-  if (typeof spend === "string") return <Text>{spend}</Text>;
+  if (typeof spend === "string") return <ReadFailed>{spend}</ReadFailed>;
   const { maker } = PROVIDER[provider];
   const output = spend.models.reduce((sum, m) => sum + m.output, 0);
   const may = refreshable(provider);
   const footer = (
-    <SpendFooter
-      at={spend.at}
-      stale={Boolean(spend.stale)}
-      refresh={may.ok ? refreshSpend.bind(null, provider) : null}
-      why={may.why}
-    />
+    <SpendFooter at={spend.at} refresh={may.ok ? refreshSpend.bind(null, provider) : null} />
   );
   return (
     <VStack spacing="md">
       <Grid cols={4} base={2}>
-        <Peak value={dollars(spend.monthCents)} note="This month, so far" />
-        <Peak value={dollars(spend.windowCents)} note="The last month" />
+        <Peak value={dollars(spend.monthCents)} note="Spent this month" />
+        <Peak value={dollars(spend.windowCents)} note={`Spent in ${WINDOW_DAYS} days`} />
         <Peak
-          value={spend.cacheShare === null ? "0%" : percent(spend.cacheShare)}
-          note="Of input read from the cache"
+          value={spend.cacheShare === null ? "None" : percent(spend.cacheShare)}
+          note="Input from the cache"
         />
         {spend.requests !== null ? (
-          <Peak value={count(spend.requests)} note="Requests in the last month" />
+          <Peak value={count(spend.requests)} note={`Requests in ${WINDOW_DAYS} days`} />
         ) : (
-          <Peak value={count(output)} note="Tokens written in the last month" />
+          <Peak value={count(output)} note={`Tokens written in ${WINDOW_DAYS} days`} />
         )}
       </Grid>
       <CostBars
@@ -96,7 +91,7 @@ export async function UsageSection({
                   },
                 ]
               : []),
-            { key: "input", header: "Input", kind: "mono", alignment: "trailing" },
+            { key: "input", header: "Input", kind: "mono", alignment: "trailing", wide: true },
             { key: "cached", header: "Cached", kind: "mono", alignment: "trailing", wide: true },
             { key: "output", header: "Output", kind: "mono", alignment: "trailing", wide: true },
             { key: "cost", header: "Cost", kind: "mono", alignment: "trailing" },

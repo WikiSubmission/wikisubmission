@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Fact, Facts, Table, TableRow, TextLink, VStack } from "@ws/ui";
+import { Button, Fact, Facts, Table, TableRow, VStack } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Failure } from "../../../../components/failure";
@@ -18,6 +18,9 @@ function JobDetail({ writer, job }: { writer: string; job: WriterJob }) {
   return (
     <VStack spacing="sm" className="py-xs">
       <Facts label="Job">
+        <Fact name="Day" href={targetHref(writer, job.target)}>
+          {dayOf(job.target)}
+        </Fact>
         {job.note ? (
           <Fact name="Note" long>
             <span className="whitespace-pre-wrap">{job.note}</span>
@@ -29,9 +32,6 @@ function JobDetail({ writer, job }: { writer: string; job: WriterJob }) {
           </span>
         </Fact>
       </Facts>
-      <TextLink href={targetHref(writer, job.target)} font="subhead">
-        Open the day
-      </TextLink>
     </VStack>
   );
 }
@@ -98,7 +98,7 @@ export function Jobs({
               cancel:
                 j.status === "queued" ? (
                   <Button size="small" disabled={busy !== null} onClick={() => cancel(j.id)}>
-                    {busy === j.id ? "Cancelling" : "Cancel"}
+                    Cancel
                   </Button>
                 ) : null,
             }}

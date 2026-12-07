@@ -4,14 +4,6 @@ import type { SourceState } from "./actions";
 /** A connector's indexing switch. */
 export const stateOf = (s: { enabled: boolean | null }): SourceState => (s.enabled ? "on" : "off");
 
-/** Each state as it is named and explained, wherever a source's state is shown or chosen. */
-export const STATES: ReadonlyArray<{ id: SourceState; label: string; note: string }> = [
-  { id: "on", label: "On", note: "Enabled for indexing and retrieval" },
-  { id: "off", label: "Off", note: "Nothing reads it" },
-];
-
-export const stateLabel = (s: SourceState) => STATES.find((x) => x.id === s)?.label ?? s;
-
 /** The weights offered, each with its name: 1 counts a source evenly, below less, above more. */
 export const WEIGHTS: ReadonlyArray<{ value: number; label: string }> = [
   { value: 0.5, label: "Less" },

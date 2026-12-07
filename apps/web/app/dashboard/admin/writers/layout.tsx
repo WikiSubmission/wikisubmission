@@ -24,7 +24,7 @@ export default async function WritersLayout({ children }: { children: ReactNode 
         <RecordSheet
           tool={tool}
           base={
-            <VStack spacing="xl">
+            <VStack spacing="lg">
               {writers.map((w, i) => (
                 <Fragment key={WRITERS[i]?.id}>{w.panel}</Fragment>
               ))}

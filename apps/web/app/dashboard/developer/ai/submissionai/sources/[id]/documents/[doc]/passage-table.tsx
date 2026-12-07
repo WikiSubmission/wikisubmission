@@ -41,7 +41,7 @@ export function PassageTable({ passages }: { passages: Passage[] }) {
           </VStack>
         ) : null
       }
-      footer={`${count(shown.length)} of ${count(passages.length)} passages`}
+      {...(needle ? { footer: `${count(shown.length)} of ${count(passages.length)}` } : {})}
       empty={passages.length ? "No passage has those words." : "No passages yet."}
     >
       {shown.map((p) => (

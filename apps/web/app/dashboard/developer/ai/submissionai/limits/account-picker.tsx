@@ -1,12 +1,25 @@
 "use client";
 
-import { Button, Option, OptionList, SearchField, Sheet, Text, VStack } from "@ws/ui";
+import {
+  Button,
+  EmptyState,
+  Option,
+  OptionList,
+  SearchField,
+  Sheet,
+  ThinkingStar,
+  useToast,
+  VStack,
+} from "@ws/ui";
 import { useEffect, useRef, useState } from "react";
 import { TRY_AGAIN } from "../../../../../../content/errors";
 import { findResetAccounts } from "./actions";
 import { MAX_RESET_ACCOUNTS, type ResetAccount, type ResetAccountPage } from "./fields";
 
-/** Selection stays in the sheet until Done; searching never clears selected accounts. */
+/**
+ * Selection stays in the sheet until Done; searching never clears selected accounts, and the
+ * accounts found stay while the next search is read. Past the cap a choice is refused in a toast.
+ */
 export function AccountPicker({
   selected,
   onDone,
@@ -26,14 +39,14 @@ export function AccountPicker({
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const ticket = useRef(0);
+  // The sheet stands in the top layer, so its toast is drawn inside it.
+  const { toast, show } = useToast({ inline: true });
   // biome-ignore lint/correctness/useExhaustiveDependencies: retry repeats the same account search after a failed read
   useEffect(() => {
     const mine = ++ticket.current;
     let active = true;
     setLoading(true);
-    setAccounts([]);
     setError("");
-    setMore(false);
     const timer = setTimeout(
       async () => {
         try {
@@ -43,7 +56,11 @@ export function AccountPicker({
             setMore(page.more);
           }
         } catch {
-          if (active) setError("Accounts could not be loaded.");
+          if (active) {
+            setAccounts([]);
+            setMore(false);
+            setError("Accounts could not be loaded.");
+          }
         } finally {
           if (active) setLoading(false);
         }
@@ -58,7 +75,6 @@ export function AccountPicker({
   const next = async () => {
     const mine = ticket.current;
     setLoading(true);
-    setError("");
     try {
       const page = await load(query, accounts.length);
       if (mine === ticket.current) {
@@ -69,7 +85,7 @@ export function AccountPicker({
         setMore(page.more);
       }
     } catch {
-      if (mine === ticket.current) setError("Accounts could not be loaded.");
+      if (mine === ticket.current) show("More accounts could not be loaded.", "danger");
     } finally {
       if (mine === ticket.current) setLoading(false);
     }
@@ -106,46 +122,37 @@ export function AccountPicker({
                 <Option
                   key={account.id}
                   className="wrap-anywhere"
-                  title={account.email}
-                  subtitle={account.name}
+                  title={account.name || account.email}
+                  {...(account.name ? { subtitle: account.email } : {})}
                   selected={chosen}
-                  disabled={loading || (!chosen && draft.length >= MAX_RESET_ACCOUNTS)}
-                  onClick={() =>
+                  onClick={() => {
+                    if (!chosen && draft.length >= MAX_RESET_ACCOUNTS) {
+                      show(`Choose up to ${MAX_RESET_ACCOUNTS} accounts at once.`, "danger");
+                      return;
+                    }
                     setDraft((previous) =>
                       chosen ? previous.filter((a) => a.id !== account.id) : [...previous, account],
-                    )
-                  }
+                    );
+                  }}
                 />
               );
             })}
           </OptionList>
-        ) : null}
-        {loading ? (
-          <Text font="subhead" role="status">
-            Loading accounts
-          </Text>
-        ) : null}
-        {error ? (
-          <VStack spacing="sm">
-            <Text font="subhead" color="danger" role="alert">
-              {error}
-            </Text>
-            <Button onClick={() => (accounts.length ? void next() : setRetry((n) => n + 1))}>
-              {TRY_AGAIN}
-            </Button>
-          </VStack>
-        ) : null}
-        {!loading && !error && !accounts.length ? (
-          <Text font="subhead">No accounts found.</Text>
-        ) : null}
-        {more && !error ? (
+        ) : loading ? (
+          <ThinkingStar />
+        ) : error ? (
+          <EmptyState action={<Button onClick={() => setRetry((n) => n + 1)}>{TRY_AGAIN}</Button>}>
+            {error}
+          </EmptyState>
+        ) : (
+          <EmptyState>{query ? "No accounts match." : "No accounts yet."}</EmptyState>
+        )}
+        {more ? (
           <Button disabled={loading} onClick={() => void next()}>
             More accounts
           </Button>
         ) : null}
-        {draft.length >= MAX_RESET_ACCOUNTS ? (
-          <Text font="caption">Choose up to {MAX_RESET_ACCOUNTS} accounts at once.</Text>
-        ) : null}
+        {toast}
       </VStack>
     </Sheet>
   );

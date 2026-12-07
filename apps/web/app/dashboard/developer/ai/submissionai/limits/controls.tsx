@@ -1,7 +1,8 @@
 "use client";
 
-import { Button, Card, Fact, Facts, FieldDialog, Help, HStack, Text, VStack } from "@ws/ui";
+import { Button, Fact, Facts, FieldDialog, Help, HStack, useToast, VStack } from "@ws/ui";
 import { useState, useTransition } from "react";
+import { count } from "../../../../../../lib/format";
 import { EditableFact } from "../../../../_frame/editable-fact";
 import { Group } from "../../../../_frame/tab-page";
 import { AccountPicker } from "./account-picker";
@@ -45,11 +46,17 @@ export function LimitControls({ limits, editable }: { limits: AiLimits; editable
           </Facts>
         </Group>
       ))}
-      <Text font="caption">Changes apply immediately. Daily allowances reset at midnight UTC.</Text>
     </VStack>
   );
 }
 
+/** What a reset leaves as it is, said once in either question. */
+const KEPT = "Answers in progress, burst limits and service usage stay as they are.";
+
+/**
+ * Restores daily allowances, for the accounts chosen or for everyone. Each asks first, since a
+ * reset cannot be taken back; a refusal stays in the question, and what came of it is a toast.
+ */
 export function AllowanceResets({
   loadAccounts = findResetAccounts,
 }: {
@@ -57,101 +64,98 @@ export function AllowanceResets({
 } = {}) {
   const [selected, setSelected] = useState<ResetAccount[]>([]);
   const [picker, setPicker] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const [message, setMessage] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState<"selected" | "everyone" | null>(null);
+  const [why, setWhy] = useState("");
   const [pending, start] = useTransition();
+  const { toast, show } = useToast();
   const reset = (everyone: boolean) =>
     start(async () => {
+      setWhy("");
       const result = await resetAiAllowances(everyone ? null : selected.map((a) => a.id)).catch(
         () => ({ error: "The allowance was not reset.", reset: [] as string[] }),
-      );
-      setFailed(Boolean(result.error));
-      setMessage(
-        result.error ??
-          (everyone
-            ? "Everyone's daily allowance was reset."
-            : `${result.reset.length} ${result.reset.length === 1 ? "account" : "accounts"} reset.`),
       );
       if (!result.error || result.reset.length)
         setSelected((previous) =>
           everyone ? [] : previous.filter((a) => !result.reset.includes(a.id)),
         );
-      if (!result.error) setConfirm(false);
+      if (result.error) {
+        setWhy(result.error);
+        return;
+      }
+      setAsking(null);
+      show(
+        everyone
+          ? "Everyone's daily allowance was reset."
+          : `${count(result.reset.length)} ${result.reset.length === 1 ? "account" : "accounts"} reset.`,
+      );
     });
+  const accounts = `${count(selected.length)} ${selected.length === 1 ? "account" : "accounts"}`;
   return (
     <VStack spacing="md">
-      <Card>
-        <VStack spacing="md">
-          <HStack wrap>
-            <Button disabled={pending} onClick={() => setPicker(true)}>
-              {selected.length ? `Change accounts (${selected.length})` : "Choose accounts"}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={pending || !selected.length}
-              onClick={() => reset(false)}
-            >
-              Reset selected
-            </Button>
-          </HStack>
-          <Text font="subhead" className="wrap-anywhere">
-            {selected.length
-              ? `${selected
-                  .slice(0, 3)
-                  .map((a) => a.email)
-                  .join(", ")}${selected.length > 3 ? ` and ${selected.length - 3} more` : ""}`
-              : "Select one or more accounts."}
-          </Text>
-        </VStack>
-      </Card>
+      <Facts label="Allowances">
+        <Fact name="Daily reset">Midnight UTC</Fact>
+        <Fact name="Selected">
+          {selected.length
+            ? `${selected
+                .slice(0, 3)
+                .map((a) => a.name || a.email)
+                .join(", ")}${selected.length > 3 ? ` and ${count(selected.length - 3)} more` : ""}`
+            : "None"}
+        </Fact>
+      </Facts>
       <HStack wrap>
+        <Button disabled={pending} onClick={() => setPicker(true)}>
+          Choose
+        </Button>
+        <Button
+          variant="primary"
+          disabled={pending || !selected.length}
+          onClick={() => {
+            setWhy("");
+            setAsking("selected");
+          }}
+        >
+          Reset selected
+        </Button>
         <Button
           disabled={pending}
           onClick={() => {
-            setMessage("");
-            setConfirm(true);
+            setWhy("");
+            setAsking("everyone");
           }}
         >
           Reset everyone
         </Button>
-        <Help label="allowance resets">
-          Restores daily chat allowances. Active answers, burst limits and service usage stay in
-          place.
-        </Help>
       </HStack>
-      {message || pending ? (
-        <Text font="caption" color={failed ? "danger" : "secondary"} role="status">
-          {pending ? "Resetting" : message}
-        </Text>
-      ) : null}
       {picker ? (
         <AccountPicker
           load={loadAccounts}
           selected={selected}
           onClose={() => setPicker(false)}
-          onDone={(accounts) => {
-            setSelected(accounts);
+          onDone={(chosen) => {
+            setSelected(chosen);
             setPicker(false);
-            setMessage("");
           }}
         />
       ) : null}
       <FieldDialog
-        open={confirm}
+        open={asking !== null}
         onClose={() => {
-          if (!pending) setConfirm(false);
+          if (!pending) setAsking(null);
         }}
-        title="Reset everyone?"
-        note="Restore daily allowances for all guests and members."
-        onSave={() => reset(true)}
-        saveLabel="Reset everyone"
-        canSave
+        title={asking === "everyone" ? "Reset everyone" : `Reset ${accounts}`}
+        note={
+          asking === "everyone"
+            ? `Restores the daily allowance of every guest and member. ${KEPT}`
+            : `Restores the daily allowance of ${accounts}. ${KEPT}`
+        }
+        onSave={() => reset(asking === "everyone")}
+        saveLabel={asking === "everyone" ? "Reset everyone" : "Reset"}
+        destructive
         busy={pending}
-        error={failed ? message : null}
-      >
-        <Text font="subhead">Answers in progress still count. Service usage stays in place.</Text>
-      </FieldDialog>
+        error={why || null}
+      />
+      {toast}
     </VStack>
   );
 }

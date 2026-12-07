@@ -19,8 +19,8 @@ const TONE_FILL = {
 /**
  * The library's makeup: one bar of the passages the assistant reads, split by kind of source in
  * the groups' order and tones, a hairline of surface between the segments, and beneath it each
- * kind named with its share and the sources it holds. The share is text, so the bar is never the
- * only way to read it.
+ * kind named with its share and the sources it holds, on a card as every chart is. The share is
+ * text, so the bar is never the only way to read it.
  */
 export function ShareBar({
   segments,
@@ -37,42 +37,44 @@ export function ShareBar({
 }) {
   const percent = (n: number) => `${Math.max(1, Math.round((n / total) * 100))}%`;
   return (
-    <VStack spacing="md">
-      <HStack
-        role="img"
-        aria-label={segments.map((s) => `${s.title} ${percent(s.passages)}`).join(", ")}
-        spacing="xs"
-        alignment="stretch"
-        className="h-sm w-full"
-      >
-        {segments.map((s) => (
-          <span
-            key={s.id}
-            title={`${s.title}: ${count(s.passages)} passages`}
-            className={cn("min-w-xs rounded-pill", TONE_FILL[s.tone])}
-            style={{ flexGrow: s.passages }}
-          />
-        ))}
-      </HStack>
-      <HStack wrap spacing="md" alignment="top">
-        {segments.map((s) => (
-          <VStack key={s.id} spacing="xs" className="min-w-0">
-            <HStack spacing="xs">
-              <span aria-hidden className={cn("size-icon-sm rounded-pill", TONE_FILL[s.tone])} />
-              <Text as="span" font="label-sm">
-                {s.title}
+    <Card>
+      <VStack spacing="md">
+        <HStack
+          role="img"
+          aria-label={segments.map((s) => `${s.title} ${percent(s.passages)}`).join(", ")}
+          spacing="xs"
+          alignment="stretch"
+          className="h-sm w-full"
+        >
+          {segments.map((s) => (
+            <span
+              key={s.id}
+              title={`${s.title}: ${count(s.passages)} passages`}
+              className={cn("min-w-xs rounded-pill", TONE_FILL[s.tone])}
+              style={{ flexGrow: s.passages }}
+            />
+          ))}
+        </HStack>
+        <HStack wrap spacing="md" alignment="top">
+          {segments.map((s) => (
+            <VStack key={s.id} spacing="xs" className="min-w-0">
+              <HStack spacing="xs">
+                <span aria-hidden className={cn("size-icon-sm rounded-pill", TONE_FILL[s.tone])} />
+                <Text as="span" font="label-sm">
+                  {s.title}
+                </Text>
+                <Text as="span" font="subhead" className="tabular-nums">
+                  {percent(s.passages)}
+                </Text>
+              </HStack>
+              <Text as="span" font="caption">
+                {s.sources.join(", ")}
               </Text>
-              <Text as="span" font="subhead" className="tabular-nums">
-                {percent(s.passages)}
-              </Text>
-            </HStack>
-            <Text as="span" font="caption">
-              {s.sources.join(", ")}
-            </Text>
-          </VStack>
-        ))}
-      </HStack>
-    </VStack>
+            </VStack>
+          ))}
+        </HStack>
+      </VStack>
+    </Card>
   );
 }
 
@@ -105,7 +107,7 @@ export function ActivityBars({ runs }: { runs: IndexRun[] }) {
             tone: stop ? "danger" : r.passages_embedded > 0 ? "accent" : "quiet",
           };
         })}
-        caption="Passages embedded a run. Red, a run that stopped."
+        caption="Passages embedded by each run."
       />
     </Card>
   );

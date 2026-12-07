@@ -37,9 +37,9 @@ export async function saveWriterSettings(writer: string, settings: WriterSetting
   if (!writerById(writer)) return "There is no such writer.";
   const { enabled, ahead, dailyDollars } = settings;
   if (!Number.isInteger(ahead) || ahead < 0 || ahead > LIMITS.ahead)
-    return `Days ahead is a whole number from 0 to ${LIMITS.ahead}.`;
+    return `Enter a whole number from 0 to ${LIMITS.ahead}.`;
   if (!Number.isFinite(dailyDollars) || dailyDollars < 0 || dailyDollars > LIMITS.dailyDollars)
-    return `The daily cap is from $0 to $${LIMITS.dailyDollars}.`;
+    return `Enter an amount from $0 to $${LIMITS.dailyDollars}.`;
   const { error } = await (await authClient()).rpc("save_writer_settings", {
     p_writer: writer,
     p_enabled: enabled,

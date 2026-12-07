@@ -14,9 +14,9 @@ export interface DayRow {
 }
 
 /**
- * The day by day figures behind the bars, a sheet away: Detailed usage, inline after the bars'
- * caption, opens the days as a table, the newest first, with the requests where the provider
- * counts them.
+ * The day by day figures behind the bars, a sheet away: By day, inline after the bars' caption,
+ * opens the days as a table, the newest first, with the requests where the provider counts them.
+ * The columns a phone drops are the model table's own, so Cost stands in both.
  */
 export function DaysSheet({ maker, rows }: { maker: string; rows: DayRow[] }) {
   const [open, setOpen] = useState(false);
@@ -24,9 +24,9 @@ export function DaysSheet({ maker, rows }: { maker: string; rows: DayRow[] }) {
   return (
     <>
       <TextButton font="caption" onClick={() => setOpen(true)}>
-        Detailed usage
+        By day
       </TextButton>
-      <Sheet open={open} onClose={() => setOpen(false)} title={`${maker} by day`} dismiss="close">
+      <Sheet open={open} onClose={() => setOpen(false)} title={`${maker} by day`} dismiss="lower">
         <Table
           label={`${maker} by day`}
           columns={[
@@ -43,11 +43,10 @@ export function DaysSheet({ maker, rows }: { maker: string; rows: DayRow[] }) {
                 ]
               : []),
             { key: "input", header: "Input", kind: "mono", alignment: "trailing", wide: true },
-            { key: "cached", header: "Cached", kind: "mono", alignment: "trailing" },
-            { key: "output", header: "Output", kind: "mono", alignment: "trailing" },
+            { key: "cached", header: "Cached", kind: "mono", alignment: "trailing", wide: true },
+            { key: "output", header: "Output", kind: "mono", alignment: "trailing", wide: true },
             { key: "cost", header: "Cost", kind: "mono", alignment: "trailing" },
           ]}
-          footer="Each day in UTC, the newest first. Today is still being counted."
         >
           {rows.map((r) => (
             <TableRow

@@ -20,7 +20,7 @@ const savesPrompts = () => {
  * An admin rewrites one of the assistant's prompts; a developer reads them. Every edit is logged in content_changes,
  * so none is lost. Answers with what went wrong, or null once it saved: a refusal is returned
  * rather than thrown, since a production build hides a thrown action's message. A prompt with no
- * row yet cannot be saved from here; its row is content, added with pnpm db prod:run. `stamp` is
+ * row yet cannot be saved from here, and its editor offers no Save; its row is content. `stamp` is
  * the row's updated_at as the editor read it: a row saved since is left as it is and the save
  * refused, so two admins do not overwrite each other on the live system prompt.
  */
@@ -49,7 +49,7 @@ export async function saveAiPrompt(
   }
   if (!data.length) {
     const { data: row } = await db.from("ai_prompts").select("id").eq("id", id).maybeSingle();
-    return row ? NEWER_CHANGE : "This prompt has no row yet. Add it with pnpm db prod:run.";
+    return row ? NEWER_CHANGE : "This prompt cannot be saved here.";
   }
   refresh();
   return null;

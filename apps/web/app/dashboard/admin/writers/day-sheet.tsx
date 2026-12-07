@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PageSheetFooter } from "@ws/reader";
-import { Fact, Facts, HStack, Text, VStack } from "@ws/ui";
+import { EmptyState, Fact, Facts, HStack, Text, VStack } from "@ws/ui";
 import { Cited } from "../../../../components/cited";
 import { StudyContent } from "../../../../components/day-study";
 import { modelName } from "../../../../lib/ai/spend";
@@ -42,8 +42,8 @@ function CardLines({ card }: { card: Card }) {
  * A day of the Daily reading in the sheet over the writers: its facts (kind, passage, cover, the
  * verse with its heading and reminder, who wrote it and whether a person edited it, and its live
  * job), then the study as the Daily reading shows it, then its cards as written, each deeper card
- * after the card it hangs from. Regenerate, or Write for a day not written, stands in the sheet's
- * foot.
+ * after the card it hangs from. A day not written is titled by its date and says so. Regenerate,
+ * or Write for a day not written, stands in the sheet's foot.
  */
 export async function DaySheet({ writer, target: date }: { writer: Writer; target: string }) {
   const [day, overview] = await Promise.all([dayByDate(date), writerOverview(writer.id)]);
@@ -68,16 +68,18 @@ export async function DaySheet({ writer, target: date }: { writer: Writer; targe
   if (!day)
     return (
       <>
-        <SheetTitle title="Not written" caption={longDay(date)} />
+        <SheetTitle title={longDay(date)} />
         {regenerate}
-        <Facts label="Day">
-          <Fact name="Date">{longDay(date)}</Fact>
+        <VStack spacing="lg">
+          <EmptyState>Not written.</EmptyState>
           {status ? (
-            <Fact name="Job">
-              <JobPill status={status} />
-            </Fact>
+            <Facts label="Day">
+              <Fact name="Job">
+                <JobPill status={status} />
+              </Fact>
+            </Facts>
           ) : null}
-        </Facts>
+        </VStack>
       </>
     );
   const verse = joined(day.verse);
@@ -86,9 +88,9 @@ export async function DaySheet({ writer, target: date }: { writer: Writer; targe
   const cards = cardsOf(day.cards);
   return (
     <>
-      <SheetTitle title={day.theme} caption={`${longDay(date)} · ${kind}`} />
+      <SheetTitle title={day.theme} caption={longDay(date)} />
       {regenerate}
-      <VStack spacing="xl">
+      <VStack spacing="lg">
         <Facts label="Day">
           <Fact name="Kind">{kind}</Fact>
           <Fact name="Passage">{passageLabel(day.passage_from, day.passage_to) ?? "None"}</Fact>
@@ -141,9 +143,7 @@ export async function DaySheet({ writer, target: date }: { writer: Writer; targe
               ) : null}
             </VStack>
           ) : (
-            <Text font="subhead" color="secondary">
-              No study written.
-            </Text>
+            <EmptyState>No study written.</EmptyState>
           )}
         </Group>
         <Group id="cards" title="Cards">
@@ -161,9 +161,7 @@ export async function DaySheet({ writer, target: date }: { writer: Writer; targe
               ])}
             </Facts>
           ) : (
-            <Text font="subhead" color="secondary">
-              No cards written.
-            </Text>
+            <EmptyState>No cards written.</EmptyState>
           )}
         </Group>
       </VStack>

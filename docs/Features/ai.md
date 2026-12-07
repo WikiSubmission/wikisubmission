@@ -330,7 +330,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   `today-rules`). A row missing or empty leaves the code's default in force. The service reads
   the rows at most once a minute, and a failed read keeps the prompts it had. Developers read
   them and admins edit them on the dashboard; a save is refused when the row was saved since
-  it was read, and Use the default empties an edited row.
+  it was read, and Use default, asked first, empties an edited row.
 - `quran_overviews`: one account per figure, theme, topic, sura and document (`kind`, with
   `name` the key; `text`, `sources`, `model`, `generated_at`). `quran_verse_notes`: one row a
   verse (`gist`, `related`, `topics`, `model`, `generated_at`). `search_overviews`: `scope`,

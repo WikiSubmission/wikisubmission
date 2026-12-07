@@ -1,7 +1,7 @@
 import "server-only";
 
 import { AI_PROMPTS } from "@ws/db/contract";
-import { TextLink, VStack } from "@ws/ui";
+import { VStack } from "@ws/ui";
 import { utcDay } from "../../../../lib/daily/days";
 import { Group } from "../../_frame/tab-page";
 import { promptsHref } from "../../developer/ai/links";
@@ -22,11 +22,15 @@ import {
 
 /**
  * Where a writer's instructions are edited: its prompts in SubmissionAI's editor, the first of
- * them in view, or the editor's head while none is registered yet.
+ * them in view, or the editor's head while none is registered yet; and their names.
  */
-function instructionsHref(writer: Writer) {
-  const first = AI_PROMPTS.find((p) => p.id.startsWith(writer.prompts));
-  return first ? `${promptsHref}#prompt-${first.id}` : promptsHref;
+function promptsOf(writer: Writer) {
+  const own = AI_PROMPTS.filter((p) => p.id.startsWith(writer.prompts));
+  const first = own[0];
+  return {
+    href: first ? `${promptsHref}#prompt-${first.id}` : promptsHref,
+    names: own.map((p) => p.title).join(", ") || "SubmissionAI",
+  };
 }
 
 /** The Daily reading's targets: the days from yesterday to the window's end, each as written and its live job. */
@@ -63,7 +67,7 @@ const TARGETS = {
 } satisfies Record<WriterId, typeof TodayTargets>;
 
 /**
- * One writer whole: how it runs, with the way to its instructions, then what it writes from
+ * One writer whole: how it runs, with the way to its prompts, then what it writes from
  * yesterday to the window's end, then its latest jobs. Answers whether any job is live, so the
  * page reads again until none is.
  */
@@ -73,21 +77,14 @@ export async function writerPanel(writer: Writer) {
   return {
     live: overview.jobs.some((j) => isLive(j.status)),
     panel: (
-      <VStack spacing="xl">
-        <Group
-          id={`writer-${writer.id}`}
-          title={writer.title}
-          aside={
-            <TextLink href={instructionsHref(writer)} font="subhead">
-              Instructions
-            </TextLink>
-          }
-        >
+      <VStack spacing="lg">
+        <Group id={`writer-${writer.id}`} title={writer.title}>
           <WriterSettingsFacts
             writer={writer.id}
             title={writer.title}
             settings={overview.settings}
             spentToday={overview.spentToday}
+            prompts={promptsOf(writer)}
           />
         </Group>
         <Group id={`writer-${writer.id}-targets`} title={writer.target.many}>

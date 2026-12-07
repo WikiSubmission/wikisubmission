@@ -1,7 +1,7 @@
 import "server-only";
 
-import { EmptyState, Table, TableRow, Text, TextLink, VStack } from "@ws/ui";
-import { running, stopped } from "../../../../../lib/dashboard/index-runs";
+import { EmptyState, Fact, Facts, Table, TableRow, VStack } from "@ws/ui";
+import { stopped } from "../../../../../lib/dashboard/index-runs";
 import { count } from "../../../../../lib/format";
 import { When } from "../../../_frame/local-time";
 import { Group } from "../../../_frame/tab-page";
@@ -17,7 +17,7 @@ const RUNS_SHOWN = 30;
 const FAILURES_LISTED = 8;
 
 /**
- * How the library is kept: the hourly runs as one line and a bar each, with a link to the last
+ * How the library is kept: the hourly runs as facts and a bar each, with a link to the last
  * that stopped; the readers, the connectors the indexer reads, each with its switch; and, only
  * when there is something, the documents it could not read, each opening in its reader's sheet.
  */
@@ -30,55 +30,44 @@ export async function IndexingView({ editable }: { editable: boolean }) {
   const failed = sources.reduce((sum, s) => sum + (s.documents_failed ?? 0), 0);
   const stoppedRuns = runs.filter((r) => stopped(r));
   const latestStop = stoppedRuns[0];
-  const going = runs.find((r) => running(r));
   return (
-    <VStack spacing="xl">
+    <VStack spacing="lg">
       <Group id="runs" title="Runs">
         {runs.length ? (
           <VStack spacing="sm">
-            <Text>
-              Hourly, at half past.{going ? " One is going now." : ""} Of the last{" "}
-              {count(runs.length)} runs,{" "}
-              {stoppedRuns.length ? (
-                <>
-                  {count(stoppedRuns.length)} stopped, the last{" "}
-                  <TextLink href={runHref(latestStop?.id ?? "")}>
-                    {agoWords(latestStop?.finished_at)}
-                  </TextLink>
-                  .
-                </>
+            <Facts label="Runs">
+              <Fact name="Schedule">Hourly, at half past</Fact>
+              {latestStop ? (
+                <Fact name="Stopped" href={runHref(latestStop.id)}>
+                  {count(stoppedRuns.length)} of the last {count(runs.length)}, latest{" "}
+                  {agoWords(latestStop.finished_at)}
+                </Fact>
               ) : (
-                "none stopped."
+                <Fact name="Stopped">None of the last {count(runs.length)}</Fact>
               )}
-            </Text>
+            </Facts>
             <ActivityBars runs={[...runs].reverse()} />
           </VStack>
         ) : (
-          <EmptyState>No runs yet. The indexer runs hourly, at half past.</EmptyState>
+          <EmptyState>No runs yet.</EmptyState>
         )}
       </Group>
-      <Group
-        id="readers"
-        title="Readers"
-        note="Each reads one kind of source into the library. A reader turned off reads nothing new; what it has read stays, and answers as its shelf says."
-      >
+      <Group id="readers" title="Readers">
         <SourceList sources={sources} editable={editable} />
       </Group>
       {failures.length ? (
-        <Group id="attention" title="Could not be read">
+        <Group id="attention" title="Not indexed">
           <Table
-            label="Documents that could not be indexed"
+            label="Not indexed"
             columns={[
               { key: "title", header: "Document", name: true },
               { key: "source", header: "Reader", size: "fit", wide: true },
               { key: "why", header: "Why", size: "flex", wrap: true },
               { key: "at", header: "Failed", kind: "mono", wide: true },
             ]}
-            footer={
-              failed > failures.length
-                ? `${count(failures.length)} of ${count(failed)} that could not be indexed. Each reader's sheet lists its own.`
-                : "A row opens the document, where it is turned off or read."
-            }
+            {...(failed > failures.length
+              ? { footer: `${count(failures.length)} of ${count(failed)}` }
+              : {})}
           >
             {failures.map((d) => (
               <TableRow

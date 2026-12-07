@@ -67,9 +67,6 @@ final class Player {
   /// Verses in a row that had no file, and how many are passed over before the music stops.
   private var misses = 0
   private static let maxMisses = 3
-  /// Set once the reader chose to go on past a verse not yet recorded: the misses after it pass
-  /// quietly, up to a run of them.
-  private var skipping = false
   /// Whether the player is waiting on the file (still fetching it, or seeking into it) while it
   /// was asked to play, so the controls show it loading rather than a clock standing still.
   private(set) var waiting = false
@@ -591,7 +588,6 @@ final class Player {
       }
     case .readyToPlay:
       misses = 0
-      skipping = false
       guard let start = pendingStart else { return }
       pendingStart = nil
       engine.seek(to: CMTime(seconds: start, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
@@ -603,59 +599,47 @@ final class Player {
   }
 
   /// A verse of a recitation in progress with no file yet. In front, the recitation pauses there
-  /// and an alert says so, offering to go on; once the reader goes on, the misses after it pass
-  /// quietly, and a run of them stops it rather than walking the whole Quran. Out of sight (the
-  /// lock screen), nothing can be asked, so it passes over them as it always has. The site says the
-  /// same (`UNRECORDED`).
+  /// and an alert says so, offering every verse the reciter has (`RecordedSheet`). Out of sight
+  /// (the lock screen), nothing can be asked, so it passes over them, and a run of them stops it
+  /// rather than walking the whole Quran. The site says the same (`UNRECORDED`).
   private func unrecorded() {
     guard let item = current else { return }
-    let quiet = skipping || UIApplication.shared.applicationState != .active
-    if quiet, misses < Self.maxMisses {
+    if UIApplication.shared.applicationState != .active, misses < Self.maxMisses {
       misses += 1
       advance()
       return
     }
     pause()
     let voice = item.subtitle
-    let alert: UIAlertController
-    if skipping {
-      alert = UIAlertController(
-        title: String(localized: "Not recorded yet"),
-        message: String(localized: "\(voice) has not recorded the next verses yet."),
-        preferredStyle: .alert
-      )
-    } else {
-      let verse = item.verse.map { $0.verse == 0 ? String(localized: "its Basmalah") : $0.description } ?? item.title
-      alert = UIAlertController(
-        title: String(localized: "Not recorded yet"),
-        message: String(localized: "\(voice) has not recorded \(verse) yet."),
-        preferredStyle: .alert
-      )
-      alert.addAction(UIAlertAction(title: String(localized: "Play Next"), style: .default) { [weak self] _ in
-        MainActor.assumeIsolated {
-          guard let self else { return }
-          self.skipping = true
-          self.misses = 1
-          self.advance()
-        }
-      })
-    }
+    let verse = item.verse.map { $0.verse == 0 ? String(localized: "its Basmalah") : $0.description } ?? item.title
+    let alert = UIAlertController(
+      title: String(localized: "Not recorded yet"),
+      message: String(localized: "\(voice) has not recorded \(verse) yet."),
+      preferredStyle: .alert
+    )
     misses = 0
-    skipping = false
+    // Every verse the reciter has, to play together: a recitation in progress is vast and its
+    // gaps are many, so one verse on at a time walks into the next gap.
+    alert.addAction(UIAlertAction(title: String(localized: "Browse All"), style: .default) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self else { return }
+        RecordedSheet.present(on: self)
+      }
+    })
     alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
     Self.present(alert)
   }
 
-  /// An alert over whatever is on screen, atop any sheet: a recitation reaches a verse wherever
-  /// the reader has gone since starting it, Now Playing included.
-  private static func present(_ alert: UIAlertController) {
+  /// A controller over whatever is on screen, atop any sheet: a recitation reaches a verse
+  /// wherever the reader has gone since starting it, Now Playing included.
+  static func present(_ controller: UIViewController) {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first,
           var top = scene.keyWindow?.rootViewController else { return }
     while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-    // One at a time: a second miss while one is up adds nothing.
+    // One alert at a time: a second miss while one is up adds nothing.
     guard !(top is UIAlertController) else { return }
-    top.present(alert, animated: true)
+    top.present(controller, animated: true)
   }
 
   /// Watches only this player's item for its end, so another player's never moves the queue.

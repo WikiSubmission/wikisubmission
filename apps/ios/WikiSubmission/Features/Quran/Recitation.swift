@@ -27,13 +27,52 @@ enum Recitation {
     return items(for: next)
   }
 
-  static func items(for chapter: Int) -> [Player.Item] {
+  /// The suras a recitation still being recorded has any verse of, each with the verses it has,
+  /// in order, its Basmalah as verse 0 (`quran_recorded`).
+  struct Recorded: Decodable, Identifiable, Hashable {
+    let chapterNumber: Int
+    let verses: [Int]
+    var id: Int { chapterNumber }
+
+    /// The numbered verses among them, which a count of the sura's verses is set against.
+    var numbered: Int { verses.count(where: { $0 > 0 }) }
+
+    enum CodingKeys: String, CodingKey {
+      case chapterNumber = "chapter_number"
+      case verses
+    }
+  }
+
+  /// What a recitation has recorded so far, sura by sura. Nothing for one not published.
+  static func recorded(_ reciter: String) async throws -> [Recorded] {
+    try await Backend.client.rpc("quran_recorded", params: ["p_reciter": reciter]).execute().value
+  }
+
+  /// Plays only the verses recorded, from sura `chapter` (the first recorded where nil) on through
+  /// every recorded sura after it, so a recitation in progress is heard without its gaps.
+  static func playRecorded(_ suras: [Recorded], from chapter: Int? = nil, on player: Player) {
+    let start = chapter.flatMap { c in suras.firstIndex { $0.chapterNumber == c } } ?? 0
+    guard suras.indices.contains(start) else { return }
+    var rest = Array(suras[(start + 1)...])
+    let first = suras[start]
+    sura = first.chapterNumber
+    player.play(items(for: first.chapterNumber, only: first.verses), then: {
+      guard !rest.isEmpty else { return nil }
+      let next = rest.removeFirst()
+      sura = next.chapterNumber
+      return items(for: next.chapterNumber, only: next.verses)
+    })
+  }
+
+  /// A sura's verses as the player's items, or only those named in `only`.
+  static func items(for chapter: Int, only: [Int]? = nil) -> [Player.Item] {
     guard let sura = Catalog.shared.chapter(chapter) else { return [] }
     let reciter = ReaderSettings.shared.reciter
     let voice = Catalog.shared.reciter(reciter)?.shown ?? ""
     let partial = Catalog.shared.reciter(reciter)?.isInProgress == true
     let first = sura.opensWithBasmalah ? 0 : 1
-    return (first...sura.verseCount).map { verse in
+    let verses = only?.filter { (first...sura.verseCount).contains($0) } ?? Array(first...sura.verseCount)
+    return verses.map { verse in
       let key = VerseKey(chapter: chapter, verse: verse)
       return Player.Item(
         id: key.description, title: "Verse \(key)", subtitle: voice,

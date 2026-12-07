@@ -188,8 +188,10 @@ in its own room.
   face, set from the left, its lines all but touching.
 - Recitation follows the site's: the Basmalah first where there is one, on into the next sura
   unless it repeats. A recitation still in progress (`in_progress`) pauses at a verse with no file
-  and an alert says so, offering Play Next; once taken, misses pass quietly and three in a row stop
-  it. On the lock screen, where nothing can be asked, it passes over them.
+  and an alert says so, offering Browse All: a sheet of every sura with any verse recorded
+  (`RecordedSheet`, raised over whatever is up, Now Playing included), whose Play All and rows
+  play only the recorded verses (`Recitation.playRecorded`). On the lock screen, where nothing
+  can be asked, it passes over them, and three in a row stop it.
 - The suras' names come once from `Catalog`, which every row and the reader share.
 - Arabic scripture is set in Amiri Quran, bundled from
   `apps/web/app/fonts/AmiriQuran-Regular.ttf` with its license
@@ -473,6 +475,9 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-06: Browse All replaces Play Next in the alert for a verse not recorded yet; the
+  sheet rises from UIKit over whatever is on screen, since a sheet at the root cannot rise over
+  Now Playing.
 - 2026-12-05: A chat's answer on its way is a typing indicator rather than the tracing star.
 - 2026-12-05: A screen pushed on a room's stack takes the room's first ink for its bar, so its
   glyphs no longer fall to the accent. Community and Religion, raised as sheets, carry the

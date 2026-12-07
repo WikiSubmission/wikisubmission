@@ -27,7 +27,9 @@ import {
 } from "./common.ts";
 
 type Kind = "figure" | "theme" | "topic" | "sura" | "document";
-const ALL_KINDS: readonly Kind[] = ["figure", "theme", "topic", "sura", "document"];
+// A sura's account is shown by the app's older builds alone (the reader asks about a sura
+// instead), so a run writes none unless asked for by kind.
+const ALL_KINDS: readonly Kind[] = ["figure", "theme", "topic", "document"];
 
 interface Target {
   kind: Kind;

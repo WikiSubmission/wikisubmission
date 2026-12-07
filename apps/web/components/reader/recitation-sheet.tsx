@@ -30,7 +30,7 @@ import {
 import { cover } from "@ws/ui/covers";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
+import { byLanguage, languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
 import { readerStateFrom, verseHref, withSettings } from "../../lib/reader/href";
 import { useAddressSearch } from "../../lib/reader/overlay";
 import { quranQuery } from "../../lib/reader/params";
@@ -260,22 +260,25 @@ export function RecitationSheet({ open, onClose }: { open: boolean; onClose: () 
         aria-label="Recitations"
       >
         <OptionList role="group" aria-label="Recitations">
-          {recitation.reciters.map((r, i, all) => (
-            <Fragment key={r.id}>
-              {r.language !== all[i - 1]?.language ? (
-                <OptionHeading>{languageLabel(r.language)}</OptionHeading>
-              ) : null}
-              <Option
-                title={shortName(r)}
-                subtitle={
-                  r.in_progress ? "In progress" : shortName(r) === r.name ? undefined : r.name
-                }
-                selected={r.id === reciter.id}
-                onClick={() => {
-                  chooseReciter(r.id, r.language);
-                  setChoosing(false);
-                }}
-              />
+          {/* Each language once, in the order it first comes, its voices beneath in theirs, as
+              the app's menu gathers them (`ReciterChoices`). */}
+          {byLanguage(recitation.reciters).map(([language, voices]) => (
+            <Fragment key={language}>
+              <OptionHeading>{languageLabel(language)}</OptionHeading>
+              {voices.map((r) => (
+                <Option
+                  key={r.id}
+                  title={shortName(r)}
+                  subtitle={
+                    r.in_progress ? "In progress" : shortName(r) === r.name ? undefined : r.name
+                  }
+                  selected={r.id === reciter.id}
+                  onClick={() => {
+                    chooseReciter(r.id, r.language);
+                    setChoosing(false);
+                  }}
+                />
+              ))}
             </Fragment>
           ))}
         </OptionList>

@@ -41,6 +41,22 @@ export const RECITATION_LANGUAGES: ReadonlyArray<{ id: string; label: string }> 
   })),
 ];
 
+/**
+ * The reciters gathered by language, each language once in the order it first comes and its
+ * voices in theirs, as a menu of them sets each language under one heading.
+ */
+export function byLanguage<R extends Pick<Reciter, "language">>(
+  reciters: readonly R[],
+): [string, R[]][] {
+  const groups = new Map<string, R[]>();
+  for (const r of reciters) {
+    const voices = groups.get(r.language);
+    if (voices) voices.push(r);
+    else groups.set(r.language, [r]);
+  }
+  return [...groups];
+}
+
 export const languageLabel = (id: string) =>
   RECITATION_LANGUAGES.find((l) => l.id === id)?.label ?? id;
 

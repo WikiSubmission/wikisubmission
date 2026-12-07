@@ -531,12 +531,15 @@ struct Community: Decodable, Identifiable, Hashable {
     let position: Int
     let countries: [String]?
 
-    /// Whether it is one country's own, its title that country's name in English, as the rows
-    /// write titles (the United States, which also holds Puerto Rico; Canada), rather than a part
-    /// of the world that holds many (Europe), as the site's `areaIsCountry`.
+    /// Whether it is one country's own: it holds that country alone, whatever it is titled
+    /// (Turkey, which the region names call Türkiye), or its title is the English name of one it
+    /// holds, as the rows write titles (the United States, which also holds Puerto Rico), rather
+    /// than a part of the world that holds many (Europe), as the site's `areaIsCountry`. A copy
+    /// of the pack older than the countries counts as a country's.
     var isCountry: Bool {
+      guard let countries, countries.count > 1 else { return true }
       let english = Locale(identifier: "en")
-      return (countries ?? []).contains { english.localizedString(forRegionCode: $0) == title }
+      return countries.contains { english.localizedString(forRegionCode: $0) == title }
     }
   }
 
@@ -1111,8 +1114,9 @@ struct CommunitiesHome: View {
             let nearIDs = Set(near.map(\.id))
             // Each region folds under its title, as the site's page folds its areas, every one
             // open at first, and within one, a shelf of cards a country, those within a drive
-            // first, the country named unless the region is one country's own and holds no
-            // other, so Stockholm reads as Sweden's under Europe.
+            // first. A country's own region names a country over its shelf only where it holds
+            // another; in a region of many (Europe) each card says its country in place of its
+            // state, so Stockholm reads as Sweden's, and no shelf is titled.
             ForEach(groups, id: \.title) { region in
               let open = !turned.contains(region.title)
               regionHeader(region.title, open: open)
@@ -1127,12 +1131,13 @@ struct CommunitiesHome: View {
                 }
                 ForEach(countries, id: \.self) { country in
                   let items = ordered.filter { $0.country == country }
+                  let own = Community.isCountryArea(of: items)
                   VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-                    if countries.count > 1 || !Community.isCountryArea(of: items), let first = items.first {
+                    if own, countries.count > 1, let first = items.first {
                       Text(first.countryName).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
                         .padding(.horizontal, margin)
                     }
-                    shelf(items, near: nearIDs)
+                    shelf(items, near: nearIDs, named: !own)
                     if Community.listed(items).count > Self.long {
                       // See all, a small glass pill with its chevron, as the site's row ends.
                       Button {
@@ -1326,8 +1331,9 @@ struct CommunitiesHome: View {
   }
 
   /// A country's places as a shelf of cards, as Explore and the site's page set them: a community
-  /// its own card, those sharing a vicinity one card, each opening its page.
-  private func shelf(_ items: [Community], near: Set<String>) -> some View {
+  /// its own card, those sharing a vicinity one card, each opening its page. `named`, in a region
+  /// of many countries, each card says its country in place of its state.
+  private func shelf(_ items: [Community], near: Set<String>, named: Bool = false) -> some View {
     // Every card measured, so See all under the row stands under its cards as other regions open.
     Shelf(size: .cards, even: true) {
       ForEach(Community.listed(items)) { listed in
@@ -1336,7 +1342,7 @@ struct CommunitiesHome: View {
           Button { router.show(.community(community.id)) } label: {
             CommunityCard(
               community: community, near: near.contains(community.id),
-              yours: community.id == session.profile?.communityID
+              yours: community.id == session.profile?.communityID, named: named
             )
           }
           .cardLink()
@@ -1475,7 +1481,8 @@ struct CommunitiesNotice: View {
 struct CommunityCard: View {
   /// The city, or a vicinity's name.
   let title: String
-  /// Its state, or where a vicinity's places are; on its own page, its state and country.
+  /// Its state (its country in a region of many), or where a vicinity's places are; on its own
+  /// page, its state and country.
   let place: String
   let picture: URL?
   /// How many places, people to reach and gatherings it lists, each a pill of a glyph and its count.
@@ -1496,9 +1503,10 @@ struct CommunityCard: View {
   /// The shade at the head and the foot, from how light the picture is there (`PictureLight`).
   @State private var shade = PictureLight.unmeasured
 
-  @MainActor init(community: Community, near: Bool = false, yours: Bool = false, heading: Bool = false) {
+  /// `named`, in a region of many countries, says its country where it would say its state.
+  @MainActor init(community: Community, near: Bool = false, yours: Bool = false, heading: Bool = false, named: Bool = false) {
     title = community.city
-    place = heading ? community.located : community.state
+    place = heading ? community.located : named ? community.countryName : community.state
     note = heading ? Community.vicinities.first { $0.id == community.vicinity }?.title : nil
     picture = community.picture
     places = community.locationCount

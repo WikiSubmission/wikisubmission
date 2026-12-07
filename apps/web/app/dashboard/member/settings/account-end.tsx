@@ -36,7 +36,7 @@ export function AccountEnd() {
       <FieldDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title="Delete your account?"
+        title="Delete account"
         note="Your account and everything kept with it are removed now. This cannot be undone."
         destructive
         busy={pending}

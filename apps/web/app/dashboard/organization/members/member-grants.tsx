@@ -1,10 +1,21 @@
 "use client";
 
-import { Button, Checkbox, Fact, Facts, FieldDialog, Select, Text, TextArea, VStack } from "@ws/ui";
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  Fact,
+  Facts,
+  FieldDialog,
+  HStack,
+  Select,
+  TextArea,
+  VStack,
+} from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Failure } from "../../../../components/failure";
-import { PERMISSIONS } from "../../../../content/access";
+import { NOTE_PLACEHOLDER, PERMISSIONS } from "../../../../content/access";
 import { NOT_SAVED } from "../../../../content/errors";
 import type { Area } from "../../../../lib/communities/areas";
 import { CONCERNS, type Concern, scopesOf } from "../../../../lib/dashboard/contributions";
@@ -21,7 +32,8 @@ export interface HeldGrant {
 /**
  * What someone may edit beyond their role, on their sheet as its other facts stand: each grant a
  * row by what it covers, who gave it beneath, and Remove at its end, which asks for a note
- * to them, for a developer and above; then, for an admin, Give, which opens a small card: on a
+ * to them, for a developer and above, or the empty cutout where there are none; then, for an
+ * admin, Give permission, which opens a small card: on a
  * contributor's sheet the concern and an area or language, on a member's one community to manage,
  * the scope approving their request would give, without their having to ask.
  */
@@ -69,51 +81,48 @@ export function MemberGrants({
       }
     });
   const scopes = scopesOf(concern, areas);
+  const give = admin ? (
+    <Button
+      disabled={pending}
+      onClick={() => {
+        setNotify(false);
+        setGranting(true);
+      }}
+    >
+      {PERMISSIONS.give}
+    </Button>
+  ) : undefined;
   return (
-    <VStack spacing="xs">
-      <Facts label={PERMISSIONS.title}>
-        {grants.length ? (
-          grants.map((g) => (
-            <Fact
-              key={`${g.concern}:${g.scope}`}
-              name={g.title}
-              detail={g.granted_by ? `Given by ${g.granted_by}` : null}
-            >
-              <Button
-                size="small"
-                disabled={pending}
-                onClick={() => {
-                  setNotify(false);
-                  setNote("");
-                  setTaking(g);
-                }}
+    <VStack spacing="sm">
+      {grants.length ? (
+        <>
+          <Facts label={PERMISSIONS.title}>
+            {grants.map((g) => (
+              <Fact
+                key={`${g.concern}:${g.scope}`}
+                name={g.title}
+                detail={g.granted_by ? `Given by ${g.granted_by}` : null}
               >
-                {PERMISSIONS.remove}
-              </Button>
-            </Fact>
-          ))
-        ) : admin ? null : (
-          <Fact name={PERMISSIONS.title} detail={null}>
-            <Text as="span" font="subhead" color="secondary">
-              {PERMISSIONS.none}
-            </Text>
-          </Fact>
-        )}
-        {admin ? (
-          <Fact name={PERMISSIONS.give} detail={null}>
-            <Button
-              size="small"
-              disabled={pending}
-              onClick={() => {
-                setNotify(false);
-                setGranting(true);
-              }}
-            >
-              Give
-            </Button>
-          </Fact>
-        ) : null}
-      </Facts>
+                <Button
+                  size="small"
+                  destructive
+                  disabled={pending}
+                  onClick={() => {
+                    setNotify(false);
+                    setNote("");
+                    setTaking(g);
+                  }}
+                >
+                  {PERMISSIONS.remove}
+                </Button>
+              </Fact>
+            ))}
+          </Facts>
+          {give ? <HStack>{give}</HStack> : null}
+        </>
+      ) : (
+        <EmptyState action={give}>{PERMISSIONS.none}</EmptyState>
+      )}
       {why && taking === null && !granting ? <Failure why={why} /> : null}
       <FieldDialog
         open={taking !== null}
@@ -130,21 +139,17 @@ export function MemberGrants({
       >
         <TextArea
           data-autofocus
-          aria-label="Reason (optional)"
-          placeholder="Reason (optional)"
+          aria-label={NOTE_PLACEHOLDER}
+          placeholder={NOTE_PLACEHOLDER}
           rows={3}
           maxLength={500}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
+        {/* The note is kept in permission history either way; told, they read it too. */}
         <Checkbox checked={notify} onChange={setNotify}>
-          Tell {name}
+          Tell {name}, with the note
         </Checkbox>
-        <Text font="caption">
-          {notify
-            ? "The reason is included in the message."
-            : "The reason is kept in permission history."}
-        </Text>
       </FieldDialog>
       <FieldDialog
         open={granting}
@@ -153,6 +158,7 @@ export function MemberGrants({
         note={contributor ? undefined : `${name} will edit this community alone, as its manager.`}
         busy={pending}
         error={why}
+        canSave={contributor || community !== ""}
         saveLabel="Give"
         onSave={() =>
           run(() =>
@@ -206,7 +212,9 @@ export function MemberGrants({
                 value={scope}
                 onChange={(e) => setScope(e.target.value)}
               >
-                <option value="">All</option>
+                <option value="">
+                  {CONCERNS[concern].scopes === "languages" ? "All languages" : "All areas"}
+                </option>
                 {scopes.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.title}

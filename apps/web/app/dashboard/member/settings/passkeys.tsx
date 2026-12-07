@@ -1,6 +1,15 @@
 "use client";
 
-import { Button, CloseGlyph, FieldDialog, GlyphButton, Table, TableRow, VStack } from "@ws/ui";
+import {
+  Button,
+  CloseGlyph,
+  FieldDialog,
+  GlyphButton,
+  Table,
+  TableRow,
+  ThinkingStar,
+  VStack,
+} from "@ws/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Failure } from "../../../../components/failure";
 import { browserAuth } from "../../../../lib/auth/client";
@@ -89,11 +98,13 @@ export function Passkeys() {
         ]}
         className="w-full"
         empty={
-          keys === null
-            ? "Reading the passkeys"
-            : can
-              ? "No passkeys yet"
-              : "This browser cannot make passkeys."
+          keys === null ? (
+            <ThinkingStar />
+          ) : can ? (
+            "No passkeys yet"
+          ) : (
+            "This browser cannot make passkeys."
+          )
         }
         emptyAction={keys !== null && can ? cta : null}
       >

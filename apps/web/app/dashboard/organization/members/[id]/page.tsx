@@ -1,5 +1,5 @@
 import { atLeast } from "@ws/db";
-import { Avatar, Card, Disclosure, HStack, Pill, Table, TableRow, Text, VStack } from "@ws/ui";
+import { Disclosure, HStack, MemberCard, Table, TableRow, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { PERMISSIONS } from "../../../../../content/access";
 import { supabaseEnv } from "../../../../../lib/auth/env";
@@ -38,8 +38,8 @@ export async function generateMetadata({ params }: Params) {
 }
 
 /**
- * One account, in the sheet over the directory, in the order every part of it is read: for a
- * developer its activity in the identity card (`MemberSnapshot`), then what it may edit beyond
+ * One account, in the sheet over the directory, in the order every part of it is read: the member
+ * card and their few words, for a developer its activity at a glance (`MemberSnapshot`), then what it may edit beyond
  * its role and the folded account details, each fact editable by those allowed. The other folds say what each
  * holds before it is opened: where it was last seen, its devices, its notifications, its AI
  * usage, its permission history and the changes of its role. The directory only shows; this is
@@ -60,41 +60,27 @@ export default async function MemberSheet({ params }: Params) {
   if (error) throw new Error(`member: ${error.message}`);
   if (!m) notFound();
   const name = profileName(m);
+  const home = m.community_id
+    ? await db.from("communities").select("image_url").eq("id", m.community_id).maybeSingle()
+    : null;
   return (
     <>
-      <SheetTitle title={name} caption={roleLabel(m.role)} />
+      {/* The card names the person and their role, so the bar carries the name alone. */}
+      <SheetTitle title={name} />
       <VStack spacing="lg">
-        <Card padding="lg">
-          <VStack spacing="lg">
-            <HStack alignment="top" spacing="md" className="min-w-0">
-              <Avatar name={name} src={avatarSrc(m, supabaseEnv().url)} size="extraLarge" />
-              <VStack spacing="sm" className="min-w-0">
-                <VStack spacing="xs" className="min-w-0">
-                  <Text as="h2" font="heading" className="break-words">
-                    {name}
-                  </Text>
-                  {m.email ? (
-                    <Text font="subhead" className="break-words">
-                      {m.email}
-                    </Text>
-                  ) : null}
-                </VStack>
-                <HStack spacing="sm" wrap>
-                  <Pill>{roleLabel(m.role)}</Pill>
-                  <Text as="span" font="caption">
-                    <JoinedWith since={m.created_at} providers={m.providers} prefix="Joined" />
-                  </Text>
-                </HStack>
-                {m.bio ? (
-                  <Text font="subhead" className="line-clamp-2 break-words">
-                    {m.bio}
-                  </Text>
-                ) : null}
-              </VStack>
-            </HStack>
-            {atLeast(viewer.role, "developer") ? <MemberSnapshot id={id} /> : null}
-          </VStack>
-        </Card>
+        <VStack spacing="md">
+          <MemberCard
+            seed={m.id}
+            name={name}
+            avatar={avatarSrc(m, supabaseEnv().url)}
+            email={m.email}
+            backdrop={home?.data?.image_url}
+            roleLabel={roleLabel(m.role)}
+            since={<JoinedWith since={m.created_at} providers={m.providers} prefix="Since" />}
+          />
+          {m.bio ? <Text className="break-words">{m.bio}</Text> : null}
+          {atLeast(viewer.role, "developer") ? <MemberSnapshot id={id} /> : null}
+        </VStack>
         <VStack spacing="lg">
           {atLeast(m.role, "contributor") ||
           access.grants.length > 0 ||
@@ -142,7 +128,7 @@ export default async function MemberSheet({ params }: Params) {
                   label={PERMISSIONS.history}
                   columns={[
                     { key: "what", header: "What" },
-                    { key: "step", header: "Step", wide: true },
+                    { key: "step", header: "Step", wrap: true },
                     { key: "when", header: "When", kind: "mono" },
                   ]}
                 >
@@ -152,7 +138,7 @@ export default async function MemberSheet({ params }: Params) {
                       cells={{
                         what: s.title,
                         step: s.note
-                          ? `${stepWords(s.kind, s.actor)}: ${s.note}`
+                          ? `${stepWords(s.kind, s.actor)}. ${s.note}`
                           : stepWords(s.kind, s.actor),
                         when: <When iso={s.created_at} />,
                       }}

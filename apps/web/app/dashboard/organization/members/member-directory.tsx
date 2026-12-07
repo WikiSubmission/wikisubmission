@@ -8,17 +8,19 @@ import {
   ChipGroup,
   GlobeGlyph,
   HStack,
+  NamedCell,
   Pill,
-  type PillTint,
   SearchField,
   Table,
   TableRow,
   Text,
   TextButton,
+  ThinkingStar,
   VStack,
 } from "@ws/ui";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Failure } from "../../../../components/failure";
 import { TRY_AGAIN } from "../../../../content/errors";
 import { APP_NAMES } from "../../../../lib/dashboard/app-versions";
 import {
@@ -37,14 +39,6 @@ import { PermissionPills } from "../../_frame/permission-pills";
 import { findMembers } from "./actions";
 import { memberHref } from "./links";
 import type { MemberPage } from "./reads";
-
-const ROLE_TONE: Record<Role, PillTint> = {
-  member: "sage",
-  contributor: "sage",
-  developer: "indigo",
-  admin: "rose",
-  board: "warning",
-};
 
 /** How long typing rests before the search goes to the server. */
 const SETTLE_MS = 250;
@@ -232,6 +226,8 @@ export function MemberDirectory({
         {
           key: "member",
           header: "Member",
+          // The pills beneath a name wrap onto another line rather than being cut short.
+          wrap: true,
           sort: {
             ...(sort === "name"
               ? { direction: "ascending" as const }
@@ -283,32 +279,20 @@ export function MemberDirectory({
             </VStack>
           </HStack>
           <ChipGroup label="Role" visibleLabel>
-            <Chip
-              selected={role === "all"}
-              aria-pressed={role === "all"}
-              count={everyone}
-              onClick={() => chooseRole("all")}
-            >
+            <Chip selected={role === "all"} count={everyone} onClick={() => chooseRole("all")}>
               Everyone
             </Chip>
             {[...ROLES].reverse().map((r) => (
-              <Chip
-                key={r}
-                selected={role === r}
-                aria-pressed={role === r}
-                count={counts[r]}
-                onClick={() => chooseRole(r)}
-              >
+              <Chip key={r} selected={role === r} count={counts[r]} onClick={() => chooseRole(r)}>
                 {label(r)}
               </Chip>
             ))}
           </ChipGroup>
-          <ChipGroup label="More filters" visibleLabel>
+          <ChipGroup label="Show" visibleLabel>
             {MEMBER_SHOWS.map((s) => (
               <Chip
                 key={s.id}
                 selected={show === s.id}
-                aria-pressed={show === s.id}
                 onClick={() => keep("show", show === s.id ? null : s.id)}
               >
                 {s.label}
@@ -319,30 +303,17 @@ export function MemberDirectory({
       }
       footer={
         <HStack wrap className="justify-between">
-          <span aria-live="polite">
-            {failed && !rows.length ? null : failed ? (
-              <Text as="span" font="caption" color="danger">
-                The search did not run. {retry}
-              </Text>
-            ) : left > 0 ? (
-              `${n(rows.length)} of ${n(found?.total ?? 0)} shown, ${n(everyone)} in all`
-            ) : (
-              `${n(found?.total ?? 0)} of ${n(everyone)} accounts`
-            )}
-          </span>
+          <span aria-live="polite">{`${n(rows.length)} of ${n(found?.total ?? 0)}`}</span>
           {left > 0 ? (
-            <span ref={sentinel} aria-live="polite">
+            <span ref={sentinel} className="flex items-center">
+              {/* Why the next page did not come is a toast; the way to ask again stays here. */}
+              <Failure why={pageFailed ? "Could not load more." : null} />
               {pageFailed ? (
-                <Text as="span" font="caption" color="danger">
-                  Could not load more.{" "}
-                  <TextButton font="caption" onClick={more}>
-                    {TRY_AGAIN}
-                  </TextButton>
-                </Text>
+                <TextButton font="caption" onClick={more}>
+                  {TRY_AGAIN}
+                </TextButton>
               ) : (
-                <Text as="span" font="caption">
-                  Loading more...
-                </Text>
+                <ThinkingStar />
               )}
             </span>
           ) : null}
@@ -352,7 +323,7 @@ export function MemberDirectory({
         failed ? (
           <>The search did not run. {retry}</>
         ) : loading || !found ? (
-          "Searching"
+          <ThinkingStar />
         ) : (
           "No one matches."
         )
@@ -366,13 +337,11 @@ export function MemberDirectory({
           selected={path === memberHref(m.id)}
           cells={{
             member: (
-              <HStack alignment="center">
+              <HStack alignment="center" className="py-xs">
                 <Avatar name={m.name} src={m.avatar} size="small" />
-                <span className="flex min-w-0 flex-col items-start py-xs">
-                  <HStack spacing="xs" className="min-w-0 max-w-full flex-wrap">
-                    {/* A tight line, so a wrapped row of pills sits as close under the name as
-                        under one another. */}
-                    <span className="min-w-0 truncate leading-tight">
+                <NamedCell
+                  name={
+                    <>
                       {m.name}
                       {m.id === viewerId ? (
                         <Text as="span" font="caption" color="tertiary">
@@ -380,9 +349,12 @@ export function MemberDirectory({
                           you
                         </Text>
                       ) : null}
-                    </span>
+                    </>
+                  }
+                >
+                  <HStack spacing="xs" wrap>
                     {atLeast(m.role, "contributor") ? (
-                      <Pill size="small" tint={ROLE_TONE[m.role]}>
+                      <Pill size="small">
                         <Text as="span" font="badge" color="primary">
                           {label(m.role)}
                         </Text>
@@ -392,15 +364,10 @@ export function MemberDirectory({
                       <PermissionPills grants={m.permissions} size="small" />
                     ) : null}
                     {m.community ? (
-                      <Pill
-                        size="small"
-                        tint="amber"
-                        className="shrink-0"
-                        fullText={`Community: ${m.community}`}
-                      >
+                      <Pill size="small" fullText={`Community: ${m.community}`}>
                         <GlobeGlyph aria-hidden color="primary" className="size-sm" />
                         <span className="sr-only">Community: </span>
-                        <Text as="span" font="badge" color="primary" className="truncate">
+                        <Text as="span" font="badge" color="primary">
                           {m.community}
                         </Text>
                       </Pill>
@@ -408,27 +375,21 @@ export function MemberDirectory({
                     {m.apps.map((app) => {
                       const name = APP_NAMES[app.platform];
                       return (
-                        <Pill
-                          key={app.platform}
-                          size="small"
-                          tint="plum"
-                          className="shrink-0"
-                          fullText={`${name} ${app.version}`}
-                        >
+                        <Pill key={app.platform} size="small" fullText={`${name} ${app.version}`}>
                           <BrandGlyph
                             brand={app.platform === "ios" ? "apple" : "android"}
                             size="text"
                             color="primary"
                           />
                           <span className="sr-only">{name} </span>
-                          <Text as="span" font="badge" color="primary" className="truncate">
+                          <Text as="span" font="badge" color="primary">
                             {app.version}
                           </Text>
                         </Pill>
                       );
                     })}
                   </HStack>
-                </span>
+                </NamedCell>
               </HStack>
             ),
             email: m.email ?? "",

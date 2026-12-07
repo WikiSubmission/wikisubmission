@@ -23,7 +23,7 @@ import { removeReligion } from "./actions";
  * rows a religion opens (a Submitter's physical community). The choice is a dialog of the
  * religions; choosing one and saving gives it. Leaving Submitter says it takes you out of your community, since a community is a
  * Submitter's. Remove, at the leading end of the dialog's foot, asks first, then takes the religion
- * back and the community with it.
+ * back and the community with it; kept, it returns to the choice.
  */
 export function Religion({
   value,
@@ -99,8 +99,13 @@ export function Religion({
   const confirm = (
     <FieldDialog
       open={removing}
-      onClose={() => setRemoving(false)}
-      title="Remove your religion"
+      // Kept, the religion goes back to its editor, as a kept picture does.
+      onClose={() => {
+        setRemoving(false);
+        setWhy(null);
+        setOpen(true);
+      }}
+      title="Remove religion"
       note={
         community
           ? `Your religion is cleared, and you leave ${community}.`

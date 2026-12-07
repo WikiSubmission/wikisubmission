@@ -19,7 +19,8 @@ const named = (title: string, community: string | null) =>
  * What the person may do, as a section of their Profile, kept to a glance: pills for what they
  * manage, what else they edit and what they have asked for (everything, for a developer and
  * above), the same grammar as the directory. Each permission by name with Stop editing, each
- * open request with its note and Withdraw, and every step on their record are one fold away, so
+ * open request with its note and Withdraw, and every step on their record beneath them, are one
+ * fold away, so
  * the section is as tall at one permission as at fifteen. The role is on their card. A member who
  * holds nothing and has asked for nothing has no such section.
  */
@@ -75,35 +76,27 @@ export async function PermissionsSummary({ viewer }: { viewer: Viewer }) {
             </Facts>
           ) : null}
           {steps.length ? (
-            <Disclosure
-              summary={
-                <Text as="span" font="label">
-                  {PERMISSIONS.history}
-                </Text>
-              }
+            <Table
+              label={PERMISSIONS.history}
+              columns={[
+                { key: "what", header: "What", name: true },
+                { key: "step", header: "Step", wrap: true },
+                { key: "when", header: "When", kind: "mono" },
+              ]}
             >
-              <Table
-                label={PERMISSIONS.history}
-                columns={[
-                  { key: "what", header: "What", name: true },
-                  { key: "step", header: "Step", wrap: true },
-                  { key: "when", header: "When", kind: "mono", alignment: "trailing" },
-                ]}
-              >
-                {steps.map((s) => (
-                  <TableRow
-                    key={s.id}
-                    cells={{
-                      what: s.title,
-                      step: s.note
-                        ? `${stepWords(s.kind, s.actor)}: ${s.note}`
-                        : stepWords(s.kind, s.actor),
-                      when: <When iso={s.created_at} />,
-                    }}
-                  />
-                ))}
-              </Table>
-            </Disclosure>
+              {steps.map((s) => (
+                <TableRow
+                  key={s.id}
+                  cells={{
+                    what: s.title,
+                    step: s.note
+                      ? `${stepWords(s.kind, s.actor)}. ${s.note}`
+                      : stepWords(s.kind, s.actor),
+                    when: <When iso={s.created_at} />,
+                  }}
+                />
+              ))}
+            </Table>
           ) : null}
         </VStack>
       </Disclosure>

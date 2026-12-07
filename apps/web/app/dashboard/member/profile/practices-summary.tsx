@@ -3,9 +3,7 @@
 import type { PracticePlace } from "@ws/db/contract";
 import { site } from "@ws/site";
 import {
-  ArrowGlyph,
   Button,
-  ButtonLink,
   CheckSeal,
   EditGlyph,
   EmptyState,
@@ -15,7 +13,6 @@ import {
   GlyphLink,
   HStack,
   RefreshButton,
-  Spacer,
   Text,
   VStack,
 } from "@ws/ui";
@@ -34,9 +31,8 @@ const EVERY_MS = 60_000;
  * the city with its edit glyph, its time now, then the prayer as the app's head says it ("It's
  * noon. Afternoon in 2h 5m.") and where the month of fasting stands, each a row that opens its view. The glance is
  * read again each minute, and a footnote says when, with a refresh that shows once the reading has
- * stood. Last, Notifications: where they stand; on, the pencil and the whole row open them, as City
- * does; off, Configure at the row's trailing end. Without a city,
- * the cutout that asks for one.
+ * stood. Last, Notifications: where they stand, the pencil opening them as City's does, on or
+ * off. Without a city, the cutout that asks for one.
  */
 export function PracticesSummary({
   initial,
@@ -49,7 +45,11 @@ export function PracticesSummary({
   const router = useRouter();
   const { city, choose, remove } = useCity({ initial, signedIn: true });
   const [open, setOpen] = useState(false);
-  const [glance, setGlance] = useState<ReturnType<typeof practicesGlance> | null>(null);
+  // The first glance is read as the page renders, so its rows arrive with it rather than after
+  // hydration; the effect below reads it again in the browser and each minute after.
+  const [glance, setGlance] = useState<ReturnType<typeof practicesGlance> | null>(() =>
+    city ? practicesGlance(city, new Date()) : null,
+  );
   useEffect(() => {
     if (!city) return setGlance(null);
     const read = () => setGlance(practicesGlance(city, new Date()));
@@ -87,7 +87,7 @@ export function PracticesSummary({
     <VStack spacing="xs">
       <Facts label="Practices">
         <Fact name="City">
-          <span className="min-w-0 truncate">{city.label}</span>
+          <span className="min-w-0">{city.label}</span>
           <GlyphButton
             aria-label="Change city"
             className="records-edit ms-auto"
@@ -96,49 +96,45 @@ export function PracticesSummary({
             <EditGlyph />
           </GlyphButton>
         </Fact>
-        {glance ? <Fact name="Time">{glance.time}</Fact> : null}
+        {/* The server reads the same moment a breath earlier, so a minute may turn between the
+            two; the browser's reading stands. */}
+        {glance ? (
+          <Fact name="Time">
+            <span suppressHydrationWarning>{glance.time}</span>
+          </Fact>
+        ) : null}
         {glance?.prayer ? (
           <Fact name="Prayer" href={`${site.practices}/prayer-times`}>
-            {glance.prayer}
+            <span suppressHydrationWarning>{glance.prayer}</span>
           </Fact>
         ) : null}
         {glance?.fasting ? (
           <Fact name="Fasting" href={`${site.practices}/fasting`}>
-            {glance.fasting}
+            <span suppressHydrationWarning>{glance.fasting}</span>
           </Fact>
         ) : null}
         <Fact name="Notifications">
-          {notifications.on ? (
-            <>
-              <HStack spacing="xs" className="min-w-0">
-                <CheckSeal />
-                <span className="min-w-0 truncate">{notifications.summary}</span>
-              </HStack>
-              {/* On, the row is the way in, as City is: the pencil's target covers it. */}
-              <GlyphLink
-                href={notifications.href}
-                aria-label="Change notifications"
-                className="records-edit ms-auto"
-              >
-                <EditGlyph />
-              </GlyphLink>
-            </>
-          ) : (
-            <HStack spacing="xs" className="w-full">
-              <span>{notifications.summary}</span>
-              <Spacer />
-              <ButtonLink size="small" href={notifications.href}>
-                Configure
-                <ArrowGlyph aria-hidden />
-              </ButtonLink>
-            </HStack>
-          )}
+          <HStack spacing="xs" className="min-w-0">
+            {notifications.on ? <CheckSeal /> : null}
+            <span className="min-w-0">{notifications.summary}</span>
+          </HStack>
+          {/* The row is the way in, as City is: the pencil's target covers it. */}
+          <GlyphLink
+            href={notifications.href}
+            aria-label="Change notifications"
+            className="records-edit ms-auto"
+          >
+            <EditGlyph />
+          </GlyphLink>
         </Fact>
       </Facts>
       <HStack spacing="xs">
         {glance ? (
           <Text font="caption">
-            Updated <time dateTime={glance.at.toISOString()}>{deviceClock.format(glance.at)}</time>
+            Updated{" "}
+            <time dateTime={glance.at.toISOString()} suppressHydrationWarning>
+              {deviceClock.format(glance.at)}
+            </time>
             <RefreshButton
               onRefresh={() => {
                 setGlance(practicesGlance(city, new Date()));

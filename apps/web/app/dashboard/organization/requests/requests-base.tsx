@@ -1,16 +1,5 @@
-import {
-  Card,
-  CheckGlyph,
-  focusRing,
-  HStack,
-  List,
-  Pill,
-  Table,
-  TableRow,
-  Text,
-  VStack,
-} from "@ws/ui";
-import Link from "next/link";
+import { NamedCell, Pill, Table, TableRow, Text, VStack } from "@ws/ui";
+import { PERMISSIONS } from "../../../../content/access";
 import { When } from "../../_frame/local-time";
 import { Group } from "../../_frame/tab-page";
 import { memberHref } from "../members/links";
@@ -48,50 +37,41 @@ export async function RequestsBase() {
     requests.filter((r) => r.status !== "pending").length === DECIDED_PAGE ||
     suggestionsRead.filter((r) => r.status !== "open").length === DECIDED_PAGE;
   return (
-    <VStack spacing="xl">
+    <VStack spacing="lg">
       <Group id="open-requests" title="Open" mark={<Pill size="small">{open.length}</Pill>}>
-        {open.length ? (
-          <Table
-            label="Open requests and suggestions"
-            columns={[
-              { key: "request", header: "Request", name: true, wrap: true },
-              { key: "when", header: "Received", kind: "mono", size: "fit", wide: true },
-              { key: "action", header: "", kind: "control", size: "fit", alignment: "trailing" },
-            ]}
-          >
-            {open.map((item) => {
-              const r = item.request;
-              const permission = item.kind === "permission";
-              const detail = item.kind === "permission" ? item.request.note : item.request.body;
-              return (
-                <TableRow
-                  key={`${item.kind}-${r.id}`}
-                  href={permission ? memberHref(r.profile_id) : suggestionHref(r.id)}
-                  cells={{
-                    request: (
-                      <RequestTitle
-                        title={
-                          permission ? `Permission to edit ${r.title}` : `Suggestion for ${r.title}`
-                        }
-                        person={r.person}
-                        detail={detail}
+        <Table
+          label="Open requests and suggestions"
+          columns={[
+            { key: "request", header: "Request", name: true, wrap: true },
+            { key: "when", header: "Received", kind: "mono", size: "fit", wide: true },
+            { key: "action", header: "", kind: "control", size: "fit", alignment: "trailing" },
+          ]}
+          empty="No open requests or suggestions."
+        >
+          {open.map((item) => {
+            const r = item.request;
+            const permission = item.kind === "permission";
+            return (
+              <TableRow
+                key={`${item.kind}-${r.id}`}
+                href={permission ? memberHref(r.profile_id) : suggestionHref(r.id)}
+                cells={{
+                  request: <RequestTitle item={item} />,
+                  when: <When iso={r.created_at} />,
+                  action:
+                    item.kind === "permission" ? (
+                      <Decide
+                        id={r.id}
+                        who={r.person}
+                        what={r.title}
+                        manages={Boolean(item.request.community)}
                       />
-                    ),
-                    when: <When iso={r.created_at} />,
-                    action: permission ? <Decide id={r.id} who={r.person} what={r.title} /> : null,
-                  }}
-                />
-              );
-            })}
-          </Table>
-        ) : (
-          <Card>
-            <HStack spacing="sm">
-              <CheckGlyph color="success" aria-hidden />
-              <Text font="subhead">No open requests or suggestions.</Text>
-            </HStack>
-          </Card>
-        )}
+                    ) : null,
+                }}
+              />
+            );
+          })}
+        </Table>
       </Group>
       {history.length ? (
         <Group
@@ -104,81 +84,73 @@ export async function RequestsBase() {
             </Pill>
           }
         >
-          <List as="ul" aria-label="Request history">
+          <Table
+            label="Request history"
+            columns={[
+              { key: "request", header: "Request", wrap: true },
+              { key: "decision", header: "Decision", kind: "control", size: "fit" },
+              { key: "when", header: "When", kind: "mono" },
+            ]}
+            footer={limited ? `The latest ${DECIDED_PAGE} decisions of each kind` : undefined}
+          >
             {history.map((item) => {
               const r = item.request;
               const permission = item.kind === "permission";
               const decision = STATUS[r.status] ?? r.status;
-              const detail = item.kind === "permission" ? item.request.note : item.request.body;
               return (
-                <li key={`${item.kind}-${r.id}`}>
-                  <Link
-                    href={permission ? memberHref(r.profile_id) : suggestionHref(r.id)}
-                    className={`flex min-w-0 flex-wrap items-start justify-between gap-sm px-md py-sm hover:bg-hover ${focusRing}`}
-                  >
-                    <VStack spacing="xs" className="min-w-0 flex-1">
-                      <Text as="span" font="label-sm" className="break-words">
-                        {permission ? `Permission to edit ${r.title}` : `Suggestion for ${r.title}`}
-                      </Text>
-                      <Text as="span" font="caption" className="break-words">
-                        {r.person}
-                        {detail ? `: ${detail}` : ""}
-                      </Text>
-                      {r.answer ? (
-                        <Text as="span" font="caption" className="break-words">
-                          {r.answer}
-                        </Text>
-                      ) : null}
-                    </VStack>
-                    <VStack spacing="xs" className="items-end">
-                      <Pill
-                        size="small"
-                        tone={r.status === "approved" || r.status === "made" ? "success" : "quiet"}
-                      >
+                <TableRow
+                  key={`${item.kind}-${r.id}`}
+                  href={permission ? memberHref(r.profile_id) : suggestionHref(r.id)}
+                  cells={{
+                    request: <RequestTitle item={item} answer={r.answer} />,
+                    decision: (
+                      <Pill size="small">
                         {r.decided_by ? `${decision} by ${r.decided_by}` : decision}
                       </Pill>
-                      <Text as="span" font="caption">
-                        {r.decided_at ? (
-                          <When iso={r.decided_at} />
-                        ) : (
-                          <>
-                            Received <When iso={r.created_at} />
-                          </>
-                        )}
-                      </Text>
-                    </VStack>
-                  </Link>
-                </li>
+                    ),
+                    when: <When iso={r.decided_at ?? r.created_at} />,
+                  }}
+                />
               );
             })}
-          </List>
-          {limited ? (
-            <Text font="caption">The latest {DECIDED_PAGE} decisions of each kind</Text>
-          ) : null}
+          </Table>
         </Group>
       ) : null}
     </VStack>
   );
 }
 
-function RequestTitle({
-  title,
-  person,
-  detail,
-}: {
-  title: string;
-  person: string;
-  detail?: string | null;
-}) {
+type Item =
+  | { kind: "permission"; request: Awaited<ReturnType<typeof editRequests>>[number] }
+  | { kind: "suggestion"; request: Awaited<ReturnType<typeof suggestions>>[number] };
+
+/**
+ * What a request or a suggestion is, with who sent it beneath and what they said beneath that,
+ * then the answer once there is one. A community is managed, anything else edited, in the words
+ * the permission pills use.
+ */
+function RequestTitle({ item, answer }: { item: Item; answer?: string | null }) {
+  const r = item.request;
+  const title =
+    item.kind === "permission"
+      ? `Permission to ${PERMISSIONS.verb(Boolean(item.request.community))} ${r.title}`
+      : `Suggestion for ${r.title}`;
+  const detail = item.kind === "permission" ? item.request.note : item.request.body;
   return (
-    <VStack spacing="xs" className="min-w-0 py-xs">
-      <Text as="span" font="label-sm" className="break-words">
-        {title}
+    <NamedCell name={title}>
+      <Text as="span" font="caption">
+        {r.person}
       </Text>
-      <Text as="span" font="caption" className="break-words">
-        {person}
-        {detail ? `: ${detail}` : ""}
-      </Text>
-    </VStack>
+      {detail ? (
+        <Text as="span" font="caption">
+          {detail}
+        </Text>
+      ) : null}
+      {answer ? (
+        <Text as="span" font="caption">
+          {answer}
+        </Text>
+      ) : null}
+    </NamedCell>
   );
 }

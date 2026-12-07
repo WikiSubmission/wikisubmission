@@ -84,7 +84,7 @@ export const ACCOUNT_SECTIONS: AccountSection[] = [
 export const PROFILE_SECTIONS: AccountSection[] = [
   {
     id: "religion",
-    title: "Your religion",
+    title: "Religion",
     minimum: "member",
     // A Submitter's physical community is the next row.
     Body: ({ religion, profile, communityId, communities }) => (

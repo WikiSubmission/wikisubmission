@@ -7,7 +7,7 @@ export const NO_CITY = "No city by that name. Add its country.";
 
 /** No city kept yet, where the profile and the home page's prayers ask for one. */
 export const NO_CITY_YET = {
-  line: "No city yet. Add one for prayer & fasting times.",
+  line: "No city yet. Add one for prayer and fasting times.",
   action: "Choose a city",
 };
 

@@ -8,7 +8,7 @@ import {
   streamByKey,
   streamPreference,
 } from "@ws/db/contract";
-import { Disclosure, EmptyState, Fact, Facts, Text, VStack } from "@ws/ui";
+import { Disclosure, EmptyState, Fact, Facts, Text } from "@ws/ui";
 import { authClient } from "../../../../lib/auth/server";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
@@ -135,8 +135,8 @@ export async function MemberActivity({ id }: { id: string }) {
           </Facts>
         </div>
       </Disclosure>
-      <Disclosure heading="h3" headingFont="heading" defaultOpen summary="AI usage">
-        <VStack spacing="sm" className="pt-md">
+      <Disclosure heading="h3" headingFont="heading" defaultOpen summary="SubmissionAI">
+        <div className="pt-md">
           {ai ? (
             <Facts label="SubmissionAI usage today">
               <Fact name="Messages today">
@@ -152,11 +152,7 @@ export async function MemberActivity({ id }: { id: string }) {
           ) : (
             <EmptyState>No usage on record.</EmptyState>
           )}
-          <Text font="caption">
-            Today's counts against the allowance, which resets at midnight UTC. Deeper answers are
-            included in messages; the last 30 days are in the snapshot above.
-          </Text>
-        </VStack>
+        </div>
       </Disclosure>
     </>
   );

@@ -97,7 +97,7 @@ never Ramadan (`docs/Rules/voice.md`).
 The Profile overview's Practices group shows the city as a fact with its edit glyph, then Time,
 the city's clock with its zone's name, then Prayer and Fasting as one line each
 (`practicesGlance`), each opening its view. The glance is read again each minute and on
-returning to the tab. The list ends on Notifications: where they stand, with Configure.
+returning to the tab. The list ends on Notifications: where they stand, with its pencil.
 
 ## Where it lives
 

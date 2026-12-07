@@ -1,7 +1,7 @@
 "use client";
 
 import type { AiAllowance } from "@ws/db/contract";
-import { type Color, Grid, Meter, Text, ToneBanner, VStack } from "@ws/ui";
+import { type Color, EmptyState, Grid, Meter, Text, ToneBanner, VStack } from "@ws/ui";
 import { useEffect, useState } from "react";
 import { allowanceReset } from "../lib/ai/allowance-reset";
 import { browserAuth } from "../lib/auth/client";
@@ -66,20 +66,23 @@ export function allowanceTone(a: AiAllowance): Extract<Color, "success" | "warni
 
 /**
  * The overview, the allowance page and the chat's Usage share a readout that refreshes while it
- * is open. Without `initial` it reads the allowance as it mounts.
+ * is open. Without `initial` it reads the allowance as it mounts. The reset is worked out as the
+ * readout renders, so it arrives with the rest rather than a moment after: in UTC until the
+ * browser's own zone is known, as a timestamp is, then in the reader's, its countdown kept by a
+ * clock that ticks every ten seconds.
  */
 export function AllowanceSummary({ initial }: { initial?: AiAllowance | null }) {
   const allowance = useAiAllowance(initial === undefined ? {} : { initial });
-  const [reset, setReset] = useState("midnight UTC");
-  const resetsAt = allowance?.resetsAt;
+  const [now, setNow] = useState(() => Date.now());
+  const [here, setHere] = useState(false);
   useEffect(() => {
-    if (!resetsAt) return;
-    const update = () => setReset(allowanceReset(resetsAt, Date.now()));
-    update();
-    const timer = setInterval(update, 10_000);
+    setHere(true);
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(timer);
-  }, [resetsAt]);
-  if (!allowance) return <Text font="subhead">Allowance unavailable. Try refreshing.</Text>;
+  }, []);
+  if (!allowance) return <EmptyState>Allowance unavailable.</EmptyState>;
+  const reset = allowanceReset(allowance.resetsAt, now, here ? undefined : "UTC");
   return <AllowanceReadout allowance={allowance} reset={reset} />;
 }
 
@@ -107,7 +110,11 @@ function AllowanceReadout({ allowance, reset }: { allowance: AiAllowance; reset:
         ))}
       </Grid>
       <Text font="caption">
-        Resets <time dateTime={allowance.resetsAt}>{reset}</time>
+        {/* The server reads the countdown a moment before the browser does; the browser's stands. */}
+        Resets{" "}
+        <time dateTime={allowance.resetsAt} suppressHydrationWarning>
+          {reset}
+        </time>
       </Text>
     </VStack>
   );

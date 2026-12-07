@@ -84,7 +84,8 @@ export function Notifications({
         <Table
           label="Devices"
           columns={[
-            { key: "device", header: "Device" },
+            // A long name wraps beside its marks rather than being cut short.
+            { key: "device", header: "Device", wrap: true },
             { key: "added", header: "Added", kind: "mono", wide: true },
             { key: "test", header: "", kind: "control", alignment: "trailing" },
           ]}
@@ -96,25 +97,23 @@ export function Notifications({
               key={d.id}
               cells={{
                 device: (
-                  <span className="flex min-w-0 flex-col items-start py-xs">
-                    <HStack spacing="xs" className="min-w-0 max-w-full flex-wrap">
-                      <span className="min-w-0 truncate">{d.label}</span>
-                      {d.id === here ? <Pill size="small">This browser</Pill> : null}
-                      {d.disabled_at ? (
-                        <Pill
-                          size="small"
-                          tone="danger"
-                          fullText="Stopped. The device no longer takes notifications."
-                        >
-                          Stopped
-                        </Pill>
-                      ) : !d.enabled ? (
-                        <Pill size="small" fullText="Muted on the device">
-                          Muted
-                        </Pill>
-                      ) : null}
-                    </HStack>
-                  </span>
+                  <HStack spacing="xs" wrap>
+                    {d.label}
+                    {d.id === here ? <Pill size="small">This browser</Pill> : null}
+                    {d.disabled_at ? (
+                      <Pill
+                        size="small"
+                        tone="danger"
+                        fullText="Stopped. The device no longer takes notifications."
+                      >
+                        Stopped
+                      </Pill>
+                    ) : !d.enabled ? (
+                      <Pill size="small" fullText="Muted on the device">
+                        Muted
+                      </Pill>
+                    ) : null}
+                  </HStack>
                 ),
                 added: <When iso={d.created_at} date />,
                 test: (

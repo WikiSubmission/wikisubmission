@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Button,
   CheckGlyph,
   Chip,
   ChipGroup,
@@ -17,7 +18,7 @@ import {
   VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type DragEvent, useEffect, useRef, useState } from "react";
 import { NOT_SAVED } from "../../../../content/errors";
 import { browserAuth } from "../../../../lib/auth/client";
 import { useViewer } from "../../../../lib/auth/viewer";
@@ -60,7 +61,7 @@ const TONE_LABEL: Record<GeometryTone, string> = {
 
 const LETTERS_LABEL: Record<AvatarLetters, string> = {
   one: "First",
-  two: "First + Last",
+  two: "First and last",
 };
 
 /** What the preview shows: the picture as it stands, or one made here. */
@@ -80,7 +81,7 @@ function lookOf(canvas: HTMLCanvasElement, tone: GeometryTone, letters: string):
 /**
  * The person's picture, changed in a dialog: a photo of their own, cut to its middle square, or
  * one made here from a tile tone and their letters, shown in a live preview. A photo is chosen
- * from the card that stands apart for it, pressed or with a file dropped on it, then adjusted
+ * with Choose photo, or a file dropped on the dialog, then adjusted
  * (`PhotoAdjust`) in place of the choices: Use photo sends the square it keeps, Back returns to
  * the choices and sends nothing. Saving sends the picture to their folder of the avatars bucket under a new name, sets it with `set_avatar` and
  * removes the one it replaced; Remove, once a picture is chosen, asks, then goes back to the
@@ -110,7 +111,7 @@ export function AvatarEditor({
   const { reload } = useViewer();
   const fallback = geometryFor(name).tone;
   const two = twoLetters(name);
-  // First + Last is offered only where the name has a last word; a saved two reads as one without.
+  // First and last is offered only where the name has a last word; a saved two reads as one without.
   const opening = (): AvatarStyle => ({
     tone: style?.tone ?? fallback,
     letters: style?.letters === "two" && two ? "two" : "one",
@@ -258,7 +259,6 @@ export function AvatarEditor({
       <GlyphButton
         variant="glass"
         aria-label="Change picture"
-        title="Change picture"
         onClick={begin}
         // A size under the bar's glyphs, so the pencil stays a mark on the picture's corner.
         className="size-hit-xs"
@@ -278,7 +278,16 @@ export function AvatarEditor({
         cancelLabel={photo ? UI_COPY.back : undefined}
         onRemove={chosen && !photo ? () => setAsking(true) : undefined}
       >
-        <VStack spacing="md">
+        {/* A file dropped anywhere on the dialog's body is the photo, as a press on Choose photo
+            is; while one is adjusted, a drop is held from the browser and does nothing. */}
+        <VStack
+          spacing="md"
+          onDragOver={(e: DragEvent) => e.preventDefault()}
+          onDrop={(e: DragEvent) => {
+            e.preventDefault();
+            if (!photo) void choosePhoto(e.dataTransfer.files[0]);
+          }}
+        >
           {/* Kept while a photo is adjusted, hidden, so the choices come back on its drawing. */}
           <canvas
             ref={preview}
@@ -292,26 +301,10 @@ export function AvatarEditor({
             <PhotoAdjust photo={photo} crop={crop} onCrop={setCrop} disabled={busy} />
           ) : (
             <>
-              {/* The photo's own card, an empty one waiting to be filled: pressed, or a file dropped on it. */}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => file.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  void choosePhoto(e.dataTransfer.files[0]);
-                }}
-                className={cn(
-                  "flex h-hit-lg flex-col items-center justify-center gap-xs rounded-card border border-dashed border-hairline-2 hover:bg-hover disabled:opacity-disabled",
-                  focusRing,
-                )}
-              >
-                <PhotoGlyph color="secondary" aria-hidden />
-                <Text as="span" font="label">
-                  Choose a photo
-                </Text>
-              </button>
+              <Button disabled={busy} onClick={() => file.current?.click()} className="self-center">
+                <PhotoGlyph aria-hidden />
+                Choose photo
+              </Button>
               <input
                 ref={file}
                 type="file"
@@ -373,7 +366,7 @@ export function AvatarEditor({
       <FieldDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title="Remove your picture?"
+        title="Remove picture"
         note={provided ? "Your sign-in picture shows again." : "Your initial shows again."}
         onSave={() => void remove()}
         destructive

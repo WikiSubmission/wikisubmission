@@ -1,25 +1,12 @@
 import "server-only";
 
-import {
-  BellGlyph,
-  BookGlyph,
-  Disclosure,
-  Fact,
-  Facts,
-  Grid,
-  HistoryGlyph,
-  HStack,
-  SparkleGlyph,
-  Table,
-  TableRow,
-  Text,
-  VStack,
-} from "@ws/ui";
+import { Disclosure, Fact, Facts, Table, TableRow, Text } from "@ws/ui";
 import { cache } from "react";
 import { authClient } from "../../../../lib/auth/server";
 import { APP_NAMES, appVersions } from "../../../../lib/dashboard/app-versions";
 import { count } from "../../../../lib/format";
 import { requireTool } from "../../_frame/access";
+import { When } from "../../_frame/local-time";
 import { agoWords } from "../../_frame/when";
 import { deviceHref } from "../../developer/notifications/links";
 import { DEVICE_COLUMNS, KIND_LABEL } from "../../developer/notifications/reads";
@@ -50,50 +37,28 @@ const snapshotOf = cache(async (id: string) => {
 });
 
 /**
- * One account at a glance, for a developer, at the head of its sheet: four figures (when it was
- * last seen anywhere, the devices its notifications reach, its questions to SubmissionAI and its
- * reading in the last 30 days). Counts and moments only; nothing it read, searched or asked is
- * shown. Where it was seen and its devices are folded beneath the facts (`MemberPresence`).
+ * One account at a glance, for a developer, beneath its card: when it was last seen anywhere, the
+ * devices its notifications reach, its questions to SubmissionAI and its reading in the last 30
+ * days, and the app versions it reported. Counts and moments only; nothing it read, searched or
+ * asked is shown. Where it was seen and its devices are folded beneath the facts
+ * (`MemberPresence`).
  */
 export async function MemberSnapshot({ id }: { id: string }) {
   const { s } = await snapshotOf(id);
   if (!s) return null;
   const apps = appVersions(s.app);
-  const metrics = [
-    { value: s.seen_at ? agoWords(s.seen_at) : "Never", label: "Last seen", Glyph: HistoryGlyph },
-    {
-      value: count(s.devices_on),
-      label: s.devices_on === 1 ? "Device notified" : "Devices notified",
-      Glyph: BellGlyph,
-    },
-    { value: count(s.ai_messages), label: `Questions in 30 days`, Glyph: SparkleGlyph },
-    { value: spent(s.read_seconds), label: "Reading in 30 days", Glyph: BookGlyph },
-  ];
   return (
-    <VStack spacing="md" className="border-t border-hairline-1 pt-md">
-      <Grid cols={4} base={2}>
-        {metrics.map(({ value, label, Glyph }) => (
-          <VStack key={label} spacing="sm" className="min-w-0 rounded-control bg-band p-sm">
-            <Glyph aria-hidden color="tertiary" />
-            <VStack spacing="xs">
-              <Text as="span" font="heading" className="tabular-nums">
-                {value}
-              </Text>
-              <Text as="span" font="caption">
-                {label}
-              </Text>
-            </VStack>
-          </VStack>
-        ))}
-      </Grid>
-      <HStack spacing="sm" className="flex-wrap">
-        <Text as="span" font="caption">
-          {apps.length
-            ? `App versions: ${apps.map((app) => `${APP_NAMES[app.platform]} ${app.version}`).join(", ")}`
-            : "No app version reported yet"}
-        </Text>
-      </HStack>
-    </VStack>
+    <Facts label="At a glance">
+      <Fact name="Last seen">{s.seen_at ? agoWords(s.seen_at) : "Never"}</Fact>
+      <Fact name="Devices notified">{count(s.devices_on)}</Fact>
+      <Fact name="Questions in 30 days">{count(s.ai_messages)}</Fact>
+      <Fact name="Reading in 30 days">{spent(s.read_seconds)}</Fact>
+      <Fact name="App versions">
+        {apps.length
+          ? apps.map((app) => `${APP_NAMES[app.platform]} ${app.version}`).join(", ")
+          : "None reported yet"}
+      </Fact>
+    </Facts>
   );
 }
 
@@ -140,7 +105,7 @@ export async function MemberPresence({ id }: { id: string }) {
               columns={[
                 { key: "device", header: "Device", kind: "primary", size: "grow" },
                 { key: "app", header: "App", kind: "text", wide: true },
-                { key: "seen", header: "Seen", kind: "text" },
+                { key: "seen", header: "Last seen", kind: "mono" },
                 { key: "push", header: "Notifications", kind: "text" },
               ]}
             >
@@ -151,7 +116,7 @@ export async function MemberPresence({ id }: { id: string }) {
                   cells={{
                     device: d.label,
                     app: [KIND_LABEL[d.kind] ?? d.kind, d.app_version].filter(Boolean).join(" "),
-                    seen: agoWords(d.seen_at),
+                    seen: <When iso={d.seen_at} />,
                     push: live(d) ? (
                       "On"
                     ) : (

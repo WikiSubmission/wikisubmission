@@ -4,6 +4,7 @@ import { Button, FieldDialog, HStack, TextArea } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Failure } from "../../../../components/failure";
+import { NOTE_PLACEHOLDER, PERMISSIONS } from "../../../../content/access";
 import { NOT_SAVED } from "../../../../content/errors";
 import { decideRequest } from "../../_frame/contribution-actions";
 
@@ -11,7 +12,18 @@ import { decideRequest } from "../../_frame/contribution-actions";
  * Approve, which grants the request at once, or Decline, which asks first for a note to the person
  * who asked; they are told either way. A refusal is said beside them.
  */
-export function Decide({ id, who, what }: { id: string; who: string; what: string }) {
+export function Decide({
+  id,
+  who,
+  what,
+  manages,
+}: {
+  id: string;
+  who: string;
+  what: string;
+  /** The request is to manage a community, said in the permission's own verb. */
+  manages: boolean;
+}) {
   const router = useRouter();
   const [why, setWhy] = useState<string | null>(null);
   const [declining, setDeclining] = useState(false);
@@ -33,14 +45,15 @@ export function Decide({ id, who, what }: { id: string; who: string; what: strin
       <Button size="small" disabled={pending} onClick={() => setDeclining(true)}>
         Decline
       </Button>
-      <Button size="small" variant="primary" disabled={pending} onClick={() => decide(true)}>
+      {/* Bordered, as Decline is: a queue of rows is many equal choices, none of them the view's one lead. */}
+      <Button size="small" disabled={pending} onClick={() => decide(true)}>
         Approve
       </Button>
       <FieldDialog
         open={declining}
         onClose={() => setDeclining(false)}
         title="Decline"
-        note={`${who} will be told their request to edit ${what} was declined, with your note.`}
+        note={`${who} will be told their request to ${PERMISSIONS.verb(manages)} ${what} was declined, with your note.`}
         busy={pending}
         error={why}
         saveLabel="Decline"
@@ -48,8 +61,8 @@ export function Decide({ id, who, what }: { id: string; who: string; what: strin
       >
         <TextArea
           data-autofocus
-          aria-label="Note to them"
-          placeholder="Note to them"
+          aria-label={NOTE_PLACEHOLDER}
+          placeholder={NOTE_PLACEHOLDER}
           rows={3}
           maxLength={500}
           value={note}

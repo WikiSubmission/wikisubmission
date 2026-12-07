@@ -12,7 +12,7 @@ import { suggestion } from "../../reads";
 
 type Params = { params: Promise<{ id: string }> };
 
-const DECISION: Record<string, string> = { made: "Made", dismissed: "Dismissed" };
+const DECISION: Record<string, string> = { made: "Change made", dismissed: "Dismissed" };
 
 export async function generateMetadata({ params }: Params) {
   return pageMeta({
@@ -28,7 +28,8 @@ export async function generateMetadata({ params }: Params) {
 /**
  * One suggestion, in the sheet over Permission requests: what it is about (a community opens its
  * page), who sent it and when, and what they said in full; then, while it is open, a note to
- * them with Dismiss and Made, or once decided, the answer, who gave it and when.
+ * them with Dismiss and Mark as made at the sheet's foot, or once decided, the answer, who gave it
+ * and when. The bar names the subject alone, since the facts beneath say who sent it.
  */
 export default async function SuggestionSheet({ params }: Params) {
   const id = decodeURIComponent((await params).id);
@@ -39,7 +40,7 @@ export default async function SuggestionSheet({ params }: Params) {
   const open = s.status === "open";
   return (
     <>
-      <SheetTitle title={s.title} caption={s.person} />
+      <SheetTitle title={s.title} />
       <VStack spacing="lg">
         <Facts label="Suggestion">
           <Fact
@@ -71,7 +72,7 @@ export default async function SuggestionSheet({ params }: Params) {
           )}
         </Facts>
         <Text className="whitespace-pre-wrap">{s.body}</Text>
-        {open ? <DecideSuggestion id={s.id} /> : null}
+        {open ? <DecideSuggestion id={s.id} who={s.person} what={s.title} /> : null}
       </VStack>
     </>
   );

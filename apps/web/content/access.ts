@@ -18,7 +18,16 @@ export const PERMISSIONS = {
   everything: "Edits everything",
   /** A contributor who holds no permission yet: they read the dashboard and change nothing. */
   none: "No permissions yet.",
+  /** What a request asks for, in the same verbs: a community to manage, anything else to edit. */
+  verb: (manages: boolean) => (manages ? "manage" : "edit"),
 } as const;
+
+/**
+ * The placeholder of every note written to a person beside a decision about their access: asking
+ * for a permission, declining it, removing it, answering a suggestion. One phrase, so the field
+ * reads the same wherever a note is optional.
+ */
+export const NOTE_PLACEHOLDER = "Note (optional)";
 
 /**
  * The words of asking for a permission, wherever it is asked: a dashboard page's trail, an
@@ -32,7 +41,7 @@ export const EDIT_REQUEST = {
   sent: "Requested",
   /** The card's button. */
   save: "Request",
-  placeholder: "Notes (optional)",
+  placeholder: NOTE_PLACEHOLDER,
   failed: "Not requested.",
 } as const;
 

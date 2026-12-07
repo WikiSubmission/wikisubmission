@@ -176,7 +176,7 @@ selects `avatar_path` beside `avatar_url`. The iOS app keeps the same order
   circle, by pointer or keyboard, up to four times, the crop never leaving the photo
   (`clampCrop` and `cropRect`). Use photo draws the square again at 512, which leaves its camera
   data behind, and sends it as a JPEG at 0.85. Or the person makes one: a tile tone with their
-  letters, First or First + Last, sent as a 512 PNG. Save sends the file, then `set_avatar`,
+  letters, First or First and last, sent as a 512 PNG. Save sends the file, then `set_avatar`,
   then removes the one it replaced; Remove asks first, then `clear_avatar`.
 
 ## Signed-in smoke probes

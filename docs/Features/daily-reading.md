@@ -188,7 +188,8 @@ neither app calls them. Deleted with the account.
 - iOS: `apps/ios/WikiSubmission/Features/Daily/` (`DailyView`, `DailyCover`, `DailyCard`,
   `StudySheet`, `Deck.swift`), the route `.daily` in the Quran room. The Quran tab's head row
   leads with the day's card; Flashcards opens the deck on a full-screen cover over the rooms
-  (`DeckCover`, raised by `Router.deck`, no address of its own); Learn is a sheet. The deck's
+  (`DeckCover`, raised by `Router.deck`, no address of its own), which on iOS 18 and later
+  zooms out of the day's cover and closes under a pull down, as Now Playing does; Learn is a sheet. The deck's
   back is the solid card (`solidSurface`), as the site's is, since glass turned in perspective
   draws wrongly.
   `docs/Features/ios-app.md` has the screens.
@@ -254,3 +255,6 @@ Notifications; the Daily verse on the Quran page.
 - 2026-12-05: See the verses sets its chevron before its words, on the site and in the app.
 - 2026-12-06: Ask leads after the answer and the fold beside it is named Verses (Verse for one),
   on the site and in the app.
+- 2026-12-06: The app's deck closes under a pull down (a zoom out of the day's cover, iOS 18 and
+  later), and the words on a card move with it rather than fading in on their own. The site's
+  deck keeps Close and Escape.

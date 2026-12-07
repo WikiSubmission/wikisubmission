@@ -49,6 +49,8 @@ struct RootView: View {
   @State private var raised: NoticesStore.Notice?
   /// The Practices tab's badge, the time to the next prayer where a city is kept (`tabs`).
   @State private var badge: String?
+  /// What a day's deck zooms out of (`DeckZoom`, `DeckZoomSource`).
+  @Namespace private var deckZoom
   private let notices = NoticesStore.shared
 
   /// The gate (the welcome, then the arrival after a sign-in) stands over the rooms until the
@@ -103,10 +105,12 @@ struct RootView: View {
   private var rooms: some View {
     tabs.haptic(.selection, trigger: router.room)
       // A day's deck is gone through on a cover of its own, over the tab bar and the mini player,
-      // which floats over the rooms before iOS 26.1. Hosted apart from the tree, it takes the
-      // app's objects by hand.
+      // which floats over the rooms before iOS 26.1, zooming out of the day's cover so a pull
+      // down closes it. Hosted apart from the tree, it takes the app's objects by hand.
+      .environment(\.deckZoom, deckZoom)
       .fullScreenCover(item: Bindable(router).deck) { day in
         DeckCover(day: day)
+          .modifier(DeckZoom(namespace: deckZoom))
           .environment(session)
           .environment(player)
           .environment(router)

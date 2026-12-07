@@ -220,6 +220,7 @@ struct DailyView: View {
           cards: day.hasCards && chosen <= today ? { router.deck = day } : nil,
           study: day.hasStudy ? { studying = day } : nil
         )
+        .modifier(DeckZoomSource())
         .id(day.date)
         .transition(.opacity)
       } else if !model.isAsked(chosen), let failure = model.failure {

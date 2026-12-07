@@ -13,8 +13,12 @@ import WSTokens
 /// little over a quarter of its width. At the foot: Previous and Next as round glass at either
 /// side, the one action that leads between them (Show answer, then Next, Done on the last card,
 /// which closes). Nothing is scored or kept: the deck opens again on its first card. Under Reduce
-/// Motion the cards change in place.
+/// Motion the cards change in place. On iOS 18 and later the deck grows out of the day's cover and
+/// a pull down shrinks it back, the system's way out of a cover, as Now Playing leaves (`DeckZoom`).
 struct DeckCover: View {
+  /// What the deck grows out of and shrinks back into: the day's cover (`DeckZoomSource`).
+  static let zoomSource = "deck"
+
   let day: QuranDay
   @Environment(Session.self) private var session
   @Environment(Player.self) private var player
@@ -360,6 +364,9 @@ private struct DeckCardView: View {
             .accessibilityHidden(true)
         }
       }
+      // The words on the card come and go with it, never on a motion of their own: under the
+      // stack's spring they faded and slid in apart from the card that carries them.
+      .transaction { $0.animation = nil }
       // The cards behind are the deck, not to be read: they step back into the dark.
       .overlay { if !held { Color.black.opacity(0.4) } }
       .clipShape(shape)
@@ -521,4 +528,46 @@ private struct FaceTurn: ViewModifier {
     """#
   let day = try! JSONDecoder().decode(QuranDay.self, from: Data(json.utf8))
   DeckCover(day: day).previewEnvironment()
+}
+
+/// The namespace the deck zooms in, given by the root to the rooms (`RootView`); none before
+/// iOS 18 or outside the app (a preview).
+private struct DeckZoomKey: EnvironmentKey {
+  static var defaultValue: Namespace.ID? { nil }
+}
+
+extension EnvironmentValues {
+  var deckZoom: Namespace.ID? {
+    get { self[DeckZoomKey.self] }
+    set { self[DeckZoomKey.self] = newValue }
+  }
+}
+
+/// The place the deck grows out of, on iOS 18 and later, where the root gave its namespace;
+/// nothing before it. A deck opened from elsewhere (after Learn's sheet) zooms from no place,
+/// which the system draws as the cover rising, and still leaves under a pull down.
+struct DeckZoomSource: ViewModifier {
+  @Environment(\.deckZoom) private var namespace
+
+  func body(content: Content) -> some View {
+    if #available(iOS 18, *), let namespace {
+      content.matchedTransitionSource(id: DeckCover.zoomSource, in: namespace)
+    } else {
+      content
+    }
+  }
+}
+
+/// The deck's cover zooming out of the day's cover, so a pull down shrinks it back and closes it,
+/// on iOS 18 and later; before it the cover rises and Close or Done takes it away.
+struct DeckZoom: ViewModifier {
+  let namespace: Namespace.ID
+
+  func body(content: Content) -> some View {
+    if #available(iOS 18, *) {
+      content.navigationTransition(.zoom(sourceID: DeckCover.zoomSource, in: namespace))
+    } else {
+      content
+    }
+  }
 }

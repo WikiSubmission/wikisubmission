@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
-# pnpm db library:sweep [--local] [--dry]   removes the kept files no resource names any more
-#   (a rebuilt PDF's old copy, a removed work's file); --dry only counts. Production unless --local.
+# pnpm db library:sweep [--local] [--dry]   removes the kept files no resource and no edition of
+#   the Quran names any more (a rebuilt PDF's old copy, a removed work's file); --dry only counts.
+#   Production unless --local.
 . "$(dirname "$0")/lib.sh"
 if [ "${1:-}" = '--local' ]; then
   shift

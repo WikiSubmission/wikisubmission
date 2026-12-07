@@ -18,6 +18,26 @@ export const scriptOf = (language) =>
           ? "tamil"
           : "latin";
 
+/**
+ * An edition as its key names it: the languages whose columns it holds, in order, and whether
+ * the Arabic stands with them ("english", "english+arabic", "english+turkish+arabic"). The key
+ * is what the reader asks for and what `quran_editions` keeps, so the Arabic is always last.
+ */
+export function editionOf(key, known) {
+  const names = key.split("+");
+  const arabic = names.at(-1) === "arabic";
+  const languages = arabic ? names.slice(0, -1) : names;
+  for (const l of languages) if (!known.includes(l)) throw new Error(`No translation named ${l}`);
+  if (!languages.length) throw new Error(`${key}: the Arabic stands with a translation`);
+  if (new Set(languages).size < languages.length) throw new Error(`${key}: a language twice`);
+  if (languages.length > 2)
+    throw new Error(`${key}: the page holds two translations side by side at most`);
+  return { key, languages, arabic };
+}
+
+/** The editions every publish builds: each language alone, and each with the Arabic. */
+export const standardEditions = (known) => known.flatMap((l) => [l, `${l}+arabic`]);
+
 // A note's reference, "2:1" or "২:১" or "2:1-5"; the digits may be the script's own.
 const DIGITS = "\\d\\u0660-\\u0669\\u06f0-\\u06f9\\u09e6-\\u09ef\\u0be6-\\u0bef";
 const NOTE_HEAD = new RegExp(

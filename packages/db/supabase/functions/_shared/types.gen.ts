@@ -1453,6 +1453,20 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"quran_editions": {
+                  Row: {
+                    "built_from": string,"file_hash": string,"key": string,"size_bytes": number,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "built_from": string,"file_hash": string,"key": string,"size_bytes": number,"storage_path": string
+                  }
+                  Update: {
+                    "built_from"?: string,"file_hash"?: string,"key"?: string,"size_bytes"?: number,"storage_path"?: string
+                  }
+                  Relationships: [
+
+                  ]
                 },"quran_footnotes": {
                   Row: {
                     "bahasa": string,"bengali": string,"chapter_number": number,"english": string,"french": string,"german": string,"persian": string,"russian": string,"spanish": string,"swedish": string,"tamil": string,"turkish": string,"urdu": string,"verse_id": string,"verse_number": number

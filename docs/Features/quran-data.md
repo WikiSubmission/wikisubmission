@@ -71,7 +71,11 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
 - The PDF editions are `pnpm db quran:pdf` (`packages/db/scripts/quran-pdf.sh`, running
   `scripts/quran-pdf.mjs`) and `pnpm db quran:publish` (`packages/db/scripts/quran-publish.sh`).
   The book's page is `packages/db/scripts/quran-book.typ`; the text is shaped for it in
-  `packages/db/scripts/quran-book.mjs`.
+  `packages/db/scripts/quran-book.mjs`. The site serves an edition at
+  `apps/web/app/quran/book/[edition]/route.ts`, over `apps/web/lib/quran/book.ts` and
+  `apps/web/lib/library/kept.ts`; a reader's choices name one through `packages/quran/src/editions.ts`
+  and `apps/web/lib/reader/edition.ts`, and in the app through
+  `apps/ios/WikiSubmission/Features/Quran/BookSheet.swift`.
 
 ## How it works
 
@@ -152,7 +156,7 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     `DEFAULT_RECITER` in `apps/web/lib/quran/recitations.ts`. Files stream from
     `<backend>/storage/v1/object/public/quran-audio/<id>/<c>-<v>.mp3`.
 - **The PDF editions.**
-  - `pnpm db quran:pdf <language|all> [--prod] [--arabic] [--translator bengali=Name,...]` reads
+  - `pnpm db quran:pdf <edition,...|all> [--prod] [--translator bengali=Name,...]` reads
     the text as it stands with the anon key, from the local stack or, with `--prod`, production,
     shapes it into a book (a sura's verses as rows, each footnote marker bound to its note) and
     sets it with Typst, through the compiler's Node binding, a dev dependency of `packages/db`.
@@ -169,11 +173,13 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     mirrors the columns and the binding. Tamil alone is left ragged: its words are long and
     nothing hyphenates them, so justified they open wide gaps. Bookmarks name a sura and, under
     it, its subtitles.
-  - `--arabic` sets the Arabic beside the translation, verse by verse, with the notes at the
-    foot of the page. Two languages joined by a plus (`english+turkish`) stand side by side, each
-    verse's notes beneath it, and with `--arabic` the Arabic runs across the page above the
-    pair. A two-language build is for reading: the Library holds a work a language, so it leaves
-    no SQL and no upload.
+  - An edition is named by its key: a language (`english`), or a language with the Arabic
+    beside it, verse by verse, with the notes at the foot of the page (`english+arabic`). The
+    Arabic is always the key's last part. `all` is the standard editions, each language alone
+    and each with the Arabic, twenty-four in all; these are the ones kept and offered. Two
+    languages joined by a plus (`english+turkish`) stand side by side, each verse's notes
+    beneath it, and with the Arabic (`english+turkish+arabic`) it runs across the page above the
+    pair. A two-language build is for reading: it leaves no SQL and no upload.
   - Open faces are embedded, one a script: Libertinus Serif for Latin and Cyrillic, which the
     compiler carries, and Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Serif Bengali and Noto
     Serif Tamil, unpacked in memory from the WOFF files `@fontsource` ships. Amiri Quran sets the
@@ -182,22 +188,37 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     `--tags` adds them.
   - The run leaves, in `packages/db/.written/quran/pdf`, each PDF under its hash with the uploads
     manifest as `pnpm db library:upload` takes it, a copy under a readable name, and the SQL for
-    `prod:run` after the upload: the Library's International shelf, a work a language on it
-    (format document, `language` in its meta, out of the AI since the Quran is already read from
-    its tables) and its hosted PDF, the older PDF of a work removed.
+    `prod:run` after the upload. The SQL records each standard edition in `quran_editions`, and
+    for a language alone it also keeps the Library's International shelf: a work a language on
+    it (format document, `language` in its meta, out of the AI since the Quran is already read
+    from its tables) and its hosted PDF, the same file the edition's row names, the older PDF of
+    a work removed. An edition with the Arabic is no work's; its row alone names its file.
+  - The site serves an edition at `/quran/book/<key>.pdf`, to anyone. The address stays the same
+    while a publish replaces the file behind it; the file's hash is the validator, and a browser
+    or the edge may keep a copy for an hour. The route finds the row on each request and streams
+    the file as the Library's file route does, a byte range at a time (`serveKept`). The address
+    ends in `.pdf` so the app's router, which opens the site's addresses as its own screens,
+    takes it for a file.
+  - Book in a sura's menu opens the edition that matches what the reader shows: its
+    translation, with the Arabic when the Arabic is on the page (the switch in Verses, the
+    original in Reading). The other translations a reader adds are not in it. On the site the
+    PDF opens in a new tab; in the app it is fetched to the phone and read in a sheet, kept
+    under its file's hash so a publish is noticed the next time the book is opened and the copy
+    last kept is read offline.
   - A translator's credit is the Library's: the work's credit in the role translator, which
     Contributor's Credits edits, the generator reads for the title page and the notice, and
     `--translator` seeds. A machine credited as a translator is named in the notice alone, which
     says the English was its source and that no translator has reviewed it.
   - A built edition does not follow the text on its own: when the text changes,
     `pnpm secrets run pnpm db quran:publish` rebuilds from production, uploads, records and
-    refreshes the site's reads, in one run. A work's meta keeps a hash of what its edition was
-    built from: the text, the titles, the credits and everything that sets the page (the
-    template, the faces, the mark and the typesetter's version). A publish rebuilds only the
-    editions whose hash moved, so a change to the template rebuilds them all; `--force` does the
-    same. The hash's first eight characters are printed on the notice page as the edition. The
-    publish ends with `pnpm db library:sweep`, which removes the kept files no resource names
-    any more.
+    refreshes the site's reads, in one run. An edition's row keeps a hash of what it was built
+    from: the text, the titles, the credits and everything that sets the page (the template,
+    the faces, the mark and the typesetter's version). A publish rebuilds only the editions
+    whose hash moved, so a change to the template rebuilds them all; `--force` does the same
+    and reads no hash. The hash's first eight characters are printed on the notice page as the
+    edition. The publish ends with `pnpm db library:sweep`, which removes the kept files that
+    no resource and no edition names any more. The table must be there first: a publish against
+    a database without it stops before it builds.
 
 ## What it stores
 
@@ -205,6 +226,12 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   (what the player shows, empty for the name), `language` (`arabic` or a translation's column),
   `position`, `published`, `in_progress`. It is content: production holds the rows,
   `pnpm db sync` copies them, and the change log watches them.
+- `quran_editions`: `key` (the edition's key, a wire value the site's address and the app
+  spell), `storage_path` and `file_hash` (the file in the `library` bucket, under its hash),
+  `size_bytes`, and `built_from` (the hash of what it was built from). Anyone reads it; only the
+  build's SQL writes it, so it is not content and the change log does not watch it. A Storage
+  policy lets anyone read a file in the `library` bucket that a row here names, beside the
+  Library's own, which asks for a visible work.
 - The `quran-audio` bucket is public, MP3 only, at most 25 MB a file. Contributors add, replace and
   remove files. Its objects are named `<reciter>/<chapter>-<verse>.mp3`; those names are a wire
   contract.
@@ -221,6 +248,12 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
+- 2026-12-06: The standard editions, each language alone and with the Arabic, are kept by key
+  in `quran_editions` and served at `/quran/book/<key>.pdf`, and Book in a sura's menu opens the
+  one a reader's choices name, on the site and in the app. The files stay in the Library's
+  private bucket under a read policy of their own rather than in a public bucket, so a language's
+  edition is one file for the Library's work and the reader alike; only the build writes the
+  table that opens them. `--arabic` gave way to the key (`english+arabic`).
 - 2026-12-06: A verse not recorded yet offers Browse all in place of Play next, on the site
   and in the app. A recitation in progress is vast and its gaps many, so going on a verse at a
   time walked into the next gap; the sheet lists what there is and plays it together.

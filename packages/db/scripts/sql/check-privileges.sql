@@ -239,12 +239,15 @@ begin
   -- Where Storage runs, the dashboard's library uploads need their four policies and a person's
   -- own pictures their four, and every policy must name a bucket that exists (a dropped bucket
   -- takes its policies with it) and ask a signed-in person's role, or, for the avatars bucket,
-  -- that the file is in the person's own folder. Pictures in the public artwork bucket are
-  -- written by the ai service with the service role, which needs none.
+  -- that the file is in the person's own folder. Two are for every reader and ask what names
+  -- the file instead: a Library work the reader may see, or an edition of the Quran. Pictures in
+  -- the public artwork bucket are written by the ai service with the service role, which needs
+  -- none.
   if to_regclass('storage.objects') is not null then
     for r in
       select p.name from unnest(array[
         'Contributors read library files', 'Contributors add library files', 'Readers download published Library files',
+        'Readers download the Quran''s editions',
         'Members read their own avatars', 'Members add their own avatars',
         'Members replace their own avatars', 'Members remove their own avatars'
       ]) as p(name)
@@ -260,12 +263,15 @@ begin
       where p.schemaname = 'storage' and p.tablename = 'objects'
     loop
       if r.roles <> array['authenticated']::name[] and not (
-        r.policyname = 'Readers download published Library files' and r.roles = array['anon','authenticated']::name[]
+        r.policyname in ('Readers download published Library files', 'Readers download the Quran''s editions')
+        and r.roles = array['anon','authenticated']::name[]
       ) then
         bad := bad || format(' storage policy "%s" applies to %s, not authenticated alone;', r.policyname, r.roles);
       end if;
       if r.rule !~ '(has_role|can_contribute)\(' and not (
         r.policyname = 'Readers download published Library files' and r.rule ~ 'library_work_visible\('
+      ) and not (
+        r.policyname = 'Readers download the Quran''s editions' and r.rule ~ 'quran_editions e'
       ) and not (
         r.rule ~ 'bucket_id = ''avatars''::text' and r.rule ~ 'foldername\(name\)\)\[1\] = \(\( SELECT auth\.uid\(\) AS uid\)\)::text'
       ) then

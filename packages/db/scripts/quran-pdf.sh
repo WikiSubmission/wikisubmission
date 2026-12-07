@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
-# pnpm db quran:pdf <language|all> [--prod] [--arabic] [--translator "Name"] [--force] [--tags] [--out <dir>]
-#   the Quran as a PDF in a language, from the local stack's text, or production's with --prod,
-#   read with the anon key. Leaves the files, uploads.json and quran-pdf.sql in .written/quran/pdf
+# pnpm db quran:pdf <edition,...|all> [--prod] [--translator "Name"] [--force] [--tags] [--out <dir>]
+#   the Quran as a PDF by edition (english, english+arabic; all is every language alone and with
+#   the Arabic), from the local stack's text, or production's with --prod, read with the anon
+#   key. Leaves the files, uploads.json and quran-pdf.sql in .written/quran/pdf
 #   (scripts/quran-pdf.mjs); then pnpm db library:upload .written/quran/pdf and prod:run the SQL.
 . "$(dirname "$0")/lib.sh"
 prod=false

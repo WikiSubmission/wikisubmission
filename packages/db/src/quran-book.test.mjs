@@ -2,10 +2,46 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
-import { notesOf, noticeOf, parts, shapeBook, woffToSfnt } from "../scripts/quran-book.mjs";
+import {
+  editionOf,
+  notesOf,
+  noticeOf,
+  parts,
+  shapeBook,
+  standardEditions,
+  woffToSfnt,
+} from "../scripts/quran-book.mjs";
 
 const english = { key: "english", label: "English", native: "English", dir: "ltr", lang: "en" };
 const turkish = { key: "turkish", label: "Turkish", native: "Türkçe", dir: "ltr", lang: "tr" };
+
+test("an edition's key names its languages in order, and the Arabic last", () => {
+  const known = ["english", "turkish", "french"];
+  assert.deepEqual(editionOf("english", known), {
+    key: "english",
+    languages: ["english"],
+    arabic: false,
+  });
+  assert.deepEqual(editionOf("turkish+english+arabic", known), {
+    key: "turkish+english+arabic",
+    languages: ["turkish", "english"],
+    arabic: true,
+  });
+  assert.throws(() => editionOf("arabic", known), /stands with a translation/);
+  assert.throws(() => editionOf("arabic+english", known), /No translation named arabic/);
+  assert.throws(() => editionOf("english+klingon", known), /No translation named klingon/);
+  assert.throws(() => editionOf("english+english", known), /twice/);
+  assert.throws(() => editionOf("english+turkish+french", known), /two translations/);
+});
+
+test("the standard editions are each language alone and with the Arabic", () => {
+  assert.deepEqual(standardEditions(["english", "turkish"]), [
+    "english",
+    "english+arabic",
+    "turkish",
+    "turkish+arabic",
+  ]);
+});
 
 test("a footnote row is its notes, each with its marker, reference and paragraphs", () => {
   assert.deepEqual(notesOf("±2:1 First.\n\nIt runs on.\n\n±±2:1-5 Second."), [

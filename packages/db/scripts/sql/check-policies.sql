@@ -44,16 +44,20 @@ insert into public.library_topics (id, title, slug)
   values ('00000000-0000-4000-8000-0000000000c3', 'Check staff topic', 'check-staff-topic');
 insert into public.library_work_topics (work_id, topic_id)
   values ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000c3');
--- Two Library files of the check's own, where Storage is there: one the staff-only work keeps and
--- one no work names. A copy of production holds the published works' files too, which anon may
--- read, so the check counts these two rather than the bucket.
+-- Three files of the check's own in the Library's bucket, where Storage is there: one the
+-- staff-only work keeps, one no work names, and one an edition of the Quran names. A copy of
+-- production holds the published works' files too, which anon may read, so the check counts
+-- these rather than the bucket.
 insert into public.library_resources (work_id, kind, storage_path, media_type)
   values ('00000000-0000-4000-8000-0000000000c2', 'pdf', 'check/staff-only.pdf', 'application/pdf');
+insert into public.quran_editions (key, storage_path, file_hash, size_bytes, built_from)
+  values ('check', 'check/edition.pdf', 'check', 1, 'check');
 do $$
 begin
   if to_regclass('storage.objects') is not null then
     insert into storage.objects (bucket_id, name)
-      values ('library', 'check/staff-only.pdf'), ('library', 'check/unfiled.pdf');
+      values ('library', 'check/staff-only.pdf'), ('library', 'check/unfiled.pdf'),
+        ('library', 'check/edition.pdf');
   end if;
 end
 $$;
@@ -128,8 +132,9 @@ begin
   exception when insufficient_privilege then null;
   end;
   -- Storage reads storage.objects as anon for a public bucket; a staff policy must not fail it.
-  -- Anon reads a published work's files and no other: not the staff-only work's, not one no work
-  -- names, and nothing in the bucket a visible work does not keep.
+  -- Anon reads a published work's files, an edition of the Quran's and no other: not the
+  -- staff-only work's, not one nothing names, and nothing in the bucket that neither a visible
+  -- work nor an edition keeps.
   if to_regclass('storage.objects') is not null then
     begin
       select count(*) into n from storage.objects
@@ -138,10 +143,14 @@ begin
       raise exception 'an anonymous Storage read fails on a policy: %', sqlerrm;
     end;
     if n <> 0 then raise exception 'anon sees % library files no published work keeps', n; end if;
+    select count(*) into n from storage.objects
+      where bucket_id = 'library' and name = 'check/edition.pdf';
+    if n <> 1 then raise exception 'anon cannot read the file of an edition of the Quran'; end if;
     select count(*) into n from storage.objects o
       where o.bucket_id = 'library' and not exists (
         select 1 from public.library_resources r
-        where r.storage_path = o.name and public.library_work_visible(r.work_id));
+        where r.storage_path = o.name and public.library_work_visible(r.work_id))
+      and not exists (select 1 from public.quran_editions e where e.storage_path = o.name);
     if n <> 0 then raise exception 'anon sees % library files of works it cannot see', n; end if;
   end if;
 

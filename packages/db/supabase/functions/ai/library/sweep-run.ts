@@ -1,7 +1,8 @@
-// Remove the Library's kept files that no work points at any more: a PDF edition built again
+// Remove the Library's kept files that nothing points at any more: a PDF edition built again
 // leaves its old copy behind, and a removed work its file. Lists what Storage holds under
-// retained/, keeps every path a resource names, and removes the rest. Nothing a work names is
-// touched, so the sweep is safe to run after any publish; --dry lists without removing.
+// retained/, keeps every path a resource or an edition of the Quran names, and removes the
+// rest. Nothing named is touched, so the sweep is safe to run after any publish; --dry lists
+// without removing.
 // A file is uploaded before the row that names it is written (an import waiting on its SQL, an
 // edition between its upload and its record), so a file younger than a day is left for the next
 // sweep.
@@ -25,7 +26,13 @@ const resources = await everyRow(
       .range(from, to),
   "the resources could not be read",
 );
-const named = new Set(resources.map((r) => r.storage_path as string));
+// An edition with the Arabic is no work's: its own row is all that names its file. A database
+// without the table stops the sweep here, before anything is removed.
+const editions = await everyRow(
+  (from, to) => db.from("quran_editions").select("storage_path").order("key").range(from, to),
+  "the Quran's editions could not be read",
+);
+const named = new Set([...resources, ...editions].map((r) => r.storage_path as string));
 
 const held: string[] = [];
 const young = new Set<string>();

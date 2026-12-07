@@ -1,35 +1,38 @@
 // The Quran as a PDF in any language the site holds, from the database as it stands, for the
-// Library's International shelf. It is set as a book by Typst (quran-book.typ, through the
+// reader's Book row and the Library's International shelf. It is set as a book by Typst (quran-book.typ, through the
 // compiler's Node binding; nothing else is installed or downloaded): verses in two justified
 // columns with their notes at the foot of the column, a running head that names the verses on
 // the page, and the suras listed with the pages they open on. Open faces are embedded, one a
 // script (Libertinus Serif, Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Serif Bengali, Noto
 // Serif Tamil), Amiri Quran for the Arabic as the reader sets it, and Inter for the notice.
 //
-//   pnpm db quran:pdf <language|all> [--prod] [--arabic] [--translator bengali=Name,...] [--force] [--tags] [--out <dir>]
+//   pnpm db quran:pdf <edition,...|all> [--prod] [--translator bengali=Name,...] [--force] [--tags] [--out <dir>]
 //
-// Languages are named with commas; two joined by a plus (english+turkish) stand side by side,
-// verse by verse. --arabic sets the Arabic beside one language, or across the page above two.
+// An edition is named by its key, and several with commas: a language (english), a language with
+// the Arabic beside it (english+arabic), two languages side by side, verse by verse
+// (english+turkish), or two with the Arabic across the page above them (english+turkish+arabic).
+// "all" is the standard editions: each language alone, and each with the Arabic.
 //
 // A translation's credit is the Library's: the translator credited on the language's work (the
 // International shelf, role translator), which the dashboard edits and this reads; --translator
 // seeds one, and the SQL links the name to the work. Reads with the anon key, since the text is
-// public: the local stack unless --prod. An edition the Library already holds as it would be
-// built now (the work's meta keeps a hash of the text, the credit and everything that sets the
-// page) is skipped, so a publish touches only what changed; --force builds it anyway. The first
-// eight characters of that hash are printed on the notice page as the edition.
+// public: the local stack unless --prod. An edition already kept as it would be built now
+// (quran_editions holds a hash of the text, the credit and everything that sets the page) is
+// skipped, so a publish touches only what changed; --force builds it anyway and reads no hash.
+// The first eight characters of that hash are printed on the notice page as the edition.
 //
 // Writes into .written/quran/pdf: the PDF under its hash as library:upload expects
-// (uploads.json), a copy under a readable name, and quran-pdf.sql, which adds or refreshes the
-// International shelf, a work a language and its hosted PDF, for prod:run after the upload. Two
-// languages side by side are built to read and are not published: the Library holds a work a
-// language. Nothing here writes to a database.
+// (uploads.json), a copy under a readable name, and quran-pdf.sql, for prod:run after the
+// upload. The SQL records each standard edition in quran_editions, where the reader's Book row
+// finds it, and for a language alone adds or refreshes its work on the International shelf with
+// the same file. Two languages side by side are built to read and are not recorded. Nothing
+// here writes to a database.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { shapeBook, woffToSfnt } from "./quran-book.mjs";
+import { editionOf, shapeBook, standardEditions, woffToSfnt } from "./quran-book.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
@@ -58,24 +61,17 @@ const key = process.env.QURAN_PDF_KEY;
 if (!url || !key)
   throw new Error("QURAN_PDF_URL and QURAN_PDF_KEY are required (quran-pdf.sh sets them)");
 const out = resolve(option("out") ?? resolve(here, "../.written/quran/pdf"));
-const withArabic = flag("arabic");
 const force = flag("force");
 // Tags for assistive readers about double a file, so an edition goes out without them unless asked.
 const tags = flag("tags");
 mkdirSync(out, { recursive: true });
 
-/** Each edition as the languages whose columns it holds, in order. */
+const known = Object.keys(TRANSLATIONS);
 const editions = (
-  !wanted || wanted === "all" ? Object.keys(TRANSLATIONS) : wanted.split(",").filter(Boolean)
-).map((edition) => {
-  const languages = edition.split("+");
-  for (const l of languages)
-    if (!Object.hasOwn(TRANSLATIONS, l)) throw new Error(`No translation named ${l}`);
-  if (languages.length > 2)
-    throw new Error(`${edition}: the page holds two translations side by side at most`);
-  return languages;
-});
-const languages = [...new Set(editions.flat())];
+  !wanted || wanted === "all" ? standardEditions(known) : wanted.split(",").filter(Boolean)
+).map((edition) => editionOf(edition, known));
+const languages = [...new Set(editions.flatMap((e) => e.languages))];
+const anyArabic = editions.some((e) => e.arabic);
 
 // ---- the text, read a page at a time as PostgREST serves it
 
@@ -93,17 +89,14 @@ async function rows(table, select, order) {
 }
 
 const works = new Map();
-/**
- * A work as the Library holds it, read as a reader may: the translator it credits (role
- * translator, in order) and the hash of what its edition was built from.
- */
+/** A work as the Library holds it, read as a reader may: the translator it credits (role translator, in order). */
 function heldWork(slug) {
   if (!works.has(slug))
     works.set(
       slug,
       (async () => {
         const r = await fetch(
-          `${url}/rest/v1/library_works?select=meta,library_work_authors(role,position,library_authors(name))&slug=eq.${encodeURIComponent(slug)}`,
+          `${url}/rest/v1/library_works?select=library_work_authors(role,position,library_authors(name))&slug=eq.${encodeURIComponent(slug)}`,
           { headers: { apikey: key, Authorization: `Bearer ${key}` } },
         );
         // A failed read stops the build: an edition made without it would go out uncredited.
@@ -114,24 +107,36 @@ function heldWork(slug) {
           .sort((a, b) => a.position - b.position)
           .map((c) => c.library_authors?.name)
           .filter(Boolean);
-        const meta = work?.meta && typeof work.meta === "object" ? work.meta : {};
-        return {
-          translator: credits.join(", "),
-          builtFrom: typeof meta.built_from === "string" ? meta.built_from : "",
-        };
+        return { translator: credits.join(", ") };
       })(),
     );
   return works.get(slug);
 }
-const slugOf = (language, arabic = false) =>
-  `quran-the-final-testament-${language}${arabic ? "-with-arabic" : ""}`;
-/** A language's credit: the one given here, else the one on its own work, with or without the Arabic. */
+const slugOf = (language) => `quran-the-final-testament-${language}`;
+/** A language's credit: the one given here, else the one on its work. */
 async function translatorOf(language) {
   if (language === "english") return "";
   const given =
     translatorsGiven.get(language) ??
     (languages.length === 1 ? translatorsGiven.get(null) : undefined);
   return given ?? (await heldWork(slugOf(language))).translator;
+}
+
+let kept;
+/** The hash each kept edition was built from, by its key. */
+function keptEditions() {
+  kept ??= (async () => {
+    const r = await fetch(`${url}/rest/v1/quran_editions?select=key,built_from`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    if (r.status === 404)
+      throw new Error(
+        "This database has no quran_editions table. Apply the migrations first (pnpm db migration:up locally, pnpm db prod:migrate for production), or pass --force to build without it.",
+      );
+    if (!r.ok) throw new Error(`quran_editions: ${r.status} ${await r.text()}`);
+    return new Map((await r.json()).map((e) => [e.key, e.built_from]));
+  })();
+  return kept;
 }
 
 const columns = languages.join(",");
@@ -147,7 +152,7 @@ const [chapters, verses, subtitleRows, footnoteRows] = await Promise.all([
   ),
   rows(
     "quran_verses",
-    `verse_id,chapter_number,verse_number,verse_index,${columns}${withArabic ? ",arabic" : ""}`,
+    `verse_id,chapter_number,verse_number,verse_index,${columns}${anyArabic ? ",arabic" : ""}`,
     "verse_index",
   ),
   rows("quran_subtitles", `verse_id,${columns}`, "verse_id"),
@@ -208,9 +213,9 @@ const authorSlug = (name) =>
 const held = (map, language) => [...map.values()].filter((row) => row[language]).length;
 const uploads = [];
 const sql = [
-  "-- The Quran as PDFs, one a language, on the Library's International shelf. Made by",
-  `-- pnpm db quran:pdf on ${new Date().toISOString()}; the files go first with pnpm db library:upload,`,
-  "-- then this with pnpm db prod:run.",
+  "-- The Quran's PDF editions: each kept by its key, and a language's on the Library's",
+  `-- International shelf. Made by pnpm db quran:pdf on ${new Date().toISOString()}; the files go`,
+  "-- first with pnpm db library:upload, then this with pnpm db prod:run.",
   "set local ws.actor = 'quran:pdf';",
   `insert into public.library_shelves (slug, title, description, sort, position, ai_enabled)
   select 'international', 'International', 'The Quran in each language the site holds, as a PDF to read, print and share.', 'position',
@@ -218,26 +223,26 @@ const sql = [
   where not exists (select 1 from public.library_shelves where slug = 'international');`,
 ];
 const report = [];
-for (const [i, edition] of editions.entries()) {
+for (const { key: edition, languages: columnsOf, arabic } of editions) {
   const langs = [];
-  for (const language of edition)
+  for (const language of columnsOf)
     langs.push({
       key: language,
       ...TRANSLATIONS[language],
       translator: await translatorOf(language),
     });
-  const [language] = edition;
+  const [language] = columnsOf;
   const t = TRANSLATIONS[language];
-  const published = edition.length === 1;
-  const label = langs.map((l) => l.label).join(" and ") + (withArabic ? " with Arabic" : "");
+  // The standard editions are kept; two languages side by side are built to read.
+  const recorded = columnsOf.length === 1;
+  const label = langs.map((l) => l.label).join(" and ") + (arabic ? " with Arabic" : "");
   const translators = langs.map((l) => l.translator).filter(Boolean);
-  const book = shapeBook({ langs, arabic: withArabic, chapters, verses, subtitles, footnotes });
+  const book = shapeBook({ langs, arabic, chapters, verses, subtitles, footnotes });
   // What the edition is made from: the text, its titles, the credits and what sets the page.
   const builtFrom = sha(`${setWith}${JSON.stringify(book)}`);
-  const slug = slugOf(language, withArabic);
-  if (published && !force && builtFrom === (await heldWork(slug)).builtFrom) {
+  if (recorded && !force && builtFrom === (await keptEditions()).get(edition)) {
     report.push({ edition, translators, unchanged: true });
-    console.log(`${label}: unchanged, kept as the Library holds it`);
+    console.log(`${label}: unchanged, kept as it is`);
     continue;
   }
   const set = compiler.compile({
@@ -252,14 +257,14 @@ for (const [i, edition] of editions.entries()) {
   compiler.evictCache(0);
   const hash = sha(pdf);
   const file = `${hash}.pdf`;
-  const name = `quran-${edition.join("+")}${withArabic ? "-arabic" : ""}`;
+  const name = `quran-${edition}`;
   writeFileSync(resolve(out, `${name}.pdf`), pdf);
-  const subtitleCount = edition.reduce((n, l) => n + held(subtitles, l), 0);
-  const footnoteCount = edition.reduce((n, l) => n + held(footnotes, l), 0);
+  const subtitleCount = columnsOf.reduce((n, l) => n + held(subtitles, l), 0);
+  const footnoteCount = columnsOf.reduce((n, l) => n + held(footnotes, l), 0);
   report.push({
     edition,
     translators,
-    file: published ? file : `${name}.pdf`,
+    file: recorded ? file : `${name}.pdf`,
     bytes: pdf.length,
     pages,
     verses: verses.length,
@@ -269,15 +274,24 @@ for (const [i, edition] of editions.entries()) {
   console.log(
     `${label}${translators.length ? ` (${translators.join("; ")})` : ""}: ${pages} pages, ${(pdf.length / 1048576).toFixed(1)} MB, ${verses.length} verses, ${subtitleCount} subtitles, ${footnoteCount} footnotes`,
   );
-  if (!published) continue;
+  if (!recorded) continue;
 
   writeFileSync(resolve(out, file), pdf);
   uploads.push({ file, path: `retained/${file}`, hash, media_type: "application/pdf" });
+  sql.push(
+    `insert into public.quran_editions (key, storage_path, file_hash, size_bytes, built_from)
+  values (${lit(edition)}, ${lit(`retained/${file}`)}, ${lit(hash)}, ${pdf.length}, ${lit(builtFrom)})
+  on conflict (key) do update set storage_path = excluded.storage_path, file_hash = excluded.file_hash, size_bytes = excluded.size_bytes, built_from = excluded.built_from;`,
+  );
+  // The Library lists a language once, without the Arabic; the reader's Book row opens the rest.
+  if (arabic) continue;
+
+  const slug = slugOf(language);
   const when = new Date().toISOString().slice(0, 10);
   const description = `Quran: The Final Testament in ${t.label} (${t.native}), the whole translation with its sura titles, subtitles and footnotes, as a PDF to read, print and share.`;
   sql.push(
     `insert into public.library_works (shelf_id, slug, title, format, status, access, authority, source_id, source_key, publisher, published_on, description, meta, position, ai_allowed)
-  values ((select id from public.library_shelves where slug = 'international'), ${lit(slug)}, ${lit(t.label)}, 'document', 'published', 'public', 'primary', 'files', ${lit(`quran-pdf-${language}${withArabic ? "-arabic" : ""}`)}, 'WikiSubmission', ${lit(when)}, ${lit(description)}, ${lit(JSON.stringify({ language, native: t.native, lang: t.lang, dir: t.dir, arabic: withArabic, built_from: builtFrom }))}::jsonb, ${i}, false)
+  values ((select id from public.library_shelves where slug = 'international'), ${lit(slug)}, ${lit(t.label)}, 'document', 'published', 'public', 'primary', 'files', ${lit(`quran-pdf-${language}`)}, 'WikiSubmission', ${lit(when)}, ${lit(description)}, ${lit(JSON.stringify({ language, native: t.native, lang: t.lang, dir: t.dir, arabic: false }))}::jsonb, ${known.indexOf(language)}, false)
   on conflict (slug) do update set title = excluded.title, description = excluded.description, published_on = excluded.published_on, meta = excluded.meta, position = excluded.position;`,
     `delete from public.library_resources where work_id = (select id from public.library_works where slug = ${lit(slug)}) and kind = 'pdf' and storage_path is distinct from ${lit(`retained/${file}`)};`,
     `insert into public.library_resources (work_id, kind, label, storage_path, file_hash, media_type, size_bytes)

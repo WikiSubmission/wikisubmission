@@ -1,4 +1,5 @@
 import { TRANSLATIONS } from "@ws/quran";
+import { FootSteps } from "@ws/reader";
 import { Shell } from "@ws/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -15,13 +16,12 @@ import { suraMeta } from "../../../lib/meta/scripture";
 import {
   alsoFrom,
   getChapters,
-  getFigureOverview,
   getReading,
   getWords,
   toChapterSummaries,
   translationFrom,
 } from "../../../lib/quran";
-import { readerHref, readerStateFrom } from "../../../lib/reader/href";
+import { readerHref, readerStateFrom, suraHref } from "../../../lib/reader/href";
 import { DEFAULT_MODE, type QuranQuery } from "../../../lib/reader/params";
 import { quranWork } from "../../../lib/reader/work";
 import { QuranFrame } from "../_shell/frame";
@@ -47,14 +47,12 @@ export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
   // read (`KeptMode`), so the page stays one page whoever asks for it.
   const mode = state.mode ?? DEFAULT_MODE;
   const tiles = mode === "verses" && state.arabic && state.words;
-  const [reading, words, chapters, meta, account] = await Promise.all([
+  const [reading, words, chapters, meta] = await Promise.all([
     getReading(n, translation, also),
     // Verses sets them as tiles word by word, or with the Arabic on as its line to glance at.
     tiles || (mode === "verses" && state.arabic) ? getWords(n) : null,
     getChapters(translation),
     suraMeta(n, query),
-    // Written in English, so offered to a reader reading in English.
-    translation === "english" ? getFigureOverview("sura", String(n)) : null,
   ]);
   if (!reading) notFound();
   const { chapter } = reading;
@@ -72,6 +70,12 @@ export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
     focused,
   };
   const landing = focused !== null ? quranWork.anchor(chapter.number, focused) : null;
+  const summaries = toChapterSummaries(chapters);
+  // The suras either side, for the steps at the foot, as the app's reader ends a sura.
+  const step = (k: number) => {
+    const c = summaries.find((s) => s.number === k);
+    return c ? { href: suraHref(state, k), over: `Sura ${k}`, name: c.title } : null;
+  };
   const dir = TRANSLATIONS[translation].dir;
   const lang = TRANSLATIONS[translation].lang;
 
@@ -92,15 +96,15 @@ export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
       <SuraVisit chapter={chapter.number} verses={chapter.verses} landed={focused} />
       {/* An address that names no mode opens in the one the reader last chose, once the page is in. */}
       <KeptMode state={state} chapter={chapter.number} verses={chapter.verses} />
-      {/* The sheet's second row holds the modes and the settings; the steps to the neighboring suras sit above the dock. */}
+      {/* The sheet's second row holds the modes and the settings; the steps to the neighboring suras stand at the sura's foot. */}
       <SuraRow state={state} mode={mode} chapter={chapter.number} verses={chapter.verses} />
-      {/* Bookmark, Overview and Select verses live in the sheet's menu, with Share (sura-menu.tsx). */}
-      <SuraMenu chapter={chapter.number} title={chapter.title} account={account} />
+      {/* Bookmark, Ask and Select verses live in the sheet's menu, with Share (sura-menu.tsx). */}
+      <SuraMenu chapter={chapter.number} title={chapter.title} />
       <SuraNav
         state={state}
         chapter={chapter.number}
         verses={chapter.verses}
-        chapters={toChapterSummaries(chapters)}
+        chapters={summaries}
       />
       <div dir={dir} lang={lang}>
         {/* The sura opens on its cover, which names it, as the app's reader does. */}
@@ -123,6 +127,11 @@ export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
               <VersesBody {...body} words={words} />
             )}
           </article>
+          <FootSteps
+            label="Suras"
+            previous={step(chapter.number - 1)}
+            next={step(chapter.number + 1)}
+          />
         </Shell>
       </div>
     </QuranFrame>

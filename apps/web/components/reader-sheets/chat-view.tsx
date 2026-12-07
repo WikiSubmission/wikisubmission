@@ -42,6 +42,8 @@ import {
   STILL_WORKING,
   STOPPED,
   STOPPED_EARLY,
+  suraOpenings,
+  suraSubject,
   UNWRITTEN,
   verseOpenings,
   WORK_OPENINGS,
@@ -53,6 +55,7 @@ import {
   chatPrompt,
   useChat,
   useChatScope,
+  useChatSura,
   useChatVerse,
   useChatWorkTitle,
 } from "../../lib/ai/chat-hooks";
@@ -199,12 +202,21 @@ export function ChatView({
   const [chatScope, setChatScope] = useChatScope();
   const workTitle = useChatWorkTitle();
   const verse = useChatVerse();
+  const sura = useChatSura();
   const at = verse ? keyOf(verse) : null;
   const [saving, setSaving] = useState<"" | "saving" | "failed" | "full">("");
-  // A chat about one work opens on questions any work answers, one about a verse on questions
-  // about it, in their order; the day's are about everything.
+  // A chat about one work opens on questions any work answers, one about a verse or a sura on
+  // questions about it, in their order; the day's are about everything.
   const dayOpenings = useChatOpenings(openers);
-  const openings = workTitle ? WORK_OPENINGS : verse ? verseOpenings(verse) : dayOpenings;
+  const openings = workTitle
+    ? WORK_OPENINGS
+    : verse
+      ? verseOpenings(verse)
+      : sura
+        ? suraOpenings(sura.n)
+        : dayOpenings;
+  // What the chat was begun about, as its invitation names it: a work, a verse or a sura.
+  const subject = workTitle || verse || (sura ? suraSubject(sura.n) : "");
   const [fast, setFast] = useFast();
   const path = usePathname();
   const reader = inWork(quranWork, path);
@@ -458,15 +470,14 @@ export function ChatView({
         <Invitation
           anchored
           glyph={<SparkleGlyph className="glyph-text" />}
-          // A chat begun from a work's page or a verse names it, as the app's does, with no stop
-          // after the title, which may carry its own punctuation.
-          title={
-            workTitle || verse ? chatPrompt("empty", workTitle || verse) : `${chatPrompt("empty")}.`
-          }
+          // A chat begun from a work's page, a verse or a sura names it, as the app's does, with
+          // no stop after the title, which may carry its own punctuation.
+          title={subject ? chatPrompt("empty", subject) : `${chatPrompt("empty")}.`}
           // Buttons, not links: a link here would also be followed by the frame, sending twice.
-          // A verse's questions keep their order, so they wrap as they come rather than as bricks.
+          // A verse's or a sura's questions keep their order, so they wrap as they come rather
+          // than as bricks.
           tries={
-            !openings ? null : verse && !workTitle ? (
+            !openings ? null : (verse || sura) && !workTitle ? (
               openings.map((q) => <Ask key={q} question={q} />)
             ) : (
               <Bricks label="Questions to ask" shuffle={!workTitle}>
@@ -479,11 +490,11 @@ export function ChatView({
         />
       ) : (
         <>
-          {/* What the conversation is about, where it was begun from a work, so the answers'
-              subject stays in sight once the invitation that named it has gone. */}
-          {workTitle ? (
+          {/* What the conversation is about, where it was begun from a work or a sura, so the
+              answers' subject stays in sight once the invitation that named it has gone. */}
+          {workTitle || sura ? (
             <Text font="subhead" color="secondary" className="truncate">
-              About {workTitle}
+              About {workTitle || (sura ? `${suraSubject(sura.n)}, ${sura.title}` : "")}
             </Text>
           ) : null}
           {/* Safari drops a list's semantics once its markers are hidden; the role keeps them. */}

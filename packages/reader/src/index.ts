@@ -67,6 +67,7 @@ export {
   ResultSection,
 } from "./results.tsx";
 export { SheetTitlePicker } from "./sheet-title.tsx";
+export { type FootStep, FootSteps } from "./steps.tsx";
 export {
   type Footnote,
   Highlight,

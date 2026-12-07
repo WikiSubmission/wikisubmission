@@ -7,6 +7,7 @@ import {
   askAbout,
   FOLLOW_UP_PROMPT,
   MESSAGE_PROMPT,
+  suraSubject,
 } from "../../content/assistant";
 import {
   busy,
@@ -53,14 +54,32 @@ export function useChatVerse() {
   );
 }
 
+/** The sura the conversation in this tab was begun about, and its name; null for none. */
+export function useChatSura(): { n: number; title: string } | null {
+  const n = useSyncExternalStore(
+    subscribeChat,
+    () => current().sura ?? 0,
+    () => 0,
+  );
+  const title = useSyncExternalStore(
+    subscribeChat,
+    () => current().suraTitle ?? "",
+    () => "",
+  );
+  return n ? { n, title } : null;
+}
+
 /**
  * What the conversation in this tab is about, for the composer's prompt: the work it was begun
- * from, or the verse ("Ask about 79:18"); empty for everything.
+ * from, the verse ("Ask about 79:18") or the sura ("Ask about Sura 78"); empty for everything.
  */
 export function useChatSubject() {
   return useSyncExternalStore(
     subscribeChat,
-    () => current().workTitle || current().verse || "",
+    () => {
+      const c = current();
+      return c.workTitle || c.verse || (c.sura ? suraSubject(c.sura) : "");
+    },
     () => "",
   );
 }

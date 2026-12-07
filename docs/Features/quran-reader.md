@@ -79,7 +79,7 @@ fails on one that does.
   followed in the sheet with the reader's languages added. `reading-modes.md` has the rule.
 - The sheet's bar names the page ("Sura 2" over "The Heifer"; a document's title over "Appendix 8
   of 38"). Its menu (`components/reader/sheet-menu.tsx`, a page registering its rows with
-  `useSheetMenu`) holds Bookmark, Overview and Share for a sura; Share uses the system share
+  `useSheetMenu`) holds Bookmark, Ask and Share for a sura; Share uses the system share
   sheet, or copies the link and says so in a toast where a browser has none.
 - Lowering the sheet keeps its page as a tab (`lib/reader/tabs.ts`): the chevron (Minimize),
   Escape, the scrim and a pull all do it; the back button does not. The x (Close) lowers the
@@ -203,7 +203,9 @@ The dock (`dock.md`) sits at the foot of the viewport above the sheet.
   lately as a compact row of chips under the field, then the whole book, opened
   on the open sura's row. A
   document's bar does the same ("Appendix 8", "The Myth of Intercession · 25%", the run of
-  documents beneath it). Neither keeps steps above the dock.
+  documents beneath it). Neither keeps steps above the dock: a sura and a document end in steps
+  to the one before and the one after (`FootSteps` from `@ws/reader`; the app's `SuraSteps` and
+  `DocumentSteps`), "Sura 77" or "Previous" small above the name, each in the floating glass.
 - The capsule, `/`, the navbar's search glyph, and Cmd or Ctrl K open it; the dock claims site
   search while it is on screen (`claimSearch` in `lib/search/open.ts`). With nothing typed the
   panel offers example queries. As a query is typed it offers what the words could mean as chips
@@ -276,8 +278,8 @@ picture.
 
 They open in the reader as one run: the introduction leads into Appendix 1, and Appendix 1 leads
 back to it. The sheet's menu offers the PDF, Bookmark (an appendix) and Overview (`DocumentMenu`).
-Above the dock (`_document/document-nav.tsx`) a selector shows the open document's place and opens
-a list of the whole run, between steps to the neighbors.
+The sheet's bar (`_document/document-nav.tsx`) shows the open document's place and opens a list
+of the whole run; the steps to the neighbors stand at the document's foot (`FootSteps`).
 
 The text (`components/document-body.tsx`) is the book's own, read from `quran_document_blocks`,
 in one vocabulary for every document, set in one column of the reading measure:
@@ -306,10 +308,10 @@ in one vocabulary for every document, set in one column of the reading measure:
 
 ### SubmissionAI in the reader
 
-- A sura's overview, written ahead (`ai.md`), is Overview in the sheet's menu for a reader
-  reading in English: a press raises the chat over the sura on "What is sura 2, The Heifer,
-  about?" and the overview, to be followed up. The introduction and each appendix carry theirs
-  the same way. A verse's sheet ends with Related verses, each a compact verse card (`compact` on
+- Ask in a sura's menu raises the chat about the sura, as Ask on a verse does about a verse:
+  "Ask about Sura 2" over the questions to ask of it, and its first question sent naming it
+  ("About sura 2: ...", `beginSuraChat`), so the model reads the sura with its tools. The
+  introduction and each appendix carry their overview, written ahead (`ai.md`), as Overview. A verse's sheet ends with Related verses, each a compact verse card (`compact` on
   `StudyVerse`, both platforms): its key and the reader's translation alone, with no Arabic,
   other languages or footnotes, to compare with the verse above, and a tap on it opens that
   verse's own sheet for the rest. Beneath each, for a reader reading in English, its gist set
@@ -361,6 +363,8 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-06: A sura's Overview gives way to Ask, the chat about the sura, and a sura and a
+  document end in steps to their neighbors, on the site and in the app.
 - 2026-12-05: Related verses are compact cards, the translation alone, each with its gist
   beneath set as every AI text is rather than as a faint secondary line, on the site and in the
   app.

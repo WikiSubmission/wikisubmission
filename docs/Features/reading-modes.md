@@ -54,7 +54,7 @@ These kinds of sheet rise over whatever page is open, one of each at most:
   primary language, landing on the verse and marking it live. A number opens that verse's sheet.
   When the page beneath is already that sura, Read in Sura N lowers the sheets to it instead. Its
   toolbar carries what the sura's page does: play from the verse in view (`sura-listen.tsx`) and
-  the menu's Bookmark, Overview and Select verses (`sura-menu.tsx`).
+  the menu's Bookmark, Ask and Select verses (`sura-menu.tsx`).
 - **A root's sheet**: the root's letters large and centered over its first senses, its figures
   (words, verses, forms) as three cards, and the word it was opened from, which opens that
   verse's sheet. Then the lexicon's senses; its forms as a table, the most used first and the

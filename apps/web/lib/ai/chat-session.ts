@@ -13,7 +13,7 @@ import { provideNewChat } from "../reader/composer";
 import { sessionStore } from "../storage";
 import { AiRequestError, aiLimitMessage, chatTurns, postAi, streamAi } from ".";
 import { fastNow } from "./chat-fast";
-import { aboutVerseQuestion } from "./verse-question";
+import { aboutSuraQuestion, aboutVerseQuestion } from "./verse-question";
 
 /**
  * The chat, as the web app holds it. A guest's conversation lives in this tab only (session
@@ -78,6 +78,12 @@ export interface Conversation {
    * conversation, and its first question is sent naming it.
    */
   verse?: string | undefined;
+  /**
+   * The sura it was begun about (Ask in a sura's menu), by number, and its name for the line over
+   * the conversation. Its first question is sent naming it.
+   */
+  sura?: number | undefined;
+  suraTitle?: string | undefined;
   /** A guest's chat kept under a link, as it stood when shared: the link. */
   shared?: string;
 }
@@ -100,6 +106,10 @@ const fresh = (): Conversation => ({ id: conversationId(), messages: [] });
 
 /** A verse's key as a conversation keeps the verse it is about. */
 const VERSE_KEY = /^\d{1,3}:\d{1,3}$/;
+
+/** A sura's number as a conversation keeps the sura it is about. */
+const isSura = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 114;
 
 export const busy = (m: ChatMessage) => m.status === "pending" || m.status === "writing";
 
@@ -193,6 +203,8 @@ function load(): Conversation | null {
       ...(typeof c.work === "string" ? { work: c.work } : {}),
       ...(typeof c.workTitle === "string" ? { workTitle: c.workTitle } : {}),
       ...(typeof c.verse === "string" && VERSE_KEY.test(c.verse) ? { verse: c.verse } : {}),
+      ...(isSura(c.sura) ? { sura: c.sura } : {}),
+      ...(isSura(c.sura) && typeof c.suraTitle === "string" ? { suraTitle: c.suraTitle } : {}),
     };
   });
 }
@@ -469,15 +481,20 @@ async function signedIn() {
 
 /**
  * Sends a message and asks for the answer, with the conversation so far as context. A chat about
- * one verse sends its first question naming the verse, where the question does not.
+ * one verse or one sura sends its first question naming it, where the question does not.
  */
 export async function sendMessage(raw: string) {
   const typed = raw.trim();
   if (!typed) return;
   stopAnswer();
   const before = current();
+  const first = !before.messages.length;
   const text =
-    before.verse && !before.messages.length ? aboutVerseQuestion(before.verse, typed) : typed;
+    first && before.verse
+      ? aboutVerseQuestion(before.verse, typed)
+      : first && before.sura
+        ? aboutSuraQuestion(before.sura, typed)
+        : typed;
   const revision = accountRevision;
   const opening = before.seed ? 2 : 0;
   const signed = await signedIn();
@@ -598,15 +615,28 @@ export function beginVerseChat(key: string) {
   set({ ...fresh(), verse: key });
 }
 
+/** A new conversation about one sura (Ask in a sura's menu): nothing is asked yet. */
+export function beginSuraChat(n: number, title: string) {
+  stopAnswer();
+  set({ ...fresh(), sura: n, suraTitle: title });
+}
+
 /**
- * A conversation begun about a work or a verse with nothing asked in it yet lets it go, once the
+ * A conversation begun about a work, a verse or a sura with nothing asked in it yet lets it go, once the
  * reader has left it (its sheet closed, the chat's own page opened): the chat had stayed "Ask
  * about" that work wherever it opened next. One with something asked keeps what it is about.
  */
 export function releaseUnaskedSubject() {
   const c = current();
-  if ((!c.work && !c.verse) || c.messages.length) return;
-  const { work: _work, workTitle: _title, verse: _verse, ...rest } = c;
+  if ((!c.work && !c.verse && !c.sura) || c.messages.length) return;
+  const {
+    work: _work,
+    workTitle: _title,
+    verse: _verse,
+    sura: _sura,
+    suraTitle: _suraTitle,
+    ...rest
+  } = c;
   set(rest);
 }
 

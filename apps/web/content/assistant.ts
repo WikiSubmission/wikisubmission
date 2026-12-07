@@ -28,6 +28,26 @@ export const verseOpenings = (key: string) => [
   `How does ${key} apply today?`,
 ];
 
+/** A sura as a chat names it, beside a verse's key: "Sura 78". */
+export const suraSubject = (n: number) => `Sura ${n}`;
+
+/**
+ * The questions a chat about one sura opens with (Ask in a sura's menu), in this order, in place
+ * of the day's. The app offers the same.
+ */
+export const suraOpenings = (n: number) => [
+  `Summarize sura ${n}.`,
+  `What are the main themes of sura ${n}?`,
+  `What is the context of sura ${n}?`,
+  `How does sura ${n} apply today?`,
+];
+
+/**
+ * A chat about one sura's first question, as sent and as its bubble shows it, where the question
+ * does not name the sura itself.
+ */
+export const aboutSura = (n: number, question: string) => `About sura ${n}: ${question}`;
+
 /**
  * A chat about one verse's first question, as sent and as its bubble shows it, where the question
  * does not name the verse itself, so the answer knows what "this" is.

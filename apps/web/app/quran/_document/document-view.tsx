@@ -1,5 +1,6 @@
 import type { Block } from "@ws/quran";
-import { Shell } from "@ws/ui";
+import { FootSteps } from "@ws/reader";
+import { Shell, UI_COPY } from "@ws/ui";
 import { DocumentBody } from "../../../components/document-body";
 import { DocumentVisit } from "../../../components/history/visits";
 import { DocumentCover } from "../../../components/reader/cover-heads";
@@ -44,7 +45,7 @@ export function documentStops(
 /**
  * A document from Learn more, read in the sheet. It opens on its cover as a sura does
  * (`DocumentCover`). Its sheet's menu offers the printed PDF (`DocumentMenu`); the
- * whole run as one selection and the steps to the neighbors sit above the dock, as a sura's do.
+ * whole run is one selection, and the steps to the neighbors stand at its foot, as a sura's do.
  * The text is the book's own, rendered from its blocks and set as the book's prose is, in the
  * reading measure.
  * The introduction and the appendices share it, and read as one run: the introduction leads into
@@ -63,7 +64,19 @@ export function DocumentView({
   /** The block a search result points at, brought into view. */
   focus?: number | undefined;
 }) {
-  const here = stops.find((s) => s.selected);
+  const index = stops.findIndex((s) => s.selected);
+  const here = stops[index];
+  // The documents either side, named by their place, as the app's steps name them; the title is
+  // read out with the step, since an appendix's runs long.
+  const step = (stop: DocumentStop | undefined, over: string) =>
+    stop
+      ? {
+          href: stop.href,
+          over,
+          name: stop.place,
+          label: stop.title === stop.place ? undefined : stop.title,
+        }
+      : null;
   // The place leads the facts when it is not the name itself.
   const place = here && here.place !== title ? here.place : undefined;
   return (
@@ -82,6 +95,11 @@ export function DocumentView({
         <div data-document-text>
           <DocumentBody blocks={blocks} />
         </div>
+        <FootSteps
+          label="Documents"
+          previous={index > 0 ? step(stops[index - 1], UI_COPY.previous) : null}
+          next={index >= 0 ? step(stops[index + 1], UI_COPY.next) : null}
+        />
       </Shell>
     </div>
   );

@@ -25,7 +25,7 @@ import { StudyFailed } from "./study-section";
  * laid out in the mode the reader uses (the address's, else the one last chosen, else the
  * default), in the primary language, landing on the verse and marking it live, so the sheet
  * beneath stays to return to. A number opens that verse's sheet. Its toolbar carries what the
- * sura's page does: play from the verse in view, and the menu's Bookmark, Overview and Select
+ * sura's page does: play from the verse in view, and the menu's Bookmark, Ask and Select
  * verses. Read in the browser.
  */
 export function SuraStudy({
@@ -59,10 +59,6 @@ export function SuraStudy({
   const words = useAsync(glanced ? `sura-words:${chapter}` : null, () =>
     browserQuran().words(chapter),
   );
-  // The overview is written in English, so offered to a reader reading in English, as on the page.
-  const overview = useAsync(state.primary === "english" ? `sura-overview:${chapter}` : null, () =>
-    browserQuran().accountOverview("sura", String(chapter)),
-  );
   const count = read.state === "done" ? read.value.chapter.verses : 0;
   const at = useVerseInView(chapter, count) ?? verse ?? 1;
 
@@ -75,7 +71,6 @@ export function SuraStudy({
         <SuraMenu
           chapter={chapter}
           title={read.value.chapter.title}
-          account={overview.state === "done" ? overview.value : null}
           selectable={mode !== "reading"}
         />
       ) : null}

@@ -93,10 +93,11 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   poor is not kept, and the next run asks again. An opening note about the research and a
   heading at its head are dropped (`asAccount`). Only a missing row is filled, so an editor's
   correction stands. No page and no reader's request writes one.
-- **A sura's, the introduction's and an appendix's overview** (kinds `sura` and `document`) are
-  written ahead by `pnpm db ai:write accounts`, so a page without one shows none. It is an item
-  in the page sheet's menu (`SuraMenu`, `DocumentMenu`): a press raises the chat over the page
-  on the question it answers and the overview as the answer, ready to be followed up. The model
+- **The introduction's and an appendix's overview** (kind `document`) are written ahead by
+  `pnpm db ai:write accounts`, so a page without one shows none. It is an item in the page
+  sheet's menu (`DocumentMenu`): a press raises the chat over the page on the question it answers
+  and the overview as the answer, ready to be followed up. A sura's (kind `sura`) are kept but
+  shown nowhere: a sura's menu offers Ask, a chat about the sura (`quran-reader.md`). The model
   is given the whole sura or document beside the question (`material` in `answerFromLibrary`,
   set in a `<material>` block and never searched).
 - **Chat** is a sheet (`?open=chat`, a first message in `&ask=`) over whatever page it was

@@ -22,12 +22,14 @@
 #let ink2 = luma(75)
 #let hair = luma(150)
 
-// A script's face, its size, the space between its lines and the size of its notes. Nastaliq
-// hangs far below the line, so Urdu is set small and open. Tamil's words are long and nothing
+// A script's face, its size, the space between its lines and the size of its notes. The space is
+// added to the face's own height, and Naskh's is already near an em, so it takes no more than the
+// Latin does: more, and a verse's second line no longer reads as part of it. Nastaliq hangs far
+// below the line, so Urdu is set small and open. Tamil's words are long and nothing
 // hyphenates them, so a narrow column of it is left ragged: justified, it opens wide gaps.
 #let faces = (
   latin: (font: "Libertinus Serif", size: 9pt, lead: 0.56em, note: 7.3pt, italic: true, justify: true),
-  arabic: (font: "Noto Naskh Arabic", size: 9.5pt, lead: 0.9em, note: 7.8pt, italic: false, justify: true),
+  arabic: (font: "Noto Naskh Arabic", size: 9.5pt, lead: 0.55em, note: 7.8pt, italic: false, justify: true),
   urdu: (font: "Noto Nastaliq Urdu", size: 8pt, lead: 1.35em, note: 6.6pt, italic: false, justify: true),
   bengali: (font: "Noto Serif Bengali", size: 8.6pt, lead: 0.72em, note: 7.2pt, italic: false, justify: true),
   tamil: (font: "Noto Serif Tamil", size: 8pt, lead: 0.7em, note: 6.8pt, italic: false, justify: false),

@@ -9,6 +9,7 @@ import {
   type Area,
   areaFromSlug,
   areaHref,
+  areaIsCountry,
   areaOrder,
   areaTitle,
 } from "../../../../lib/communities/areas";
@@ -78,6 +79,7 @@ export default async function AreaPage({ params }: Params) {
           tone={areaTone(area, areaOrder(areas))}
           label={title}
           vicinities={vicinities}
+          named={!areaIsCountry(area, areas)}
         />
         <CommunitiesNotice />
       </VStack>

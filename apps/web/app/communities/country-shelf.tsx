@@ -8,15 +8,17 @@ import { listedPlaces } from "../../lib/communities/vicinities";
 import { CountryAll, LONG } from "./country-all";
 
 /**
- * One country's places under an area: its name as a group's heading (`titled`) wherever the area
- * is not one country's own (Europe) or holds another beside it, the places as a row that scrolls
- * sideways. A country's own area holding only its places shows the area's title alone over the row. A long row ends on how many it holds and See all.
+ * One country's places under an area: its name as a group's heading (`titled`) where a country's
+ * own area holds another beside it, the places as a row that scrolls sideways. In an area of many
+ * (Europe) each card says its country in place of its state (`named`) and the row has no heading.
+ * A long row ends on how many it holds and See all.
  */
 export function CountryShelf({
   country,
   rows,
   tone,
   titled = true,
+  named = false,
   near,
   own,
   vicinities,
@@ -25,6 +27,8 @@ export function CountryShelf({
   rows: PublicCommunity[];
   tone: GeometryTone;
   titled?: boolean;
+  /** Each card says its country in place of its state, for an area of many countries. */
+  named?: boolean;
   /** The places within a drive of the reader's city, by id, each marked so. */
   near?: ReadonlySet<string> | undefined;
   /** The reader's own community, chosen on their profile, whose tile carries the check seal. */
@@ -61,6 +65,7 @@ export function CountryShelf({
                 tone={tone}
                 near={near?.has(p.community.id) ?? false}
                 yours={p.community.id === own}
+                named={named}
               />
             ),
           )}

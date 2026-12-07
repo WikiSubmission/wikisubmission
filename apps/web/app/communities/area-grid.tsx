@@ -28,6 +28,7 @@ export function AreaGrid({
   own,
   columns = PAGE_COLUMNS,
   feet = true,
+  named = false,
 }: {
   communities: PublicCommunity[];
   vicinities: readonly Vicinity[];
@@ -40,6 +41,8 @@ export function AreaGrid({
   columns?: Columns;
   /** The tiles' foot pills (Selected, Nearby, a vicinity's places); off where a cell is too narrow. */
   feet?: boolean;
+  /** Each tile says its country in place of its state, for an area of many countries. */
+  named?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const words = wordsOf(query);
@@ -85,6 +88,7 @@ export function AreaGrid({
                     near={near?.has(p.community.id) ?? false}
                     yours={p.community.id === own}
                     foot={feet}
+                    named={named}
                   />
                 </li>
               ),

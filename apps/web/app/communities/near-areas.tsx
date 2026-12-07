@@ -60,7 +60,9 @@ function byCountry(
  * The places, an area at a time, ordered for the reader as the app's list orders them
  * (`Community.byNearness`): the area holding their community first, then by how near each stands
  * to the city they keep, then the area holding their country, then the areas' own order. Within an
- * area a row a country, titled unless the area is one country's own and holds no other; the places within a drive of
+ * area a row a country, titled only where a country's own area holds another beside it; in an area
+ * of many (Europe) no row is titled, and each card says its country in place of its state. The
+ * places within a drive of
  * the city lead it with the Nearby pill. Each area's title folds its places away and opens them
  * again under the accent chevron at its end, as the app's region headings do. Every area starts
  * open, so a reader sees every place without a tap.
@@ -109,7 +111,8 @@ export function NearAreas({
               country={country}
               rows={rows}
               tone={g.tone}
-              titled={!g.country || countries.length > 1}
+              titled={g.country && countries.length > 1}
+              named={!g.country}
               near={near}
               own={own}
               vicinities={vicinities}

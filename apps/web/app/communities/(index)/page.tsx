@@ -35,7 +35,8 @@ export const dynamic = "force-dynamic";
 /**
  * The places: a signed-in Submitter's own community first, or the way to choose one; then an area
  * at a time, ordered for the reader by nearness (`NearAreas`), and within it a row a country,
- * titled unless the area is one country's own and holds no other, the places as tiles in the area's tone kept
+ * titled only where a country's own area holds another (in an area of many each card says its
+ * country instead), the places as tiles in the area's tone kept
  * together by region, those near the reader's city first. Each area starts open and folds under
  * its title. The groups online are the other view.
  */

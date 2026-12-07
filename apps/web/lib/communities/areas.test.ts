@@ -42,9 +42,11 @@ test("a region's address names it again, hyphens and all", () => {
   assert.equal(areaFromSlug("atlantis", areas), null);
 });
 
-test("an area titled for one of its countries is that country's, and Europe is no one's", () => {
+test("an area of one country, or titled for one it holds, is that country's; Europe is no one's", () => {
   assert.equal(areaIsCountry("united_states", areas), true);
   assert.equal(areaIsCountry("canada", areas), true);
+  const turkey: Area = { id: "turkey", title: "Turkey", position: 4, countries: ["TR"] };
+  assert.equal(areaIsCountry("turkey", [turkey]), true);
   assert.equal(areaIsCountry("europe", areas), false);
   assert.equal(areaIsCountry("", areas), false);
 });

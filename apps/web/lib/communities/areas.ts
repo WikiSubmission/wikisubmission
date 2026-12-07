@@ -42,12 +42,14 @@ export const areaFromSlug = (slug: string, areas: readonly Area[]): string | nul
 export const areaHref = (id: string) => `/communities/areas/${areaSlug(id)}`;
 
 /**
- * Whether an area is one country's own, its title that country's name (the United States, which
- * also holds Puerto Rico; Canada), rather than a part of the world that holds many (Europe). The
- * places in no area are no country's. An area of many names the country over each of its rows,
- * however few countries have places in it yet, so Stockholm reads as Sweden's.
+ * Whether an area is one country's own: it holds that country alone, whatever it is titled
+ * (Turkey, which the region names call Türkiye), or its title is the name of one it holds (the
+ * United States, which also holds Puerto Rico), rather than a part of the world that holds many
+ * (Europe). The places in no area are no country's. A card in an area of many says its country
+ * where it would say its state, so Stockholm reads as Sweden's.
  */
 export const areaIsCountry = (id: string, areas: readonly Area[]): boolean => {
   const area = areas.find((a) => a.id === id);
-  return Boolean(area?.countries.some((c) => countryName(c) === area.title));
+  if (!area) return false;
+  return area.countries.length === 1 || area.countries.some((c) => countryName(c) === area.title);
 };

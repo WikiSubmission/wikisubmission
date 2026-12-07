@@ -123,10 +123,12 @@ as the list scrolls.
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
   title.
-- Within an area, a row a country (`country-shelf.tsx`), titled with the country's name unless
-  the area is one country's own, its title that country's name (`areaIsCountry`, the app's
-  `Area.isCountry`), and holds no other. Europe names Sweden over Stockholm's row though it holds
-  no other country yet; the United States, which also holds Puerto Rico, stays untitled. The reader's own community leads (`ownFirst`), then the places within 200 km of their
+- Within an area, a row a country (`country-shelf.tsx`). An area is one country's own when it
+  holds that country alone (Turkey) or its title is the name of one it holds (the United States,
+  which also holds Puerto Rico) (`areaIsCountry`, the app's `Area.isCountry`); its rows are
+  titled only where it holds another country too, and its cards say their state. In an area of
+  many (Europe), and among the places in no area, no row is titled and each card says its country
+  in place of its state, so Stockholm reads Sweden; the area's own page does the same. The reader's own community leads (`ownFirst`), then the places within 200 km of their
   city, nearest first, then the rest of the reader's own country nearest first, then the rest in
   the order a keeper set (`nearFirst`, `lib/communities/order.ts`). A row of more than six tiles
   ends on See all, which raises a sheet of every one as a grid under a search field
@@ -329,6 +331,6 @@ metadata, and the iOS app.
 
 ## Decisions
 
-- 2026-12-05: An area of many countries names the country over every row, however few it holds, on
-  the site and in the app.
+- 2026-12-06: In an area of many countries each card says its country in place of its state, with
+  no title over its row, on the site and in the app.
 None yet.

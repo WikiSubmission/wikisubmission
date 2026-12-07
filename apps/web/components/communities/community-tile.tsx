@@ -2,6 +2,7 @@ import { type GeometryTone, Pill, Text, TileLink, VStack } from "@ws/ui";
 import { YOUR_COMMUNITY } from "../../content/communities";
 import type { PublicCommunity } from "../../lib/communities";
 import { cityOf, stateOf } from "../../lib/communities/labels";
+import { countryName } from "../../lib/communities/time";
 import { TileMark, TilePills } from "./tile-pills";
 
 /**
@@ -9,8 +10,9 @@ import { TileMark, TilePills } from "./tile-pills";
  * counts in a row of their own above them (`TilePills`), the name free to run to a second line; at the foot's trailing end its mark (`TileMark`): the seal and Selected
  * where it is the reader's own (`yours`), Nearby where it is within a drive of the reader's city
  * (`near`). On its picture where it has one
- * (the plain system fill until it loads), and otherwise a plain card with no pattern; the country
- * is the row's title above.
+ * (the plain system fill until it loads), and otherwise a plain card with no pattern. Beneath the
+ * city, its state, or its country (`named`) in an area of many countries, where the state alone
+ * would not say which country it is in.
  */
 export function CommunityTile({
   community: c,
@@ -18,6 +20,7 @@ export function CommunityTile({
   near = false,
   yours = false,
   foot = true,
+  named = false,
 }: {
   community: PublicCommunity;
   tone: GeometryTone;
@@ -25,7 +28,10 @@ export function CommunityTile({
   yours?: boolean;
   /** Its foot's mark; off in a grid two to a row, too narrow to hold it (`CountryAll`). */
   foot?: boolean;
+  /** Its country in place of its state, for an area of many countries (Europe). */
+  named?: boolean;
 }) {
+  const place = named ? countryName(c.country) : stateOf(c);
   return (
     <TileLink
       href={`/communities/${c.id}`}
@@ -45,9 +51,9 @@ export function CommunityTile({
           <Text as="span" font="heading" className="text-balance hyphens-none">
             {cityOf(c)}
           </Text>
-          {stateOf(c) ? (
+          {place ? (
             <Text as="span" font="subhead" color="secondary" className="tile-secondary font-light">
-              {stateOf(c)}
+              {place}
             </Text>
           ) : null}
         </span>

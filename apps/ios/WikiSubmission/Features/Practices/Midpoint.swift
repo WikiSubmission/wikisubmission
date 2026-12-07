@@ -77,14 +77,15 @@ struct MidpointSheet: View {
     var id: String { symbol }
   }
 
-  /// How it works, then what follows the choice.
+  /// How it works, then what it changes in practice: on most days an earlier afternoon, by as much
+  /// as half an hour, and later only on short winter days far from the equator.
   private static let points: [Point] = [
     Point(symbol: "sun.min", title: "Halfway from noon to sunset",
           detail: "The afternoon prayer begins at the midpoint of the daylight left after noon."),
     Point(symbol: "ruler", title: "In place of a shadow's length",
           detail: "The usual method waits until a shadow has grown its own length past noon."),
-    Point(symbol: "bell", title: "Everything follows it",
-          detail: "Your prayer times, the widget and your notifications all use your choice."),
+    Point(symbol: "clock", title: "Usually a little earlier",
+          detail: "Most days it comes up to half an hour sooner. Far from the equator, winter days can bring it later."),
   ]
 
   var body: some View {

@@ -77,7 +77,7 @@ const LABEL: Record<string, string> = {
   region: "State",
   country: "Country",
   area: "Area",
-  image_url: "Image",
+  image_url: "Picture",
   position: "Order",
   location_id: "Place",
   kind: "Kind",
@@ -161,7 +161,7 @@ function say(changes: Change[], areas: readonly Area[]): string {
   const who = first.subject ? (contact ? shortName(first.subject) : first.subject) : null;
   const { table_name: table, operation: op } = first;
   if (op === "update" && table === "community_contacts") return "Reordered the contacts";
-  if (op === "update" && table === "community_locations") return "Reordered the addresses";
+  if (op === "update" && table === "community_locations") return "Reordered the locations";
   if (table === "community_contacts")
     return op === "insert"
       ? `Added ${who ?? "a contact"} as a contact`
@@ -170,10 +170,10 @@ function say(changes: Change[], areas: readonly Area[]): string {
         : "Took off a contact since removed";
   if (table === "community_locations")
     return op === "insert"
-      ? `Added ${who ?? "an address"} as an address`
+      ? `Added ${who ?? "a location"} as a location`
       : who
-        ? `Took ${who} off the addresses`
-        : "Took off an address since removed";
+        ? `Took ${who} off the locations`
+        : "Took off a location since removed";
   if (op !== "update")
     return table === "communities"
       ? op === "insert"
@@ -183,7 +183,7 @@ function say(changes: Change[], areas: readonly Area[]): string {
         ? op === "insert"
           ? "Added a gathering"
           : "Removed a gathering"
-        : `${op === "insert" ? "Added" : "Removed"} ${who ?? (contact ? "a contact" : "an address")}`;
+        : `${op === "insert" ? "Added" : "Removed"} ${who ?? (contact ? "a contact" : "a location")}`;
   const published = changes.find((c) => c.column_name === "published");
   if (published && changes.length === 1)
     return published.new_value === true ? "Published the community" : "Unpublished the community";
@@ -192,7 +192,7 @@ function say(changes: Change[], areas: readonly Area[]): string {
       ? "the community's"
       : table === "community_meetups"
         ? "the gathering's"
-        : `${who ?? (contact ? "a contact" : "an address")}'s`;
+        : `${who ?? (contact ? "a contact" : "a location")}'s`;
   // An address carries its place with it; the address alone says the edit.
   const named = changes.some((c) => c.column_name === "address")
     ? changes.filter((c) => c.column_name === "address")
@@ -201,7 +201,7 @@ function say(changes: Change[], areas: readonly Area[]): string {
   if (!named.length)
     return table === "communities"
       ? "Moved the community on the map"
-      : `Moved ${who ?? "an address"} on the map`;
+      : `Moved ${who ?? "a location"} on the map`;
   return named
     .map((c, i) => {
       const line = sentence(c, owner, areas);

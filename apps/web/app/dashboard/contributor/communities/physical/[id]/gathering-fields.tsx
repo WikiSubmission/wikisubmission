@@ -17,34 +17,16 @@ import {
   UI_COPY,
   VStack,
 } from "@ws/ui";
-import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { type ReactNode, useId, useState, useTransition } from "react";
 import { SuggestField } from "../../../../../../components/suggest-field";
 import { NTHS, REPEATS, WEEKDAYS } from "../../../../../../lib/communities/time";
 import { tried } from "../../../../../../lib/dashboard/refusals";
 import type { Suggested } from "../../../../../../lib/suggested";
+import { Labeled } from "../../../../_frame/compose";
 import { useEditAccess } from "../../../../_frame/edit-access";
-import { addressLookup, suggestAddresses } from "../../actions/locations";
+import { suggestAddresses } from "../../actions/locations";
 import type { WhereDraft } from "../../actions/meetups";
-import {
-  CHOOSE_WHERE,
-  isChosenAddress,
-  NO_LOOKUP,
-  TAG_MAX,
-  tagKept,
-  type WhenDraft,
-} from "../../fields";
-
-/** A field with its name above it, where a dialog asks for more than one thing. */
-export function Labeled({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <VStack as="label" spacing="xs" className="min-w-0">
-      <Text as="span" font="caption" color="secondary">
-        {label}
-      </Text>
-      {children}
-    </VStack>
-  );
-}
+import { isChosenAddress, TAG_MAX, tagKept, type WhenDraft } from "../../fields";
 
 /** The matches in a list in hand for what is typed, the ones that start with it first. */
 export function matching(words: readonly string[], typed: string, without: readonly string[] = []) {
@@ -78,6 +60,7 @@ export function WhenFields({
   disabled?: boolean;
 }) {
   const set = (patch: Partial<WhenDraft>) => onChange({ ...w, ...patch });
+  const id = useId();
   return (
     <VStack spacing="sm">
       <Segmented aria-label="Repeats" disabled={disabled} className="self-start">
@@ -93,8 +76,9 @@ export function WhenFields({
         ))}
       </Segmented>
       {w.repeat === "once" ? (
-        <Labeled label="Date">
+        <Labeled id={`${id}-date`} label="Date">
           <Input
+            id={`${id}-date`}
             type="date"
             value={w.on_date}
             disabled={disabled}
@@ -102,8 +86,9 @@ export function WhenFields({
           />
         </Labeled>
       ) : w.repeat === "fortnightly" ? (
-        <Labeled label="First date">
+        <Labeled id={`${id}-first`} label="First date">
           <Input
+            id={`${id}-first`}
             type="date"
             value={w.from_date}
             disabled={disabled}
@@ -163,10 +148,12 @@ export function TimeFields({
   onChange: (next: { starts: string; ends: string }) => void;
   disabled?: boolean;
 }) {
+  const id = useId();
   return (
     <HStack spacing="sm" wrap>
-      <Labeled label="Starts">
+      <Labeled id={`${id}-starts`} label="Starts">
         <Input
+          id={`${id}-starts`}
           type="time"
           required
           value={starts}
@@ -177,8 +164,9 @@ export function TimeFields({
       {/* A time field cannot be emptied once set (Safari's Reset puts back what it opened on),
           so the end has its own clear beside it, back to no end. */}
       <HStack spacing="xs" alignment="bottom">
-        <Labeled label="Ends, if it is set">
+        <Labeled id={`${id}-ends`} label="Ends">
           <Input
+            id={`${id}-ends`}
             type="time"
             value={ends}
             disabled={disabled}
@@ -209,8 +197,8 @@ export const whereReady = (w: WhereDraft, locations: ReadonlyArray<{ id: string 
  * Where a gathering is: a field typed into, offering the community's locations that match (or
  * every one of them while it is empty) and, past them, the addresses Google resolves from what is
  * typed. A location chosen is linked by its id; an address chosen makes a new location for the
- * community on save, resolved to its coordinates. Words typed and left are not saved: the field
- * says to choose. Empty, the gathering has no place.
+ * community on save, resolved to its coordinates. Words typed and left are refused on save, the
+ * reason in the dialog. Empty, the gathering has no place.
  */
 export function WhereField({
   value,
@@ -223,14 +211,6 @@ export function WhereField({
   locations: ReadonlyArray<{ id: string; name: string }>;
   disabled?: boolean;
 }) {
-  // Whether the server can look addresses up at all, so a field that can never place a new
-  // address says so rather than seeming to find nothing.
-  const [lookup, setLookup] = useState<boolean | null>(null);
-  useEffect(() => {
-    void addressLookup()
-      .then(setLookup)
-      .catch(() => setLookup(null));
-  }, []);
   const own = (q: string): Suggested[] =>
     locations
       .filter((l) => l.name.toLowerCase().includes(q.trim().toLowerCase()))
@@ -251,11 +231,6 @@ export function WhereField({
         }}
         onChange={onChange}
       />
-      {value.shown.trim().length > 2 && !whereReady(value, locations) ? (
-        <Text font="caption" color="secondary">
-          {lookup === false ? NO_LOOKUP : CHOOSE_WHERE}
-        </Text>
-      ) : null}
       {/* While nothing is typed, the community's own places are a press away. */}
       {!value.shown.trim() && locations.length ? (
         <OptionList aria-label="The community's locations">
@@ -378,9 +353,9 @@ export function DialogFact({
   return (
     <>
       {shown ? (
-        <span className="min-w-0 truncate">{shown}</span>
+        <span className="min-w-0 text-pretty break-words">{shown}</span>
       ) : (
-        <Text as="span" font="subhead" color="secondary" className="min-w-0 truncate">
+        <Text as="span" font="subhead" color="secondary" className="min-w-0">
           None
         </Text>
       )}

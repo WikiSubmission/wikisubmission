@@ -14,7 +14,7 @@ import { refresh, refused, resolved, said } from "./common";
 /** The community's meetup taken away, back to none; the database asks the community's area. */
 export async function removeMeetup(id: unknown): Promise<string | null> {
   await requireTool("physical");
-  if (!isUuid(id)) return "No such meetup.";
+  if (!isUuid(id)) return "No such gathering.";
   const db = await authClient();
   const { error } = await db.rpc("remove_meetup", { p_id: id });
   if (error) return said(error);

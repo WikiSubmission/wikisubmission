@@ -17,8 +17,9 @@ const byOrder = (a: Online, b: Online) => a.position - b.position || a.name.loca
  * The groups as one table, in their own order, which the public page keeps. A row is dragged
  * by its grip into its place: the row in hand fades, the row it is over takes the wash as the
  * place it will land, and the order is saved as it lands, going back with the reason if the save
- * fails. A row opens the group's sheet; the Add pill stands beneath. Nothing to sort by: the
- * table is short, and the order is the point.
+ * fails. A row opens the group's sheet; Not public stands after the name of one the public page
+ * does not show, and Add beneath. Nothing to sort by: the table is short, and the order is the
+ * point.
  */
 export function SortedOnline({
   rows,
@@ -45,11 +46,10 @@ export function SortedOnline({
         columns={[
           ...(editsHere ? [{ key: "grip", header: "", kind: "control" as const }] : []),
           // The group names the row, so the grip before it stays a fitted control.
-          { key: "name", header: "Group", name: true },
+          { key: "name", header: "Group", name: true, wrap: true },
           { key: "platform", header: "Platform", size: "fit" },
-          { key: "published", header: "", kind: "control", alignment: "trailing" },
         ]}
-        empty="No groups yet"
+        empty="No groups yet."
         emptyAction={add}
       >
         {order.ordered.map((o) => (
@@ -63,7 +63,10 @@ export function SortedOnline({
               ...(editsHere ? { grip: order.grip(o) } : {}),
               name: (
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate">{o.name}</span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-xs">
+                    <span className="min-w-0 text-pretty">{o.name}</span>
+                    {o.published ? null : <Pill size="small">Not public</Pill>}
+                  </span>
                   {o.community_id ? (
                     <Text as="span" font="caption" color="tertiary">
                       {names[o.community_id] ?? o.community_id}
@@ -77,11 +80,6 @@ export function SortedOnline({
                   {platformLabel(o.platform)}
                 </HStack>
               ),
-              published: o.published ? (
-                <Pill size="small" tone="success">
-                  Public
-                </Pill>
-              ) : null,
             }}
           />
         ))}

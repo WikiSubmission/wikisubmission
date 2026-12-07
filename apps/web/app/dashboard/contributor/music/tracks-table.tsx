@@ -39,7 +39,7 @@ export interface TrackRow {
 
 const NARROWINGS = [
   { id: "unpublished", label: "Not live", holds: (t: TrackRow) => !t.published },
-  { id: "blocked", label: "Cannot go live yet", holds: (t: TrackRow) => t.needs.length > 0 },
+  { id: "blocked", label: "Incomplete", holds: (t: TrackRow) => t.needs.length > 0 },
 ] as const;
 
 /** Where each heading's first press leads: the title from A, a date or a length most first. */
@@ -55,20 +55,20 @@ const BY = {
   length: (t: TrackRow) => t.seconds,
 };
 
-/** What a track still needs, said once for its pill and its hover. */
+/** What a track still needs, said once for its pill. */
 const needsLine = (t: TrackRow) => `Needs ${t.needs.join(", ").toLowerCase()}`;
 
 /**
  * Every track, the latest added first until a heading ranks them, found and narrowed in place: a
- * field finds a title or an artist, and chips narrow the list to the tracks not live and the ones
- * that cannot be yet, each chip with how many there are and gone when there are none, so a list
- * with nothing waiting shows every track and no chips. Track, Released and Length rank the list
- * (a second press reverses it, a third gives back the added order), the field and the chip staying
+ * field finds a title or an artist, and chips narrow the list to the tracks not live and the
+ * incomplete ones, each chip with how many there are and gone when there are none, so a list with
+ * nothing waiting shows every track and no chips. Track, Released and Length rank the list (a
+ * second press reverses it, a third gives back the added order), the field and the chip staying
  * as they are. A row is the track with who it is by, its genre, when it came out and its length;
- * beside its title stand Featured, Not live and what it still needs (all of it on hover), quiet
- * where the work is routine, and a live track carries no other mark. The way to add one is the
- * page's own action, at the head beside its name, as every list's is: + Track, the one filled
- * button, which opens the steps.
+ * after its title, quiet, stand Featured and one mark of what keeps it off the site: what it still
+ * needs, or Not live where it needs nothing. A live track carries no other mark. The way to add
+ * one is the page's own action, at the head beside its name, as every list's is: + Track, the one
+ * filled button, which opens the steps; the empty list says only that it is empty.
  */
 export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: string }) {
   const [query, setQuery] = useState("");
@@ -95,7 +95,7 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
       <Table
         label="Tracks"
         columns={[
-          { key: "title", header: "Track", name: true, sort: sort("title") },
+          { key: "title", header: "Track", name: true, wrap: true, sort: sort("title") },
           { key: "genre", header: "Genre", wide: true },
           { key: "released", header: "Released", kind: "mono", wide: true, sort: sort("released") },
           {
@@ -138,13 +138,6 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
           ) : undefined
         }
         empty={tracks.length ? "No track matches." : "No tracks yet."}
-        emptyAction={
-          tracks.length ? undefined : (
-            <EditOnly>
-              <ButtonLink href={addHref}>Add a track</ButtonLink>
-            </EditOnly>
-          )
-        }
       >
         {shown.map((t) => (
           <TableRow
@@ -153,31 +146,16 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
             cells={{
               title: (
                 <span className="flex min-w-0 flex-col items-start">
-                  <HStack spacing="xs" className="min-w-0 max-w-full flex-wrap">
-                    <span className="min-w-0 truncate">{t.title}</span>
-                    {t.featured ? (
-                      <Pill size="small" tone="wash" className="shrink-0">
-                        <Text as="span" font="badge" color="accent">
-                          Featured
-                        </Text>
-                      </Pill>
-                    ) : null}
-                    {t.published ? null : (
-                      <Pill size="small" className="shrink-0">
-                        <Text as="span" font="badge" color="secondary">
-                          Not live
-                        </Text>
-                      </Pill>
-                    )}
+                  <HStack as="span" spacing="xs" wrap className="min-w-0 max-w-full">
+                    <span className="min-w-0 text-pretty">{t.title}</span>
+                    {t.featured ? <Pill size="small">Featured</Pill> : null}
                     {t.needs.length ? (
-                      <Pill size="small" fullText={needsLine(t)}>
-                        <Text as="span" font="badge" color="secondary" className="truncate">
-                          {needsLine(t)}
-                        </Text>
-                      </Pill>
-                    ) : null}
+                      <Pill size="small">{needsLine(t)}</Pill>
+                    ) : t.published ? null : (
+                      <Pill size="small">Not live</Pill>
+                    )}
                   </HStack>
-                  <Text as="span" font="caption" className="max-w-full truncate">
+                  <Text as="span" font="caption" className="max-w-full text-pretty">
                     {t.credit}
                   </Text>
                 </span>

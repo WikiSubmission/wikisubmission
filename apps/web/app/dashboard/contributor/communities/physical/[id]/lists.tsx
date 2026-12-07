@@ -24,7 +24,7 @@ import { AddMeetup } from "./add-meetup";
 /**
  * A community's gatherings as a table, each row opening the gathering's page within the sheet:
  * its name (a row from before names by its kind, from `kinds`), when it falls ("Every Friday,
- * 1:00 PM") and where, with the pill that adds one (asking its name, when, where and its tags
+ * 1:00 PM") and where, with the button that adds one (asking its name, when, where and its tags
  * first) in the cutout while the table is empty and beneath it after. Each gathering is a row of
  * its own with its own place, so two on one day can part later.
  */
@@ -61,7 +61,7 @@ export function MeetupList({
   // Read only where the viewer holds no grant for this part (`EditGate`): no grip column.
   const draggable = useEditAccess() && meetups.length > 1;
   return (
-    <VStack spacing="xs" alignment="leading">
+    <VStack spacing="sm" alignment="leading">
       <Table
         label="Gatherings"
         columns={[
@@ -70,7 +70,7 @@ export function MeetupList({
           { key: "when", header: "When", size: "flex", wide: true },
           { key: "where", header: "Where", size: "flex", wide: true },
         ]}
-        empty="None yet; the public page will point to the contacts."
+        empty="No gatherings yet."
         emptyAction={pill}
       >
         {order.ordered.map((m) => {
@@ -100,8 +100,8 @@ export function MeetupList({
 
 /**
  * A community's locations as a table, each row opening the location's page within the sheet,
- * with one pill that adds a new one or links one another community has, in the cutout while the
- * table is empty and beneath it after. The community's sheet and its Addresses page both draw it.
+ * with one button that adds a new one or links one another community has, in the cutout while the
+ * table is empty and beneath it after. The community's sheet and its Locations page both draw it.
  */
 export function LocationList({
   community,
@@ -129,14 +129,14 @@ export function LocationList({
     />
   );
   return (
-    <VStack spacing="xs" alignment="leading">
+    <VStack spacing="sm" alignment="leading">
       <Table
         label="Locations"
         columns={[
           { key: "name", header: "Location" },
           { key: "rest", header: "Address", size: "flex", wide: true },
         ]}
-        empty="Nowhere yet; the public page will point to the contacts."
+        empty="No locations yet."
         emptyAction={pill}
       >
         {locations.map((l) => (
@@ -158,7 +158,7 @@ export function LocationList({
 /**
  * A community's contacts as a table, each row opening the contact's page within the sheet, in the
  * order the public page and the app list them, dragged into place by their grips (as the shelves
- * and the music are), with one pill that adds a new one or links one another community has. A
+ * and the music are), with one button that adds a new one or links one another community has. A
  * published community shows every contact it has; being live is the community's matter, not a
  * person's.
  */
@@ -192,7 +192,7 @@ export function ContactList({
     />
   );
   return (
-    <VStack spacing="xs" alignment="leading">
+    <VStack spacing="sm" alignment="leading">
       <Table
         label="Contacts"
         columns={[
@@ -200,7 +200,7 @@ export function ContactList({
           { key: "name", header: "Name" },
           { key: "reach", header: "Reach", size: "flex", wide: true },
         ]}
-        empty="No one to reach yet"
+        empty="No contacts yet."
         emptyAction={pill}
       >
         {order.ordered.map((t) => (

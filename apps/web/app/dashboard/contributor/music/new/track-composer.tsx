@@ -15,6 +15,7 @@ import {
   Select,
   Text,
   TextArea,
+  ThinkingStar,
   useToast,
   VStack,
 } from "@ws/ui";
@@ -23,6 +24,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { Failure } from "../../../../../components/failure";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { browserAuth } from "../../../../../lib/auth/client";
+import { longDay } from "../../../../../lib/format";
 import {
   MUSIC_BUCKET,
   MUSIC_LARGEST,
@@ -31,9 +33,10 @@ import {
   RIGHTS,
   TRACK_TYPES,
 } from "../../../../../lib/music";
-import { Labeled, Left, StepBar, StepButtons, useFlow } from "../../../_frame/compose";
+import { Labeled, StepBar, StepButtons, useFlow } from "../../../_frame/compose";
+import { Group } from "../../../_frame/tab-page";
 import { createTrack, setTrackCover, setTrackFile, setTrackPublished } from "../actions";
-import { trackSheet } from "../links";
+import { type Missed, trackSheet } from "../links";
 import { recordingLength, typed } from "../upload-file";
 
 const STEPS = [
@@ -67,12 +70,12 @@ interface Taken {
  * A new track in four steps, so everything a track needs is given once and in order, where it
  * had been a title in a dialog and then eight more dialogs on its sheet. Recording: the file,
  * whose length is read and whose name starts the title, and a cover; either can wait. Details:
- * the title, who it is by (an artist here already or a new one named), its genre and the day it
- * came out. Rights: why it may be shared, the credit or license that reason asks for, and its
- * lyrics. Review: all of it read back, what is still missing said, and whether listeners hear it
- * at once, which the switch offers only when nothing is. Add makes the track in one save, sends
- * its files to its folder and opens its sheet; a file that could not be sent is said there, with
- * the track kept, since it can be added on the sheet.
+ * the title, who it is by (an artist here already or a new one named), its genre, the day it
+ * came out and its lyrics. Rights: why it may be shared and the credit or license that reason asks
+ * for. Review: all of it read back, what is still missing said, and whether listeners hear it at
+ * once, which the switch offers only when nothing is. Add makes the track in one save, sends its
+ * files to its folder and opens its sheet; what could not be finished goes with it in the
+ * address, and the sheet says it, with the track kept, since a file can be added there.
  */
 export function TrackComposer({
   done,
@@ -101,7 +104,6 @@ export function TrackComposer({
   const [rightsNote, setRightsNote] = useState("");
   const [lyrics, setLyrics] = useState("");
   const [publish, setPublish] = useState(false);
-  const [stage, setStage] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const named = artist === NEW ? artistName.trim().length > 0 : artist !== "";
@@ -158,7 +160,6 @@ export function TrackComposer({
 
   const add = () =>
     start(async () => {
-      setStage("Adding the track");
       const made = await createTrack({
         title,
         artist: artist === NEW ? { name: artistName } : { id: artist },
@@ -168,40 +169,31 @@ export function TrackComposer({
         rightsNote,
         lyrics,
       }).catch(() => ({ error: NOT_SAVED_SHORT }));
-      if ("error" in made) {
-        setStage(null);
-        return show(made.error, "danger");
-      }
+      if ("error" in made) return show(made.error, "danger");
       // The track exists from here: whatever follows fails softly, onto its sheet, where each
-      // file can be added again.
-      const problems: string[] = [];
+      // file can be added again. A toast here would go with this page, so the sheet says it.
+      const missed: Missed[] = [];
       let heard = false;
       if (recording) {
-        setStage("Sending the recording");
         const path = await send(made.id, recording);
         const failed = path
           ? await setTrackFile(made.id, path, recording.seconds ?? 0).catch(() => NOT_SAVED_SHORT)
           : "not sent";
-        if (failed) problems.push("its recording");
+        if (failed) missed.push("recording");
         else heard = true;
       }
       if (cover) {
-        setStage("Sending the cover");
         const path = await send(made.id, cover);
         const failed = path
           ? await setTrackCover(made.id, path).catch(() => NOT_SAVED_SHORT)
           : "not sent";
-        if (failed) problems.push("its cover");
+        if (failed) missed.push("cover");
       }
       if (publish && heard && !lacking.length) {
-        setStage("Publishing");
         const failed = await setTrackPublished(made.id, true).catch(() => NOT_SAVED_SHORT);
-        if (failed) problems.push("publishing it");
+        if (failed) missed.push("publishing");
       }
-      setStage(null);
-      if (problems.length)
-        show(`The track was added, but not ${problems.join(" or ")}. Add it here.`, "danger");
-      router.push(trackSheet(made.id));
+      router.push(trackSheet(made.id, missed));
       router.refresh();
     });
 
@@ -214,10 +206,7 @@ export function TrackComposer({
 
       {step === "recording" ? (
         <VStack spacing="lg">
-          <VStack spacing="sm">
-            <Text as="h2" font="heading">
-              Recording
-            </Text>
+          <Group id={`${ids}-recording`} title="Recording">
             {recording ? (
               <Facts label="Recording">
                 <Fact name="File">{recording.file.name}</Fact>
@@ -225,42 +214,37 @@ export function TrackComposer({
               </Facts>
             ) : (
               <EmptyState
-                action={<Button onClick={() => audioInput.current?.click()}>Choose a file</Button>}
+                action={<Button onClick={() => audioInput.current?.click()}>Add recording</Button>}
               >
-                An mp3, m4a or aac file, at most 50 MB. It can also be added later.
+                An mp3, m4a or aac file, up to 50 MB.
               </EmptyState>
             )}
             {recording ? (
               <HStack spacing="sm">
-                <Button onClick={() => audioInput.current?.click()}>Choose another</Button>
+                <Button onClick={() => audioInput.current?.click()}>Replace</Button>
                 <Button onClick={() => setRecording(null)}>Remove</Button>
               </HStack>
             ) : null}
-          </VStack>
-          <VStack spacing="sm">
-            <Text as="h2" font="heading">
-              Cover
-            </Text>
+          </Group>
+          <Group id={`${ids}-cover`} title="Cover">
             {cover ? (
               <Facts label="Cover">
                 <Fact name="File">{cover.file.name}</Fact>
               </Facts>
             ) : (
               <EmptyState
-                action={
-                  <Button onClick={() => coverInput.current?.click()}>Choose a picture</Button>
-                }
+                action={<Button onClick={() => coverInput.current?.click()}>Add cover</Button>}
               >
-                A square picture reads best. Without one the track wears the stand-in.
+                A square picture.
               </EmptyState>
             )}
             {cover ? (
               <HStack spacing="sm">
-                <Button onClick={() => coverInput.current?.click()}>Choose another</Button>
+                <Button onClick={() => coverInput.current?.click()}>Replace</Button>
                 <Button onClick={() => setCover(null)}>Remove</Button>
               </HStack>
             ) : null}
-          </VStack>
+          </Group>
           {fileWhy ? <Failure why={fileWhy} /> : null}
           <input
             ref={audioInput}
@@ -315,11 +299,11 @@ export function TrackComposer({
                   {a.name}
                 </option>
               ))}
-              <option value={NEW}>A new artist</option>
+              <option value={NEW}>New artist</option>
             </Select>
           </Labeled>
           {artist === NEW ? (
-            <Labeled id={`${ids}-artist-name`} label="The new artist's name">
+            <Labeled id={`${ids}-artist-name`} label="Name">
               <Input
                 id={`${ids}-artist-name`}
                 value={artistName}
@@ -353,6 +337,16 @@ export function TrackComposer({
               onChange={(e) => setReleased(e.target.value)}
             />
           </Labeled>
+          <Labeled id={`${ids}-lyrics`} label="Lyrics">
+            <TextArea
+              id={`${ids}-lyrics`}
+              rows={8}
+              value={lyrics}
+              maxLength={20000}
+              disabled={pending}
+              onChange={(e) => setLyrics(e.target.value)}
+            />
+          </Labeled>
         </VStack>
       ) : null}
 
@@ -383,19 +377,8 @@ export function TrackComposer({
                 disabled={pending}
                 onChange={(e) => setRightsNote(e.target.value)}
               />
-              <Left value={rightsNote} max={1000} />
             </Labeled>
           ) : null}
-          <Labeled id={`${ids}-lyrics`} label="Lyrics">
-            <TextArea
-              id={`${ids}-lyrics`}
-              rows={8}
-              value={lyrics}
-              maxLength={20000}
-              disabled={pending}
-              onChange={(e) => setLyrics(e.target.value)}
-            />
-          </Labeled>
         </VStack>
       ) : null}
 
@@ -403,27 +386,27 @@ export function TrackComposer({
         <VStack spacing="md">
           <Facts label="New track">
             <Fact name="Title">{title.trim()}</Fact>
-            <Fact name="Artist">{artist === NEW ? `${artistLabel}, new` : artistLabel}</Fact>
+            <Fact name="Artist">{artist === NEW ? `${artistLabel} (new)` : artistLabel}</Fact>
             <Fact name="Genre">{genres.find((g) => g.id === genre)?.name ?? "None"}</Fact>
-            <Fact name="Released">{released || "None"}</Fact>
+            <Fact name="Released">{released ? longDay(released) : "None"}</Fact>
             <Fact name="Recording">
               {recording ? (
                 `${recording.file.name}, ${clock(Math.round(recording.seconds ?? 0))}`
               ) : (
                 <Text as="span" font="subhead" color="danger">
-                  None yet
+                  None
                 </Text>
               )}
             </Fact>
-            <Fact name="Cover">{cover ? cover.file.name : "The stand-in"}</Fact>
+            <Fact name="Cover">{cover ? cover.file.name : "None"}</Fact>
             <Fact name="Why it may be shared">
               {RIGHTS.find((r) => r.value === rights)?.label ?? (
                 <Text as="span" font="subhead" color="danger">
-                  Not said yet
+                  None
                 </Text>
               )}
             </Fact>
-            <Fact name="Lyrics">{lyrics.trim() ? "Given" : "None"}</Fact>
+            <Fact name="Lyrics">{lyrics.trim() ? "Yes" : "None"}</Fact>
           </Facts>
           <OptionList aria-label="Publishing">
             <OptionSwitch
@@ -442,9 +425,7 @@ export function TrackComposer({
       ) : null}
 
       <PageSheetFooter>
-        <Text as="span" font="caption" className="me-auto min-w-0" role="status">
-          {stage ? `${stage}…` : ""}
-        </Text>
+        {pending ? <ThinkingStar /> : null}
         <StepButtons
           steps={flow}
           ready={flow.ready}

@@ -4,7 +4,7 @@ import { requireTab, tabMeta } from "../../_frame/access";
 
 export const metadata = tabMeta(
   "communities",
-  "The submitters' communities: each place with its Friday meetup and its contacts, and the groups online.",
+  "The submitters' communities: each place with its gatherings and its contacts, and the groups online.",
 );
 
 /** The section opens on its first page, Physical. */

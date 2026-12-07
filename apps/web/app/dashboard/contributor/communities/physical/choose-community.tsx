@@ -6,6 +6,7 @@ import {
   EmptyState,
   FieldDialog,
   GlyphButton,
+  HStack,
   Option,
   OptionHeading,
   OptionList,
@@ -104,10 +105,10 @@ export function ChooseCommunity({
       key={c.value || "none"}
       title={
         c.value ? (
-          <span className="inline-flex flex-wrap items-center gap-xs">
+          <HStack as="span" spacing="xs" wrap className="inline-flex">
             {choiceTitle(c)}
             {near.has(c.value) ? <NearYou /> : null}
-          </span>
+          </HStack>
         ) : (
           c.label
         )

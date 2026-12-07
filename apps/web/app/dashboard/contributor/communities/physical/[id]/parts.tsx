@@ -15,6 +15,7 @@ import {
   type WhereDraft,
 } from "../../actions/meetups";
 import {
+  CHOOSE_WHERE,
   COMMUNITY_FIELDS,
   type Community,
   LOCATION_FIELDS,
@@ -117,10 +118,10 @@ export function CommunityFacts({
   );
 }
 
-/** The Public row, which the custom switch draws. */
 /** The vicinity's row, drawn by `VicinityFact`. */
 const VICINITY_FIELD = { key: "vicinity", label: "Vicinity", value: () => "" };
 
+/** The Public row, which the custom switch draws. */
 const LIVE_FIELD = {
   key: "published",
   label: "Public",
@@ -210,11 +211,13 @@ export function MeetupFacts({
             begin={() =>
               setWhere(here ? { value: here.id, shown: here.name } : { value: "", shown: "" })
             }
-            canSave={
-              whereReady(where, locations) &&
-              (where.value !== (here?.id ?? "") || (!here && Boolean(where.shown.trim())))
+            canSave={where.value !== (here?.id ?? "") || (!here && Boolean(where.shown.trim()))}
+            // Words typed and left are refused on save, the reason in the dialog.
+            save={() =>
+              whereReady(where, locations)
+                ? setMeetupPlace(m.id, community, where)
+                : Promise.resolve(CHOOSE_WHERE)
             }
-            save={() => setMeetupPlace(m.id, community, where)}
           >
             {(busy) => (
               <WhereField value={where} onChange={setWhere} locations={locations} disabled={busy} />
@@ -239,7 +242,7 @@ export function MeetupFacts({
 
 /**
  * A location's facts, then the ways to reach the place as pills, as a contact's are: its site, a
- * number (called, so its mark is the handset), an email and its Instagram. `country` is the
+ * number, an email and its Instagram. `country` is the
  * community's, whose calling code a number takes.
  */
 export function LocationFacts({
@@ -261,15 +264,7 @@ export function LocationFacts({
       editable
       save={save}
       custom={{
-        reach: (
-          <Ways
-            record={location}
-            ways={LOCATION_WAYS}
-            save={save}
-            country={country}
-            marks={{ phone: "📞" }}
-          />
-        ),
+        reach: <Ways record={location} ways={LOCATION_WAYS} save={save} country={country} />,
       }}
     />
   );

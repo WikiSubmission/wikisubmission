@@ -3,6 +3,7 @@ import {
   BrandGlyph,
   ButtonLink,
   GlobeGlyph,
+  LyricsGlyph,
   MailGlyph,
   PhoneGlyph,
   Text,
@@ -15,7 +16,8 @@ const handle = (s: string) => s.replace(/^@/, "");
 
 /**
  * A person's ways to reach them, one under another, beside their glyph on a community's page: a
- * number opens a text, never a call, behind a speech bubble; an email behind an envelope; Instagram
+ * number opens a text, never a call, behind the speech bubble (the one bubble the glyphs have,
+ * which lyrics also wear); an email behind an envelope; Instagram
  * behind its mark, which stands for the name of the way. A profile elsewhere carries the arrow out.
  * Discord is said simply, "Discord: username", plain words to be selected, since a username opens
  * nothing.
@@ -26,12 +28,14 @@ export function ContactWays({ contact: t }: { contact: Contact }) {
       {t.phone ? (
         <Way
           label="Text"
-          mark="💬"
+          mark={<LyricsGlyph />}
           href={`sms:${t.phone.replace(/\s+/g, "")}`}
           text={phoneShown(t.phone)}
         />
       ) : null}
-      {t.email ? <Way label="Email" mark="✉️" href={`mailto:${t.email}`} text={t.email} /> : null}
+      {t.email ? (
+        <Way label="Email" mark={<MailGlyph />} href={`mailto:${t.email}`} text={t.email} />
+      ) : null}
       {t.instagram ? (
         <Way
           label="Instagram"

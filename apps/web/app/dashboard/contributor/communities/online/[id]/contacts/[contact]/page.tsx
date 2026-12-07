@@ -1,5 +1,5 @@
 import { atLeast, COMMUNITY_ID, isUuid } from "@ws/db";
-import { HStack, VStack } from "@ws/ui";
+import { PageSheetFooter } from "@ws/reader";
 import { notFound } from "next/navigation";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
 import { shortName } from "../../../../../../../../lib/names";
@@ -43,25 +43,26 @@ export default async function OnlineContactPage({ params }: Params) {
         caption={o.name}
         back={{ label: o.name, href: onlineHref(o.id) }}
       />
-      <VStack spacing="lg">
-        <ContactFacts contact={t} country={home?.country} />
-        <HStack wrap>
-          <RemoveRecord
-            label={`Remove from ${o.name}`}
-            note={`${shortName(t.name)} will no longer be asked for ${o.name}; they stay wherever else they are listed.`}
-            remove={unlinkOnlineContact.bind(null, o.id, t.id)}
-            back={onlineHref(o.id)}
-          />
-          {atLeast(viewer.role, "developer") ? (
+      <PageSheetFooter>
+        {atLeast(viewer.role, "developer") ? (
+          <div className="me-auto">
             <RemoveRecord
               label="Remove contact"
               note={`${shortName(t.name)} will be gone from everywhere.`}
               remove={removeContact.bind(null, t.id)}
               back={onlineHref(o.id)}
             />
-          ) : null}
-        </HStack>
-      </VStack>
+          </div>
+        ) : null}
+        <RemoveRecord
+          label="Unlink"
+          confirm="Unlink"
+          note={`${shortName(t.name)} will no longer be asked for ${o.name}; they stay wherever else they are listed.`}
+          remove={unlinkOnlineContact.bind(null, o.id, t.id)}
+          back={onlineHref(o.id)}
+        />
+      </PageSheetFooter>
+      <ContactFacts contact={t} country={home?.country} />
     </>
   );
 }

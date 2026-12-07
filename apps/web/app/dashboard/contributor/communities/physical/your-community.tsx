@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ButtonLink, HStack, VStack } from "@ws/ui";
+import { VStack } from "@ws/ui";
 import { Peek } from "../../../../../components/communities/peek";
 import { YOUR_COMMUNITY } from "../../../../../content/communities";
 import type { Viewer } from "../../../../../lib/auth/server";
@@ -15,8 +15,8 @@ import { ChooseCommunity } from "./choose-community";
 /**
  * Your community, the first thing on Physical: one large card, its name and its state and country
  * on its own picture where it has one, opening its sheet, where its contacts and addresses are
- * kept, with Manage at its foot, the primary button that opens that sheet, and Change beside it
- * to change or leave the community, the chooser offering None while there is one to leave. Where
+ * kept, with Change at its foot to change or leave the community, the chooser offering None while
+ * there is one to leave. Where
  * the viewer belongs to no community yet, nothing is drawn and the list leads the page.
  */
 export async function YourCommunity({ viewer }: { viewer: Viewer }) {
@@ -43,18 +43,13 @@ export async function YourCommunity({ viewer }: { viewer: Viewer }) {
           line={where}
           image={c.image_url}
           action={
-            <HStack spacing="xs">
-              <ButtonLink href={communityHref(c.id)} variant="primary">
-                Manage
-              </ButtonLink>
-              <ChooseCommunity
-                viewer={viewer.id}
-                value={c.id}
-                label={YOUR_COMMUNITY.change}
-                choices={choices}
-                here={here}
-              />
-            </HStack>
+            <ChooseCommunity
+              viewer={viewer.id}
+              value={c.id}
+              label={YOUR_COMMUNITY.change}
+              choices={choices}
+              here={here}
+            />
           }
         />
       </VStack>

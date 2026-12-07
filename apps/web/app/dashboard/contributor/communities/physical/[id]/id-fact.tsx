@@ -20,7 +20,7 @@ export function IdFact({ id, canChange }: { id: string; canChange: boolean }) {
   const next = typed.trim().toLowerCase();
   return (
     <>
-      <span className="min-w-0 truncate">{id}</span>
+      <span className="min-w-0 break-words">{id}</span>
       {canChange ? (
         <>
           <GlyphButton

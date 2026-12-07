@@ -8,7 +8,7 @@ import { locationsEverywhere } from "../reads";
 import { byRegion, CommunityNames } from "./represents";
 import { SearchableGroups } from "./searchable-groups";
 
-/** Addresses across the communities, grouped by area and searchable by place. */
+/** Locations across the communities, grouped by area and searchable by place. */
 export async function AddressesByRegion() {
   const [rows, areas] = await Promise.all([locationsEverywhere(), communityAreas()]);
   const groups = byRegion(rows, areaOrder(areas)).map((g) => ({
@@ -29,7 +29,7 @@ export async function AddressesByRegion() {
   return (
     <SearchableGroups
       label="Locations"
-      empty="Nowhere yet"
+      empty="No locations yet."
       groups={groups}
       columns={[
         { key: "name", header: "Location" },

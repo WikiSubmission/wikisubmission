@@ -85,8 +85,8 @@
     overflow: auto;
     overscroll-behavior: contain;
   }
-  /* A way to reach someone's mark (communities): an emoji and a brand glyph drawn in one square,
-     the emoji's own width and bearings sized into it, so every way's words start at one edge. */
+  /* A way to reach someone's mark (communities): every way's glyph drawn in one square, so every
+     way's words start at one edge. */
   .way-mark {
     display: inline-flex;
     flex-shrink: 0;

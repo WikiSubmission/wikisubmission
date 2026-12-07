@@ -4,7 +4,6 @@ import { BrandGlyph } from "@ws/ui";
 import { useState } from "react";
 import { communityOptions, namedChoice } from "../../../../../../lib/communities/choices";
 import type { CommunityChoice as Choice } from "../../../../../../lib/dashboard/communities";
-import { EditableFact } from "../../../../_frame/editable-fact";
 import { LiveSwitch } from "../../../../_frame/live-switch";
 import { RecordFacts } from "../../../../_frame/record-facts";
 import { SegmentedFact } from "../../../../_frame/segmented-fact";
@@ -16,17 +15,21 @@ import { DialogFact, TagsField } from "../../physical/[id]/gathering-fields";
 /**
  * The group's facts: the platform's choices each with its mark, the access a segmented choice in
  * the row, its tags in their dialog as a gathering's (`known`, the tags other groups use, offered
- * as they are typed), then Public and Disclaimer as switches. Disclaimer is an admin's to turn
+ * as they are typed), the community it belongs to, chosen from the places as every chooser lists
+ * them, then Public and Disclaimer as switches. Disclaimer is an admin's to turn
  * (`vouches`), since off says WikiSubmission runs or stands behind the group.
  */
 export function OnlineFacts({
   online,
   vouches,
   known,
+  choices,
 }: {
   online: Online;
   vouches: boolean;
   known: readonly string[];
+  /** The communities it may belong to. */
+  choices: ReadonlyArray<Choice>;
 }) {
   const [tags, setTags] = useState<string[]>(online.tags);
   const fields = ONLINE_FIELDS.map((f) =>
@@ -51,6 +54,13 @@ export function OnlineFacts({
       label="Group"
       fields={[
         ...fields,
+        {
+          key: "community_id",
+          label: "Community",
+          value: (o) => o.community_id ?? "",
+          shown: (o) => namedChoice(choices, o.community_id ?? ""),
+          edit: { field: { kind: "choice", options: communityOptions(choices) } },
+        },
         { key: "published", label: "Public", value: (o) => (o.published ? "Yes" : "No") },
         { key: "disclaimer", label: "Disclaimer", value: (o) => (o.disclaimer ? "On" : "Off") },
       ]}
@@ -95,27 +105,6 @@ export function OnlineFacts({
           />
         ),
       }}
-    />
-  );
-}
-
-/** The community a group belongs to, if any, chosen from the places as every chooser lists them. */
-export function CommunityChoice({
-  online,
-  choices,
-}: {
-  online: Online;
-  choices: ReadonlyArray<Choice>;
-}) {
-  const value = online.community_id ?? "";
-  return (
-    <EditableFact
-      label="Community"
-      value={value}
-      shown={namedChoice(choices, value)}
-      editable
-      field={{ kind: "choice", options: communityOptions(choices) }}
-      save={(next) => setOnline(online.id, "community_id", next)}
     />
   );
 }

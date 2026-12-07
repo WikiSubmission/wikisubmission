@@ -32,7 +32,7 @@ export async function ContactsByRegion() {
   return (
     <SearchableGroups
       label="Contacts"
-      empty="No one to reach yet"
+      empty="No contacts yet."
       groups={groups}
       columns={[
         { key: "name", header: "Name" },

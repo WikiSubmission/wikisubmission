@@ -1,5 +1,5 @@
 import { COMMUNITY_ID } from "@ws/db";
-import { Table, TableRow } from "@ws/ui";
+import { Table, TableRow, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { pageMeta } from "../../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../../_frame/access";
@@ -18,7 +18,8 @@ export async function generateMetadata({ params }: Params) {
   return pageMeta({
     kind: "page",
     title: "Changes",
-    description: "Every change to a community, its meetup, its contacts and its places, in order.",
+    description:
+      "Every change to a community, its gatherings, its contacts and its locations, in order.",
     path: changesHref(id),
     index: false,
   });
@@ -26,9 +27,9 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * A community's changes, a page within its sheet opened from the clock in the sheet's bar, with
- * back to the community: every logged edit to it, its meetup, and the contacts and locations it
- * lists, newest first, the latest thirty, each in words with who made it and when, and Revert on
- * each that still stands.
+ * back to the community: every logged edit to it, its gatherings, and the contacts and locations
+ * it lists, newest first, the latest thirty, each in words with who made it and when beneath, so
+ * a phone keeps both, and Revert on each that still stands.
  */
 export default async function ChangesPage({ params }: Params) {
   const id = decodeURIComponent((await params).id);
@@ -47,20 +48,23 @@ export default async function ChangesPage({ params }: Params) {
         label="Changes"
         columns={[
           { key: "what", header: "Change", size: "grow", wrap: true },
-          { key: "by", header: "By", size: "fit", wide: true },
-          { key: "at", header: "When", kind: "mono", wide: true },
           { key: "revert", header: "", kind: "control", alignment: "trailing" },
         ]}
-        empty="Nothing changed yet"
+        empty="No changes yet."
         footer={history.length === HISTORY ? `The latest ${HISTORY} changes` : undefined}
       >
         {history.map((e) => (
           <TableRow
             key={e.id}
             cells={{
-              what: e.what,
-              by: e.by,
-              at: <When iso={e.at} />,
+              what: (
+                <VStack as="span" spacing="xs" alignment="leading">
+                  <span>{e.what}</span>
+                  <Text as="span" font="caption" color="secondary">
+                    {e.by}, <When iso={e.at} />
+                  </Text>
+                </VStack>
+              ),
               revert: e.revertible ? (
                 <RevertEdit revert={revertEdit.bind(null, c.id, e.id)} />
               ) : null,

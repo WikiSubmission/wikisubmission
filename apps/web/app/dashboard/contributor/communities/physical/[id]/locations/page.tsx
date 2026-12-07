@@ -13,16 +13,16 @@ export async function generateMetadata({ params }: Params) {
   const id = decodeURIComponent((await params).id);
   return pageMeta({
     kind: "page",
-    title: "Addresses",
+    title: "Locations",
     description:
-      "The places a community gathers, where its meetup is held and where newcomers can find it.",
+      "The places a community gathers, where its gatherings are held and where newcomers can find it.",
     path: locationsHref(id),
     index: false,
   });
 }
 
 /**
- * A community's addresses on their own, a page within its sheet with back to the community: the
+ * A community's locations on their own, a page within its sheet with back to the community: the
  * list the peek on Physical opens, where they are added, linked, and opened to change or take off.
  */
 export default async function LocationsPage({ params }: Params) {
@@ -34,7 +34,7 @@ export default async function LocationsPage({ params }: Params) {
   return (
     <>
       <SheetTitle
-        title="Addresses"
+        title="Locations"
         caption={c.name}
         back={{ label: c.name, href: communityHref(c.id) }}
       />

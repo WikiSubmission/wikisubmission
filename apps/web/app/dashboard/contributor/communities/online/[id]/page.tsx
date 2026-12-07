@@ -1,5 +1,6 @@
 import { atLeast, COMMUNITY_ID } from "@ws/db";
-import { ArrowOutGlyph, ButtonLink, Fact, Facts, Table, TableRow, VStack } from "@ws/ui";
+import { PageSheetFooter } from "@ws/reader";
+import { ArrowOutGlyph, ButtonLink, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { communityChoices } from "../../../../../../lib/dashboard/communities";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
@@ -13,7 +14,7 @@ import { addOnlineContact, linkOnlineContact, removeOnline } from "../../actions
 import { platformLabel } from "../../fields";
 import { onlineContactHref, onlineHref, publicOnlineHref } from "../../links";
 import { allContacts, onlineCommunity, onlineContactsOf, onlineTags } from "../../reads";
-import { CommunityChoice, OnlineFacts } from "./parts";
+import { OnlineFacts } from "./parts";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -30,9 +31,9 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * One group online, in the sheet: its facts (the platform chosen with its mark, public or by
- * invite) and its link; the people to ask, shared contacts as a community's, whether public or
- * by invite; the community it belongs to; whether it is published; and, for a developer, the way
- * to remove it.
+ * invite, the community it belongs to, whether it is published); the people to ask, shared
+ * contacts as a community's, whether public or by invite; and at the foot, for a developer, the
+ * way to remove it and, once it is public, its listing on the site.
  */
 export default async function OnlineSheet({ params }: Params) {
   const n = decodeURIComponent((await params).id);
@@ -61,33 +62,41 @@ export default async function OnlineSheet({ params }: Params) {
   return (
     <>
       <SheetTitle title={o.name} caption={platformLabel(o.platform)} />
+      <PageSheetFooter>
+        {atLeast(viewer.role, "developer") ? (
+          <div className="me-auto">
+            <RemoveRecord
+              label="Remove group"
+              note={`${o.name} will be gone from the list.`}
+              remove={removeOnline.bind(null, o.id)}
+              back={tool.href}
+            />
+          </div>
+        ) : null}
+        {o.published ? (
+          <ButtonLink href={publicOnlineHref(o.id)} target="_blank" rel="noreferrer">
+            <ArrowOutGlyph aria-hidden />
+            Public page
+          </ButtonLink>
+        ) : null}
+      </PageSheetFooter>
       <VStack spacing="lg">
-        <VStack spacing="md" alignment="leading">
-          <OnlineFacts online={o} vouches={atLeast(viewer.role, "admin")} known={known} />
-          {/* Its listing where readers find it, once public, as a community's sheet links its page. */}
-          {o.published ? (
-            <div>
-              <ButtonLink
-                variant="primary"
-                href={publicOnlineHref(o.id)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                See public listing
-                <ArrowOutGlyph aria-hidden />
-              </ButtonLink>
-            </div>
-          ) : null}
-        </VStack>
-        <Group id="contacts" title="Ask">
-          <VStack spacing="xs" alignment="leading">
+        <OnlineFacts
+          online={o}
+          vouches={atLeast(viewer.role, "admin")}
+          known={known}
+          choices={choices}
+        />
+        <Group id="contacts" title="Contacts">
+          <VStack spacing="sm" alignment="leading">
             <Table
               label="Contacts"
               columns={[
                 { key: "name", header: "Name" },
                 { key: "reach", header: "Reach", size: "flex", wide: true },
               ]}
-              empty="No one to ask yet"
+              empty="No contacts yet."
+              emptyAction={askPill}
             >
               {contacts.map((t) => (
                 <TableRow
@@ -103,23 +112,6 @@ export default async function OnlineSheet({ params }: Params) {
             {contacts.length ? askPill : null}
           </VStack>
         </Group>
-        <Group id="belongs" title="Belongs to">
-          <Facts label="Belongs to">
-            <Fact name="Community">
-              <CommunityChoice online={o} choices={choices} />
-            </Fact>
-          </Facts>
-        </Group>
-        {atLeast(viewer.role, "developer") ? (
-          <div>
-            <RemoveRecord
-              label="Remove group"
-              note={`${o.name} will be gone from the list.`}
-              remove={removeOnline.bind(null, o.id)}
-              back={tool.href}
-            />
-          </div>
-        ) : null}
       </VStack>
     </>
   );

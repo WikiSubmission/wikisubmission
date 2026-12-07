@@ -157,8 +157,8 @@ artist and genre is in `/music/sitemap.xml`; Favorites is kept out of the index.
 
 ### Sharing, in the dashboard
 
-Tracks lists every track, the latest added first, with its artists, its state (Featured or Not
-published), the day it came out and its length. Add a track asks for its title and its first
+Tracks lists every track, the latest added first, with its artists, its state (Featured, Not live,
+or what it still needs), the day it came out and its length. Add a track asks for its title and its first
 artist, a new one or one already here.
 
 A track's sheet sets its title, date, genre, whether listeners hear it (once its recording is in

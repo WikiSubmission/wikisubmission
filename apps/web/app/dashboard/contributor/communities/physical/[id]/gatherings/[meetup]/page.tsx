@@ -1,4 +1,5 @@
 import { COMMUNITY_ID, isUuid } from "@ws/db";
+import { PageSheetFooter } from "@ws/reader";
 import { ArrowOutGlyph, ButtonLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { MapLinks } from "../../../../../../../../components/map-links";
@@ -28,8 +29,9 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * One gathering, a page within the community's sheet: its facts (its name, when it falls, its
- * times, where, its tags and its notes), the ways to open its place in maps with, once the
- * community is public, Public page after them, and the way to remove it. A new gathering opens here from Add a gathering, for the long notes to be set.
+ * times, where, its tags and its notes), the ways to open its place in maps, and at the foot the
+ * way to remove it and, once the community is public, its page on the site. A new gathering opens
+ * here from Add a gathering, for the long notes to be set.
  */
 export default async function MeetupPage({ params }: Params) {
   const p = await params;
@@ -55,43 +57,37 @@ export default async function MeetupPage({ params }: Params) {
         caption={c.name}
         back={{ label: c.name, href: communityHref(c.id) }}
       />
-      <VStack spacing="lg" alignment="leading">
-        <VStack spacing="md" className="w-full">
-          <MeetupFacts
-            community={c.id}
-            meetup={m}
-            locations={locations.map((l) => ({ id: l.id, name: locationName(l) }))}
-            names={words.names}
-            tags={words.tags}
+      <PageSheetFooter>
+        <div className="me-auto">
+          <RemoveRecord
+            label="Remove gathering"
+            note={`The ${title} will be gone from ${c.name}.`}
+            remove={removeMeetup.bind(null, m.id)}
+            back={communityHref(c.id)}
           />
-          {/* The way to the community's page on the site, once it is public, in the maps' row. */}
-          <MapLinks
-            place={{
-              name: at ? locationName(at) : "",
-              latitude: at?.latitude ?? null,
-              longitude: at?.longitude ?? null,
-              placeId: at?.place_id ?? null,
-            }}
-            after={
-              c.published ? (
-                <ButtonLink
-                  variant="primary"
-                  href={publicHref(c.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Public page
-                  <ArrowOutGlyph aria-hidden />
-                </ButtonLink>
-              ) : null
-            }
-          />
-        </VStack>
-        <RemoveRecord
-          label="Remove gathering"
-          note={`The ${title} will be gone from ${c.name}.`}
-          remove={removeMeetup.bind(null, m.id)}
-          back={communityHref(c.id)}
+        </div>
+        {c.published ? (
+          <ButtonLink href={publicHref(c.id)} target="_blank" rel="noreferrer">
+            <ArrowOutGlyph aria-hidden />
+            Public page
+          </ButtonLink>
+        ) : null}
+      </PageSheetFooter>
+      <VStack spacing="md" alignment="leading" className="w-full">
+        <MeetupFacts
+          community={c.id}
+          meetup={m}
+          locations={locations.map((l) => ({ id: l.id, name: locationName(l) }))}
+          names={words.names}
+          tags={words.tags}
+        />
+        <MapLinks
+          place={{
+            name: at ? locationName(at) : "",
+            latitude: at?.latitude ?? null,
+            longitude: at?.longitude ?? null,
+            placeId: at?.place_id ?? null,
+          }}
         />
       </VStack>
     </>

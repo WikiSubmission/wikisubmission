@@ -2,13 +2,13 @@
 
 import { Button, FieldDialog, VStack } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { SuggestField } from "../../../../../../components/suggest-field";
+import { Labeled } from "../../../../_frame/compose";
 import { useEditAccess } from "../../../../_frame/edit-access";
 import { addMeetup, type WhereDraft } from "../../actions/meetups";
-import { type WhenDraft, whenPatch } from "../../fields";
+import { CHOOSE_WHERE, type WhenDraft, whenPatch } from "../../fields";
 import {
-  Labeled,
   matching,
   TagsField,
   TimeFields,
@@ -58,6 +58,7 @@ export function AddMeetup({
   const [tags, setTags] = useState<string[]>([]);
   const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const id = useId();
   if (!editable) return null;
   const begin = () => {
     setName("");
@@ -77,7 +78,6 @@ export function AddMeetup({
     Boolean(name.trim()) &&
     !("error" in whenPatch(when)) &&
     HHMM.test(clock.starts) &&
-    whereReady(where, locations) &&
     (!clock.ends || HHMM.test(clock.ends));
   return (
     <>
@@ -92,6 +92,8 @@ export function AddMeetup({
         canSave={ready}
         onSave={() =>
           start(async () => {
+            // Words typed in Where and left are refused here, the reason in the dialog.
+            if (!whereReady(where, locations)) return setWhy(CHOOSE_WHERE);
             const made = await addMeetup(community, {
               name,
               when,
@@ -107,7 +109,7 @@ export function AddMeetup({
         }
       >
         <VStack spacing="md">
-          <Labeled label="Name">
+          <Labeled id={`${id}-name`} label="Name">
             <SuggestField
               label="Name"
               value={name}

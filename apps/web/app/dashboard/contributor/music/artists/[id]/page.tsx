@@ -1,5 +1,17 @@
 import { isUuid } from "@ws/db";
-import { ButtonLink, clock, Fact, Facts, HStack, Table, TableRow, VStack } from "@ws/ui";
+import { PageSheetFooter } from "@ws/reader";
+import {
+  ArrowOutGlyph,
+  ButtonLink,
+  clock,
+  Fact,
+  Facts,
+  HStack,
+  Pill,
+  Table,
+  TableRow,
+  VStack,
+} from "@ws/ui";
 import { notFound } from "next/navigation";
 import { supabaseEnv } from "../../../../../../lib/auth/env";
 import { toolById } from "../../../../../../lib/dashboard/tools";
@@ -29,8 +41,9 @@ export async function generateMetadata({ params }: Params) {
 }
 
 /**
- * One artist in the sheet: their name and bio, their picture (the backdrop of their page), their tracks,
- * and at the foot the way to their page and, once no track is theirs, to remove them.
+ * One artist in the sheet: their name and bio, their picture (the backdrop of their page), their
+ * tracks, Not live after the title of one listeners do not hear, and at the foot, once no track is
+ * theirs, the way to remove them and, once one of theirs is live, their page on the site.
  */
 export default async function ArtistSheet({ params }: Params) {
   const id = (await params).id;
@@ -41,6 +54,24 @@ export default async function ArtistSheet({ params }: Params) {
   return (
     <>
       <SheetTitle title={a.name} />
+      <PageSheetFooter>
+        {tracks.length ? null : (
+          <div className="me-auto">
+            <RemoveRecord
+              label="Remove artist"
+              note="The artist and their picture are removed."
+              remove={removeArtist.bind(null, id)}
+              back={toolById("music-artists").href}
+            />
+          </div>
+        )}
+        {tracks.some((s) => s.published) ? (
+          <ButtonLink href={artistHref(a.slug)} target="_blank" rel="noreferrer">
+            <ArrowOutGlyph aria-hidden />
+            Public page
+          </ButtonLink>
+        ) : null}
+      </PageSheetFooter>
       <VStack spacing="lg">
         <Facts label="Artist">
           <Fact name="Name">
@@ -52,7 +83,7 @@ export default async function ArtistSheet({ params }: Params) {
               save={setArtist.bind(null, id, "name")}
             />
           </Fact>
-          <Fact name="Bio" detail="Shown under About on their page.">
+          <Fact name="Bio">
             <EditableFact
               label="Bio"
               value={a.bio}
@@ -63,51 +94,39 @@ export default async function ArtistSheet({ params }: Params) {
             />
           </Fact>
         </Facts>
-        <Group
-          id="picture"
-          title="Picture"
-          note="Behind their name on their page, and their tracks' artwork where a track has no cover."
-        >
+        <Group id="picture" title="Picture">
           <ArtistPicture
             id={id}
             name={a.name}
             src={a.image_path ? musicUrl(supabaseEnv().url, a.image_path) : null}
           />
         </Group>
-        <Table
-          label="Tracks"
-          columns={[
-            { key: "title", header: "Track" },
-            { key: "length", header: "Length", kind: "mono", alignment: "trailing" },
-            { key: "state", header: "State", alignment: "trailing" },
-          ]}
-          empty="No tracks yet."
-        >
-          {tracks.map((s) => (
-            <TableRow
-              key={s.id}
-              href={trackSheet(s.id)}
-              cells={{
-                title: s.title,
-                length: s.audio_path ? clock(s.duration) : "None",
-                state: s.published ? "Published" : "Not published",
-              }}
-            />
-          ))}
-        </Table>
-        <HStack spacing="sm" wrap>
-          {tracks.some((s) => s.published) ? (
-            <ButtonLink href={artistHref(a.slug)}>See their page</ButtonLink>
-          ) : null}
-          {tracks.length ? null : (
-            <RemoveRecord
-              label="Remove artist"
-              note="The artist and their picture are removed."
-              remove={removeArtist.bind(null, id)}
-              back={toolById("music-artists").href}
-            />
-          )}
-        </HStack>
+        <Group id="tracks" title="Tracks">
+          <Table
+            label="Tracks"
+            columns={[
+              { key: "title", header: "Track", name: true, wrap: true },
+              { key: "length", header: "Length", kind: "mono", alignment: "trailing" },
+            ]}
+            empty="No tracks yet."
+          >
+            {tracks.map((s) => (
+              <TableRow
+                key={s.id}
+                href={trackSheet(s.id)}
+                cells={{
+                  title: (
+                    <HStack as="span" spacing="xs" wrap>
+                      <span className="min-w-0 text-pretty">{s.title}</span>
+                      {s.published ? null : <Pill size="small">Not live</Pill>}
+                    </HStack>
+                  ),
+                  length: s.audio_path ? clock(s.duration) : "None",
+                }}
+              />
+            ))}
+          </Table>
+        </Group>
       </VStack>
     </>
   );

@@ -35,7 +35,7 @@ export async function VicinitiesList() {
   return (
     <SearchableGroups
       label="Vicinities"
-      empty="No vicinity yet. A community's sheet makes one from the name typed there."
+      empty="No vicinities yet."
       grouped={false}
       groups={[{ id: "vicinities", title: "", rows }]}
       columns={[

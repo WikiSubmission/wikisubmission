@@ -12,12 +12,6 @@ import { instagramHandle, LOCATION_FIELDS, LOCATION_WAYS, websiteKept } from "..
 import { locationHref } from "../links";
 import { refresh, refused, resolved, said } from "./common";
 
-/** Whether this server can look addresses up: it holds the Maps key. */
-export async function addressLookup(): Promise<boolean> {
-  await requireTool("physical");
-  return Boolean(process.env.GOOGLE_MAPS_API_KEY);
-}
-
 /**
  * The places Google suggests for what is being typed, for an address field's list: Places
  * Autocomplete's, and where it has none (a key allowed only the Geocoding API), the one place

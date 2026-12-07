@@ -1,8 +1,10 @@
 import { isUuid } from "@ws/db";
+import { PageSheetFooter } from "@ws/reader";
 import { site } from "@ws/site";
-import { ArrowOutGlyph, ButtonLink, clock, Fact, Facts, HStack, VStack } from "@ws/ui";
+import { ArrowOutGlyph, ButtonLink, clock, Fact, Facts, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { CopyAddress } from "../../../../../components/copy-address";
+import { Failure } from "../../../../../components/failure";
 import { supabaseEnv } from "../../../../../lib/auth/env";
 import { toolById } from "../../../../../lib/dashboard/tools";
 import { longDay } from "../../../../../lib/format";
@@ -24,11 +26,12 @@ import { SheetTitle } from "../../../_frame/sheet-frame";
 import { Group } from "../../../_frame/tab-page";
 import { removeTrack, setTrack, setTrackFeatured, setTrackPublished } from "../actions";
 import { TrackCover, TrackFile } from "../files";
-import { trackSheet } from "../links";
+import { MISSED, type Missed, trackSheet } from "../links";
 import { artistLines, genreLines, trackRecord } from "../reads";
 import { TrackArtists } from "../track-artists";
 
 type Params = { params: Promise<{ id: string }> };
+type Search = { searchParams: Promise<{ missed?: string | string[] }> };
 
 export async function generateMetadata({ params }: Params) {
   return pageMeta({
@@ -46,11 +49,16 @@ const listed = new Intl.ListFormat("en", { style: "long", type: "conjunction" })
 /**
  * One track in the sheet: its facts, whether listeners hear it (once its recording is in and why
  * it may be shared is said) and whether it is featured (once they do); its artists in order; its
- * recording and cover; its rights; its lyrics; and at the foot the way to remove it. Once listeners
- * hear it, the way to see it on the site stands under its facts.
+ * recording and cover; its rights; its lyrics; and at the foot the way to remove it and, once
+ * listeners hear it, its page on the site and its address to pass on. Arriving from the new
+ * track's steps, it says what they could not finish (`missed`).
  */
-export default async function TrackSheet({ params }: Params) {
+export default async function TrackSheet({ params, searchParams }: Params & Search) {
   const id = (await params).id;
+  const asked = (await searchParams).missed;
+  const missed = (typeof asked === "string" ? asked.split(",") : [])
+    .filter((m): m is Missed => Object.hasOwn(MISSED, m))
+    .map((m) => MISSED[m]);
   await requireTool("music-tracks", trackSheet(id));
   if (!isUuid(id)) notFound();
   const [s, artists, genres] = await Promise.all([trackRecord(id), artistLines(), genreLines()]);
@@ -69,6 +77,32 @@ export default async function TrackSheet({ params }: Params) {
   return (
     <>
       <SheetTitle title={s.title} caption={creditLine(s.artists)} />
+      {missed.length ? (
+        <Failure why={`The track was added, but not ${missed.join(" or ")}. Add it here.`} />
+      ) : null}
+      <PageSheetFooter>
+        <div className="me-auto">
+          <RemoveRecord
+            label="Remove track"
+            note={
+              s.published
+                ? "It comes off the site and is removed. Its recording and cover are kept."
+                : "Its recording and cover are kept."
+            }
+            remove={removeTrack.bind(null, id)}
+            back={toolById("music-tracks").href}
+          />
+        </div>
+        {s.published ? (
+          <>
+            <CopyAddress address={`${site.url}${trackHref(s.slug)}`} />
+            <ButtonLink href={trackHref(s.slug)} target="_blank" rel="noreferrer">
+              <ArrowOutGlyph aria-hidden />
+              Public page
+            </ButtonLink>
+          </>
+        ) : null}
+      </PageSheetFooter>
       <VStack spacing="lg">
         {/* Whether it is live leads the sheet, apart from its facts: it is the one thing about
             a track that changes what listeners get, and what the rest is in service of. */}
@@ -100,67 +134,44 @@ export default async function TrackSheet({ params }: Params) {
             />
           </Fact>
         </Facts>
-        <VStack spacing="sm" alignment="leading">
-          <Facts label="Track">
-            <Fact name="Title">
-              <EditableFact
-                label="Title"
-                value={s.title}
-                editable
-                field={{ kind: "text", maxLength: 200 }}
-                save={set("title")}
-              />
-            </Fact>
-            <Fact name="Released">
-              <EditableFact
-                label="Released"
-                value={s.released ?? ""}
-                shown={s.released ? longDay(s.released) : "None"}
-                editable
-                field={{ kind: "date" }}
-                save={set("released")}
-              />
-            </Fact>
-            <Fact name="Genre">
-              <EditableFact
-                label="Genre"
-                value={s.genre_id ?? ""}
-                shown={genres.find((g) => g.id === s.genre_id)?.name ?? "None"}
-                editable
-                field={{
-                  kind: "choice",
-                  options: [
-                    { value: "", label: "None" },
-                    ...genres.map((g) => ({ value: g.id, label: g.name })),
-                  ],
-                }}
-                save={set("genre_id")}
-              />
-            </Fact>
-            <Fact name="Length">{s.audio_path ? clock(s.duration) : "None"}</Fact>
-          </Facts>
-          {/* Once it is live it has a page: the way to see it, in a new tab, and its address to
-              pass on. */}
-          {s.published ? (
-            <HStack spacing="sm" className="flex-wrap">
-              <ButtonLink
-                variant="primary"
-                size="small"
-                href={trackHref(s.slug)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                See it on the site
-                <ArrowOutGlyph aria-hidden />
-              </ButtonLink>
-              <CopyAddress
-                address={`${site.url}${trackHref(s.slug)}`}
-                size="small"
-                label="Copy URL"
-              />
-            </HStack>
-          ) : null}
-        </VStack>
+        <Facts label="Track">
+          <Fact name="Title">
+            <EditableFact
+              label="Title"
+              value={s.title}
+              editable
+              field={{ kind: "text", maxLength: 200 }}
+              save={set("title")}
+            />
+          </Fact>
+          <Fact name="Released">
+            <EditableFact
+              label="Released"
+              value={s.released ?? ""}
+              shown={s.released ? longDay(s.released) : "None"}
+              editable
+              field={{ kind: "date" }}
+              save={set("released")}
+            />
+          </Fact>
+          <Fact name="Genre">
+            <EditableFact
+              label="Genre"
+              value={s.genre_id ?? ""}
+              shown={genres.find((g) => g.id === s.genre_id)?.name ?? "None"}
+              editable
+              field={{
+                kind: "choice",
+                options: [
+                  { value: "", label: "None" },
+                  ...genres.map((g) => ({ value: g.id, label: g.name })),
+                ],
+              }}
+              save={set("genre_id")}
+            />
+          </Fact>
+          <Fact name="Length">{s.audio_path ? clock(s.duration) : "None"}</Fact>
+        </Facts>
         <Group id="artists" title="Artists">
           <TrackArtists
             track={id}
@@ -228,16 +239,6 @@ export default async function TrackSheet({ params }: Params) {
             </Fact>
           </Facts>
         </Group>
-        <RemoveRecord
-          label="Remove track"
-          note={
-            s.published
-              ? "It comes off the site and is removed. Its recording and cover are kept."
-              : "Its recording and cover are kept."
-          }
-          remove={removeTrack.bind(null, id)}
-          back={toolById("music-tracks").href}
-        />
       </VStack>
     </>
   );

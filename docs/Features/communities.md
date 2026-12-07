@@ -72,15 +72,16 @@ leave off (`set_community_disclaimer`).
 The Communities section has two tools.
 
 Physical opens on the viewer's own community as one card where they have one
-(`physical/your-community.tsx`), with Manage and Change. Beneath it are four views chosen with a
+(`physical/your-community.tsx`), which opens its sheet, with Change. Beneath it are four views chosen with a
 segmented capsule (`physical/views.tsx`), each label with its count, each an address and the base
 of the record sheet:
 
 - Communities: every place under its area, in the areas' order, each area's rows dragged into
   order by a grip (`sorted-area.tsx`, `reorder_communities`). A search narrows the places, with
-  reordering off while searching. Each place the viewer can edit carries a You manage pill.
+  reordering off while searching. A place the viewer holds on its own carries a You manage pill,
+  and one not yet published a quiet Not public pill.
   + Community, at the trail's end, adds one by typing a city that Google suggests and places.
-- Contacts and Addresses: every record under each region, with the communities it serves
+- Contacts and Locations: every record under each region, with the communities it serves
   (`contacts-by-region.tsx`, `addresses-by-region.tsx`, `represents.tsx`). A record with
   communities in two regions is under both.
 - Vicinities: each with its communities and where its tile's picture comes from
@@ -96,7 +97,7 @@ edits in words with who made each and when, with Revert on each that still stand
 developer, Remove.
 
 A contact's ways are one row of pills (`ways.tsx`, `contact-facts.tsx`): a press opens a way's
-field, its cross takes it off, and Add offers the ways it lacks. A phone field starts with the
+field, whose Remove takes it off after asking, and Add offers the ways it lacks. A phone field starts with the
 calling code of the community's country, formats the number as it is typed, and keeps it
 international (`apps/web/lib/communities/phones.ts`, on libphonenumber-js).
 
@@ -106,8 +107,8 @@ short name in the full one's place.
 
 Online is one table of the groups in their own order, set by dragging a row
 (`online/sorted-online.tsx`), which the public page keeps. A group's sheet holds its facts, the
-people to ask, the community it belongs to, Published, a link to its public listing, and Remove
-for a developer.
+people to ask, the community it belongs to among its facts, Published, and in its footer
+Remove for a developer and Public page.
 
 ## The public pages
 

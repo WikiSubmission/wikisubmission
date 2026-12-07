@@ -12,19 +12,13 @@ export type Location = Row<"locations">;
 export type Online = Row<"online_communities">;
 
 /** What an address field says until one of Google's suggestions is chosen. */
-export const CHOOSE_ADDRESS =
-  "Choose an address Google suggests, so it is placed on the map. With none, Google has not found it.";
+export const CHOOSE_ADDRESS = "Choose an address from the list.";
 
 /** A gathering whose end is not after its start, as the action and the database both refuse it. */
 export const ENDS_BEFORE_START = "It ends before it starts.";
 
-/** A gathering's Where holding words no suggestion matched: it may also be left empty. */
-export const CHOOSE_WHERE =
-  "Choose an address Google suggests, so it is placed on the map, or leave this empty to add the gathering without a place.";
-
-/** A server with no Maps key, as a local one is until the key is in the root .env. */
-export const NO_LOOKUP =
-  "Address lookup is not set up on this server, so a new address cannot be placed here. Choose one of the community's places, or leave this empty.";
+/** A gathering's Where holding words no suggestion matched, said on save: it may also be left empty. */
+export const CHOOSE_WHERE = "Choose an address from the list, or leave it empty.";
 
 /**
  * Whether an address field holds an address Google suggested, rather than words typed: only such

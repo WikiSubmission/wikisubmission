@@ -18,7 +18,7 @@ import { YourCommunity } from "./your-community";
 
 /**
  * Physical: your community at a glance first, where the viewer has one, then four views, chosen beneath it: Communities (the
- * places), Contacts and Addresses by region, and Vicinities, as the base, a record's sheet over them. A
+ * places), Contacts and Locations by region, and Vicinities, as the base, a record's sheet over them. A
  * place is added from + Community at the trail's trailing end, typing a city that Google suggests
  * and places, which sets its area as it is added.
  */
@@ -49,7 +49,7 @@ export default async function PhysicalLayout({ children }: { children: ReactNode
         tool={tool}
         views={physicalViews}
         base={
-          <VStack spacing="xl">
+          <VStack spacing="lg">
             <YourCommunity viewer={viewer} />
             <PhysicalViews
               counts={[places.length, people.length, addresses.length, wider.length]}

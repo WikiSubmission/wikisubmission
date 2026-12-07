@@ -92,7 +92,7 @@ function Listen({ src, duration }: { src: string; duration: number | null }) {
   };
   return (
     <Facts label="Recording">
-      <Fact name="Recording" detail={null}>
+      <Fact name="Length" detail={null}>
         <HStack spacing="sm">
           <Text as="span" font="subhead" color="secondary" className="tabular-nums">
             {at > 0 ? `${clock(at)} of ${clock(duration)}` : clock(duration)}

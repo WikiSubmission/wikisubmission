@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AddGlyph,
   EditGlyph,
   FieldDialog,
   GlyphButton,
@@ -20,9 +19,8 @@ import { setCommunityVicinity } from "../../actions/vicinities";
 import type { Vicinity } from "../../fields";
 
 /**
- * A community's vicinity as a fact of its own row: its name, or None, with the glyph at the
- * row's trailing end that opens its field, a plus while it has none and the pencil after, as any
- * fact's. The field takes a name; the vicinities in use stand beneath it as a list, one a row, as
+ * A community's vicinity as a fact of its own row: its name, or None, with the pencil at the
+ * row's trailing end that opens its field. The field takes a name; the vicinities in use stand beneath it as a list, one a row, as
  * an address's suggestions do, the one typed marked, and one pressed is the name. A name in use joins that vicinity, a
  * new one makes it, and an emptied field leaves.
  */
@@ -49,16 +47,16 @@ export function VicinityFact({
   return (
     <>
       {vicinity ? (
-        <span className="min-w-0 truncate">{vicinity.title}</span>
+        <span className="min-w-0 text-pretty break-words">{vicinity.title}</span>
       ) : (
-        <Text as="span" font="subhead" color="secondary" className="min-w-0 truncate">
+        <Text as="span" font="subhead" color="secondary" className="min-w-0">
           None
         </Text>
       )}
       {editable ? (
         <>
           <GlyphButton
-            aria-label={`${vicinity ? UI_COPY.edit : "Add"} vicinity`}
+            aria-label={`${UI_COPY.edit} vicinity`}
             className="records-edit ms-auto"
             onClick={() => {
               setTyped(was);
@@ -66,13 +64,12 @@ export function VicinityFact({
               setOpen(true);
             }}
           >
-            {vicinity ? <EditGlyph /> : <AddGlyph />}
+            <EditGlyph />
           </GlyphButton>
           <FieldDialog
             open={open}
             onClose={() => setOpen(false)}
             title="Vicinity"
-            note="The wider place it is read with. Leave it empty for none."
             onSave={() =>
               start(async () => {
                 const failed = await tried(setCommunityVicinity(community, typed));

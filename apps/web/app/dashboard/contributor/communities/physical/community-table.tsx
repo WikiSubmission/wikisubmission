@@ -1,7 +1,7 @@
 import "server-only";
 
 import { atLeast } from "@ws/db";
-import { Table, VStack } from "@ws/ui";
+import { EmptyState } from "@ws/ui";
 import { getViewer } from "../../../../../lib/auth/server";
 import { communityAreas } from "../../../../../lib/communities";
 import { areaOrder, areaTitle } from "../../../../../lib/communities/areas";
@@ -21,14 +21,15 @@ import type { AreaRow } from "./sorted-area";
  * code ("Columbus, OH"), or its region in full where it has no code; its state, with its
  * vicinity after it where it is in one ("California (Greater Los Angeles)"); how many gatherings
  * and how many people to reach, None where there is neither, with a neutral filter above
- * the areas for those places (`AreaGroups`); and whether the public page shows it. Within a country the
+ * the areas for those places (`AreaGroups`); and Not public after the name of one the public page
+ * does not show. Within a country the
  * rows keep together by state, and within a state by vicinity, then by name, so California's
  * communities stand side by side and Greater Los Angeles's within them. Access is shown where it
  * is granted: an area the viewer holds shows nothing beside its heading, and one they do
  * not, Request to edit at the heading's end for a contributor (Requested once asked); a
  * community held on its own, as a member keeps one, carries the seal after its name. A developer
- * and above edit everything and see neither. A row opens the community's sheet. A place is added from + Community at the trail's trailing end, from the
- * Physical layout.
+ * and above edit everything and see neither. A row opens the community's sheet. A place is added
+ * from + Community at the trail's trailing end, from the Physical layout.
  */
 export async function CommunityTable() {
   const [rows, counts, areas, vicinities, viewer, grants, requests] = await Promise.all([
@@ -61,16 +62,7 @@ export async function CommunityTable() {
   const groups = areaOrder(areas)
     .map((area) => ({ area, rows: rows.filter((c) => c.area === area) }))
     .filter((g) => g.rows.length);
-  if (!groups.length)
-    return (
-      <VStack spacing="xs" alignment="leading">
-        <Table
-          label="Communities"
-          columns={[{ key: "name", header: "Community" }]}
-          empty="No communities yet"
-        />
-      </VStack>
-    );
+  if (!groups.length) return <EmptyState>No communities yet.</EmptyState>;
   const vicinityOf = (c: Listed) => vicinities.find((v) => v.id === c.vicinity)?.title ?? "";
   return (
     <AreaGroups
@@ -86,7 +78,7 @@ export async function CommunityTable() {
               asked={asked(g.area)}
             />
           ) : null,
-        rows: areaRows(g.rows, counts, vicinityOf, kept, everything || holds(g.area)),
+        rows: areaRows(g.rows, counts, vicinityOf, kept),
       }))}
     />
   );
@@ -98,7 +90,6 @@ function areaRows(
   counts: Record<string, number>,
   vicinityOf: (c: Listed) => string,
   kept: ReadonlySet<string>,
-  areaHeld: boolean,
 ): AreaRow[] {
   // The order the public page keeps: by country, then the dragged order, then state and name.
   const sorted = [...rows].sort(
@@ -120,7 +111,7 @@ function areaRows(
       country: c.country,
       countryName: countryName(c.country),
       label: after ? `${c.name}, ${after}` : c.name,
-      held: areaHeld || kept.has(c.id),
+      held: kept.has(c.id),
       place: state ? (vicinity ? `${state} (${vicinity})` : state) : "Not placed",
       gatherings: c.community_meetups.length,
       contacts: counts[c.id] ?? 0,

@@ -13,7 +13,7 @@ export const contactHref = (community: string, id: string) =>
   `${communityHref(community)}/contacts/${id}`;
 /** Physical's Contacts view: every contact across the communities, by region. */
 export const everyContactHref = `${toolById("physical").href}/contacts`;
-/** Physical's Addresses view: every location across the communities, by region. */
+/** Physical's Locations view: every location across the communities, by region. */
 export const everyLocationHref = `${toolById("physical").href}/addresses`;
 /** Physical's Vicinities view: every vicinity, with its communities and its picture. */
 export const everyVicinityHref = `${toolById("physical").href}/vicinities`;

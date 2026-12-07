@@ -1,5 +1,16 @@
 import { isUuid } from "@ws/db";
-import { ButtonLink, Fact, Facts, HStack, Table, TableRow, VStack } from "@ws/ui";
+import { PageSheetFooter } from "@ws/reader";
+import {
+  ArrowOutGlyph,
+  ButtonLink,
+  Fact,
+  Facts,
+  HStack,
+  Pill,
+  Table,
+  TableRow,
+  VStack,
+} from "@ws/ui";
 import { notFound } from "next/navigation";
 import { toolById } from "../../../../../../lib/dashboard/tools";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
@@ -8,6 +19,7 @@ import { requireTool } from "../../../../_frame/access";
 import { EditableFact } from "../../../../_frame/editable-fact";
 import { RemoveRecord } from "../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../_frame/sheet-frame";
+import { Group } from "../../../../_frame/tab-page";
 import { removeGenre, setGenre } from "../../actions";
 import { genreSheet, trackSheet } from "../../links";
 import { genreRecord, trackLines } from "../../reads";
@@ -25,7 +37,10 @@ export async function generateMetadata({ params }: Params) {
   });
 }
 
-/** One genre in the sheet: its name, its tracks, its page, and the way to remove it. */
+/**
+ * One genre in the sheet: its name, its tracks (Not live after the title of one listeners do not
+ * hear), and at the foot the way to remove it and, once one of its tracks is live, its page.
+ */
 export default async function GenreSheet({ params }: Params) {
   const id = (await params).id;
   await requireTool("music-genres", genreSheet(id));
@@ -35,6 +50,22 @@ export default async function GenreSheet({ params }: Params) {
   return (
     <>
       <SheetTitle title={g.name} />
+      <PageSheetFooter>
+        <div className="me-auto">
+          <RemoveRecord
+            label="Remove genre"
+            note={tracks.length ? "Its tracks stay, with no genre." : "The genre is removed."}
+            remove={removeGenre.bind(null, id)}
+            back={toolById("music-genres").href}
+          />
+        </div>
+        {tracks.some((s) => s.published) ? (
+          <ButtonLink href={genreHref(g.slug)} target="_blank" rel="noreferrer">
+            <ArrowOutGlyph aria-hidden />
+            Public page
+          </ButtonLink>
+        ) : null}
+      </PageSheetFooter>
       <VStack spacing="lg">
         <Facts label="Genre">
           <Fact name="Name">
@@ -47,33 +78,32 @@ export default async function GenreSheet({ params }: Params) {
             />
           </Fact>
         </Facts>
-        <Table
-          label="Tracks"
-          columns={[
-            { key: "title", header: "Track" },
-            { key: "artist", header: "Artist" },
-          ]}
-          empty="No tracks yet."
-        >
-          {tracks.map((s) => (
-            <TableRow
-              key={s.id}
-              href={trackSheet(s.id)}
-              cells={{ title: s.title, artist: creditLine(s.artists) }}
-            />
-          ))}
-        </Table>
-        <HStack spacing="sm" wrap>
-          {tracks.some((s) => s.published) ? (
-            <ButtonLink href={genreHref(g.slug)}>See its page</ButtonLink>
-          ) : null}
-          <RemoveRecord
-            label="Remove genre"
-            note={tracks.length ? "Its tracks stay, with no genre." : "The genre is removed."}
-            remove={removeGenre.bind(null, id)}
-            back={toolById("music-genres").href}
-          />
-        </HStack>
+        <Group id="tracks" title="Tracks">
+          <Table
+            label="Tracks"
+            columns={[
+              { key: "title", header: "Track", name: true, wrap: true },
+              { key: "artist", header: "Artist" },
+            ]}
+            empty="No tracks yet."
+          >
+            {tracks.map((s) => (
+              <TableRow
+                key={s.id}
+                href={trackSheet(s.id)}
+                cells={{
+                  title: (
+                    <HStack as="span" spacing="xs" wrap>
+                      <span className="min-w-0 text-pretty">{s.title}</span>
+                      {s.published ? null : <Pill size="small">Not live</Pill>}
+                    </HStack>
+                  ),
+                  artist: creditLine(s.artists),
+                }}
+              />
+            ))}
+          </Table>
+        </Group>
       </VStack>
     </>
   );

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Avatar } from "@ws/ui";
+import { Avatar, HStack } from "@ws/ui";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { musicUrl } from "../../../../lib/music";
 import { AddRecord } from "../../_frame/add-record";
@@ -34,14 +34,14 @@ export async function ArtistsBoard() {
         name: a.name,
         cells: {
           name: (
-            <span className="flex min-w-0 items-center gap-xs">
+            <HStack as="span" spacing="xs" className="min-w-0">
               <Avatar
                 name={a.name}
                 src={a.image_path ? musicUrl(backend, a.image_path) : null}
                 size="small"
               />
-              <span className="truncate">{a.name}</span>
-            </span>
+              <span className="min-w-0 truncate">{a.name}</span>
+            </HStack>
           ),
           tracks: String(a.tracks),
         },

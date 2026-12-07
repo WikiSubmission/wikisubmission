@@ -1,10 +1,10 @@
-import { Flag } from "@ws/ui";
+import { Flag, HStack } from "@ws/ui";
 import { countryName } from "../../../../../lib/communities/time";
 import type { Represented } from "../reads";
 
 /**
- * The communities a person or a place stands for, each by its name alone (Los Angeles) with its
- * country's flag trailing it, one after another on the line, and one under another with no gap
+ * The communities a person or a place stands for, each by its name alone (Los Angeles) after its
+ * country's flag, as the list of places sets them, one after another on the line, and one under another with no gap
  * where the cell is too narrow for the line.
  */
 export function CommunityNames({ communities }: { communities: Represented[] }) {
@@ -12,10 +12,10 @@ export function CommunityNames({ communities }: { communities: Represented[] }) 
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-sm">
       {communities.map((c) => (
-        <span key={c.id} className="inline-flex items-center gap-xs">
-          <span className="truncate">{c.name}</span>
+        <HStack key={c.id} as="span" spacing="xs" className="inline-flex">
           <Flag country={c.country} name={countryName(c.country)} />
-        </span>
+          <span>{c.name}</span>
+        </HStack>
       ))}
     </span>
   );

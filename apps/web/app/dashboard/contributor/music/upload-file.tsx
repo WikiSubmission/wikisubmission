@@ -1,8 +1,8 @@
 "use client";
 
-import { Button, HStack, Text, TextButton, VStack } from "@ws/ui";
+import { Button, FieldDialog, HStack, ThinkingStar, VStack } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef, useState, useTransition } from "react";
 import { Failure } from "../../../../components/failure";
 import { browserAuth } from "../../../../lib/auth/client";
 import { tried } from "../../../../lib/dashboard/refusals";
@@ -22,8 +22,9 @@ export function typed(file: File, types: Readonly<Record<string, string>>) {
  * in the record's folder (so no cache keeps the one it replaces), then saved to the record by
  * `save` (an artist's picture removes the one before; a track's files stay for a sweep). `read`
  * reads what the record needs from the file first (a recording's length) and refuses one it cannot
- * read. The sheet reads again at the end; a refusal is said beneath. With `remove`, the file can be
- * taken away from the record.
+ * read. While it goes, the buttons hold their words, closed, and the star turns beside them; the
+ * sheet reads again at the end, and a refusal is said as a toast. With `remove`, Remove takes the
+ * file away from the record, asked first, since it cannot come back.
  */
 export function UploadFile<T>({
   folder,
@@ -38,7 +39,7 @@ export function UploadFile<T>({
   /** `tracks/<id>` or `artists/<id>`. */
   folder: string;
   types: Readonly<Record<string, string>>;
-  /** What the file is, for the buttons: "recording", "picture". */
+  /** What the file is, for the buttons and the question: "recording", "picture", "cover". */
   kind: string;
   has: boolean;
   read?: (file: File) => Promise<T>;
@@ -49,8 +50,10 @@ export function UploadFile<T>({
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [step, setStep] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
+  const [removing, startRemoving] = useTransition();
 
   const send = async (file: File | undefined) => {
     if (!file) return;
@@ -59,55 +62,74 @@ export function UploadFile<T>({
     if (!t) return setWhy(`Not a ${kind} this can take: ${Object.values(types).join(", ")}.`);
     if (file.size > MUSIC_LARGEST) return setWhy("At most 50 MB.");
     let got: T | undefined;
+    setSending(true);
     if (read) {
-      setStep("Reading");
       try {
         got = await read(file);
       } catch {
-        setStep(null);
+        setSending(false);
         return setWhy(`This ${kind} could not be read.`);
       }
     }
-    setStep("Sending");
     const path = `${folder}/${crypto.randomUUID()}.${t.ext}`;
     const { error } = await browserAuth()
       .storage.from(MUSIC_BUCKET)
       .upload(path, file, { contentType: t.type, cacheControl: "31536000", upsert: false });
     if (error) {
-      setStep(null);
+      setSending(false);
       return setWhy("Not sent. Try again.");
     }
-    setStep("Saving");
     const failed = await tried(save(path, got));
-    setStep(null);
+    setSending(false);
     if (failed) return setWhy(failed);
     router.refresh();
   };
 
-  const busy = step !== null;
+  const busy = sending || removing;
   return (
     <VStack spacing="sm" alignment="leading">
       {children}
       <EditOnly>
         <HStack spacing="sm" wrap>
           <Button disabled={busy} onClick={() => input.current?.click()}>
-            {has ? `Replace the ${kind}` : `Add the ${kind}`}
+            {has ? "Replace" : `Add ${kind}`}
           </Button>
           {has && remove ? (
-            <TextButton
+            <Button
+              destructive
               disabled={busy}
-              onClick={async () => {
+              onClick={() => {
                 setWhy(null);
-                const failed = await tried(remove());
-                if (failed) setWhy(failed);
-                else router.refresh();
+                setAsking(true);
               }}
             >
-              Remove the {kind}
-            </TextButton>
+              Remove
+            </Button>
           ) : null}
+          {sending ? <ThinkingStar /> : null}
         </HStack>
       </EditOnly>
+      {remove ? (
+        <FieldDialog
+          open={asking}
+          onClose={() => setAsking(false)}
+          title={`Remove ${kind}`}
+          destructive
+          saveLabel="Remove"
+          busy={removing}
+          error={asking ? why : null}
+          onSave={() =>
+            startRemoving(async () => {
+              const failed = await tried(remove());
+              setWhy(failed);
+              if (!failed) {
+                setAsking(false);
+                router.refresh();
+              }
+            })
+          }
+        />
+      ) : null}
       <input
         ref={input}
         type="file"
@@ -118,13 +140,7 @@ export function UploadFile<T>({
           e.target.value = "";
         }}
       />
-      {step ? (
-        <Text font="caption" role="status">
-          {step}…
-        </Text>
-      ) : why ? (
-        <Failure why={why} />
-      ) : null}
+      {why && !asking ? <Failure why={why} /> : null}
     </VStack>
   );
 }

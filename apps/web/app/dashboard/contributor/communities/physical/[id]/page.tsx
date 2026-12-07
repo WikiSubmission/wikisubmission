@@ -1,4 +1,5 @@
 import { atLeast, COMMUNITY_ID } from "@ws/db";
+import { PageSheetFooter } from "@ws/reader";
 import { ArrowOutGlyph, ButtonLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { communityAreas } from "../../../../../../lib/communities";
@@ -45,10 +46,12 @@ export async function generateMetadata({ params }: Params) {
 /**
  * One community, in the sheet over the places: its facts, Public the last of them; its locations
  * and its contacts as tables, each a record shared with other communities and each opening a page
- * within the sheet, with one pill that adds a new one or links one that matches, in the cutout while the table is empty and beneath it after; its gatherings as a
+ * within the sheet, with one button that adds a new one or links one that matches, in the cutout
+ * while the table is empty and beneath it after; its gatherings as a
  * table after the contacts, each a page within the sheet, with Add a gathering the same way; its
  * picture, which the public tile takes as its backdrop; its changes a page within the sheet, from
- * the clock in the bar; and, for a developer, Remove at the foot.
+ * the clock in the bar; and at the foot, for a developer, Remove, and once it is public, the
+ * way to its page on the site.
  */
 export default async function CommunitySheet({ params }: Params) {
   const id = decodeURIComponent((await params).id);
@@ -83,31 +86,32 @@ export default async function CommunitySheet({ params }: Params) {
     <>
       <SheetTitle title={c.name} caption={where || c.id} />
       <ChangesAction href={changesHref(c.id)} />
+      <PageSheetFooter>
+        {atLeast(viewer.role, "developer") ? (
+          <div className="me-auto">
+            <RemoveRecord
+              label="Remove community"
+              note={`${c.name} and its gatherings will be gone; its contacts and locations stay, shared as they are.`}
+              remove={removeCommunity.bind(null, c.id)}
+              back={tool.href}
+            />
+          </div>
+        ) : null}
+        {c.published ? (
+          <ButtonLink href={publicHref(c.id)} target="_blank" rel="noreferrer">
+            <ArrowOutGlyph aria-hidden />
+            Public page
+          </ButtonLink>
+        ) : null}
+      </PageSheetFooter>
       <VStack spacing="lg">
-        {/* Once public, the way to its page on the site, in a tab of its own, as a pill beneath
-            the facts as Add a location stands beneath the locations. */}
-        <VStack spacing="xs">
-          <CommunityFacts
-            community={c}
-            vouches={atLeast(viewer.role, "admin")}
-            renames={atLeast(viewer.role, "developer")}
-            areas={areas}
-            vicinities={vicinities}
-          />
-          {c.published ? (
-            <div>
-              <ButtonLink
-                variant="primary"
-                href={publicHref(c.id)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                See public page
-                <ArrowOutGlyph aria-hidden />
-              </ButtonLink>
-            </div>
-          ) : null}
-        </VStack>
+        <CommunityFacts
+          community={c}
+          vouches={atLeast(viewer.role, "admin")}
+          renames={atLeast(viewer.role, "developer")}
+          areas={areas}
+          vicinities={vicinities}
+        />
         <Group id="locations" title="Locations">
           <LocationList community={c.id} locations={locations} every={everyLocation} />
         </Group>
@@ -123,19 +127,9 @@ export default async function CommunitySheet({ params }: Params) {
             words={words}
           />
         </Group>
-        <Group id="image" title="Image">
+        <Group id="picture" title="Picture">
           <CommunityImage id={c.id} name={c.name} url={c.image_url} />
         </Group>
-        {atLeast(viewer.role, "developer") ? (
-          <div>
-            <RemoveRecord
-              label="Remove community"
-              note={`${c.name} and its gatherings will be gone; its contacts and locations stay, shared as they are.`}
-              remove={removeCommunity.bind(null, c.id)}
-              back={tool.href}
-            />
-          </div>
-        ) : null}
       </VStack>
     </>
   );

@@ -1,5 +1,6 @@
 import { atLeast, COMMUNITY_ID, isUuid } from "@ws/db";
-import { HStack, VStack } from "@ws/ui";
+import { PageSheetFooter } from "@ws/reader";
+import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { MapLinks } from "../../../../../../../../components/map-links";
 import { locationName } from "../../../../../../../../lib/communities/address";
@@ -30,8 +31,9 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * One location, a page within the community's sheet: its address (placed by Google as it is
- * typed), the label it may carry, notes and the ways to reach it, the ways to open it in maps, the communities that gather there,
- * and the way to take it off this one, or, for a developer, to remove it altogether.
+ * typed), the label it may carry, notes and the ways to reach it, the ways to open it in maps,
+ * the communities that gather there, and at the foot, for a developer, Remove, which takes it off
+ * every community, and Unlink, which takes it off this one.
  */
 export default async function LocationPage({ params }: Params) {
   const p = await params;
@@ -52,6 +54,25 @@ export default async function LocationPage({ params }: Params) {
         caption={c.name}
         back={{ label: c.name, href: communityHref(c.id) }}
       />
+      <PageSheetFooter>
+        {atLeast(viewer.role, "developer") ? (
+          <div className="me-auto">
+            <RemoveRecord
+              label="Remove location"
+              note={`${locationName(l)} will be gone from every community.`}
+              remove={removeLocation.bind(null, l.id)}
+              back={communityHref(c.id)}
+            />
+          </div>
+        ) : null}
+        <RemoveRecord
+          label="Unlink"
+          confirm="Unlink"
+          note={`${locationName(l)} will no longer be one of ${c.name}'s locations; it stays for any other community.`}
+          remove={unlinkLocation.bind(null, c.id, l.id)}
+          back={communityHref(c.id)}
+        />
+      </PageSheetFooter>
       <VStack spacing="lg" alignment="leading">
         <VStack spacing="md" className="w-full">
           <LocationFacts location={l} country={c.country} />
@@ -64,25 +85,9 @@ export default async function LocationPage({ params }: Params) {
             }}
           />
         </VStack>
-        <Group id="communities" title="Used by">
+        <Group id="communities" title="Communities">
           <LinkedTo communities={linked} />
         </Group>
-        <HStack wrap>
-          <RemoveRecord
-            label={`Remove from ${c.name}`}
-            note={`${locationName(l)} will no longer be one of ${c.name}'s places; it stays for any other community.`}
-            remove={unlinkLocation.bind(null, c.id, l.id)}
-            back={communityHref(c.id)}
-          />
-          {atLeast(viewer.role, "developer") ? (
-            <RemoveRecord
-              label="Remove location"
-              note={`${locationName(l)} will be gone from every community.`}
-              remove={removeLocation.bind(null, l.id)}
-              back={communityHref(c.id)}
-            />
-          ) : null}
-        </HStack>
       </VStack>
     </>
   );

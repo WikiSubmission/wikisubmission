@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckSeal, Flag, Pill, Table, TableRow, Text, VStack } from "@ws/ui";
+import { CheckSeal, Flag, Pill, Table, TableRow, VStack } from "@ws/ui";
 import { Failure } from "../../../../../components/failure";
 import { count } from "../../../../../lib/format";
 import { useDragOrder } from "../../../_frame/drag-order";
@@ -34,7 +34,8 @@ function Held({ n }: { n: number }) {
  * then lists the area's places in it within each country, so a place can be put after another
  * whatever their states. A row opens the community's sheet. While the list is narrowed
  * (`sortable` off) nothing is dragged, since a place among some of the rows is not a place among
- * all of them.
+ * all of them. After the name stand You manage, for one held on its own, and Not public, for one
+ * the public page does not show; a public one carries no mark.
  */
 export function SortedArea({ rows, sortable = true }: { rows: AreaRow[]; sortable?: boolean }) {
   const editsHere = useEditAccess() && sortable;
@@ -49,7 +50,7 @@ export function SortedArea({ rows, sortable = true }: { rows: AreaRow[]; sortabl
         label="Communities"
         columns={[
           ...(editsHere ? [{ key: "grip", header: "", kind: "control" as const }] : []),
-          { key: "name", header: "Community" },
+          { key: "name", header: "Community", name: true, wrap: true },
           { key: "place", header: "Place", size: "flex", wide: true },
           {
             key: "gatherings",
@@ -59,7 +60,6 @@ export function SortedArea({ rows, sortable = true }: { rows: AreaRow[]; sortabl
             wide: true,
           },
           { key: "contacts", header: "Contacts", kind: "mono", alignment: "trailing", wide: true },
-          { key: "published", header: "", kind: "control", alignment: "trailing" },
         ]}
       >
         {order.ordered.map((c) => (
@@ -72,29 +72,23 @@ export function SortedArea({ rows, sortable = true }: { rows: AreaRow[]; sortabl
             cells={{
               ...(editsHere ? { grip: order.grip(c) } : {}),
               name: (
-                <span className="flex min-w-0 items-center gap-xs py-xs">
+                <span className="flex min-w-0 items-center gap-xs">
                   <Flag country={c.country} name={c.countryName} />
-                  <span className="flex min-w-0 flex-col items-start">
-                    <span className="max-w-full truncate">{c.label}</span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-xs">
+                    <span className="min-w-0 text-pretty">{c.label}</span>
                     {c.held ? (
                       <Pill size="small">
                         <CheckSeal className="size-sm" />
-                        <Text as="span" font="badge" color="secondary">
-                          You manage
-                        </Text>
+                        You manage
                       </Pill>
                     ) : null}
+                    {c.published ? null : <Pill size="small">Not public</Pill>}
                   </span>
                 </span>
               ),
               place: c.place,
               gatherings: <Held n={c.gatherings} />,
               contacts: <Held n={c.contacts} />,
-              published: c.published ? (
-                <Pill size="small" tone="success">
-                  Public
-                </Pill>
-              ) : null,
             }}
           />
         ))}

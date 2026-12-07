@@ -19,7 +19,6 @@ export function VicinitySheet({
   vicinity: Vicinity;
   members: ReadonlyArray<{ id: string; name: string; image: string }>;
 }) {
-  const borrowed = members.find((c) => c.image);
   return (
     <VStack spacing="lg">
       <RecordFacts
@@ -35,11 +34,6 @@ export function VicinitySheet({
           name={vicinity.title}
           url={vicinity.image_url}
           save={(next) => saveVicinity(vicinity.id, "image_url", next)}
-          note={
-            borrowed
-              ? `A picture's address; the vicinity's tile takes it in place of ${borrowed.name}'s.`
-              : "A picture's address; it becomes the backdrop of the vicinity's tile."
-          }
         />
       </Group>
       <Group id="vicinity-communities" title="Communities">

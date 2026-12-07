@@ -7,6 +7,8 @@ import {
   FieldDialog,
   GlobeGlyph,
   Input,
+  MailGlyph,
+  PhoneGlyph,
   PlusGlyph,
   Rail,
   Segmented,
@@ -26,13 +28,10 @@ import { useEditAccess } from "../../_frame/edit-access";
 import type { RecordField } from "../../_frame/record-facts";
 import { instagramHandle, websiteKept } from "./fields";
 
-/**
- * Each way's mark, as the public page draws it: a text, an email, the brands' own, a globe for a
- * site. A place's number is called rather than texted, so its mark is the handset (`marks`).
- */
+/** Each way's mark: the handset for a number, the envelope, the brands' own, a globe for a site. */
 const MARK: Record<string, ReactNode> = {
-  phone: "💬",
-  email: "✉️",
+  phone: <PhoneGlyph />,
+  email: <MailGlyph />,
   instagram: <BrandGlyph brand="instagram" />,
   discord: <BrandGlyph brand="discord" />,
   website: <GlobeGlyph />,
@@ -65,9 +64,10 @@ const PLACEHOLDER: Record<string, string> = {
 /**
  * A record's ways to be reached (a contact's, a place's) as one row of pills, each its mark and
  * what it reads, scrolling sideways where they outrun the row rather than wrapping, so the row
- * keeps its height and its name stays level with it. A pill opens its field to change it, its cross takes it off, and Add,
- * first in the row so it is in sight before the row scrolls, opens the field at once, with the
- * ways it does not have yet as a choice above it. One dialog, not a menu that hands off to one: a
+ * keeps its height and its name stays level with it. A pill opens its field to change it, with
+ * Remove at the dialog's foot, which asks before it takes the way off, and Add, first in the row
+ * so it is in sight before the row scrolls, opens the field at once, with the ways it does not
+ * have yet as a choice above it. One dialog, not a menu that hands off to one: a
  * sheet opened from a menu's tap never showed on iOS. A phone field starts with the calling code
  * of `country` (the community's), formats the number as it is typed, and keeps it international.
  */
@@ -76,7 +76,6 @@ export function Ways<T>({
   ways,
   save,
   country,
-  marks,
 }: {
   record: T;
   /** The ways the record keeps, each a field with its check. */
@@ -84,12 +83,12 @@ export function Ways<T>({
   save: (key: string, next: string) => Promise<string | null>;
   /** The community's country, two letters, whose calling code a phone number takes. */
   country?: string | null | undefined;
-  /** A mark in place of the usual for a way, by key. */
-  marks?: Record<string, ReactNode>;
 }) {
   type Way = RecordField<T>;
   const said = (key: string, r: T) => saidOf(key, ways.find((w) => w.key === key)?.value(r) ?? "");
   const [open, setOpen] = useState<{ way: Way; fresh: boolean } | null>(null);
+  // The way whose removal is being asked about, in its own dialog over the field's.
+  const [removing, setRemoving] = useState<Way | null>(null);
   const [draft, setDraft] = useState("");
   const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -128,7 +127,12 @@ export function Ways<T>({
     });
   const takeOff = (way: Way) =>
     start(async () => {
-      setWhy(await tried(save(way.key, "")));
+      const failed = await tried(save(way.key, ""));
+      setWhy(failed);
+      if (!failed) {
+        setRemoving(null);
+        setOpen(null);
+      }
     });
 
   const next = open ? kept(open.way, draft) : "";
@@ -140,12 +144,12 @@ export function Ways<T>({
       <Rail className="w-full gap-xs">
         {editsHere && missing[0] ? (
           <Button
-            variant="primary"
+            size="small"
             disabled={pending}
             onClick={() => missing[0] && begin(missing[0], true)}
           >
             <PlusGlyph aria-hidden />
-            {has.length ? "Add" : "Add a way to reach"}
+            Add
           </Button>
         ) : null}
         {has.map((w) => (
@@ -153,21 +157,31 @@ export function Ways<T>({
             key={w.key}
             aria-label={`Change ${named(w)}, ${said(w.key, record)}`}
             disabled={pending}
-            {...(editsHere
-              ? {
-                  dismissLabel: `Remove ${named(w)}`,
-                  onClick: () => begin(w, false),
-                  onDismiss: () => takeOff(w),
-                }
-              : {})}
+            {...(editsHere ? { onClick: () => begin(w, false) } : {})}
           >
-            <span aria-hidden>{marks?.[w.key] ?? MARK[w.key]}</span>
+            <span aria-hidden>{MARK[w.key]}</span>
             {said(w.key, record)}
           </Chip>
         ))}
       </Rail>
       {why && !open ? <Failure why={why} /> : null}
-      {open ? (
+      {removing ? (
+        <FieldDialog
+          open
+          onClose={() => {
+            setWhy(null);
+            setRemoving(null);
+          }}
+          title={`Remove ${named(removing)}`}
+          note={said(removing.key, record)}
+          destructive
+          saveLabel="Remove"
+          onSave={() => takeOff(removing)}
+          busy={pending}
+          error={why}
+        />
+      ) : null}
+      {open && !removing ? (
         <FieldDialog
           open
           onClose={() => setOpen(null)}
@@ -182,6 +196,14 @@ export function Ways<T>({
           canSave={Boolean(next) && next !== open.way.value(record)}
           busy={pending}
           error={why}
+          onRemove={
+            open.fresh
+              ? undefined
+              : () => {
+                  setWhy(null);
+                  setRemoving(open.way);
+                }
+          }
         >
           {open.fresh && missing.length > 1 ? (
             <Segmented aria-label="Way to reach" disabled={pending}>

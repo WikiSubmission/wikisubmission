@@ -122,22 +122,25 @@ async function translatorOf(language) {
   return given ?? (await heldWork(slugOf(language))).translator;
 }
 
-let kept;
 /** The hash each kept edition was built from, by its key. */
-function keptEditions() {
-  kept ??= (async () => {
-    const r = await fetch(`${url}/rest/v1/quran_editions?select=key,built_from`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
-    if (r.status === 404)
-      throw new Error(
-        "This database has no quran_editions table. Apply the migrations first (pnpm db migration:up locally, pnpm db prod:migrate for production), or pass --force to build without it.",
-      );
-    if (!r.ok) throw new Error(`quran_editions: ${r.status} ${await r.text()}`);
-    return new Map((await r.json()).map((e) => [e.key, e.built_from]));
-  })();
-  return kept;
+async function keptEditions() {
+  const r = await fetch(`${url}/rest/v1/quran_editions?select=key,built_from`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  if (r.status === 404)
+    throw new Error(
+      "This database has no quran_editions table. Apply the migrations first (pnpm db migration:up locally, pnpm db prod:migrate for production), or pass --force to build without it.",
+    );
+  if (!r.ok) throw new Error(`quran_editions: ${r.status} ${await r.text()}`);
+  return new Map((await r.json()).map((e) => [e.key, e.built_from]));
 }
+
+// Everything the build asks of the database is read here, before the first book is set. Setting
+// one holds the process for minutes, and a connection left idle that long is closed by the far
+// end, so a read made between two books was written to a dead socket and failed the run.
+const credits = new Map();
+for (const language of languages) credits.set(language, await translatorOf(language));
+const kept = force ? new Map() : await keptEditions();
 
 const columns = languages.join(",");
 const [chapters, verses, subtitleRows, footnoteRows] = await Promise.all([
@@ -229,7 +232,7 @@ for (const { key: edition, languages: columnsOf, arabic } of editions) {
     langs.push({
       key: language,
       ...TRANSLATIONS[language],
-      translator: await translatorOf(language),
+      translator: credits.get(language),
     });
   const [language] = columnsOf;
   const t = TRANSLATIONS[language];
@@ -240,7 +243,7 @@ for (const { key: edition, languages: columnsOf, arabic } of editions) {
   const book = shapeBook({ langs, arabic, chapters, verses, subtitles, footnotes });
   // What the edition is made from: the text, its titles, the credits and what sets the page.
   const builtFrom = sha(`${setWith}${JSON.stringify(book)}`);
-  if (recorded && !force && builtFrom === (await keptEditions()).get(edition)) {
+  if (recorded && !force && builtFrom === kept.get(edition)) {
     report.push({ edition, translators, unchanged: true });
     console.log(`${label}: unchanged, kept as it is`);
     continue;

@@ -117,11 +117,13 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   - The openings on an empty chat are the day's questions from the suggestions run
     (`suggestions.md`), or a work's own questions when Ask on a work's page began the chat.
   - Ask on one verse (the reader, the verse sheet, a search result) opens a chat about that
-    verse: its card stands at the head of the chat, before and after anything is said, and the
+    verse: "Ask about 2:255" centered as the chat about anything is titled, its compact card
+    (the key and the translation alone) beneath it and at the head of the conversation, and the
     openings are the questions to ask of it (explain it, its context, the verses that relate,
     how it applies today). The composer says "Ask about 2:255", and a first question that does
     not name the verse is sent as "About verse 2:255: ...". Several verses chosen together still
-    set "Explain verses ..." in the composer.
+    set "Explain verses ..." in the composer. Ask in a sura's menu does the same for the sura
+    ("Ask about Sura 78", its own openings, "About sura 78: ..."), with no card.
   - Under the last finished answer stand up to three follow-up questions the quick model writes
     from the question and the answer (`ai/follow-ups.ts`, the `follow-ups` prompt row). A client
     asks for them with `followUps: true`; the stream sends `done`, then a `followups` line, so
@@ -352,6 +354,8 @@ repository.
 
 ## Decisions
 
+- 2026-12-06: A sura's menu offers Ask, a chat about the sura, in place of its overview written
+  ahead; a verse chat's head is centered with the verse's compact card. Site and app.
 - 2026-12-06: An answer leads every sentence with its point and lets the footnote name the
   source, never opening on a work ("Appendix 31 reads", "The November 1999 issue makes the same
   point"). It never names a passage by its number or a reviewed position as such, and never says

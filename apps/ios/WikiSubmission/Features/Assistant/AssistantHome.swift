@@ -6,7 +6,8 @@ import WSTokens
 /// edge, the answer as text on the page with the verses and works it rests on beneath it, each a
 /// step to that verse, and beneath the last answer the questions to carry it on. Before anything
 /// is said, the site's invitation: "Ask anything." over the day's questions as a wall of brick
-/// (in a chat about one verse, its card over the questions to ask of it), the field already
+/// (in a chat about one verse, its compact card under the title over the questions to ask of it;
+/// in one about a sura, the sura named over its questions), the field already
 /// holding the caret, and in the bar's More
 /// what the answers draw on. While an answer is on its way, Send becomes Stop, and what
 /// was written stands. Signed in, the conversation is kept by the service and found again under
@@ -32,6 +33,9 @@ struct AssistantHome: View {
   /// One verse the chat is about: its card stands at the head of the chat, the questions to ask
   /// of it in place of the day's, and the first question names it where it does not already.
   var verse: VerseKey? = nil
+  /// One sura the chat is about, by number: the questions to ask of it in place of the day's, and
+  /// the first question names it where it does not already, as the site's Ask in a sura's menu.
+  var sura: Int? = nil
 
   /// A Library work a conversation is about: its id for the service, its title for the reader.
   struct WorkScope: Hashable {
@@ -117,7 +121,8 @@ struct AssistantHome: View {
 
   init(
     conversation: UUID? = nil, scope: String? = nil, prefill: String? = nil, typing: Bool = false,
-    work: WorkScope? = nil, overview: AssistantClient.Opening? = nil, verse: VerseKey? = nil
+    work: WorkScope? = nil, overview: AssistantClient.Opening? = nil, verse: VerseKey? = nil,
+    sura: Int? = nil
   ) {
     self.conversation = conversation
     self.scope = scope
@@ -126,13 +131,14 @@ struct AssistantHome: View {
     self.work = work
     self.overview = overview
     self.verse = verse
+    self.sura = sura
     // Only read here, never changed: a view is made again on every redraw of its stack, and the
     // new conversation becomes the current one as the screen comes in (`begin`).
     // A kept conversation opened again is the one in hand where it is that one. Otherwise every
     // way in starts a new chat, except a plain one while the last is still writing its answer: it
     // comes back to that answer rather than stopping it.
     let current = ChatStore.current
-    let subject = prefill?.isEmpty == false || work != nil || overview != nil || verse != nil
+    let subject = prefill?.isEmpty == false || work != nil || overview != nil || verse != nil || sura != nil
     let resumes = conversation.map { $0 == current.conversationID } ?? (!subject && current.answering)
     _chat = State(initialValue: resumes ? current : ChatSession())
   }
@@ -143,6 +149,7 @@ struct AssistantHome: View {
   private var chosenScope: String { get { chat.chosenScope } nonmutating set { chat.chosenScope = newValue } }
   private var aboutWork: WorkScope? { get { chat.aboutWork } nonmutating set { chat.aboutWork = newValue } }
   private var aboutVerse: VerseKey? { get { chat.aboutVerse } nonmutating set { chat.aboutVerse = newValue } }
+  private var aboutSura: Int? { get { chat.aboutSura } nonmutating set { chat.aboutSura = newValue } }
   private var conversationID: UUID? { get { chat.conversationID } nonmutating set { chat.conversationID = newValue } }
   private var seed: AssistantClient.Opening? { get { chat.seed } nonmutating set { chat.seed = newValue } }
   private var guestLink: (count: Int, url: URL)? { get { chat.guestLink } nonmutating set { chat.guestLink = newValue } }
@@ -156,10 +163,11 @@ struct AssistantHome: View {
       ScrollView {
         // A plain stack: an answer growing in a lazy one shifts what stands below it.
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          // What the conversation is about, where it was begun from a work, so the answers'
-          // subject stays in sight once the invitation that named it has gone, as the site's.
-          if let aboutWork, !messages.isEmpty {
-            Text("About \(aboutWork.title)")
+          // What the conversation is about, where it was begun from a work or a sura, so the
+          // answers' subject stays in sight once the invitation that named it has gone, as the
+          // site's.
+          if let subject = aboutWork?.title ?? aboutSura.map(Self.suraName), !messages.isEmpty {
+            Text("About \(subject)")
               .role(WSTokens.Role.subhead)
               .foregroundStyle(WSTokens.Color.ink2)
               .lineLimit(1)
@@ -167,7 +175,7 @@ struct AssistantHome: View {
           // The verse the chat is about, its card at the head of the conversation, as it stood
           // over the questions before anything was said.
           if let aboutVerse, !messages.isEmpty {
-            StudyVerse(key: aboutVerse) { about = $0 }
+            StudyVerse(key: aboutVerse, compact: true) { about = $0 }
           }
           // As a thread of messages: an answer close under its question, a new question a
           // step apart from the turn before it.
@@ -358,7 +366,9 @@ struct AssistantHome: View {
       Spacer(minLength: short ? WSTokens.Space.sm : WSTokens.Space.lg)
       VStack(spacing: WSTokens.Space.sm) {
         if !short { Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(WSTokens.Color.ink1) }
-        (aboutWork.map { Text("Ask about \($0.title)") } ?? Text("Ask anything."))
+        (aboutWork.map { Text("Ask about \($0.title)") }
+          ?? aboutSura.map { Text("Ask about Sura \($0)") }
+          ?? Text("Ask anything."))
           .role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
           .multilineTextAlignment(.center)
           // A work's long title wraps, up to three lines, rather than cut to one when the keyboard
@@ -373,7 +383,8 @@ struct AssistantHome: View {
       Spacer(minLength: short ? WSTokens.Space.sm : WSTokens.Space.lg)
       VStack(alignment: .leading, spacing: WSTokens.Space.md) {
         Bricks(
-          items: aboutWork == nil ? openings : Self.workOpenings, rows: short ? 1 : 3, weight: \.count, pick: take
+          items: aboutWork != nil ? Self.workOpenings : aboutSura.map(Self.suraOpenings) ?? openings,
+          rows: short ? 1 : 3, weight: \.count, pick: take
         ) { Text($0) }
         .accessibilityLabel("Questions to ask")
       }
@@ -388,27 +399,39 @@ struct AssistantHome: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
-  /// Before anything is said in a chat about one verse: "Ask about 2:255" over the verse's own
-  /// card at the head of the screen (scrolling where the verse is long), and above the composer
-  /// the questions to ask of it, as the day's stand in a chat about anything.
+  /// Before anything is said in a chat about one verse, set as the chat about anything is: the
+  /// sparkle and "Ask about 2:255" centered, the verse's compact card beneath them (its key and
+  /// the translation alone, the rest a tap away on its sheet), and above the composer the
+  /// questions to ask of it. Where the keyboard leaves too little room, the head and the card
+  /// scroll and fade out at their foot rather than stop at a hard edge over the questions.
   private func verseInvitation(_ key: VerseKey) -> some View {
     let short = heightClass == .compact
-    return VStack(spacing: WSTokens.Space.md) {
-      ScrollView {
-        VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-            Text("Ask about \(key.description)")
-              .role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
-              .accessibilityAddTraits(.isHeader)
-            if signedIn { modeMenu { modePill } }
-          }
-          StudyVerse(key: key) { about = $0 }
-        }
-        .pageMargins()
-        .padding(.vertical, WSTokens.Space.md)
+    let head = VStack(spacing: WSTokens.Space.lg) {
+      VStack(spacing: WSTokens.Space.sm) {
+        if !short { Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(WSTokens.Color.ink1) }
+        Text("Ask about \(key.description)")
+          .role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
+          .multilineTextAlignment(.center)
+          .accessibilityAddTraits(.isHeader)
+        if signedIn { modeMenu { modePill } }
       }
-      .scrollBounceBehavior(.basedOnSize)
-      .scrollIndicators(.hidden)
+      .frame(maxWidth: .infinity)
+      StudyVerse(key: key, compact: true) { about = $0 }
+    }
+    .pageMargins()
+    .padding(.vertical, WSTokens.Space.md)
+    return VStack(spacing: WSTokens.Space.md) {
+      ViewThatFits(in: .vertical) {
+        head.frame(maxHeight: .infinity)
+        ScrollView { head }
+          .scrollIndicators(.hidden)
+          .mask {
+            LinearGradient(
+              stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
+              startPoint: .top, endPoint: .bottom
+            )
+          }
+      }
       Bricks(items: Self.verseOpenings(key), rows: short ? 1 : 2, weight: \.count, pick: take) { Text($0) }
         .accessibilityLabel("Questions to ask")
         .opacity(draft.isEmpty ? 1 : 0)
@@ -419,6 +442,23 @@ struct AssistantHome: View {
     }
     .frame(maxWidth: WSTokens.Screen.reading)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  /// A sura as a chat names it over the conversation: "Sura 78, The Event".
+  @MainActor static func suraName(_ n: Int) -> String {
+    let title = Catalog.shared.chapter(n)?.title ?? ""
+    return title.isEmpty ? String(localized: "Sura \(n)") : String(localized: "Sura \(n), \(title)")
+  }
+
+  /// The questions a chat about one sura opens with, as the site's (`suraOpenings` in
+  /// `apps/web/content/assistant.ts`).
+  static func suraOpenings(_ n: Int) -> [String] {
+    [
+      String(localized: "Summarize sura \(n)."),
+      String(localized: "What are the main themes of sura \(n)?"),
+      String(localized: "What is the context of sura \(n)?"),
+      String(localized: "How does sura \(n) apply today?"),
+    ]
   }
 
   /// The questions a chat about one verse opens with, as the site's (`verseOpenings` in
@@ -467,6 +507,7 @@ struct AssistantHome: View {
   private var prompt: String {
     if !messages.isEmpty { return String(localized: "Ask a follow-up") }
     if let aboutVerse { return String(localized: "Ask about \(aboutVerse.description)") }
+    if let aboutSura { return String(localized: "Ask about Sura \(aboutSura)") }
     if let aboutWork { return String(localized: "Ask about \(aboutWork.title)") }
     return String(localized: "Ask anything")
   }
@@ -689,6 +730,7 @@ struct AssistantHome: View {
         if let scope { chosenScope = scope }
         if let work { aboutWork = work }
         if let verse { aboutVerse = verse }
+        if let sura { aboutSura = sura }
       }
     }
     if !tookConversation, let conversation, signedIn, conversation != conversationID {
@@ -752,6 +794,7 @@ struct AssistantHome: View {
     conversationID = nil
     aboutWork = nil
     aboutVerse = nil
+    aboutSura = nil
     guestLink = nil
     seed = nil
     draft = ""
@@ -821,7 +864,7 @@ struct AssistantHome: View {
     draft = ""
     // The keyboard goes as the question does, so the answer has the screen.
     focused = false
-    ask(Self.naming(question, aboutVerse, first: messages.isEmpty), request: UUID(), deep: asksDeep)
+    ask(Self.naming(question, aboutVerse, sura: aboutSura, first: messages.isEmpty), request: UUID(), deep: asksDeep)
   }
 
   /// A follow-up pressed beneath an answer, asked at once as if it were typed and sent; the field
@@ -834,14 +877,27 @@ struct AssistantHome: View {
       return
     }
     focused = false
-    ask(Self.naming(question, aboutVerse, first: messages.isEmpty), request: UUID(), deep: asksDeep)
+    ask(Self.naming(question, aboutVerse, sura: aboutSura, first: messages.isEmpty), request: UUID(), deep: asksDeep)
   }
 
-  /// A chat's first question about its verse names the verse where it does not already, so the
-  /// service knows what "it" is: "About verse 2:255: What does the throne mean?"
-  static func naming(_ question: String, _ verse: VerseKey?, first: Bool) -> String {
-    guard first, let verse, !names(question, verse) else { return question }
-    return String(localized: "About verse \(verse.description): \(question)")
+  /// A chat's first question about its verse or its sura names it where it does not already, so
+  /// the service knows what "it" is: "About verse 2:255: What does the throne mean?", "About sura
+  /// 78: What is it about?", as the site's (`aboutVerse`, `aboutSura`).
+  static func naming(_ question: String, _ verse: VerseKey?, sura: Int? = nil, first: Bool) -> String {
+    guard first else { return question }
+    if let verse {
+      return names(question, verse) ? question : String(localized: "About verse \(verse.description): \(question)")
+    }
+    if let sura {
+      return names(question, sura: sura) ? question : String(localized: "About sura \(sura): \(question)")
+    }
+    return question
+  }
+
+  /// Whether the words name the sura by its number, "sura 78" in "Is Sura 78 about the Day?",
+  /// never in "sura 780" or "sura 78:1", as the site's `namesSura`.
+  static func names(_ text: String, sura: Int) -> Bool {
+    text.range(of: "\\bsura\\s+\(sura)(?![\\d:])", options: [.regularExpression, .caseInsensitive]) != nil
   }
 
   /// Whether the words name the verse's key itself, not a longer number around it: "79:18" in
@@ -909,6 +965,8 @@ struct AssistantHome: View {
   var chosenScope = Scope.everything.id
   var aboutWork: AssistantHome.WorkScope?
   var aboutVerse: VerseKey?
+  /// The sura it was begun about, by number.
+  var aboutSura: Int?
   var conversationID: UUID?
   /// The overview opened on, handed to the service with a kept conversation's first message so
   /// it keeps it as its own, then let go.

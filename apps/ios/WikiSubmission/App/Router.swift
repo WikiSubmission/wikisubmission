@@ -52,9 +52,10 @@ enum Route: Hashable {
   /// The chat: a kept conversation to carry on, a scope to begin in, a question set in the field,
   /// the field focused as it opens (`typing`, for a way in drawn as the field itself), one Library
   /// work (by id, with its title) the answers are drawn from alone, as the site's Ask on a work, or
-  /// a search's overview it opens on as its first answer, to be followed up, or one verse it is
-  /// about, standing as its card at the head of the chat with the questions to ask of it.
-  case chat(conversation: UUID? = nil, scope: String? = nil, draft: String? = nil, typing: Bool = false, work: String? = nil, workTitle: String? = nil, opening: AssistantClient.Opening? = nil, verse: VerseKey? = nil)
+  /// a search's overview it opens on as its first answer, to be followed up, one verse it is
+  /// about, standing as its card at the head of the chat with the questions to ask of it, or one
+  /// sura it is about (by number), with the questions to ask of it.
+  case chat(conversation: UUID? = nil, scope: String? = nil, draft: String? = nil, typing: Bool = false, work: String? = nil, workTitle: String? = nil, opening: AssistantClient.Opening? = nil, verse: VerseKey? = nil, sura: Int? = nil)
   /// The conversations kept with the account.
   case conversations
   /// A room at its front, as the site's front pages name the Quran and Music rooms.
@@ -248,8 +249,8 @@ enum Route: Hashable {
     case .artists: ArtistsView()
     case .favorites: FavoritesView()
     case .genre(let slug): GenreView(slug: slug)
-    case .chat(let conversation, let scope, let draft, let typing, let work, let workTitle, let opening, let verse):
-      AssistantHome(conversation: conversation, scope: scope, prefill: draft, typing: typing, work: work.map { AssistantHome.WorkScope(id: $0, title: workTitle ?? "") }, overview: opening, verse: verse)
+    case .chat(let conversation, let scope, let draft, let typing, let work, let workTitle, let opening, let verse, let sura):
+      AssistantHome(conversation: conversation, scope: scope, prefill: draft, typing: typing, work: work.map { AssistantHome.WorkScope(id: $0, title: workTitle ?? "") }, overview: opening, verse: verse, sura: sura)
     case .conversations: HistoryView()
     case .access: EditAccessView()
     case .daily(let day): DailyView(day: day)

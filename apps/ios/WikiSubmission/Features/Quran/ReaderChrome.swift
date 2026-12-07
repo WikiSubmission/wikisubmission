@@ -3,8 +3,7 @@ import WSTokens
 
 /// The reader's one door (docs/Rules/ios.md, The system carries navigation): a menu in the bar,
 /// Bookmark, Share and Select (several verses to act on at once) side by side at its top, then
-/// Overview where the sura has one written ahead (the chat raised on the question it answers, the
-/// overview as the answer, ready to be followed up, as the site's `SuraMenu` does), then
+/// Ask, the chat about the sura with the questions to ask of it, as the site's `SuraMenu` does, then
 /// the reading style, the translation and the others beside it, what each card carries in Verses
 /// (the Arabic, the words, the transliteration) and who recites. Whether the sura repeats is the
 /// now playing bar's, beside the recitation it governs. Each is the site's setting (`PARAMS`), kept
@@ -18,8 +17,6 @@ struct ReaderMenu: View {
   @Environment(Router.self) private var router
   /// The bookmarks, raised over the page once one is added here.
   @State private var bookmarking = false
-  /// The sura's overview written ahead, where it has one.
-  @State private var overview: Overview?
   private let settings = ReaderSettings.shared
   private let catalog = Catalog.shared
 
@@ -38,12 +35,8 @@ struct ReaderMenu: View {
         }
         Button("Select", systemImage: "checkmark.circle", action: select)
       }
-      if let overview {
-        Button("Overview", systemImage: "sparkles") {
-          let n = chapter.chapterNumber
-          let question = "What is sura \(n), \(chapter.title(in: .english)), about?"
-          router.show(.chat(scope: "scripture", typing: true, opening: overview.opening(question)))
-        }
+      Button("Ask", systemImage: "sparkles") {
+        router.show(.chat(typing: true, sura: chapter.chapterNumber))
       }
       // Every choice below keeps the menu open, so several are made in one visit. Each row
       // carries its symbol, as the system's menus set theirs, so a row is found by its shape; a
@@ -128,14 +121,6 @@ struct ReaderMenu: View {
       restart()
     }
     .bookmarksSheet(isPresented: $bookmarking)
-    // Written in English, so offered to a reader reading in English, as the site offers it.
-    .task(id: "\(chapter.chapterNumber) \(settings.primary.rawValue)") {
-      guard settings.primary == .english else {
-        overview = nil
-        return
-      }
-      overview = try? await QuranAPI.overview("sura", "\(chapter.chapterNumber)")
-    }
   }
 
   /// A switch for one thing a card can carry, on while it is shown.

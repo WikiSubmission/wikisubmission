@@ -186,8 +186,9 @@ in its own room.
   search results and Now Playing's lines. Left to the system they fell to a slanted Nastaliq
   face, set from the left, its lines all but touching.
 - Recitation follows the site's: the Basmalah first where there is one, on into the next sura
-  unless it repeats. A recitation still in progress (`in_progress`) passes over a verse with no
-  file; three in a row stop it.
+  unless it repeats. A recitation still in progress (`in_progress`) pauses at a verse with no file
+  and an alert says so, offering Play Next; once taken, misses pass quietly and three in a row stop
+  it. On the lock screen, where nothing can be asked, it passes over them.
 - The suras' names come once from `Catalog`, which every row and the reader share.
 - Arabic scripture is set in Amiri Quran, bundled from
   `apps/web/app/fonts/AmiriQuran-Regular.ttf` with its license

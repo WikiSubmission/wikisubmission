@@ -112,8 +112,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     correction reaches readers the same day.
   - A recitation can be **in progress** (`quran_reciters.in_progress`, a switch on its sheet): it
     may go live with at least one file instead of every verse, so a reciter can listen to it as
-    it grows. The player passes over a verse with no file (three misses in a row stop it) and
-    the reciter menu says In progress. Clearing the flag requires every verse before it can stay
+    it grows. The player pauses at a verse with no file and says so, offering to play the next
+    (three misses in a row after that stop it), and the reciter menu says In progress. Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
   - `pnpm db quran:audio <dir>` uploads a directory of folders with the service role, twelve at

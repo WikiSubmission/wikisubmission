@@ -164,7 +164,7 @@ struct Reciter: Decodable, Identifiable, Hashable {
   let name: String
   let shortName: String?
   let language: String
-  /// Still being recorded: some verses have no file yet, and the player passes over them.
+  /// Still being recorded: some verses have no file yet, and the player says so when it reaches one.
   let inProgress: Bool?
 
   var shown: String { (shortName?.isEmpty == false ? shortName : nil) ?? name }

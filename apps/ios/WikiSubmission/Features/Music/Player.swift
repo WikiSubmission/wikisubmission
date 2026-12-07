@@ -34,7 +34,7 @@ final class Player {
     var start: Double? = nil
     /// The Library work it is, by slug, which Now Playing opens.
     var work: String? = nil
-    /// Whether a missing file is passed over rather than stopping the music: a verse of a
+    /// Whether a missing file is a verse not recorded yet rather than a failure: a verse of a
     /// recitation still being recorded. Optional so a queue kept before it existed still decodes.
     var skipsWhenMissing: Bool? = nil
 
@@ -67,6 +67,9 @@ final class Player {
   /// Verses in a row that had no file, and how many are passed over before the music stops.
   private var misses = 0
   private static let maxMisses = 3
+  /// Set once the reader chose to go on past a verse not yet recorded: the misses after it pass
+  /// quietly, up to a run of them.
+  private var skipping = false
   /// Whether the player is waiting on the file (still fetching it, or seeking into it) while it
   /// was asked to play, so the controls show it loading rather than a clock standing still.
   private(set) var waiting = false
@@ -580,17 +583,15 @@ final class Player {
   private func changed(_ status: AVPlayerItem.Status) {
     switch status {
     case .failed:
-      // A recitation in progress lacks some verses: go on to the next, and stop after a run of
-      // misses rather than walking the whole Quran.
-      if current?.skipsWhenMissing == true, misses < Self.maxMisses {
-        misses += 1
-        advance()
+      if current?.skipsWhenMissing == true {
+        unrecorded()
       } else {
         misses = 0
         pause()
       }
     case .readyToPlay:
       misses = 0
+      skipping = false
       guard let start = pendingStart else { return }
       pendingStart = nil
       engine.seek(to: CMTime(seconds: start, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
@@ -599,6 +600,62 @@ final class Player {
     default:
       break
     }
+  }
+
+  /// A verse of a recitation in progress with no file yet. In front, the recitation pauses there
+  /// and an alert says so, offering to go on; once the reader goes on, the misses after it pass
+  /// quietly, and a run of them stops it rather than walking the whole Quran. Out of sight (the
+  /// lock screen), nothing can be asked, so it passes over them as it always has. The site says the
+  /// same (`UNRECORDED`).
+  private func unrecorded() {
+    guard let item = current else { return }
+    let quiet = skipping || UIApplication.shared.applicationState != .active
+    if quiet, misses < Self.maxMisses {
+      misses += 1
+      advance()
+      return
+    }
+    pause()
+    let voice = item.subtitle
+    let alert: UIAlertController
+    if skipping {
+      alert = UIAlertController(
+        title: String(localized: "Not recorded yet"),
+        message: String(localized: "\(voice) has not recorded the next verses yet."),
+        preferredStyle: .alert
+      )
+    } else {
+      let verse = item.verse.map { $0.verse == 0 ? String(localized: "its Basmalah") : $0.description } ?? item.title
+      alert = UIAlertController(
+        title: String(localized: "Not recorded yet"),
+        message: String(localized: "\(voice) has not recorded \(verse) yet."),
+        preferredStyle: .alert
+      )
+      alert.addAction(UIAlertAction(title: String(localized: "Play Next"), style: .default) { [weak self] _ in
+        MainActor.assumeIsolated {
+          guard let self else { return }
+          self.skipping = true
+          self.misses = 1
+          self.advance()
+        }
+      })
+    }
+    misses = 0
+    skipping = false
+    alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
+    Self.present(alert)
+  }
+
+  /// An alert over whatever is on screen, atop any sheet: a recitation reaches a verse wherever
+  /// the reader has gone since starting it, Now Playing included.
+  private static func present(_ alert: UIAlertController) {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first,
+          var top = scene.keyWindow?.rootViewController else { return }
+    while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+    // One at a time: a second miss while one is up adds nothing.
+    guard !(top is UIAlertController) else { return }
+    top.present(alert, animated: true)
   }
 
   /// Watches only this player's item for its end, so another player's never moves the queue.

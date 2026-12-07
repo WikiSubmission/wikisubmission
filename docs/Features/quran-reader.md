@@ -79,8 +79,10 @@ fails on one that does.
   followed in the sheet with the reader's languages added. `reading-modes.md` has the rule.
 - The sheet's bar names the page ("Sura 2" over "The Heifer"; a document's title over "Appendix 8
   of 38"). Its menu (`components/reader/sheet-menu.tsx`, a page registering its rows with
-  `useSheetMenu`) holds Bookmark, Ask and Share for a sura; Share uses the system share
-  sheet, or copies the link and says so in a toast where a browser has none.
+  `useSheetMenu`) holds Bookmark, Ask, Book and Share for a sura; Share uses the system share
+  sheet, or copies the link and says so in a toast where a browser has none. Book opens the
+  whole Quran as a PDF in the edition that matches the reader's translation and its Arabic,
+  which the row names (`quran-data.md`, The PDF editions).
 - Lowering the sheet keeps its page as a tab (`lib/reader/tabs.ts`): the chevron (Minimize),
   Escape, the scrim and a pull all do it; the back button does not. The x (Close) lowers the
   sheet and lets the page go. A tab is the page's address, without the `verse` or `block` that
@@ -349,7 +351,7 @@ most often a read the render made. It reports the failure to Sentry, as the root
   `tabs`), for this browser tab only.
 - `ws.quran.lastVerse` in the browser, the verse last in view.
 
-It writes nothing to the database. It reads `quran_chapters`, `quran_verses`, `quran_footnotes`,
+It writes nothing to the database. The book's route reads `quran_editions`. It reads `quran_chapters`, `quran_verses`, `quran_footnotes`,
 `quran_subtitles`, `quran_documents`, `quran_document_blocks`, `quran_document_figures`,
 `quran_overviews`, `quran_verse_notes`, `quran_days` (the day's verse), `quran_suggestions` (the
 questions; `suggestions.md` says how the worker fills them, and
@@ -364,6 +366,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-06: Book joins a sura's menu, on the site and in the app, opening the PDF edition
+  the reader's choices name. It stands in the menu rather than among the languages, which a
+  sura keeps in its row as a list and a set of switches with no place for a file.
 - 2026-12-06: A sura's Overview gives way to Ask, the chat about the sura, and a sura and a
   document end in steps to their neighbors, on the site and in the app.
 - 2026-12-05: Related verses are compact cards, the translation alone, each with its gist

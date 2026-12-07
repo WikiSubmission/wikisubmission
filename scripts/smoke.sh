@@ -69,6 +69,10 @@ expect 200 /quran/bookmarks
 expect 200 /quran/history
 expect 404 /quran/topics/nope
 expect 200 /quran/introduction
+# The book: a key that names no edition a reader is offered is not found, never a server error.
+expect 404 /quran/book/nope.pdf
+expect 404 /quran/book/english+turkish.pdf
+expect 404 /quran/book/english
 expect 200 "/quran/search?q=mercy"
 expect 200 "/quran/search?q=1:3"
 expect 200 "/quran/search?q=2:3,%208:4-5"

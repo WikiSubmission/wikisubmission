@@ -21,6 +21,7 @@ import {
   toChapterSummaries,
   translationFrom,
 } from "../../../lib/quran";
+import { bookEdition } from "../../../lib/reader/edition";
 import { readerHref, readerStateFrom, suraHref } from "../../../lib/reader/href";
 import { DEFAULT_MODE, type QuranQuery } from "../../../lib/reader/params";
 import { quranWork } from "../../../lib/reader/work";
@@ -98,8 +99,12 @@ export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
       <KeptMode state={state} chapter={chapter.number} verses={chapter.verses} />
       {/* The sheet's second row holds the modes and the settings; the steps to the neighboring suras stand at the sura's foot. */}
       <SuraRow state={state} mode={mode} chapter={chapter.number} verses={chapter.verses} />
-      {/* Bookmark, Ask and Select verses live in the sheet's menu, with Share (sura-menu.tsx). */}
-      <SuraMenu chapter={chapter.number} title={chapter.title} />
+      {/* Bookmark, Ask, Book and Select verses live in the sheet's menu, with Share (sura-menu.tsx). */}
+      <SuraMenu
+        chapter={chapter.number}
+        title={chapter.title}
+        book={bookEdition(state, mode === "reading")}
+      />
       <SuraNav
         state={state}
         chapter={chapter.number}

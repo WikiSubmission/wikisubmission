@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 const HANDLERS = [
   "/library/file/",
   "/library/captions/",
+  "/quran/book/",
   "/auth/",
   "/og",
   "/revalidate",

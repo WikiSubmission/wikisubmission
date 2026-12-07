@@ -5,6 +5,7 @@ import { PageSheetProgress } from "@ws/reader";
 import { Shell } from "@ws/ui";
 import { useRef, useState } from "react";
 import { browserQuran } from "../../lib/quran/browser";
+import { bookEdition } from "../../lib/reader/edition";
 import { type ReaderState, readerHref, verseHref } from "../../lib/reader/href";
 import { DEFAULT_MODE, type ReaderMode, savedMode } from "../../lib/reader/params";
 import { quranWork } from "../../lib/reader/work";
@@ -71,6 +72,7 @@ export function SuraStudy({
         <SuraMenu
           chapter={chapter}
           title={read.value.chapter.title}
+          book={bookEdition(state, mode === "reading")}
           selectable={mode !== "reading"}
         />
       ) : null}

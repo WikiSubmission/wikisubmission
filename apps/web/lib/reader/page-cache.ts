@@ -61,11 +61,12 @@ export function keptRoute(path: string): KeptRoute | null {
 
 /**
  * The segments under `/quran` a folder of its own holds; any other segment is the sura route's
- * alone. A folder with no page (`figures`) is the sura route's too, but a live form under it would
- * be the folder's, and it is one fixed path, kept once. A test holds this to `app/quran`.
+ * alone. A folder with no page (`figures`, `book`) is the sura route's too, but a live form under
+ * it would be the folder's, and it is one fixed path, kept once. A test holds this to `app/quran`.
  */
 export const QURAN_FOLDERS = new Set([
   "appendices",
+  "book",
   "bookmarks",
   "chapters",
   "daily",

@@ -31,6 +31,7 @@ export {
   type ListItem,
   type Run,
 } from "./documents.ts";
+export { type Edition, editionKey, editionLabel, editionOf } from "./editions.ts";
 export {
   APPENDIX_COUNT,
   CHAPTER_COUNT,

@@ -1,5 +1,16 @@
 import { atLeast } from "@ws/db";
-import { Fact, Facts, HStack, Spacer, Table, TableRow, TextLink, VStack } from "@ws/ui";
+import { PageSheetRow } from "@ws/reader";
+import {
+  ArabicInline,
+  ButtonLink,
+  ChevronGlyph,
+  Fact,
+  Facts,
+  Spacer,
+  Table,
+  TableRow,
+  VStack,
+} from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../lib/auth/server";
 import {
@@ -77,8 +88,8 @@ function FieldFacts({
  * One verse in the sheet, everything stored for it: its words (the Arabic, how it sounds and each
  * translation), its subtitle and footnote in every language (a language with none reads None,
  * and writing one adds it), its words one by one, each opening its gloss and root, and its sura's
- * titles. The verse before and after are a step away. Every field is corrected in place, the
- * change logged as every content edit is.
+ * titles. The verse before and after are a step away, in the sheet's second row. Every field is
+ * corrected in place, the change logged as every content edit is.
  */
 export default async function DataVersePage({ params }: Params) {
   const p = await params;
@@ -98,23 +109,22 @@ export default async function DataVersePage({ params }: Params) {
   return (
     <>
       <SheetTitle title={id} caption={`Sura ${chapter.chapter_number}, ${chapter.title_english}`} />
+      <PageSheetRow aria-label="Verses">
+        {previous ? (
+          <ButtonLink size="small" href={verseHref(previous.chapter_number, previous.verse_number)}>
+            <ChevronGlyph direction="back" aria-hidden />
+            {previous.verse_id}
+          </ButtonLink>
+        ) : null}
+        <Spacer />
+        {next ? (
+          <ButtonLink size="small" href={verseHref(next.chapter_number, next.verse_number)}>
+            {next.verse_id}
+            <ChevronGlyph aria-hidden />
+          </ButtonLink>
+        ) : null}
+      </PageSheetRow>
       <VStack spacing="lg">
-        <HStack>
-          {previous ? (
-            <TextLink
-              font="label-sm"
-              href={verseHref(previous.chapter_number, previous.verse_number)}
-            >
-              {previous.verse_id}
-            </TextLink>
-          ) : null}
-          <Spacer />
-          {next ? (
-            <TextLink font="label-sm" href={verseHref(next.chapter_number, next.verse_number)}>
-              {next.verse_id}
-            </TextLink>
-          ) : null}
-        </HStack>
         <Group id="text" title="Text">
           <FieldFacts
             label="Text"
@@ -162,17 +172,9 @@ export default async function DataVersePage({ params }: Params) {
                 key={w.word_index}
                 cells={{
                   n: w.word_index,
-                  arabic: (
-                    <span dir="rtl" lang="ar">
-                      {w.arabic}
-                    </span>
-                  ),
-                  english: <span className="block truncate">{w.english}</span>,
-                  root: (
-                    <span dir="rtl" lang="ar">
-                      {w.root_word}
-                    </span>
-                  ),
+                  arabic: <ArabicInline>{w.arabic}</ArabicInline>,
+                  english: <span className="block break-words">{w.english}</span>,
+                  root: <ArabicInline>{w.root_word}</ArabicInline>,
                 }}
                 detail={
                   <FieldFacts
@@ -188,11 +190,7 @@ export default async function DataVersePage({ params }: Params) {
             ))}
           </Table>
         </Group>
-        <Group
-          id="titles"
-          title={`Sura ${chapter.chapter_number}`}
-          note="Its titles, shared by every verse of the sura."
-        >
+        <Group id="titles" title={`Sura ${chapter.chapter_number}`}>
           <FieldFacts
             label="Title"
             table="quran_chapters"

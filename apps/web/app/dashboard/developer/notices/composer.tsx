@@ -18,7 +18,6 @@ import {
   Option,
   OptionList,
   OptionSwitch,
-  Spacer,
   Text,
   TextArea,
   useToast,
@@ -32,11 +31,11 @@ import {
   AudienceList,
   actionOf,
   Labeled,
-  Left,
   LinkFields,
   ListName,
   SettingRow,
   STEPS,
+  type Step,
   StepBar,
   StepButtons,
   useSteps,
@@ -59,9 +58,6 @@ import {
 import { NoticePreviews } from "./previews";
 import type { NoticeRow } from "./reads";
 
-/** The button's words where none are written. */
-const OPEN = "Open";
-
 /**
  * A notice written in three steps, new or rewritten under its own id, for an admin, in the sheet
  * over the list: Audience, Message, Review, each one already done open to go back to. Audience is
@@ -70,14 +66,15 @@ const OPEN = "Open";
  * its message in a little Markdown, its link and button, its priority (where it stands) and
  * whether readers may close it. Review says who sees it and where, whether it is shown and when it
  * holds, with every place it is seen on the site and in the app. The foot holds Back and Next, and
- * on the last step Add notice or Save; a refusal says why in a toast.
+ * on the last step Add notice or Save; a refusal says why in a toast. Versions are judged when
+ * Next is pressed, and the foot says why the step holds, so nothing swaps as they are typed.
  */
 export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: string }) {
   const router = useRouter();
   const id = useId();
   const n = notice;
   const steps = useSteps();
-  const { step, picking, setPicking, go } = steps;
+  const { step, picking, setPicking } = steps;
   const [to, setTo] = useState<To>(n ? toOf(n.audience) : "everyone");
   const [chosen, setChosen] = useState<Map<string, NoticePerson>>(
     new Map((n?.chosen ?? []).map((p) => [p.id, p])),
@@ -94,15 +91,31 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
   const [starts, setStarts] = useState(n ? localTime(n.starts_at) : "");
   const [ends, setEnds] = useState(localTime(n?.ends_at));
   const { toast, show } = useToast();
+  // Whether Next found the versions wrong.
+  const [judged, setJudged] = useState(false);
   const [pending, start] = useTransition();
 
   const people = to === "people";
   const audience = audienceOf(to, [...chosen.keys()], where, { min, max });
-  const action = actionOf(link.href, link.label, OPEN);
-  const versionsOk = [min, max].every((v) => !v.trim() || APP_VERSION.test(v.trim()));
-  const done1 = (!people || chosen.size > 0) && versionsOk;
+  const action = actionOf(link.href, link.label);
+  // Versions narrow the app alone, so they are judged only while the app is shown to.
+  const versionsOk =
+    where === "web" || [min, max].every((v) => !v.trim() || APP_VERSION.test(v.trim()));
+  // Versions are judged on leaving the step, not as they are typed (`flow.go`).
+  const done1 = !people || chosen.size > 0;
   const done2 = Boolean(title.trim() && body.trim());
   const { open, ready } = steps.gate(done1, done2);
+  const flow = {
+    ...steps,
+    go: (s: Step) => {
+      if (step === "audience" && s !== "audience" && !versionsOk) {
+        setJudged(true);
+        return;
+      }
+      setJudged(false);
+      steps.go(s);
+    },
+  };
   const later = starts && Date.parse(instantOf(starts)) > Date.now();
   const forWords = describeNoticeAudience(
     audience,
@@ -112,7 +125,7 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
   return (
     <VStack spacing="lg">
       {toast}
-      <StepBar steps={STEPS} step={step} open={open} disabled={pending} onGo={go} />
+      <StepBar steps={STEPS} step={step} open={open} disabled={pending} onGo={flow.go} />
 
       {picking ? (
         <>
@@ -144,38 +157,38 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
             </OptionList>
           </VStack>
           {where === "web" ? null : (
-            <HStack spacing="sm" wrap alignment="top">
-              <div className="min-w-0 flex-1">
-                <Labeled id={`${id}-min`} label="App from, optional">
-                  <Input
-                    id={`${id}-min`}
-                    value={min}
-                    maxLength={20}
-                    placeholder="4.0"
-                    disabled={pending}
-                    onChange={(e) => setMin(e.target.value)}
-                  />
-                </Labeled>
-              </div>
-              <div className="min-w-0 flex-1">
-                <Labeled id={`${id}-max`} label="App up to, optional">
-                  <Input
-                    id={`${id}-max`}
-                    value={max}
-                    maxLength={20}
-                    placeholder="4.1"
-                    disabled={pending}
-                    onChange={(e) => setMax(e.target.value)}
-                  />
-                </Labeled>
-              </div>
-            </HStack>
+            <VStack spacing="xs">
+              <HStack spacing="sm" wrap alignment="top">
+                <div className="min-w-0 flex-1">
+                  <Labeled id={`${id}-min`} label="App from, optional">
+                    <Input
+                      id={`${id}-min`}
+                      value={min}
+                      maxLength={20}
+                      placeholder="4.0"
+                      disabled={pending}
+                      onChange={(e) => setMin(e.target.value)}
+                    />
+                  </Labeled>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Labeled id={`${id}-max`} label="App up to, optional">
+                    <Input
+                      id={`${id}-max`}
+                      value={max}
+                      maxLength={20}
+                      placeholder="4.1"
+                      disabled={pending}
+                      onChange={(e) => setMax(e.target.value)}
+                    />
+                  </Labeled>
+                </div>
+              </HStack>
+              <Text font="caption">
+                The site is always its latest; versions narrow the app alone. Up to 4.1 takes 4.1.3.
+              </Text>
+            </VStack>
           )}
-          <Text font="caption">
-            {versionsOk
-              ? "The site is always its latest; versions narrow the app alone. Up to 4.1 takes 4.1.3."
-              : "A version is numbers between dots, as 4.1."}
-          </Text>
         </VStack>
       ) : step === "message" ? (
         <VStack spacing="lg">
@@ -201,18 +214,10 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
                 onChange={(e) => setBody(e.target.value)}
               />
             </Labeled>
-            <HStack spacing="sm">
-              <Text as="span" font="caption">
-                Markdown: links, bold, italic, paragraphs and lists. The strip runs it as one line.
-              </Text>
-              <Spacer />
-              <Left value={body} max={MAX_NOTICE_BODY} />
-            </HStack>
             <LinkFields
               id={`${id}-link`}
               href={link.href}
               label={link.label}
-              button={OPEN}
               disabled={pending}
               onChange={setLink}
             />
@@ -242,7 +247,7 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
           </OptionList>
         </VStack>
       ) : (
-        <VStack spacing="xl">
+        <VStack spacing="lg">
           <Facts label="Who sees it">
             <Fact name="For">{forWords}</Fact>
             <Fact name="Where">{WHERE[where]}</Fact>
@@ -303,25 +308,27 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
         <Text as="span" font="caption" className="me-auto min-w-0">
           {picking
             ? `${count(chosen.size)} chosen`
-            : people && !chosen.size
-              ? "Choose someone to show it to."
-              : step === "review"
-                ? shown
-                  ? later
-                    ? "Shows when it starts."
-                    : "Shows within a minute of saving."
-                  : "Saved hidden."
-                : forWords}
+            : judged && !versionsOk
+              ? "A version is numbers between dots, as 4.1."
+              : people && !chosen.size
+                ? "Choose someone to show it to."
+                : step === "review"
+                  ? shown
+                    ? later
+                      ? "Shows when it starts."
+                      : "Shows within a minute of saving."
+                    : "Saved hidden."
+                  : forWords}
         </Text>
         <StepButtons
-          steps={steps}
+          steps={flow}
           ready={ready}
           pending={pending}
           cancel={<ButtonLink href={done}>Cancel</ButtonLink>}
         >
           <Button
             variant="primary"
-            disabled={!ready || pending}
+            disabled={!ready || pending || !versionsOk}
             onClick={() =>
               start(async () => {
                 const saved = await saveNotice(n?.id ?? null, {

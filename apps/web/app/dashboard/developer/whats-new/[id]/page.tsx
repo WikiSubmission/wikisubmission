@@ -1,4 +1,5 @@
 import { atLeast } from "@ws/db";
+import { PageSheetFooter } from "@ws/reader";
 import { Fact, Facts, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Params) {
  * One edition, in the sheet: Published, the switch that puts it before readers (closed to an
  * edition with no feature); its version and title, each changed in place; its features as rows
  * dragged into order, each opening its dialog, with the pill that adds one; the sheet as the app
- * draws it; and, for an admin, Remove edition, asked first.
+ * draws it; and, for an admin, Remove edition at the leading end of the sheet's foot, asked first.
  */
 export default async function EditionSheet({ params }: Params) {
   const id = (await params).id;
@@ -43,7 +44,19 @@ export default async function EditionSheet({ params }: Params) {
   return (
     <>
       <SheetTitle title={`Version ${e.version}`} caption={editionState(e.published_at)} />
-      <VStack spacing="xl">
+      {editable ? (
+        <PageSheetFooter>
+          <div className="me-auto">
+            <RemoveRecord
+              label="Remove edition"
+              note={`Version ${e.version}'s edition will be gone from the app and this list.`}
+              remove={removeEdition.bind(null, e.id)}
+              back={tool.href}
+            />
+          </div>
+        </PageSheetFooter>
+      ) : null}
+      <VStack spacing="lg">
         <Facts label="Edition">
           <Fact name="Published">
             <LiveSwitch
@@ -88,14 +101,6 @@ export default async function EditionSheet({ params }: Params) {
         </Facts>
         <FeatureList edition={e.id} features={e.features} editable={editable} />
         <EditionPreview version={e.version} title={e.title} features={e.features} />
-        {editable ? (
-          <RemoveRecord
-            label="Remove edition"
-            note={`Version ${e.version}'s edition will be gone from the app and this list.`}
-            remove={removeEdition.bind(null, e.id)}
-            back={tool.href}
-          />
-        ) : null}
       </VStack>
     </>
   );

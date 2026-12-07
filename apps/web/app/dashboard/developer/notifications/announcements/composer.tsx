@@ -26,10 +26,8 @@ import {
   Option,
   OptionList,
   PlusGlyph,
-  Spacer,
   Text,
   TextArea,
-  TextButton,
   VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
@@ -41,7 +39,6 @@ import {
   AudienceList,
   actionOf,
   Labeled,
-  Left,
   LinkFields,
   ListName,
   SettingRow,
@@ -169,6 +166,9 @@ const VERSIONS_NAMED = 4;
 /** How long typing rests before a read goes to the server. */
 const SETTLE_MS = 250;
 
+/** Whether a channel holds anything written, so removing it would lose words. */
+const written = (draft: PushDraft | EmailDraft) => Object.values(draft).some((v) => v.trim());
+
 /** What an announcement can reach of a person, in a few words. */
 function reachOf(p: AnnouncementPerson) {
   if (p.muted) return "Announcements off";
@@ -189,7 +189,9 @@ function reachOf(p: AnnouncementPerson) {
  * it goes out: it is built of its channels, a push notification, an email, or both, each added,
  * written for itself and removed on its own; the email starts as a copy of the notification. An
  * email cannot go to guests or with versions, since an inbox has neither an account nor a
- * version; the composer says so and keeps what was written. Review says where each goes and how
+ * version; the composer says so and keeps what was written. A channel with words in it asks
+ * before it is removed. Versions are judged when Next is pressed, and the foot says why the step
+ * holds, so nothing swaps as they are typed. Review says where each goes and how
  * far it reaches, with every place it is seen: the lock screen, the app once opened, a browser;
  * the inbox and the email opened. The foot holds Back and Next, and Publish on the last step,
  * which asks first, saying how far it reaches: an announcement cannot be unsent. A publish carries
@@ -215,6 +217,9 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
   const [request, setRequest] = useState("");
   const [asking, setAsking] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
+  // A channel whose removal waits on the question, and whether Next found the versions wrong.
+  const [dropping, setDropping] = useState<"push" | "mail" | null>(null);
+  const [judged, setJudged] = useState(false);
   const [pending, start] = useTransition();
   // The kept draft is read after the first paint, since the server has none to render; nothing
   // is written back before that, so an empty composer never replaces it.
@@ -293,13 +298,35 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
         action: actionOf(mail.href, mail.label),
       }
     : null;
-  const done1 = (!people || chosen.size > 0) && versionsOk;
+  // Versions are judged on leaving the step, not as they are typed (`go`).
+  const done1 = !people || chosen.size > 0;
   const done2 =
     Boolean(pushed || mailed) &&
     !(mailed && noInbox) &&
     (!pushed || Boolean(pushed.title && pushed.body)) &&
     (!mailed || Boolean(mailed.subject && mailed.body));
   const { open, ready } = steps.gate(done1, done2);
+  const flow = {
+    ...steps,
+    go: (s: Step) => {
+      if (step === "audience" && s !== "audience" && !versionsOk) {
+        setJudged(true);
+        return;
+      }
+      setJudged(false);
+      steps.go(s);
+    },
+  };
+  const removeChannel = (channel: "push" | "mail") => {
+    if (channel === "push") setPush(null);
+    else setMail(null);
+    setDropping(null);
+  };
+  const askRemove = (channel: "push" | "mail") => {
+    const draft = channel === "push" ? push : mail;
+    if (draft && written(draft)) setDropping(channel);
+    else removeChannel(channel);
+  };
   const versionWords = describeVersions(versions);
   const named = inUse.slice(0, VERSIONS_NAMED).map((v) => `${v.version} on ${count(v.devices)}`);
   const running = named.length
@@ -316,7 +343,7 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
     : null;
   const reached = [pushed ? devicesWord : null, mailed ? inboxesWord : null]
     .filter(Boolean)
-    .join(" and ");
+    .join(", ");
   const addEmail = () =>
     setMail({
       subject: push?.title ?? "",
@@ -356,7 +383,7 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
 
   return (
     <VStack spacing="lg">
-      <StepBar steps={STEPS} step={step} open={open} disabled={pending} onGo={steps.go} />
+      <StepBar steps={STEPS} step={step} open={open} disabled={pending} onGo={flow.go} />
 
       {picking ? (
         <>
@@ -393,7 +420,7 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
             <ListName>Narrow it</ListName>
             <OptionList aria-label="Narrow it">
               {people ? null : (
-                <SettingRow title="Region" value={where} choices={REGIONS} onChange={setWhere} />
+                <SettingRow title="Where" value={where} choices={REGIONS} onChange={setWhere} />
               )}
               <SettingRow title="Devices" value={devices} choices={DEVICES} onChange={setDevices} />
             </OptionList>
@@ -427,16 +454,10 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
                 </div>
               </HStack>
               <Text font="caption">
-                {versionsOk
-                  ? `Up to 4.5 takes 4.5.3, so before 4.6 is up to 4.5.${running}`
-                  : "A version is numbers between dots, as 4.5."}
+                {`Up to 4.5 takes 4.5.3, so before 4.6 is up to 4.5.${running}`}
               </Text>
             </VStack>
           ) : null}
-          <Text font="caption">
-            Devices and versions narrow the push notification; an email goes to every inbox in the
-            audience. Each person's own switches still hold.
-          </Text>
         </VStack>
       ) : step === "message" ? (
         <VStack spacing="lg">
@@ -444,10 +465,15 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
             <Group
               id={`${id}-push`}
               title="Push notification"
-              aside={
-                <TextButton font="subhead" disabled={pending} onClick={() => setPush(null)}>
+              action={
+                <Button
+                  size="small"
+                  destructive
+                  disabled={pending}
+                  onClick={() => askRemove("push")}
+                >
                   Remove
-                </TextButton>
+                </Button>
               }
             >
               <VStack spacing="md">
@@ -470,14 +496,6 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
                     onChange={(e) => setPush({ ...push, body: e.target.value })}
                   />
                 </Labeled>
-                <HStack spacing="sm">
-                  <Text as="span" font="caption">
-                    Plain text. A lock screen shows about four lines, and Markdown as typed; the app
-                    shows it all.
-                  </Text>
-                  <Spacer />
-                  <Left value={push.body} max={MAX_ANNOUNCEMENT_BODY} />
-                </HStack>
                 <LinkFields
                   id={`${id}-push`}
                   href={push.href}
@@ -493,10 +511,15 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
             <Group
               id={`${id}-email`}
               title="Email"
-              aside={
-                <TextButton font="subhead" disabled={pending} onClick={() => setMail(null)}>
+              action={
+                <Button
+                  size="small"
+                  destructive
+                  disabled={pending}
+                  onClick={() => askRemove("mail")}
+                >
                   Remove
-                </TextButton>
+                </Button>
               }
             >
               <VStack spacing="md">
@@ -514,7 +537,7 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
                     id={`${id}-email-heading`}
                     value={mail.heading}
                     maxLength={MAX_EMAIL_TITLE}
-                    placeholder="The subject, unless it says more"
+                    placeholder="Same as the subject"
                     disabled={pending}
                     onChange={(e) => setMail({ ...mail, heading: e.target.value })}
                   />
@@ -530,13 +553,6 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
                     onChange={(e) => setMail({ ...mail, body: e.target.value })}
                   />
                 </Labeled>
-                <HStack spacing="sm">
-                  <Text as="span" font="caption">
-                    Every email ends on the way to its reader's email choices.
-                  </Text>
-                  <Spacer />
-                  <Left value={mail.body} max={MAX_EMAIL_BODY} />
-                </HStack>
                 <LinkFields
                   id={`${id}-email`}
                   href={mail.href}
@@ -556,17 +572,19 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
           )}
         </VStack>
       ) : (
-        <VStack spacing="xl">
+        <VStack spacing="lg">
           <Facts label="Where it goes">
             <Fact name="To">{toWords}</Fact>
-            {people ? null : <Fact name="Region">{REGIONS[where]}</Fact>}
+            {people ? null : <Fact name="Where">{REGIONS[where]}</Fact>}
             {pushed ? (
-              <Fact name="Notification">{`${DEVICES[devices]}, ${devicesWord ?? "counting"}`}</Fact>
+              <Fact name="Notification">
+                {devicesWord ? `${DEVICES[devices]}, ${devicesWord}` : ""}
+              </Fact>
             ) : null}
             {pushed && versionWords ? (
               <Fact name="Versions">{`${versionWords[0]?.toUpperCase()}${versionWords.slice(1)}`}</Fact>
             ) : null}
-            {mailed ? <Fact name="Email">{inboxesWord ?? "Counting"}</Fact> : null}
+            {mailed ? <Fact name="Email">{inboxesWord ?? ""}</Fact> : null}
             <Fact name="Withdrawing">
               {mailed
                 ? "Cancels notifications not yet sent. An email once sent stays sent."
@@ -587,10 +605,11 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
       )}
 
       <PageSheetFooter>
-        <Text as="span" font="caption" className="me-auto min-w-0">
+        {/* A line of its own on a phone, where it would wrap into the buttons. */}
+        <Text as="span" font="caption" className="me-auto min-w-0 basis-full sm:basis-auto">
           {picking
             ? `${count(chosen.size)} chosen`
-            : !versionsOk
+            : judged && !versionsOk
               ? "A version is numbers between dots, as 4.5."
               : !done1
                 ? "Choose someone to send it to."
@@ -599,11 +618,11 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
                   : mailed && noInbox
                     ? noInbox
                     : reached
-                      ? `Reaches ${reached}.${step === "review" ? " Cannot be unsent." : ""}`
+                      ? `Reaches ${reached}`
                       : ""}
         </Text>
         <StepButtons
-          steps={steps}
+          steps={flow}
           ready={ready}
           pending={pending}
           cancel={
@@ -614,7 +633,7 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
         >
           <Button
             variant="primary"
-            disabled={!ready || pending || !request}
+            disabled={!ready || pending || !request || !versionsOk}
             onClick={() => {
               setWhy(null);
               setAsking(true);
@@ -627,7 +646,7 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
       <FieldDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title="Publish this announcement?"
+        title="Publish announcement"
         note={reached ? `Reaches ${reached}. It cannot be unsent.` : "It cannot be unsent."}
         saveLabel="Publish"
         busy={pending}
@@ -648,6 +667,15 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
             router.refresh();
           })
         }
+      />
+      <FieldDialog
+        open={dropping !== null}
+        onClose={() => setDropping(null)}
+        title={dropping === "mail" ? "Remove email" : "Remove push notification"}
+        note="What is written in it is lost."
+        destructive
+        saveLabel="Remove"
+        onSave={() => dropping && removeChannel(dropping)}
       />
     </VStack>
   );

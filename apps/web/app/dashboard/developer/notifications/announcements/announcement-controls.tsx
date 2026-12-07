@@ -13,14 +13,14 @@ export function WithdrawAnnouncement({ id, title }: { id: string; title: string 
   const [pending, start] = useTransition();
   return (
     <>
-      <Button size="small" destructive className="ms-auto" onClick={() => setAsking(true)}>
+      <Button size="small" destructive className="self-start" onClick={() => setAsking(true)}>
         Withdraw
       </Button>
       <FieldDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title={`Withdraw ${title}?`}
-        note="Devices that have not taken it yet will not, nor will members not yet emailed. Those that have keep it."
+        title={`Withdraw ${title}`}
+        note="What has not gone out is stopped. What was sent stays."
         destructive
         saveLabel="Withdraw"
         busy={pending}

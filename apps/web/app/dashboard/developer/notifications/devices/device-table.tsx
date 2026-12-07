@@ -8,7 +8,6 @@ import {
   SearchField,
   Table,
   TableRow,
-  Text,
   TextLink,
   VStack,
 } from "@ws/ui";
@@ -91,7 +90,7 @@ export function DeviceTable({
       label="Devices"
       columns={[
         { key: "device", header: "Device", sort: heading("name") },
-        { key: "owner", header: "Whose", wide: true },
+        { key: "owner", header: "Owner", wide: true },
         { key: "seen", header: "Last seen", kind: "mono", sort: heading("seen") },
       ]}
       toolbar={
@@ -145,11 +144,9 @@ export function DeviceTable({
             device: (
               <span className="flex min-w-0 flex-col items-start py-xs">
                 <HStack spacing="xs" className="min-w-0 max-w-full flex-wrap">
-                  <span className="min-w-0 truncate">{d.label}</span>
-                  <Pill size="small" tint="plum" className="shrink-0">
-                    <Text as="span" font="badge" color="primary">
-                      {kindLabel.get(d.kind) ?? d.kind}
-                    </Text>
+                  <span className="min-w-0 break-words">{d.label}</span>
+                  <Pill size="small" className="shrink-0">
+                    {kindLabel.get(d.kind) ?? d.kind}
                   </Pill>
                   <DeviceState device={d} />
                 </HStack>

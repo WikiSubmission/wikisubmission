@@ -68,7 +68,7 @@ export default async function Deliveries({
     href: activityHref(status, sort === by ? (`${by}-asc` as const) : by),
   });
   return (
-    <VStack spacing="xl">
+    <VStack spacing="lg">
       <DeliveryHealth />
       <Group id="log" title="Log">
         <VStack spacing="md">

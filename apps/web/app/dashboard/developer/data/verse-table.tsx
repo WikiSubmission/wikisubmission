@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Button,
   ButtonLink,
   ChevronGlyph,
   HStack,
@@ -15,6 +16,7 @@ import {
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { plural } from "../../../../lib/format";
 import { type ChapterChoice, chapterHref, dataHref, type VerseLine, verseHref } from "./reads";
 
 /**
@@ -25,17 +27,13 @@ function holds(l: VerseLine) {
   return (
     <>
       {l.subtitle ? (
-        <Pill size="small" tint="sage" className="shrink-0 max-md:hidden">
-          <Text as="span" font="badge" color="primary">
-            Subtitle
-          </Text>
+        <Pill size="small" className="shrink-0 max-md:hidden">
+          Subtitle
         </Pill>
       ) : null}
       {l.footnote ? (
-        <Pill size="small" tint="indigo" className="shrink-0 max-md:hidden">
-          <Text as="span" font="badge" color="primary">
-            Footnote
-          </Text>
+        <Pill size="small" className="shrink-0 max-md:hidden">
+          Footnote
         </Pill>
       ) : null}
     </>
@@ -44,7 +42,7 @@ function holds(l: VerseLine) {
 
 /**
  * The Quran's verses as a table, a sura at a time: the sura chosen by name, the steps to the one
- * before and after, and a field that goes to a verse by its key ("2:255") or finds verses by
+ * before and after (closed at either end of the book, so neither moves), and a field that goes to a verse by its key ("2:255") or finds verses by
  * their English words across the book. A row is a verse and its English, with a pill beside it
  * for a subtitle or a footnote; it opens everything stored for the verse in the sheet.
  */
@@ -74,7 +72,11 @@ export function VerseTable({
       <ButtonLink href={chapterHref(n)} size="small" aria-label={label}>
         {glyph}
       </ButtonLink>
-    ) : null;
+    ) : (
+      <Button size="small" disabled aria-label={label}>
+        {glyph}
+      </Button>
+    );
   return (
     <Table
       label={chapter ? `Sura ${chapter}` : "Verses found"}
@@ -123,8 +125,8 @@ export function VerseTable({
       }
       footer={
         chapter
-          ? `${lines.length} verses`
-          : `${lines.length === 50 ? "The first 50 verses" : `${lines.length} verses`} with “${query}”`
+          ? plural(lines.length, "verse", "verses")
+          : `${lines.length === 50 ? "The first 50 verses" : plural(lines.length, "verse", "verses")} with “${query}”`
       }
       empty={
         chapter ? (
@@ -143,8 +145,8 @@ export function VerseTable({
             cells={{
               key: l.id,
               english: (
-                <HStack spacing="xs" className="min-w-0">
-                  <span className="min-w-0 truncate">{l.english}</span>
+                <HStack spacing="xs" wrap className="min-w-0">
+                  <span className="min-w-0 break-words">{l.english}</span>
                   {holds(l)}
                 </HStack>
               ),

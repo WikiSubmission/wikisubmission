@@ -15,7 +15,11 @@ export const DELIVERY_STATUSES = ["pending", "sent", "missed", "failed", "cancel
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
 /** A device's kind as the dashboard names it. */
-export const KIND_LABEL: Record<string, string> = { apns: "Apple", fcm: "Android", web: "Web" };
+export const KIND_LABEL: Record<string, string> = {
+  apns: "iPhone",
+  fcm: "Android",
+  web: "Browser",
+};
 
 /** A delivery's stream as a person reads it: "Prayer times: Dawn", or a test's kind. */
 export function streamLabel(stream: string, test: boolean): string {
@@ -95,26 +99,6 @@ export async function deliveryTotals() {
     failed: failed.count ?? 0,
     pending: pending.count ?? 0,
     nextDue: next.data?.due_at ?? null,
-  };
-}
-
-/** The devices counted: on by kind, off by their owner, and turned off by a push service. */
-export async function deviceTotals() {
-  const db = await authClient();
-  const { data, error } = await db
-    .from("notification_devices")
-    .select("kind, user_id, enabled, disabled_at");
-  if (error) throw new Error(`device totals: ${error.message}`);
-  const rows = data ?? [];
-  const on = rows.filter((d) => d.enabled && !d.disabled_at);
-  return {
-    on: Object.fromEntries(
-      Object.keys(KIND_LABEL).map((k) => [k, on.filter((d) => d.kind === k).length]),
-    ) as Record<string, number>,
-    guests: on.filter((d) => !d.user_id).length,
-    off: rows.filter((d) => !d.enabled && !d.disabled_at).length,
-    gone: rows.filter((d) => d.disabled_at).length,
-    total: rows.length,
   };
 }
 
@@ -465,14 +449,6 @@ export async function attention(now = new Date()) {
     emailsFailed: emails.count ?? 0,
     daysMissing: [day(0), day(1)].filter((d) => !written.has(d)),
   };
-}
-
-/** How many inboxes have the Announcements email on, as the composer counts an audience. */
-export async function emailReach() {
-  const db = await authClient();
-  const { data, error } = await db.rpc("announcement_reach", { p_audience: {} });
-  if (error) throw new Error(`email reach: ${error.message}`);
-  return data?.[0]?.emails ?? 0;
 }
 
 /** The worker's most recent pass that did something or failed, or null before its first. */

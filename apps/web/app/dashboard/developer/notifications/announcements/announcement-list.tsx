@@ -132,7 +132,7 @@ export async function AnnouncementList({ editable }: { editable: boolean }) {
           { key: "sent", header: "Sent", kind: "mono", size: "fit" },
           { key: "when", header: "Published", kind: "mono", size: "fit", wide: true },
         ]}
-        empty="No announcements yet. Each one reaches every device that takes them, and inboxes when sent by email."
+        empty="No announcements yet."
         emptyAction={editable ? <NewAnnouncement /> : null}
       >
         {rows.map((a) => (
@@ -146,8 +146,8 @@ export async function AnnouncementList({ editable }: { editable: boolean }) {
             }
             cells={{
               title: (
-                <HStack spacing="sm">
-                  <span className="min-w-0 truncate">{a.title}</span>
+                <HStack spacing="sm" wrap>
+                  <span className="min-w-0 break-words">{a.title}</span>
                   {a.withdrawn_at ? (
                     <Pill size="small" tone="quiet">
                       Withdrawn
@@ -160,7 +160,7 @@ export async function AnnouncementList({ editable }: { editable: boolean }) {
                 a.chosen.map((p) => p.name),
               ),
               sent: a.emails
-                ? `${count(a.counts.sent ?? 0)} and ${count(a.emails.sent ?? 0)} emails`
+                ? `${count(a.counts.sent ?? 0)}, ${count(a.emails.sent ?? 0)} ${a.emails.sent === 1 ? "email" : "emails"}`
                 : count(a.counts.sent ?? 0),
               when: <When iso={a.published_at} />,
             }}

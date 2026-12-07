@@ -1,7 +1,7 @@
 import { emailBrand, emailHtml } from "@ws/db/contract";
 import { site } from "@ws/site";
 import { designTokens } from "@ws/tokens";
-import { Button, CloseGlyph, HStack, MarkdownText, Spacer, Text, VStack } from "@ws/ui";
+import { Button, Card, CloseGlyph, HStack, MarkdownText, Spacer, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { Mark } from "../../../../../components/mark";
 
@@ -36,11 +36,11 @@ export interface Letter {
 }
 
 /** One preview under the name of where it is seen. */
-function Seen({ where, note, children }: { where: string; note?: string; children: ReactNode }) {
+function Seen({ where, children }: { where: string; children: ReactNode }) {
   return (
     <VStack spacing="xs">
       <Text as="span" font="caption">
-        {note ? `${where}. ${note}` : where}
+        {where}
       </Text>
       {children}
     </VStack>
@@ -54,7 +54,7 @@ function Seen({ where, note, children }: { where: string; note?: string; childre
  */
 export function LockScreenPreview({ title, body }: Push) {
   return (
-    <div className="glass-float rounded-card p-md">
+    <Card>
       <HStack spacing="sm" alignment="top">
         <Mark size={36} />
         <VStack spacing="xs" className="min-w-0 flex-1">
@@ -75,7 +75,7 @@ export function LockScreenPreview({ title, body }: Push) {
           </Text>
         </VStack>
       </HStack>
-    </div>
+    </Card>
   );
 }
 
@@ -86,7 +86,7 @@ export function LockScreenPreview({ title, body }: Push) {
  */
 export function AppSheetPreview({ title, body, action }: Push) {
   return (
-    <div className="glass-float rounded-card p-md">
+    <Card>
       <VStack spacing="sm">
         <HStack spacing="sm">
           <CloseGlyph color="tertiary" aria-hidden />
@@ -106,7 +106,7 @@ export function AppSheetPreview({ title, body, action }: Push) {
           </Button>
         ) : null}
       </VStack>
-    </div>
+    </Card>
   );
 }
 
@@ -116,7 +116,7 @@ export function AppSheetPreview({ title, body, action }: Push) {
  */
 export function BrowserPreview({ title, body, action }: Push) {
   return (
-    <div className="glass-float rounded-card p-md">
+    <Card>
       <HStack spacing="sm" alignment="top">
         <Mark size={28} />
         <VStack spacing="xs" className="min-w-0 flex-1">
@@ -133,7 +133,7 @@ export function BrowserPreview({ title, body, action }: Push) {
           ) : null}
         </VStack>
       </HStack>
-    </div>
+    </Card>
   );
 }
 
@@ -141,19 +141,13 @@ export function BrowserPreview({ title, body, action }: Push) {
 export function PushPreviews(push: Push) {
   return (
     <VStack spacing="md">
-      <Seen where="On a lock screen" note="Four lines, then it is cut.">
+      <Seen where="On a lock screen">
         <LockScreenPreview {...push} />
       </Seen>
-      <Seen
-        where="Opened in the iPhone app"
-        note="The whole message, with its links, bold and italic, and the button."
-      >
+      <Seen where="Opened in the iPhone app">
         <AppSheetPreview {...push} />
       </Seen>
-      <Seen
-        where="In a browser"
-        note="The button shows where the browser has buttons; a click opens the link."
-      >
+      <Seen where="In a browser">
         <BrowserPreview {...push} />
       </Seen>
     </VStack>
@@ -163,7 +157,7 @@ export function PushPreviews(push: Push) {
 /** The email in an inbox's list: who it is from, its subject, and the start of the letter. */
 export function InboxPreview({ subject, body }: Letter) {
   return (
-    <div className="glass-float rounded-card p-md">
+    <Card>
       <VStack spacing="xs">
         <HStack spacing="sm">
           <Text as="span" font="label" color="primary">
@@ -181,7 +175,7 @@ export function InboxPreview({ subject, body }: Letter) {
           {body.replace(/\s+/g, " ").trim() || "The message"}
         </Text>
       </VStack>
-    </div>
+    </Card>
   );
 }
 

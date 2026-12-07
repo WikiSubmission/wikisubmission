@@ -1,4 +1,4 @@
-import { cn, focusRing, Geometry, Text } from "@ws/ui";
+import { cn, Geometry, Text } from "@ws/ui";
 import { day } from "../../_frame/when";
 import type { GraphicRun } from "./reads";
 
@@ -6,15 +6,15 @@ import type { GraphicRun } from "./reads";
  * A run as a tile, wherever the history is shown:
  * the picture alone in the proportion a graphic stands in, so nothing but the picture competes with
  * it. What the run was is its label and tooltip. A tile stands in a `group` frame beside a remove
- * badge (`DeleteImage`), which it reveals when hovered; the tile itself is the link or the button.
- * A run with no picture (one whose picture was never stored publicly) is a tone with its topic, so
- * it can still be told apart.
+ * badge (`DeleteImage`), which it reveals when hovered; the tile itself is a `CardLink`, the card
+ * and its focus ring, and these are the places it takes inside it: the picture to the card's
+ * edges. A run with no picture (one whose picture was never stored publicly) is a tone with its
+ * topic, so it can still be told apart.
  */
 export const tileClass = (run: GraphicRun) =>
   cn(
-    "relative isolate flex aspect-gallery w-full min-w-0 flex-col overflow-hidden rounded-card border border-transparent text-start",
-    run.picture ? "panel-surface" : "p-md",
-    focusRing,
+    "relative isolate flex aspect-gallery w-full min-w-0 flex-col overflow-hidden text-start",
+    run.picture && "p-0",
   );
 
 /** Whether a run's picture is an SVG: Claude drew it. */

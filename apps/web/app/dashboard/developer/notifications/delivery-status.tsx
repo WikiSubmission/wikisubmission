@@ -7,7 +7,10 @@ import { Inline } from "./inline-list";
 import { deviceHref } from "./links";
 import type { Delivery, DeliveryGroup } from "./reads";
 
-/** How a delivery stands, in a word: waiting, sending, sent, or how it did not go. */
+/**
+ * How a delivery stands, in a word: waiting, sending, sent, or how it did not go. Only a send
+ * under way is live; a wait is quiet, as the rest are, and a failure is the exception.
+ */
 export function DeliveryStatusPill({ status }: { status: string }) {
   if (status === "failed")
     return (
@@ -15,14 +18,13 @@ export function DeliveryStatusPill({ status }: { status: string }) {
         Failed
       </Pill>
     );
-  if (status === "pending" || status === "sending")
+  if (status === "sending")
     return (
       <Pill size="small" tone="live">
-        {status === "pending" ? "Waiting" : "Sending"}
+        Sending
       </Pill>
     );
-  if (status === "sent") return <Pill size="small">Sent</Pill>;
-  return <Pill size="small">{status === "missed" ? "Missed" : "Cancelled"}</Pill>;
+  return <Pill size="small">{WORD[status] ?? status}</Pill>;
 }
 
 /**
@@ -51,7 +53,8 @@ export function DeliveryDetail({
   );
 }
 
-const ORDER = ["failed", "missed", "pending", "sending", "sent", "cancelled"] as const;
+/** The exceptions a notification's row marks; the rest are the norm, and its count says them. */
+const EXCEPTIONS = ["failed", "missed"] as const;
 const WORD: Record<string, string> = {
   failed: "Failed",
   missed: "Missed",
@@ -61,18 +64,18 @@ const WORD: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-/** A notification's deliveries counted by how they stand, the exceptions first: "1 Failed", "2 Sent". */
+/**
+ * A notification's exceptions, counted: "1 Failed", "2 Missed". What went as it should is the
+ * norm and draws nothing; the row's own count says how many there were.
+ */
 export function DeliveryCounts({ counts }: { counts: Partial<Record<string, number>> }) {
-  const shown = ORDER.filter((s) => counts[s]);
+  const shown = EXCEPTIONS.filter((s) => counts[s]);
+  if (!shown.length) return null;
   return (
     <HStack spacing="xs" wrap>
       {shown.map((s) => (
-        <Pill
-          key={s}
-          size="small"
-          tone={s === "failed" ? "danger" : s === "pending" || s === "sending" ? "live" : "quiet"}
-        >
-          {`${counts[s]} ${WORD[s]}`}
+        <Pill key={s} size="small" tone={s === "failed" ? "danger" : "quiet"}>
+          {`${count(counts[s] ?? 0)} ${WORD[s]}`}
         </Pill>
       ))}
     </HStack>

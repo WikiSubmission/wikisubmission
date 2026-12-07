@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ClearButton, HStack, Sheet, Text, VStack } from "@ws/ui";
+import { FieldDialog, GlyphButton, TrashGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { removeImage } from "../../../../lib/ai";
@@ -8,10 +8,10 @@ import { browserAuth } from "../../../../lib/auth/client";
 
 /**
  * The remove badge a graphic's tile shows at its top trailing corner when hovered or focused (always
- * on a touch screen): the one clear control (`ClearButton`), which asks before it removes. The question is a bottom sheet, the system's own way to confirm a loss, naming what is
- * lost: the picture and its link. The removal is the ai service's, so it deletes the stored file and
- * the run together; the page then refreshes. A picture a page of the site shows is refused here,
- * since the page would lose it and the next drawing of its topic would take its freed name.
+ * on a touch screen): a trash glyph on the floating glass, which asks before it removes, naming
+ * what is lost: the picture and its link. The removal is the ai service's, so it deletes the stored
+ * file and the run together; the page then refreshes. A picture a page of the site shows has no
+ * badge, since the page would lose it and the next drawing of its topic would take its freed name.
  *
  * It is the direct child of its tile, which is the `group` that reveals it, and a sibling of the
  * tile's own link or button, never inside it.
@@ -25,7 +25,7 @@ export function DeleteImage({
   id: string;
   /** What the tile is, for the badge's name and the question. */
   label: string;
-  /** A page of the site shows it (`content/`): the removal is refused, and says why. */
+  /** A page of the site shows it (`content/`): it cannot be removed here. */
   onSite?: boolean;
   onRemoved?: () => void;
 }) {
@@ -34,11 +34,9 @@ export function DeleteImage({
   const [error, setError] = useState("");
   const [removing, start] = useTransition();
 
+  if (onSite) return null;
+
   const remove = () => {
-    if (onSite) {
-      setError("The site shows this graphic on a page, so it stays. Change the page first.");
-      return;
-    }
     setError("");
     start(async () => {
       try {
@@ -57,35 +55,28 @@ export function DeleteImage({
 
   return (
     <>
-      <ClearButton
+      <GlyphButton
+        variant="glass"
         aria-label={`Remove ${label}`}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setError("");
+          setOpen(true);
+        }}
         className="hover-reveal absolute end-sm top-sm z-raised"
-      />
-      <Sheet
-        open={open}
-        onClose={() => (removing ? undefined : setOpen(false))}
-        title="Remove this graphic?"
-        note="Its picture and its link are deleted, and anything that uses the link loses it."
-        anchor="bottom"
       >
-        <VStack spacing="md" className="px-sheet-margin pb-sheet-margin">
-          <Text font="subhead">{label}</Text>
-          {error ? (
-            <Text font="subhead" color="danger">
-              {error}
-            </Text>
-          ) : null}
-          <HStack>
-            <Button destructive onClick={remove} disabled={removing}>
-              {removing ? "Removing" : "Remove"}
-            </Button>
-            <Button onClick={() => setOpen(false)} disabled={removing}>
-              Cancel
-            </Button>
-          </HStack>
-        </VStack>
-      </Sheet>
+        <TrashGlyph />
+      </GlyphButton>
+      <FieldDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Remove picture"
+        note={`${label}. The picture and its link are deleted, and anything that uses the link loses it.`}
+        onSave={remove}
+        destructive
+        busy={removing}
+        error={error || undefined}
+        saveLabel="Remove"
+      />
     </>
   );
 }

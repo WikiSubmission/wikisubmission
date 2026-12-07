@@ -6,7 +6,7 @@ import {
   type NoticePriority,
   type NoticeState,
 } from "@ws/db/contract";
-import { HStack, Pill, Table, TableRow, Text } from "@ws/ui";
+import { HStack, Pill, Table, TableRow } from "@ws/ui";
 import type { ReactNode } from "react";
 import { When } from "../../_frame/local-time";
 import { ranked, useOrder } from "../../_frame/use-order";
@@ -71,7 +71,7 @@ export function SortedNotices({
         },
       ]}
       footer={footer}
-      empty="No alerts yet. An alert is a strip atop the site, a card on the account, or a line under Notices."
+      empty="No alerts yet."
       emptyAction={add}
     >
       {shown.map((n) => {
@@ -83,44 +83,25 @@ export function SortedNotices({
             cells={{
               title: (
                 <HStack spacing="xs" wrap className="min-w-0 max-w-full py-xs">
-                  <span className="min-w-0 truncate">{n.title}</span>
+                  <span className="min-w-0 break-words">{n.title}</span>
                   {n.state === "shown" ? null : (
                     <Pill size="small" className="shrink-0">
-                      <Text as="span" font="badge" color="secondary">
-                        {NOTICE_STATES[n.state]}
-                      </Text>
+                      {NOTICE_STATES[n.state]}
                     </Pill>
                   )}
                   {n.where === "all" ? null : (
                     <Pill size="small" className="shrink-0" fullText={`${WHERE[n.where]} only`}>
-                      <Text as="span" font="badge" color="secondary">
-                        {WHERE[n.where]}
-                      </Text>
+                      {WHERE[n.where]}
                     </Pill>
                   )}
                   {n.to ? (
-                    <Pill size="small" tint="sage" className="shrink-0" fullText={`For: ${n.to}`}>
-                      <Text as="span" font="badge" color="primary" className="truncate">
-                        {n.to}
-                      </Text>
+                    <Pill size="small" className="shrink-0" fullText={`For: ${n.to}`}>
+                      <span className="truncate">{n.to}</span>
                     </Pill>
                   ) : null}
                 </HStack>
               ),
-              priority:
-                n.priority === "high" ? (
-                  <Pill size="small" tint="warning">
-                    <Text as="span" font="badge" color="primary">
-                      {label}
-                    </Text>
-                  </Pill>
-                ) : n.priority === "low" ? (
-                  <Pill size="small">
-                    <Text as="span" font="badge" color="secondary">
-                      {label}
-                    </Text>
-                  </Pill>
-                ) : null,
+              priority: n.priority === "normal" ? null : <Pill size="small">{label}</Pill>,
               when: <When iso={n.starts} />,
             }}
           />

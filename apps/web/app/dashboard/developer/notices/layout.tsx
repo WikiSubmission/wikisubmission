@@ -4,14 +4,14 @@ import type { ReactNode } from "react";
 import { requireTab, requireTool } from "../../_frame/access";
 import { RecordSheet } from "../../_frame/record-sheet";
 import { TabMain } from "../../_frame/tab-page";
-import { ToolPanel, TrailAside } from "../../_frame/tool-panel";
+import { ToolPanel } from "../../_frame/tool-panel";
 import { newNoticeHref } from "./links";
 import { NoticeTable } from "./notice-table";
 
 /**
  * Notices, a section whose one tool is the section itself: the notices as the base, one notice's
- * sheet over them. An admin writes one from + Notice at the trail's trailing end, in the composer's
- * steps in the sheet over the list.
+ * sheet over them. An admin writes one from + Alert, in the composer's steps in the sheet over the
+ * list: from the empty state before the first, and at the trail's trailing end once there are some.
  */
 export default async function NoticesLayout({ children }: { children: ReactNode }) {
   await requireTab("notices");
@@ -26,7 +26,6 @@ export default async function NoticesLayout({ children }: { children: ReactNode 
   return (
     <TabMain>
       <ToolPanel>
-        {editable ? <TrailAside>{add}</TrailAside> : null}
         <RecordSheet tool={tool} base={<NoticeTable add={editable ? add : null} />}>
           {children}
         </RecordSheet>

@@ -18,11 +18,7 @@ export function EditionPreview({
   features: Feature[];
 }) {
   return (
-    <Group
-      id="preview-app"
-      title="In the app"
-      note="The five newest editions stand in Notices, with a dot on the bell until the newest is seen, and every one is kept under What's New in Settings."
-    >
+    <Group id="preview-app" title="In the app">
       <VStack width="status" spacing="xs" className="w-full">
         <Text as="p" font="caption" color="secondary">
           Version {version}

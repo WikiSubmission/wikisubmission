@@ -85,16 +85,7 @@ export function GraphicsStudio({
   return (
     <VStack spacing="lg">
       <Grid cols={3} spacing="lg" alignment="top">
-        <VStack spacing="md" className="min-w-0 md:col-span-2">
-          <VStack ref={top} spacing="xs">
-            <Text as="h1" font="heading">
-              Make a graphic
-            </Text>
-            <Text font="caption">
-              Name the piece, then describe the image you want. The shared art direction keeps it in
-              the same family as the rest.
-            </Text>
-          </VStack>
+        <VStack ref={top} spacing="md" className="min-w-0 md:col-span-2">
           <TopicBar studio={studio} placeholder="Mercy, Library backdrop, Community" />
           {on?.transparent ? (
             <GroundCheck src={on.src} invertDark={isLegacyInk(on.prompt)} />

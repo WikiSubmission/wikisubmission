@@ -34,7 +34,8 @@ const EXAMPLES = Object.fromEntries(
  * in one dialog: Title, Body and, for a countdown, If due (the body once it is due); a button for
  * each field the stream may name, which puts it where the cursor was, what each is filled with,
  * and the notification as it would read, filled with examples, and once due. Remove returns every
- * part to the defaults the code ships.
+ * part to the defaults the code ships, after asking in a second dialog, since the admin's own
+ * words are lost.
  */
 export function TemplateFact({
   stream,
@@ -68,6 +69,7 @@ export function TemplateFact({
   };
   const edited = Boolean(title || body || due);
   const [open, setOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [draft, setDraft] = useState(shown);
   const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -84,6 +86,8 @@ export function TemplateFact({
       const own = (part: TemplatePart) => (next[part].trim() === base[part] ? "" : next[part]);
       const failed = await tried(saveTemplate(stream, own("title"), own("body"), own("due")));
       setWhy(failed);
+      // A refused reset says why in the edit dialog beneath, which stays open.
+      setResetting(false);
       if (!failed) setOpen(false);
     });
   const insert = (field: TemplateField) => {
@@ -128,15 +132,11 @@ export function TemplateFact({
   return (
     <>
       <span className="flex min-w-0 flex-col">
-        <HStack spacing="sm">
-          <span className="min-w-0 truncate">{shown.title}</span>
-          {edited ? (
-            <Pill size="small" tone="accent">
-              Edited
-            </Pill>
-          ) : null}
+        <HStack spacing="sm" wrap>
+          <span className="min-w-0 break-words">{shown.title}</span>
+          {edited ? <Pill size="small">Edited</Pill> : null}
         </HStack>
-        <Text as="span" font="caption" className="truncate">
+        <Text as="span" font="caption" className="break-words">
           {shown.body}
         </Text>
       </span>
@@ -161,7 +161,7 @@ export function TemplateFact({
             canSave={changed}
             busy={pending}
             error={why}
-            onRemove={edited ? () => save(base) : undefined}
+            onRemove={edited ? () => setResetting(true) : undefined}
           >
             <VStack spacing="md">
               {parts.map(part)}
@@ -211,6 +211,16 @@ export function TemplateFact({
               </VStack>
             </VStack>
           </FieldDialog>
+          <FieldDialog
+            open={resetting}
+            onClose={() => setResetting(false)}
+            title="Use the default"
+            note={`${name} goes back to the words the code ships, and the edited ones are lost.`}
+            onSave={() => save(base)}
+            destructive
+            busy={pending}
+            saveLabel="Use default"
+          />
         </>
       ) : null}
     </>

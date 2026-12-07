@@ -1,6 +1,7 @@
 import { atLeast } from "@ws/db";
 import { NOTICE_STATES, noticeState } from "@ws/db/contract";
-import { ButtonLink, Fact, Facts, HStack, TextLink, VStack } from "@ws/ui";
+import { PageSheetFooter } from "@ws/reader";
+import { ButtonLink, Fact, Facts, TextLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
@@ -33,7 +34,8 @@ export async function generateMetadata({ params }: Params) {
  * One notice, in the sheet: Shown, the switch that puts it before readers; who it is for (each
  * person chosen by name opening their member card) and where; its priority, whether it may be
  * closed and when it holds; then every place it is seen, on the site and in the app; and, for an
- * admin, Edit, which opens the composer's steps filled in, and Remove notice, asked first.
+ * admin, the sheet's foot: Remove alert at its leading end, asked first, and Edit, which opens the
+ * composer's steps filled in.
  */
 export default async function NoticeSheet({ params }: Params) {
   const id = (await params).id;
@@ -47,7 +49,20 @@ export default async function NoticeSheet({ params }: Params) {
   return (
     <>
       <SheetTitle title={n.title} caption={NOTICE_STATES[noticeState(n)]} />
-      <VStack spacing="xl">
+      {editable ? (
+        <PageSheetFooter>
+          <div className="me-auto">
+            <RemoveRecord
+              label="Remove alert"
+              note={`${n.title} will be gone from the site, the app and this list.`}
+              remove={removeNotice.bind(null, n.id)}
+              back={tool.href}
+            />
+          </div>
+          <ButtonLink href={editNoticeHref(n.id)}>Edit</ButtonLink>
+        </PageSheetFooter>
+      ) : null}
+      <VStack spacing="lg">
         <Facts label="Alert">
           <Fact name="Shown">
             <LiveSwitch
@@ -86,7 +101,6 @@ export default async function NoticeSheet({ params }: Params) {
           <Fact name="Changed">
             <When iso={n.updated_at} />
           </Fact>
-          <Fact name="Id">{n.id}</Fact>
         </Facts>
         <NoticePreviews
           title={n.title}
@@ -98,17 +112,6 @@ export default async function NoticeSheet({ params }: Params) {
           dismissible={n.dismissible}
           where={where}
         />
-        {editable ? (
-          <HStack spacing="sm">
-            <ButtonLink href={editNoticeHref(n.id)}>Edit</ButtonLink>
-            <RemoveRecord
-              label="Remove alert"
-              note={`${n.title} will be gone from the site, the app and this list.`}
-              remove={removeNotice.bind(null, n.id)}
-              back={tool.href}
-            />
-          </HStack>
-        ) : null}
       </VStack>
     </>
   );

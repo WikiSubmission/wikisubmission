@@ -66,17 +66,13 @@ export function DayFact({ day, name }: { day: QuranDay; name: string }) {
   return (
     <>
       {day.written ? (
-        <span className="flex min-w-0 flex-col gap-xs">
-          <HStack spacing="sm">
-            <span className="min-w-0 truncate">{day.written.theme}</span>
+        <VStack as="span" spacing="xs" className="min-w-0">
+          <HStack spacing="sm" wrap>
+            <span className="min-w-0 break-words">{day.written.theme}</span>
             <Text as="span" font="caption" className="shrink-0 whitespace-nowrap">
               {day.written.verse}
             </Text>
-            {day.written.edited ? (
-              <Pill size="small" tone="accent">
-                Edited
-              </Pill>
-            ) : null}
+            {day.written.edited ? <Pill size="small">Edited</Pill> : null}
           </HStack>
           <Text as="span" font="caption">
             {day.written.text}
@@ -86,7 +82,7 @@ export function DayFact({ day, name }: { day: QuranDay; name: string }) {
               ? `${day.written.heading}: ${day.written.reminder}`
               : day.written.reminder}
           </Text>
-        </span>
+        </VStack>
       ) : (
         <Text as="span" color="secondary">
           Not written
@@ -109,7 +105,7 @@ export function DayFact({ day, name }: { day: QuranDay; name: string }) {
             open={open}
             onClose={() => setOpen(false)}
             title={name}
-            note="The verse needs a note, which is its overview. Every device takes the change within a minute."
+            note="The verse needs a note."
             onSave={() =>
               start(async () => {
                 const failed = await tried(

@@ -15,7 +15,7 @@ prompts, each editable.
 
 Below is the history: every picture the tool has made, newest first, twenty-four at a time with
 Show more, as tiles of the picture alone. Pressing a tile puts it back on show with its link. A
-tile's remove badge asks "Remove this graphic?" and, on Remove, deletes the picture and its link.
+tile's remove badge asks first ("Remove picture") and, on Remove, deletes the picture and its link.
 A picture the site's own content names (`apps/web/content/beliefs.ts`) is refused there and
 stays. A run with no picture is a tone with its topic.
 

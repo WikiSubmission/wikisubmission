@@ -34,7 +34,7 @@ export function issuesOf({
   return [
     !workerRunning(worker) && {
       name: "Worker",
-      text: worker ? "Stopped: nothing is sent" : "Never seen",
+      text: worker ? "Stopped, nothing is sent" : "Never seen",
     },
     alerts.stuck > 0 && {
       name: "Stuck",
@@ -46,7 +46,10 @@ export function issuesOf({
       text: `${count(alerts.overdue)} past due and not sent`,
       href: activityHref("pending"),
     },
-    pass?.ok === false && { name: "Passes", text: `Failing: ${pass.error ?? "no error kept"}` },
+    pass?.ok === false && {
+      name: "Passes",
+      text: pass.error ? `The last pass failed. ${pass.error}` : "The last pass failed",
+    },
     alerts.daysMissing.length > 0 && {
       name: "Words",
       text: `${alerts.daysMissing.map((d) => dayOf(d)).join(" and ")} not written`,

@@ -17,19 +17,11 @@ export interface NoticeLook {
 }
 
 /** One preview under the name of where it is seen. */
-function Seen({
-  where,
-  note,
-  children,
-}: {
-  where: string;
-  note?: string | undefined;
-  children: ReactNode;
-}) {
+function Seen({ where, children }: { where: string; children: ReactNode }) {
   return (
     <VStack spacing="xs">
       <Text as="span" font="caption">
-        {note ? `${where}. ${note}` : where}
+        {where}
       </Text>
       {children}
     </VStack>
@@ -57,10 +49,7 @@ export function NoticePreviews({ title, body, priority, action, dismissible, whe
         <Group id="preview-site" title="On the site">
           <VStack spacing="md">
             {priority === "high" ? (
-              <Seen
-                where="Atop every page"
-                note={dismissible ? "Closed, it stays listed on the profile." : undefined}
-              >
+              <Seen where="Atop every page">
                 <div className="overflow-hidden rounded-card">
                   <NoticeStrip id="preview" body={words.body} action={action} onDismiss={close} />
                 </div>
@@ -95,14 +84,7 @@ export function NoticePreviews({ title, body, priority, action, dismissible, whe
         <Group id="preview-app" title="In the app">
           <VStack spacing="md">
             {card ? (
-              <Seen
-                where="At the head of Settings"
-                note={
-                  priority === "high"
-                    ? "The avatar carries a red dot until Settings shows it."
-                    : undefined
-                }
-              >
+              <Seen where="At the head of Settings">
                 <NoticeCard
                   title={words.title}
                   body={words.body}
@@ -112,12 +94,7 @@ export function NoticePreviews({ title, body, priority, action, dismissible, whe
                 />
               </Seen>
             ) : null}
-            <Seen
-              where="Under Notices in Settings"
-              note={card ? undefined : "Its row counts it until it is seen."}
-            >
-              {listed}
-            </Seen>
+            <Seen where="Under Notices in Settings">{listed}</Seen>
           </VStack>
         </Group>
       ) : null}

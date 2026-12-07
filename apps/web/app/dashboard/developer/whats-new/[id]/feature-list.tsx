@@ -100,7 +100,7 @@ export function FeatureList({
           { key: "line", header: "Line", size: "flex", wide: true },
           { key: "opens", header: "Opens", kind: "mono", size: "fit", wide: true },
         ]}
-        empty="No features yet; an edition is published once it has one."
+        empty="No features yet."
         emptyAction={pill}
       >
         {order.ordered.map((f) => (

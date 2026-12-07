@@ -39,20 +39,20 @@ export function DeviceSwitch({
  * Remove, for an admin: asked first, since the device's history goes with it. The device comes
  * back if it registers again, so this is for one that should not be sent to now.
  */
-export function ForgetDevice({ id, label }: { id: string; label: string }) {
+export function ForgetDevice({ id }: { id: string }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <>
-      <Button destructive className="self-start" onClick={() => setAsking(true)}>
+      <Button destructive onClick={() => setAsking(true)}>
         Remove device
       </Button>
       <FieldDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title={`Remove ${label}?`}
+        title="Remove device"
         note="What was planned and sent for it goes too. It returns if it turns notifications on again."
         destructive
         saveLabel="Remove"

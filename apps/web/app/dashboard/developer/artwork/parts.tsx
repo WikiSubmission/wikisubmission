@@ -2,7 +2,7 @@
 
 import {
   Button,
-  CheckGlyph,
+  CardLink,
   Chip,
   ChipGroup,
   CopyGlyph,
@@ -15,12 +15,15 @@ import {
   Text,
   TextArea,
   ThinkingStar,
+  useToast,
   VStack,
 } from "@ws/ui";
 import { useEffect, useState, useTransition } from "react";
 import { Failure } from "../../../../components/failure";
 import { MAX_CONTEXT } from "../../../../lib/dashboard/artwork";
 import { tried } from "../../../../lib/dashboard/refusals";
+import { Labeled } from "../../_frame/compose";
+import { Group } from "../../_frame/tab-page";
 import { olderGraphics, savePrompt } from "./actions";
 import { DeleteImage } from "./delete-image";
 import type { ArtworkPrompt, GraphicRun } from "./reads";
@@ -63,26 +66,29 @@ function OptionSummary({ label, value }: { label: string; value: string }) {
  */
 export function Outcome({ studio }: { studio: Studio }) {
   const { shown, drawing, error } = studio;
-  const [copied, setCopied] = useState(false);
+  const { toast, show } = useToast();
   const on = shown && !drawing ? shown : null;
   return (
     <>
       {on ? <Text font="subhead">{on.topic}</Text> : null}
       {error ? <Failure why={error} /> : null}
+      {toast}
       {on?.link ? (
         <HStack>
           <Input
             readOnly
             value={on.link}
             aria-label="Public link"
-            className="h-hit-sm min-w-0 flex-1"
+            className="min-w-0 flex-1"
             onFocus={(e) => e.target.select()}
           />
           <GlyphButton
-            aria-label={copied ? "Copied" : "Copy the link"}
-            onClick={() => copyLink(on.link ?? "", setCopied)}
+            aria-label="Copy the link"
+            onClick={async () => {
+              if (await copyLink(on.link ?? "")) show("Link copied");
+            }}
           >
-            {copied ? <CheckGlyph /> : <CopyGlyph />}
+            <CopyGlyph />
           </GlyphButton>
         </HStack>
       ) : null}
@@ -96,22 +102,19 @@ export function Outcome({ studio }: { studio: Studio }) {
 }
 
 /**
- * Copies the link, and swaps the copy glyph for a check of the same size for a moment to say it
- * worked. Where the clipboard is refused, the selected field and the browser's own copy stand in.
- * When neither copies, the link stays selected in its field and no check is shown.
+ * Copies the link and says whether it did, so the caller can say so in a toast. Where the
+ * clipboard is refused, the selected field and the browser's own copy stand in. When neither
+ * copies, the link stays selected in its field and nothing is said.
  */
-async function copyLink(link: string, setCopied: (on: boolean) => void) {
-  let copied = true;
+async function copyLink(link: string) {
   try {
     await navigator.clipboard.writeText(link);
+    return true;
   } catch {
     const field = document.querySelector<HTMLInputElement>('input[aria-label="Public link"]');
     field?.select();
-    copied = Boolean(field) && document.execCommand("copy");
+    return Boolean(field) && document.execCommand("copy");
   }
-  if (!copied) return;
-  setCopied(true);
-  setTimeout(() => setCopied(false), 1500);
 }
 
 /** The palette: a row of chips, indigo unless one is chosen. */
@@ -209,10 +212,8 @@ export function PromptOption({
           <PromptEditor key={`${p.id}:${p.updated_at}`} prompt={p} />
         ))}
         <Text font="caption">
-          {"{topic}"} marks where the topic goes, {"{concept}"} the scene the art direction writes
-          for it, and a prompt named in braces, such as {"{treatment}"}, puts that prompt in its
-          place. A prompt written as lines that begin with a dash is a set of choices: each run
-          takes one. Every edit is logged in Content changes.
+          {"{topic}"} is the topic, {"{concept}"} the art direction's scene, {"{treatment}"} the
+          prompt of that name. Lines that begin with a dash are choices; each run takes one.
         </Text>
       </VStack>
     </Disclosure>
@@ -220,66 +221,56 @@ export function PromptOption({
 }
 
 /**
- * One prompt's text, saved on its own. Its edits go to content_changes like any content. A save
- * that is refused says why, such as a prompt over the length kept.
+ * One prompt's text, saved on its own. Its edits go to content_changes like any content. Save
+ * stands beneath it always, closed until the text differs from what is saved, so nothing moves as
+ * the text changes; Generate is the one action that leads. A refusal (a prompt over the length
+ * kept) is a toast, and so is a save.
  */
 function PromptEditor({ prompt }: { prompt: ArtworkPrompt }) {
   const [body, setBody] = useState(prompt.body);
-  const [state, setState] = useState<"" | "saved" | "failed">("");
+  // What is saved: the prompt as read, then each body saved here until the page reads it anew.
+  const [saved, setSaved] = useState(prompt.body);
   const [why, setWhy] = useState("");
   const [saving, start] = useTransition();
-  const changed = body.trim() !== prompt.body.trim();
+  const { toast, show } = useToast();
+  const changed = body.trim() !== saved.trim();
+  const id = `prompt-${prompt.id}`;
   return (
     <VStack spacing="xs">
-      <Text as="span" font="label-sm" color="secondary">
-        {prompt.title}
-      </Text>
-      <TextArea
-        aria-label={prompt.title}
-        rows={5}
-        value={body}
-        onChange={(e) => {
-          setBody(e.target.value);
-          setState("");
-        }}
-      />
-      {changed || state ? (
-        <HStack>
-          {changed ? (
-            <Button
-              variant="primary"
-              disabled={saving}
-              onClick={() =>
-                start(async () => {
-                  const refused = await tried(savePrompt(prompt.id, body, prompt.updated_at));
-                  setWhy(refused ?? "");
-                  setState(refused ? "failed" : "saved");
-                })
+      <Labeled id={id} label={prompt.title}>
+        <TextArea id={id} rows={5} value={body} onChange={(e) => setBody(e.target.value)} />
+      </Labeled>
+      <HStack>
+        <Button
+          disabled={!changed || saving}
+          aria-busy={saving}
+          onClick={() =>
+            start(async () => {
+              setWhy("");
+              const refused = await tried(savePrompt(prompt.id, body, prompt.updated_at));
+              if (refused) {
+                setWhy(refused);
+                return;
               }
-            >
-              {saving ? "Saving" : "Save"}
-            </Button>
-          ) : null}
-          {state ? (
-            <Text
-              as="span"
-              font="caption"
-              color={state === "failed" ? "danger" : "secondary"}
-              aria-live="polite"
-            >
-              {state === "failed" ? why : "Saved"}
-            </Text>
-          ) : null}
-        </HStack>
-      ) : null}
+              setSaved(body);
+              show("Prompt saved");
+            })
+          }
+        >
+          Save
+        </Button>
+      </HStack>
+      {why ? <Failure why={why} /> : null}
+      {toast}
     </VStack>
   );
 }
 
 /**
  * The pictures made, newest first, as tiles (`tiles.tsx`), a page at
- * a time: Show more reads the runs older than the last one shown. Pressing one puts it on show
- * above, with its link; the badge at its corner removes it, after asking. A fresh first page,
+ * a time: Show more reads the runs older than the last one shown, and a page that does not come
+ * says so in a toast. Pressing one puts it on show above, with its link; the badge at its corner
+ * removes it, after asking. A fresh first page,
  * after a picture is drawn or removed, joins the older pages already read rather than replacing
  * them, so nothing shown drops out between the two.
  */
@@ -301,7 +292,7 @@ export function History({
   // Whether older runs remain, once a page of them has been read; until then, the server's word.
   const [older, setOlder] = useState<boolean | null>(null);
   const [variant, setVariant] = useState("all");
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const [loading, start] = useTransition();
   useEffect(() => {
     const floor = runs.at(-1)?.id;
@@ -311,7 +302,7 @@ export function History({
   }, [runs]);
   const showMore = () =>
     start(async () => {
-      setFailed(false);
+      setFailed("");
       try {
         const page = await olderGraphics(shown.at(-1)?.id);
         setShown((prior) => [
@@ -320,16 +311,13 @@ export function History({
         ]);
         setOlder(page.more);
       } catch {
-        setFailed(true);
+        setFailed("The older pictures did not load.");
       }
     });
   if (!shown.length) return null;
   const filtered = variant === "all" ? shown : shown.filter((r) => r.prompt_id === variant);
   return (
-    <VStack spacing="md">
-      <Text as="h2" font="heading">
-        History
-      </Text>
+    <Group id="artwork-history" title="History">
       {kinds.size > 1 ? (
         <ChipGroup label="Filter history" scroll>
           <Chip
@@ -356,17 +344,18 @@ export function History({
           const what = runLabel(r, kinds);
           return (
             <div key={r.id} className="group relative min-w-0">
-              <button
+              <CardLink
+                as="button"
                 type="button"
                 disabled={!r.picture}
                 title={what}
                 aria-label={what}
-                aria-pressed={studio.shown?.id === r.id}
+                selected={studio.shown?.id === r.id}
                 onClick={() => studio.show(r)}
-                className={cn(tileClass(r), "disabled:cursor-default aria-pressed:border-ink-1")}
+                className={cn(tileClass(r), "disabled:cursor-default")}
               >
                 <TileFace run={r} />
-              </button>
+              </CardLink>
               <DeleteImage
                 id={r.id}
                 label={what}
@@ -381,24 +370,21 @@ export function History({
         })}
       </Grid>
       {(older ?? more) ? (
-        <HStack wrap>
+        <HStack>
           <Button disabled={loading} aria-busy={loading} onClick={showMore}>
-            {loading ? "Loading" : "Show more"}
+            Show more
           </Button>
-          {failed ? (
-            <Text as="span" font="caption" color="danger" aria-live="polite">
-              The older pictures did not load.
-            </Text>
-          ) : null}
         </HStack>
       ) : null}
-    </VStack>
+      {failed ? <Failure why={failed} /> : null}
+    </Group>
   );
 }
 
 /**
  * The topic and the action, the one row the tool asks anything in, at the head of the panel so a
- * topic is typed before the picture it becomes.
+ * topic is typed before the picture it becomes. While a picture is drawn the fields stay where
+ * they are, closed, and the button keeps its full width, so nothing on the panel moves.
  */
 export function TopicBar({
   studio,
@@ -420,39 +406,27 @@ export function TopicBar({
         draw();
       }}
     >
-      {drawing ? null : (
-        <>
-          <VStack spacing="xs">
-            <Text as="label" htmlFor="artwork-name" font="label-sm" color="secondary">
-              {label}
-            </Text>
-            <Input
-              id="artwork-name"
-              value={topic}
-              maxLength={160}
-              onChange={(e) => setTopic(e.target.value)}
-              placeholder={placeholder}
-            />
-          </VStack>
-          <VStack spacing="xs">
-            <Text as="label" htmlFor="artwork-direction" font="label-sm" color="secondary">
-              Creative direction
-            </Text>
-            <TextArea
-              id="artwork-direction"
-              rows={7}
-              maxLength={MAX_CONTEXT}
-              value={direction}
-              onChange={(e) => setDirection(e.target.value)}
-              placeholder="Describe the subject, setting, mood, colors, light, point of view, and where the important details should sit."
-            />
-            <Text font="caption">
-              Be specific. These details guide both the art director and the image model; the shared
-              prompts handle the house style and placement rules.
-            </Text>
-          </VStack>
-        </>
-      )}
+      <Labeled id="artwork-name" label={label}>
+        <Input
+          id="artwork-name"
+          value={topic}
+          maxLength={160}
+          disabled={drawing}
+          onChange={(e) => setTopic(e.target.value)}
+          placeholder={placeholder}
+        />
+      </Labeled>
+      <Labeled id="artwork-direction" label="Creative direction">
+        <TextArea
+          id="artwork-direction"
+          rows={7}
+          maxLength={MAX_CONTEXT}
+          value={direction}
+          disabled={drawing}
+          onChange={(e) => setDirection(e.target.value)}
+          placeholder="Describe the subject, setting, mood, colors, light, point of view, and where the important details should sit."
+        />
+      </Labeled>
       <Button
         variant="primary"
         type="submit"
@@ -461,7 +435,7 @@ export function TopicBar({
         // nothing, since draw() returns.
         disabled={!drawing && (!topic.trim() || !direction.trim())}
         aria-busy={drawing}
-        className={drawing ? "w-full" : undefined}
+        className="w-full"
       >
         {drawing ? (
           <ThinkingStar

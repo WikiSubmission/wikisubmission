@@ -1,4 +1,5 @@
 import { atLeast, isUuid } from "@ws/db";
+import { PageSheetFooter } from "@ws/reader";
 import { Fact, Facts, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
@@ -28,8 +29,8 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * One device, in the sheet over Devices: whether it is on, which an admin may switch, or that its
- * push service refused it and why; whose it is, its kind and build; and, for an admin, Remove. Then what was planned and sent
- * to it, newest first.
+ * push service refused it and why; whose it is, its kind and build; then what was planned and sent
+ * to it, newest first; and, for an admin, Remove at the leading end of the sheet's foot.
  */
 export default async function DeviceSheet({ params }: Params) {
   const id = decodeURIComponent((await params).id);
@@ -41,42 +42,46 @@ export default async function DeviceSheet({ params }: Params) {
   return (
     <>
       <SheetTitle title={d.label} caption={d.owner ?? "Guest"} />
+      {editable ? (
+        <PageSheetFooter>
+          <div className="me-auto">
+            <ForgetDevice id={d.id} />
+          </div>
+        </PageSheetFooter>
+      ) : null}
       <VStack spacing="lg">
-        <VStack spacing="xs">
-          <Facts label="Device">
-            {d.disabled_at ? (
-              <>
-                <Fact name="State">
-                  <DeviceState device={d} />
-                </Fact>
-                <Fact name="Why">{d.disabled_reason ?? "Not given"}</Fact>
-              </>
-            ) : (
-              <Fact name="On">
-                <DeviceSwitch id={d.id} value={d.enabled} editable={editable} />
+        <Facts label="Device">
+          {d.disabled_at ? (
+            <>
+              <Fact name="State">
+                <DeviceState device={d} />
               </Fact>
-            )}
-            {d.owner && d.user_id ? (
-              <Fact name="Whose" href={memberHref(d.user_id)}>
-                {d.owner}
-              </Fact>
-            ) : (
-              <Fact name="Whose">A guest, signed out</Fact>
-            )}
-            <Fact name="Kind">
-              {[KIND_LABEL[d.kind] ?? d.kind, d.environment].filter(Boolean).join(", ")}
+              <Fact name="Why">{d.disabled_reason ?? "Not given"}</Fact>
+            </>
+          ) : (
+            <Fact name="On">
+              <DeviceSwitch id={d.id} value={d.enabled} editable={editable} />
             </Fact>
-            {d.app_version ? <Fact name="App">{d.app_version}</Fact> : null}
-            <Fact name="Language">{d.locale ?? "Not given"}</Fact>
-            <Fact name="Added">
-              <When iso={d.created_at} />
+          )}
+          {d.owner && d.user_id ? (
+            <Fact name="Owner" href={memberHref(d.user_id)}>
+              {d.owner}
             </Fact>
-            <Fact name="Last seen">
-              <When iso={d.seen_at} />
-            </Fact>
-          </Facts>
-          {editable ? <ForgetDevice id={d.id} label={d.label} /> : null}
-        </VStack>
+          ) : (
+            <Fact name="Owner">Guest</Fact>
+          )}
+          <Fact name="Kind">
+            {[KIND_LABEL[d.kind] ?? d.kind, d.environment].filter(Boolean).join(", ")}
+          </Fact>
+          {d.app_version ? <Fact name="App">{d.app_version}</Fact> : null}
+          <Fact name="Language">{d.locale ?? "Not given"}</Fact>
+          <Fact name="Added">
+            <When iso={d.created_at} />
+          </Fact>
+          <Fact name="Last seen">
+            <When iso={d.seen_at} />
+          </Fact>
+        </Facts>
         <Group id="device-deliveries" title="Deliveries">
           <Table
             label="Deliveries"

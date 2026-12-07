@@ -25,10 +25,12 @@ Three places, one for each kind of work:
     in a dialog of its language, the reciter's name and a short name. Its sheet edits them, plays
     1:1, takes its files (a folder or several files, each named for its verse: `2-255.mp3`, a
     sura's unnumbered opening `2-0.mp3`; a padded name such as `002-255.mp3` or a verse the sura
-    lacks is left out and named) and lists them by sura. A sura opens to its verses one by one:
+    lacks is left out and named) and lists them by sura. Remove all files deletes every file in
+    the reciter's folder, asked first with how many go. A sura opens to its verses one by one:
     each with its words in the recitation's language, a Play for its file, Add or Replace and
     Remove, and Play sura, which walks the recordings from the first and marks each as it is
-    heard. A chip narrows to the verses with no file.
+    heard; its own Remove deletes the sura's files alone, asked first the same way. A chip
+    narrows to the verses with no file.
 - **Developer, Data** is the administrative record: each dataset the site stores is a tool of
   its own, and the Quran is the first.
   - **Quran** is the verses a sura at a time, a row each: its key, its English, and whether it
@@ -248,6 +250,9 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
+- 2026-12-06: A recitation's files can be removed all at once or a sura at a time from its
+  sheet, after a dialog naming how many go, by the contributor's own grant on the bucket; the
+  recitation itself, its name and settings, stays.
 - 2026-12-06: The standard editions, each language alone and with the Arabic, are kept by key
   in `quran_editions` and served at `/quran/book/<key>.pdf`, and Book in a sura's menu opens the
   one a reader's choices name, on the site and in the app. The files stay in the Library's

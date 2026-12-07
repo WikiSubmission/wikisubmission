@@ -18,6 +18,7 @@ import { setRecitation, setRecitationInProgress, setRecitationPublished } from "
 import { recitationHref, recitationSuraHref } from "../../links";
 import { recitation } from "../../reads";
 import { RecitationUpload } from "./recitation-upload";
+import { RemoveFiles } from "./remove-files";
 import { SuraFiles } from "./sura-files";
 
 type Params = { params: Promise<{ id: string }> };
@@ -35,8 +36,8 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * One recitation in the sheet: its reciter's name, the short name the player shows, its language, whether readers hear it (once
- * every verse has its file), a verse to hear, the way to add its files, and its files by sura,
- * in the sura's order.
+ * every verse has its file), a verse to hear, the way to add its files or remove every one (asked
+ * first), and its files by sura, in the sura's order.
  */
 export default async function RecitationSheet({ params }: Params) {
   const id = (await params).id;
@@ -117,7 +118,10 @@ export default async function RecitationSheet({ params }: Params) {
           </Group>
         ) : null}
         <Group id="files" title="Files">
-          <RecitationUpload reciter={id} />
+          <VStack spacing="md">
+            <RecitationUpload reciter={id} />
+            <RemoveFiles reciter={id} name={r.name} held={r.held} />
+          </VStack>
         </Group>
         <SuraFiles
           suras={r.bySura.map((s) => ({

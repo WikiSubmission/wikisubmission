@@ -58,3 +58,34 @@ export async function removeVerse(
     .remove([`${reciter}/${chapter}-${verse}.mp3`]);
   return error ? "Not removed." : null;
 }
+
+/** How many names Storage is asked to list, and to remove, at a time. */
+const BATCH = 100;
+
+/**
+ * Removes a recitation's files: every verse's of one sura (`chapter`), or of the whole recitation.
+ * The folder is listed first, so a file under any name in it goes with the whole, and a sura's are
+ * its own verses' alone (`2-5.mp3`, never `22-5.mp3`). The words of what went wrong, or null; a
+ * removal cut short leaves what it had not reached, to be removed again.
+ */
+export async function removeFiles(reciter: string, chapter?: number): Promise<string | null> {
+  const bucket = browserAuth().storage.from(RECITATION_BUCKET);
+  const names: string[] = [];
+  for (let offset = 0; ; offset += BATCH) {
+    const { data, error } = await bucket.list(reciter, {
+      limit: BATCH,
+      offset,
+      sortBy: { column: "name", order: "asc" },
+    });
+    if (error) return "Not removed.";
+    names.push(...data.filter((f) => f.id !== null).map((f) => f.name));
+    if (data.length < BATCH) break;
+  }
+  const own = chapter === undefined ? null : new RegExp(`^${chapter}-\\d+\\.mp3$`);
+  const paths = names.filter((n) => !own || own.test(n)).map((n) => `${reciter}/${n}`);
+  for (let i = 0; i < paths.length; i += BATCH) {
+    const { error } = await bucket.remove(paths.slice(i, i + BATCH));
+    if (error) return "Not every file was removed.";
+  }
+  return null;
+}

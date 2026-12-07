@@ -9,6 +9,7 @@ import { Group } from "../../../../../_frame/tab-page";
 import { recitationHref, recitationSuraHref } from "../../../links";
 import { recitationSura } from "../../../reads";
 import { RecitationUpload } from "../recitation-upload";
+import { RemoveFiles } from "../remove-files";
 import { VerseFiles } from "../verse-files";
 
 type Params = { params: Promise<{ id: string; chapter: string }> };
@@ -26,7 +27,8 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * One sura of a recitation, a page within its sheet: every verse with its words in the
- * recitation's language, its file to hear, and the way to add, replace or remove it. The whole
+ * recitation's language, its file to hear, and the way to add, replace or remove it, or remove the
+ * whole sura's files at once (asked first). The whole
  * sura plays from its first file on, each verse marked as it is heard, which is how a reciter's
  * feedback is gathered.
  */
@@ -45,8 +47,16 @@ export default async function RecitationSuraPage({ params }: Params) {
         back={{ label: sura.reciter.name, href: recitationHref(p.id) }}
       />
       <VStack spacing="lg">
-        <Group id="files" title="Add files">
-          <RecitationUpload reciter={p.id} />
+        <Group id="files" title="Files">
+          <VStack spacing="md">
+            <RecitationUpload reciter={p.id} />
+            <RemoveFiles
+              reciter={p.id}
+              name={sura.reciter.name}
+              chapter={chapter}
+              held={sura.verses.filter((v) => v.updated !== null).length}
+            />
+          </VStack>
         </Group>
         <VerseFiles
           reciter={p.id}

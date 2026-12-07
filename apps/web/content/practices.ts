@@ -24,8 +24,9 @@ export const MIDPOINT = {
   on: "Midpoint method",
   title: "Midpoint method",
   how: "The afternoon prayer usually begins once a shadow has grown its own length past noon. The midpoint method begins it halfway between noon and sunset instead.",
-  follows:
-    "Your prayer times and notifications follow your choice. You can change it here at any time.",
+  /** What it changes in practice, as the app's third point says it. */
+  difference:
+    "Most days it comes up to half an hour sooner. Far from the equator, winter days can bring it later.",
   turnOn: "Use the midpoint method",
   turnOff: "Use the standard method",
   using: "Using midpoint method for afternoon",

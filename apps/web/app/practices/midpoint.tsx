@@ -68,7 +68,7 @@ export function MidpointSheet({
     >
       <VStack spacing="md">
         <Text>{MIDPOINT.how}</Text>
-        <Text font="caption">{MIDPOINT.follows}</Text>
+        <Text font="caption">{MIDPOINT.difference}</Text>
       </VStack>
     </Sheet>
   );

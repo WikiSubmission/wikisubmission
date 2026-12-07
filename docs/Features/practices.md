@@ -127,7 +127,9 @@ among its preferences (`set_preference`), a guest's notification device among it
 (`set_notification_device`), and a phone and a browser keep their own
 (`ws.practices.midpoint`). The calculation reads it as `midpoint` beside the place
 (`prayerSchedule`), so the page, the schedule, the glance, the reminders and the emails all
-follow it.
+follow it. Its sheet says what it changes in practice: on most days the midpoint comes up to half
+an hour before the shadow-length time, and later only on short winter days far from the equator,
+as the calculation itself gives for the equator, 30, 34 and 51 degrees across a year.
 
 Civil days are aligned at solar noon, so Kiritimati and Samoa read right across the date line.
 Past 48 degrees north or south, where a summer sun may never sink 18 degrees, dawn comes no

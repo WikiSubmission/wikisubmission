@@ -756,11 +756,11 @@ struct OverviewSection: View {
   }
 }
 
-/// What stands before a search, as Apple Music's search tab holds it: what was looked at and
-/// searched lately first, as they are what a reader comes back for, a section's room above it;
-/// then under an idle field, what the book teaches by subject as one grid under Explore
-/// (`ExploreGrid`), the same room above it; then a few to try in
-/// the scope, with the way to ask.
+/// What stands before a search, as Apple Music's search tab holds it: what was looked at,
+/// searched and asked lately first (`RecentShelf`), as they are what a reader comes back for, a
+/// section's room above it; then under an idle field, what the book teaches by subject as one
+/// grid under Explore (`ExploreGrid`), the same room above it; then a few to try in the scope,
+/// with the way to ask.
 struct BeforeSearch: View {
   @Environment(Router.self) private var router
   @Environment(Session.self) private var session
@@ -771,9 +771,8 @@ struct BeforeSearch: View {
   @Binding var scope: String
   /// A screen to open once Search's field has closed (`leave`).
   @State private var leaving: (() -> Void)?
-  /// The account's latest chats, offered under the way to ask; none for a guest.
-  @State private var chats: [Conversations.Row] = []
-  /// When the chats or history's latest landed after a wait, so they come in rather than appear.
+  /// When the way to the chats or history's latest landed after a wait, so they come in rather
+  /// than appear.
   @State private var arrival: Arrival?
   /// Where a search runs, as the rows say it: "Everything", "In Archives".
   let scopeLabel: String
@@ -838,16 +837,16 @@ struct BeforeSearch: View {
       .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: margin))
       .listRowSeparator(.hidden)
       .listRowBackground(Color.clear)
-      // Read again each time the tab is shown, so a chat just had leads the row.
+      // Read again each time the tab is shown, so a chat just had leads Recent.
       .task(id: session.user?.id) {
-        let latest = session.user == nil ? [] : Array(((try? await Conversations.list()) ?? []).prefix(Self.chatsShown))
-        // Chats that come after the tab was drawn rise in, their row opening beneath the card as
-        // they do rather than in one frame; a list already held is left as it is.
-        if chats.isEmpty, !latest.isEmpty { arrival = Arrival() }
-        withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { chats = latest }
+        let had = !history.chats.isEmpty
+        await history.refreshChats()
+        // The way to the chats, come after the tab was drawn, rises in, opening beneath the card
+        // as it does rather than in one frame.
+        if !had, !history.chats.isEmpty { arrival = Arrival() }
       }
-      if !chats.isEmpty {
-        ChatPills(chats: chats)
+      if !history.chats.isEmpty {
+        ChatsPill()
           .arrives()
           .listRowInsets(EdgeInsets())
           .listRowSeparator(.hidden)
@@ -855,9 +854,6 @@ struct BeforeSearch: View {
       }
     }
   }
-
-  /// How many of the latest chats the row offers.
-  private static let chatsShown = 8
 
   /// The newest bookmarks after Recent, set as it is (`BookmarksShelf`), the name the way to every
   /// bookmark. A card's screen opens once Search's field has closed (`leave`).
@@ -894,7 +890,7 @@ struct BeforeSearch: View {
   /// The room between one of the home's sections and the next, alike for each.
   private static let between = WSTokens.Space.lg
 
-  /// What was looked at and searched lately, as Explore has it (`RecentShelf`): a row of cards
+  /// What was looked at, searched and asked lately (`RecentShelf`): a row of cards
   /// under its name, the name the way to History on All. A card's screen opens once Search's
   /// field has closed (`leave`).
   @ViewBuilder private var recent: some View {
@@ -922,83 +918,27 @@ struct BeforeSearch: View {
   }
 }
 
-/// The latest chats as small pills, after Chats (the whole list), each picking its chat up where
-/// it was left: one row, which scrolls sideways and fades at its trailing edge only where it runs
-/// past the screen, as a row of chips does. Under the way to ask, in Search.
-struct ChatPills: View {
-  let chats: [Conversations.Row]
+/// The way to every chat, under the way to ask in Search, while the account has any: the chats
+/// asked lately stand in Recent with the rest (`RecentShelf`).
+struct ChatsPill: View {
   @Environment(Router.self) private var router
   @Environment(\.pageMargin) private var margin
 
-  /// How far the row fades at its trailing edge where it runs past the screen.
-  private static let fade = WSTokens.Space.lg
-
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      pills.padding(.horizontal, margin).frame(maxWidth: .infinity, alignment: .leading)
-      ScrollView(.horizontal) {
-        pills
-          .padding(.leading, margin)
-          // Past the fade, so the last pill comes clear of it at the row's end.
-          .padding(.trailing, Self.fade)
-      }
-      .scrollIndicators(.hidden)
-      .bareScrollEdges()
-      .mask {
-        HStack(spacing: 0) {
-          Rectangle()
-          LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-            .frame(width: Self.fade)
-        }
+    // Its chevron says it opens the whole list. Built as an icon and words in a row: a Label sets
+    // its icon larger and further off.
+    Button { router.show(.conversations) } label: {
+      HStack(spacing: WSTokens.Space.xs) {
+        Image(systemName: "bubble.left")
+        Text("Chats")
+        Image(systemName: "chevron.right").imageScale(.small)
       }
     }
+    .glassAction(size: .small)
+    .accessibilityLabel("Chats")
+    .padding(.horizontal, margin)
     .padding(.vertical, WSTokens.Space.xs)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Recent chats")
-  }
-
-  /// Each pill at its own width, never cut short: squeezed, the row would always seem to fit, and
-  /// the scroll it takes when it runs past the screen would never be chosen.
-  private var pills: some View {
-    HStack(spacing: WSTokens.Space.xs) {
-      // Every chat first, the way to Chats, its chevron saying it opens the whole list.
-      Button { router.show(.conversations) } label: {
-        HStack(spacing: WSTokens.Space.xs) {
-          Image(systemName: "bubble.left")
-          Text("Chats")
-          Image(systemName: "chevron.right").imageScale(.small)
-        }
-      }
-      .glassAction(size: .small)
-      .accessibilityLabel("Chats")
-      // Built as Chats is, an icon and words in a row: a Label sets its icon larger and further
-      // off, which drew each chat's pill a size up from the one beside it.
-      ForEach(chats) { chat in
-        Button { router.show(.chat(conversation: chat.id)) } label: {
-          // In the second ink, a step quieter than Chats before them, so the way to every chat
-          // reads apart from the chats it holds.
-          HStack(spacing: WSTokens.Space.xs) {
-            Image(systemName: "bubble.left")
-            Text(Self.title(chat.title)).lineLimit(1)
-          }
-          .foregroundStyle(WSTokens.Color.ink2)
-        }
-        .glassAction(size: .small)
-        .accessibilityLabel(Self.title(chat.title))
-      }
-    }
-    .fixedSize(horizontal: true, vertical: false)
-  }
-
-  /// A chat's title as its pill says it: a long one cut at a word near 32 characters, so one chat
-  /// never fills the row.
-  static func title(_ title: String, limit: Int = 32) -> String {
-    let words = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !words.isEmpty else { return String(localized: "Untitled chat") }
-    guard words.count > limit else { return words }
-    let cut = words.prefix(limit)
-    let atWord = cut.lastIndex(of: " ").map { cut[..<$0] } ?? cut
-    return atWord.trimmingCharacters(in: .whitespacesAndNewlines) + "\u{2026}"
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 

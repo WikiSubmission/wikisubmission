@@ -227,6 +227,9 @@ final class History {
   /// What the history view and Search's Recent show, the latest first.
   private(set) var visits: [Visit] = []
   private(set) var searches: [SearchEntry] = []
+  /// The account's latest chats, which Recent holds with the rest; none for a guest, whose chats
+  /// are kept nowhere to read back. A pause leaves them, as they are the account's conversations.
+  private(set) var chats: [Conversations.Row] = []
   /// Whether history is paused: the account's setting, or the device's for a guest.
   private(set) var paused = false
   /// Whether the account's history has been read since sign-in.
@@ -301,6 +304,7 @@ final class History {
     save()
     visits = []
     searches = []
+    chats = []
     paused = false
     loaded = false
   }
@@ -334,7 +338,22 @@ final class History {
     }
     if let p { paused = p }
     loaded = true
+    await refreshChats()
   }
+
+  /// The account's latest chats read again, as a screen holding Recent is shown, so a chat just
+  /// had leads it. A read that fails keeps those held.
+  func refreshChats() async {
+    guard let account else {
+      chats = []
+      return
+    }
+    guard let read = try? await Conversations.list(count: Self.chatsKept), self.account == account else { return }
+    chats = read
+  }
+
+  /// How many of the latest chats are held for Recent.
+  private static let chatsKept = 8
 
   // MARK: Keeping
 

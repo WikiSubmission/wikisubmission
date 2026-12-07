@@ -1,14 +1,15 @@
 import SwiftUI
 import WSTokens
 
-/// What was looked at and searched lately, every kind together, on Search's home: its name the
-/// way to all of History, as a shelf's name leads to the shelf, over the latest few, each once, as
-/// a row of low cards that swipes, each what it is from its top, up to two lines, and its glyph at
-/// the foot's trailing end. A sura
-/// opens at the verses read, a verse by its key, an appendix or a Library work where the reader
-/// left it, and a search runs again. Nothing while History is empty or paused. Explore sets the
-/// same as pills in the book's row (`BookRow`). A card held offers to forget it, as a swipe on
-/// History's row does.
+/// What was looked at, searched and asked lately, every kind together, on Search's home and under
+/// the suras on the Quran's front: its name the way to all of History, as a shelf's name leads to
+/// the shelf, over the latest few, each once, as a row of low cards that swipes, each what it is
+/// from its top, up to two lines, and its glyph at the foot's trailing end. A sura opens at the
+/// verses read, a verse by its key, an appendix or a Library work where the reader left it, a
+/// search runs again, and a chat with SubmissionAI is picked up where it was left. Nothing while
+/// History is empty; paused, the chats alone, which the pause does not keep. Explore sets the way
+/// to History as a pill in the book's row (`BookRow`). A visit's or a search's card held offers to
+/// forget it, as a swipe on History's row does; a chat is deleted from History, which asks first.
 struct RecentShelf: View {
   /// How a card's screen is opened: at once, or by Search once its field has closed.
   var open: (@escaping () -> Void) -> Void = { $0() }
@@ -28,15 +29,17 @@ struct RecentShelf: View {
   /// How many the row offers before History holds the rest.
   private static let shown = 8
 
-  /// A thing looked at, or a search.
+  /// A thing looked at, a search, or a chat.
   enum Entry: Identifiable, Hashable {
     case visit(Visit)
     case search(SearchEntry)
+    case chat(Conversations.Row)
 
     var id: UUID {
       switch self {
       case .visit(let visit): visit.id
       case .search(let search): search.id
+      case .chat(let chat): chat.id
       }
     }
 
@@ -44,6 +47,7 @@ struct RecentShelf: View {
       switch self {
       case .visit(let visit): visit.lastAt
       case .search(let search): search.searchedAt
+      case .chat(let chat): chat.updatedAt
       }
     }
   }
@@ -52,13 +56,20 @@ struct RecentShelf: View {
   private var entries: [Entry] { Self.latest(history) }
 
   static func latest(_ history: History) -> [Entry] {
-    guard !history.paused else { return [] }
+    let chats = history.chats.prefix(shown).map(Entry.chat)
+    guard !history.paused else { return Array(chats) }
     var seen = Set<String>()
     let visits = history.visits.filter { seen.insert("\($0.kind.rawValue) \($0.ref)").inserted }
       .prefix(shown).map(Entry.visit)
     let searches = history.searches.filter { seen.insert("search \($0.query.lowercased())").inserted }
       .prefix(shown).map(Entry.search)
-    return Array((visits + searches).sorted { $0.at > $1.at }.prefix(shown))
+    return Array((visits + searches + chats).sorted { $0.at > $1.at }.prefix(shown))
+  }
+
+  /// A chat's title as its card says it, or that it has none.
+  static func title(of chat: Conversations.Row) -> String {
+    let words = chat.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    return words.isEmpty ? String(localized: "Untitled chat") : words
   }
 
   var body: some View {
@@ -83,6 +94,10 @@ struct RecentShelf: View {
                   self.search(search.query)
                 }
                 .contextMenu { Button("Forget", systemImage: "trash", role: .destructive) { history.forget(search) } }
+              case .chat(let chat):
+                ShelfCard(glyph: "bubble.left", title: Self.title(of: chat)) {
+                  open { router.show(.chat(conversation: chat.id)) }
+                }
               }
             }
             .transition(.opacity)
@@ -97,6 +112,8 @@ struct RecentShelf: View {
     }
     }
     .onAppear { rows = entries }
+    // Each time the row is shown, so a chat just had leads it.
+    .task { await history.refreshChats() }
     .onChange(of: entries) { _, next in
       withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { rows = next }
     }
@@ -141,7 +158,8 @@ struct ShelfCard: View {
 
 /// The book's ways in on Explore, one row of small glass pills, as the site's home sets it: the
 /// ways (`ways`: Bookmarks, Random), then History, the way to all of it, while there is any. What
-/// was read and searched lately stands on Search alone (`RecentShelf`), not after History here.
+/// was read, searched and asked lately stands on Search and the Quran's front (`RecentShelf`), not
+/// after History here.
 /// Where the row runs past the screen it scrolls from the page's margin and fades out at its
 /// trailing edge, as a row of choices does, rather than cut there.
 struct BookRow<Ways: View>: View {

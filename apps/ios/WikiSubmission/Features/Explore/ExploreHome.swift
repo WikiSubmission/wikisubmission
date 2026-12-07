@@ -558,7 +558,7 @@ struct ExploreHome: View {
 /// for it (`WayCard`), which says what the section is, so no heading stands over it; then the
 /// day's questions close beneath it as the site's home sets them, a wall of chips that drifts,
 /// faded at both ends, a question waiting in the field for the reader to send or change. The
-/// account's chats stand on Search (`ChatPills`).
+/// account's chats stand in Recent (`RecentShelf`), and the way to them all on Search (`ChatsPill`).
 struct AskSection: View {
   @Environment(\.colorScheme) private var scheme
   @Environment(Router.self) private var router

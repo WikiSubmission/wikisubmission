@@ -6,7 +6,8 @@ import WSTokens
 /// day's card, the day's verse on glass, whole, then the sura being read on its cover, where it
 /// stands and how far through, which opens it there; Bookmarks and Random beneath. Then the book
 /// laid out as the site's Quran front sets it, a row each, alternating between the band and the
-/// page: Chapters, every sura a poster; Appendices, the introduction and the appendices in the same
+/// page: Chapters, every sura a poster, with Recent beneath (`RecentShelf`), every kind of history
+/// together; Appendices, the introduction and the appendices in the same
 /// cards; Explore, the topics, themes and figures as Search's grid of cards, two dozen at random
 /// (`ExploreGrid`). The first two headings open their shelf whole in a sheet of cards
 /// (`BookSheet`), and the list button at their end in a sheet of rows, where the suras and the
@@ -18,6 +19,7 @@ struct QuranHome: View {
   /// button at its end. One value, so the sheet never reads the way it was opened a step late.
   @State private var sheet: BookSheet.Opening?
   private let catalog = Catalog.shared
+  private let history = History.shared
 
   var body: some View {
     LoadState(state: catalog.chapters, retry: catalog.load) { all in
@@ -36,8 +38,15 @@ struct QuranHome: View {
                   return content.offset(y: risen * 0.5).opacity(1 - min(1, risen / 360))
                 }
             }
-          shelf(.chapters) {
-            ChapterGrid(chapters: all)
+          // Recent under the suras, in their band, so the rows keep alternating; it draws nothing
+          // while History is empty.
+          VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+            shelf(.chapters) {
+              ChapterGrid(chapters: all)
+            }
+            if !RecentShelf.latest(history).isEmpty {
+              RecentShelf(search: { router.show(.search($0)) }, more: { router.show(.history()) })
+            }
           }
           .pageSection(band: true)
           shelf(.documents) {

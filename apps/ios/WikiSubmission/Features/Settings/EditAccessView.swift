@@ -2,11 +2,13 @@ import SwiftUI
 import WSTokens
 
 /// The person's own permissions, as the site's Profile holds them, a page away from Settings and
-/// where a notification about one opens (`Route.access`): each grant by its title, a community's
-/// opening its page, Stop editing on a swipe or a long press, then each open request with its
-/// note and Requested at the trailing side, Withdraw on a swipe or a long press. What stands now
-/// and nothing of how it came to: the record of each step is the site's to show. The glance of it is Settings' row (`Contribute.pills`); the role is on the
-/// account. Read as it appears, and again after each change.
+/// where a notification about one opens (`Route.access`), grouped by what each lets them do, under
+/// the words the site's pills use: Manages, the communities they keep, each opening its page; Edits,
+/// what else they may change ("Communities", "Music"); Requested, each open request with its note,
+/// Withdraw on a swipe or a long press. Stop editing is on a grant's swipe or long press. What stands
+/// now and nothing of how it came to: the record of each step is the site's to show. Settings' row
+/// says how many (`Contribute.summary`); the role is on the account. Read as it appears, and again
+/// after each change.
 struct EditAccessView: View {
   /// What a community's row does first: Settings, a sheet, lowers onto the room the community
   /// opens in, as its Chats row does. Nil where the screen already stands on a room's stack.
@@ -36,33 +38,30 @@ struct EditAccessView: View {
               EmptyState("No permissions yet.").emptyRow()
             }
           } else {
-            Section {
-              ForEach(access.grants) { grant in
-                grantRow(grant)
-                  .swipeActions {
-                    Button("Stop editing") { stopping = grant }.tint(WSTokens.Color.danger)
-                  }
-                  .contextMenu {
-                    Button("Stop editing", systemImage: "xmark.circle", role: .destructive) { stopping = grant }
-                  }
-              }
-              ForEach(access.open) { request in
-                HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
+            let managed = access.grants.filter { $0.community != nil }
+            let edited = access.grants.filter { $0.community == nil }
+            if !managed.isEmpty {
+              Section("Manages") { ForEach(managed) { grant in stoppable(grant) } }
+            }
+            if !edited.isEmpty {
+              Section("Edits") { ForEach(edited) { grant in stoppable(grant) } }
+            }
+            if !access.open.isEmpty {
+              Section("Requested") {
+                ForEach(access.open) { request in
                   VStack(alignment: .leading, spacing: 2) {
                     Text(request.title).foregroundStyle(WSTokens.Color.ink1)
                     if !request.note.isEmpty {
                       Text(request.note).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
                     }
                   }
-                  Spacer(minLength: WSTokens.Space.sm)
-                  Text("Requested").role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
-                }
-                .accessibilityElement(children: .combine)
-                .swipeActions {
-                  Button("Withdraw") { withdraw(request) }.tint(WSTokens.Color.danger)
-                }
-                .contextMenu {
-                  Button("Withdraw", systemImage: "arrow.uturn.backward", role: .destructive) { withdraw(request) }
+                  .accessibilityElement(children: .combine)
+                  .swipeActions {
+                    Button("Withdraw") { withdraw(request) }.tint(WSTokens.Color.danger)
+                  }
+                  .contextMenu {
+                    Button("Withdraw", systemImage: "arrow.uturn.backward", role: .destructive) { withdraw(request) }
+                  }
                 }
               }
             }
@@ -94,6 +93,17 @@ struct EditAccessView: View {
     } message: {
       Text(refused?.message ?? "")
     }
+  }
+
+  /// A grant's row, with Stop editing on a swipe or a long press.
+  private func stoppable(_ grant: Contribute.Grant) -> some View {
+    grantRow(grant)
+      .swipeActions {
+        Button("Stop editing") { stopping = grant }.tint(WSTokens.Color.danger)
+      }
+      .contextMenu {
+        Button("Stop editing", systemImage: "xmark.circle", role: .destructive) { stopping = grant }
+      }
   }
 
   /// A grant: a community's opens its page, as a row that opens somewhere does; any other is its

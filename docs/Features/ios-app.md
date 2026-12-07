@@ -65,7 +65,8 @@ routes and differences:
   `docs/Features/notices.md`, `docs/Features/whats-new.md`.
 - `History/`: visits and searches (`docs/Features/history.md`).
 - `Settings/`: the Settings sheet and Permissions (`EditAccessView.swift`, the site's
-  `/dashboard/member/access`).
+  `/dashboard/member/access`), grouped under the site's pill words, Manages, Edits and
+  Requested. Settings' row says how many, or All, never the names, which it cut short.
 - `Donate/`: a contribution once with Apple Pay where the phone has it, charged by the site
   through Stripe (`docs/Features/donate.md`); else the site's giving page.
 - `Suggestions/`: the sheet that suggests a change to something the app shows.

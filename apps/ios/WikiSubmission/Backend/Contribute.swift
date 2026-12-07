@@ -206,39 +206,18 @@ enum Contribute {
     try await Backend.client.rpc("contribution_request_list", params: ["p_limit": decided]).execute().value
   }
 
-  /// Up to three names whole; more than that, the first two and how many more (`shown` on the site).
-  private static func shown(_ names: [String]) -> String {
-    names.count <= 3 ? names.joined(separator: ", ") : "\(names.prefix(2).joined(separator: ", ")) +\(names.count - 2)"
+  /// What Settings' Permissions row says at its trailing end, short enough never to be cut: All for
+  /// a developer and above, who edit everything; else how many things the person may edit;
+  /// Requested while they hold none and wait on an answer. The names are the page's to list.
+  static func summary(grants: [Grant], open: [Request], everything: Bool) -> String {
+    if everything { return String(localized: "All") }
+    if !grants.isEmpty { return grants.count.formatted() }
+    return open.isEmpty ? "" : String(localized: "Requested")
   }
 
-  /// What a set of titles is about, a concern once however many of its scopes: "Communities,
-  /// Turkey" is Communities.
-  private static func concerns(_ titles: [String]) -> [String] {
-    if titles.count == 1 { return titles }
-    var seen = Set<String>()
-    return titles.compactMap { title in
-      let concern = title.components(separatedBy: ", ").first ?? title
-      return seen.insert(concern).inserted ? concern : nil
-    }
-  }
-
-  /// What a person holds and has asked for, as the site's pills say it (`permissionSummaries` and
-  /// `requestedSummary`): what they manage, what else they edit, what they wait on, each one pill
-  /// however many, or that they edit everything.
-  static func pills(grants: [Grant], open: [Request], everything: Bool) -> [String] {
-    if everything { return [String(localized: "Edits everything")] }
-    var pills: [String] = []
-    let managed = grants.filter { $0.community != nil }.map(\.title)
-    let edited = grants.filter { $0.community == nil }.map(\.title)
-    if !managed.isEmpty { pills.append(String(localized: "Manages \(shown(managed))")) }
-    if !edited.isEmpty { pills.append(String(localized: "Edits \(shown(concerns(edited)))")) }
-    if !open.isEmpty { pills.append(String(localized: "Requested \(shown(concerns(open.map(\.title))))")) }
-    return pills
-  }
-
-  /// What Settings' Permissions row shows: the pills, and whether there is any record to open.
+  /// What Settings' Permissions row shows: its summary, and whether there is any record to open.
   struct Glance: Equatable, Sendable {
-    var pills: [String] = []
+    var value = ""
     var record = false
   }
 
@@ -250,7 +229,7 @@ enum Contribute {
     let open = (await requests ?? []).filter(\.isOpen)
     let everything = (role ?? .member) >= .developer
     return Glance(
-      pills: pills(grants: held, open: open, everything: everything),
+      value: summary(grants: held, open: open, everything: everything),
       record: !held.isEmpty || !open.isEmpty
     )
   }

@@ -119,18 +119,16 @@ struct SettingsView: View {
               SettingRow(title: "Community", value: communityName ?? String(localized: "None")) { choosingCommunity = true }
             }
             // What the person may edit, asked for and was answered, while there is any of it.
-            if permissions.record || !permissions.pills.isEmpty || (session.profile?.role ?? .member) > .member {
+            if permissions.record || !permissions.value.isEmpty || (session.profile?.role ?? .member) > .member {
               NavigationLink {
                 EditAccessView(leaving: { dismiss() })
               } label: {
-                // Its glance as the rows above say their values, words at the trailing end: as
-                // pills on the row's own fill they stood as a faint shape with no edge.
-                HStack(spacing: WSTokens.Space.sm) {
+                // Its glance as the rows above say their values, short at the trailing end: how
+                // many, never the names, which a row this narrow cut short. The page lists them.
+                LabeledContent {
+                  Text(permissions.value).foregroundStyle(WSTokens.Color.ink3)
+                } label: {
                   Text("Permissions").foregroundStyle(WSTokens.Color.ink1)
-                  Spacer(minLength: WSTokens.Space.sm)
-                  Text(permissions.pills.joined(separator: ", "))
-                    .foregroundStyle(WSTokens.Color.ink3)
-                    .lineLimit(1)
                 }
               }
             }

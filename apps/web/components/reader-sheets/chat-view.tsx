@@ -217,6 +217,14 @@ export function ChatView({
         : dayOpenings;
   // What the chat was begun about, as its invitation names it: a work, a verse or a sura.
   const subject = workTitle || verse || (sura ? suraSubject(sura.n) : "");
+  const verseCard = verse ? (
+    <StudyVerse
+      verseKey={verse}
+      state={state}
+      compact
+      {...(at ? { about: verseHref(state, at.chapter, at.verse) } : {})}
+    />
+  ) : null;
   const [fast, setFast] = useFast();
   const path = usePathname();
   const reader = inWork(quranWork, path);
@@ -455,21 +463,17 @@ export function ChatView({
           </Text>
         </VStack>
       </Sheet>
-      {/* The verse a chat was begun about, as the reader's own card opening its sheet, at the
-          head of the conversation for as long as it goes on. */}
-      {!history && verse ? (
-        <StudyVerse
-          verseKey={verse}
-          state={state}
-          {...(at ? { about: verseHref(state, at.chapter, at.verse) } : {})}
-        />
-      ) : null}
+      {/* The verse a chat was begun about, as the reader's own compact card (the key and the
+          translation alone) opening its sheet: beneath the invitation's title before anything is
+          asked, as the app sets it, then at the head of the conversation for as long as it goes on. */}
+      {!history && verse && count > 0 ? verseCard : null}
       {history ? (
         <ChatHistory onOpened={() => setHistory(false)} />
       ) : count === 0 ? (
         <Invitation
           anchored
           glyph={<SparkleGlyph className="glyph-text" />}
+          subject={verse ? verseCard : null}
           // A chat begun from a work's page, a verse or a sura names it, as the app's does, with
           // no stop after the title, which may carry its own punctuation.
           title={subject ? chatPrompt("empty", subject) : `${chatPrompt("empty")}.`}

@@ -12,6 +12,7 @@ export function Invitation({
   title,
   tries,
   anchored = false,
+  subject,
   children,
 }: {
   glyph: ReactNode;
@@ -23,6 +24,8 @@ export function Invitation({
    * words centered in it and the chips resting at the foot, by the composer.
    */
   anchored?: boolean;
+  /** What the chat was begun about, beneath the title: a verse's compact card. */
+  subject?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -32,6 +35,7 @@ export function Invitation({
           {glyph}
         </Text>
         <Text font="hero">{title}</Text>
+        {subject ? <div className="w-full pt-md text-left">{subject}</div> : null}
       </VStack>
       <HStack spacing="xs" wrap className="justify-center">
         {tries}

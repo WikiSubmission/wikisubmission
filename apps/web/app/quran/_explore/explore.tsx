@@ -24,6 +24,7 @@ import {
 import type { ReactNode } from "react";
 import { DocumentShelf, SubjectExplore, subjectKinds } from "../../../components/book-shelves";
 import { RandomVerseButton } from "../../../components/reader/random-verse";
+import { QuranRecent } from "../../../components/recent-row";
 import { ASSISTANT, MESSAGE_PROMPT } from "../../../content/assistant";
 import { BOOKMARKS } from "../../../content/bookmarks";
 import { aiConfigured } from "../../../lib/ai";
@@ -179,6 +180,8 @@ export function Explore({
           >
             <ShownSuraShelf chapters={chapters} />
           </BookRow>
+          {/* Under the suras, every kind of history with the latest chats, as the app's front. */}
+          <QuranRecent />
         </VStack>
       </Section>
       <Section padding="sm" treatment="band">

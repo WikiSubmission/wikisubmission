@@ -249,7 +249,8 @@ order (`_explore/explore.tsx`):
    (`data-find`) opens the same set as a list with its field taking the caret
    (`lib/reader/find.ts`). Explore's subjects are the Library's topics, themes and figures
    (`components/subject-choice.tsx`): four dozen at random on every visit, with chips that narrow
-   them to a kind.
+   them to a kind. Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
+   kind of history with the latest chats, as on Search (`history.md`).
 5. Ask SubmissionAI, where the site has an AI service: the composer, New chat, then the day's
    questions as tiles that start the chat (`suggestions.md`).
 

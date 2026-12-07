@@ -75,9 +75,10 @@ the conversation that follows draw on the same material.
   (`siteTarget`): its places by the words people use for them ("fasting" reaches Prayer times),
   and from three letters music's artists and tracks by name. The Quran reader's own dock does
   not offer those.
-- **Before a search** (`BeforeSearch`): Ask SubmissionAI, with Chats and the account's latest
-  chats as pills; then Recent, history's latest five of every kind as chips, each forgotten
-  from its own x, all of them with Clear, and the heading's chevron to History. It stands in the
+- **Before a search** (`BeforeSearch`): Ask SubmissionAI, with Chats beside it while the account
+  has any; then Recent (`RecentRow`), history's latest five of every kind with the latest chats
+  as chips, a visit or a search forgotten from its own x, all of them with Clear, and the
+  heading's chevron to History. It stands in the
   site search's dock, before the scope's example queries, and on the results page with nothing
   searched, where an Explore grid of topics, themes and figures in a random order follows
   (`SubjectGrid`). The Quran reader's own dock opens on the way to ask alone, above its
@@ -201,5 +202,6 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-06: Recent holds the latest chats among the rest; Chats alone stands beside Ask.
 - 2026-12-06: Where a passage is reads as written ("Sura 15, The Hijr Valley"), not in small
   capitals.

@@ -10,7 +10,7 @@ import { HISTORY } from "../../content/history";
 /**
  * History in the book's row after its ways in, as the app's Explore sets it (`BookRow`): the way
  * to all of what was read, while there is any; what was read lately stands in search's panel
- * (`BeforeSearch`), not after it here. Nothing while History is empty or paused.
+ * and under the Quran's suras (`RecentRow`), not after it here. Nothing while History is empty or paused.
  */
 export function RecentlyRead() {
   const history = useHistory();

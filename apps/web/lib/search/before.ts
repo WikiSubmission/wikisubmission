@@ -1,20 +1,32 @@
 import type { SearchEntry, Visit } from "../history/index.ts";
 
-/** One of history's latest, before a search: a thing looked at, or a search. */
-export type Recent = { visit: Visit; at: string } | { search: SearchEntry; at: string };
+/** A chat with SubmissionAI as Recent holds it: its id, its title and when it was last had. */
+export interface RecentChat {
+  id: string;
+  title: string;
+  updated: string;
+}
+
+/** One of history's latest, before a search: a thing looked at, a search, or a chat. */
+export type Recent =
+  | { visit: Visit; at: string }
+  | { search: SearchEntry; at: string }
+  | { chat: RecentChat; at: string };
 
 /**
- * History's latest few of every kind, newest first, as the app's search lists them before a
- * search: the latest visits and the latest searches together, the newest `shown` of them.
+ * History's latest few of every kind, newest first, as the app's Recent lists them: the latest
+ * visits, searches and chats together, the newest `shown` of them.
  */
 export function latestRecents(
   visits: readonly Visit[],
   searches: readonly SearchEntry[],
+  chats: readonly RecentChat[] = [],
   shown = 5,
 ): Recent[] {
   return [
     ...visits.slice(0, shown).map((visit) => ({ visit, at: visit.last_at })),
     ...searches.slice(0, shown).map((search) => ({ search, at: search.searched_at })),
+    ...chats.slice(0, shown).map((chat) => ({ chat, at: chat.updated })),
   ]
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, shown);

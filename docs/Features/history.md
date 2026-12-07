@@ -82,13 +82,15 @@ it, forgets the last hour, today or everything (asked first) and pauses or resum
 question whose chat cannot be opened says so in the list's status line.
 
 **The way there** is an icon-only history button: in the app in the Quran tab's bar and the
-Search tab's, both opening on All, and Search's Recent (the row of cards Explore has,
-with its chevron to History), and on the site at the trailing end of the Scripture bar
+Search tab's, both opening on All, and Recent (a row of cards with its chevron to History) on
+Search and under the suras on the Quran's front, on the site as in the app, and on the site at the trailing end of the Scripture bar
 beside Bookmarks, as a sheet (`?open=history`) and a page of its own (`/quran/history`), with
 History in the account menu. The site's home page lists the latest four looks at the Quran under
 the book as Recently read (`docs/Features/landing-page.md`), a Library work left out; the app's
-Explore lists the latest eight of every kind there as Recent, a row of cards, works and searches among them.
-Nothing shows on either while History is paused. In the app the filters are the
+Recent holds the latest of every kind, works, searches and the account's chats with SubmissionAI
+among them, eight in the app and five on the site (`RecentShelf`, `RecentRow`). Nothing shows
+on the home page while History is paused; Recent then holds the chats alone, which the pause
+does not keep. In the app the filters are the
 list's first row (`RowChips`), scrolling sideways on a phone.
 
 ## Where it lives
@@ -142,4 +144,6 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
-None yet.
+- 2026-12-06: Recent is every kind of history with the latest chats, on Search and under the
+  suras on the Quran's front, in the app and on the site; the chats no longer stand as pills of
+  their own beside Ask, where Chats alone leads to the whole list.

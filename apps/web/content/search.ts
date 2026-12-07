@@ -113,7 +113,7 @@ export const RESULT_MENU = {
   notCopied: "Could not copy",
 } as const;
 
-/** What stands before a search: the way to ask, the latest chats, and history's latest. */
+/** What stands before a search: the way to ask, the way to every chat, and Recent. */
 export const BEFORE_SEARCH = {
   chats: "Chats",
   untitled: "Untitled chat",

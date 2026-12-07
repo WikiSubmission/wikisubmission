@@ -164,7 +164,7 @@ export async function BookSection({ treatment, ask = false }: Placed & { ask?: b
 /**
  * SubmissionAI within the book's section, as the app's Explore folds it in: the composer that
  * raises the chat over the home page, which says what it is with no heading over it, then the
- * day's questions to begin with. The chats themselves stand in search's panel (`BeforeSearch`).
+ * day's questions to begin with. The chats themselves stand in Recent (`RecentRow`).
  */
 async function AskSection() {
   const questions = await getChatOpenings();

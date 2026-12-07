@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SearchEntry, Visit } from "../history/index.ts";
-import { latestRecents, pillTitle } from "./before.ts";
+import { latestRecents, pillTitle, type Recent } from "./before.ts";
 
 const visit = (id: string, at: string): Visit => ({
   id,
@@ -23,6 +23,8 @@ const search = (id: string, at: string): SearchEntry => ({
   opened: null,
 });
 
+const id = (r: Recent) => ("visit" in r ? r.visit.id : "search" in r ? r.search.id : r.chat.id);
+
 test("visits and searches together, newest first, five at most", () => {
   const recents = latestRecents(
     [visit("v1", "2026-11-12T10:00:00Z"), visit("v2", "2026-11-11T10:00:00Z")],
@@ -33,11 +35,17 @@ test("visits and searches together, newest first, five at most", () => {
       search("s4", "2026-11-08T11:00:00Z"),
     ],
   );
-  assert.deepEqual(
-    recents.map((r) => ("visit" in r ? r.visit.id : r.search.id)),
-    ["s1", "v1", "v2", "s2", "s3"],
-  );
+  assert.deepEqual(recents.map(id), ["s1", "v1", "v2", "s2", "s3"]);
   assert.deepEqual(latestRecents([], []), []);
+});
+
+test("a chat stands among them by when it was last had", () => {
+  const recents = latestRecents(
+    [visit("v1", "2026-11-12T10:00:00Z")],
+    [search("s1", "2026-11-10T11:00:00Z")],
+    [{ id: "c1", title: "Code 19", updated: "2026-11-11T09:00:00Z" }],
+  );
+  assert.deepEqual(recents.map(id), ["v1", "c1", "s1"]);
 });
 
 test("a chat's pill is cut at a word near its limit", () => {

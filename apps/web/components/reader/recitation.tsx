@@ -22,12 +22,11 @@ import {
   shortName,
 } from "../../lib/quran/recitations";
 import { localStore } from "../../lib/storage";
+import { RecordedSheet } from "./recorded-sheet";
 
 /** Where a reader's reciter and repeat are kept between visits: conveniences of this browser alone. */
 const KEPT_RECITER = "ws.quran.reciter";
 const KEPT_REPEAT = "ws.quran.repeat";
-/** Verses without a file a recitation in progress passes over in a row before it stops. */
-const MAX_MISSES = 3;
 /** Where the verse playing is kept while the page follows it: its top this far down the view. */
 const STEADY = 0.25;
 /** How soon after the reader's own wheel, touch or key a scroll counts as theirs. */
@@ -77,6 +76,12 @@ export interface RecitationValue {
   setRepeat: (on: boolean) => void;
   /** Recite from a verse on. */
   play: (chapter: number, verse: number) => void;
+  /**
+   * Recite only the verses a recitation in progress has, from a sura on (the first where none
+   * is named) through every recorded sura after it, passing over its gaps. `suras` maps each
+   * recorded sura to its verses, in order. Playing from a verse (`play`) ends it.
+   */
+  playRecorded: (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => void;
   toggle: () => void;
   /** The verse before or after. */
   step: (by: 1 | -1) => void;
@@ -118,12 +123,15 @@ const write = (key: string, value: string) => {
 export function RecitationProvider({
   reciters,
   counts,
+  titles,
   backend,
   children,
 }: {
   reciters: Reciter[];
   /** Each sura's count of numbered verses, by its number less one. */
   counts: number[];
+  /** Each sura's name, by its number less one, as the recorded verses list them. */
+  titles: string[];
   /** The Supabase address the bucket is served from. */
   backend: string;
   children: ReactNode;
@@ -136,10 +144,9 @@ export function RecitationProvider({
   const audio = useRef<HTMLAudioElement | null>(null);
   const ahead = useRef<HTMLAudioElement | null>(null);
   const at = useRef<Place | null>(null);
-  const misses = useRef(0);
-  // Set once the reader chose to go on past a verse not yet recorded: the misses after it pass
-  // quietly, up to a run of them.
-  const skipping = useRef(false);
+  // While set, only these verses play: a recitation in progress heard without its gaps.
+  const only = useRef<ReadonlyMap<number, readonly number[]> | null>(null);
+  const [browsing, setBrowsing] = useState(false);
   const { toast, show } = useToast();
   // Set when playing starts from a press, so the page glides to that verse whatever is in view.
   const started = useRef(false);
@@ -163,6 +170,17 @@ export function RecitationProvider({
   );
   const neighbor = useCallback(
     (place: Place, by: 1 | -1): Place | null => {
+      const recorded = only.current;
+      if (recorded) {
+        const list = recorded.get(place.chapter) ?? [];
+        const next = list[list.indexOf(place.verse) + by];
+        if (next !== undefined) return { chapter: place.chapter, verse: next };
+        if (by === -1) return null;
+        const suras = [...recorded.keys()];
+        const chapter = repeat ? place.chapter : suras[suras.indexOf(place.chapter) + 1];
+        const first = chapter === undefined ? undefined : recorded.get(chapter)?.[0];
+        return chapter === undefined || first === undefined ? null : { chapter, verse: first };
+      }
       const list = versesOf(place.chapter);
       const next = list[list.indexOf(place.verse) + by];
       if (next !== undefined) return { chapter: place.chapter, verse: next };
@@ -223,66 +241,52 @@ export function RecitationProvider({
     const onPause = () => setPaused(true);
     const onEnded = () => load(at.current ? neighbor(at.current, 1) : null);
     // A recitation in progress lacks some verses: one not recorded yet pauses there and says so,
-    // offering to go on, and a run of misses after that stops it rather than walking the whole
-    // Quran.
+    // offering every verse there is, to play together (`RecordedSheet`), since its gaps are many
+    // and going on a verse at a time walks into the next.
     const onError = () => {
       if (!player.getAttribute("src")) return;
       const place = at.current;
       setPaused(true);
       if (!reciter?.in_progress || !place) return;
-      const voice = shortName(reciter);
-      const next = neighbor(place, 1);
-      if (skipping.current && misses.current < MAX_MISSES && next) {
-        misses.current += 1;
-        return load(next);
-      }
-      if (skipping.current) {
-        skipping.current = false;
-        misses.current = 0;
-        return show(UNRECORDED.run(voice));
-      }
       show(
         UNRECORDED.verse(
-          voice,
+          shortName(reciter),
           place.verse ? `${place.chapter}:${place.verse}` : UNRECORDED.basmalah,
         ),
         "plain",
-        next
-          ? {
-              label: UNRECORDED.skip,
-              onClick: () => {
-                skipping.current = true;
-                misses.current = 1;
-                load(next);
-              },
-            }
-          : undefined,
+        { label: UNRECORDED.browse, onClick: () => setBrowsing(true) },
       );
-    };
-    const onPlaying = () => {
-      misses.current = 0;
-      skipping.current = false;
     };
     player.addEventListener("timeupdate", onTime);
     player.addEventListener("play", onPlay);
     player.addEventListener("pause", onPause);
     player.addEventListener("ended", onEnded);
     player.addEventListener("error", onError);
-    player.addEventListener("playing", onPlaying);
     return () => {
       player.removeEventListener("timeupdate", onTime);
       player.removeEventListener("play", onPlay);
       player.removeEventListener("pause", onPause);
       player.removeEventListener("ended", onEnded);
       player.removeEventListener("error", onError);
-      player.removeEventListener("playing", onPlaying);
     };
   }, [load, neighbor, reciter, show]);
 
   const play = useCallback(
     (chapter: number, verse: number) => {
+      only.current = null;
       started.current = true;
       load({ chapter, verse });
+    },
+    [load],
+  );
+  const playRecorded = useCallback(
+    (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => {
+      const from = chapter ?? suras.keys().next().value;
+      const verse = from === undefined ? undefined : suras.get(from)?.[0];
+      if (from === undefined || verse === undefined) return;
+      only.current = suras;
+      started.current = true;
+      load({ chapter: from, verse });
     },
     [load],
   );
@@ -319,6 +323,8 @@ export function RecitationProvider({
   useEffect(() => {
     if (playingWith.current === reciter?.id) return;
     playingWith.current = reciter?.id;
+    // Another reciter has its own verses: the whole sura again.
+    only.current = null;
     if (at.current) load(at.current);
   }, [reciter?.id, load]);
 
@@ -450,6 +456,7 @@ export function RecitationProvider({
       repeat,
       setRepeat,
       play,
+      playRecorded,
       toggle,
       step,
       stop,
@@ -466,6 +473,7 @@ export function RecitationProvider({
       repeat,
       setRepeat,
       play,
+      playRecorded,
       toggle,
       step,
       stop,
@@ -477,6 +485,19 @@ export function RecitationProvider({
     <RecitationContext.Provider value={value}>
       {children}
       {toast}
+      {reciter?.in_progress ? (
+        <RecordedSheet
+          open={browsing}
+          onClose={() => setBrowsing(false)}
+          reciter={reciter}
+          counts={counts}
+          titles={titles}
+          onPlay={(suras, chapter) => {
+            setBrowsing(false);
+            playRecorded(suras, chapter);
+          }}
+        />
+      ) : null}
     </RecitationContext.Provider>
   );
 }

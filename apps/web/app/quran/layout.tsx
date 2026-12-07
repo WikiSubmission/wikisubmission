@@ -47,6 +47,7 @@ export default async function QuranLayout({ children }: { children: ReactNode })
       <RecitationProvider
         reciters={reciters}
         counts={chapters.map((c) => c.verses)}
+        titles={chapters.map((c) => c.title)}
         backend={supabaseEnv().url}
       >
         <ReaderShell

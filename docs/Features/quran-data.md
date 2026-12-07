@@ -114,8 +114,10 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     correction reaches readers the same day.
   - A recitation can be **in progress** (`quran_reciters.in_progress`, a switch on its sheet): it
     may go live with at least one file instead of every verse, so a reciter can listen to it as
-    it grows. The player pauses at a verse with no file and says so, offering to play the next
-    (three misses in a row after that stop it), and the reciter menu says In progress. Clearing the flag requires every verse before it can stay
+    it grows. The player pauses at a verse with no file and says so, offering Browse all: a
+    sheet of every sura with any verse recorded and how many (`quran_recorded`, which answers
+    for a published recitation alone), with Play all and a row a sura, each playing only the
+    recorded verses from there on through every recorded sura after it. The reciter menu says In progress. Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
   - `pnpm db quran:audio <dir>` uploads a directory of folders with the service role, twelve at
@@ -219,6 +221,9 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
+- 2026-12-06: A verse not recorded yet offers Browse all in place of Play next, on the site
+  and in the app. A recitation in progress is vast and its gaps many, so going on a verse at a
+  time walked into the next gap; the sheet lists what there is and plays it together.
 - 2026-12-06: The PDF editions are set as a book by Typst, in place of a page printed by Chrome:
   two columns with the notes at the column's foot, a running head of the verses on the page and
   the suras' page numbers in one pass, none of which a browser's print gives. The English

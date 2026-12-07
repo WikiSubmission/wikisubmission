@@ -47,8 +47,12 @@ export const UNRECORDED = {
   verse: (voice: string, key: string) => `${voice} has not recorded ${key} yet.`,
   /** A sura's unnumbered opening, its verse 0, in place of a key. */
   basmalah: "its Basmalah",
-  skip: "Play next",
-  run: (voice: string) => `${voice} has not recorded the next verses yet.`,
+  /** Opens every verse there is, to play together (`RecordedSheet`). */
+  browse: "Browse all",
+  playAll: "Play all",
+  /** A sura's verses recorded, of all it has. */
+  count: (recorded: number, of: number) => `${recorded} of ${of}`,
+  failed: "The recorded verses could not be read.",
 } as const;
 
 /** The info glyph on a verse card that opens the verse's own sheet: its name, and its tooltip. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import {
   createContext,
@@ -11,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { UNRECORDED } from "../../content/quran";
 import { holdAudio, takeAudio } from "../../lib/audio-focus";
 import {
   DEFAULT_RECITER,
@@ -135,6 +137,10 @@ export function RecitationProvider({
   const ahead = useRef<HTMLAudioElement | null>(null);
   const at = useRef<Place | null>(null);
   const misses = useRef(0);
+  // Set once the reader chose to go on past a verse not yet recorded: the misses after it pass
+  // quietly, up to a run of them.
+  const skipping = useRef(false);
+  const { toast, show } = useToast();
   // Set when playing starts from a press, so the page glides to that verse whatever is in view.
   const started = useRef(false);
   const [following, setFollowing] = useState(true);
@@ -216,21 +222,46 @@ export function RecitationProvider({
     const onPlay = () => setPaused(false);
     const onPause = () => setPaused(true);
     const onEnded = () => load(at.current ? neighbor(at.current, 1) : null);
-    // A recitation in progress lacks some verses: a missing file moves on to the next, and a
-    // run of misses stops it rather than walking the whole Quran.
+    // A recitation in progress lacks some verses: one not recorded yet pauses there and says so,
+    // offering to go on, and a run of misses after that stops it rather than walking the whole
+    // Quran.
     const onError = () => {
       if (!player.getAttribute("src")) return;
       const place = at.current;
-      if (reciter?.in_progress && place && misses.current < MAX_MISSES) {
-        misses.current += 1;
-        const next = neighbor(place, 1);
-        if (next) return load(next);
-      }
-      misses.current = 0;
       setPaused(true);
+      if (!reciter?.in_progress || !place) return;
+      const voice = shortName(reciter);
+      const next = neighbor(place, 1);
+      if (skipping.current && misses.current < MAX_MISSES && next) {
+        misses.current += 1;
+        return load(next);
+      }
+      if (skipping.current) {
+        skipping.current = false;
+        misses.current = 0;
+        return show(UNRECORDED.run(voice));
+      }
+      show(
+        UNRECORDED.verse(
+          voice,
+          place.verse ? `${place.chapter}:${place.verse}` : UNRECORDED.basmalah,
+        ),
+        "plain",
+        next
+          ? {
+              label: UNRECORDED.skip,
+              onClick: () => {
+                skipping.current = true;
+                misses.current = 1;
+                load(next);
+              },
+            }
+          : undefined,
+      );
     };
     const onPlaying = () => {
       misses.current = 0;
+      skipping.current = false;
     };
     player.addEventListener("timeupdate", onTime);
     player.addEventListener("play", onPlay);
@@ -246,7 +277,7 @@ export function RecitationProvider({
       player.removeEventListener("error", onError);
       player.removeEventListener("playing", onPlaying);
     };
-  }, [load, neighbor, reciter]);
+  }, [load, neighbor, reciter, show]);
 
   const play = useCallback(
     (chapter: number, verse: number) => {
@@ -442,5 +473,10 @@ export function RecitationProvider({
       rejoin,
     ],
   );
-  return <RecitationContext.Provider value={value}>{children}</RecitationContext.Provider>;
+  return (
+    <RecitationContext.Provider value={value}>
+      {children}
+      {toast}
+    </RecitationContext.Provider>
+  );
 }

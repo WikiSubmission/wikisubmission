@@ -39,6 +39,18 @@ export const ASK_ABOUT_VERSE = "Ask";
  */
 export const backToRecited = (key: string) => `Back to ${key}`;
 
+/**
+ * A recitation in progress reaching a verse its reciter has not recorded: it pauses there and says
+ * so, offering to go on, and says when the verses after are missing too. The app says the same.
+ */
+export const UNRECORDED = {
+  verse: (voice: string, key: string) => `${voice} has not recorded ${key} yet.`,
+  /** A sura's unnumbered opening, its verse 0, in place of a key. */
+  basmalah: "its Basmalah",
+  skip: "Play next",
+  run: (voice: string) => `${voice} has not recorded the next verses yet.`,
+} as const;
+
 /** The info glyph on a verse card that opens the verse's own sheet: its name, and its tooltip. */
 export const ABOUT_VERSE = {
   label: (key: string) => `About verse ${key}`,

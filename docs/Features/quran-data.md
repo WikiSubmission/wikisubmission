@@ -77,7 +77,7 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   `apps/web/app/quran/book/[edition]/route.ts`, over `apps/web/lib/quran/book.ts` and
   `apps/web/lib/library/kept.ts`; a reader's choices name one through `packages/quran/src/editions.ts`
   and `apps/web/lib/reader/edition.ts`, and in the app through
-  `apps/ios/WikiSubmission/Features/Quran/BookSheet.swift`.
+  `apps/ios/WikiSubmission/Features/Quran/EditionSheet.swift`.
 
 ## How it works
 

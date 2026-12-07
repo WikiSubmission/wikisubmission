@@ -88,7 +88,7 @@ extension BookEdition {
 /// The Quran as a book over the reader, from the reader menu's Book row: the edition fetched to
 /// the phone with its progress shown, as the Library fetches a work's PDF (`WorkPDF`), then read
 /// in the Library's own sheet (`PDFSheet`), whose Share hands on the file itself.
-struct BookSheet: View {
+struct EditionSheet: View {
   let edition: BookEdition
   @Environment(\.dismiss) private var dismiss
   @State private var state: Loadable<URL> = .idle

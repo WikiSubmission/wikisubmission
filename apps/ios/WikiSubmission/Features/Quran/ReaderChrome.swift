@@ -6,7 +6,7 @@ import WSTokens
 /// Ask, the chat about the sura with the questions to ask of it, as the site's `SuraMenu` does, then
 /// the reading style, the translation and the others beside it, what each card carries in Verses
 /// (the Arabic, the words, the transliteration), the whole Quran as a book in the edition those
-/// choices name (`BookSheet`), and who recites. Whether the sura repeats is the now playing bar's,
+/// choices name (`EditionSheet`), and who recites. Whether the sura repeats is the now playing bar's,
 /// beside the recitation it governs. Each is the site's setting (`PARAMS`), kept on the phone.
 struct ReaderMenu: View {
   let chapter: Chapter
@@ -131,7 +131,7 @@ struct ReaderMenu: View {
       restart()
     }
     .bookmarksSheet(isPresented: $bookmarking)
-    .sheet(item: $book) { BookSheet(edition: $0) }
+    .sheet(item: $book) { EditionSheet(edition: $0) }
   }
 
   /// A switch for one thing a card can carry, on while it is shown.

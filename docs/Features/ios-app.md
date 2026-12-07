@@ -176,7 +176,7 @@ in its own room.
 - A verse landed on is first set just at the page's foot without animation, then glided the last
   screen, since a glide over rows a lazy stack has not built jitters.
 - A copy from Reading carries only what Reading shows.
-- Book in the reader menu raises the Quran as a PDF over the reader (`Features/Quran/BookSheet.swift`),
+- Book in the reader menu raises the Quran as a PDF over the reader (`Features/Quran/EditionSheet.swift`),
   in the edition the menu's choices name: the translation, with the Arabic when it is on the
   page. The table says which build is current (`quran_editions`, its file's hash); the file is
   fetched from the site's address for it (`/quran/book/<key>.pdf`) with the Library's progress

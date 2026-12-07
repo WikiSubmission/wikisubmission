@@ -351,6 +351,11 @@ repository.
 
 ## Decisions
 
+- 2026-12-06: An answer leads every sentence with its point and lets the footnote name the
+  source, never opening on a work ("Appendix 31 reads", "The November 1999 issue makes the same
+  point"). It never names a passage by its number or a reviewed position as such, and never says
+  a footnote was not shown: the footnotes and appendices support the translation and are not
+  integral to the message.
 - 2026-12-05: An answer on its way shows a typing indicator, as Messages does, in place of the
   tracing star and its rotating lines, on the site and in the app. The chat's turns are spaced as
   a thread and come in as they are sent.

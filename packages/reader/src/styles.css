@@ -1441,12 +1441,6 @@
     padding-top: var(--spacing-md);
     border-top: var(--spacing-hairline) solid var(--color-hairline-1);
   }
-  /* Where a passage is, on the line beneath it beside its link, in small capitals as an old index
-     prints its references. */
-  .result-reference {
-    font-variant-caps: all-small-caps;
-    letter-spacing: 0.06em;
-  }
   /* A printed source's head (an appendix, an issue's masthead), in small capitals as the book sets its heads. */
   .result-head-caps {
     font-variant-caps: all-small-caps;

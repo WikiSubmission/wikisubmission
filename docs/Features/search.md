@@ -145,7 +145,8 @@ the conversation that follows draw on the same material.
 - **Each as its source.** Every result is a card (`ResultItem`), read top down: what it is after
   the glyph of its kind, who wrote it where that matters, then each passage it found. A verse is
   its whole text. Any other passage is the sentences around its first match (`contextSpan` in
-  `@ws/quran`, through `matchWindow`), then where it is. A source is one result however many of
+  `@ws/quran`, through `matchWindow`), then where it is ("Sura 15, The Hijr Valley"), as
+  written rather than in capitals. A source is one result however many of
   its places matched. The card opens its first place, its link named for a screen reader
   (`RESULT_ACTIONS`), and a later place that goes elsewhere opens from its own words. Each kind
   is set as its source is where it lives (`ResultKind`: verse, subtitle, footnote, the
@@ -200,4 +201,5 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
-None yet.
+- 2026-12-06: Where a passage is reads as written ("Sura 15, The Hijr Valley"), not in small
+  capitals.

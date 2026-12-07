@@ -191,7 +191,7 @@ export function ResultItem({
 
 /**
  * A passage a result found: its words, with what matched marked, in its item's face and the first
- * ink, then where it is beneath, in small capitals in the second ink. The card's own link opens its
+ * ink, then where it is beneath, written as it is, in the caption role and the second ink. The card's own link opens its
  * first place; a later place with an `href` of its own opens with a press on its words, as the
  * app's do. A footnote is italic, except in a right-to-left script, which has no italic. The line
  * beneath is the interface's, left to right.
@@ -244,7 +244,7 @@ export function ResultExcerpt({
       </Text>
       {reference ? (
         <Text as="div" font="caption" dir="ltr" lang="en" className="flex">
-          <Text as="span" font="caption" color="secondary" className="result-reference">
+          <Text as="span" font="caption" color="secondary">
             {reference}
           </Text>
         </Text>

@@ -8,13 +8,12 @@ import {
   HStack,
   Option,
   OptionList,
-  Text,
   VStack,
 } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../lib/auth/server";
 import { toolById } from "../../../../../lib/dashboard/tools";
-import { count } from "../../../../../lib/format";
+import { count, plural } from "../../../../../lib/format";
 import { linkHostable, linkKindFor } from "../../../../../lib/library/files";
 import { libraryLocation, libraryReader } from "../../../../../lib/library/labels";
 import { requireTool } from "../../../_frame/access";
@@ -35,8 +34,9 @@ const PREVIEW = 6;
 
 /**
  * One work, in the sheet over the list, every part of it changed in place: its facts, then where
- * it stands for readers and SubmissionAI, its sources, its authors, its topics, and last its text. Its public
- * page is at the trailing end of the sheet's foot; Remove, a developer's, at the leading end.
+ * it stands for readers and SubmissionAI, its credits, its topics, then its sources and text, and
+ * its positions. Its public page is at the trailing end of the sheet's foot; Remove, a
+ * developer's, at the leading end.
  */
 export default async function WorkPage({ params }: { params: Promise<{ id: string }> }) {
   const { viewer } = await requireTool("library-works");
@@ -70,6 +70,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
   // What the work still lacks, said at the head of its sheet, whichever view is open. A work
   // kept out of AI is a choice and is not among them.
   const lacking = [
+    work.attention ? { id: "check", where: "Check", words: work.attention } : null,
     resources.some((r) => r.storage_path)
       ? null
       : { id: "file", where: "File", words: "No copy is kept here" },
@@ -89,7 +90,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
         {atLeast(viewer.role, "developer") ? (
           <div className="me-auto">
             <RemoveRecord
-              label="Remove"
+              label="Remove work"
               note={`${work.title} and its text will be gone from the Library. Its kept files stay in storage.`}
               remove={removeWork.bind(null, work.id)}
               back={toolById("library-works").href}
@@ -98,13 +99,12 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
         ) : null}
         {seen ? (
           <ButtonLink href={`/library/work/${work.slug}`} target="_blank" rel="noreferrer">
-            See it on the site
             <ArrowOutGlyph aria-hidden />
+            Public page
           </ButtonLink>
         ) : null}
       </PageSheetFooter>
       <VStack spacing="lg">
-        {work.attention ? <Text color="danger">{work.attention}</Text> : null}
         <NeedList label="What it still needs" needs={lacking} />
         <SheetViews
           label="Parts of the work"
@@ -125,7 +125,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                   <Group
                     id="authors"
                     title="Credits"
-                    aside={
+                    action={
                       authors.length ? (
                         <AddLabel
                           kind="author"
@@ -141,7 +141,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                   <Group
                     id="topics"
                     title="Topics"
-                    aside={
+                    action={
                       topics.length ? (
                         <AddLabel
                           kind="topic"
@@ -170,7 +170,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                   <Group
                     id="sources"
                     title="Sources"
-                    aside={resources.length ? <AttachResource work={work} glyph /> : undefined}
+                    action={resources.length ? <AttachResource work={work} glyph /> : undefined}
                   >
                     {resources.length ? (
                       <VStack spacing="sm">
@@ -184,6 +184,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                                 resource={r}
                                 editable
                                 hosted={resources.filter((x) => x.storage_path).map((x) => x.kind)}
+                                parts={text.total}
                               />
                             ))}
                         </Facts>
@@ -204,7 +205,9 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                   <Group
                     id="text"
                     title="Text"
-                    aside={!reader && text.parts.length ? <AddText work={work} glyph /> : undefined}
+                    action={
+                      !reader && text.parts.length ? <AddText work={work} glyph /> : undefined
+                    }
                   >
                     {text.parts.length ? (
                       <VStack spacing="md">
@@ -220,11 +223,9 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                           ))}
                         </OptionList>
                         {text.total > PREVIEW ? (
-                          <HStack>
-                            <ButtonLink href={textHref(work.id)}>
-                              {`All ${text.total.toLocaleString("en-US")} parts`}
-                            </ButtonLink>
-                          </HStack>
+                          <ButtonLink href={textHref(work.id)} className="self-start">
+                            {`All ${plural(text.total, "part", "parts")}`}
+                          </ButtonLink>
                         ) : null}
                       </VStack>
                     ) : reader ? (
@@ -235,11 +236,11 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                       </EmptyState>
                     ) : (
                       // A kept file reads its text from here, where the text will stand; a file that
-                      // could not be read says why.
+                      // could not be read says why on its own row among the sources.
                       <EmptyState
                         action={
                           kept ? (
-                            <HStack spacing="sm" className="flex-wrap">
+                            <HStack spacing="sm" wrap>
                               <ReadText work={work} resource={kept} />
                               <AddText work={work} />
                             </HStack>
@@ -248,11 +249,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                           )
                         }
                       >
-                        {kept?.extraction_error
-                          ? `No text yet. The file could not be read: ${kept.extraction_error}`
-                          : kept
-                            ? "No text yet. Read it from the kept file, or add it by hand."
-                            : "No text yet."}
+                        No text yet.
                       </EmptyState>
                     )}
                   </Group>
@@ -263,18 +260,15 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
               id: "positions",
               label: "Positions",
               count: count(positions.data?.length ?? 0),
+              // The one group in its view, so the segment chosen is its heading.
               content: (
-                <VStack spacing="lg">
-                  <Group
-                    id="positions"
-                    title="Positions"
-                    note="What it explicitly teaches, each statement with its quotes, for SubmissionAI once approved."
-                    aside={
-                      positions.data?.length ? <AddPosition work={work.id} glyph /> : undefined
-                    }
-                  >
-                    <WorkPositions work={work.id} positions={positions.data ?? []} />
-                  </Group>
+                <VStack spacing="md">
+                  <WorkPositions work={work.id} positions={positions.data ?? []} />
+                  {positions.data?.length ? (
+                    <HStack spacing="sm">
+                      <AddPosition work={work.id} glyph />
+                    </HStack>
+                  ) : null}
                 </VStack>
               ),
             },

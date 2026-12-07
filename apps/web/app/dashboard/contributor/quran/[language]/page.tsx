@@ -1,7 +1,7 @@
-import { ButtonLink, Grid, HStack, Meter, Text, VStack } from "@ws/ui";
+import { ButtonLink, Fact, Facts, Grid, HStack, Meter, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { isLanguage, LANGUAGES } from "../../../../../lib/dashboard/quran-data";
-import { count } from "../../../../../lib/format";
+import { count, plural } from "../../../../../lib/format";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../_frame/access";
 import { SheetTitle } from "../../../_frame/sheet-frame";
@@ -32,8 +32,8 @@ const at = (id: string) => id.split(":").map(Number) as [number, number];
 /**
  * A language in the sheet, for someone who comes back to it day after day: the way on (the
  * first verse missing something after the one they last wrote, so their place is kept, with the
- * first gap in the whole book beside it where that is somewhere else), what they wrote in it
- * today, how far each kind has come as a meter, and its suras, each with its own progress, for
+ * first gap in the whole book beside it where that is somewhere else), how many changes they made
+ * in it today, how far each kind has come as a meter, and its suras, each with its own count, for
  * going anywhere else. A verse's page walks on from there.
  */
 export default async function LanguagePage({ params }: Params) {
@@ -54,22 +54,10 @@ export default async function LanguagePage({ params }: Params) {
     return workHref(language, c, v);
   };
   const onward = place.resume
-    ? {
-        id: place.resume,
-        label: `Continue at ${place.resume}`,
-        why: `The next verse to write after ${place.last}, the last you wrote.`,
-      }
+    ? { id: place.resume, label: `Continue at ${place.resume}` }
     : place.missing
-      ? {
-          id: place.missing,
-          label: `Write ${place.missing}`,
-          why: "The first verse missing something.",
-        }
-      : {
-          id: "1:1",
-          label: "Read from 1:1",
-          why: "Every verse has its words. Read it through to check them.",
-        };
+      ? { id: place.missing, label: `Write ${place.missing}` }
+      : { id: "1:1", label: "Read from 1:1" };
   // The first gap in the whole book, where their own place is further on.
   const earlier = place.missing && place.missing !== onward.id ? place.missing : null;
   const kinds = [
@@ -82,21 +70,18 @@ export default async function LanguagePage({ params }: Params) {
     <>
       <SheetTitle title={l.label} caption={l.native === l.label ? undefined : l.native} />
       <VStack spacing="lg">
-        <VStack spacing="sm" alignment="leading">
-          <HStack spacing="sm" className="flex-wrap">
-            <ButtonLink variant="primary" href={href(onward.id)}>
-              {onward.label}
-            </ButtonLink>
-            {earlier ? <ButtonLink href={href(earlier)}>First gap, {earlier}</ButtonLink> : null}
-          </HStack>
-          <Text font="caption">
-            {onward.why}
-            {place.today
-              ? ` ${count(place.today)} ${place.today === 1 ? "change" : "changes"} from you today.`
-              : ""}
-          </Text>
-        </VStack>
-        <Group id="progress" title="How far it has come">
+        <HStack spacing="sm" wrap>
+          <ButtonLink variant="primary" href={href(onward.id)}>
+            {onward.label}
+          </ButtonLink>
+          {earlier ? <ButtonLink href={href(earlier)}>First gap, {earlier}</ButtonLink> : null}
+        </HStack>
+        {place.today ? (
+          <Facts label="Today">
+            <Fact name="Your changes today">{plural(place.today, "change", "changes")}</Fact>
+          </Facts>
+        ) : null}
+        <Group id="progress" title="Progress">
           <Grid cols={4} base={2} spacing="md">
             {kinds.map((k) => (
               <VStack key={k.name} spacing="xs">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip, ChipGroup, HStack, Input, Meter, Table, TableRow, Text, VStack } from "@ws/ui";
+import { Chip, ChipGroup, HStack, Input, Table, TableRow, Text, VStack } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Failure } from "../../../../../components/failure";
@@ -21,18 +21,19 @@ export interface SuraLine {
 }
 
 /*
- * Written ranks by the share of a sura's verses that are written, the furthest along first, since
- * the suras differ in length and the meter shows a share.
+ * Verses ranks by the share of a sura's verses that are written, the furthest along first, since
+ * the suras differ in length.
  */
 const LEADS = { progress: "descending" } as const;
 const BY = { progress: (s: SuraLine) => (s.verses ? s.held / s.verses : 0) };
 
 /**
- * A language's suras, for going anywhere in it: each with how far it has come as a meter and a
- * count, and a title in the language marked where it is still English's. Written ranks them by
- * progress (a second press reverses it, a third gives back the book's order). One chip narrows the
- * list to the suras not finished, with how many there are, and a field goes straight to a verse
- * by its key ("2:255"). A row opens the sura where its writing picks up.
+ * A language's suras, for going anywhere in it: each with how many of its verses are written, and
+ * a title in the language marked where it is still English's. Verses ranks them by progress (a
+ * second press reverses it, a third gives back the book's order). A field goes straight to a verse
+ * by its key ("2:255"), and one chip beneath it narrows the list to the suras not finished, with
+ * how many there are. A row opens the sura where its writing picks up. The recitation's files by
+ * sura read the same way.
  */
 export function SuraList({
   suras,
@@ -68,41 +69,43 @@ export function SuraList({
       columns={[
         { key: "n", header: "Sura", kind: "mono" },
         { key: "title", header: "Title", size: "flex" },
-        { key: "progress", header: "Written", wide: true, sort: sort("progress") },
-        { key: "verses", header: "Verses", kind: "mono", alignment: "trailing" },
+        {
+          key: "verses",
+          header: "Verses",
+          kind: "mono",
+          alignment: "trailing",
+          sort: sort("progress"),
+        },
       ]}
       toolbar={
-        <VStack className="w-full" spacing="sm">
-          <HStack spacing="sm">
-            <form
-              className="flex min-w-0 items-center gap-sm"
-              onSubmit={(e) => {
-                e.preventDefault();
-                go();
-              }}
-            >
-              <Input
-                aria-label="Go to a verse by its key"
-                placeholder="Go to 2:255"
-                inputMode="numeric"
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-              />
-            </form>
-            {open.length ? (
-              <ChipGroup label="Narrow the suras">
-                <Chip
-                  selected={only}
-                  aria-pressed={only}
-                  count={open.length}
-                  onClick={() => setUnfinished(!only)}
-                >
-                  Unfinished
-                </Chip>
-              </ChipGroup>
-            ) : null}
-          </HStack>
-          {why ? <Failure why={why} /> : null}
+        <VStack className="w-full" spacing="sm" alignment="leading">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              go();
+            }}
+          >
+            <Input
+              aria-label="Go to a verse by its key"
+              placeholder="Go to 2:255"
+              inputMode="numeric"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+            />
+          </form>
+          {open.length ? (
+            <ChipGroup label="Narrow the suras">
+              <Chip
+                selected={only}
+                aria-pressed={only}
+                count={open.length}
+                onClick={() => setUnfinished(!only)}
+              >
+                Unfinished
+              </Chip>
+            </ChipGroup>
+          ) : null}
+          <Failure why={why} />
         </VStack>
       }
     >
@@ -117,23 +120,12 @@ export function SuraList({
                 {s.title}
               </span>
             ) : (
-              <span className="flex min-w-0 items-baseline gap-xs">
-                <span className="truncate">{s.english}</span>
+              <HStack as="span" spacing="xs" alignment="baseline" wrap>
+                <span>{s.english}</span>
                 <Text as="span" font="caption" color="tertiary">
                   No title yet
                 </Text>
-              </span>
-            ),
-            progress: (
-              <span className="block w-full">
-                <Meter
-                  label={`Sura ${s.number} written`}
-                  value={s.held}
-                  max={s.verses}
-                  surface="page"
-                  spoken={`${s.held} of ${s.verses} verses`}
-                />
-              </span>
+              </HStack>
             ),
             verses: s.held >= s.verses ? count(s.verses) : `${count(s.held)} of ${count(s.verses)}`,
           }}

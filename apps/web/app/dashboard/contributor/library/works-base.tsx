@@ -1,6 +1,6 @@
 "use client";
 
-import { Text, TextButton } from "@ws/ui";
+import { Button, EmptyState } from "@ws/ui";
 import { useEffect, useState } from "react";
 import { TRY_AGAIN } from "../../../../content/errors";
 import { browserAuth } from "../../../../lib/auth/client";
@@ -28,11 +28,8 @@ export function WorksBase({ filters }: { filters: WorksFilters }) {
   return page?.key === key ? (
     <WorksList filters={filters} page={page.page} />
   ) : failed ? (
-    <Text font="subhead" color="secondary">
-      The list could not be read.{" "}
-      <TextButton font="subhead" onClick={() => setAttempt((a) => a + 1)}>
-        {TRY_AGAIN}
-      </TextButton>
-    </Text>
+    <EmptyState action={<Button onClick={() => setAttempt((a) => a + 1)}>{TRY_AGAIN}</Button>}>
+      The list could not be read.
+    </EmptyState>
   ) : null;
 }

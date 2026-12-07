@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Chip,
   ChipGroup,
   ChipLink,
   EmptyState,
@@ -15,6 +14,7 @@ import {
   Text,
   VStack,
 } from "@ws/ui";
+import { useRouter } from "next/navigation";
 import { LibrarySearch } from "../../../../../components/library-search";
 import { toolById } from "../../../../../lib/dashboard/tools";
 import { count } from "../../../../../lib/format";
@@ -42,39 +42,32 @@ function boardHref(
   return next.size ? `${path}?${next}` : path;
 }
 
-/** The voice beside a statement, said only where it is not his own words. */
+/** The voice beside a statement as a quiet pill, said only where it is not his own words. */
 function voiceMark(voice: string) {
   if (voice === "khalifa") return null;
-  const label = VOICE_LABELS[voice as Voice] ?? voice;
-  return (
-    <Pill size="small" tint="amber" className="shrink-0" fullText={label}>
-      <Text as="span" font="badge" color="primary" className="truncate">
-        {label}
-      </Text>
-    </Pill>
-  );
+  return <Pill size="small">{VOICE_LABELS[voice as Voice] ?? voice}</Pill>;
 }
 
 /**
- * A statement with the work it is drawn from and its voice beside it, in pills that drop to the
- * next line when the statement takes the row; a long work title is cut short and read whole on hover.
+ * A statement, and beneath it the work it is drawn from, wrapping as the statement does, with its
+ * voice beside the work.
  */
 function statementCell(p: PositionRow) {
   const work = p.library_works?.title;
   const voice = voiceMark(p.voice);
   if (!work && !voice) return p.statement;
   return (
-    <HStack spacing="xs" wrap className="min-w-0">
-      <span className="min-w-0">{p.statement}</span>
-      {work ? (
-        <Pill size="small" tint="indigo" className="shrink-0" fullText={`Work: ${work}`}>
-          <Text as="span" font="badge" color="primary" className="truncate">
+    <VStack as="span" spacing="xs" alignment="leading">
+      <span>{p.statement}</span>
+      <HStack as="span" spacing="xs" wrap>
+        {work ? (
+          <Text as="span" font="caption">
             {work}
           </Text>
-        </Pill>
-      ) : null}
-      {voice}
-    </HStack>
+        ) : null}
+        {voice}
+      </HStack>
+    </VStack>
   );
 }
 
@@ -139,53 +132,63 @@ export function PositionsList({
   filters: PositionsFilters;
   page: PositionsPage;
 }) {
+  const router = useRouter();
   const { state, topic, q, scope } = page;
   const listing = !!(topic || q || scope);
   const lower = STATE_LABELS[state].toLowerCase();
-  const pages = page.more ? page.page + 1 : page.page;
   return (
     <VStack spacing="lg">
-      <LibrarySearch
-        path={toolById("library-positions").href}
-        filters={{ ...filters, page: undefined }}
-        placeholder="Words of a statement"
-      />
-      <Segmented aria-label="State" size="large" className="self-start">
-        {STATES.map((s) => (
-          <SegmentedItem
-            key={s}
-            href={boardHref(filters, { state: s })}
-            scroll={false}
-            selected={s === state}
-            aria-label={`${STATE_LABELS[s]}, ${count(page.totals[s])}`}
-          >
-            {STATE_LABELS[s]}
-            <Text as="span" font="label-sm" color="secondary" className="ms-xs tabular-nums">
-              {count(page.totals[s])}
-            </Text>
-          </SegmentedItem>
-        ))}
-      </Segmented>
-      {/* Three ways into the positions of a state: by topic (the table beneath, the way the
+      <VStack spacing="md">
+        <LibrarySearch
+          path={toolById("library-positions").href}
+          filters={{ ...filters, page: undefined }}
+          placeholder="Words of a statement"
+        />
+        <Segmented aria-label="State" size="large" className="self-start">
+          {STATES.map((s) => (
+            <SegmentedItem
+              key={s}
+              href={boardHref(filters, { state: s })}
+              scroll={false}
+              selected={s === state}
+              count={count(page.totals[s])}
+            >
+              {STATE_LABELS[s]}
+            </SegmentedItem>
+          ))}
+        </Segmented>
+        {/* Three ways into the positions of a state: by topic (the table beneath, the way the
           board opens), every one newest first, and the ones filed under no topic yet, which
           nothing listed before. */}
-      <ChipGroup label="Show" visibleLabel scroll>
-        <ChipLink href={boardHref(filters, { topic: undefined })} selected={!topic && !scope}>
-          By topic
-        </ChipLink>
-        <ChipLink href={boardHref(filters, { topic: "all" })} selected={scope === "all"}>
-          Newest first
-        </ChipLink>
-        {page.unfiled || scope === "none" ? (
-          <ChipLink href={boardHref(filters, { topic: "none" })} selected={scope === "none"}>
-            No topic
-            <Text as="span" font="label-sm" color="secondary" className="ms-xs tabular-nums">
-              {count(page.unfiled)}
-            </Text>
+        <ChipGroup label="Show" visibleLabel scroll>
+          <ChipLink href={boardHref(filters, { topic: undefined })} selected={!topic && !scope}>
+            By topic
           </ChipLink>
-        ) : null}
-        {topic ? <Chip selected>{topic.title}</Chip> : null}
-      </ChipGroup>
+          <ChipLink href={boardHref(filters, { topic: "all" })} selected={scope === "all"}>
+            Newest first
+          </ChipLink>
+          {page.unfiled || scope === "none" ? (
+            <ChipLink href={boardHref(filters, { topic: "none" })} selected={scope === "none"}>
+              No topic
+              <Text as="span" font="label-sm" color="secondary" className="ms-xs tabular-nums">
+                {count(page.unfiled)}
+              </Text>
+            </ChipLink>
+          ) : null}
+          {topic ? (
+            <ChipLink
+              href={boardHref(filters, { topic: topic.id })}
+              selected
+              onDismiss={() =>
+                router.push(boardHref(filters, { topic: undefined }), { scroll: false })
+              }
+              dismissLabel={`Let go of ${topic.title}`}
+            >
+              {topic.title}
+            </ChipLink>
+          ) : null}
+        </ChipGroup>
+      </VStack>
       {listing ? (
         page.rows.length ? (
           <VStack spacing="md">
@@ -203,11 +206,10 @@ export function PositionsList({
                 />
               ))}
             </Table>
-            {pages > 1 || page.page > 1 ? (
+            {page.more || page.page > 1 ? (
               <Pagination
                 label="Positions pages"
                 page={page.page}
-                pages={pages}
                 previous={
                   page.page > 1
                     ? boardHref(filters, { ...filters, page: String(page.page - 1) })
@@ -237,9 +239,7 @@ export function PositionsList({
           href={(id) => boardHref(filters, { topic: id })}
         />
       ) : (
-        <EmptyState>
-          {`Nothing ${STATE_LABELS[state].toLowerCase()} yet. Drafts arrive with pnpm db ai:write positions; a contributor writes one on a work's sheet.`}
-        </EmptyState>
+        <EmptyState>{`Nothing ${lower} yet.`}</EmptyState>
       )}
     </VStack>
   );

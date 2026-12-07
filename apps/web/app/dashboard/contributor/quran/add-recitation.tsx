@@ -54,7 +54,8 @@ export function AddRecitation() {
       <FieldDialog
         open={open}
         onClose={() => setOpen(false)}
-        title="A new recitation"
+        title="Add a recitation"
+        saveLabel="Add"
         onSave={save}
         canSave={Boolean(name.trim())}
         busy={pending}
@@ -89,7 +90,7 @@ export function AddRecitation() {
             />,
           )}
           {field(
-            "Short name (if applicable)",
+            "Short name",
             <Input
               aria-label="Short name"
               value={short}

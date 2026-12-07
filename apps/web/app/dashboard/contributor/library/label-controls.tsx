@@ -3,25 +3,21 @@
 import { CREDIT_ROLE_LABELS, CREDIT_ROLES, type CreditRole } from "@ws/db/contract";
 import {
   Button,
-  Chip,
   CloseGlyph,
   EmptyState,
   FieldDialog,
   GlyphButton,
-  Input,
   PlusGlyph,
-  Rail,
   Select,
   Table,
   TableRow,
-  Text,
   VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { Failure } from "../../../../components/failure";
+import { SuggestField } from "../../../../components/suggest-field";
 import { tried } from "../../../../lib/dashboard/refusals";
-import type { Suggested } from "../../../../lib/suggested";
 import { EditOnly } from "../../_frame/edit-access";
 import { creditAuthor, searchAuthors, setAuthorRole, uncreditAuthor } from "./actions/authors";
 import { filePositionTopic, unfilePositionTopic } from "./actions/positions";
@@ -42,7 +38,6 @@ const KINDS = {
     title: "Topics",
     add: "Add a topic",
     find: "Find or name a topic",
-    note: "Choose what it is about, or name a new topic.",
     empty: "Not filed under a topic yet.",
     column: "Topic",
     remove: (name: string) => `Take out of ${name}`,
@@ -53,12 +48,11 @@ const KINDS = {
     unfile: unfileTopic,
   },
   author: {
-    title: "Authors",
-    add: "Add an author",
-    find: "Find or name an author",
-    note: "Choose who made it, or name a new author.",
-    empty: "Not credited to an author yet.",
-    column: "Author",
+    title: "Credits",
+    add: "Add a credit",
+    find: "Find or name a person",
+    empty: "No credits yet.",
+    column: "Name",
     remove: (name: string) => `Take ${name} off the credits`,
     href: authorHref,
     search: searchAuthors,
@@ -70,7 +64,6 @@ const KINDS = {
     title: "Topics",
     add: "Add a topic",
     find: "Find or name a topic",
-    note: "Choose what it is about, or name a new topic.",
     empty: "Under no topic yet.",
     column: "Topic",
     remove: (name: string) => `Take out of ${name}`,
@@ -84,117 +77,44 @@ const KINDS = {
 export type LabelKind = keyof typeof KINDS;
 
 /**
- * The records of a kind there are, narrowed by the words a moment after the last key and leaving
- * out those already taken; null until the first read, which is every record. Reads only while
- * `live`, as a dialog that is open.
+ * The field that names a label: the words typed, and beneath them the records they match as an
+ * option list, as every suggesting field offers them, leaving out those already `taken`. A match
+ * chosen is the record; words that name none are a new one. Words typed out in full that match a
+ * record's name exactly are that record, so typing never makes a twin of one that exists.
  */
-function useLabelSearch(
-  kind: LabelKind,
-  live: boolean,
-  words: string,
-  taken: ReadonlyArray<string>,
-) {
+function useLabelField(kind: LabelKind, taken: ReadonlyArray<string>) {
   const search = KINDS[kind].search;
-  const [found, setFound] = useState<Suggested[] | null>(null);
-  const ticket = useRef(0);
+  const [picked, setPicked] = useState({ value: "", shown: "" });
+  // Every match offered so far, by name, to resolve words typed out in full.
+  const [seen, setSeen] = useState<ReadonlyMap<string, string>>(() => new Map());
   const skip = taken.join(",");
-  useEffect(() => {
-    if (!live) return;
-    const mine = ++ticket.current;
-    const timer = window.setTimeout(
-      async () => {
-        const list = await search(words.trim()).catch(() => []);
-        if (ticket.current === mine)
-          setFound(list.filter((s) => !skip.split(",").includes(s.value)));
-      },
-      words ? 200 : 0,
-    );
-    return () => window.clearTimeout(timer);
-  }, [live, words, skip, search]);
-  return { found, reset: () => setFound(null) };
-}
-
-/**
- * A field for the words and, beneath it, the records they find as a row of small pills that
- * scrolls sideways. Words that name no record yet offer it as new; `chosen` is the record picked,
- * or empty for the new one.
- */
-function LabelField({
-  kind,
-  id,
-  words,
-  setWords,
-  found,
-  chosen,
-  setChosen,
-  pending,
-  autoFocus = false,
-}: {
-  kind: LabelKind;
-  id?: string;
-  words: string;
-  setWords: (words: string) => void;
-  found: Suggested[] | null;
-  chosen: string;
-  setChosen: (id: string) => void;
-  pending: boolean;
-  autoFocus?: boolean;
-}) {
-  const words_ = KINDS[kind];
-  const name = words.trim();
-  const fresh = !!name && !found?.some((s) => s.label.toLowerCase() === name.toLowerCase());
-  return (
-    <>
-      <Input
-        id={id}
-        aria-label={words_.find}
-        placeholder={words_.find}
-        data-autofocus={autoFocus || undefined}
-        autoComplete="off"
-        value={words}
-        disabled={pending}
-        onChange={(e) => {
-          setWords(e.target.value);
-          setChosen("");
-        }}
-      />
-      <Rail className="-mx-xs gap-xs px-xs" aria-label={words_.title}>
-        {fresh ? (
-          <Chip size="small" selected={!chosen} disabled={pending} onClick={() => setChosen("")}>
-            {`New: ${name}`}
-          </Chip>
-        ) : null}
-        {found === null ? (
-          <Text as="span" font="caption" color="secondary" className="h-hit-sm content-center">
-            Loading
-          </Text>
-        ) : (
-          found.map((s) => (
-            <Chip
-              key={s.value}
-              size="small"
-              selected={chosen === s.value}
-              disabled={pending}
-              onClick={() => setChosen(chosen === s.value ? "" : s.value)}
-            >
-              {s.label}
-            </Chip>
-          ))
-        )}
-      </Rail>
-    </>
+  const suggest = useCallback(
+    async (query: string) => {
+      const list = (await search(query.trim())).filter((s) => !skip.split(",").includes(s.value));
+      setSeen(
+        (was) => new Map([...was, ...list.map((s) => [s.label.toLowerCase(), s.value] as const)]),
+      );
+      return list;
+    },
+    [search, skip],
   );
+  const name = picked.shown.trim();
+  // A suggestion chosen puts its id in the value and its name in the field.
+  const chosen =
+    picked.value !== picked.shown ? picked.value : (seen.get(name.toLowerCase()) ?? "");
+  return {
+    picked,
+    setPicked,
+    suggest,
+    name,
+    chosen,
+    reset: () => setPicked({ value: "", shown: "" }),
+  };
 }
 
-/** Whether the words name a record the search did not find, which saving makes. */
-const namesNew = (words: string, found: Suggested[] | null) => {
-  const name = words.trim();
-  return !!name && !found?.some((s) => s.label.toLowerCase() === name.toLowerCase());
-};
-
 /**
- * Give a work a label: the records there are, narrowed by the words in the field above them.
- * Words that name no record yet offer to add it. Those the work already carries are left out.
+ * Give a work a label: a suggesting field over the records there are, leaving out those the work
+ * already carries. Words that name no record add it.
  */
 export function AddLabel({
   kind,
@@ -205,30 +125,27 @@ export function AddLabel({
   kind: LabelKind;
   work: string;
   taken?: ReadonlyArray<string>;
+  /** The small form, with the plus leading the label, for a group's action beneath its list. */
   glyph?: boolean;
 }) {
   const words_ = KINDS[kind];
   const [open, setOpen] = useState(false);
-  const [words, setWords] = useState("");
-  const [chosen, setChosen] = useState("");
   const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
-  const { found, reset } = useLabelSearch(kind, open, words, taken);
-  const fresh = namesNew(words, found);
+  const field = useLabelField(kind, taken);
   const begin = () => {
-    setWords("");
-    reset();
-    setChosen("");
+    field.reset();
     setWhy(null);
     setOpen(true);
   };
   return (
     <EditOnly>
       {glyph ? (
-        <GlyphButton aria-label={words_.add} onClick={begin}>
-          <PlusGlyph />
-        </GlyphButton>
+        <Button size="small" onClick={begin}>
+          <PlusGlyph aria-hidden />
+          {words_.add}
+        </Button>
       ) : (
         <Button onClick={begin}>{words_.add}</Button>
       )}
@@ -236,15 +153,14 @@ export function AddLabel({
         open={open}
         onClose={() => setOpen(false)}
         title={words_.add}
-        note={words_.note}
         saveLabel="Add"
-        canSave={!!chosen || fresh}
+        canSave={!!field.name}
         busy={pending}
         error={why}
         onSave={() =>
           start(async () => {
             const result = await words_
-              .file(work, chosen || null, chosen ? "" : words.trim())
+              .file(work, field.chosen || null, field.chosen ? "" : field.name)
               .catch(() => ({ error: "Not added." }));
             if ("error" in result) setWhy(result.error ?? "Not added.");
             else {
@@ -254,15 +170,14 @@ export function AddLabel({
           })
         }
       >
-        <LabelField
-          kind={kind}
-          words={words}
-          setWords={setWords}
-          found={found}
-          chosen={chosen}
-          setChosen={setChosen}
-          pending={pending}
-          autoFocus
+        <SuggestField
+          label={words_.find}
+          placeholder={words_.find}
+          value={field.picked.value}
+          shown={field.picked.shown}
+          disabled={pending}
+          suggest={field.suggest}
+          onChange={field.setPicked}
         />
       </FieldDialog>
     </EditOnly>
@@ -270,44 +185,32 @@ export function AddLabel({
 }
 
 /**
- * Who made a work that is not added yet, picked as a work's own sheet picks its authors, with the
+ * Who made a work that is not added yet, picked as a work's own sheet picks its credits, with the
  * capacity they are credited in. Reports the credit as it stands, or null while none is named.
  */
 export function CreditPicker({
-  id,
   pending,
   onChange,
 }: {
-  id: string;
   pending: boolean;
   onChange: (credit: FirstCredit | null) => void;
 }) {
-  const [words, setWords] = useState("");
-  const [chosen, setChosen] = useState("");
   const [role, setRole] = useState<CreditRole>("author");
-  const { found } = useLabelSearch("author", true, words, []);
-  const fresh = namesNew(words, found);
-  const label = found?.find((s) => s.value === chosen)?.label;
+  const field = useLabelField("author", []);
+  const { chosen, name } = field;
   useEffect(() => {
-    onChange(
-      chosen && label
-        ? { author: chosen, name: label, role }
-        : fresh
-          ? { author: null, name: words.trim(), role }
-          : null,
-    );
-  }, [chosen, label, fresh, words, role, onChange]);
+    onChange(chosen ? { author: chosen, name, role } : name ? { author: null, name, role } : null);
+  }, [chosen, name, role, onChange]);
   return (
     <>
-      <LabelField
-        kind="author"
-        id={id}
-        words={words}
-        setWords={setWords}
-        found={found}
-        chosen={chosen}
-        setChosen={setChosen}
-        pending={pending}
+      <SuggestField
+        label={KINDS.author.find}
+        placeholder={KINDS.author.find}
+        value={field.picked.value}
+        shown={field.picked.shown}
+        disabled={pending}
+        suggest={field.suggest}
+        onChange={field.setPicked}
       />
       <Select
         aria-label="Role"

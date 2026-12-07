@@ -1,7 +1,7 @@
 import "server-only";
 
 import { DockMark } from "@ws/reader";
-import { Meter, Pill, Table, TableRow, Text } from "@ws/ui";
+import { HStack, Pill, Table, TableRow } from "@ws/ui";
 import { count } from "../../../../lib/format";
 import {
   languageLabel,
@@ -36,7 +36,6 @@ export async function RecitationsBoard() {
       label="Recitations"
       columns={[
         { key: "name", header: "Reciter" },
-        { key: "progress", header: "Files", size: "flex", wide: true },
         { key: "verses", header: "Verses", kind: "mono", alignment: "trailing" },
       ]}
       toolbar={list.length ? <div>{add}</div> : undefined}
@@ -49,39 +48,15 @@ export async function RecitationsBoard() {
           href={recitationHref(r.id)}
           cells={{
             name: (
-              <span className="flex min-w-0 items-center gap-xs">
+              <HStack as="span" spacing="xs" wrap>
                 <DockMark label={languageLabel(r.language)}>{languageMark(r.language)}</DockMark>
-                <span className="truncate">{r.name}</span>
+                <span>{r.name}</span>
                 {r.in_progress ? (
-                  <Pill size="small" tone={r.published ? "wash" : "quiet"} className="shrink-0">
-                    <Text as="span" font="badge" color={r.published ? "accent" : "secondary"}>
-                      {r.published ? "Live, in progress" : "In progress"}
-                    </Text>
-                  </Pill>
-                ) : r.published ? null : r.held >= verses ? (
-                  <Pill size="small" tone="wash" className="shrink-0">
-                    <Text as="span" font="badge" color="accent">
-                      Ready to go live
-                    </Text>
-                  </Pill>
-                ) : (
-                  <Pill size="small" className="shrink-0">
-                    <Text as="span" font="badge" color="secondary">
-                      Not live
-                    </Text>
-                  </Pill>
+                  <Pill size="small">{r.published ? "Live, in progress" : "In progress"}</Pill>
+                ) : r.published ? null : (
+                  <Pill size="small">{r.held >= verses ? "Ready to go live" : "Not live"}</Pill>
                 )}
-              </span>
-            ),
-            progress: (
-              <span className="block w-full">
-                <Meter
-                  label={`${r.name}, verses with a file`}
-                  value={r.held}
-                  max={verses}
-                  surface="page"
-                />
-              </span>
+              </HStack>
             ),
             verses: r.held >= verses ? count(verses) : `${count(r.held)} of ${count(verses)}`,
           }}

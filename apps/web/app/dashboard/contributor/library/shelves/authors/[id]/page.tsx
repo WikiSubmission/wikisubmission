@@ -12,7 +12,7 @@ import { removeAuthor } from "../../../actions/authors";
 import { FiledWorks } from "../../filed-works";
 import { AuthorFacts } from "../../shelf-facts";
 
-/** One author: the name, the works credited to it, and Remove, which takes it off them all. */
+/** One author: the name, the works that credit them, and Remove, which takes them off every one. */
 export default async function AuthorPage({ params }: { params: Promise<{ id: string }> }) {
   await requireTool("library-shelves");
   const { id } = await params;
@@ -36,8 +36,8 @@ export default async function AuthorPage({ params }: { params: Promise<{ id: str
       <PageSheetFooter>
         <div className="me-auto">
           <RemoveRecord
-            label="Remove"
-            note={`${author.data.name} will be gone, and the works credited to it uncredited. The works stay.`}
+            label="Remove author"
+            note={`${author.data.name} is removed and taken off every work. The works stay.`}
             remove={removeAuthor.bind(null, id)}
             back={toolById("library-shelves").href}
           />
@@ -46,10 +46,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ id: str
       <VStack spacing="lg">
         <AuthorFacts author={author.data} />
         <Group id="works" title="Works">
-          <FiledWorks
-            works={works.data ?? []}
-            empty="Nothing is credited to it yet. Add it from a work's sheet."
-          />
+          <FiledWorks works={works.data ?? []} empty={`No work credits ${author.data.name} yet.`} />
         </Group>
       </VStack>
     </>

@@ -1,5 +1,4 @@
 import { isUuid, libraryWork } from "@ws/db";
-import { ButtonLink, HStack, Spacer, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../../lib/auth/server";
 import { libraryLocation } from "../../../../../../../lib/library/labels";
@@ -42,18 +41,13 @@ export default async function PartPage({
         caption={work.title}
         back={{ href: textHref(id), label: "Text" }}
       />
-      <VStack spacing="md">
-        {/* The parts on either side, so a text is read and mended in a run, not a part at a
-            time by way of its list. */}
-        <HStack spacing="sm">
-          {at > 0 ? <ButtonLink href={partHref(id, at - 1)}>{`Part ${at}`}</ButtonLink> : null}
-          <Spacer />
-          {after.count ? (
-            <ButtonLink href={partHref(id, at + 1)}>{`Part ${at + 2}`}</ButtonLink>
-          ) : null}
-        </HStack>
-        <PartEditor key={`${part.data.id}-${work.revision}`} work={work} part={part.data} />
-      </VStack>
+      <PartEditor
+        key={`${part.data.id}-${work.revision}`}
+        work={work}
+        part={part.data}
+        previous={at > 0 ? { href: partHref(id, at - 1), label: `Part ${at}` } : undefined}
+        next={after.count ? { href: partHref(id, at + 1), label: `Part ${at + 2}` } : undefined}
+      />
     </>
   );
 }

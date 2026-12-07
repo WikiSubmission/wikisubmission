@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckSeal, Meter, Table, TableRow } from "@ws/ui";
+import { CheckSeal, HStack, Table, TableRow } from "@ws/ui";
 import { count } from "../../../../lib/format";
 import { RequestEdit } from "../../_frame/request-edit";
 import { ranked, useOrder } from "../../_frame/use-order";
@@ -11,7 +11,7 @@ export interface LanguageRow {
   href: string;
   /** The name as the row says it: "French, Français". */
   name: string;
-  /** The English name alone, for the meter's reading and the request. */
+  /** The English name alone, for the request. */
   label: string;
   /** How much of each kind the language holds. */
   verses: number;
@@ -29,15 +29,12 @@ export interface LanguageRow {
 const of = (held: number, whole: number) =>
   held >= whole ? count(whole) : `${count(held)} of ${count(whole)}`;
 
-/*
- * Both headings rank by the verses written, since the meter and the count say the same thing,
- * most first.
- */
-const LEADS = { progress: "descending", verses: "descending" } as const;
-const BY = { progress: (l: LanguageRow) => l.verses, verses: (l: LanguageRow) => l.verses };
+/* Verses ranks by the verses written, most first. */
+const LEADS = { verses: "descending" } as const;
+const BY = { verses: (l: LanguageRow) => l.verses };
 
 /**
- * The languages' table, ranked in place: Written and Verses put the furthest along first, a
+ * The languages' table, ranked in place: Verses puts the furthest along first, a
  * second press the least, a third the order the reader offers them. It stands apart from its
  * board because the board is read on the server, where a layout cannot hear a press.
  */
@@ -57,7 +54,6 @@ export function LanguagesTable({
       label="Languages"
       columns={[
         { key: "language", header: "Language" },
-        { key: "progress", header: "Written", size: "flex", wide: true, sort: sort("progress") },
         {
           key: "verses",
           header: "Verses",
@@ -79,7 +75,6 @@ export function LanguagesTable({
             ]
           : []),
       ]}
-      footer="A new language is added by a developer once it is approved, and then written here."
     >
       {ranked(rows, order, BY).map((l) => (
         <TableRow
@@ -87,20 +82,10 @@ export function LanguagesTable({
           href={l.href}
           cells={{
             language: (
-              <span className="flex min-w-0 items-center gap-xs">
-                <span className="truncate">{l.name}</span>
+              <HStack as="span" spacing="xs">
+                <span>{l.name}</span>
                 {l.writes ? <CheckSeal label="You can write this language" /> : null}
-              </span>
-            ),
-            progress: (
-              <span className="block w-full">
-                <Meter
-                  label={`${l.label} verses written`}
-                  value={l.verses}
-                  max={whole.verses}
-                  surface="page"
-                />
-              </span>
+              </HStack>
             ),
             verses: of(l.verses, whole.verses),
             subtitles: of(l.subtitles, whole.subtitles),

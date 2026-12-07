@@ -1,3 +1,4 @@
+import { PageSheetFooter } from "@ws/reader";
 import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { supabaseEnv } from "../../../../../../../lib/auth/env";
@@ -27,8 +28,8 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * One sura of a recitation, a page within its sheet: every verse with its words in the
- * recitation's language, its file to hear, and the way to add, replace or remove it, or remove the
- * whole sura's files at once (asked first). The whole
+ * recitation's language, its file to hear, and the way to add, replace or remove it; removing the
+ * whole sura's files at once (asked first) leads the sheet's footer. The whole
  * sura plays from its first file on, each verse marked as it is heard, which is how a reciter's
  * feedback is gathered.
  */
@@ -39,6 +40,7 @@ export default async function RecitationSuraPage({ params }: Params) {
   if (!RECITER_ID.test(p.id) || !Number.isInteger(chapter)) notFound();
   const sura = await recitationSura(p.id, chapter);
   if (!sura) notFound();
+  const held = sura.verses.filter((v) => v.updated !== null).length;
   return (
     <>
       <SheetTitle
@@ -46,17 +48,16 @@ export default async function RecitationSuraPage({ params }: Params) {
         caption={sura.reciter.name}
         back={{ label: sura.reciter.name, href: recitationHref(p.id) }}
       />
+      {held ? (
+        <PageSheetFooter>
+          <div className="me-auto">
+            <RemoveFiles reciter={p.id} name={sura.reciter.name} chapter={chapter} held={held} />
+          </div>
+        </PageSheetFooter>
+      ) : null}
       <VStack spacing="lg">
         <Group id="files" title="Files">
-          <VStack spacing="md">
-            <RecitationUpload reciter={p.id} />
-            <RemoveFiles
-              reciter={p.id}
-              name={sura.reciter.name}
-              chapter={chapter}
-              held={sura.verses.filter((v) => v.updated !== null).length}
-            />
-          </VStack>
+          <RecitationUpload reciter={p.id} />
         </Group>
         <VerseFiles
           reciter={p.id}

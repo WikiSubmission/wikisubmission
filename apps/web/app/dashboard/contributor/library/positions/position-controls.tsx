@@ -3,10 +3,9 @@
 import type { Row } from "@ws/db";
 import {
   Button,
-  CloseGlyph,
   EmptyState,
   FieldDialog,
-  GlyphButton,
+  HStack,
   Input,
   Pill,
   PlusGlyph,
@@ -20,7 +19,6 @@ import {
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Failure } from "../../../../../components/failure";
 import { EditOnly } from "../../../_frame/edit-access";
 import { RecordFacts, type RecordField } from "../../../_frame/record-facts";
 import { SegmentedFact } from "../../../_frame/segmented-fact";
@@ -119,8 +117,8 @@ function evidenceMark(state: string) {
 
 /**
  * The quotes that support a position, each with where it sits in the work (a link to the part,
- * for a work with its own text), its voice where it is not his, whether the text still holds it,
- * and a quiet x that takes it off.
+ * for a work with its own text), its voice as a quiet pill where it is not his, whether the text
+ * still holds it, and Remove, which asks first.
  */
 export function EvidenceList({
   position,
@@ -132,7 +130,8 @@ export function EvidenceList({
   evidence: ReadonlyArray<Row<"ai_position_evidence">>;
 }) {
   const router = useRouter();
-  const [why, setWhy] = useState("");
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
   if (!evidence.length)
     return (
@@ -158,17 +157,12 @@ export function EvidenceList({
             key={e.id}
             cells={{
               quote: (
-                <>
+                <HStack as="span" spacing="xs" wrap>
                   <Text as="span">{`“${e.quote}”`}</Text>
                   {e.voice !== "khalifa" ? (
-                    <>
-                      {" "}
-                      <Text as="span" font="caption" color="secondary">
-                        {VOICE_LABELS[e.voice as Voice] ?? e.voice}
-                      </Text>
-                    </>
+                    <Pill size="small">{VOICE_LABELS[e.voice as Voice] ?? e.voice}</Pill>
                   ) : null}
-                </>
+                </HStack>
               ),
               where:
                 work && !work.document ? (
@@ -179,26 +173,44 @@ export function EvidenceList({
               state: evidenceMark(e.state),
               remove: (
                 <EditOnly>
-                  <GlyphButton
-                    aria-label="Take this quote off"
-                    disabled={pending}
-                    onClick={() =>
-                      start(async () => {
-                        const refused = await removeEvidence(e.id).catch(() => "Not removed.");
-                        setWhy(refused ?? "");
-                        if (!refused) router.refresh();
-                      })
-                    }
+                  <Button
+                    size="small"
+                    destructive
+                    aria-label={`Remove the quote at ${e.location}`}
+                    onClick={() => {
+                      setWhy(null);
+                      setRemoving(e.id);
+                    }}
                   >
-                    <CloseGlyph color="tertiary" />
-                  </GlyphButton>
+                    Remove
+                  </Button>
                 </EditOnly>
               ),
             }}
           />
         ))}
       </Table>
-      {why ? <Failure why={why} /> : null}
+      <FieldDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title="Remove quote"
+        note="The quote no longer supports the position."
+        saveLabel="Remove"
+        destructive
+        busy={pending}
+        error={why}
+        onSave={() =>
+          start(async () => {
+            if (!removing) return;
+            const refused = await removeEvidence(removing).catch(() => "Not removed.");
+            setWhy(refused);
+            if (!refused) {
+              setRemoving(null);
+              router.refresh();
+            }
+          })
+        }
+      />
     </VStack>
   );
 }
@@ -227,9 +239,10 @@ export function AddEvidence({ position, glyph = false }: { position: string; gly
   return (
     <EditOnly>
       {glyph ? (
-        <GlyphButton aria-label="Add a quote" onClick={begin}>
-          <PlusGlyph />
-        </GlyphButton>
+        <Button size="small" onClick={begin}>
+          <PlusGlyph aria-hidden />
+          Add quote
+        </Button>
       ) : (
         <Button onClick={begin}>Add a quote</Button>
       )}
@@ -267,6 +280,7 @@ export function AddEvidence({ position, glyph = false }: { position: string; gly
         <TextArea
           aria-label="Quote"
           placeholder="The words, as the text has them"
+          maxLength={1000}
           value={quote}
           disabled={pending}
           onChange={(e) => setQuote(e.target.value)}
@@ -290,8 +304,9 @@ export function AddEvidence({ position, glyph = false }: { position: string; gly
 }
 
 /**
- * A work's positions, on its sheet: each statement with its state, opening the position; and the
- * way to write one, which arrives proposed and takes its quotes on its own sheet.
+ * A work's positions, on its sheet: each statement with its state as a quiet pill where it is not
+ * approved, opening the position; and the way to write one, which arrives proposed and takes its
+ * quotes on its own sheet.
  */
 export function WorkPositions({
   work,
@@ -317,7 +332,7 @@ export function WorkPositions({
             statement: p.statement,
             state:
               p.state === "approved" ? null : (
-                <Pill size="small" tone={p.state === "retired" ? "quiet" : "live"}>
+                <Pill size="small">
                   {STATE_LABELS[p.state as (typeof STATES)[number]] ?? p.state}
                 </Pill>
               ),
@@ -340,16 +355,17 @@ export function AddPosition({ work, glyph = false }: { work: string; glyph?: boo
   return (
     <EditOnly>
       {glyph ? (
-        <GlyphButton
-          aria-label="Write a position"
+        <Button
+          size="small"
           onClick={() => {
             setStatement("");
             setWhy(null);
             setOpen(true);
           }}
         >
-          <PlusGlyph />
-        </GlyphButton>
+          <PlusGlyph aria-hidden />
+          Write a position
+        </Button>
       ) : (
         <Button
           onClick={() => {
@@ -387,6 +403,7 @@ export function AddPosition({ work, glyph = false }: { work: string; glyph?: boo
           aria-label="Statement"
           placeholder="The Quran is the only source of religious law."
           data-autofocus
+          maxLength={600}
           value={statement}
           disabled={pending}
           onChange={(e) => setStatement(e.target.value)}

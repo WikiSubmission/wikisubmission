@@ -1,14 +1,13 @@
 "use client";
 
 import type { LibrarySection, Row } from "@ws/db";
-import { Table, TableRow, VStack } from "@ws/ui";
+import { ChevronGlyph, HStack, NavLink, Table, TableRow, Text, VStack } from "@ws/ui";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Failure } from "../../../../../components/failure";
 import { count } from "../../../../../lib/format";
 import { useDragOrder } from "../../../_frame/drag-order";
 import { useEditAccess } from "../../../_frame/edit-access";
-import { Group } from "../../../_frame/tab-page";
 import { reorderShelves } from "../actions/shelves";
 import { shelfHref } from "../links";
 import { SORT_LABELS } from "./sorts";
@@ -78,19 +77,20 @@ function SeriesTable({
 }
 
 /**
- * The sections in their own order, each a group with its series beneath. A section is dragged
- * by the grip at its heading onto another section's group, which takes the fill as the place
- * it will land; its series are dragged among themselves in its table.
+ * The sections in their own order, each a group with its series beneath. Its heading opens the
+ * section, led by the grip that drags it, as a row's grip leads the row, onto another section's
+ * group, which takes the fill as the place it will land; its series are dragged among themselves
+ * in its table, and its own action (Add series) stands beneath them, as every group's does.
  */
 export function SortedShelves({
   sections,
   counts,
-  asides,
+  actions,
 }: {
   sections: LibrarySection[];
   counts: Record<string, number>;
-  /** Each section's heading controls (the pencil and the plus), by section id. */
-  asides: Record<string, ReactNode>;
+  /** Each section's action beneath its series, by section id. */
+  actions: Record<string, ReactNode>;
 }) {
   const order = useOrder(sections);
   const ordered = order.ordered;
@@ -108,18 +108,24 @@ export function SortedShelves({
                 : undefined
           }
         >
-          <Group
-            id={`section-${s.slug}`}
-            title={s.title}
-            aside={
-              <span className="flex items-center gap-xs">
-                {sections.length > 1 ? order.grip(s) : null}
-                {asides[s.id]}
-              </span>
-            }
-          >
+          <VStack as="section" aria-labelledby={`section-${s.slug}`} spacing="md">
+            <HStack spacing="xs">
+              {sections.length > 1 ? order.grip(s) : null}
+              <Text as="h2" id={`section-${s.slug}`} font="heading">
+                <NavLink
+                  href={shelfHref(s.id)}
+                  font="heading"
+                  color="primary"
+                  className="items-baseline gap-xs"
+                >
+                  {s.title}
+                  <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+                </NavLink>
+              </Text>
+            </HStack>
             <SeriesTable section={s} counts={counts} />
-          </Group>
+            {actions[s.id] ? <HStack spacing="sm">{actions[s.id]}</HStack> : null}
+          </VStack>
         </div>
       ))}
       {order.why ? <Failure why={order.why} /> : null}

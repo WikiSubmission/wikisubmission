@@ -5,6 +5,8 @@ import { PageSheetFooter } from "@ws/reader";
 import {
   AddGlyph,
   Button,
+  ButtonLink,
+  ChevronGlyph,
   EditGlyph,
   Fact,
   Facts,
@@ -22,7 +24,7 @@ import { useState, useTransition } from "react";
 import { Failure } from "../../../../components/failure";
 import { longDay } from "../../../../lib/format";
 import { LIBRARY_KINDS, libraryFormat, libraryLocation } from "../../../../lib/library/labels";
-import { EditOnly } from "../../_frame/edit-access";
+import { EditOnly, useEditAccess } from "../../_frame/edit-access";
 import { LiveSwitch } from "../../_frame/live-switch";
 import { RecordFacts, type RecordField } from "../../_frame/record-facts";
 import { RemoveRecord } from "../../_frame/remove-record";
@@ -274,17 +276,25 @@ function PrefaceFact({ work, editable }: { work: Row<"library_works">; editable:
 }
 
 /**
- * One part of a work's text on a page of its own: where it sits, then its words, Save at the
- * trailing end of the sheet's foot once something differs, and Remove at the leading end.
+ * One part of a work's text on a page of its own: where it sits, then its words, closed to someone
+ * who may only read. The sheet's foot holds Remove at the leading end, then the parts on either
+ * side, so a text is read and mended in a run rather than a part at a time by way of its list, and
+ * Save at the trailing end once something differs.
  */
 export function PartEditor({
   work,
   part,
+  previous,
+  next,
 }: {
   work: Row<"library_works">;
   part: Row<"library_text_parts">;
+  /** The parts on either side, where there is one: the address and the words of its step. */
+  previous?: { href: string; label: string } | undefined;
+  next?: { href: string; label: string } | undefined;
 }) {
   const router = useRouter();
+  const editable = useEditAccess();
   const [body, setBody] = useState(part.body);
   const [time, setTime] = useState(String(part.start_seconds ?? 0));
   const [page, setPage] = useState(part.page ?? "");
@@ -309,6 +319,7 @@ export function PartEditor({
           type="number"
           min={0}
           value={time}
+          readOnly={!editable}
           onChange={(e) => setTime(e.target.value)}
         />
       ) : null}
@@ -317,6 +328,7 @@ export function PartEditor({
           aria-label="Page"
           placeholder="Page"
           value={page}
+          readOnly={!editable}
           onChange={(e) => setPage(e.target.value)}
         />
       ) : null}
@@ -324,6 +336,7 @@ export function PartEditor({
         aria-label="Text"
         rows={14}
         value={body}
+        readOnly={!editable}
         onChange={(e) => setBody(e.target.value)}
       />
       {why ? <Failure why={why} /> : null}
@@ -336,6 +349,18 @@ export function PartEditor({
             back={textHref(work.id)}
           />
         </div>
+        {previous ? (
+          <ButtonLink href={previous.href}>
+            <ChevronGlyph direction="back" aria-hidden />
+            {previous.label}
+          </ButtonLink>
+        ) : null}
+        {next ? (
+          <ButtonLink href={next.href}>
+            {next.label}
+            <ChevronGlyph aria-hidden />
+          </ButtonLink>
+        ) : null}
         <EditOnly>
           <Button
             variant="primary"
@@ -394,9 +419,10 @@ export function AddText({ work, glyph = false }: { work: Row<"library_works">; g
   return (
     <EditOnly>
       {glyph ? (
-        <GlyphButton aria-label="Add text" onClick={begin}>
-          <PlusGlyph />
-        </GlyphButton>
+        <Button size="small" onClick={begin}>
+          <PlusGlyph aria-hidden />
+          Add text
+        </Button>
       ) : (
         <Button onClick={begin}>Add text</Button>
       )}

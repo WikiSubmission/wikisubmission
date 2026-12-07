@@ -332,3 +332,13 @@ export const citedTextHref = (slug: string, cited: number, position: number, siz
   const textPage = Math.floor(position / size) + 1;
   return `/library/work/${slug}${textPage > 1 ? `?text=${textPage}` : ""}#page-${cited}`;
 };
+
+/** A file hosted here by its kind, as a work's source row and the works list name it. */
+const HOSTED_KINDS: Record<string, string> = {
+  pdf: "PDF",
+  video: "Video",
+  audio: "Audio",
+  transcript: "Transcript",
+  text: "Text",
+};
+export const hostedKind = (kind: string) => HOSTED_KINDS[kind] ?? "File";

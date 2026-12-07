@@ -14,16 +14,19 @@ import {
   Switch,
   Text,
   TextArea,
+  ThinkingStar,
   VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Failure } from "../../../../../components/failure";
 import { NOT_SAVED } from "../../../../../content/errors";
+import { longDay } from "../../../../../lib/format";
 import { linkKindFor } from "../../../../../lib/library/files";
 import { LIBRARY_KINDS } from "../../../../../lib/library/labels";
 import { StepBar, StepButtons, useFlow } from "../../../_frame/compose";
 import { addWork, type FirstCredit, finishWork, type SourceInput } from "../actions/works";
+import { Field } from "../field";
 import { extractText, FILE_TYPES, storeFile } from "../files";
 import { CreditPicker } from "../label-controls";
 import { LINK_KINDS } from "../resource-controls";
@@ -40,26 +43,6 @@ type Left = {
   reading: boolean;
   problems: string[];
 };
-
-/** A field's name above it, and the field. */
-function Field({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  children: ReactNode;
-}) {
-  return (
-    <VStack spacing="xs">
-      <Text as="label" htmlFor={htmlFor} font="label">
-        {label}
-      </Text>
-      {children}
-    </VStack>
-  );
-}
 
 const ADD_STEPS = [
   { id: "work", title: "Work" },
@@ -229,8 +212,8 @@ export function AddWorkForm({
               onChange={(e) => setTitle(e.target.value)}
             />
           </Field>
-          <Field label="Kind" htmlFor="add-kind">
-            <Segmented id="add-kind" aria-label="Kind" className="self-start">
+          <Field label="Kind">
+            <Segmented aria-label="Kind" className="self-start">
               {LIBRARY_KINDS.map((k) => (
                 <SegmentedItem
                   key={k.value}
@@ -245,8 +228,8 @@ export function AddWorkForm({
               ))}
             </Segmented>
           </Field>
-          <Field label="Credits" htmlFor="add-author">
-            <CreditPicker id="add-author" pending={locked} onChange={setCredit} />
+          <Field label="Credits">
+            <CreditPicker pending={locked} onChange={setCredit} />
           </Field>
         </VStack>
       ) : null}
@@ -260,17 +243,11 @@ export function AddWorkForm({
               disabled={locked}
               onChange={(e) => setDate(e.target.value)}
             />
-            {!dated ? (
-              <Text font="caption" color="danger">
-                Give the date as year, month and day.
-              </Text>
-            ) : null}
           </Field>
           <Field label="About" htmlFor="add-about">
             <TextArea
               id="add-about"
               rows={3}
-              placeholder="Optional. What the work is, for readers. A note for SubmissionAI goes in its AI preface once it is added."
               maxLength={10000}
               value={about}
               disabled={locked}
@@ -281,8 +258,8 @@ export function AddWorkForm({
       ) : null}
       {at === "source" ? (
         <VStack spacing="lg">
-          <Field label="Source" htmlFor="add-source">
-            <Segmented id="add-source" aria-label="Source" className="self-start">
+          <Field label="Source">
+            <Segmented aria-label="Source" className="self-start">
               {(
                 [
                   ["file", "A file"],
@@ -312,16 +289,14 @@ export function AddWorkForm({
                   aria-label="File"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 />
-                <div>
-                  <Button disabled={locked} onClick={() => picker.current?.click()}>
-                    {file ? "Choose another file" : "Choose a file"}
-                  </Button>
-                </div>
-                <Text font="caption" color="secondary">
-                  {file
-                    ? `${file.name}. Its text is read into the work once it is added.`
-                    : "A PDF, text, Markdown or subtitle file has its text read into the work. A recording is kept as it is."}
-                </Text>
+                <Button
+                  className="self-start"
+                  disabled={locked}
+                  onClick={() => picker.current?.click()}
+                >
+                  {file ? "Choose another file" : "Choose a file"}
+                </Button>
+                {file ? <Text font="caption">{file.name}</Text> : null}
               </>
             ) : from === "link" ? (
               <>
@@ -364,9 +339,9 @@ export function AddWorkForm({
             <Fact name="Kind">
               {LIBRARY_KINDS.find((k) => k.value === format)?.label ?? format}
             </Fact>
-            <Fact name="Credit">{credit ? credit.name : "Not credited"}</Fact>
-            <Fact name="Date">{date || "None"}</Fact>
-            <Fact name="About">{about.trim() ? "Given" : "None"}</Fact>
+            <Fact name="Credits">{credit ? credit.name : "Not credited"}</Fact>
+            <Fact name="Date">{date ? longDay(date) : "Not given"}</Fact>
+            <Fact name="About">{about.trim() || "Not given"}</Fact>
             <Fact name="Source">
               {from === "file" ? (file?.name ?? "None") : from === "link" ? url.trim() : "None yet"}
             </Fact>
@@ -397,9 +372,9 @@ export function AddWorkForm({
       {why ? <Failure why={why} /> : null}
       <PageSheetFooter>
         {step ? (
-          <Text font="caption" color="secondary" aria-live="polite" className="me-auto">
-            {step}
-          </Text>
+          <span className="me-auto">
+            <ThinkingStar label={step} />
+          </span>
         ) : null}
         {left ? (
           <>

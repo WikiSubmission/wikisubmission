@@ -1,12 +1,13 @@
 "use client";
 
-import { Button, ButtonLink, Grid, HStack, Input, Spacer, Text, TextArea, VStack } from "@ws/ui";
+import { PageSheetFooter } from "@ws/reader";
+import { Button, ButtonLink, ChevronGlyph, Grid, Input, Text, TextArea, VStack } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Failure } from "../../../../../../../components/failure";
 import type { QuranKey, QuranTable } from "../../../../../../../lib/dashboard/quran-data";
 import { tried } from "../../../../../../../lib/dashboard/refusals";
-import { EditOnly, useEditAccess } from "../../../../../_frame/edit-access";
+import { useEditAccess } from "../../../../../_frame/edit-access";
 import { saveQuranText } from "../../../../../_frame/quran-actions";
 
 interface WorkField {
@@ -30,9 +31,10 @@ type Step = { id: string; href: string } | null;
  * one), the English and the language's field side by side on a desk, so what is written is read
  * against what it is written from, and one under the other on a phone. The verse's own field
  * takes the keyboard as each verse arrives, so a run of verses is typed without reaching for the
- * pointer. One button saves what changed and goes on to the next verse, or goes on when nothing
- * did; Command or Control with Return does the same from a field. A refusal keeps the page and
- * says which part and why. The verse before is a step back. Someone who may only read has the
+ * pointer. One button in the sheet's footer saves what changed and goes on to the next verse, or
+ * goes on when nothing did; Command or Control with Return does the same from a field, which the
+ * button names to assistive technology. A refusal keeps the page and says which part and why. The
+ * verse before is a step back at the footer's leading end. Someone who may only read has the
  * fields closed and the next verse as a plain step on, never a dead end. Leaving the tab with
  * words unsaved asks first.
  */
@@ -67,6 +69,8 @@ export function VerseWork({
   const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const edits = useEditAccess();
+  // The footer stands outside the form, so its Save names the form it submits.
+  const form = useId();
   // The verse's own words are what is written most: its field takes the keyboard as it arrives.
   const first = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -112,6 +116,7 @@ export function VerseWork({
 
   return (
     <form
+      id={form}
       onSubmit={(e) => {
         e.preventDefault();
         if (!pending && edits) go();
@@ -165,30 +170,33 @@ export function VerseWork({
             </Grid>
           </VStack>
         ))}
-        <VStack spacing="xs">
-          <HStack spacing="sm">
-            {previous ? (
-              <ButtonLink href={previous.href} aria-label={`Back to ${previous.id}`}>
-                {previous.id}
-              </ButtonLink>
-            ) : null}
-            <Spacer />
-            {edits ? (
-              <Button type="submit" variant="primary" disabled={pending}>
-                {label}
-              </Button>
-            ) : next ? (
-              <ButtonLink href={next.href} variant="primary">
-                On to {next.id}
-              </ButtonLink>
-            ) : null}
-          </HStack>
-          <EditOnly>
-            <Text font="caption">Command or Control with Return saves and goes on.</Text>
-            <Failure why={why} />
-          </EditOnly>
-        </VStack>
+        <Failure why={why} />
       </VStack>
+      <PageSheetFooter>
+        {previous ? (
+          <div className="me-auto">
+            <ButtonLink href={previous.href} aria-label={`Back to ${previous.id}`}>
+              <ChevronGlyph direction="back" aria-hidden />
+              {previous.id}
+            </ButtonLink>
+          </div>
+        ) : null}
+        {edits ? (
+          <Button
+            type="submit"
+            form={form}
+            variant="primary"
+            disabled={pending}
+            aria-keyshortcuts="Meta+Enter Control+Enter"
+          >
+            {label}
+          </Button>
+        ) : next ? (
+          <ButtonLink href={next.href} variant="primary">
+            On to {next.id}
+          </ButtonLink>
+        ) : null}
+      </PageSheetFooter>
     </form>
   );
 }

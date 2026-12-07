@@ -1,6 +1,6 @@
 import { atLeast, isUuid } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
-import { ArrowOutGlyph, ButtonLink, VStack } from "@ws/ui";
+import { ButtonLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../lib/auth/server";
 import { toolById } from "../../../../../../lib/dashboard/tools";
@@ -52,19 +52,14 @@ export default async function PositionPage({ params }: { params: Promise<{ id: s
         {atLeast(viewer.role, "developer") ? (
           <div className="me-auto">
             <RemoveRecord
-              label="Remove"
+              label="Remove position"
               note="The statement and its quotes will be gone. The work stays."
               remove={removePosition.bind(null, record.id)}
               back={toolById("library-positions").href}
             />
           </div>
         ) : null}
-        {work ? (
-          <ButtonLink href={workHref(work.id)}>
-            Open the work
-            <ArrowOutGlyph aria-hidden />
-          </ButtonLink>
-        ) : null}
+        {work ? <ButtonLink href={workHref(work.id)}>Open the work</ButtonLink> : null}
       </PageSheetFooter>
       <VStack spacing="lg">
         <PositionFacts
@@ -75,13 +70,15 @@ export default async function PositionPage({ params }: { params: Promise<{ id: s
         <Group
           id="topics"
           title="Topics"
-          aside={
-            <AddLabel
-              kind="position-topic"
-              work={record.id}
-              taken={topics.map((t) => t.id)}
-              glyph
-            />
+          action={
+            topics.length ? (
+              <AddLabel
+                kind="position-topic"
+                work={record.id}
+                taken={topics.map((t) => t.id)}
+                glyph
+              />
+            ) : undefined
           }
         >
           <WorkLabels kind="position-topic" work={record.id} labels={topics} />
@@ -89,8 +86,7 @@ export default async function PositionPage({ params }: { params: Promise<{ id: s
         <Group
           id="evidence"
           title="Evidence"
-          note="Each quote is in its part of the work word for word, or it says so."
-          aside={<AddEvidence position={record.id} glyph />}
+          action={evidence.data?.length ? <AddEvidence position={record.id} glyph /> : undefined}
         >
           <EvidenceList
             position={record.id}

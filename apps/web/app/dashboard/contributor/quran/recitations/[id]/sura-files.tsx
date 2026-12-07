@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip, ChipGroup, Meter, Table, TableRow } from "@ws/ui";
+import { Chip, ChipGroup, Table, TableRow } from "@ws/ui";
 import { useState } from "react";
 import { count } from "../../../../../../lib/format";
 
@@ -15,10 +15,10 @@ export interface SuraHeld {
 }
 
 /**
- * A recitation's files by sura, read for what is still to add: each sura with a meter and its
- * count, the missing ones saying how many are left in the same quiet ink as the rest, since files
- * still to add are routine work and no exception, and one chip that narrows the list to the suras
- * not whole, with how many there are, gone once every sura is.
+ * A recitation's files by sura, read for what is still to add: each sura with how many of its
+ * verses have a file, in the same quiet ink whole or not, since files still to add are routine work
+ * and no exception, and one chip that narrows the list to the suras not whole, with how many there
+ * are, gone once every sura is. A language's suras read the same way.
  */
 export function SuraFiles({ suras }: { suras: SuraHeld[] }) {
   const [narrowed, setNarrowed] = useState(false);
@@ -28,9 +28,9 @@ export function SuraFiles({ suras }: { suras: SuraHeld[] }) {
     <Table
       label="Files by sura"
       columns={[
-        { key: "sura", header: "Sura" },
-        { key: "progress", header: "Files", size: "flex", wide: true },
-        { key: "files", header: "", kind: "mono", alignment: "trailing" },
+        { key: "n", header: "Sura", kind: "mono" },
+        { key: "title", header: "Title", size: "flex" },
+        { key: "verses", header: "Verses", kind: "mono", alignment: "trailing" },
       ]}
       toolbar={
         short.length ? (
@@ -41,7 +41,7 @@ export function SuraFiles({ suras }: { suras: SuraHeld[] }) {
               count={short.length}
               onClick={() => setNarrowed(!only)}
             >
-              Missing files
+              Unfinished
             </Chip>
           </ChipGroup>
         ) : undefined
@@ -52,19 +52,9 @@ export function SuraFiles({ suras }: { suras: SuraHeld[] }) {
           key={s.number}
           href={s.href}
           cells={{
-            sura: `${s.number}. ${s.title}`,
-            progress: (
-              <span className="block w-full">
-                <Meter
-                  label={`Sura ${s.number}, verses with a file`}
-                  value={s.held}
-                  max={s.verses}
-                  surface="page"
-                />
-              </span>
-            ),
-            files:
-              s.held >= s.verses ? `All ${count(s.verses)}` : `${count(s.verses - s.held)} to add`,
+            n: s.number,
+            title: s.title,
+            verses: s.held >= s.verses ? count(s.verses) : `${count(s.held)} of ${count(s.verses)}`,
           }}
         />
       ))}

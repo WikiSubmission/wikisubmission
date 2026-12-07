@@ -1,13 +1,12 @@
+import { PageSheetFooter } from "@ws/reader";
 import { Fact, Facts, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
-import { supabaseEnv } from "../../../../../../lib/auth/env";
 import { count } from "../../../../../../lib/format";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import {
   languageLabel,
   RECITATION_LANGUAGES,
   RECITER_ID,
-  recitationUrl,
 } from "../../../../../../lib/quran/recitations";
 import { requireTool } from "../../../../_frame/access";
 import { EditableFact } from "../../../../_frame/editable-fact";
@@ -35,9 +34,10 @@ export async function generateMetadata({ params }: Params) {
 }
 
 /**
- * One recitation in the sheet: its reciter's name, the short name the player shows, its language, whether readers hear it (once
- * every verse has its file), a verse to hear, the way to add its files or remove every one (asked
- * first), and its files by sura, in the sura's order.
+ * One recitation in the sheet: its reciter's name, the short name the player shows, its language,
+ * whether readers hear it (once every verse has its file), the way to add its files, and its files
+ * by sura, in the sura's order, each sura's page playing it. Removing every file (asked first)
+ * leads the sheet's footer.
  */
 export default async function RecitationSheet({ params }: Params) {
   const id = (await params).id;
@@ -46,10 +46,16 @@ export default async function RecitationSheet({ params }: Params) {
   const r = await recitation(id);
   if (!r) notFound();
   const whole = r.held >= r.verses;
-  const sample = recitationUrl(supabaseEnv().url, id, 1, 1);
   return (
     <>
       <SheetTitle title={r.name} caption={languageLabel(r.language)} />
+      {r.held ? (
+        <PageSheetFooter>
+          <div className="me-auto">
+            <RemoveFiles reciter={id} name={r.name} held={r.held} />
+          </div>
+        </PageSheetFooter>
+      ) : null}
       <VStack spacing="lg">
         <Facts label="Recitation">
           <Fact name="Reciter">
@@ -111,17 +117,8 @@ export default async function RecitationSheet({ params }: Params) {
             />
           </Fact>
         </Facts>
-        {r.bySura[0]?.held ? (
-          <Group id="hear" title="Hear 1:1">
-            {/* biome-ignore lint/a11y/useMediaCaption: a recitation of a verse whose words are on the page */}
-            <audio controls preload="none" src={sample} className="w-full" />
-          </Group>
-        ) : null}
         <Group id="files" title="Files">
-          <VStack spacing="md">
-            <RecitationUpload reciter={id} />
-            <RemoveFiles reciter={id} name={r.name} held={r.held} />
-          </VStack>
+          <RecitationUpload reciter={id} />
         </Group>
         <SuraFiles
           suras={r.bySura.map((s) => ({

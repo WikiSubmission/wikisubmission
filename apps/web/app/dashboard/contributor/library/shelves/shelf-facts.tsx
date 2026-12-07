@@ -15,11 +15,11 @@ const VISIBILITY_LABELS: Record<ShelfVisibility, string> = {
   hidden: "Not visible",
 };
 
-/** A shelf's visibility as its facts say it, with where that shows it. */
-const VISIBILITY_NOTES: Record<ShelfVisibility, string> = {
-  visible: "Visible: the Library, the home page and the app's Explore",
-  reduced: "Reduced visibility: the Library's own pages alone",
-  hidden: "Not visible: off the Library's pages; its works stay reachable",
+/** A shelf's visibility as its fact says it. */
+const VISIBILITY_VALUES: Record<ShelfVisibility, string> = {
+  visible: "Visible",
+  reduced: "Reduced",
+  hidden: "Not visible",
 };
 
 const SHELF_FIELDS: Array<RecordField<Row<"library_shelves">>> = [
@@ -52,7 +52,7 @@ const SHELF_FIELDS: Array<RecordField<Row<"library_shelves">>> = [
     key: "visibility",
     label: "Visibility",
     value: (s) => s.visibility,
-    shown: (s) => VISIBILITY_NOTES[s.visibility as ShelfVisibility] ?? s.visibility,
+    shown: (s) => VISIBILITY_VALUES[s.visibility as ShelfVisibility] ?? s.visibility,
     edit: {
       field: {
         kind: "choice",

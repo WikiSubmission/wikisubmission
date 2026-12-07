@@ -1,19 +1,10 @@
 "use client";
 
 import { TRANSLATIONS, type Translation } from "@ws/quran";
-import {
-  Button,
-  Chip,
-  ChipGroup,
-  FieldDialog,
-  Pill,
-  Table,
-  TableRow,
-  Text,
-  TextButton,
-} from "@ws/ui";
+import { Button, Chip, ChipGroup, FieldDialog, HStack, Pill, Table, TableRow } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Failure } from "../../../../../../components/failure";
 import { recitationUrl } from "../../../../../../lib/quran/recitations";
 import { useEditAccess } from "../../../../_frame/edit-access";
 import { putVerse, removeVerse } from "./verse-storage";
@@ -53,7 +44,8 @@ export function VerseFiles({
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
-  const [why, setWhy] = useState<{ verse: number; text: string } | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
+  const [removeWhy, setRemoveWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const held = verses.filter((v) => v.updated !== null);
@@ -118,7 +110,7 @@ export function VerseFiles({
     start(async () => {
       const failed = await putVerse(reciter, chapter, verse, file).catch(() => "Not saved.");
       setBusy(null);
-      if (failed) setWhy({ verse, text: failed });
+      if (failed) setWhy(`${chapter}:${verse} ${failed}`);
       else router.refresh();
     });
   };
@@ -126,6 +118,7 @@ export function VerseFiles({
   const rows = only ? missing : verses;
   return (
     <>
+      <Failure why={why} />
       <input
         ref={chooser}
         type="file"
@@ -145,7 +138,7 @@ export function VerseFiles({
           { key: "actions", header: "", kind: "control", alignment: "trailing", size: "fit" },
         ]}
         toolbar={
-          <div className="flex flex-wrap items-center gap-sm">
+          <HStack spacing="sm" wrap>
             <Button
               disabled={!held.length}
               onClick={() => playVerse(playing === null ? held[0] : undefined)}
@@ -164,7 +157,7 @@ export function VerseFiles({
                 </Chip>
               </ChipGroup>
             ) : null}
-          </div>
+          </HStack>
         }
         empty="This sura has no verses."
       >
@@ -181,13 +174,10 @@ export function VerseFiles({
               ),
               state:
                 v.updated === null ? (
-                  <Pill size="small">
-                    <Text as="span" font="badge" color="secondary">
-                      No file
-                    </Text>
-                  </Pill>
+                  <Pill size="small">No file</Pill>
                 ) : (
-                  <TextButton
+                  <Button
+                    size="small"
                     aria-label={
                       playing === v.verse
                         ? `Stop ${chapter}:${v.verse}`
@@ -196,33 +186,34 @@ export function VerseFiles({
                     onClick={() => playVerse(playing === v.verse ? undefined : v)}
                   >
                     {playing === v.verse ? "Stop" : "Play"}
-                  </TextButton>
+                  </Button>
                 ),
               actions: (
-                <span className="flex items-center justify-end gap-md">
-                  {why?.verse === v.verse ? (
-                    <Text as="span" font="caption" color="danger">
-                      {why.text}
-                    </Text>
-                  ) : null}
+                <HStack spacing="sm" className="justify-end">
                   {editable ? (
-                    <TextButton
+                    <Button
+                      size="small"
                       disabled={pending && busy === v.verse}
                       aria-label={`${v.updated === null ? "Add" : "Replace"} the file for ${chapter}:${v.verse}`}
                       onClick={() => choose(v.verse)}
                     >
-                      {busy === v.verse ? "Saving" : v.updated === null ? "Add" : "Replace"}
-                    </TextButton>
+                      {v.updated === null ? "Add" : "Replace"}
+                    </Button>
                   ) : null}
                   {editable && v.updated !== null ? (
-                    <TextButton
+                    <Button
+                      size="small"
+                      destructive
                       aria-label={`Remove the file for ${chapter}:${v.verse}`}
-                      onClick={() => setRemoving(v.verse)}
+                      onClick={() => {
+                        setRemoveWhy(null);
+                        setRemoving(v.verse);
+                      }}
                     >
                       Remove
-                    </TextButton>
+                    </Button>
                   ) : null}
-                </span>
+                </HStack>
               ),
             }}
           />
@@ -235,15 +226,19 @@ export function VerseFiles({
         note="Its file is deleted and readers skip the verse until another is added."
         destructive
         busy={pending}
+        error={removeWhy ?? undefined}
         saveLabel="Remove"
         onSave={() => {
           const verse = removing;
           if (verse === null) return;
           start(async () => {
             const failed = await removeVerse(reciter, chapter, verse).catch(() => "Not removed.");
+            if (failed) {
+              setRemoveWhy(failed);
+              return;
+            }
             setRemoving(null);
-            if (failed) setWhy({ verse, text: failed });
-            else router.refresh();
+            router.refresh();
           });
         }}
       />

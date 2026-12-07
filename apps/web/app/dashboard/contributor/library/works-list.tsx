@@ -17,7 +17,6 @@ import {
   SegmentedItem,
   Table,
   TableRow,
-  Text,
   VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
@@ -26,6 +25,7 @@ import { LibrarySearch } from "../../../../components/library-search";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { toolById } from "../../../../lib/dashboard/tools";
 import { count, dayOf } from "../../../../lib/format";
+import { hostedKind } from "../../../../lib/library/labels";
 import { useDragOrder } from "../../_frame/drag-order";
 import { EditOnly, useEditAccess } from "../../_frame/edit-access";
 import { useDashboardAccess } from "../../_frame/frame";
@@ -74,12 +74,12 @@ function exception(w: LibraryEntry, switched: boolean) {
   return null;
 }
 
-/** A work's title with its exception beside it, the title giving way to the pill when narrow. */
+/** A work's title with its exception beside it, the pill going under the title when narrow. */
 function titled(w: LibraryEntry, switched: boolean) {
   const mark = exception(w, switched);
   return mark ? (
-    <HStack spacing="xs" className="min-w-0">
-      <span className="min-w-0 truncate">{w.title}</span>
+    <HStack spacing="xs" wrap>
+      <span>{w.title}</span>
       {mark}
     </HStack>
   ) : (
@@ -87,13 +87,13 @@ function titled(w: LibraryEntry, switched: boolean) {
   );
 }
 
-/** A kept file's kind as the hint names it. */
-const KEPT: Record<string, string> = {
-  pdf: "PDF",
-  video: "Video",
-  audio: "Audio",
-  transcript: "Transcript",
-  text: "Text",
+/** What a shelf with none of a gap says, when the gap is chosen. */
+const NO_GAP: Record<LibraryGap, (shelf: string) => string> = {
+  file: (shelf) => `Every work on ${shelf} has a file.`,
+  credit: (shelf) => `Every work on ${shelf} is credited.`,
+  description: (shelf) => `Every work on ${shelf} has a description.`,
+  ai: (shelf) => `Every work on ${shelf} is in AI.`,
+  check: (shelf) => `Nothing on ${shelf} needs a check.`,
 };
 
 /**
@@ -106,14 +106,12 @@ function holding(w: LibraryEntry) {
   if (hosted.length)
     return (
       <Hint glyph={<CheckGlyph color="success" aria-hidden />}>
-        {`${hosted.map((k) => KEPT[k] ?? k).join(", ")} hosted here`}
+        {`${hosted.map(hostedKind).join(", ")} hosted here`}
       </Hint>
     );
   if (linked.length)
     return (
-      <Hint glyph={<GlobeGlyph color="tertiary" aria-hidden />}>
-        Link only. No copy is hosted here.
-      </Hint>
+      <Hint glyph={<GlobeGlyph color="tertiary" aria-hidden />}>Link only. No copy hosted.</Hint>
     );
   return null;
 }
@@ -172,81 +170,80 @@ export function WorksList({ filters, page }: { filters: WorksFilters; page: Work
         </EditOnly>
       </TrailAside>
       <VStack spacing="lg">
-        <LibrarySearch
-          path={toolById("library-works").href}
-          filters={filters}
-          placeholder="Title or credit"
-        />
-        {/* What the whole Library lacks, at the head: each gap with how many works have it, among
+        <VStack spacing="md">
+          <LibrarySearch
+            path={toolById("library-works").href}
+            filters={filters}
+            placeholder="Title or credit"
+          />
+          {/* What the whole Library lacks, at the head: each gap with how many works have it, among
             the works the search finds. One chosen narrows every count below to those works and
             opens on the first shelf that holds one; chosen again, it is let go. What is missing
             (a file, a credit, a description, a check) is Needs attention; a work kept out of AI
             is a choice, so it follows them in the row for an admin, whose switch it is, and with
             nothing missing the row has no visible name. The rail draws a chip's focus ring inside
             its edge, so no inset is needed for it. */}
-        {shownGaps.length ? (
-          <ChipGroup
-            label={urgent.length ? "Needs attention" : "Narrow the works"}
-            visibleLabel={urgent.length > 0}
-            scroll
-          >
-            {shownGaps.map((gap) => (
-              <Chip
-                key={gap}
-                selected={filters.gap === gap}
-                count={count(page.gaps[gap])}
-                onClick={() =>
-                  router.push(
-                    listHref(filters, {
-                      section: section?.slug,
-                      shelf: shelf?.slug,
-                      gap: filters.gap === gap ? undefined : gap,
-                    }),
-                    { scroll: false },
-                  )
-                }
-              >
-                {LIBRARY_GAPS[gap]}
-              </Chip>
-            ))}
-          </ChipGroup>
-        ) : null}
-        {page.sections.length ? (
-          <Segmented aria-label="Section" size="large" className="self-start">
-            {page.sections.map((s) => (
-              <SegmentedItem
-                key={s.id}
-                href={listHref(filters, { section: s.slug, shelf: undefined })}
-                scroll={false}
-                selected={s.id === section?.id}
-                aria-label={`${s.title}, ${count(s.total)}`}
-              >
-                {s.title}
-                <Text as="span" font="label-sm" color="secondary" className="ms-xs tabular-nums">
-                  {count(s.total)}
-                </Text>
-              </SegmentedItem>
-            ))}
-          </Segmented>
-        ) : null}
-        {series.length ? (
-          <ChipGroup label="Series" visibleLabel scroll>
-            {series.map((s) => (
-              <Chip
-                key={s.id}
-                selected={s.id === shelf?.id}
-                count={count(counts[s.id] ?? 0)}
-                onClick={() =>
-                  router.push(listHref(filters, { section: section?.slug, shelf: s.slug }), {
-                    scroll: false,
-                  })
-                }
-              >
-                {s.title}
-              </Chip>
-            ))}
-          </ChipGroup>
-        ) : null}
+          {shownGaps.length ? (
+            <ChipGroup
+              label={urgent.length ? "Needs attention" : "Narrow the works"}
+              visibleLabel={urgent.length > 0}
+              scroll
+            >
+              {shownGaps.map((gap) => (
+                <Chip
+                  key={gap}
+                  selected={filters.gap === gap}
+                  count={count(page.gaps[gap])}
+                  onClick={() =>
+                    router.push(
+                      listHref(filters, {
+                        section: section?.slug,
+                        shelf: shelf?.slug,
+                        gap: filters.gap === gap ? undefined : gap,
+                      }),
+                      { scroll: false },
+                    )
+                  }
+                >
+                  {LIBRARY_GAPS[gap]}
+                </Chip>
+              ))}
+            </ChipGroup>
+          ) : null}
+          {page.sections.length ? (
+            <Segmented aria-label="Section" size="large" className="self-start">
+              {page.sections.map((s) => (
+                <SegmentedItem
+                  key={s.id}
+                  href={listHref(filters, { section: s.slug, shelf: undefined })}
+                  scroll={false}
+                  selected={s.id === section?.id}
+                  count={count(s.total)}
+                >
+                  {s.title}
+                </SegmentedItem>
+              ))}
+            </Segmented>
+          ) : null}
+          {series.length ? (
+            <ChipGroup label="Series" visibleLabel scroll>
+              {series.map((s) => (
+                <Chip
+                  key={s.id}
+                  selected={s.id === shelf?.id}
+                  count={count(counts[s.id] ?? 0)}
+                  onClick={() =>
+                    router.push(listHref(filters, { section: section?.slug, shelf: s.slug }), {
+                      scroll: false,
+                    })
+                  }
+                >
+                  {s.title}
+                </Chip>
+              ))}
+            </ChipGroup>
+          ) : null}
+        </VStack>
         {page.rows.length && shelf ? (
           <VStack spacing="md">
             <Table
@@ -284,10 +281,9 @@ export function WorksList({ filters, page }: { filters: WorksFilters; page: Work
                     // An exception stands beside the title, so it shows on a phone too, where the
                     // credit column is gone and the title takes the width.
                     title: titled(w, editsHere),
-                    // Who it is by; a work with a publisher and no author is still not
-                    // credited, as its gap counts it, and says both.
-                    credit:
-                      w.author || (w.publisher ? `Not credited, ${w.publisher}` : "Not credited"),
+                    // Who it is by, or its publisher where no one is credited; the gap still
+                    // counts it as not credited.
+                    credit: w.author || w.publisher || "Not credited",
                     ...(dated ? { date: w.published_on ? dayOf(w.published_on) : "" } : {}),
                     ...(editsHere
                       ? {
@@ -330,11 +326,13 @@ export function WorksList({ filters, page }: { filters: WorksFilters; page: Work
         ) : (
           <EmptyState
             action={
-              filters.q || !editsHere ? undefined : <ButtonLink href={add}>Add a work</ButtonLink>
+              filters.q || filters.gap || !editsHere ? undefined : (
+                <ButtonLink href={add}>Add a work</ButtonLink>
+              )
             }
           >
-            {filters.gap && !filters.q
-              ? `Nothing on ${shelf?.title ?? "this shelf"} is marked ${LIBRARY_GAPS[filters.gap as LibraryGap]?.toLowerCase() ?? filters.gap}.`
+            {filters.gap && !filters.q && filters.gap in NO_GAP
+              ? NO_GAP[filters.gap as LibraryGap](shelf?.title ?? "this shelf")
               : filters.q
                 ? `Nothing on ${shelf?.title ?? "this shelf"} matches "${filters.q}".`
                 : `Nothing on ${shelf?.title ?? "this shelf"} yet.`}

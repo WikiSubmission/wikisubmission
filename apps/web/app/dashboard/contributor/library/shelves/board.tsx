@@ -1,7 +1,7 @@
 import "server-only";
 
 import { libraryCounts, libraryShelves } from "@ws/db";
-import { EditGlyph, GlyphLink, HStack, VStack } from "@ws/ui";
+import { VStack } from "@ws/ui";
 import { authClient } from "../../../../../lib/auth/server";
 import { readAll } from "../../../../../lib/dashboard/read-all";
 import { AddRecord } from "../../../_frame/add-record";
@@ -11,14 +11,14 @@ import { TrailAside } from "../../../_frame/tool-panel";
 import { addAuthor } from "../actions/authors";
 import { addSection, addSeries } from "../actions/shelves";
 import { addTopic } from "../actions/topics";
-import { authorHref, shelfHref, topicHref } from "../links";
+import { authorHref, topicHref } from "../links";
 import { SortedShelves } from "./sorted-shelves";
 
 /**
- * Shelves: how the Library is arranged. Each section under its heading, with the grip that drags
- * it into place among the sections, the pencil that opens it and the plus that adds a series to
- * it, then its series as a table, each dragged into place by its grip, with how many works it
- * holds and how it sorts them; a section without series holds its works itself. Then the topics
+ * Shelves: how the Library is arranged. Each section under its heading, which opens it, led by the
+ * grip that drags it into place among the sections, then its series as a table, each dragged into
+ * place by its grip, with how many works it holds and how it sorts them, and Add series beneath;
+ * a section without series holds its works itself. Then the topics
  * works are filed under, and the authors they are credited to. + Section stands at the trail's
  * trailing end.
  */
@@ -67,27 +67,23 @@ export async function ShelvesBoard() {
         <SortedShelves
           sections={sections}
           counts={counts}
-          asides={Object.fromEntries(
+          actions={Object.fromEntries(
             sections.map((s) => [
               s.id,
-              <HStack key={s.id} spacing="xs">
-                <GlyphLink href={shelfHref(s.id)} aria-label={`Change ${s.title}`}>
-                  <EditGlyph />
-                </GlyphLink>
-                <AddRecord
-                  label={`Add a series to ${s.title}`}
-                  field="Series"
-                  glyph
-                  add={addSeries.bind(null, s.id)}
-                />
-              </HStack>,
+              <AddRecord
+                key={s.id}
+                label="Add series"
+                field="Series"
+                glyph
+                add={addSeries.bind(null, s.id)}
+              />,
             ]),
           )}
         />
         <Group
           id="topics"
           title="Topics"
-          aside={<AddRecord label="Add a topic" field="Topic" glyph add={addTopic} />}
+          action={<AddRecord label="Add a topic" field="Topic" glyph add={addTopic} />}
         >
           <FoundTable
             label="Topics"
@@ -105,7 +101,7 @@ export async function ShelvesBoard() {
         <Group
           id="authors"
           title="Authors"
-          aside={<AddRecord label="Add an author" field="Author" glyph add={addAuthor} />}
+          action={<AddRecord label="Add an author" field="Author" glyph add={addAuthor} />}
         >
           <FoundTable
             label="Authors"

@@ -1,6 +1,6 @@
 "use client";
 
-import { EmptyState, TextButton } from "@ws/ui";
+import { Button, EmptyState } from "@ws/ui";
 import { useEffect, useState } from "react";
 import { TRY_AGAIN } from "../../../../../content/errors";
 import { browserAuth } from "../../../../../lib/auth/client";
@@ -32,11 +32,8 @@ export function PositionsBase({ filters }: { filters: PositionsFilters }) {
   return page?.key === key ? (
     <PositionsList filters={filters} page={page.page} />
   ) : failed ? (
-    <EmptyState>
-      The list could not be read.{" "}
-      <TextButton font="subhead" onClick={() => setAttempt((a) => a + 1)}>
-        {TRY_AGAIN}
-      </TextButton>
+    <EmptyState action={<Button onClick={() => setAttempt((a) => a + 1)}>{TRY_AGAIN}</Button>}>
+      The list could not be read.
     </EmptyState>
   ) : null;
 }

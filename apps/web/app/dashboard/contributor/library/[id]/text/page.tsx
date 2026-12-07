@@ -2,6 +2,7 @@ import { isUuid, libraryText, libraryWork } from "@ws/db";
 import { Option, OptionList, Pagination, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../lib/auth/server";
+import { plural } from "../../../../../../lib/format";
 import { libraryLocation } from "../../../../../../lib/library/labels";
 import { requireTool } from "../../../../_frame/access";
 import { SheetTitle } from "../../../../_frame/sheet-frame";
@@ -28,13 +29,13 @@ export default async function TextPage({
     <>
       <SheetTitle
         title="Text"
-        caption={`${work.title} · ${text.total.toLocaleString("en-US")} parts`}
+        caption={`${work.title} · ${plural(text.total, "part", "parts")}`}
         back={{ href: workHref(id), label: work.title }}
       />
       <Group
         id="text"
         title="Parts"
-        aside={work.domain_ref ? undefined : <AddText work={work} glyph />}
+        action={work.domain_ref ? undefined : <AddText work={work} glyph />}
       >
         <VStack spacing="md">
           <OptionList aria-label="Text">

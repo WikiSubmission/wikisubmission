@@ -4,7 +4,7 @@ import { ButtonLink, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../lib/auth/server";
 import { toolById } from "../../../../../../lib/dashboard/tools";
-import { count } from "../../../../../../lib/format";
+import { count, plural } from "../../../../../../lib/format";
 import { requireTool } from "../../../../_frame/access";
 import { RemoveRecord } from "../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../_frame/sheet-frame";
@@ -43,7 +43,7 @@ export default async function ShelfPage({ params }: { params: Promise<{ id: stri
         {!held && !series.length ? (
           <div className="me-auto">
             <RemoveRecord
-              label="Remove"
+              label={shelf.parent_id ? "Remove series" : "Remove section"}
               note={`${shelf.title} holds nothing, and will be gone from the Library.`}
               remove={removeShelf.bind(null, shelf.id)}
               back={toolById("library-shelves").href}
@@ -51,7 +51,7 @@ export default async function ShelfPage({ params }: { params: Promise<{ id: stri
           </div>
         ) : null}
         <ButtonLink href={`${toolById("library-works").href}?${works}`}>
-          {held ? `See its ${held.toLocaleString("en-US")} works` : "See its works"}
+          {held ? `See its ${plural(held, "work", "works")}` : "See its works"}
         </ButtonLink>
       </PageSheetFooter>
       <VStack spacing="lg">

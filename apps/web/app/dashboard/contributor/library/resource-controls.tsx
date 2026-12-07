@@ -4,24 +4,27 @@ import type { Row } from "@ws/db";
 import {
   ArrowOutGlyph,
   Button,
-  EditGlyph,
+  EllipsisGlyph,
   Fact,
   FieldDialog,
   GlyphButton,
+  HStack,
   Input,
   Menu,
   Option,
   OptionList,
+  Pill,
   PlusGlyph,
   Segmented,
   SegmentedItem,
   Text,
-  TextButton,
+  ThinkingStar,
+  VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Failure } from "../../../../components/failure";
-import { dayOf } from "../../../../lib/format";
+import { count, dayOf } from "../../../../lib/format";
 import {
   fileHref,
   fileName,
@@ -29,10 +32,11 @@ import {
   linkHostable,
   linkKindFor,
 } from "../../../../lib/library/files";
-import { libraryAddress, libraryLinkLabel } from "../../../../lib/library/labels";
+import { hostedKind, libraryAddress, libraryLinkLabel } from "../../../../lib/library/labels";
 import { EditOnly, useEditAccess } from "../../_frame/edit-access";
 import { addSource, hostLink, removeSource } from "./actions/sources";
 import { requestHosting } from "./actions/works";
+import { Field } from "./field";
 import { extractText, FILE_TYPES, storeFile } from "./files";
 
 export const LINK_KINDS = [
@@ -109,7 +113,7 @@ export function ReadText({
           })
         }
       >
-        {pending ? "Reading the file" : "Read its text"}
+        Read its text
       </Button>
       {why ? <Failure why={why} /> : null}
     </EditOnly>
@@ -117,8 +121,9 @@ export function ReadText({
 }
 
 /**
- * Beneath the sources of a work with no copy of its own: that it has none, and the way to keep
- * one, the linked file fetched and hosted where a link points at one, or a file from the device.
+ * Beneath the sources of a work with no copy of its own: that it has none, and the ways to host
+ * one as small buttons: the linked file fetched and hosted where a link points at one, a recording
+ * asked for where only a laptop can fetch it (YouTube), or a file from the device.
  */
 export function HostFootnote({
   work,
@@ -128,7 +133,7 @@ export function HostFootnote({
   work: Row<"library_works">;
   /** A link to a file that can be hosted, if the work has one. */
   link?: string | undefined;
-  /** Whether the work links a recording on YouTube, which only the media run can fetch. */
+  /** Whether the work links a recording on YouTube, which the dashboard cannot fetch. */
   recording?: boolean;
 }) {
   const router = useRouter();
@@ -136,69 +141,54 @@ export function HostFootnote({
   const [pending, start] = useTransition();
   const file = useFileSource(work, start, setWhy);
   const requested = hostRequestedOn(work.meta);
+  const run = (act: () => Promise<string | null>) =>
+    start(async () => {
+      setWhy("");
+      const refused = await act();
+      if (refused) setWhy(refused);
+      router.refresh();
+    });
   return (
-    <>
-      <Text font="caption">
-        {pending ? "Keeping a copy. " : "No copy is hosted here. "}
-        {pending ? null : recording && !link ? (
-          // The dashboard cannot fetch from YouTube; the media run on a laptop can, and it takes
-          // the recordings asked for first.
-          requested ? (
-            <>Hosting was asked for on {dayOf(requested)}. The next media run takes it first.</>
-          ) : (
-            <>
-              <TextButton
-                font="caption"
-                onClick={() =>
-                  start(async () => {
-                    setWhy("");
-                    const refused = await requestHosting(work.id, work.revision);
-                    if (refused) setWhy(refused);
-                    router.refresh();
-                  })
-                }
+    <VStack spacing="sm" alignment="leading">
+      <Text font="caption">No copy hosted.</Text>
+      <EditOnly>
+        <HStack spacing="sm" wrap>
+          {recording && !link ? (
+            requested ? (
+              <Pill size="small">{`Asked for ${dayOf(requested)}`}</Pill>
+            ) : (
+              <Button
+                size="small"
+                disabled={pending}
+                onClick={() => run(() => requestHosting(work.id, work.revision))}
               >
-                Ask for it to be hosted
-              </TextButton>
-              {", which the next media run does first."}
-            </>
-          )
-        ) : link ? (
-          <>
-            <TextButton
-              font="caption"
-              onClick={() =>
-                start(async () => {
-                  setWhy("");
-                  const refused = await hostLink(work.id, work.revision, link);
-                  if (refused) setWhy(refused);
-                  router.refresh();
-                })
-              }
+                Host a copy
+              </Button>
+            )
+          ) : link ? (
+            <Button
+              size="small"
+              disabled={pending}
+              onClick={() => run(() => hostLink(work.id, work.revision, link))}
             >
-              Host the linked file
-            </TextButton>
-            {" or "}
-            <TextButton font="caption" onClick={file.choose}>
-              upload one
-            </TextButton>
-          </>
-        ) : (
-          <TextButton font="caption" onClick={file.choose}>
+              Host a copy
+            </Button>
+          ) : null}
+          <Button size="small" disabled={pending} onClick={file.choose}>
             Upload a file
-          </TextButton>
-        )}
-      </Text>
+          </Button>
+        </HStack>
+      </EditOnly>
       {file.input}
       {why ? <Failure why={why} /> : null}
-    </>
+    </VStack>
   );
 }
 
 /**
  * Add a source to a work, from a menu of two ways: a file, which is kept and its text read into
- * the work, or a link to where it lives. A pill in an empty group, a plus at the heading once it
- * has some.
+ * the work, or a link to where it lives, named above each of its fields. A button in an empty
+ * group, the small one with the plus beneath the sources once it has some.
  */
 export function AttachResource({
   work,
@@ -224,12 +214,13 @@ export function AttachResource({
   return (
     <EditOnly>
       {glyph ? (
-        <GlyphButton aria-label="Add a source" disabled={pending} onClick={show}>
-          <PlusGlyph />
-        </GlyphButton>
+        <Button size="small" disabled={pending} onClick={show}>
+          <PlusGlyph aria-hidden />
+          Add source
+        </Button>
       ) : (
         <Button disabled={pending} onClick={show}>
-          {pending ? "Adding" : "Add a source"}
+          Add a source
         </Button>
       )}
       <Menu anchor={anchor} open={menu} onClose={() => setMenu(false)} aria-label="Add a source">
@@ -280,61 +271,58 @@ export function AttachResource({
             // could not be made leaves the link, with the reason beneath the sources.
             if (linkHostable(url.trim())) {
               const refused = await hostLink(work.id, work.revision + 1, added.id);
-              setWhy(refused ? `Linked, but not hosted here: ${refused}` : "");
+              setWhy(refused ? `Linked, but no copy hosted: ${refused}` : "");
             }
             router.refresh();
           })
         }
       >
-        <Input
-          aria-label="Address"
-          data-autofocus
-          placeholder="https://"
-          type="url"
-          value={url}
-          disabled={pending}
-          onChange={(e) => {
-            setUrl(e.target.value);
-            // A YouTube address is a recording: its kind follows, unless one was chosen.
-            const k = linkKindFor(e.target.value);
-            if (k && kind === "original") setKind(k);
-          }}
-        />
-        <Segmented aria-label="What it is" className="self-start">
-          {LINK_KINDS.map((k) => (
-            <SegmentedItem
-              key={k.value}
-              as="button"
-              type="button"
-              selected={kind === k.value}
-              disabled={pending}
-              onClick={() => setKind(k.value)}
-            >
-              {k.label}
-            </SegmentedItem>
-          ))}
-        </Segmented>
-        <Input
-          aria-label="Name"
-          placeholder="Name (optional)"
-          value={label}
-          disabled={pending}
-          onChange={(e) => setLabel(e.target.value)}
-          maxLength={500}
-        />
+        <Field label="Address" htmlFor={`${work.id}-link-address`}>
+          <Input
+            id={`${work.id}-link-address`}
+            data-autofocus
+            placeholder="https://"
+            type="url"
+            value={url}
+            disabled={pending}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              // A YouTube address is a recording: its kind follows, unless one was chosen.
+              const k = linkKindFor(e.target.value);
+              if (k && kind === "original") setKind(k);
+            }}
+          />
+        </Field>
+        <Field label="Kind">
+          <Segmented aria-label="Kind" className="self-start">
+            {LINK_KINDS.map((k) => (
+              <SegmentedItem
+                key={k.value}
+                as="button"
+                type="button"
+                selected={kind === k.value}
+                disabled={pending}
+                onClick={() => setKind(k.value)}
+              >
+                {k.label}
+              </SegmentedItem>
+            ))}
+          </Segmented>
+        </Field>
+        <Field label="Name" htmlFor={`${work.id}-link-name`}>
+          <Input
+            id={`${work.id}-link-name`}
+            value={label}
+            disabled={pending}
+            onChange={(e) => setLabel(e.target.value)}
+            maxLength={500}
+          />
+        </Field>
       </FieldDialog>
       {why && !open ? <Failure why={why} /> : null}
     </EditOnly>
   );
 }
-
-const KEPT: Record<string, string> = {
-  pdf: "PDF",
-  video: "Video",
-  audio: "Audio",
-  transcript: "Transcript",
-  text: "Text",
-};
 
 /** How many megabytes a kept file is, for its row. */
 const megabytes = (bytes: number) =>
@@ -351,7 +339,7 @@ function sourceRow(work: Row<"library_works">, resource: Row<"library_resources"
     const size = resource.size_bytes ? `, ${megabytes(resource.size_bytes)}` : "";
     return {
       name: fileName(work.title, resource.label, resource.media_type, resource.storage_path),
-      detail: `${KEPT[resource.kind] ?? "File"} hosted here, the work's own copy${size}`,
+      detail: `${hostedKind(resource.kind)} hosted here, the work's own copy${size}`,
     };
   }
   // A link to a file (a recording, a PDF) is a backup of the work; a link to a page is where it lives.
@@ -364,20 +352,24 @@ function sourceRow(work: Row<"library_works">, resource: Row<"library_resources"
 
 /**
  * One source as a fact row that opens it in a new tab wherever it is pressed: its name, what it
- * is beneath it, and a glyph whose menu reads a kept file's text into the work or takes the
- * source off, which stays its own target.
+ * is beneath it (or why its text could not be read), and the more glyph whose menu hosts a copy,
+ * reads a kept file's text into the work (asked first where that replaces text) or takes the
+ * source off (asked first), which stays its own target. A refusal is a toast.
  */
 export function SourceFact({
   work,
   resource,
   editable,
   hosted = [],
+  parts = 0,
 }: {
   work: Row<"library_works">;
   resource: Row<"library_resources">;
   editable: boolean;
   /** The kinds of file the work already hosts, so a link whose kind is hosted offers no copy. */
   hosted?: ReadonlyArray<string>;
+  /** How many parts of text the work has, which reading the file replaces. */
+  parts?: number;
 }) {
   // Read only where the viewer holds no grant for this part (`EditGate`).
   const editsHere = useEditAccess();
@@ -385,20 +377,34 @@ export function SourceFact({
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [menu, setMenu] = useState(false);
   const [remove, setRemove] = useState(false);
+  const [replace, setReplace] = useState(false);
+  const [replaceWhy, setReplaceWhy] = useState<string | null>(null);
   const [why, setWhy] = useState<string | null>(null);
+  const [removeWhy, setRemoveWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const { name, detail } = sourceRow(work, resource);
-  const failed = why ?? resource.extraction_error;
+  // Read from the menu, a refusal is a toast; from the question, it stays in the dialog.
+  const read = (asked: boolean) =>
+    start(async () => {
+      setWhy(null);
+      setReplaceWhy(null);
+      const refused = await extractText(work.id, resource.id, work.revision);
+      if (asked && refused) return setReplaceWhy(refused);
+      setWhy(refused);
+      setReplace(false);
+      router.refresh();
+    });
   return (
     <Fact
       name={name}
       detail={
-        failed ? (
+        // The file that could not be read is the row's own state, kept until it is read.
+        resource.extraction_error ? (
           <Text as="span" font="caption" color="danger">
-            {failed}
+            {resource.extraction_error}
           </Text>
         ) : pending ? (
-          "Working on it"
+          <ThinkingStar label="Working on it" />
         ) : (
           detail
         )
@@ -411,8 +417,9 @@ export function SourceFact({
       accessory={
         editable && editsHere ? (
           <>
+            <Failure why={why} />
             <GlyphButton
-              aria-label={`Change ${name}`}
+              aria-label={`More for ${name}`}
               className="ms-xs"
               disabled={pending}
               onClick={(e) => {
@@ -420,7 +427,7 @@ export function SourceFact({
                 setMenu(true);
               }}
             >
-              <EditGlyph />
+              <EllipsisGlyph />
             </GlyphButton>
             <Menu
               anchor={anchor}
@@ -431,11 +438,12 @@ export function SourceFact({
               <OptionList>
                 {resource.url && linkHostable(resource.url) && !hosted.includes(resource.kind) ? (
                   <Option
-                    title="Host a copy here"
-                    subtitle="Fetches the file and keeps it; the link stays as a backup"
+                    title="Host a copy"
+                    subtitle="The link stays as a backup"
                     onClick={() => {
                       setMenu(false);
                       start(async () => {
+                        setWhy(null);
                         const refused = await hostLink(work.id, work.revision, resource.id);
                         setWhy(refused);
                         router.refresh();
@@ -446,21 +454,21 @@ export function SourceFact({
                 {resource.storage_path && !work.domain_ref ? (
                   <Option
                     title="Read its text into the work"
-                    subtitle="Replaces the text the work has"
+                    {...(parts ? { subtitle: "Replaces the text the work has" } : {})}
                     onClick={() => {
                       setMenu(false);
-                      start(async () => {
-                        const refused = await extractText(work.id, resource.id, work.revision);
-                        setWhy(refused);
-                        router.refresh();
-                      });
+                      setReplaceWhy(null);
+                      if (parts) setReplace(true);
+                      else read(false);
                     }}
                   />
                 ) : null}
                 <Option
                   title="Remove source"
+                  destructive
                   onClick={() => {
                     setMenu(false);
+                    setRemoveWhy(null);
                     setRemove(true);
                   }}
                 />
@@ -474,17 +482,32 @@ export function SourceFact({
               saveLabel="Remove"
               destructive
               busy={pending}
-              error={why}
+              error={removeWhy}
               onSave={() =>
                 start(async () => {
                   const refused = await removeSource(work.id, work.revision, resource.id);
-                  setWhy(refused);
+                  setRemoveWhy(refused);
                   if (!refused) {
                     setRemove(false);
                     router.refresh();
                   }
                 })
               }
+            />
+            <FieldDialog
+              open={replace}
+              onClose={() => setReplace(false)}
+              title="Replace the text"
+              note={
+                parts === 1
+                  ? "The work's one part of text is replaced by the file's."
+                  : `The work's ${count(parts)} parts of text are replaced by the file's.`
+              }
+              saveLabel="Replace"
+              destructive
+              busy={pending}
+              error={replaceWhy}
+              onSave={() => read(true)}
             />
           </>
         ) : null

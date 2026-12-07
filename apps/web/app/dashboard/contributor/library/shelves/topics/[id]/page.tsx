@@ -40,7 +40,7 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
       <PageSheetFooter>
         <div className="me-auto">
           <RemoveRecord
-            label="Remove"
+            label="Remove topic"
             note={`${topic.data.title} will be gone, and the works under it unfiled. The works stay.`}
             remove={removeTopic.bind(null, id)}
             back={toolById("library-shelves").href}
@@ -57,10 +57,7 @@ export default async function TopicPage({ params }: { params: Promise<{ id: stri
           />
         </Group>
         <Group id="works" title="Works">
-          <FiledWorks
-            works={works.data ?? []}
-            empty="Nothing is filed under it yet. Add it from a work's sheet."
-          />
+          <FiledWorks works={works.data ?? []} empty="Nothing is filed under it yet." />
         </Group>
       </VStack>
     </>

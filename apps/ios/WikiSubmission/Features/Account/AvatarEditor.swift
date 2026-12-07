@@ -159,7 +159,7 @@ struct AvatarEditor: View {
   private var lettersRow: some View {
     HStack(spacing: WSTokens.Space.xs) {
       Button("First") { chooseLetters(.one) }.chip(selected: showsArt && letters == .one)
-      Button("First + Last") { chooseLetters(.two) }.chip(selected: showsArt && letters == .two)
+      Button("First and last") { chooseLetters(.two) }.chip(selected: showsArt && letters == .two)
     }
   }
 

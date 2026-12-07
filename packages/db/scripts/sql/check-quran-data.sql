@@ -114,6 +114,22 @@ begin
       ('quran-audio', 'arabic-check/1-2.ogg');
     select coalesce(sum(files), 0) into n from public.quran_reciter_files('arabic-check');
     if n <> 1 then raise exception 'a recitation counted % files where one names a verse', n; end if;
+
+    -- A guest learns which verses a published recitation has, and nothing of one unpublished.
+    insert into storage.objects (bucket_id, name) values
+      ('quran-audio', 'arabic-check-heard/2-0.mp3'), ('quran-audio', 'arabic-check-heard/2-3.mp3'),
+      ('quran-audio', 'arabic-check-heard/2-1.mp3'), ('quran-audio', 'arabic-check-heard/2-999.mp3'),
+      ('quran-audio', 'arabic-check-heard/1-1.ogg');
+    execute 'set local role anon';
+    select count(*) into n from public.quran_recorded('arabic-check');
+    if n <> 0 then raise exception 'a guest learned the verses of an unpublished recitation'; end if;
+    select array_to_string(verses, ',') into held from public.quran_recorded('arabic-check-heard')
+      where chapter_number = 2;
+    select count(*) into n from public.quran_recorded('arabic-check-heard');
+    execute 'reset role';
+    if n <> 1 or held is distinct from '0,1,3' then
+      raise exception 'a guest read % suras, sura 2 with verses %, where sura 2 has 0, 1 and 3', n, held;
+    end if;
   end if;
 end;
 $$;

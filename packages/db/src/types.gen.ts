@@ -2299,6 +2299,11 @@ isOneToOne: false
               "chapter_number": number,"files": number
             }[]
                            },
+"quran_recorded":
+{ Args: { "p_reciter": string }; Returns: {
+              "chapter_number": number,"verses": (number)[]
+            }[]
+                           },
 "quran_root":
 { Args: { "p_root": string }; Returns: {
               "form": string,"gloss": string,"meanings": string,"spelling": string,"verses": number,"words": number

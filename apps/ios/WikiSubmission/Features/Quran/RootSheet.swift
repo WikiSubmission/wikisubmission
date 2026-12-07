@@ -192,7 +192,9 @@ struct RootSheet: View {
             }
           }
           .pageMargins()
-          .padding(.vertical, WSTokens.Space.md)
+          // Close under the bar: the root's face carries tall air of its own above the letters.
+          .padding(.top, WSTokens.Space.xs)
+          .padding(.bottom, WSTokens.Space.md)
         }
       }
     }
@@ -239,7 +241,6 @@ struct RootSheet: View {
         }
       }
       .frame(maxWidth: .infinity)
-      .padding(.top, WSTokens.Space.sm)
       HStack(spacing: WSTokens.Space.sm) {
         figure(study.words, one: "word", many: "words")
         figure(everyVerse, one: "verse", many: "verses")

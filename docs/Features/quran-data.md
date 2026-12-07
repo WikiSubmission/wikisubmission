@@ -70,6 +70,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   `packages/db/supabase/functions/quran/audio-run.ts`).
 - The PDF editions are `pnpm db quran:pdf` (`packages/db/scripts/quran-pdf.sh`, running
   `scripts/quran-pdf.mjs`) and `pnpm db quran:publish` (`packages/db/scripts/quran-publish.sh`).
+  The book's page is `packages/db/scripts/quran-book.typ`; the text is shaped for it in
+  `packages/db/scripts/quran-book.mjs`.
 
 ## How it works
 
@@ -150,31 +152,50 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
 - **The PDF editions.**
   - `pnpm db quran:pdf <language|all> [--prod] [--arabic] [--translator bengali=Name,...]` reads
     the text as it stands with the anon key, from the local stack or, with `--prod`, production,
-    sets it as a page in the brand's tones and type roles and prints it with this machine's
-    Chrome (`puppeteer-core` drives it; `CHROME` names another executable).
-  - An edition is A5: a cover, a notice, the suras with their page numbers (a second print reads
-    where each landed from the first's outline), every sura's title in the language with its
-    Arabic title and transliteration, the Basmalah, the verses with their numbers, the
-    subtitles, the footnotes beneath their verses, and bookmarks a sura and a subtitle. Every
-    sura opens a page, with a running header of its number and title at the start side and its
-    Arabic title at the end. Open fonts are embedded, one serif a script (Noto Serif, Noto Naskh
-    Arabic, Noto Nastaliq Urdu, Noto Serif Bengali, Noto Serif Tamil), Inter for figures and
-    labels, Amiri Quran for the Arabic (`--arabic` sets each verse's Arabic above its
-    translation). The PDF carries no date.
+    shapes it into a book (a sura's verses as rows, each footnote marker bound to its note) and
+    sets it with Typst, through the compiler's Node binding, a dev dependency of `packages/db`.
+    No browser prints it and nothing is installed on the machine.
+  - An edition is an A5 book. It opens with a title page, the publisher's notice (the mark, whose
+    translation it is, the address of the rights page and the edition's code) and the suras in
+    three columns beside the pages they open on; the text starts on a right-hand page. One
+    language runs in two justified, hyphenated columns with a hairline between: a verse a line
+    under its bold number, subtitles centered in bold, and each footnote at the foot of its
+    column under its verse's reference. A verse's second note carries two signs, as the printed
+    book has it. Suras run on, each under its number, its title, its transliteration and its
+    Arabic title. The running head gives the verses a page holds at its outer corner and the
+    sura's title at its center, and the page number stands at the foot. A right-to-left language
+    mirrors the columns and the binding. Tamil alone is left ragged: its words are long and
+    nothing hyphenates them, so justified they open wide gaps. Bookmarks name a sura and, under
+    it, its subtitles.
+  - `--arabic` sets the Arabic beside the translation, verse by verse, with the notes at the
+    foot of the page. Two languages joined by a plus (`english+turkish`) stand side by side, each
+    verse's notes beneath it, and with `--arabic` the Arabic runs across the page above the
+    pair. A two-language build is for reading: the Library holds a work a language, so it leaves
+    no SQL and no upload.
+  - Open faces are embedded, one a script: Libertinus Serif for Latin and Cyrillic, which the
+    compiler carries, and Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Serif Bengali and Noto
+    Serif Tamil, unpacked in memory from the WOFF files `@fontsource` ships. Amiri Quran sets the
+    Arabic, as the reader does, and Inter the notice. The PDF carries no date, so the same text
+    builds the same file byte for byte, and no accessibility tags, which about double a file;
+    `--tags` adds them.
   - The run leaves, in `packages/db/.written/quran/pdf`, each PDF under its hash with the uploads
-    manifest as `pnpm db library:upload` takes it, the HTML it was printed from, and the SQL for
+    manifest as `pnpm db library:upload` takes it, a copy under a readable name, and the SQL for
     `prod:run` after the upload: the Library's International shelf, a work a language on it
     (format document, `language` in its meta, out of the AI since the Quran is already read from
     its tables) and its hosted PDF, the older PDF of a work removed.
   - A translator's credit is the Library's: the work's credit in the role translator, which
-    Contributor's Credits edits, the generator reads for the cover and the notice, and
-    `--translator` seeds.
+    Contributor's Credits edits, the generator reads for the title page and the notice, and
+    `--translator` seeds. A machine credited as a translator is named in the notice alone, which
+    says the English was its source and that no translator has reviewed it.
   - A built edition does not follow the text on its own: when the text changes,
     `pnpm secrets run pnpm db quran:publish` rebuilds from production, uploads, records and
     refreshes the site's reads, in one run. A work's meta keeps a hash of what its edition was
-    built from (the text, titles, credit, label and the layout's version), so a publish rebuilds
-    only the editions whose inputs moved; `--force` builds them all. The publish ends with
-    `pnpm db library:sweep`, which removes the kept files no resource names any more.
+    built from: the text, the titles, the credits and everything that sets the page (the
+    template, the faces, the mark and the typesetter's version). A publish rebuilds only the
+    editions whose hash moved, so a change to the template rebuilds them all; `--force` does the
+    same. The hash's first eight characters are printed on the notice page as the edition. The
+    publish ends with `pnpm db library:sweep`, which removes the kept files no resource names
+    any more.
 
 ## What it stores
 
@@ -198,4 +219,11 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
-None yet.
+- 2026-12-06: The PDF editions are set as a book by Typst, in place of a page printed by Chrome:
+  two columns with the notes at the column's foot, a running head of the verses on the page and
+  the suras' page numbers in one pass, none of which a browser's print gives. The English
+  edition went from 689 pages and 6.4 MB to 286 pages and 2.5 MB, and builds in seconds. The
+  title page carries the title and the translators alone; the mark stands on the notice page.
+  The files go out without accessibility tags, which about double them; `--tags` restores them.
+  An edition's hash now covers the template, the faces and the typesetter, so the hand-bumped
+  layout number is gone.

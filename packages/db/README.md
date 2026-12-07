@@ -96,8 +96,8 @@ is no hosted Supabase project in play: nothing here links to one.
 - `pnpm db library:sweep [--local] [--dry]` removes the kept files no resource names any more;
   `--dry` only counts.
 - `pnpm db quran:audio <dir>` uploads reciters' folders to the `quran-audio` bucket and leaves
-  a reciters SQL file there for `prod:run`. `pnpm db quran:pdf <lang>` builds the Quran as a PDF for the
-  Library's International shelf from the local stack, or from production with `--prod`.
+  a reciters SQL file there for `prod:run`. `pnpm db quran:pdf <lang>` sets the Quran as a book, a PDF for the
+  Library's International shelf, from the local stack, or from production with `--prod`.
   `pnpm secrets run pnpm db quran:publish` rebuilds every edition from production's text, uploads
   and records them, refreshes the site and sweeps the replaced files.
 - `.written/<kind>/` (gitignored) collects what `ai:write` and `quran:pdf` leave. Nothing clears it:

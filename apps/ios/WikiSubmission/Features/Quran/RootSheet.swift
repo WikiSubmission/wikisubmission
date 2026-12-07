@@ -183,8 +183,7 @@ struct RootSheet: View {
             }
             // The forms are the verses' filter, pinned over them as a search's sets are; with one
             // form there is nothing to choose, and the verses take a heading instead.
-            // Room under the pinned row for its fade, so at rest it falls on the page, not a card.
-            Section { list.padding(.top, WSTokens.Space.md) } header: {
+            Section { list.padding(.top, WSTokens.Space.sm) } header: {
               Group {
                 if study.forms.count > 1 { forms(study, proxy: proxy) } else { heading(versesTitle(study)) }
               }
@@ -268,7 +267,8 @@ struct RootSheet: View {
   }
 
   /// The word the sheet was opened from: where it stands, its transliteration and gloss, and its
-  /// Arabic, as a card that opens its verse.
+  /// Arabic, as a row on the page that opens its verse, its chevron saying so. Not a card: it is a
+  /// line of text and a way on, and glass round it stood as a slab with a shadow under the figures.
   private func from(_ word: WordRow.Word, _ key: VerseKey) -> some View {
     Button {
       Haptics.play(.tap)
@@ -286,11 +286,15 @@ struct RootSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         Text(word.arabic).role(WSTokens.Role.arabic).foregroundStyle(WSTokens.Color.ink1)
+        // The chevron a row that opens somewhere carries, as `SettingRow` sets it.
+        Image(systemName: "chevron.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(WSTokens.Color.ink3)
+          .accessibilityHidden(true)
       }
-      .padding(WSTokens.Space.md)
+      .padding(.vertical, WSTokens.Space.xs)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .glassSurface()
-      .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityHint("Opens the verse")
@@ -298,54 +302,23 @@ struct RootSheet: View {
 
   // MARK: Forms
 
-  /// How far the forms' row fades out at its trailing edge, as a search's sets do.
-  private static let fade = WSTokens.Space.xl
-
-  /// The forms as one row of chips, within the page's margins and fading out at its trailing edge:
+  /// The forms as the app's filter (`RowChips`), the segmented track every list narrows with:
   /// Every form with the root's words, then each form the most used first, its spelling, its gloss
-  /// and how many words, the one the verses keep to solid. On the page's ground (`PinnedGround`),
-  /// so the verses beneath fade under it; a choice takes the sheet to the verses.
+  /// and how many words. Out to the screen's edges, as the row scrolls from the page's margin, on
+  /// the page's ground (`PinnedGround`) so the verses pass under it; a choice takes the sheet to
+  /// the verses.
   private func forms(_ study: RootStudy, proxy: ScrollViewProxy) -> some View {
-    ScrollView(.horizontal) {
-      LazyHStack(spacing: WSTokens.Space.xs) {
-        chip(nil, words: study.words, proxy: proxy) { Text("Every form") }
-        ForEach(study.forms) { f in
-          chip(f.form, words: f.words, proxy: proxy) {
-            Text(f.spelling)
-            Text(RootStudy.cleanGloss(f.gloss))
-          }
-          .accessibilityLabel("\(f.spelling), \(RootStudy.cleanGloss(f.gloss)), \(f.words) words")
-        }
+    let choices = [RowChoice<String?>(id: nil, title: "\(String(localized: "Every form")) \(study.words.formatted())")]
+      + study.forms.map { f in
+        RowChoice<String?>(id: f.form, title: "\(f.spelling) \(RootStudy.cleanGloss(f.gloss)) \(f.words.formatted())")
       }
-      .padding(.trailing, Self.fade)
-      .padding(.vertical, WSTokens.Space.xs)
-    }
-    .scrollIndicators(.hidden)
-    .bareScrollEdges()
-    .mask {
-      HStack(spacing: 0) {
-        Rectangle()
-        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-          .frame(width: Self.fade)
-      }
-    }
-    .padding(.bottom, WSTokens.Space.xs)
-    .modifier(PinnedGround(margin: margin))
-  }
-
-  /// One form's chip: its words, then how many, as a search's sets carry their counts.
-  private func chip<Label: View>(_ value: String?, words: Int, proxy: ScrollViewProxy, @ViewBuilder label: () -> Label) -> some View {
-    Button {
+    return RowChips(choices: choices, chosen: form) { value in
       form = value
       withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.turn)) { proxy.scrollTo(Self.versesID, anchor: .top) }
-    } label: {
-      HStack(spacing: WSTokens.Space.xs) {
-        label()
-        Text(words.formatted()).monospacedDigit().opacity(0.7)
-      }
     }
-    .chip(selected: form == value)
-    .accessibilityAddTraits(form == value ? .isSelected : [])
+    .padding(.vertical, WSTokens.Space.xs)
+    .padding(.horizontal, -margin)
+    .modifier(PinnedGround(margin: 0))
   }
 
   // MARK: Verses
@@ -452,26 +425,13 @@ struct RootSheet: View {
 }
 
 /// What pins over the root's verses stands on the page's own ground out to the screen's edges, so
-/// nothing shows through it, and the ground eases out beneath it rather than ending on a line, so
-/// a card scrolling under it fades away instead of being cut.
+/// nothing shows through it, and ends on its own edge. No fade beneath it: a gradient of the page's
+/// tone lay over whatever stood under the heading even at rest (the first line of the meanings, the
+/// first verse's words), and in dark read as a shadow spilling over the cards.
 private struct PinnedGround: ViewModifier {
   let margin: CGFloat
 
   func body(content: Content) -> some View {
-    content
-      .background {
-        WSTokens.Color.page.padding(.horizontal, -margin)
-      }
-      .overlay(alignment: .bottom) {
-        LinearGradient(
-          colors: [WSTokens.Color.page, WSTokens.Color.page.opacity(0)],
-          startPoint: .top, endPoint: .bottom
-        )
-        .frame(height: WSTokens.Space.md)
-        .padding(.horizontal, -margin)
-        .offset(y: WSTokens.Space.md)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-      }
+    content.background { WSTokens.Color.page.padding(.horizontal, -margin) }
   }
 }

@@ -263,9 +263,9 @@ struct DeckCover: View {
 /// in hand turns. A tap on the front turns it over on its upright axis, as the site's deck turns,
 /// a cross fade under Reduce Motion. The back is the card's own solid surface, as the site's is, since glass
 /// turned in perspective draws wrongly (docs/Rules/ios.md): the
-/// question small, the answer at the heading's size where it is short, then See the verses, which
-/// folds the reader's own verse cards (`StudyVerse`, each opening its sheet, open to begin with),
-/// beside Ask (which raises SubmissionAI over the deck with the question), then each deeper question in the accent
+/// question small, the answer at the heading's size where it is short, then Ask (which raises
+/// SubmissionAI over the deck with the question) beside Verses, which folds the reader's own verse
+/// cards (`StudyVerse`, each opening its sheet, open to begin with), then each deeper question in the accent
 /// dropping its answer and verses open beneath it.
 /// The back scrolls inside the card, so the card keeps its size in the stack, and a tap on it
 /// turns nothing, so its verses can be read and selected.
@@ -387,12 +387,13 @@ private struct DeckCardView: View {
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
           .textSelection(.enabled)
-        // The fold over its verses first after the answer, then Ask, in one row.
+        // Ask first after the answer, the card's own question to carry on, then the fold over its
+        // verses, in one row.
         HStack(spacing: WSTokens.Space.sm) {
-          if !card.verses.isEmpty { seeVerses }
           Button(action: ask) { Label("Ask", systemImage: "sparkles").lineLimit(1) }
             .glassAction(size: .small)
             .accessibilityHint(Text("Asks SubmissionAI this card's question"))
+          if !card.verses.isEmpty { seeVerses }
         }
         if seeing { verses(card.verses).transition(.opacity) }
         ForEach(Array(card.deeper.enumerated()), id: \.offset) { index, more in
@@ -409,8 +410,8 @@ private struct DeckCardView: View {
     .accessibilityAction(named: Text("Show question"), turn)
   }
 
-  /// See the verses, in the glass with its chevron leading, before Ask: the verses the answer
-  /// rests on stand open beneath the row; pressed, they fold and the chevron turns down.
+  /// Verses, in the glass with its chevron leading, after Ask: the verses the answer rests on stand
+  /// open beneath the row; pressed, they fold and the chevron turns down.
   private var seeVerses: some View {
     Button {
       withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { seeing.toggle() }
@@ -418,7 +419,7 @@ private struct DeckCardView: View {
       HStack(spacing: WSTokens.Space.xs) {
         Image(systemName: "chevron.down")
           .rotationEffect(.degrees(seeing ? 180 : 0))
-        card.verses.count == 1 ? Text("See the verse") : Text("See the verses")
+        card.verses.count == 1 ? Text("Verse") : Text("Verses")
       }
       .lineLimit(1)
     }
@@ -427,7 +428,7 @@ private struct DeckCardView: View {
   }
 
   /// A deeper question as words in the accent, a chevron after them (`FoldLabel`), quieter than the glass
-  /// of See the verses, so the one control in the glass stands apart: pressed, its answer, set as the card's
+  /// of Verses, so the one control in the glass stands apart: pressed, its answer, set as the card's
   /// answer is, and its verses fall open beneath it on the card itself, and pressed again they fold.
   private func question(_ more: DeckCard, at index: Int) -> some View {
     let shown = open.contains(index)

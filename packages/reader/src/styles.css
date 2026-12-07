@@ -1492,17 +1492,31 @@
       display: none;
     }
   }
-  /* Full verses need room between lines for the vowel marks and around the Arabic paragraph. */
   /* A transliteration reads as an aid to the Arabic, not a text of its own: light. */
   .verse-translit {
     font-weight: 300;
   }
-  /* The words' line in Verses is the same Arabic, so it keeps the same room (words.tsx). */
+  /*
+   * Full verses need room between lines for the vowel marks, and beneath the paragraph for the
+   * low tails. Above the first line that leading is room nothing uses: left in, the Arabic stood
+   * twice as far under a translation as one translation stands under another. So the top gives
+   * some back, and the marks of the first line sit as far under the block's top as a capital
+   * does, as the app's ArabicText takes the face's unused ascent off its own top. The words' line
+   * in Verses is the same Arabic, so it keeps the same room (words.tsx).
+   */
   .verse-arabic,
   .word-line {
     line-height: 2.2;
     word-spacing: 0.1em;
-    padding-block: var(--spacing-xs);
+    margin-block-start: -0.25em;
+    padding-block-end: var(--spacing-xs);
+  }
+  /*
+   * A word's side padding (`word-inline`) is taken back at the line's edges, so its first letter
+   * meets the edge the verse's other texts meet, as the plain Arabic does.
+   */
+  .word-line {
+    margin-inline: -0.15em;
   }
   /*
    * A card's text runs to the card's edge. The text roles wrap pretty (the tokens set it in this

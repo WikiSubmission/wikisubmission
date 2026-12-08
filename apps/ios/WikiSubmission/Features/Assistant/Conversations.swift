@@ -55,8 +55,26 @@ enum Conversations {
   }
 
   static func messages(_ id: UUID) async throws -> [Stored] {
-    try await Backend.client.rpc("ai_conversation_messages", params: ["p_conversation": id.uuidString.lowercased()])
-      .execute().value
+    try await paged { (from: Int, to: Int) async throws -> [Stored] in
+      try await Backend.client.rpc("ai_conversation_messages", params: ["p_conversation": id.uuidString.lowercased()])
+        .order("seq")
+        .range(from: from, to: to)
+        .execute().value
+    }
+  }
+
+  /// The most rows the API answers one read with (`max_rows` in the stack's config).
+  private static let cap = 1000
+
+  /// Every row of a read, a page at a time in its own order, as the site's `readAll` reads: one
+  /// answer stops at the API's row cap, which a long conversation outgrows.
+  private static func paged<T>(_ page: (Int, Int) async throws -> [T]) async throws -> [T] {
+    var rows: [T] = []
+    while true {
+      let next = try await page(rows.count, rows.count + cap - 1)
+      rows += next
+      if next.count < cap { return rows }
+    }
   }
 
   /// Each message's send, by its place in the conversation, so an answer cut short can be asked
@@ -70,10 +88,14 @@ enum Conversations {
         case requestId = "request_id"
       }
     }
-    let rows: [Row] = try await Backend.client.from("ai_messages")
-      .select("seq, request_id")
-      .eq("conversation_id", value: id.uuidString.lowercased())
-      .execute().value
+    let rows = try await paged { (from: Int, to: Int) async throws -> [Row] in
+      try await Backend.client.from("ai_messages")
+        .select("seq, request_id")
+        .eq("conversation_id", value: id.uuidString.lowercased())
+        .order("seq")
+        .range(from: from, to: to)
+        .execute().value
+    }
     return Dictionary(rows.map { ($0.seq, $0.requestId) }, uniquingKeysWith: { first, _ in first })
   }
 

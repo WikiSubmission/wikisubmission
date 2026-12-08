@@ -599,7 +599,7 @@ struct NowPlaying: View {
 
   /// "AR", "EN": the language's two letters, as the site's `languageMark`.
   static func languageMark(_ language: String) -> String {
-    language == "arabic" ? "AR" : String(Translation(rawValue: language)?.locale.identifier.prefix(2) ?? language.prefix(2)).uppercased()
+    language == "arabic" ? "AR" : Translation(rawValue: language)?.mark ?? String(language.prefix(2)).uppercased()
   }
 
   static func languageLabel(_ language: String) -> String {

@@ -4,7 +4,7 @@ import WSTokens
 
 /// The Quran's front on the backdrop, as Apple Books opens on Reading Now: a row that swipes, the
 /// day's card, the day's verse on glass, whole, then the sura being read on its cover, where it
-/// stands and how far through, which opens it there; Bookmarks and Random beneath. Then the book
+/// stands and how far through, which opens it there; Bookmarks, Random and the languages beneath. Then the book
 /// laid out as the site's Quran front sets it, a row each, alternating between the band and the
 /// page: Chapters, every sura a poster, with Recent beneath (`RecentShelf`), every kind of history
 /// together; Appendices, the introduction and the appendices in the same
@@ -91,7 +91,7 @@ struct QuranHome: View {
 /// The head of the Quran's front: a row that swipes, as the site's: the Daily reading, its painting,
 /// title and passage, opening its screen (`DailyCard`), where a day is written for today; the
 /// day's verse (`DayVerse`); then where the reader is (`ContinueTile`). Then the ways in that need
-/// no choosing, Bookmarks and Random.
+/// no choosing, Bookmarks and Random, and the languages the Quran is read in.
 private struct QuranHead: View {
   @Environment(Router.self) private var router
   @Environment(\.pageMargin) private var margin
@@ -102,6 +102,7 @@ private struct QuranHead: View {
   @State private var today: QuranDay?
   /// Each time the tab is shown, and each new day, so the day's card is read again.
   @State private var visits = 0
+  @State private var choosingLanguages = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
@@ -134,8 +135,13 @@ private struct QuranHead: View {
         }
         .glassAction(size: .small)
         .accessibilityLabel("Random verse")
+        // The languages read, by their letters, raising their choices (`LanguagesSheet`).
+        Button(ReaderSettings.shared.languagesMark, systemImage: "globe") { choosingLanguages = true }
+          .glassAction(size: .small)
+          .accessibilityLabel("Languages, \(ReaderSettings.shared.languagesLabel)")
       }
       .pageMargins()
+      .sheet(isPresented: $choosingLanguages) { LanguagesSheet() }
     }
     // Read again each time the tab is shown, so a day written since shows on the card.
     .task(id: visits) {
@@ -403,7 +409,7 @@ private struct DayVerse: View {
       // The verse under its theme; its citation at the card's foot, however tall the row makes it.
       // Persian and Urdu in the system's Naskh, set from the right, as the reader sets them: left
       // to the book's serif they fell to a slanted Nastaliq face with its lines all but touching.
-      Text(text.map { "\u{201C}\($0)\u{201D}" } ?? "Placeholder words held for the day's verse while it is read in its sura.")
+      Text(text.map { Quotation.marks($0, rightToLeft: settings.primary.rightToLeft) } ?? "Placeholder words held for the day's verse while it is read in its sura.")
         .font(Font(settings.primary.rightToLeft ? Book.naskh(WSTokens.Role.quote.size) ?? Book.text(WSTokens.Role.quote.size) : Book.text(WSTokens.Role.quote.size)))
         .foregroundStyle(WSTokens.Color.ink1)
         .fixedSize(horizontal: false, vertical: true)

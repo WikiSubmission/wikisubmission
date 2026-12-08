@@ -26,6 +26,8 @@ struct VerseEntry: TimelineEntry {
   let date: Date
   let verse: WidgetVerse?
   let theme: String
+  /// The words are in a translation written right to left (`Quotation.rightToLeft`).
+  var rightToLeft = false
   /// The verse's sura painted, decoded for the widget (`VerseCover`); nil where none is made.
   var cover: UIImage? = nil
 }
@@ -63,13 +65,14 @@ struct VerseProvider: TimelineProvider {
   static func entry(now: Date) -> VerseEntry {
     guard let kept = WidgetVerseStore.read() else { return VerseEntry(date: now, verse: nil, theme: "") }
     let today = WidgetVerseStore.today(now)
+    let rightToLeft = Quotation.rightToLeft.contains(kept.translation)
     if let key = WidgetVerseStore.drawn(on: today), let drawn = (kept.pool + [kept.today].compactMap { $0 }).first(where: { $0.key == key }) {
-      return VerseEntry(date: now, verse: drawn, theme: String(localized: "Another verse"))
+      return VerseEntry(date: now, verse: drawn, theme: String(localized: "Another verse"), rightToLeft: rightToLeft)
     }
     if kept.date == today, let verse = kept.today {
-      return VerseEntry(date: now, verse: verse, theme: kept.theme ?? String(localized: "Verse of the day"))
+      return VerseEntry(date: now, verse: verse, theme: kept.theme ?? String(localized: "Verse of the day"), rightToLeft: rightToLeft)
     }
-    return VerseEntry(date: now, verse: WidgetVerseStore.dayPick(from: kept.pool, on: now), theme: String(localized: "Verse of the day"))
+    return VerseEntry(date: now, verse: WidgetVerseStore.dayPick(from: kept.pool, on: now), theme: String(localized: "Verse of the day"), rightToLeft: rightToLeft)
   }
 }
 
@@ -174,7 +177,7 @@ struct VerseWidgetView: View {
         VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
           // The verse and its citation change as one, crossing to the verse drawn.
           Group {
-            VerseWords(text: verse.text, small: family == .systemSmall, ink: ink)
+            VerseWords(text: verse.text, rightToLeft: entry.rightToLeft, small: family == .systemSmall, ink: ink)
               .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(alignment: .center, spacing: WSTokens.Space.sm) {
               // The sura's name in the first ink, its key in the second, as the prayer widget
@@ -244,6 +247,8 @@ extension WidgetInk {
 /// line past that. The small widget starts a size down, since its room is half the medium's.
 private struct VerseWords: View {
   let text: String
+  /// Set from the right, as the app sets a right to left translation.
+  let rightToLeft: Bool
   let small: Bool
   let ink: WidgetInk
 
@@ -267,11 +272,13 @@ private struct VerseWords: View {
   /// The words at a role's size and leading: the face's own line height is about a fifth over
   /// the size, and the role's leading adds the rest.
   private func words(_ role: WSTokens.TextRole) -> some View {
-    Text("\u{201C}\(text)\u{201D}")
+    Text(verbatim: Quotation.marks(text, rightToLeft: rightToLeft))
       .font(Font(BookFace.font(role.size)))
       .lineSpacing(max(0, role.lineHeight - role.size * 1.2))
       .foregroundStyle(ink.primary)
+      .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)
+      .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
   }
 }
 

@@ -41,7 +41,7 @@ enum Translation: String, CaseIterable, Identifiable, Codable {
     }
   }
 
-  var rightToLeft: Bool { self == .persian || self == .urdu }
+  var rightToLeft: Bool { Quotation.rightToLeft.contains(rawValue) }
 
   /// How much larger a right to left translation is set than its role: at one size Geeza Pro's
   /// letters stood well under the English and the Arabic around them.
@@ -65,6 +65,9 @@ enum Translation: String, CaseIterable, Identifiable, Codable {
     }
     return Locale(identifier: code)
   }
+
+  /// Its two letters, "EN", "FA", as a chip or a badge names the language in little room.
+  var mark: String { String(locale.identifier.prefix(2)).uppercased() }
 
   /// The language the text is set in. Persian and Urdu are set as Arabic: tagged as themselves, the
   /// system sets them in its Nastaliq face, whose letters stand small on very tall lines beside
@@ -348,11 +351,20 @@ final class ReaderSettings {
   /// Reading's book in the original Arabic.
   var readsOriginal: Bool { mode == .reading && original }
 
-  /// The languages as the gear says them: "English, Arabic & French". The words are not a
-  /// language and are not named.
+  /// The other translations shown beside the one read, in Verses.
+  private var besides: [Translation] {
+    mode == .verses ? additional.compactMap { if case .translation(let t) = $0 { t } else { nil } } : []
+  }
+
+  /// The languages as the Quran's front names them on its chip, in little room: the one read (the
+  /// Arabic, read in the original), then those beside it, "EN · FA".
+  var languagesMark: String {
+    ([readsOriginal ? "AR" : primary.mark] + besides.map(\.mark)).joined(separator: " · ")
+  }
+
+  /// The same, said whole: "English and Persian".
   var languagesLabel: String {
-    let names = [primary.label] + (mode == .verses ? additional.filter { $0 != .words }.map(\.label) : [])
-    return names.formatted(.list(type: .and))
+    ([readsOriginal ? String(localized: "Arabic") : primary.label] + besides.map(\.label)).formatted(.list(type: .and))
   }
 }
 

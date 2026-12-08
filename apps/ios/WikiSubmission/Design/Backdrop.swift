@@ -46,7 +46,7 @@ struct Backdrop: View {
                .init(color: .black, location: 0.45), .init(color: .clear, location: 0.88)]
             : softTop
             ? [.init(color: .clear, location: 0), .init(color: .black, location: 0.22),
-               .init(color: .black, location: 0.55), .init(color: .clear, location: 1)]
+               .init(color: .black, location: 0.4), .init(color: .clear, location: 0.85)]
             : [.init(color: .black, location: 0), .init(color: .black, location: 0.55),
                .init(color: .clear, location: 1)]
           LinearGradient(
@@ -284,8 +284,11 @@ struct DrawnHead: ViewModifier {
     // the title's row, clear of the bar's buttons, the lower one faded out before the first
     // tiles. Taller, it reached up into the toolbar behind the search button and down into the
     // tiles, which cut it off. The other scenes keep the room's head, below the status area.
+    // A list's drawing (Communities') stands behind its search field and first card rather than
+    // beside a title, so it holds the site's header strength, not a room's: at a room's it
+    // drowned the field and the card in both appearances.
     let shelves = drawing == .shelves
-    return Backdrop(drawing: drawing, prominence: 1.5, softTop: inList, hue: hue, formed: formed)
+    return Backdrop(drawing: drawing, prominence: inList ? 1 : 1.5, softTop: inList, hue: hue, formed: formed)
       .frame(height: shelves ? WSTokens.Figure.section * 0.85 : WSTokens.Figure.hero * 1.2)
       .offset(y: shelves ? -WSTokens.Figure.section * 0.57 : -WSTokens.Figure.hero * 0.46)
   }

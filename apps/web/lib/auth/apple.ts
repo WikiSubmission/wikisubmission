@@ -62,8 +62,16 @@ export async function revokeApple(code: string): Promise<AppleRevocation> {
     );
     return "unconfigured";
   }
+  // The account is already gone by now, so a key that cannot sign is a failed revocation the
+  // answer reports, never an error that reads as a failed deletion.
+  let secret: string;
+  try {
+    secret = clientSecret(env);
+  } catch (error) {
+    console.error("apple revoke failed: the APPLE_SIGNIN_ key could not sign:", error);
+    return "failed";
+  }
   let token: string;
-  const secret = clientSecret(env);
   try {
     const exchanged = await post("token", {
       client_id: env.app,

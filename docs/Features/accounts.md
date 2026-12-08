@@ -146,8 +146,9 @@ gone the site trades the code for a refresh token and revokes it
 (`apps/web/lib/auth/apple.ts`), as Apple asks of an app that deletes accounts. That takes the
 Sign in with Apple key on the web service. The deletion comes
 first and never waits on Apple. The revoke is tried three times on a network failure or a 5xx; a
-refused code is final. The route answers 200 with `{ "apple" }`: `revoked`, `none` (no code),
-`refused`, `failed` or `unconfigured`. Every outcome but `revoked` and `none` is logged as
+refused code is final, and a key that cannot sign is `failed`. The route answers 200 with
+`{ "apple" }`: `revoked`, `none` (no code), `refused`, `failed` or `unconfigured`. Its body is a
+JSON object, `{}` without a code; anything else is a 400 that deletes nothing. Every outcome but `revoked` and `none` is logged as
 `apple revoke failed`, with no code or token in it; the link then stays the person's to remove
 in their Apple ID's settings, as it does for an account deleted on the site.
 

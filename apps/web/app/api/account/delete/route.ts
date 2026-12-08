@@ -15,7 +15,8 @@ const MAX_BODY_BYTES = 4096;
  * Answers 200 with `{ "apple": "revoked" | "none" | "refused" | "failed" | "unconfigured" }`,
  * how the Apple link ended (`none` without a code), since a link that outlives the account is the
  * person's to remove in their Apple ID's settings; 401 when the token is missing or Auth does not
- * accept it, so the app signs in again; 400 with `{ "error" }` in the settings' words; 413 or 408
+ * accept it, so the app signs in again; 400 with `{ "error" }` in the settings' words, for a
+ * refusal or a body that is not such an object, which deletes nothing; 413 or 408
  * for a body over its bound or too slow.
  */
 export async function POST(request: Request): Promise<Response> {
@@ -28,8 +29,15 @@ export async function POST(request: Request): Promise<Response> {
   if (!data.user) return signIn;
   const read = await readJson(request, MAX_BODY_BYTES);
   if ("error" in read) return Response.json({ error: read.error }, { status: read.status });
-  const body = read.value as { appleCode?: unknown } | null;
-  const appleCode = typeof body?.appleCode === "string" ? body.appleCode : null;
+  // Every build of the app sends an object, `{}` without a code; anything else is refused before
+  // the account is touched, so a garbled body never reads as a request without one.
+  const body = read.value;
+  if (typeof body !== "object" || body === null || Array.isArray(body))
+    return Response.json({ error: NOT_DELETED }, { status: 400 });
+  const code = (body as { appleCode?: unknown }).appleCode;
+  if (code !== undefined && typeof code !== "string")
+    return Response.json({ error: NOT_DELETED }, { status: 400 });
+  const appleCode = code ?? null;
   const deletion = await deleteAccount(db, data.user.id, appleCode);
   if (deletion.refused !== null) return Response.json({ error: deletion.refused }, { status: 400 });
   return Response.json({ apple: deletion.apple }, { headers: { "cache-control": "no-store" } });

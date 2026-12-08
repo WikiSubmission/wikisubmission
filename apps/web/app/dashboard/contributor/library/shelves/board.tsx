@@ -3,7 +3,7 @@ import "server-only";
 import { libraryCounts, libraryShelves } from "@ws/db";
 import { VStack } from "@ws/ui";
 import { authClient } from "../../../../../lib/auth/server";
-import { readAll } from "../../../../../lib/dashboard/read-all";
+import { readAll } from "../../../../../lib/read-all";
 import { AddRecord } from "../../../_frame/add-record";
 import { FoundTable } from "../../../_frame/found-table";
 import { Group } from "../../../_frame/tab-page";

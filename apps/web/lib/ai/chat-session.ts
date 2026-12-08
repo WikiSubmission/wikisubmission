@@ -9,6 +9,7 @@ import {
   type ScopeId,
 } from "@ws/db/contract";
 import { browserAuth } from "../auth/client";
+import { readAll } from "../read-all";
 import { provideNewChat } from "../reader/composer";
 import { sessionStore } from "../storage";
 import { AiRequestError, aiLimitMessage, chatTurns, postAi, streamAi } from ".";
@@ -670,24 +671,38 @@ export async function openSavedChat(id: string, still: () => boolean = () => tru
   if (!(await sessionToken())) throw new SessionLost();
   const revision = accountRevision;
   const db = browserAuth();
-  const [{ data: convo, error: e1 }, { data: rows, error: e2 }, { data: sends }] =
-    await Promise.all([
-      db.from("ai_conversations").select("id, scope, work").eq("id", id).maybeSingle(),
-      db.rpc("ai_conversation_messages", { p_conversation: id }),
-      // Each message's send, so an answer cut short is asked again under its own name and the
-      // service puts the new answer in its place.
-      db.from("ai_messages").select("seq, request_id").eq("conversation_id", id),
-    ]);
+  // The messages and their sends a page at a time, in order: one answer stops at the API's row
+  // cap, which a long conversation outgrows. A read that fails is kept as its error, thrown below
+  // once the answer still matters.
+  const [{ data: convo, error: e1 }, read, sends] = await Promise.all([
+    db.from("ai_conversations").select("id, scope, work").eq("id", id).maybeSingle(),
+    readAll((from, to) =>
+      db.rpc("ai_conversation_messages", { p_conversation: id }).order("seq").range(from, to),
+    ).then(
+      (rows) => ({ rows, error: null }),
+      (error: unknown) => ({ rows: [], error }),
+    ),
+    // Each message's send, so an answer cut short is asked again under its own name and the
+    // service puts the new answer in its place.
+    readAll((from, to) =>
+      db
+        .from("ai_messages")
+        .select("seq, request_id")
+        .eq("conversation_id", id)
+        .order("seq")
+        .range(from, to),
+    ).catch(() => []),
+  ]);
   if (revision !== accountRevision || !still()) return;
-  if (e1 || e2 || !convo) throw e1 ?? e2 ?? new Error("no such conversation");
-  const sendOf = new Map((sends ?? []).map((s) => [s.seq, s.request_id]));
+  if (e1 || read.error || !convo) throw e1 ?? read.error ?? new Error("no such conversation");
+  const sendOf = new Map(sends.map((s) => [s.seq, s.request_id]));
   stopAnswer();
   set({
     id: convo.id,
     saved: true,
     scope: convo.scope,
     ...(convo.work ? { work: convo.work } : {}),
-    messages: (rows ?? []).map((m) => ({
+    messages: read.rows.map((m) => ({
       id: m.id,
       role: m.role as ChatMessage["role"],
       text: m.text,

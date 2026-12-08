@@ -1,5 +1,6 @@
 import type { Row } from "@ws/db";
 import { authClient, getViewer } from "../../../../lib/auth/server";
+import { readAll } from "../../../../lib/read-all";
 
 export const dynamic = "force-dynamic";
 
@@ -32,11 +33,14 @@ export async function GET(): Promise<Response> {
     if (data.length < PAGE) break;
   }
   const read = async (c: (typeof conversations)[number]) => {
-    const { data, error } = await db.rpc("ai_conversation_messages", { p_conversation: c.id });
-    if (error) throw error;
+    // A page at a time, in order: one answer stops at the API's row cap, which a long
+    // conversation outgrows.
+    const data = await readAll((from, to) =>
+      db.rpc("ai_conversation_messages", { p_conversation: c.id }).order("seq").range(from, to),
+    );
     return {
       ...c,
-      messages: (data ?? []).map((m) => ({
+      messages: data.map((m) => ({
         role: m.role,
         text: m.text,
         sources: m.sources,

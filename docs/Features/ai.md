@@ -211,7 +211,9 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     once. Save this chat brings a guest's conversation into the account at the reader's asking,
     its messages marked imported; a link shows an imported answer's place, never its words.
   - The account's settings download every chat as JSON (`/api/chats/export`) and remove them
-    all. Summaries for long conversations and memory are not built.
+    all. The download and History on the site and in the app read a conversation's messages a
+    page at a time in order (`apps/web/lib/read-all.ts`), since one answer stops at the API's
+    1,000 rows. Summaries for long conversations and memory are not built.
 - **Library search** (`GET ?task=library&q=`) answers `{ passages }` from the public sources
   beside the Quran. `sources` names the sources to search; without it, `BESIDE_THE_QURAN` in
   `tasks.ts`.

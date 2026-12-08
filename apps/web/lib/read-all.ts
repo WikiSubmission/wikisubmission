@@ -2,9 +2,9 @@
 const PAGE = 1000;
 
 /**
- * Every row of a read, a page at a time, for a count the dashboard makes itself over a table
- * that can outgrow one answer. The read must carry a stable order (its key), or a row can fall
- * between two pages. Throws the read's own error.
+ * Every row of a read, a page at a time, for a read whose rows can outgrow one answer: a count
+ * the dashboard makes itself, a long conversation's messages. The read must carry a stable order
+ * (its key), or a row can fall between two pages. Throws the read's own error.
  */
 export async function readAll<T>(
   page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,

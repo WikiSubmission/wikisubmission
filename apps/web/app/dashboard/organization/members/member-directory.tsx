@@ -367,7 +367,7 @@ export function MemberDirectory({
                       <Pill size="small" fullText={`Community: ${m.community}`}>
                         <GlobeGlyph aria-hidden color="primary" className="size-sm" />
                         <span className="sr-only">Community: </span>
-                        <Text as="span" font="badge" color="primary">
+                        <Text as="span" font="badge" color="primary" className="min-w-0 truncate">
                           {m.community}
                         </Text>
                       </Pill>

@@ -247,7 +247,11 @@ const PILL_SIZE = {
   small: "text-caption h-icon-sm px-xs rounded-pill",
 } as const;
 
-/** A state badge, a capsule, sentence case. `fullText` exposes a clipped label on hover. */
+/**
+ * A state badge, a capsule, sentence case, on one line: a capsule is one line tall, so a label
+ * that wrapped spilled out of it over its neighbors. With `fullText` the pill may narrow to its
+ * column, its words ending in an ellipsis, and the whole label shows on hover and to a reader.
+ */
 export function Pill({
   tone = "quiet",
   size = "regular",
@@ -263,9 +267,9 @@ export function Pill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-xs",
+        "inline-flex items-center gap-xs whitespace-nowrap",
         // Above a link row's stretched link, which would otherwise take the hover from its title.
-        fullText && "relative z-raised min-w-0 max-w-full",
+        fullText && "relative z-raised min-w-0 max-w-full overflow-hidden",
         PILL_SIZE[size],
         PILL_TONE[tone],
         className,
@@ -274,7 +278,11 @@ export function Pill({
       {...(fullText ? { title: fullText, role: "img", "aria-label": fullText } : {})}
     >
       {tone === "live" ? <span className={DOT} aria-hidden /> : null}
-      {children}
+      {fullText && typeof children === "string" ? (
+        <span className="min-w-0 truncate">{children}</span>
+      ) : (
+        children
+      )}
     </span>
   );
 }

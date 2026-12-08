@@ -156,8 +156,11 @@ Deno.test("one device whose zone the runtime refuses is an error, and the rest a
   assertEquals(t.errors[0]?.startsWith("plan b: "), true);
 });
 
-/** A delivery pass whose sender finds the device gone, recording the writes it makes. */
-async function goneDevice(registeredAgain: boolean) {
+/**
+ * A delivery pass whose sender finds the device gone, recording the writes it makes: the device's
+ * row still at the address sent to, registered again meanwhile, or a write the database refuses.
+ */
+async function goneDevice(row: "matches" | "registered again" | "refused") {
   const writes: Array<{ table: string; values: Record<string, unknown>; where: unknown[] }> = [];
   const finished: unknown[] = [];
   const db = fakeDb({ data: true, error: null });
@@ -181,10 +184,17 @@ async function goneDevice(registeredAgain: boolean) {
           },
           // The device's row matches while its address is still the one sent to.
           select: () =>
-            Promise.resolve({
-              data: table === "notification_devices" && registeredAgain ? [] : [{ id: "e1" }],
-              error: null,
-            }),
+            Promise.resolve(
+              table === "notification_devices" && row === "refused"
+                ? { data: null, error: { message: "timeout" } }
+                : {
+                    data:
+                      table === "notification_devices" && row === "registered again"
+                        ? []
+                        : [{ id: "e1" }],
+                    error: null,
+                  },
+            ),
           // biome-ignore lint/suspicious/noThenProperty: the client's query builder is awaited as a thenable
           then: (resolve: (v: unknown) => unknown) =>
             Promise.resolve({ data: null, error: null }).then(resolve),
@@ -202,7 +212,7 @@ async function goneDevice(registeredAgain: boolean) {
 }
 
 Deno.test("a gone device is disabled, forgotten and its pending deliveries cancelled", async () => {
-  const { t, writes } = await goneDevice(false);
+  const { t, writes } = await goneDevice("matches");
   assertEquals(t.disabled, 1);
   assertEquals(t.failed, 1);
   const off = writes.find((w) => w.table === "notification_devices");
@@ -220,7 +230,7 @@ Deno.test("a gone device is disabled, forgotten and its pending deliveries cance
 });
 
 Deno.test("a device registered again while its old address failed keeps the new one", async () => {
-  const { t, writes, finished } = await goneDevice(true);
+  const { t, writes, finished } = await goneDevice("registered again");
   assertEquals(t.disabled, 0);
   assertEquals(t.retried, 1);
   assertEquals(
@@ -233,6 +243,17 @@ Deno.test("a device registered again while its old address failed keeps the new 
   assertEquals(
     [completed.p_delivery, completed.p_claimed_at, completed.p_outcome],
     ["d1", "2026-10-12T12:00:00Z", "retry"],
+  );
+});
+
+Deno.test("a device the database would not let go keeps its other deliveries", async () => {
+  const { t, writes } = await goneDevice("refused");
+  assertEquals(t.disabled, 0);
+  assertEquals(t.failed, 1);
+  assertEquals(t.errors, ["disable e1: timeout"]);
+  assertEquals(
+    writes.filter((w) => w.table === "notification_deliveries"),
+    [],
   );
 });
 

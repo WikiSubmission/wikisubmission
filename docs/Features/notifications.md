@@ -177,7 +177,8 @@ runs before every platform is configured.
   the start never replace each other. SES for email, under `SES_CONFIGURATION_SET` when it is set.
 - Outcomes: retryable errors (429, 5xx, timeouts) back off inside the stream's window, then the
   row is missed. A token the platform calls invalid disables its endpoint and clears its address
-  and keys. A configuration error on our side (a topic not allowed, a bad key, 403) stops sending
+  and keys, and cancels what else waits for it only once the database confirms the device let
+  go; a write that fails leaves the device and its deliveries as they were. A configuration error on our side (a topic not allowed, a bad key, 403) stops sending
   loudly and deletes nothing. APNs' `DeviceTokenNotForTopic` is one of ours: it means
   `APNS_BUNDLE_ID` is wrong, and read as a gone device it would wipe every iPhone's registration
   in one pass.

@@ -448,7 +448,11 @@ export async function deliverPass(
           .eq("id", device.id)
           .eq("address", device.address)
           .select("id");
-        if (!off.error && !off.data?.length) {
+        if (off.error) {
+          // The device stands as it was, so nothing else of its is cancelled: the next send to
+          // the address finds it gone again and lets it go then.
+          tallied.errors.push(`disable ${device.id}: ${off.error.message}`);
+        } else if (!off.data?.length) {
           verdict = {
             status: "retry",
             retryAt: now(),
@@ -458,7 +462,6 @@ export async function deliverPass(
           tallied.disabled++;
           // The rest of the batch for this device is cancelled, not sent to the address let go.
           device.disabled_at = now().toISOString();
-          if (off.error) tallied.errors.push(`disable ${device.id}: ${off.error.message}`);
           const cancelled = await db
             .from("notification_deliveries")
             .update({ status: "cancelled" })

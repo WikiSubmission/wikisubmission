@@ -304,7 +304,6 @@ struct ReaderView: View {
     // The tab bar steps aside while choosing, as Photos' and Mail's do, or it covered the
     // selection's actions at the foot.
     .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
-    .toolbarForeground()
     .coverEdge(hidden: heroUp)
     .background {
       // The tapped verse as the reader holds it, so its sheet opens on it at once.

@@ -322,7 +322,7 @@ private struct StepBody: View {
         Text(PrayerGuideSheet.prose(paragraph))
           .role(WSTokens.Role.body)
           .foregroundStyle(WSTokens.Color.ink1)
-          .tint(WSTokens.Color.accent)
+          .linkInk()
           .fixedSize(horizontal: false, vertical: true)
       }
       if !step.list.isEmpty {

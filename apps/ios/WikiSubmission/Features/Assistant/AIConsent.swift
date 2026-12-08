@@ -128,7 +128,7 @@ struct AIConsentStep: View {
         Text(Self.disclosure)
           .role(WSTokens.Role.caption)
           .foregroundStyle(WSTokens.Color.ink3)
-          .tint(WSTokens.Color.accent)
+          .linkInk()
           .multilineTextAlignment(.center)
       }
       .padding(.vertical, WSTokens.Space.md)

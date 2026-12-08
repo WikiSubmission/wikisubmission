@@ -285,8 +285,6 @@ extension View {
     }
   }
 
-  /// Bar controls in the first ink.
-  func toolbarForeground() -> some View { tint(WSTokens.Color.ink1) }
 }
 
 extension ButtonSize {

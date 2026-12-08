@@ -46,7 +46,6 @@ struct RecordedSheet: View {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark", action: close) }
       }
     }
-    .tint(WSTokens.Color.accent)
     .task {
       do { suras = try await Recitation.recorded(reciter) } catch { failed = true }
     }

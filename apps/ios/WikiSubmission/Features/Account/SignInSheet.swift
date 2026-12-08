@@ -44,7 +44,7 @@ struct SignInSheet: View {
           Text(OnboardingView.agreement)
             .role(WSTokens.Role.caption)
             .foregroundStyle(WSTokens.Color.ink3)
-            .tint(WSTokens.Color.accent)
+            .linkInk()
             .multilineTextAlignment(.center)
         }
       }

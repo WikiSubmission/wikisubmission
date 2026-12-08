@@ -361,7 +361,7 @@ struct CommunityPage: View {
     return Text(words)
       .role(WSTokens.Role.body)
       .foregroundStyle(WSTokens.Color.ink2)
-      .tint(WSTokens.Color.accent)
+      .linkInk()
   }
 
   /// A place it gathers, as where: its address line by line as a postal address reads, then the
@@ -942,7 +942,7 @@ struct FoldTitle: View {
         Image(systemName: "chevron.down")
           .role(WSTokens.Role.heading, weight: .semibold)
           .imageScale(.small)
-          .foregroundStyle(WSTokens.Color.accent)
+          .foregroundStyle(WSTokens.Color.ink3)
           .rotationEffect(.degrees(open ? 0 : -90))
           .offset(y: drop)
       }

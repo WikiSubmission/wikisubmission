@@ -104,7 +104,7 @@ struct OnboardingView: View {
         Text(Self.agreement)
           .role(WSTokens.Role.caption)
           .foregroundStyle(WSTokens.Color.ink3)
-          .tint(WSTokens.Color.accent)
+          .linkInk()
           .multilineTextAlignment(.center)
       }
       .pageGutter(WSTokens.Space.xl)

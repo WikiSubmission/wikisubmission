@@ -44,8 +44,13 @@ for a sheet about one thing.
   A card never takes a gloss that darkens from its top edge, which reads as a shadow. Glass that
   moves is animated flat (scale, offset, fade), never with `rotation3DEffect`, which glass draws
   wrongly.
-- The accent once: the verse recited or picked takes the wash; a link in prose (a verse number,
-  a footnote's mark) takes the ink; the one action that leads takes the tinted button.
+- The accent by name, never by default: the app's tint is the first ink, so bars, menus, alerts
+  and rows draw in it, as the system's menus set their glyphs, and a row's glyph stands in the
+  first ink beside its words. The accent is given only where it means something: a switch
+  (`AccentToggleStyle`), a choice's checkmark, a link in prose (`linkInk`; a verse number, a
+  footnote's mark), the one action that leads (the tinted button), and a live state (the verse
+  recited or picked takes the wash; Nearby, Now). A fold's chevron is the third ink; a glyph
+  that only decorates takes an ink, never the accent.
 
 ## Acting on content
 

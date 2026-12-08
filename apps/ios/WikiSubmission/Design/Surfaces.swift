@@ -111,12 +111,12 @@ struct EmptyState<Action: View>: View {
       HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
         Image(systemName: "info.circle")
           .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.accent)
+          .foregroundStyle(WSTokens.Color.ink2)
           .accessibilityHidden(true)
         text
           .role(WSTokens.Role.subhead)
           .foregroundStyle(WSTokens.Color.ink2)
-          .tint(WSTokens.Color.accent)
+          .linkInk()
           .fixedSize(horizontal: false, vertical: true)
         action
       }
@@ -129,7 +129,7 @@ struct EmptyState<Action: View>: View {
           .role(WSTokens.Role.subhead)
           .foregroundStyle(WSTokens.Color.ink2)
           .multilineTextAlignment(.center)
-          .tint(WSTokens.Color.accent)
+          .linkInk()
         action
       }
       .frame(maxWidth: .infinity)
@@ -142,14 +142,21 @@ struct EmptyState<Action: View>: View {
 }
 
 /// Every switch in the app: the system's own, on in the accent's violet, since a switch's on
-/// state is a live one. Set once at the root, which sheets inherit, because a screen's tint is
-/// the first ink for its bar (`toolbarForeground`), and a switch left to that fills the color of
-/// its own knob in dark. It restyles nothing else: a toggle in a menu stays the checked row the
-/// menu draws. A switch that warns sets `.toggleStyle(.switch)` and its own tint.
+/// state is a live one. Set once at the root, which sheets inherit, because the app's tint is the
+/// first ink, and a switch left to that fills the color of its own knob in dark. It restyles
+/// nothing else: a toggle in a menu stays the checked row the menu draws. A switch that warns
+/// sets `.toggleStyle(.switch)` and its own tint.
 struct AccentToggleStyle: ToggleStyle {
   func makeBody(configuration: Configuration) -> some View {
     Toggle(configuration).tint(WSTokens.Color.tinted)
   }
+}
+
+extension View {
+  /// A link in prose (a verse in a footnote, an address in a notice) in the accent, the one way
+  /// text takes it: the app's tint is the first ink, so a link left to it read as the words
+  /// around it.
+  func linkInk() -> some View { tint(WSTokens.Color.accent) }
 }
 
 /// A row that opens somewhere to change its value, as Settings sets one: the name, the value in
@@ -157,8 +164,8 @@ struct AccentToggleStyle: ToggleStyle {
 /// app for the browser.
 struct SettingRow: View {
   let title: LocalizedStringKey
-  /// The row's glyph, in the accent, where the rows beside it have theirs, as a Settings section
-  /// aligns them.
+  /// The row's glyph, in the first ink as a menu's are, where the rows beside it have theirs, as a
+  /// Settings section aligns them.
   var systemImage: String?
   let value: String
   /// Whether the row opens a page outside the app, which its arrow says in place of the chevron.
@@ -169,12 +176,10 @@ struct SettingRow: View {
     Button(action: action) {
       HStack(spacing: WSTokens.Space.sm) {
         if let systemImage {
-          // The glyph in the accent, as the labels of the rows beside it are; only the words take
-          // the first ink.
           Label {
             Text(title).foregroundStyle(WSTokens.Color.ink1)
           } icon: {
-            Image(systemName: systemImage).foregroundStyle(WSTokens.Color.accent)
+            Image(systemName: systemImage).foregroundStyle(WSTokens.Color.ink1)
           }
         } else {
           Text(title).foregroundStyle(WSTokens.Color.ink1)

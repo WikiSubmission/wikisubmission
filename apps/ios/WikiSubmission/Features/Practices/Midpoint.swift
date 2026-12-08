@@ -50,7 +50,7 @@ struct MidpointLine: View {
     Button(action: open) {
       HStack(spacing: WSTokens.Space.xs) {
         Text("Using midpoint method for afternoon")
-        Image(systemName: "info.circle").foregroundStyle(WSTokens.Color.accent)
+        Image(systemName: "info.circle")
       }
       .contentShape(Rectangle())
     }

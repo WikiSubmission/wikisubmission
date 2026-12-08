@@ -1300,7 +1300,7 @@ struct CommunitiesHome: View {
         Image(systemName: "chevron.down")
           .role(WSTokens.Role.heading, weight: .semibold)
           .imageScale(.small)
-          .foregroundStyle(WSTokens.Color.accent)
+          .foregroundStyle(WSTokens.Color.ink3)
           .rotationEffect(.degrees(open ? 0 : -90))
       }
       .contentShape(Rectangle())
@@ -1451,7 +1451,7 @@ struct CommunitiesNotice: View {
     Text(words)
       .role(WSTokens.Role.caption)
       .foregroundStyle(WSTokens.Color.ink2)
-      .tint(WSTokens.Color.accent)
+      .linkInk()
       .environment(\.openURL, OpenURLAction { url in
         guard url.scheme == "wikisubmission-verse" else { return .systemAction }
         verse = Self.key

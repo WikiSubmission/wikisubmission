@@ -284,7 +284,7 @@ struct WhatsNewFeatureRow: View {
   private var symbol: some View {
     Image(systemName: UIImage(systemName: feature.symbol) == nil ? "sparkles" : feature.symbol)
       .font(.title)
-      .foregroundStyle(WSTokens.Color.accent)
+      .foregroundStyle(WSTokens.Color.ink1)
   }
 }
 

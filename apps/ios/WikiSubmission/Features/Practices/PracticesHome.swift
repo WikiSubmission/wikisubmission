@@ -903,7 +903,7 @@ private struct CityCard: View {
         Text("Manually set. Update anytime you move or [use live location](practices:use-location).")
           .role(WSTokens.Role.caption)
           .foregroundStyle(WSTokens.Color.ink2)
-          .tint(WSTokens.Color.accent)
+          .linkInk()
           .padding(.horizontal, WSTokens.Space.xs)
           .environment(\.openURL, OpenURLAction { _ in
             if !isLocating { useLocation() }

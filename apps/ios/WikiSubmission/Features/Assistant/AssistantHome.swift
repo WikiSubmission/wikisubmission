@@ -546,7 +546,6 @@ struct AssistantHome: View {
       )
       .role(WSTokens.Role.body)
       .foregroundStyle(WSTokens.Color.ink1)
-      .tint(WSTokens.Color.accent)
       .lineLimit(1...5)
       .focused($focused)
       .padding(.vertical, (WSTokens.Space.hit - WSTokens.Role.body.lineHeight) / 2)

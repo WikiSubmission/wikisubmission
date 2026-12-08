@@ -956,7 +956,7 @@ struct WayCard<Ground: View>: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
     HStack(spacing: WSTokens.Space.sm) {
-      Image(systemName: symbol).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.accent)
+      Image(systemName: symbol).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1)
       Text(title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1)
       Spacer(minLength: 0)
       Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(WSTokens.Color.ink3)

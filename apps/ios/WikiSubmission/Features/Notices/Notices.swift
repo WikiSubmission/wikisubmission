@@ -170,7 +170,7 @@ struct NoticeText: View {
     Text(Self.rendered(text))
       .role(WSTokens.Role.body)
       .foregroundStyle(WSTokens.Color.ink2)
-      .tint(WSTokens.Color.accent)
+      .linkInk()
       .environment(\.openURL, OpenURLAction { url in
         guard Self.allowed(url) else { return .discarded }
         follow(url.absoluteString)

@@ -114,7 +114,7 @@ struct RootView: View {
           .environment(session)
           .environment(player)
           .environment(router)
-          .tint(WSTokens.Color.accent)
+          .tint(WSTokens.Color.ink1)
       }
       .sheet(item: $raised, onDismiss: raiseNotice) { notice in
         NotificationSheet(
@@ -234,10 +234,7 @@ private struct RoomView: View {
         }
         SettingsItem { showsSettings = true }
       }
-      .toolbarForeground()
-      // A pushed screen takes its environment from the stack, not from the room it was pushed
-      // from, so its bar's glyphs had fallen to the accent: each takes the first ink as the room's.
-      .navigationDestination(for: Route.self) { $0.destination.toolbarForeground() }
+      .navigationDestination(for: Route.self) { $0.destination }
     }
     .environment(\.decorativeMotion, roomsShown && router.room == room)
     // Presented views take the app's objects by hand: what the system hosts apart from the tree

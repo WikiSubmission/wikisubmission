@@ -362,7 +362,7 @@ struct ExploreHome: View {
                           Image(systemName: "chevron.down")
                             .role(WSTokens.Role.heading, weight: .semibold)
                             .imageScale(.small)
-                            .foregroundStyle(WSTokens.Color.accent)
+                            .foregroundStyle(WSTokens.Color.ink3)
                             .rotationEffect(.degrees(open ? 0 : -90))
                         }
                         .contentShape(Rectangle())
@@ -547,7 +547,7 @@ struct ExploreHome: View {
     return Text(words)
       .role(WSTokens.Role.caption)
       .foregroundStyle(WSTokens.Color.ink2)
-      .tint(WSTokens.Color.accent)
+      .linkInk()
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
       .pageMargins()
@@ -575,7 +575,7 @@ struct AskSection: View {
         Bricks(items: questions, weight: \.count, pick: { router.show(.chat(draft: $0)) }, chip: { question in
           // The sparkle before each, as the way in has it: a question for SubmissionAI.
           HStack(spacing: WSTokens.Space.xs) {
-            Image(systemName: "sparkles").imageScale(.small).foregroundStyle(WSTokens.Color.accent)
+            Image(systemName: "sparkles").imageScale(.small)
             Text(question)
           }
         }, outlined: true)

@@ -170,7 +170,7 @@ struct VerseRow: View {
               .italic(!settings.primary.rightToLeft)
               .foregroundStyle(WSTokens.Color.ink2)
               // A reference in the accent, as the site's links in a note.
-              .tint(WSTokens.Color.accent)
+              .linkInk()
               .directed(settings.primary)
               .fixedSize(horizontal: false, vertical: true)
               .frame(maxWidth: .infinity, alignment: .leading)

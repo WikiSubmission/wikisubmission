@@ -1390,10 +1390,12 @@
    * title pushes it away, which a sticky title inside its own section does by itself: a plain
    * list's section header, as the app's are. It is a band of the surface it scrolls on (the
    * sheet's panel, the page), solid, so the results pass beneath it rather than behind the words.
+   * In the sheet it pins at 0: a sticky offset counts from inside the scroller's padding, which is
+   * already the bar's height, so the bar's height again pinned it a bar's height too low.
    */
   .result-section-head {
     position: sticky;
-    top: var(--page-sheet-bar, 0);
+    top: 0;
     z-index: var(--z-index-raised);
     padding-block: var(--spacing-xs);
     background: var(--color-panel);
@@ -1463,9 +1465,10 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  /* Whatever a page pins at its top in the sheet sticks beneath the bar that floats over it. */
+  /* Whatever a page pins at its top in the sheet sticks beneath the bar that floats over it: at 0,
+     since the body's top padding (the bar's height) is where a sticky offset starts counting. */
   .page-sheet-body .sticky {
-    top: var(--page-sheet-bar);
+    top: 0;
   }
   /*
  * A page in the sheet keeps the bar's inset, 16 from either side at every width, so its text lines

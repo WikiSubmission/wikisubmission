@@ -142,6 +142,9 @@ final class Downloads {
   private(set) var states: [URL: State] = [:]
   /// Each fetch under way, so a stopped one's ending is told apart from the one begun after it.
   @ObservationIgnored private var tasks: [URL: URLSessionTask] = [:]
+  /// Each fetch begun whose request is still being signed, so no task holds its place yet: while
+  /// one is, the session's word of an earlier task (one just stopped) is not about it.
+  @ObservationIgnored private var signing: [URL: UUID] = [:]
   /// What the system hands over when it wakes the app for the session's events, called once they
   /// have all been told.
   @ObservationIgnored var finishedEvents: (() -> Void)?
@@ -158,6 +161,7 @@ final class Downloads {
   func start(_ url: URL) {
     tasks[url]?.cancel()
     tasks[url] = nil
+    signing[url] = nil
     let kept = FileFetch.place(url)
     if FileManager.default.fileExists(atPath: kept.path()) {
       states[url] = .done(kept)
@@ -165,10 +169,13 @@ final class Downloads {
       return
     }
     states[url] = .running(received: 0, expected: 0)
+    let attempt = UUID()
+    signing[url] = attempt
     Task {
       let request = await FileFetch.signed(url)
-      // Stopped while the request was signed.
-      guard case .running = states[url], tasks[url] == nil else { return }
+      // Stopped, or begun again, while the request was signed.
+      guard signing[url] == attempt else { return }
+      signing[url] = nil
       let task = BackgroundDownloads.session.downloadTask(with: request)
       tasks[url] = task
       task.resume()
@@ -178,7 +185,15 @@ final class Downloads {
   func cancel(_ url: URL) {
     tasks[url]?.cancel()
     tasks[url] = nil
+    signing[url] = nil
     states[url] = nil
+  }
+
+  /// Whether the session's word of a task is about the fetch under way: its own task, or any
+  /// where none is known (one the system carried on before `restore` found it), and never while a
+  /// new fetch's request is still being signed.
+  private func current(_ url: URL, task: Int) -> Bool {
+    signing[url] == nil && (tasks[url]?.taskIdentifier ?? task) == task
   }
 
   /// The fetches the system carried on while the app was away, found again as the app starts, each
@@ -193,14 +208,14 @@ final class Downloads {
 
   /// How much of a fetch has come, from the session; a stopped fetch's word is let go.
   func progressed(_ url: URL, task: Int, received: Int64, expected: Int64) {
-    guard tasks[url]?.taskIdentifier ?? task == task, case .running = states[url] else { return }
+    guard current(url, task: task), case .running = states[url] else { return }
     states[url] = .running(received: received, expected: expected)
   }
 
   /// A fetch's end, from the session: the file offered where the app is in front, else kept for
   /// the button's Share; a stopped fetch clears; anything else is Try again.
   func ended(_ url: URL, task: Int, outcome: Result<URL, Error>) {
-    guard tasks[url]?.taskIdentifier ?? task == task else { return }
+    guard current(url, task: task) else { return }
     tasks[url] = nil
     switch outcome {
     case .success(let file):

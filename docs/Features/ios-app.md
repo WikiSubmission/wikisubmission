@@ -272,6 +272,8 @@ in its own room.
   citation names.
 - Other files download in a background session (`Offline/Downloads.swift`,
   `BackgroundDownloads`), so a fetch carries on while the app is away and a launch finds it again.
+  A fetch stopped and begun again at once keeps the new one: while its request is signed, the
+  stopped task's end is not taken for it.
 - A work's Ask opens the chat with answers drawn from that work alone (`Route.chat` with `work`).
 - A topic's page is one read, the site's (`library_topic`).
 

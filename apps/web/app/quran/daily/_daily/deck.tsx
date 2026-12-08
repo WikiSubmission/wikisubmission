@@ -110,11 +110,11 @@ function VerseCards({ keys }: { keys: readonly string[] }) {
 /**
  * What follows the answer, in one row: Ask, the card's question put to SubmissionAI in its sheet
  * over the deck (lowering it returns to the same card on the same side), then Verses in the glass
- * with its chevron leading, the reader's own verse cards fallen open beneath the row (pressed,
- * they fold, and the chevron turns up).
+ * with its chevron leading, the reader's own verse cards folded until it is pressed, when they
+ * drop open beneath the row and the chevron turns up.
  */
 function AnswerActions({ question, keys }: { question: string; keys: readonly string[] }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   return (
     <VStack spacing="sm">
       <HStack spacing="sm" wrap>

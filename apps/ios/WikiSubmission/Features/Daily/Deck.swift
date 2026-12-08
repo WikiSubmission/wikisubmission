@@ -292,8 +292,9 @@ private struct DeckCardView: View {
   @State private var backShown: Bool
   /// The deeper questions dropped open, by their place among the card's.
   @State private var open: Set<Int> = []
-  /// Whether the verses the answer rests on are open beneath it: open to begin with.
-  @State private var seeing = true
+  /// Whether the verses the answer rests on are open beneath it: folded to begin with, so the
+  /// answer reads alone until they are asked for.
+  @State private var seeing = false
 
   /// An answer short enough to stand at the heading's size; a longer one reads at the lead's.
   private static let shortAnswer = 140
@@ -418,7 +419,7 @@ private struct DeckCardView: View {
   }
 
   /// Verses, in the glass with its chevron leading, after Ask: the verses the answer rests on stand
-  /// open beneath the row; pressed, they fold and the chevron turns down.
+  /// folded; pressed, they drop open beneath the row and the chevron turns up.
   private var seeVerses: some View {
     Button {
       withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { seeing.toggle() }

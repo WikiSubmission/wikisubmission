@@ -222,7 +222,7 @@ neither app calls them. Deleted with the account.
   the close and a segment a card. The cards stand as a stack: the one in hand with the next two
   showing beneath it. A front is the painting with the question over it; a tap on it, or Show
   answer, turns it over. The question on the front is set in the title role. The back holds the question small, the answer, then Ask and
-  Verses, which drops open the reader's own verse cards, then each deeper question, which drops
+  Verses, folded at first, which drops open the reader's own verse cards, then each deeper question, which drops
   its answer and verse cards open beneath it. The back scrolls inside the card. Ask raises
   SubmissionAI as a sheet over the deck with the card's question in the composer (`openOverlay`),
   lowering back to the same card. The deck is a non-modal dialog, so the dock's field and the
@@ -258,3 +258,5 @@ Notifications; the Daily verse on the Quran page.
 - 2026-12-06: The app's deck closes under a pull down (a zoom out of the day's cover, iOS 18 and
   later), and the words on a card move with it rather than fading in on their own. The site's
   deck keeps Close and Escape.
+- 2026-12-07: A card's Verses start folded, on the site and in the app, so the answer reads
+  alone until the verses are asked for.

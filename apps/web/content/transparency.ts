@@ -13,13 +13,12 @@ export const TRANSPARENCY: Document = {
   title: "Transparency",
   description:
     "WikiSubmission's bank statements, founding documents, and filings, with the organization's particulars.",
-  updated: "2026-10-18",
+  updated: "2026-12-08",
   sections: [
     {
       title: "Organization",
       facts: [
         { name: "Name", value: site.name },
-        { name: "Incorporated", value: "October 15, 2025" },
         { name: "EIN", value: site.legal.ein },
         { name: "Tax-exempt status", value: "501(c)(3)" },
         {

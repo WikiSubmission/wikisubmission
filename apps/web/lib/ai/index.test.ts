@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { MAX_BODY_BYTES } from "@ws/db/contract";
-import { AiRequestError, aiLimitMessage, CHAT_TURN_CHARS, CHAT_TURNS, chatTurns } from "./index.ts";
+import {
+  AiRequestError,
+  aiLimitMessage,
+  CHAT_TURN_CHARS,
+  CHAT_TURNS,
+  chatTurns,
+  imageErrorMessage,
+} from "./index.ts";
 
 describe("chatTurns", () => {
   test("a long conversation sends its last turns, each cut, well under the body cap", () => {
@@ -52,5 +59,16 @@ describe("chat limit messages", () => {
       aiLimitMessage(new AiRequestError("member_daily", 30, "2026-10-09T00:00:00Z")),
       /resets/,
     );
+  });
+});
+
+describe("image refusals", () => {
+  test("a service missing an engine's keys names that engine, not the image model at large", () => {
+    assert.equal(imageErrorMessage("config", "canva"), "Canva is not set up on the AI service.");
+    assert.equal(imageErrorMessage("config"), "OpenAI is not set up on the AI service.");
+  });
+  test("a refused input says why, and any other failure asks for another try", () => {
+    assert.equal(imageErrorMessage("input", "openai", "topic is too long"), "Topic is too long.");
+    assert.match(imageErrorMessage("upstream", "canva"), /did not come back/);
   });
 });

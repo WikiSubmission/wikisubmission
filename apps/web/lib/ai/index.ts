@@ -4,6 +4,9 @@ import {
   type AiLimitReason,
   type AiSource,
   type ChatTurn,
+  DEFAULT_IMAGE_ENGINE,
+  IMAGE_ENGINES,
+  type ImageEngine,
   type ImageInput,
   type ImageResult,
   MAX_TURN_CHARS,
@@ -364,9 +367,27 @@ const IMAGE_ERRORS: Partial<Record<AiErrorKind, string>> = {
   auth: "Generating images needs a developer account. Sign in again if you have one.",
   declined: "The image model declined this topic. Try other words.",
   limit: "Too many images for now. Try again later.",
-  config: "The image model is not set up on the AI service.",
   input: "The AI service did not accept that. Check the topic and try again.",
 };
+
+/**
+ * The sentence for an image the function refused or failed to draw. Each engine has its own keys
+ * on the service, so a `config` refusal names the engine that was asked: Canva missing its
+ * service app says nothing about OpenAI. A refused input says why in the service's own words (no
+ * such kind, a topic too long).
+ */
+export function imageErrorMessage(
+  error: AiErrorKind | undefined,
+  engine: ImageEngine = DEFAULT_IMAGE_ENGINE,
+  message?: string,
+): string {
+  if (error === "input" && message) return `${message.replace(/^./, (c) => c.toUpperCase())}.`;
+  if (error === "config") {
+    const label = IMAGE_ENGINES.find((e) => e.id === engine)?.label ?? "The image model";
+    return `${label} is not set up on the AI service.`;
+  }
+  return (error && IMAGE_ERRORS[error]) ?? "The image did not come back. Try again.";
+}
 
 /**
  * Draws one image for a kind of image and a topic: the `image` task, asked as the signed-in
@@ -401,13 +422,7 @@ export async function generateImage(
     message?: string;
   };
   if (!res.ok || !answer.ok || !answer.image || !answer.id) {
-    // A refused input says why (no such kind, a topic too long); every other refusal is a sentence.
-    if (answer.error === "input" && answer.message) {
-      throw new Error(`${answer.message.replace(/^./, (c) => c.toUpperCase())}.`);
-    }
-    throw new Error(
-      (answer.error && IMAGE_ERRORS[answer.error]) ?? "The image did not come back. Try again.",
-    );
+    throw new Error(imageErrorMessage(answer.error, body.engine, answer.message));
   }
   return {
     id: answer.id,

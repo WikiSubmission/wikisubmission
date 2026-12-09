@@ -98,7 +98,9 @@ entry there.
 `service:asset:write`, `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET`), polls the job, fetches the
 picture and stores it like any other (`drawCanva`). It spends Canva API credits, cannot draw on
 a transparent ground, so the two switches exclude each other, and refuses until the service app
-exists with image generation enabled.
+exists with image generation enabled. A service that lacks an engine's keys answers `config`,
+and the tool names the engine that was asked ("Canva is not set up on the AI service."), since
+each engine has its own (`imageErrorMessage` in `apps/web/lib/ai/index.ts`).
 
 `engine: "claude"` has Claude draw the composed prompt as an SVG (`AI_DRAW_MODEL`, Opus 5.5
 unless set, under `SVG_SYSTEM`; one `<svg>` of black ink on no ground, held to what a page may

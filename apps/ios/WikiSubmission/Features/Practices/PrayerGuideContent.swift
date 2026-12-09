@@ -106,7 +106,7 @@ enum PrayerGuide {
         id: "what",
         title: "A prayer five times a day",
         body: [
-          "The Contact Prayer (Salat) is a short prayer, observed five times a day at set times, in which you stand, bow, prostrate and sit facing Mecca and recite set words to God. It keeps you in contact with God through the day.",
+          "The Contact Prayer (Salat) is a short prayer, observed five times a day at set times, in which you stand, bow, prostrate and sit facing the Kaaba and recite set words to God. It keeps you in contact with God through the day.",
           "It came to us through Abraham [21:73], [22:78], and it is one of the practices of Submission, with the obligatory charity, fasting and pilgrimage.",
         ]
       )),
@@ -153,10 +153,10 @@ enum PrayerGuide {
       )),
       .step(Step(
         id: "direction",
-        title: "Find a clean place and face Mecca",
+        title: "Find a clean place and face the Kaaba",
         body: [
           "Any clean, dry place will do. A prayer rug is not needed.",
-          "Face the Sacred Mosque in Mecca [2:144]. Prayer direction, on Practices, gives the bearing from your city.",
+          "Face the Kaaba, in the Sacred Mosque [2:144]. Prayer direction, on Practices, gives the bearing from your city.",
         ],
         clip: Clip(from: 2394, to: 2470)
       )),

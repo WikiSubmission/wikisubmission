@@ -483,10 +483,10 @@ Not tried on a device:
 
 ## Decisions
 
-- 2026-12-08: A stage's title stands a step (`md`) clear of its line, on every stage and the
-  sheets that share them (Thank you, SubmissionAI, Community, City, Notifications, Earlier,
-  Midpoint). The community and religion choosers, opened as sheets, stand whole from the first
-  frame; their parts enter one after another only as onboarding stages.
+- 2026-12-08: The community and religion choosers, opened as sheets, stand whole from the first
+  frame; their parts enter one after another only as onboarding stages. A stage's title keeps
+  its gap (`sm`) over its line; widening it for the thanks after a contribution was put back,
+  and the thanks got a section of its own instead (`docs/Features/donate.md`).
 - 2026-12-06: Browse All replaces Play Next in the alert for a verse not recorded yet; the
   sheet rises from UIKit over whatever is on screen, since a sheet at the root cannot rise over
   Now Playing.

@@ -41,7 +41,7 @@ struct NotificationsStep: View {
     VStack(alignment: .leading, spacing: 0) {
       ScrollView {
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
             Text("Notifications")
               .role(WSTokens.Role.display)
               .foregroundStyle(WSTokens.Color.ink1)

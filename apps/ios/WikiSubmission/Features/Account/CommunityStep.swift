@@ -57,7 +57,7 @@ struct CommunityStep: View {
     VStack(alignment: .leading, spacing: 0) {
       // As a sheet the bar names it.
       if greets {
-        VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+        VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
           Text("Your community")
             .role(compact ? WSTokens.Role.heading : WSTokens.Role.display)
             .fixedSize(horizontal: false, vertical: true)

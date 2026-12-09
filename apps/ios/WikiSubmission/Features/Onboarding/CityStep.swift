@@ -21,7 +21,7 @@ struct CityStep: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
         Text("Your city")
           .role(WSTokens.Role.display)
           .foregroundStyle(WSTokens.Color.ink1)

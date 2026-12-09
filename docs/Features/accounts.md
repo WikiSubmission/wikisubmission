@@ -199,8 +199,8 @@ end.
   in the page.
 - Renewal: a session whose access token has run out, its refresh token still good, renders
   Settings, and the response sets a new session.
-- Deletion: `/api/account/delete` with the access token answers 200, then 401, and Auth has no
-  such user.
+- Deletion: `/api/account/delete` with the access token and no body answers 400 and deletes
+  nothing; with the object the app sends it answers 200, then 401, and Auth has no such user.
 
 No edit is probed: every dashboard edit is a server action, which only the browser can call by
 its action id.

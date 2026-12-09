@@ -553,12 +553,14 @@ else
   echo "FAIL an expired session answered $code without renewal"; failed=1
 fi
 
-# Deletion, as the app asks it: with the access token, then neither the token nor the cookies
-# work, and the account is gone from Auth.
+# Deletion, as the app asks it: with the access token and a JSON object, empty without an Apple
+# code; then neither the token nor the cookies work, and the account is gone from Auth. A request
+# without that object is refused first and deletes nothing.
 account gone "$member" || failed=1
 token=$(sed -n 2p "$SESSIONS/gone")
-expect 200 /api/account/delete -X POST -H "Authorization: Bearer $token"
-expect 401 /api/account/delete -X POST -H "Authorization: Bearer $token"
+expect 400 /api/account/delete -X POST -H "Authorization: Bearer $token"
+expect 200 /api/account/delete -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d "{}"
+expect 401 /api/account/delete -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d "{}"
 redirects 307 "$settings" "$BASE/signin?next=$(printf '%s' "$settings" | sed 's#/#%2F#g')" -H "Cookie: $(cookie gone)"
 case "$(sql "select count(*) from auth.users where email = '$TAG-gone@example.com'")" in
   0) echo "ok   the deleted account is gone from Auth" ;;

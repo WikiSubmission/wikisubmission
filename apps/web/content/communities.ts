@@ -49,10 +49,12 @@ export const COMMUNITIES_DESCRIPTION = `${COMMUNITIES_LINE} Find the people near
  */
 /**
  * A community that lists a place but no gathering yet: the place is the section, under this title,
- * and a quiet line beneath says no times are listed and where to ask.
+ * and a quiet line beneath says no times are listed and where to ask; that alone (`none`) where
+ * every place is given as its area, whose own note already says where.
  */
 export const PLACE_ONLY = {
   title: "Where we gather",
+  none: "No times are listed yet.",
   people: "No times are listed yet. Reach out to the people below for this week's gathering.",
   lead: "No times are listed yet. Ask the place when it meets, or write to us at",
   after: ".",

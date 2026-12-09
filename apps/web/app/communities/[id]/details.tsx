@@ -377,19 +377,20 @@ export function CommunityDetails({ c, now }: { c: CommunityPage; now: Date }) {
         </Disclosure>
       ) : others.length ? (
         // A place and no gathering yet: the place is the section, hung from its title as a
-        // gathering's details are, and the compact note beneath, as a place given as its area
-        // has, says no times are listed and where to ask.
+        // gathering's details are, one given as its area saying so as it does under a gathering,
+        // and the compact note beneath says no times are listed and where to ask.
         <Disclosure heading="h2" defaultOpen summary={PLACE_ONLY.title}>
           <VStack spacing="lg" className="pt-md">
             <Branches>
               {others.map((l) => (
-                // The note beneath already says where to ask, so a place given as its area
-                // carries no second one.
-                <PlaceBlock key={l.id} l={l} ask={null} />
+                <PlaceBlock key={l.id} l={l} ask={ask} />
               ))}
             </Branches>
             <EmptyState compact>
-              {contacts.length ? (
+              {others.every((l) => l.approximate) ? (
+                // Each place has already said where to ask, so the note carries no second one.
+                PLACE_ONLY.none
+              ) : contacts.length ? (
                 PLACE_ONLY.people
               ) : (
                 <>

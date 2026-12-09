@@ -331,7 +331,7 @@ older build holds would have it refuse the whole pack, so new reference tables t
 of their own (`community-reference`, `docs/Features/offline.md`). A change of meaning an older
 build cannot show is paired with a notice asking for the update.
 
-A build from before 4.16 reads a repeat it does not know as weekly and knows nothing of the sun
+A build from before 4.15 reads a repeat it does not know as weekly and knows nothing of the sun
 or the link, so it shows a daily gathering as weekly on the weekday the row keeps, a start by
 the sun at the time kept in `starts_at`, and no way to join online. An older editor that saves
 `starts_at` or `ends_at` alone leaves a start by the sun as it was (`save_meetup`).
@@ -370,7 +370,7 @@ metadata, and the iOS app.
   more repeat, not an online group: an online group is a standing place to talk with no times,
   and these have times and belong to a city. The sun is read at the community's own
   coordinates, so no place is asked for twice. The app's editor offers the same three from
-  4.16.
+  4.15.
 - 2026-12-08: A community answers to more than one id, and a change of id keeps the old one, so
   a link made to the old address still opens the page; a change had left the old address naming
   nothing (rsa for Riyadh could not be put right). A contact is shown by their name as kept,

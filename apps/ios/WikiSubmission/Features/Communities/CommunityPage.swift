@@ -152,16 +152,17 @@ struct CommunityPage: View {
       // A place and no gathering yet: the place is the section, hung from its title as a
       // gathering's details are, one given as its area saying so as it does under a gathering,
       // and a quiet line beneath says no times are listed and where to ask, as the site sets it.
+      // No line where every place is given as its area: each has already said where to ask.
       section(String(localized: "Where we gather"), folds: true) {
         VStack(alignment: .leading, spacing: 0) {
           ForEach(Array(others.enumerated()), id: \.element.id) { index, place in
             placeRows(place).modifier(Branch(last: index == others.count - 1))
           }
         }
-        // Where every place is given as its area, each has already said where to ask, so the
-        // line carries no second one.
-        noTimes(city: c.city, people: !contacts.isEmpty, asked: others.allSatisfy { $0.approximate == true })
-          .padding(.top, WSTokens.Space.lg)
+        if !others.allSatisfy({ $0.approximate == true }) {
+          noTimes(city: c.city, people: !contacts.isEmpty)
+            .padding(.top, WSTokens.Space.lg)
+        }
       }
     } else if all.isEmpty {
       section(String(localized: "When we gather")) {
@@ -248,7 +249,8 @@ struct CommunityPage: View {
   /// One that starts by the sun says so ("1 hour before sunrise") and, under it, the time that
   /// comes to on the day it next meets ("5:21 AM today"). One that meets online names the clock
   /// its times are on, since its readers are on others, then its next start on the phone's own
-  /// clock where that differs, and closes with where it meets online: the link's host and Join.
+  /// clock where that differs, in brackets against the line it restates, and closes with where
+  /// it meets online: the link's host and Join.
   private func details(_ group: [Community.Meetup], next: Date?, others: [Community.Location]) -> some View {
     let places = group.compactMap(\.locations).reduce(into: [Community.Location]()) { kept, place in
       if !kept.contains(where: { $0.id == place.id }) { kept.append(place) }
@@ -269,8 +271,10 @@ struct CommunityPage: View {
           Text(sunClock).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2).monospacedDigit()
         }
         if !links.isEmpty, let next, let clock, clock.secondsFromGMT(for: next) != TimeZone.current.secondsFromGMT(for: next) {
-          Text("\(Clock.time(next)) your time")
+          Text("(\(Clock.time(next)) your time)")
             .role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2).monospacedDigit()
+            // Against the line above, giving up the step the block keeps between what it holds.
+            .padding(.top, -WSTokens.Space.xs)
         }
         notes(group.map(\.notes))
       }
@@ -375,13 +379,10 @@ struct CommunityPage: View {
 
   /// The note under a place that is listed with no gathering yet (`PLACE_ONLY` on the site), the
   /// compact empty state a place given as its area has: no times are listed, and the people below to ask where there are any, else the place itself or
-  /// us, the address the link, the mail's subject naming the city; that no times are listed
-  /// alone (`asked`) where the places above have said where to ask.
-  private func noTimes(city: String, people: Bool, asked: Bool) -> some View {
+  /// us, the address the link, the mail's subject naming the city.
+  private func noTimes(city: String, people: Bool) -> some View {
     let words: AttributedString
-    if asked {
-      words = AttributedString(localized: "No times are listed yet.")
-    } else if people {
+    if people {
       words = AttributedString(localized: "No times are listed yet. Reach out to the people below for this week's gathering.")
     } else {
       var parts = URLComponents()

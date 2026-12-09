@@ -25,6 +25,7 @@ export function CountryAll({
   vicinities,
   near,
   own,
+  named = false,
 }: {
   name: string;
   rows: PublicCommunity[];
@@ -32,6 +33,8 @@ export function CountryAll({
   vicinities: readonly Vicinity[];
   near?: ReadonlySet<string> | undefined;
   own?: string | null | undefined;
+  /** Each tile says its country in place of its state, as the row's cards do. */
+  named?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -52,6 +55,7 @@ export function CountryAll({
           own={own}
           columns={{ base: 2, cols: 2 }}
           feet={false}
+          named={named}
         />
       </Sheet>
     </>

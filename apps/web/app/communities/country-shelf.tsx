@@ -78,6 +78,7 @@ export function CountryShelf({
             vicinities={vicinities}
             near={near}
             own={own}
+            named={named}
           />
         ) : null}
       </VStack>

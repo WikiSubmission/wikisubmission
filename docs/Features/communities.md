@@ -99,7 +99,10 @@ developer, Remove.
 A contact's ways are one row of pills (`ways.tsx`, `contact-facts.tsx`): a press opens a way's
 field, whose Remove takes it off after asking, and Add offers the ways it lacks. A phone field starts with the
 calling code of the community's country, formats the number as it is typed, and keeps it
-international (`apps/web/lib/communities/phones.ts`, on libphonenumber-js).
+international (`apps/web/lib/communities/phones.ts`, on libphonenumber-js). The actions that
+save a number keep it the same way whoever sent it (`phoneAsKept`), so the app's editor, which
+sends what was typed, stores "+966 55 198 9386" too: the site and the apps show the stored
+words and none formats a number itself.
 
 The dashboard shows the people of a published community to every account that opens it, as the
 public page does: where the viewer's own read finds no one, `reads.ts` reads as a guest, the
@@ -332,6 +335,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-08: A phone number is spaced where it is saved, not where it is shown: the app's
+  editor had stored bare digits, which the app then showed unspaced. The numbers already stored
+  bare are respaced by a one-time edit of production's content. The home page's communities and the app's Explore row
+  pass each card its country as the Communities page does; they had shown the state.
 - 2026-12-06: In an area of many countries each card says its country in place of its state, with
   no title over its row, on the site and in the app.
-None yet.

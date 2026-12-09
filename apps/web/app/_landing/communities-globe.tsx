@@ -7,7 +7,7 @@ import {
   publishedCommunities,
   publishedOnline,
 } from "../../lib/communities";
-import { areaOrder, areaTitle } from "../../lib/communities/areas";
+import { areaIsCountry, areaOrder, areaTitle } from "../../lib/communities/areas";
 import { cityOf } from "../../lib/communities/labels";
 import { areaTone, together } from "../../lib/communities/order";
 import { communityEntries } from "../../lib/communities/search-entries";
@@ -32,6 +32,7 @@ export async function CommunitiesGlobe() {
       title: areaTitle(area, rows),
       tone: areaTone(area, order),
       rows: all.filter((c) => c.area === area).sort(together),
+      country: areaIsCountry(area, rows),
     }))
     .filter((g) => g.rows.length);
   return (

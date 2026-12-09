@@ -28,12 +28,16 @@ import { useViewpoint } from "../../lib/communities/use-viewpoint";
 import { listedPlaces } from "../../lib/communities/vicinities";
 import { CountryAll, LONG } from "../communities/country-all";
 
-/** An area as the home lists it: its id, title, tone, and its places kept together. */
+/**
+ * An area as the home lists it: its id, title, tone, its places kept together, and whether it is
+ * one country's own (`areaIsCountry`).
+ */
 export interface HomeArea {
   area: string;
   title: string;
   tone: GeometryTone;
   rows: PublicCommunity[];
+  country: boolean;
 }
 
 /**
@@ -42,7 +46,8 @@ export interface HomeArea {
  * reader's order (`byNearness`). Their own area (the one holding their community, else the one
  * their country falls in) shows its places as a row of tiles, their community first, then those
  * within a drive, nearest first, then the rest in the order a keeper set; every other area is its name and chevron, which opens it, so the row is about where
- * they are. Where nothing places them every area keeps its row.
+ * they are. Where nothing places them every area keeps its row. In an area of many countries
+ * (Europe) each card says its country in place of its state, as the communities' page has it.
  */
 export function CommunitiesNear({
   areas,
@@ -158,6 +163,7 @@ export function CommunitiesNear({
                           community={p.community}
                           tone={g.tone}
                           yours={p.community.id === own}
+                          named={!g.country}
                         />
                       ),
                     )}
@@ -169,6 +175,7 @@ export function CommunitiesNear({
                       tone={g.tone}
                       vicinities={vicinities}
                       own={own}
+                      named={!g.country}
                     />
                   ) : null}
                 </VStack>

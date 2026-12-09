@@ -350,6 +350,9 @@ struct ExploreHome: View {
                     let id = Community.areaID(of: region.items)
                     let starts = home == id
                     let open = turnedAreas.contains(id) ? !starts : starts
+                    // In a region of many countries a card says its country where it would say
+                    // its state, as Communities' own rows have it.
+                    let named = !Community.isCountryArea(of: region.items)
                     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
                       Button {
                         withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
@@ -383,7 +386,7 @@ struct ExploreHome: View {
                               Button { router.show(.community(community.id)) } label: {
                                 CommunityCard(
                                   community: community, near: near.contains(community.id),
-                                  yours: community.id == session.profile?.communityID
+                                  yours: community.id == session.profile?.communityID, named: named
                                 )
                               }
                               .cardLink()

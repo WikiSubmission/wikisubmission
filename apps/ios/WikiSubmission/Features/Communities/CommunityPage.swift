@@ -174,7 +174,7 @@ struct CommunityPage: View {
         ForEach(others) { place in placeRows(place) }
       }
     } else {
-      let set = Self.soonest(Community.Meetup.groups(all), zone: clock)
+      let set = Self.soonest(Community.Meetup.groups(all), zone: clock, place: c.sunPlace)
       section(String(localized: "Gatherings"), folds: true) {
         // Each gathering hung from the title on the page's tree (`Branch`), its tick meeting the
         // name, its own details on a tree of their own within.
@@ -213,7 +213,7 @@ struct CommunityPage: View {
           .accessibilityElement(children: .combine)
         }
       }
-      details(group, others: others)
+      details(group, next: next, others: others)
     }
   }
 
@@ -221,10 +221,13 @@ struct CommunityPage: View {
   /// sittings, `bySoonest` on the site), the soonest first, whatever order they were entered in.
   /// One on a single date is gone once it is over, where the read keeps it to the end of its day;
   /// the rest with none ahead, or with no clock to count by, follow in the order they came.
-  static func soonest(_ groups: [[Community.Meetup]], zone timeZone: TimeZone?) -> [(group: [Community.Meetup], next: Date?)] {
+  /// `place` is where a start by the sun is read.
+  static func soonest(
+    _ groups: [[Community.Meetup]], zone timeZone: TimeZone?, place: Community.Meetup.SunPlace? = nil
+  ) -> [(group: [Community.Meetup], next: Date?)] {
     let now = Date.now
     let dated = groups.map { group in
-      (group: group, next: timeZone.flatMap { tz in group.compactMap { $0.next(zone: tz, now: now)?.starts }.min() })
+      (group: group, next: timeZone.flatMap { tz in group.compactMap { $0.next(zone: tz, now: now, place: place)?.starts }.min() })
     }.filter { $0.next != nil || timeZone == nil || $0.group.first?.repeats != .once }
     return dated.enumerated().sorted { a, b in
       switch (a.element.next, b.element.next) {
@@ -241,20 +244,80 @@ struct CommunityPage: View {
   /// held at more than one; then the community's other places, if these close its gatherings.
   /// They sit straight under the gathering's name, a short step apart, with no tree of their own:
   /// the gathering already hangs on the section's.
-  private func details(_ group: [Community.Meetup], others: [Community.Location]) -> some View {
+  ///
+  /// One that starts by the sun says so ("1 hour before sunrise") and, under it, the time that
+  /// comes to on the day it next meets ("5:21 AM today"). One that meets online names the clock
+  /// its times are on, since its readers are on others, then its next start on the phone's own
+  /// clock where that differs, and closes with where it meets online: the link's host and Join.
+  private func details(_ group: [Community.Meetup], next: Date?, others: [Community.Location]) -> some View {
     let places = group.compactMap(\.locations).reduce(into: [Community.Location]()) { kept, place in
       if !kept.contains(where: { $0.id == place.id }) { kept.append(place) }
     }
     let several = places.count > 1 || (places.count == 1 && group.contains { $0.locations == nil })
+    let links = group.compactMap(\.link).reduce(into: [URL]()) { kept, link in
+      if !kept.contains(link) { kept.append(link) }
+    }
+    let bySun = group.contains { $0.sun != nil }
+    let times = Community.Meetup.listed(group.map(\.times))
+    // The clock's name only for a gathering online, as a reader anywhere knows it.
+    let clockName = links.isEmpty ? nil : clock.map { Self.zoneWords($0) }
+    let sunClock = bySun ? Self.sunClock(next, in: clock, named: clockName) : nil
+    let when = clockName.flatMap { sunClock == nil ? "\(times), \($0)" : nil } ?? times
     return VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-      block("calendar", lines: [group[0].schedule(), Community.Meetup.listed(group.map(\.times))]) {
+      block("calendar", lines: [group[0].schedule(), when]) {
+        if let sunClock {
+          Text(sunClock).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2).monospacedDigit()
+        }
+        if !links.isEmpty, let next, let clock, clock.secondsFromGMT(for: next) != TimeZone.current.secondsFromGMT(for: next) {
+          Text("\(Clock.time(next)) your time")
+            .role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2).monospacedDigit()
+        }
         notes(group.map(\.notes))
       }
       ForEach(places, id: \.id) { place in
         placeRows(place, times: several ? Community.Meetup.listed(group.filter { $0.locations?.id == place.id }.map(\.times)) : nil)
       }
+      // Where it meets online, under the globe: the link's host, and the way in.
+      ForEach(links, id: \.self) { link in
+        let host = Self.shown(link.host() ?? link.absoluteString)
+        block("globe", lines: [String(localized: "Online"), host]) {
+          Link(destination: link) {
+            HStack(spacing: WSTokens.Space.xs) {
+              Text("Join")
+              Image(systemName: "arrow.up.right").imageScale(.small)
+            }
+          }
+          .glassAction(size: .small)
+          .accessibilityLabel(Text("Join online, \(host)"))
+          .padding(.top, WSTokens.Space.xs)
+        }
+      }
       ForEach(others, id: \.id) { place in placeRows(place) }
     }
+  }
+
+  /// A zone as a reader anywhere knows it, "India Standard Time", "Pacific Time" (`zoneWords` on
+  /// the site); its own id where the phone names none.
+  private static func zoneWords(_ zone: TimeZone) -> String {
+    zone.localizedName(for: .generic, locale: .current) ?? zone.identifier
+  }
+
+  /// The time a start by the sun comes to on the day it next meets, on the community's clock:
+  /// "5:21 AM today", "5:22 AM tomorrow", else with its date, and with the clock's name for a
+  /// gathering online. Nil without a next start or a clock to say it on.
+  private static func sunClock(_ next: Date?, in zone: TimeZone?, named: String?) -> String? {
+    guard let next, let zone else { return nil }
+    let time = Clock.time(next, in: zone)
+    let day = CalendarDay.at(next, in: zone)
+    let today = CalendarDay.at(.now, in: zone)
+    let words = if day == today {
+      String(localized: "\(time) today")
+    } else if day == CalendarDay.adding(1, to: today) {
+      String(localized: "\(time) tomorrow")
+    } else {
+      String(localized: "\(time) on \(CalendarDay.label(day))")
+    }
+    return named.map { "\(words), \($0)" } ?? words
   }
 
   /// The tags of any of a group's gatherings, each once, in the order they come.

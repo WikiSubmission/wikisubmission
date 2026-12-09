@@ -73,9 +73,9 @@ struct Community: Decodable, Identifiable, Hashable {
   }
 
   struct Meetup: Decodable, Hashable {
-    /// How a gathering repeats (`community_meetups.repeat`): on one date, every week on its day,
-    /// every other week from its first, or on the nth of its weekday each month.
-    enum Repeat: String, Hashable { case once, weekly, fortnightly, monthly }
+    /// How a gathering repeats (`community_meetups.repeat`): on one date, every day, every week
+    /// on its day, every other week from its first, or on the nth of its weekday each month.
+    enum Repeat: String, Hashable { case once, daily, weekly, fortnightly, monthly }
 
     let weekday: Int
     let startsAt: String
@@ -103,9 +103,19 @@ struct Community: Decodable, Identifiable, Hashable {
     /// Its place in the order the community set by dragging, from 1; 0 until a reorder, and from
     /// a copy of the pack older than the column.
     let position: Int
+    /// Where it meets online, the link to join; nil for a gathering in person alone, and from a
+    /// copy of the pack older than the column.
+    let url: String?
+    /// The event of the sun its start is counted from, "sunrise" or "sunset" at the community's
+    /// place, and the minutes from it, below zero before; nil for a start on the clock, where
+    /// `startsAt` is the start. For a start by the sun `startsAt` is the time it came to on the
+    /// day it was saved, which stands only where there is no place to read the sun at.
+    let sun: String?
+    let sunOffset: Int?
 
     enum CodingKeys: String, CodingKey {
-      case weekday, notes, locations, kind, name, tags, nth, position
+      case weekday, notes, locations, kind, name, tags, nth, position, url, sun
+      case sunOffset = "sun_offset"
       case startsAt = "starts_at"
       case endsAt = "ends_at"
       case onDate = "on_date"
@@ -133,14 +143,19 @@ struct Community: Decodable, Identifiable, Hashable {
       nth = try? row.decodeIfPresent(Int.self, forKey: .nth)
       fromDate = try? row.decodeIfPresent(String.self, forKey: .fromDate)
       position = (try? row.decodeIfPresent(Int.self, forKey: .position)) ?? 0
+      url = (try? row.decodeIfPresent(String.self, forKey: .url)).flatMap { $0.isEmpty ? nil : $0 }
+      // An event this build does not know reads as a start on the clock, at the time kept.
+      let event = (try? row.decodeIfPresent(String.self, forKey: .sun)).flatMap { ["sunrise", "sunset"].contains($0) ? $0 : nil }
+      sun = event
+      sunOffset = event == nil ? nil : ((try? row.decodeIfPresent(Int.self, forKey: .sunOffset)) ?? 0)
     }
 
     /// Gatherings in the order their community set by dragging (`position`), and among those never
-    /// placed (every one at 0 until a reorder) in the order a page sets them: the weekly first,
-    /// then every other week, then monthly, then the single dates, each in the order it came, by
-    /// day and time or by date (`byOrder` on the site).
+    /// placed (every one at 0 until a reorder) in the order a page sets them: the daily first,
+    /// then the weekly, every other week, monthly, then the single dates, each in the order it
+    /// came, by day and time or by date (`byOrder` on the site).
     static func ordered(_ all: [Meetup]) -> [Meetup] {
-      let rank: [Repeat: Int] = [.weekly: 0, .fortnightly: 1, .monthly: 2, .once: 3]
+      let rank: [Repeat: Int] = [.daily: 0, .weekly: 1, .fortnightly: 2, .monthly: 3, .once: 4]
       return all.enumerated().sorted { a, b in
         if a.element.position != b.element.position { return a.element.position < b.element.position }
         let (x, y) = (rank[a.element.repeats] ?? 0, rank[b.element.repeats] ?? 0)
@@ -177,12 +192,13 @@ struct Community: Decodable, Identifiable, Hashable {
     }
 
     /// When it falls, in words (`scheduleWords` on the site): "Saturday, December 5" for one date,
-    /// "Every Friday", "Every other Tuesday", "First Saturday of the month", "Last Sunday of the
+    /// "Every day", "Every Friday", "Every other Tuesday", "First Saturday of the month", "Last Sunday of the
     /// month"; a repeat that begins after today says so, "Every other Tuesday from November 17".
     /// A year only where it is not this one.
     func schedule(today: String = Meetup.today()) -> String {
       if repeats == .once, let onDate { return Self.dateWords(onDate, weekday: true, today: today) }
       let words = switch repeats {
+      case .daily: String(localized: "Every day")
       case .fortnightly: String(localized: "Every other \(day)")
       case .monthly: String(localized: "\(Self.ordinal(nth)) \(day) of the month")
       default: String(localized: "Every \(day)")
@@ -191,9 +207,39 @@ struct Community: Decodable, Identifiable, Hashable {
       return String(localized: "\(words) from \(Self.dateWords(fromDate, weekday: false, today: today))")
     }
 
-    /// The times it runs: "12:00 PM", or "12:00 PM to 1:00 PM" with an end (`times` on the site).
+    /// The link to join, where it meets online.
+    var link: URL? { url.flatMap { URL(string: $0) } }
+
+    /// A start counted from the sun, in words (`sunWords` on the site): "1 hour before sunrise",
+    /// "30 minutes after sunset", "1 hour 15 minutes before sunset", and "At sunrise" with no
+    /// minutes from it.
+    static func sunWords(_ sun: String, offset: Int) -> String {
+      let event = sun == "sunset" ? String(localized: "sunset") : String(localized: "sunrise")
+      guard offset != 0 else { return String(localized: "At \(event)") }
+      let minutes = abs(offset)
+      var parts: [String] = []
+      if minutes >= 60 {
+        parts.append(minutes / 60 == 1 ? String(localized: "1 hour") : String(localized: "\(minutes / 60) hours"))
+      }
+      if minutes % 60 != 0 {
+        parts.append(minutes % 60 == 1 ? String(localized: "1 minute") : String(localized: "\(minutes % 60) minutes"))
+      }
+      let span = parts.joined(separator: " ")
+      return offset < 0 ? String(localized: "\(span) before \(event)") : String(localized: "\(span) after \(event)")
+    }
+
+    /// When it starts (`startWords` on the site): its time on the clock, "1 PM", or its place by
+    /// the sun.
+    var startWords: String {
+      sun.map { Self.sunWords($0, offset: sunOffset ?? 0) } ?? Self.clock(startsAt)
+    }
+
+    /// The times it runs: "12:00 PM", or "12:00 PM to 1:00 PM" with an end (`times` on the site);
+    /// one that starts by the sun says that alone, "1 hour before sunrise", since its time on
+    /// the clock moves with the days.
     var times: String {
-      endsAt.map { "\(Self.clock(startsAt)) to \(Self.clock($0))" } ?? Self.clock(startsAt)
+      if sun != nil { return startWords }
+      return endsAt.map { "\(Self.clock(startsAt)) to \(Self.clock($0))" } ?? Self.clock(startsAt)
     }
 
     /// When, in a line for a row or a pill: "Every Friday, 1:00 PM to 3:00 PM".
@@ -204,7 +250,7 @@ struct Community: Decodable, Identifiable, Hashable {
     static func when(of group: [Meetup]) -> String {
       guard let first = group.first else { return "" }
       guard group.count > 1 else { return first.when }
-      return "\(first.schedule()), \(listed(group.map { clock($0.startsAt) }))"
+      return "\(first.schedule()), \(listed(group.map(\.startWords)))"
     }
 
     /// Words joined as a list: "12:00 PM and 1:00 PM" (`listed` on the site).
@@ -222,7 +268,8 @@ struct Community: Decodable, Identifiable, Hashable {
       for meetup in all {
         let named = (meetup.name?.isEmpty == false ? meetup.name : meetup.kind) ?? ""
         let key = [
-          named.lowercased(), meetup.repeats.rawValue, String(meetup.weekday), meetup.onDate ?? "",
+          // A daily gathering falls on no one day, so its sittings are one whatever day each keeps.
+          named.lowercased(), meetup.repeats.rawValue, meetup.repeats == .daily ? "" : String(meetup.weekday), meetup.onDate ?? "",
           meetup.nth.map(String.init) ?? "", meetup.fromDate ?? "",
         ].joined(separator: "|")
         if let at = index[key] {
@@ -263,9 +310,10 @@ struct Community: Decodable, Identifiable, Hashable {
     /// Whether it falls on a date, by its repeat (`fallsOn` on the site).
     func falls(on date: String) -> Bool {
       if repeats == .once { return onDate == date }
+      if let fromDate, date < fromDate { return false }
+      if repeats == .daily { return true }
       guard let day = Self.noon(date) else { return false }
       guard Self.utc.component(.weekday, from: day) - 1 == weekday else { return false }
-      if let fromDate, date < fromDate { return false }
       switch repeats {
       case .fortnightly:
         guard let fromDate, let from = Self.noon(fromDate) else { return true }
@@ -282,14 +330,15 @@ struct Community: Decodable, Identifiable, Hashable {
     /// The day it next falls on its community's clock (`nextGathering` on the site): today's
     /// while it is still under way, until its end or its start without one, else the next ahead
     /// by its repeat; nil for a single date that has passed, or a repeat that falls on no day in
-    /// the year ahead.
-    func nextDate(zone: TimeZone, now: Date = .now) -> String? {
+    /// the year ahead. A start by the sun is read at `place`, and without one stands at the time
+    /// kept when it was saved.
+    func nextDate(zone: TimeZone, now: Date = .now, place: SunPlace? = nil) -> String? {
       var clock = Calendar(identifier: .gregorian)
       clock.timeZone = zone
       let today = Self.today(now, in: clock)
       let nowTime = String(format: "%02d:%02d:00", clock.component(.hour, from: now), clock.component(.minute, from: now))
-      let until = endsAt?.isEmpty == false ? endsAt! : startsAt
-      let over = until <= nowTime
+      let until = sun == nil && endsAt?.isEmpty == false ? endsAt! : startsAt
+      let over = place.flatMap { sunStart(on: today, zone: zone, place: $0) }.map { $0 <= now } ?? (until <= nowTime)
       if repeats == .once {
         guard let onDate, onDate >= today, !(onDate == today && over) else { return nil }
         return onDate
@@ -306,9 +355,11 @@ struct Community: Decodable, Identifiable, Hashable {
     }
 
     /// When it next meets on its community's clock, as instants (`nextGathering` on the site):
-    /// its start on the day `nextDate` gives, and its end where it has one.
-    func next(zone: TimeZone, now: Date = .now) -> (starts: Date, ends: Date?)? {
-      guard let date = nextDate(zone: zone, now: now) else { return nil }
+    /// its start on the day `nextDate` gives, and its end where it has one. A start by the sun is
+    /// worked out for that day at `place`, and has no end.
+    func next(zone: TimeZone, now: Date = .now, place: SunPlace? = nil) -> (starts: Date, ends: Date?)? {
+      guard let date = nextDate(zone: zone, now: now, place: place) else { return nil }
+      if let place, let starts = sunStart(on: date, zone: zone, place: place) { return (starts, nil) }
       var clock = Calendar(identifier: .gregorian)
       clock.timeZone = zone
       let day = date.split(separator: "-").compactMap { Int($0) }
@@ -318,7 +369,20 @@ struct Community: Decodable, Identifiable, Hashable {
         return clock.date(from: DateComponents(year: day[0], month: day[1], day: day[2], hour: parts[0], minute: parts[1]))
       }
       guard let starts = at(startsAt) else { return nil }
-      return (starts, endsAt.flatMap { $0.isEmpty ? nil : at($0) })
+      return (starts, sun != nil ? nil : endsAt.flatMap { $0.isEmpty ? nil : at($0) })
+    }
+
+    /// Where the sun is read for a start counted from it: the community's place.
+    typealias SunPlace = (latitude: Double, longitude: Double)
+
+    /// The instant a start by the sun falls on a date at a place (`sunStart` on the site), as the
+    /// prayer times there are worked out; nil where it is no such start, or the sun gives none
+    /// that day.
+    func sunStart(on date: String, zone: TimeZone, place: SunPlace) -> Date? {
+      guard let sun, let event = PrayerSchedule.Event(rawValue: sun) else { return nil }
+      let at = PracticePlace(label: "", latitude: place.latitude, longitude: place.longitude, timeZone: zone.identifier)
+      guard let time = PrayerSchedule(place: at, day: date)?.times[event] else { return nil }
+      return time.addingTimeInterval(Double(sunOffset ?? 0) * 60)
     }
 
     /// How long until it meets, as the chip over its name says it (`untilWords` on the site):
@@ -429,6 +493,11 @@ struct Community: Decodable, Identifiable, Hashable {
     return Meetup.ordered(meetups.filter { !$0.isPast(today: today) })
   }
   var meetup: Meetup? { gatherings.first }
+  /// Where the sun is read for a gathering that starts by it: the community's own coordinates.
+  var sunPlace: Meetup.SunPlace? {
+    guard let latitude, let longitude else { return nil }
+    return (latitude, longitude)
+  }
   var showsDisclaimer: Bool { disclaimer ?? true }
 
   /// When it meets, in a line for a row (`meetsAll` on the site): its first repeating gathering's
@@ -533,7 +602,7 @@ struct Community: Decodable, Identifiable, Hashable {
   }
 
   /// The columns a read over the network asks for, each community with its meetups and their places.
-  private static let columns = "id, name, locality, region, country, area, description, image_url, latitude, longitude, disclaimer, vicinity, time_zone, position, aliases, community_meetups(weekday, starts_at, ends_at, notes, kind, on_date, name, tags, repeat, nth, from_date, position, locations(\(Location.columns)))"
+  private static let columns = "id, name, locality, region, country, area, description, image_url, latitude, longitude, disclaimer, vicinity, time_zone, position, aliases, community_meetups(weekday, starts_at, ends_at, notes, kind, on_date, name, tags, repeat, nth, from_date, position, url, sun, sun_offset, locations(\(Location.columns)))"
 
   /// An area of the world as `community_areas` holds it: its id, its title, its order, and the
   /// countries that fall in it (ISO 3166 alpha-2), which place a person whose country has no

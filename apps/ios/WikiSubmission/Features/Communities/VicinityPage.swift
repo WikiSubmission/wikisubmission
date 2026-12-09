@@ -115,7 +115,7 @@ struct VicinityPage: View {
   private static func held(_ members: [Community], clocks: [String: TimeZone]) -> [Held] {
     var all: [Held] = []
     for c in members {
-      for item in CommunityPage.soonest(Community.Meetup.groups(c.gatherings), zone: clocks[c.id]) {
+      for item in CommunityPage.soonest(Community.Meetup.groups(c.gatherings), zone: clocks[c.id], place: c.sunPlace) {
         all.append((place: c, group: item.group, next: item.next))
       }
     }

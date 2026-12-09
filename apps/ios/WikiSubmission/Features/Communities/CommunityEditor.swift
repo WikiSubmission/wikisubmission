@@ -44,9 +44,15 @@ struct CommunityEditor: View {
     var tags: [String]?
     var locationId: String?
     var position: Int?
+    /// Where it meets online, the link to join.
+    var url: String?
+    /// The event of the sun its start is counted from, and the minutes from it, below zero before.
+    var sun: String?
+    var sunOffset: Int?
 
     enum CodingKeys: String, CodingKey {
-      case id, name, weekday, nth, notes, tags, position
+      case id, name, weekday, nth, notes, tags, position, url, sun
+      case sunOffset = "sun_offset"
       case `repeat` = "repeat"
       case onDate = "on_date"
       case fromDate = "from_date"
@@ -55,7 +61,7 @@ struct CommunityEditor: View {
       case locationId = "location_id"
     }
 
-    static let columns = "id, name, repeat, weekday, on_date, nth, from_date, starts_at, ends_at, notes, tags, location_id, position"
+    static let columns = "id, name, repeat, weekday, on_date, nth, from_date, starts_at, ends_at, notes, tags, location_id, position, url, sun, sun_offset"
   }
 
   struct Person: Decodable, Identifiable, Hashable {
@@ -293,8 +299,9 @@ private struct FieldForm: View {
   }
 }
 
-/// A gathering: its name, when it falls, its times, where, its tags and its notes, as the
-/// dashboard's dialog asks them. A new one is added whole; a kept one saves what changed.
+/// A gathering: its name, when it falls, its time (on the clock, or by the sun), where, the link
+/// to join where it meets online, its tags and its notes, as the dashboard's dialog asks them. A
+/// new one is added whole; a kept one saves what changed.
 private struct GatheringForm: View {
   let community: String
   let meetup: CommunityEditor.Gathering?
@@ -308,6 +315,14 @@ private struct GatheringForm: View {
   @State private var starts = Self.clock("13:00")
   @State private var ends = Self.clock("14:00")
   @State private var hasEnd = false
+  /// Whether it starts on the clock or by the sun ("clock", "sunrise", "sunset"), and for the
+  /// sun how many minutes before or after the event, as the dashboard's time fields hold them.
+  @State private var by = "clock"
+  @State private var minutes = 60
+  @State private var side = "before"
+  /// The time as the form opened on it, so a kept gathering saves its time only when it changed.
+  @State private var openedTime: [String: String] = [:]
+  @State private var link = ""
   @State private var place = ""
   @State private var tags = ""
   @State private var notes = ""
@@ -324,6 +339,9 @@ private struct GatheringForm: View {
   /// The site's limits on a gathering's name and notes (`MEETUP_FIELDS`).
   private static let nameLimit = 60
   private static let notesLimit = 500
+  private static let linkLimit = 300
+  /// The furthest a start may stand from its event of the sun (`SUN_OFFSET_MAX`).
+  private static let sunLimit = 360
 
   /// The Gregorian calendar in the phone's language and zone: the database's dates and days of
   /// the week are Gregorian whatever calendar the phone keeps.
@@ -342,6 +360,7 @@ private struct GatheringForm: View {
       Section("When") {
         Picker("Repeats", selection: $repeats) {
           Text("Once").tag("once")
+          Text("Every day").tag("daily")
           Text("Every week").tag("weekly")
           Text("Every other week").tag("fortnightly")
           Text("Every month").tag("monthly")
@@ -350,7 +369,7 @@ private struct GatheringForm: View {
           DatePicker("Date", selection: $date, displayedComponents: .date)
         } else if repeats == "fortnightly" {
           DatePicker("First date", selection: $date, displayedComponents: .date)
-        } else {
+        } else if repeats != "daily" {
           if repeats == "monthly" {
             Picker("Which", selection: $nth) {
               Text("First").tag(1)
@@ -366,9 +385,26 @@ private struct GatheringForm: View {
             }
           }
         }
-        DatePicker("Starts", selection: $starts, displayedComponents: .hourAndMinute)
-        Toggle("Ends", isOn: $hasEnd)
-        if hasEnd { DatePicker("Ends at", selection: $ends, displayedComponents: .hourAndMinute) }
+      }
+      Section("Time") {
+        Picker("Starts", selection: $by) {
+          Text("On the clock").tag("clock")
+          Text("By sunrise").tag("sunrise")
+          Text("By sunset").tag("sunset")
+        }
+        if by == "clock" {
+          DatePicker("Starts at", selection: $starts, displayedComponents: .hourAndMinute)
+          Toggle("Ends", isOn: $hasEnd)
+          if hasEnd { DatePicker("Ends at", selection: $ends, displayedComponents: .hourAndMinute) }
+        } else {
+          Stepper(value: $minutes, in: 0...Self.sunLimit, step: 5) {
+            Text("\(minutes) minutes").monospacedDigit()
+          }
+          Picker("Of the event", selection: $side) {
+            Text("Before").tag("before")
+            Text("After").tag("after")
+          }
+        }
       }
       Section("Where") {
         Picker("Place", selection: $place) {
@@ -385,6 +421,10 @@ private struct GatheringForm: View {
         } label: {
           AddRow("New place")
         }
+        Field("Link", text: $link, prompt: "https://, where it meets online", limit: Self.linkLimit)
+          .textInputAutocapitalization(.never)
+          .autocorrectionDisabled()
+          .keyboardType(.URL)
       }
       Section {
         Field("Tags", text: $tags, prompt: "Recitations, Open to all")
@@ -419,6 +459,7 @@ private struct GatheringForm: View {
   /// The form as the gathering stands, once.
   private func open() {
     if choices.isEmpty { choices = places }
+    if openedTime.isEmpty { openedTime = timeWords }
     guard let meetup, name.isEmpty else { return }
     name = meetup.name ?? ""
     repeats = meetup.repeat ?? "weekly"
@@ -430,9 +471,34 @@ private struct GatheringForm: View {
       ends = Self.clock(at)
       hasEnd = true
     }
+    if let sun = meetup.sun, ["sunrise", "sunset"].contains(sun) {
+      by = sun
+      minutes = abs(meetup.sunOffset ?? 0)
+      side = (meetup.sunOffset ?? 0) > 0 ? "after" : "before"
+    }
+    openedTime = timeWords
+    link = meetup.url ?? ""
     place = meetup.locationId ?? ""
     tags = (meetup.tags ?? []).joined(separator: ", ")
     notes = meetup.notes ?? ""
+  }
+
+  /// Its time, as the dashboard's time fields send it (`TimeDraft`): the start and the end on
+  /// the clock, or the event of the sun with the minutes from it and which side.
+  private var timeWords: [String: String] {
+    [
+      "by": by,
+      "starts": Self.time(of: starts),
+      "ends": by == "clock" && hasEnd ? Self.time(of: ends) : "",
+      "minutes": String(minutes),
+      "side": side,
+    ]
+  }
+
+  /// The link as the site keeps one: https where none was typed (`websiteKept`).
+  private var linked: String {
+    let typed = link.trimmingCharacters(in: .whitespacesAndNewlines)
+    return typed.isEmpty || typed.lowercased().hasPrefix("http://") || typed.lowercased().hasPrefix("https://") ? typed : "https://\(typed)"
   }
 
   /// When it falls, as the dashboard's schedule fields send it.
@@ -458,20 +524,26 @@ private struct GatheringForm: View {
     let named = name.trimmingCharacters(in: .whitespaces)
     let noted = notes.trimmingCharacters(in: .whitespacesAndNewlines)
     let from = Self.time(of: starts)
-    let to = hasEnd ? Self.time(of: ends) : ""
+    let to = by == "clock" && hasEnd ? Self.time(of: ends) : ""
     let listed = AnyJSON.array(tagList.map(AnyJSON.string))
     let tagged = tagList
+    let timed = timeWords
+    let time = AnyJSON.object(timed.mapValues(AnyJSON.string))
+    let wasTimed = openedTime
+    let url = linked
     run {
       guard let kept = meetup ?? added else {
         let made = try await Contribute.call("addMeetup", .string(community), .object([
-          "name": .string(named), "starts_at": .string(from), "ends_at": .string(to),
+          "name": .string(named), "time": time, "url": .string(url),
           "when": when, "tags": listed, "where": whereDraft,
         ]))
         guard let id = made.id else { return }
         // Kept before the notes are sent, so a refusal there leaves one gathering to update.
         added = CommunityEditor.Gathering(
-          id: id, name: named, startsAt: from, endsAt: to, tags: tagged, locationId: place.isEmpty ? nil : place
+          id: id, name: named, startsAt: from, endsAt: to, tags: tagged, locationId: place.isEmpty ? nil : place,
+          url: url.isEmpty ? nil : url
         )
+        openedTime = timed
         if !noted.isEmpty {
           try await Contribute.call("setMeetup", .string(id), .string(community), .string("notes"), .string(noted))
         }
@@ -482,15 +554,10 @@ private struct GatheringForm: View {
       if named != (kept.name ?? "") { try await Contribute.call("setMeetup", id, home, .string("name"), .string(named)) }
       // The schedule is one save: a repeat and what it needs go together or the row is refused.
       try await Contribute.call("setMeetupWhen", id, home, when)
-      // The database holds the end after the start at every write, so a start moved later sends
-      // the end first (13:00 to 14:00 moved to 15:00 to 16:00), and one moved earlier the start.
-      let wasFrom = String((kept.startsAt ?? "").prefix(5))
-      let startMoves = from != wasFrom
-      let endMoves = to != String((kept.endsAt ?? "").prefix(5))
-      let endFirst = from > wasFrom
-      if endMoves, endFirst { try await Contribute.call("setMeetup", id, home, .string("ends_at"), .string(to)) }
-      if startMoves { try await Contribute.call("setMeetup", id, home, .string("starts_at"), .string(from)) }
-      if endMoves, !endFirst { try await Contribute.call("setMeetup", id, home, .string("ends_at"), .string(to)) }
+      // The time is one save too: the start and the end on the clock together, or the start by
+      // the sun, which the site gives the clock time it comes to today.
+      if timed != wasTimed { try await Contribute.call("setMeetupTime", id, home, time) }
+      if url != (kept.url ?? "") { try await Contribute.call("setMeetup", id, home, .string("url"), .string(url)) }
       if tagged != (kept.tags ?? []) { try await Contribute.call("setMeetupTags", id, home, listed) }
       if place != (kept.locationId ?? "") { try await Contribute.call("setMeetupPlace", id, home, whereDraft) }
       if noted != (kept.notes ?? "") { try await Contribute.call("setMeetup", id, home, .string("notes"), .string(noted)) }

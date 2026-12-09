@@ -8,6 +8,7 @@ import { serverSupabaseEnv, supabaseEnv } from "../auth/env";
 import { timedFetch } from "../db-fetch";
 import { zoneAt } from "../practices/zone";
 import { type Area, areasInOrder } from "./areas";
+import { aliasesOf } from "./labels";
 import { byOrder } from "./time";
 
 /** Every cached public read of the communities carries this tag; a dashboard save marks it stale. */
@@ -228,6 +229,16 @@ export const publishedCommunity = cache(async (id: string): Promise<CommunityPag
   const [details, online] = await Promise.all([communityDetails(id), publishedOnline()]);
   return { ...c, ...details, online: online.filter((g) => g.community_id === id) };
 });
+
+/**
+ * The id of the published community that answers to `id` as one of its other ids (an id it had
+ * before a change, or one added), so the old address can be sent on to its own; null where none
+ * does. Read from the cached list alone, which a dashboard save marks stale.
+ */
+export const communityByAlias = cache(
+  async (id: string): Promise<string | null> =>
+    (await publishedCommunities()).find((c) => aliasesOf(c).includes(id))?.id ?? null,
+);
 
 /** The published groups online with the public people to ask, where a group is by invite. */
 export const publishedOnline = cache(() =>

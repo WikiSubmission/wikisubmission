@@ -4,6 +4,14 @@ import type { Contact, PublicCommunity } from "./index";
 export const reachable = (t: Contact) => Boolean(t.phone || t.email || t.instagram || t.discord);
 
 /**
+ * The other ids a community's address answers to: the ids it had before a change and any added
+ * (`communities.aliases`). None from a database the column has not reached, which `pnpm dev:prod`
+ * reads between a commit and its migration.
+ */
+export const aliasesOf = (c: { aliases?: readonly string[] | null }): readonly string[] =>
+  c.aliases ?? [];
+
+/**
  * What a community is called: its own name, which may name two cities ("Provo / Orem") or a
  * region ("Virginia") where its place's locality would name one; the locality stands in only for a
  * community with no name. The flag says the country.

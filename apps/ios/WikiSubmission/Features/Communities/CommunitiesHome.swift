@@ -403,6 +403,10 @@ struct Community: Decodable, Identifiable, Hashable {
   /// Where a keeper set it within its area (`communities.position`, 0 where none was set); nil from
   /// a copy of the pack older than the column.
   let position: Int?
+  /// The other ids its address answers to (`communities.aliases`): the ids it had before a change
+  /// and any added, so a link made to an old address still opens it; nil from a copy of the pack
+  /// older than the column.
+  let aliases: [String]?
 
   /// Its clock: the one kept, else worked out from its coordinates by the system's geocoder, as the
   /// site works it out (`zoneOf`), each kept for the session so a list asks once a place.
@@ -470,7 +474,7 @@ struct Community: Decodable, Identifiable, Hashable {
   }
 
   enum CodingKeys: String, CodingKey {
-    case id, name, locality, region, country, area, description, latitude, longitude, disclaimer, vicinity, position
+    case id, name, locality, region, country, area, description, latitude, longitude, disclaimer, vicinity, position, aliases
     case imageUrl = "image_url"
     case timeZone = "time_zone"
     case meetups = "community_meetups"
@@ -505,6 +509,15 @@ struct Community: Decodable, Identifiable, Hashable {
       .execute().value
   }
 
+  /// The id of the published community that answers to `id`: `id` where it is one's own, else the
+  /// community's that holds it among its other ids (`aliases`), as the site sends an old address
+  /// on to the community's own; `id` unchanged where none answers to it.
+  static func own(_ id: String) async -> String {
+    let all = (try? await published()) ?? []
+    if all.contains(where: { $0.id == id }) { return id }
+    return all.first { $0.aliases?.contains(id) == true }?.id ?? id
+  }
+
   /// One published community as the database holds it now, past the pack the site and the edge
   /// keep for a minute or two, as its page reads it after an edit; nil where it is not published.
   static func one(_ id: String) async throws -> Community? {
@@ -520,7 +533,7 @@ struct Community: Decodable, Identifiable, Hashable {
   }
 
   /// The columns a read over the network asks for, each community with its meetups and their places.
-  private static let columns = "id, name, locality, region, country, area, description, image_url, latitude, longitude, disclaimer, vicinity, time_zone, position, community_meetups(weekday, starts_at, ends_at, notes, kind, on_date, name, tags, repeat, nth, from_date, position, locations(\(Location.columns)))"
+  private static let columns = "id, name, locality, region, country, area, description, image_url, latitude, longitude, disclaimer, vicinity, time_zone, position, aliases, community_meetups(weekday, starts_at, ends_at, notes, kind, on_date, name, tags, repeat, nth, from_date, position, locations(\(Location.columns)))"
 
   /// An area of the world as `community_areas` holds it: its id, its title, its order, and the
   /// countries that fall in it (ISO 3166 alpha-2), which place a person whose country has no

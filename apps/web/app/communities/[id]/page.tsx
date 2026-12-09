@@ -12,7 +12,7 @@ import {
   Shelf,
   VStack,
 } from "@ws/ui";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { CommunityPrayers } from "../../../components/communities/community-prayers";
 import { CommunityTile } from "../../../components/communities/community-tile";
 import { ALSO_NEARBY, YOUR_COMMUNITY } from "../../../content/communities";
@@ -20,6 +20,7 @@ import { signInHref } from "../../../lib/auth/next";
 import type { Vicinity } from "../../../lib/communities";
 import {
   communityAreas,
+  communityByAlias,
   type PublicCommunity,
   type PublicMeetup,
   publishedCommunities,
@@ -181,7 +182,12 @@ export default async function CommunityPage({ params }: Params) {
   if (VICINITY_ID.test(id)) return <VicinityPage id={id} />;
   if (!COMMUNITY_ID.test(id)) notFound();
   const c = await publishedCommunity(id);
-  if (!c) notFound();
+  if (!c) {
+    // One of a community's other ids is sent on to its own address, as the layout sends it.
+    const own = await communityByAlias(id);
+    if (own) permanentRedirect(`/communities/${own}`);
+    notFound();
+  }
   // Beneath its name the page says where it is in full: the place's locality, region and country.
   const where = [placeOf(c), countryName(c.country)].filter(Boolean).join(", ");
   const now = new Date();

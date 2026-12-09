@@ -1,72 +1,178 @@
 "use client";
 
 import { COMMUNITY_ID } from "@ws/db";
-import { EditGlyph, FieldDialog, GlyphButton, Input, UI_COPY } from "@ws/ui";
+import {
+  Button,
+  Chip,
+  EditGlyph,
+  FieldDialog,
+  GlyphButton,
+  Input,
+  PlusGlyph,
+  Rail,
+  UI_COPY,
+} from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { changeCommunityId } from "../../actions/community";
+import { tried } from "../../../../../../lib/dashboard/refusals";
+import { changeCommunityId, setCommunityAliases } from "../../actions/community";
+
+/** The dialog that stands open: the id's field, a new other id's, one other id's, or its removal. */
+type Open =
+  | { kind: "id" }
+  | { kind: "add" }
+  | { kind: "other"; alias: string }
+  | { kind: "remove"; alias: string };
 
 /**
- * A community's id as a fact: the id, and for a developer the pencil that opens its field. The
- * id is the community's address, so the dialog says what a change does, and a save goes to the
- * sheet at its new address, the old one naming nothing any more.
+ * A community's ids as a fact: its id, which is its address, then the other ids that open it too
+ * (`aliases`) as a row of pills, and for a developer Add and the pencil. A changed id keeps the
+ * old one among the others, so a link made to the old address goes on working and nothing has to
+ * be added by hand; Add gives it one more. A pill opens its id, which can be made the community's
+ * id, the two changing places, or removed, which asks first since its address then opens nothing.
+ * One dialog at a time, as the ways to reach are set (`Ways`).
  */
-export function IdFact({ id, canChange }: { id: string; canChange: boolean }) {
+export function IdFact({
+  id,
+  aliases,
+  canChange,
+}: {
+  id: string;
+  aliases: readonly string[];
+  canChange: boolean;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [typed, setTyped] = useState(id);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [typed, setTyped] = useState("");
   const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const next = typed.trim().toLowerCase();
+  const begin = (to: Open, text = "") => {
+    setTyped(text);
+    setWhy(null);
+    setOpen(to);
+  };
+  // The id changed, to a new one or to one of the others; the sheet moves to its new address.
+  const change = (to: string) =>
+    start(async () => {
+      const done = await changeCommunityId(id, to).catch(() => ({ error: "Not changed." }));
+      if ("error" in done) return setWhy(done.error);
+      setOpen(null);
+      router.replace(done.href);
+    });
+  const keep = (list: readonly string[]) =>
+    start(async () => {
+      const failed = await tried(setCommunityAliases(id, [...list]));
+      setWhy(failed);
+      if (!failed) setOpen(null);
+    });
+  const field = (
+    <Input
+      data-autofocus
+      aria-label="ID"
+      placeholder="melbourne"
+      value={typed}
+      maxLength={32}
+      disabled={pending}
+      autoComplete="off"
+      autoCapitalize="none"
+      spellCheck={false}
+      onChange={(e) => setTyped(e.target.value)}
+    />
+  );
   return (
     <>
       <span className="min-w-0 break-words">{id}</span>
-      {canChange ? (
-        <>
-          <GlyphButton
-            aria-label={`${UI_COPY.edit} id`}
-            className="records-edit ms-auto"
-            onClick={() => {
-              setTyped(id);
-              setWhy(null);
-              setOpen(true);
-            }}
-          >
-            <EditGlyph />
-          </GlyphButton>
-          <FieldDialog
-            open={open}
-            onClose={() => setOpen(false)}
-            title="ID"
-            note={`The community's address is /communities/${next || id}. Links to the old address stop working.`}
-            onSave={() =>
-              start(async () => {
-                const done = await changeCommunityId(id, next).catch(() => ({
-                  error: "Not changed.",
-                }));
-                if ("error" in done) return setWhy(done.error);
-                setOpen(false);
-                router.replace(done.href);
-              })
-            }
-            canSave={next !== id && COMMUNITY_ID.test(next)}
-            busy={pending}
-            error={why}
-          >
-            <Input
-              data-autofocus
-              aria-label="ID"
-              placeholder="melbourne"
-              value={typed}
-              maxLength={32}
+      {aliases.length || canChange ? (
+        <Rail className="ms-sm min-w-0 gap-xs">
+          {aliases.map((alias) => (
+            <Chip
+              key={alias}
+              aria-label={`Other ID, ${alias}`}
               disabled={pending}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              onChange={(e) => setTyped(e.target.value)}
-            />
-          </FieldDialog>
-        </>
+              {...(canChange ? { onClick: () => begin({ kind: "other", alias }) } : {})}
+            >
+              {alias}
+            </Chip>
+          ))}
+          {canChange ? (
+            <Button disabled={pending} onClick={() => begin({ kind: "add" })}>
+              <PlusGlyph aria-hidden />
+              Add
+            </Button>
+          ) : null}
+        </Rail>
+      ) : null}
+      {canChange ? (
+        <GlyphButton
+          aria-label={`${UI_COPY.edit} id`}
+          className="records-edit ms-auto"
+          onClick={() => begin({ kind: "id" }, id)}
+        >
+          <EditGlyph />
+        </GlyphButton>
+      ) : null}
+      {open?.kind === "id" ? (
+        <FieldDialog
+          open
+          onClose={() => setOpen(null)}
+          title="ID"
+          note={
+            next && next !== id
+              ? `The community's address becomes /communities/${next}. /communities/${id} keeps opening it.`
+              : `The community's address is /communities/${id}.`
+          }
+          onSave={() => change(next)}
+          canSave={next !== id && COMMUNITY_ID.test(next)}
+          busy={pending}
+          error={why}
+        >
+          {field}
+        </FieldDialog>
+      ) : null}
+      {open?.kind === "add" ? (
+        <FieldDialog
+          open
+          onClose={() => setOpen(null)}
+          title="Add an ID"
+          note={
+            COMMUNITY_ID.test(next)
+              ? `/communities/${next} will open this community too.`
+              : "One more address that opens this community."
+          }
+          onSave={() => keep([...aliases, next])}
+          canSave={COMMUNITY_ID.test(next) && next !== id && !aliases.includes(next)}
+          busy={pending}
+          error={why}
+        >
+          {field}
+        </FieldDialog>
+      ) : null}
+      {open?.kind === "other" ? (
+        <FieldDialog
+          open
+          onClose={() => setOpen(null)}
+          title={open.alias}
+          note={`/communities/${open.alias} opens this community. As its ID it changes places with ${id}.`}
+          saveLabel="Use as ID"
+          onSave={() => change(open.alias)}
+          busy={pending}
+          error={why}
+          onRemove={() => begin({ kind: "remove", alias: open.alias })}
+        />
+      ) : null}
+      {open?.kind === "remove" ? (
+        <FieldDialog
+          open
+          onClose={() => setOpen(null)}
+          title="Remove ID"
+          note={`/communities/${open.alias} will open nothing.`}
+          destructive
+          saveLabel="Remove"
+          onSave={() => keep(aliases.filter((a) => a !== open.alias))}
+          busy={pending}
+          error={why}
+        />
       ) : null}
     </>
   );

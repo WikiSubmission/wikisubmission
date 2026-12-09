@@ -8,6 +8,7 @@ import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
 import { communityAreas } from "../../../../../lib/communities";
 import { areaOf } from "../../../../../lib/communities/areas";
+import { aliasesOf } from "../../../../../lib/communities/labels";
 import { geocode } from "../../../../../lib/geocode";
 import { requireTool } from "../../../_frame/access";
 import { COMMUNITY_FIELDS } from "../fields";
@@ -33,12 +34,16 @@ export async function addCommunity(
   const wrong = refused(COMMUNITY_FIELDS, "name", name);
   if (wrong) return { error: wrong };
   const db = await authClient();
-  // The id is minted clear of every taken one, so a failed read mints nothing.
-  const { data: taken, error: unread } = await db.from("communities").select("id");
+  // The id is minted clear of every taken one, another's other ids among them, so a failed read
+  // mints nothing.
+  const { data: taken, error: unread } = await db.from("communities").select("id, aliases");
   if (unread) return { error: said(unread) };
   // The groups' own address under /communities is no community's; the database refuses it too.
   const reserved = ["online", "sitemap", "areas"];
-  const id = communityId(name, [...reserved, ...(taken ?? []).map((c) => c.id)]);
+  const id = communityId(name, [
+    ...reserved,
+    ...(taken ?? []).flatMap((c) => [c.id, ...aliasesOf(c)]),
+  ]);
   const g = await geocode(value).catch(() => null);
   const patch = {
     name,
@@ -130,10 +135,19 @@ export async function setDisclaimer(
   return null;
 }
 
+/** What a refused id says: one in use, as an id or another's other id, or one of the site's. */
+const idRefused = (error: { code?: string; message: string }) =>
+  error.code === "23505"
+    ? "That id is taken."
+    : error.code === "23514"
+      ? "That id is kept for the site's own pages."
+      : said(error);
+
 /**
  * A community's id changed, a developer's alone as the database also holds: its address under
- * /communities moves with it, and everything that names it follows. Answers with the sheet's new
- * address, or what went wrong.
+ * /communities moves with it, everything that names it follows, and the old id stays as one of
+ * its other ids, so the old address goes on opening it. Answers with the sheet's new address, or
+ * what went wrong.
  */
 export async function changeCommunityId(
   id: unknown,
@@ -146,13 +160,27 @@ export async function changeCommunityId(
   if (next === id) return { error: "A different id." };
   const db = await authClient();
   const { error } = await db.rpc("change_community_id", { p_id: id, p_new: next });
-  if (error) {
-    if (error.code === "23505") return { error: "That id is taken." };
-    if (error.code === "23514") return { error: "That id is kept for the site's own pages." };
-    return { error: said(error) };
-  }
+  if (error) return { error: idRefused(error) };
   refresh();
   return { href: communityHref(next) };
+}
+
+/**
+ * A community's other ids, set whole from the sheet: one added, or one taken off. Each is an
+ * address that opens the community beside its own, so they are a developer's alone, as its id is.
+ */
+export async function setCommunityAliases(id: unknown, aliases: unknown): Promise<string | null> {
+  await requireViewer("developer");
+  if (typeof id !== "string" || !COMMUNITY_ID.test(id)) return "No such community.";
+  if (!Array.isArray(aliases) || !aliases.every((a) => typeof a === "string"))
+    return NOT_SAVED_SHORT;
+  if (!aliases.every((a) => COMMUNITY_ID.test(a)))
+    return "Lowercase letters and digits, starting with a letter, at most 32.";
+  const db = await authClient();
+  const { error } = await db.rpc("set_community_aliases", { p_id: id, p_aliases: aliases });
+  if (error) return idRefused(error);
+  refresh();
+  return null;
 }
 
 export async function removeCommunity(id: unknown): Promise<string | null> {

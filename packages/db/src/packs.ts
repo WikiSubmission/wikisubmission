@@ -319,6 +319,7 @@ export const PACKS: Record<PackId, PackDefinition> = {
           "image_url",
           "disclaimer",
           "vicinity",
+          "aliases",
         ],
         ["id"],
       ),

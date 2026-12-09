@@ -409,14 +409,14 @@ isOneToOne: false
                   ]
                 },"communities": {
                   Row: {
-                    "address": string,"area": string,"country": string,"created_at": string,"description": string,"disclaimer": boolean,"id": string,"image_url": string,"latitude": number | null,"locality": string,"longitude": number | null,"name": string,"place_id": string,"position": number,"published": boolean,"region": string,"time_zone": string,"updated_at": string,"vicinity": string
+                    "address": string,"aliases": (string)[],"area": string,"country": string,"created_at": string,"description": string,"disclaimer": boolean,"id": string,"image_url": string,"latitude": number | null,"locality": string,"longitude": number | null,"name": string,"place_id": string,"position": number,"published": boolean,"region": string,"time_zone": string,"updated_at": string,"vicinity": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"area"?: string,"country"?: string,"created_at"?: string,"description"?: string,"disclaimer"?: boolean,"id": string,"image_url"?: string,"latitude"?: number | null,"locality"?: string,"longitude"?: number | null,"name": string,"place_id"?: string,"position"?: number,"published"?: boolean,"region"?: string,"time_zone"?: string,"updated_at"?: string,"vicinity"?: string
+                    "address"?: string,"aliases"?: (string)[],"area"?: string,"country"?: string,"created_at"?: string,"description"?: string,"disclaimer"?: boolean,"id": string,"image_url"?: string,"latitude"?: number | null,"locality"?: string,"longitude"?: number | null,"name": string,"place_id"?: string,"position"?: number,"published"?: boolean,"region"?: string,"time_zone"?: string,"updated_at"?: string,"vicinity"?: string
                   }
                   Update: {
-                    "address"?: string,"area"?: string,"country"?: string,"created_at"?: string,"description"?: string,"disclaimer"?: boolean,"id"?: string,"image_url"?: string,"latitude"?: number | null,"locality"?: string,"longitude"?: number | null,"name"?: string,"place_id"?: string,"position"?: number,"published"?: boolean,"region"?: string,"time_zone"?: string,"updated_at"?: string,"vicinity"?: string
+                    "address"?: string,"aliases"?: (string)[],"area"?: string,"country"?: string,"created_at"?: string,"description"?: string,"disclaimer"?: boolean,"id"?: string,"image_url"?: string,"latitude"?: number | null,"locality"?: string,"longitude"?: number | null,"name"?: string,"place_id"?: string,"position"?: number,"published"?: boolean,"region"?: string,"time_zone"?: string,"updated_at"?: string,"vicinity"?: string
                   }
                   Relationships: [
 
@@ -2607,6 +2607,9 @@ isOneToOne: false
                            },
 "set_bookmark":
 { Args: { "p_created_at"?: string,"p_kind": string,"p_note"?: string,"p_ref": string,"p_tags"?: (string)[] }; Returns: undefined
+                           },
+"set_community_aliases":
+{ Args: { "p_aliases": (string)[],"p_id": string }; Returns: undefined
                            },
 "set_community_disclaimer":
 { Args: { "p_id": string,"p_kind": string,"p_on": boolean }; Returns: undefined

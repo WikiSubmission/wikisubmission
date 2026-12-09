@@ -402,7 +402,73 @@ begin
   end;
   if not refused then raise exception 'a community took a reserved id'; end if;
   perform public.change_community_id('zzdallas', 'zzdal');
+  -- The old id stays as an alias, so its address goes on opening the community, and the id put
+  -- back changes places with it.
+  if not exists (select 1 from public.communities where id = 'zzdallas' and aliases = array['zzdal']) then
+    raise exception 'a changed id was not kept as an alias';
+  end if;
 
+  if not exists (select 1 from public.communities where id = 'zzdal' and aliases = array['zzdallas']) then
+    raise exception 'an alias made the id did not change places with it';
+  end if;
+  -- An alias is added and taken off whole, logged as an edit; one that is another community's
+  -- id or alias, the community's own id, held twice, or no id at all is refused, and no
+  -- community takes another's alias as its id.
+  perform public.set_community_aliases('zzdal', array['zzdallas', 'zzbigd']);
+  select count(*) into n from public.content_changes
+    where table_name = 'communities' and row_key ->> 'id' = 'zzdal' and column_name = 'aliases';
+  if n <> 1 then raise exception 'an alias added was logged % times', n; end if;
+  refused := false;
+  begin
+    perform public.set_community_aliases('zzdal', array['zzbir']);
+  exception when unique_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community took another''s id as an alias'; end if;
+  refused := false;
+  begin
+    perform public.set_community_aliases('zzbir', array['zzbigd']);
+  exception when unique_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community took another''s alias'; end if;
+  refused := false;
+  begin
+    perform public.set_community_aliases('zzdal', array['zzdal']);
+  exception when unique_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community took its own id as an alias'; end if;
+  refused := false;
+  begin
+    perform public.set_community_aliases('zzdal', array['zzbigd', 'zzbigd']);
+  exception when unique_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community held an alias twice'; end if;
+  refused := false;
+  begin
+    perform public.set_community_aliases('zzdal', array['Big-D']);
+  exception when check_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community took an alias that is no id'; end if;
+  refused := false;
+  begin
+    perform public.set_community_aliases('zzdal', array['online']);
+  exception when check_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community took a reserved alias'; end if;
+  refused := false;
+  begin
+    perform public.change_community_id('zzbir', 'zzbigd');
+  exception when unique_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community took another''s alias as its id'; end if;
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', contributor), true);
+  refused := false;
+  begin
+    perform public.set_community_aliases('zzdal', array['zzbigd']);
+  exception when insufficient_privilege then refused := true;
+  end;
+  if not refused then raise exception 'a contributor set a community''s aliases'; end if;
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', developer), true);
+  perform public.set_community_aliases('zzdal', '{}');
   -- A developer removes.
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', developer), true);
   perform public.remove_online_community('zzcongroup');

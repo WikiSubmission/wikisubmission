@@ -77,6 +77,7 @@ const LABEL: Record<string, string> = {
   region: "State",
   country: "Country",
   area: "Area",
+  aliases: "Other IDs",
   image_url: "Picture",
   position: "Order",
   location_id: "Place",
@@ -91,10 +92,15 @@ const LABEL: Record<string, string> = {
   instagram: "Instagram",
   discord: "Discord",
 };
+/** A value that holds nothing: none, no words, or a list with no members. */
+const empty = (v: Json) => v === null || v === "" || (Array.isArray(v) && v.length === 0);
+
 
 /** A value as words: nothing for an empty one, a day by name, a time to the minute, a country by name. */
 function shown(column: string, value: Json, areas: readonly Area[]): string {
-  if (value === null || value === "") return "nothing";
+  if (empty(value)) return "nothing";
+  // A list (a community's other ids) as its members, each as it is kept.
+  if (Array.isArray(value)) return value.map(String).join(", ");
   if (column === "weekday" && typeof value === "number") return WEEKDAYS[value] ?? String(value);
   if (column === "kind" && typeof value === "string") return value.replaceAll("_", " ");
   if ((column === "starts_at" || column === "ends_at") && typeof value === "string")
@@ -124,12 +130,12 @@ const NOUN: Record<string, string> = {
   location_id: "meeting place",
   starts_at: "start time",
   ends_at: "end time",
+  aliases: "other IDs",
   position: "place in the order",
   instagram: "Instagram",
   discord: "Discord",
 };
 const nounOf = (column: string) => NOUN[column] ?? (LABEL[column] ?? column).toLowerCase();
-const empty = (v: Json) => v === null || v === "";
 
 /**
  * One field's change as a sentence that says what happened, never "nothing to": a value given

@@ -9,7 +9,12 @@ import WSTokens
 /// people to reach, each a block as a gathering's details are; and its groups online. The site's
 /// community page is the illustration (`apps/web/app/communities/[id]/page.tsx`).
 struct CommunityPage: View {
+  /// The id the page was opened by: the community's own, or one of its other ids from an old link.
   let id: String
+  /// The community's own id, once the page was opened by another of its ids (`Community.own`).
+  @State private var own: String?
+  /// The id everything on the page names the community by.
+  private var key: String { own ?? id }
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
   @Environment(\.dismiss) private var dismiss
@@ -113,12 +118,12 @@ struct CommunityPage: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
-        ShareLink(item: AppConfig.siteURL.appending(path: "communities/\(id)"))
+        ShareLink(item: AppConfig.siteURL.appending(path: "communities/\(key)"))
       }
       // Whether it is the reader's own, in the bar where it had been a section.
-      ToolbarItem(placement: .topBarTrailing) { CommunityYours(id: id) }
+      ToolbarItem(placement: .topBarTrailing) { CommunityYours(id: key) }
     }
-    .modifier(CommunityEditing(id: id, community: page.value?.community, reload: { await read(fresh: true) }))
+    .modifier(CommunityEditing(id: key, community: page.value?.community, reload: { await read(fresh: true) }))
     // Read each time the page is shown, not only the first: the contact persons are read online
     // (they are not in the communities pack), so a name changed on the site shows on return.
     .task { await load() }
@@ -548,6 +553,9 @@ struct CommunityPage: View {
     if page.value == nil { page = .loading }
     do {
       struct PersonRow: Decodable { let contacts: Contact? }
+      // An id the community had before, or answers to besides its own, opens it as its own does.
+      let id = await Community.own(key)
+      if id != self.id { own = id }
       async let found = Self.community(id, fresh: fresh)
       async let places = Self.places(id, fresh: fresh)
       // As the public reads them (`Backend.reader`): a member's own role reads no contact. In the

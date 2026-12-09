@@ -23,6 +23,14 @@ submitters gather, and Online, their groups on Discord, WhatsApp, Facebook or Re
   which a community's never does, so the two share the address `/communities/<id>`
   (`VICINITY_ID` in `apps/web/lib/communities/vicinities.ts`). It is made from a community's
   sheet by the name typed there and goes with the last community to leave it.
+- A community's id is its key and its address, `/communities/<id>`. It answers to other ids too
+  (`communities.aliases`): a changed id keeps the old one among them, and a developer adds or
+  removes one on the sheet's ID row (`id-fact.tsx`, `set_community_aliases`), where one can also
+  be made the id, the two changing places. The site sends another id on to the community's own
+  address for good (`communityByAlias`, the layout of `/communities/[id]`); the app opens the
+  same page by either (`Community.own`). No id is held twice, as an id or as another community's
+  other id (`community_ids_distinct`). A build of the app from before this opens a community by
+  its own id alone.
 - A gathering (`community_meetups`) has a name as the community calls it ("Friday prayer"), a
   schedule (one date, weekly, every other week, or monthly on the nth weekday), a start and an
   optional end, a place, up to eight tags, and notes. A community has any number.
@@ -270,8 +278,8 @@ Communities orders an area's places the same way (`docs/Features/landing-page.md
 
 ## What it stores
 
-- `communities`: id, name, description, address, locality, region, country, area, vicinity,
-  latitude, longitude, place_id, time_zone, image_url, published, disclaimer, position.
+- `communities`: id, aliases, name, description, address, locality, region, country, area,
+  vicinity, latitude, longitude, place_id, time_zone, image_url, published, disclaimer, position.
   `communities.area` is snake case (`united_states`, `middle_east`).
 - `community_areas` (id, title, position, countries), `community_meetup_kinds` (id, title,
   position) and `community_vicinities` (id, title, position, image_url): reference rows, not

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Area } from "../../../../../../lib/communities/areas";
+import { aliasesOf } from "../../../../../../lib/communities/labels";
 import { scheduleWords } from "../../../../../../lib/communities/time";
 import { LiveSwitch } from "../../../../_frame/live-switch";
 import { RecordFacts } from "../../../../_frame/record-facts";
@@ -89,7 +90,7 @@ export function CommunityFacts({
       editable
       save={(key, next) => setCommunity(community.id, key, next)}
       custom={{
-        id: <IdFact id={community.id} canChange={renames} />,
+        id: <IdFact id={community.id} aliases={aliasesOf(community)} canChange={renames} />,
         vicinity: (
           <VicinityFact
             community={community.id}

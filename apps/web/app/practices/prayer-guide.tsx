@@ -3,13 +3,17 @@
 import {
   Button,
   Card,
-  CheckGlyph,
   ChevronGlyph,
   cn,
   focusRing,
   HStack,
+  ListGlyph,
+  Option,
+  OptionGroup,
+  OptionList,
   PlayGlyph,
   Sheet,
+  SheetButton,
   Spacer,
   Text,
   TextLink,
@@ -218,8 +222,9 @@ const PARTS = PAGES.reduce<{ short: string; section: string; from: number; count
 
 /**
  * Where the reader stands in the whole guide: one segment for each part, filled as far as the
- * reader has come, named beneath with a check once done; then a dot for each step of the part
- * open now, each a way back or ahead to its step.
+ * reader has come and named beneath, the part open in the accent and those done in the second
+ * ink (a check beside the name clipped it on a phone); then a dot for each step of the part open
+ * now, each a way back or ahead to its step.
  */
 function Progress({ at, onGo }: { at: number; onGo: (page: number) => void }) {
   const current = PARTS.find((p) => at >= p.from && at < p.from + p.count) ?? PARTS[0];
@@ -258,9 +263,8 @@ function Progress({ at, onGo }: { at: number; onGo: (page: number) => void }) {
                 as="span"
                 font="caption"
                 color={here ? "accent" : done ? "secondary" : "tertiary"}
-                className="flex items-center gap-xs truncate"
+                className="truncate"
               >
-                {done ? <CheckGlyph aria-hidden className="size-icon-sm shrink-0" /> : null}
                 {part.short}
               </Text>
             </button>
@@ -293,23 +297,60 @@ function Progress({ at, onGo }: { at: number; onGo: (page: number) => void }) {
             );
           })}
         </HStack>
-        <Text font="caption">{PRAYER_GUIDE.cta.place(n, current.count, current.short)}</Text>
+        <Text font="caption">{PRAYER_GUIDE.cta.place(n, current.count)}</Text>
       </HStack>
     </VStack>
   );
 }
 
 /**
+ * What the guide holds, where it opens: every step under its part, each a row that opens the guide
+ * at that step, so the whole prayer is seen at once and any step is one press away; then the whole
+ * recording. A part of one page stands without a heading, since its row already says its name.
+ */
+function Contents({ onGo }: { onGo: (page: number) => void }) {
+  return (
+    <VStack spacing="md">
+      <OptionList>
+        {PARTS.map((part) => (
+          <OptionGroup key={part.section} heading={part.count > 1 ? part.section : undefined}>
+            {PAGES.slice(part.from, part.from + part.count).map((page, i) => (
+              <Option
+                key={page.key}
+                title={page.title}
+                leading={
+                  <span aria-hidden className="flex size-icon-md [&>svg]:size-full">
+                    {STEP_PICTURE[page.key]}
+                  </span>
+                }
+                opens
+                onClick={() => onGo(part.from + i)}
+              />
+            ))}
+          </OptionGroup>
+        ))}
+      </OptionList>
+      <Text font="caption">
+        <TextLink href={PRAYER_RECORDING.work}>{PRAYER_GUIDE.whole}</TextLink>
+      </Text>
+    </VStack>
+  );
+}
+
+/**
  * How to observe the Contact Prayer, under the prayer times: a call to action that opens the guide
- * in a sheet, one step at a time. What it is, then before praying (the times, the ablution, the
- * place and direction, the intention), the prayer itself, how many units each prayer has, and a
- * few things good to know. Each step can play its moment of Dr. Rashad Khalifa's recording,
- * Principles of Contact Prayer. The address `#how-to-pray` opens it, so the guide can be shared.
+ * in a sheet. The sheet opens on its contents, every step under its part, and a step opens from
+ * there; within the steps Previous and Next move one at a time, and the sheet's own button goes
+ * back to the contents. What it is, then before praying (the times, the ablution, the place and
+ * direction, the intention), the prayer itself, how many units each prayer has, and a few things
+ * good to know. Each step can play its moment of Dr. Rashad Khalifa's recording, Principles of
+ * Contact Prayer. The address `#how-to-pray` opens it, so the guide can be shared.
  */
 export function PrayerGuide() {
   const g = PRAYER_GUIDE;
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState(0);
+  // The step open, or null on the contents, where the guide begins.
+  const [at, setAt] = useState<number | null>(null);
   // A verse opened from a step rises in the site's verse sheet (`SiteVerseSheets`), which stands
   // beneath any dialog; the guide steps aside while one is up and comes back on the same step.
   const covered = (quranQuery(new URLSearchParams(useAddressSearch())).open ?? []).length > 0;
@@ -323,13 +364,13 @@ export function PrayerGuide() {
   }, [at]);
   const go = (page: number) => {
     const to = Math.max(0, Math.min(PAGES.length - 1, page));
-    setWay(to < at ? "back" : "ahead");
+    setWay(at !== null && to < at ? "back" : "ahead");
     setAt(to);
   };
   useEffect(() => {
     if (window.location.hash === HASH) setOpen(true);
   }, []);
-  const page = PAGES[at] ?? PAGES[0];
+  const page = at === null ? undefined : PAGES[at];
   const last = at === PAGES.length - 1;
   const close = () => {
     setOpen(false);
@@ -337,7 +378,7 @@ export function PrayerGuide() {
       history.replaceState(null, "", window.location.pathname + window.location.search);
   };
   const start = () => {
-    setAt(0);
+    setAt(null);
     setOpen(true);
   };
   return (
@@ -355,21 +396,28 @@ export function PrayerGuide() {
           </HStack>
         </VStack>
       </Card>
-      {page ? (
-        <Sheet
-          open={open && !covered}
-          onClose={close}
-          title={g.title}
-          note={page.section}
-          // One height for every step, whatever it holds: the progress stays put above, and a
-          // long step scrolls under it.
-          scroll="child"
-          fill
-          footer={
+      <Sheet
+        open={open && !covered}
+        onClose={close}
+        title={g.title}
+        note={page?.section}
+        // One height for the contents and every step, whatever each holds: the progress stays put
+        // above, and a long step scrolls under it.
+        scroll="child"
+        fill
+        actions={
+          page ? (
+            <SheetButton aria-label={g.cta.contents} onClick={() => setAt(null)}>
+              <ListGlyph aria-hidden />
+            </SheetButton>
+          ) : undefined
+        }
+        footer={
+          page && at !== null ? (
             <HStack spacing="sm">
               <Button onClick={() => go(at - 1)} disabled={at === 0}>
                 <ChevronGlyph direction="back" aria-hidden />
-                {g.cta.back}
+                {g.cta.previous}
               </Button>
               <Spacer />
               {last ? (
@@ -383,8 +431,10 @@ export function PrayerGuide() {
                 </Button>
               )}
             </HStack>
-          }
-        >
+          ) : undefined
+        }
+      >
+        {page && at !== null ? (
           <VStack spacing="lg" className="min-h-0 flex-1">
             <Progress at={at} onGo={go} />
             <div ref={body} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
@@ -406,16 +456,15 @@ export function PrayerGuide() {
                   </Text>
                 </HStack>
                 {page.step ? <StepBody step={page.step} /> : <Units />}
-                {at === 0 ? (
-                  <Text font="caption">
-                    <TextLink href={PRAYER_RECORDING.work}>{g.whole}</TextLink>
-                  </Text>
-                ) : null}
               </VStack>
             </div>
           </VStack>
-        </Sheet>
-      ) : null}
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+            <Contents onGo={go} />
+          </div>
+        )}
+      </Sheet>
     </VStack>
   );
 }

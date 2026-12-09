@@ -77,16 +77,16 @@ enum PrayerGuide {
 
   static let title = "How to pray"
   static let line = "Learn the Contact Prayer step by step, with Dr. Rashad Khalifa showing each step."
-  static let back = "Back"
+  static let previous = "Previous"
   static let next = "Next"
   static let done = "Done"
   static let watch = "Watch"
   static let hide = "Hide video"
   static let whole = "Watch the whole recording"
 
-  /// "Step 3 of 8 in Pray"
-  static func place(_ n: Int, of count: Int, in part: String) -> String {
-    "Step \(n) of \(count) in \(part)"
+  /// "Step 3 of 8", where a step stands in its part, which the bar names.
+  static func place(_ n: Int, of count: Int) -> String {
+    "Step \(n) of \(count)"
   }
 
   static let unitsTitle = "How many units"

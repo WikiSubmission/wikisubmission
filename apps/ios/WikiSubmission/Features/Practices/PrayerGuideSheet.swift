@@ -37,243 +37,54 @@ struct PrayerGuideCard: View {
   }
 }
 
-/// The guide, a sheet at full height as a study is (docs/Rules/ios.md): the inline title, Close at
-/// the leading end, the progress under the bar (a segment a part, its pages as dots beneath), one
-/// page at a time that slides in from the way it was reached, and Back and Next at the foot, Next
-/// leading. A verse cited in a page opens its own sheet over this one, and closing it returns to
-/// the same page, as the site's guide does.
+/// The guide, a sheet at full height as a study is (docs/Rules/ios.md). It opens on its contents,
+/// every step under its part as a grouped list, so the whole prayer is seen at once and any step
+/// is one tap away. A step is pushed on the sheet's own stack, so the bar's way back returns to
+/// the contents. A verse cited in a step opens its own sheet over this one, and closing it returns
+/// to the same step, as the site's guide does.
 struct PrayerGuideSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(Router.self) private var router
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var at = 0
-  /// Whether the last move went ahead, which side the next page slides in from.
-  @State private var ahead = true
   @State private var verse: VerseKey?
 
-  /// A page where it stands: its part, and its place within the part.
-  private struct Placed: Identifiable {
+  /// A page where it stands: its number in the whole guide, its part, and its place in the part.
+  fileprivate struct Placed: Identifiable {
+    let number: Int
     let part: Int
     let index: Int
     let page: PrayerGuide.Page
     var id: String { page.id }
   }
 
-  private static let pages: [Placed] = {
+  fileprivate static let pages: [Placed] = {
     var all: [Placed] = []
     for (part, p) in PrayerGuide.parts.enumerated() {
       for (index, page) in p.pages.enumerated() {
-        all.append(Placed(part: part, index: index, page: page))
+        all.append(Placed(number: all.count, part: part, index: index, page: page))
       }
     }
     return all
   }()
 
-  /// The first page of each part, where its segment goes.
-  private static let starts: [Int] = {
-    var firsts: [Int] = []
-    var at = 0
-    for part in PrayerGuide.parts {
-      firsts.append(at)
-      at += part.pages.count
-    }
-    return firsts
-  }()
-
-  private var current: Placed { Self.pages[at] }
-  private var last: Bool { at == Self.pages.count - 1 }
-
   var body: some View {
     NavigationStack {
-      VStack(spacing: 0) {
-        progress
-          .padding(.horizontal, WSTokens.Space.md)
-          .padding(.bottom, WSTokens.Space.sm)
-        ZStack {
-          ScrollView {
-            page(current)
-              .padding(.horizontal, WSTokens.Space.md)
-              .padding(.vertical, WSTokens.Space.md)
-              .frame(maxWidth: WSTokens.Screen.sheet, alignment: .leading)
-              .frame(maxWidth: .infinity)
-          }
-          .scrollIndicators(.hidden)
-          .bareScrollEdges()
-          // A page of its own: a new scroll, at its top, sliding in from the way it was reached.
-          .id(at)
-          .transition(turn)
+      PrayerGuideContents(
+        close: { dismiss() },
+        watch: {
+          dismiss()
+          router.open(link: PrayerGuide.recordingWork)
         }
-        .frame(maxHeight: .infinity)
-        .clipped()
-        foot
-          .padding(.horizontal, WSTokens.Space.md)
-          .padding(.vertical, WSTokens.Space.sm)
-      }
-      .navigationTitle(PrayerGuide.title)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Close") { dismiss() }
-        }
-      }
-      .environment(\.openURL, OpenURLAction { url in
-        guard let key = Self.verse(url) else { return .systemAction }
-        verse = key
-        return .handled
-      })
-      .pageBackground()
+      )
     }
+    // Set on the stack, not on its root, so a step pushed on it catches a verse's link too.
+    .environment(\.openURL, OpenURLAction { url in
+      guard let key = Self.verse(url) else { return .systemAction }
+      verse = key
+      return .handled
+    })
     .presentationDetents([.large])
     .sheet(item: $verse) { key in
       NavigationStack { VerseSheet(key: key) }
-    }
-  }
-
-  // MARK: Moving
-
-  /// The incoming page slides a short way in from the side it was reached from and fades up; the
-  /// outgoing one fades, so the two never cross. Under Reduce Motion, a fade alone.
-  private var turn: AnyTransition {
-    guard !reduceMotion else { return .opacity }
-    let edge: Edge = ahead ? .trailing : .leading
-    return .asymmetric(insertion: .push(from: edge), removal: .opacity)
-  }
-
-  private func go(_ page: Int) {
-    let target = min(max(page, 0), Self.pages.count - 1)
-    guard target != at else { return }
-    ahead = target > at
-    withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle * 1.4)) {
-      at = target
-    }
-  }
-
-  // MARK: The progress
-
-  /// A segment a part, filled as far as its pages are read, its short name beneath and a check
-  /// once it is passed; a tap goes to its first page. Beneath, the part's pages as dots, the one
-  /// open ringed, and where it stands in words.
-  private var progress: some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      HStack(alignment: .top, spacing: WSTokens.Space.xs) {
-        ForEach(Array(PrayerGuide.parts.enumerated()), id: \.element.id) { index, part in
-          segment(index, part: part)
-        }
-      }
-      HStack(spacing: WSTokens.Space.xs) {
-        ForEach(0..<PrayerGuide.parts[current.part].pages.count, id: \.self) { n in
-          Circle()
-            .fill(n <= current.index ? WSTokens.Color.accent : WSTokens.Color.fill2)
-            .frame(width: WSTokens.Space.xs, height: WSTokens.Space.xs)
-            .overlay {
-              if n == current.index {
-                Circle().strokeBorder(WSTokens.Color.accentOutline, lineWidth: WSTokens.hairline)
-                  .padding(-WSTokens.Space.xs / 2)
-              }
-            }
-        }
-        Text(PrayerGuide.place(current.index + 1, of: PrayerGuide.parts[current.part].pages.count, in: PrayerGuide.parts[current.part].short))
-          .role(WSTokens.Role.caption)
-          .foregroundStyle(WSTokens.Color.ink3)
-          .monospacedDigit()
-          .padding(.leading, WSTokens.Space.xs)
-          .contentTransition(.numericText())
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(PrayerGuide.place(current.index + 1, of: PrayerGuide.parts[current.part].pages.count, in: PrayerGuide.parts[current.part].short))
-    }
-  }
-
-  private func segment(_ index: Int, part: PrayerGuide.Part) -> some View {
-    let passed = index < current.part
-    let here = index == current.part
-    let run: CGFloat = passed ? 1 : here ? CGFloat(current.index + 1) / CGFloat(part.pages.count) : 0
-    return Button { go(Self.starts[index]) } label: {
-      VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-        GeometryReader { place in
-          ZStack(alignment: .leading) {
-            Capsule().fill(WSTokens.Color.fill2)
-            Capsule().fill(WSTokens.Color.accent).frame(width: place.size.width * run)
-          }
-        }
-        .frame(height: WSTokens.Space.xs / 1.5)
-        HStack(spacing: 2) {
-          if passed { Image(systemName: "checkmark") }
-          Text(part.short).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .role(WSTokens.Role.caption, weight: here ? .semibold : nil)
-        .foregroundStyle(here ? WSTokens.Color.accent : passed ? WSTokens.Color.ink2 : WSTokens.Color.ink3)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .frame(minHeight: WSTokens.Space.hitSm, alignment: .top)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .felt(.selection)
-    .accessibilityLabel(part.title)
-    .accessibilityValue(passed ? "Done" : here ? "Current" : "")
-  }
-
-  // MARK: A page
-
-  @ViewBuilder
-  private func page(_ placed: Placed) -> some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-      HStack(alignment: .center, spacing: WSTokens.Space.md) {
-        PrayerPicture(id: placed.page.id)
-          .frame(width: WSTokens.Space.hitLg, height: WSTokens.Space.hitLg)
-          .background(WSTokens.Color.fill, in: RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous))
-          .foregroundStyle(WSTokens.Color.ink2)
-          .accessibilityHidden(true)
-        Text(placed.page.title)
-          .role(WSTokens.Role.heading)
-          .foregroundStyle(WSTokens.Color.ink1)
-          .accessibilityAddTraits(.isHeader)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      switch placed.page {
-      case .step(let step): StepBody(step: step)
-      case .units: UnitsBody()
-      }
-      if at == 0 {
-        Button {
-          dismiss()
-          router.open(link: PrayerGuide.recordingWork)
-        } label: {
-          Label(PrayerGuide.whole, systemImage: "play.rectangle")
-        }
-        .role(WSTokens.Role.subhead)
-        .foregroundStyle(WSTokens.Color.accent)
-        .buttonStyle(.plain)
-      }
-    }
-  }
-
-  // MARK: The foot
-
-  /// Back, quiet, and Next leading, the width shared; on the last page Done in Next's place.
-  private var foot: some View {
-    HStack(spacing: WSTokens.Space.sm) {
-      Button { go(at - 1) } label: {
-        Label(PrayerGuide.back, systemImage: "chevron.left").frame(maxWidth: .infinity)
-      }
-      .glassAction()
-      .disabled(at == 0)
-      if last {
-        Button { dismiss() } label: {
-          Text(PrayerGuide.done).frame(maxWidth: .infinity)
-        }
-        .primaryAction(feel: .success)
-      } else {
-        Button { go(at + 1) } label: {
-          HStack(spacing: WSTokens.Space.xs) {
-            Text(PrayerGuide.next)
-            Image(systemName: "chevron.right")
-          }
-          .frame(maxWidth: .infinity)
-        }
-        .primaryAction()
-      }
     }
   }
 
@@ -304,6 +115,186 @@ struct PrayerGuideSheet: View {
   nonisolated static func verse(_ url: URL) -> VerseKey? {
     guard url.scheme == scheme else { return nil }
     return VerseKey(String(url.absoluteString.dropFirst(scheme.count + 1)))
+  }
+}
+
+// MARK: The contents
+
+/// What the guide holds, as the system lists a book's chapters: a section a part, a row a step
+/// with its picture, each opening the guide at that step; then the whole recording. A part of one
+/// page stands without a heading, since its row already says its name.
+private struct PrayerGuideContents: View {
+  let close: () -> Void
+  let watch: () -> Void
+
+  var body: some View {
+    List {
+      ForEach(Array(PrayerGuide.parts.enumerated()), id: \.element.id) { index, part in
+        Section {
+          ForEach(PrayerGuideSheet.pages.filter { $0.part == index }) { placed in
+            NavigationLink {
+              PrayerGuideSteps(start: placed.number, close: close)
+            } label: {
+              Label {
+                Text(placed.page.title).foregroundStyle(WSTokens.Color.ink1)
+              } icon: {
+                PrayerPicture(id: placed.page.id, side: WSTokens.Icon.lg)
+                  .foregroundStyle(WSTokens.Color.ink1)
+              }
+            }
+            .panelRows()
+          }
+        } header: {
+          if part.pages.count > 1 { Text(part.title) }
+        }
+      }
+      Section {
+        Button(action: watch) {
+          Label {
+            Text(PrayerGuide.whole).foregroundStyle(WSTokens.Color.ink1)
+          } icon: {
+            Image(systemName: "play.rectangle").foregroundStyle(WSTokens.Color.ink1)
+          }
+        }
+        .panelRows()
+      }
+    }
+    .listStyle(.insetGrouped)
+    .groupedBackground()
+    .navigationTitle(PrayerGuide.title)
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .topBarLeading) {
+        Button("Close", systemImage: "xmark") { close() }
+      }
+    }
+  }
+}
+
+// MARK: The steps
+
+/// The guide's steps one at a time, opened at the step chosen in the contents. The bar names the
+/// part, and the step says where it stands in it; a step slides in from the way it was reached;
+/// Previous and Next stand at the foot, Next leading, with Done in its place on the last step.
+private struct PrayerGuideSteps: View {
+  let close: () -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var at: Int
+  /// Whether the last move went ahead, which side the next step slides in from.
+  @State private var ahead = true
+
+  init(start: Int, close: @escaping () -> Void) {
+    self.close = close
+    _at = State(initialValue: start)
+  }
+
+  private var current: PrayerGuideSheet.Placed { PrayerGuideSheet.pages[at] }
+  private var part: PrayerGuide.Part { PrayerGuide.parts[current.part] }
+  private var last: Bool { at == PrayerGuideSheet.pages.count - 1 }
+
+  var body: some View {
+    ZStack {
+      ScrollView {
+        page(current)
+          .padding(.horizontal, WSTokens.Space.sheetMargin)
+          .padding(.vertical, WSTokens.Space.md)
+          .frame(maxWidth: WSTokens.Screen.sheet, alignment: .leading)
+          .frame(maxWidth: .infinity)
+      }
+      // A step of its own: a new scroll, at its top, sliding in from the way it was reached.
+      .id(at)
+      .transition(turn)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .clipped()
+    .pageBackground()
+    .navigationTitle(part.title)
+    .navigationBarTitleDisplayMode(.inline)
+    .safeAreaInset(edge: .bottom, spacing: 0) { foot }
+  }
+
+  // MARK: Moving
+
+  /// The incoming step slides a short way in from the side it was reached from and fades up; the
+  /// outgoing one fades, so the two never cross. Under Reduce Motion, a fade alone.
+  private var turn: AnyTransition {
+    guard !reduceMotion else { return .opacity }
+    let edge: Edge = ahead ? .trailing : .leading
+    return .asymmetric(insertion: .push(from: edge), removal: .opacity)
+  }
+
+  private func go(_ page: Int) {
+    let target = min(max(page, 0), PrayerGuideSheet.pages.count - 1)
+    guard target != at else { return }
+    ahead = target > at
+    withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle * 1.4)) {
+      at = target
+    }
+  }
+
+  // MARK: A step
+
+  /// Where the step stands in its part, its picture bare beside its title, then what it holds. A
+  /// part of one page says no place.
+  private func page(_ placed: PrayerGuideSheet.Placed) -> some View {
+    let count = PrayerGuide.parts[placed.part].pages.count
+    return VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+        if count > 1 {
+          Text(PrayerGuide.place(placed.index + 1, of: count))
+            .role(WSTokens.Role.caption)
+            .foregroundStyle(WSTokens.Color.ink3)
+            .monospacedDigit()
+        }
+        HStack(alignment: .center, spacing: WSTokens.Space.md) {
+          PrayerPicture(id: placed.page.id, side: WSTokens.Space.xl)
+            .foregroundStyle(WSTokens.Color.ink2)
+            .accessibilityHidden(true)
+          Text(placed.page.title)
+            .role(WSTokens.Role.heading)
+            .foregroundStyle(WSTokens.Color.ink1)
+            .accessibilityAddTraits(.isHeader)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      switch placed.page {
+      case .step(let step): StepBody(step: step)
+      case .units: UnitsBody()
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  // MARK: The foot
+
+  /// Previous, quiet, and Next leading, the width shared, on the bar a study's foot stands on; on
+  /// the last step Done in Next's place, which closes the guide.
+  private var foot: some View {
+    HStack(spacing: WSTokens.Space.sm) {
+      Button { go(at - 1) } label: {
+        Label(PrayerGuide.previous, systemImage: "chevron.left").frame(maxWidth: .infinity)
+      }
+      .glassAction()
+      .disabled(at == 0)
+      if last {
+        Button(action: close) {
+          Text(PrayerGuide.done).frame(maxWidth: .infinity)
+        }
+        .primaryAction(feel: .success)
+      } else {
+        Button { go(at + 1) } label: {
+          HStack(spacing: WSTokens.Space.xs) {
+            Text(PrayerGuide.next)
+            Image(systemName: "chevron.right")
+          }
+          .frame(maxWidth: .infinity)
+        }
+        .primaryAction()
+      }
+    }
+    .padding(.horizontal, WSTokens.Space.sheetMargin)
+    .padding(.vertical, WSTokens.Space.md)
+    .dockSurface()
   }
 }
 
@@ -459,20 +450,25 @@ private struct ClipPlayer: View {
 
 /// Each page's picture, by the step's id as the site's are (`prayer-pictograms.tsx`): the prayer's
 /// positions drawn from the side as the brochure draws them, in the symbols' own stroke, and the
-/// system's symbols for the rest.
+/// system's symbols for the rest. Bare in the ink around it, in a square of the side given: a
+/// row's glyph in the contents, larger beside a step's title.
 private struct PrayerPicture: View {
   let id: String
+  let side: CGFloat
 
   var body: some View {
-    if let posture = Posture(id: id) {
-      posture
-        .stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-        .aspectRatio(1, contentMode: .fit)
-        .padding(WSTokens.Space.sm)
-    } else {
-      Image(systemName: Self.symbol[id] ?? "circle")
-        .font(.title2)
+    Group {
+      if let posture = Posture(id: id) {
+        // The site's stroke, 1.6 on its 24 square, at this square's scale.
+        posture.stroke(style: StrokeStyle(lineWidth: side / 15, lineCap: .round, lineJoin: .round))
+      } else {
+        Image(systemName: Self.symbol[id] ?? "circle")
+          .resizable()
+          .scaledToFit()
+          .padding(side / 8)
+      }
     }
+    .frame(width: side, height: side)
   }
 
   private static let symbol: [String: String] = [

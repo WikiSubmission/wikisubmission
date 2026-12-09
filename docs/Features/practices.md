@@ -86,20 +86,26 @@ association leaves a practices address with `q` to the browser
 
 ### How to pray
 
-A card under the prayer times, signed in or not, opens the Contact Prayer step by step in a
-sheet (`app/practices/prayer-guide.tsx`, its words in `content/prayer-guide.ts`): what it is,
-preparing (the times, the ablution, the direction, the intention), the prayer itself position by
-position, how many units each prayer has, and notes. Each step that Dr. Rashad Khalifa's
-recording Principles of Contact Prayer shows opens a clip of it, played from the Library's file
-between two times. Progress is a segment a part with the part's pages as dots; a verse cited in a
-step opens its verse sheet over the guide, and the guide comes back on the same step. The address
-`#how-to-pray` opens it. The words of The Key stand as the site's scripture passages: the
-transliteration, the meaning in the voice, the verse beneath.
+A card under the prayer times, signed in or not, opens the Contact Prayer in a sheet
+(`app/practices/prayer-guide.tsx`, its words in `content/prayer-guide.ts`). The sheet opens on
+its contents: every step as a row under its part (what it is; preparing: the times, the
+ablution, the direction, the intention; the prayer itself position by position; how many units
+each prayer has; notes), then the whole recording. A row opens the guide at that step; within
+the steps Previous and Next move one at a time, and the sheet's All steps button returns to the
+contents. Each step that Dr. Rashad Khalifa's recording Principles of Contact Prayer shows opens
+a clip of it, played from the Library's file between two times. Above a step, progress is a
+segment a part with the part's steps as dots; a verse cited in a step opens its verse sheet over
+the guide, and the guide comes back on the same step. The address `#how-to-pray` opens the
+contents. The words of The Key stand as the site's scripture passages: the transliteration, the
+meaning in the voice, the verse beneath.
 
 The app holds the same guide (`Features/Practices/PrayerGuideSheet.swift`, its words in
 `PrayerGuideContent.swift`, kept in step with the site's by hand): a card among Practices' modules,
-and under Choose a city where no city is kept, opening a sheet with the same parts, progress,
-clips in the system's player and verse sheets.
+and under Choose a city where no city is kept, opening a sheet on the same contents as a grouped
+list, a row a step with its picture. A step is pushed on the sheet's own stack: the bar names
+its part and leads back to the contents, the step says where it stands ("Step 3 of 8"), and
+Previous and Next stand at the foot. Clips play in the system's player and a verse opens its
+sheet. The app draws no progress strip: the contents and the bar say where a step stands.
 
 ### Fasting
 
@@ -207,4 +213,8 @@ group, the privacy policy, the communities' chooser and the web deployment's wat
 
 ## Decisions
 
-None yet.
+- 2026-12-08: How to pray opens on its contents, every step under its part, on the site and in
+  the app, so a step is one press away and the whole prayer is seen first. The app's guide was
+  redone as the system sets such a thing: a grouped list, a step pushed on the sheet's stack,
+  no progress strip and no tile behind a picture. The site keeps its progress above a step,
+  without the check that clipped a part's name on a phone. The foot's Back is Previous on both.

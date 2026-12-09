@@ -45,11 +45,13 @@ export const PRAYER_GUIDE = {
   cta: {
     line: "New to the Contact Prayer? Learn it step by step, from the ablution to the closing greeting, with Dr. Rashad Khalifa showing each step.",
     action: "Learn how to pray",
-    back: "Back",
+    previous: "Previous",
     next: "Next",
     done: "Done",
-    /** "Step 3 of 8 in Pray" */
-    place: (n: number, of: number, part: string) => `Step ${n} of ${of} in ${part}`,
+    /** The way from a step back to the guide's contents. */
+    contents: "All steps",
+    /** "Step 3 of 8", where a step stands in its part, which the sheet names. */
+    place: (n: number, of: number) => `Step ${n} of ${of}`,
   },
   watch: "Watch",
   hide: "Hide video",

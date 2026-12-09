@@ -255,6 +255,51 @@ begin
   select count(*) into n from public.community_meetups
     where id = made and kind = 'event' and weekday = 6 and from_date is null;
   if n <> 1 then raise exception 'a single gathering was not an event on its date''s day'; end if;
+  -- Every day, online, by the sun: a daily gathering named for a Friday is no Friday prayer, its
+  -- link is kept, and a start counted from sunrise lets go of its end on the clock.
+  perform public.save_meetup('zzdal', '{"name": "Friday and every day", "repeat": "daily", "weekday": 5, "starts_at": "05:30", "ends_at": "06:30", "url": " https://meet.example.org/room "}', made);
+  select count(*) into n from public.community_meetups
+    where id = made and kind = 'gathering' and repeat = 'daily' and on_date is null
+      and url = 'https://meet.example.org/room' and ends_at = '06:30' and sun is null and sun_offset is null;
+  if n <> 1 then raise exception 'a daily gathering online was not kept with its link'; end if;
+  perform public.save_meetup('zzdal', '{"sun": "sunrise", "sun_offset": -60}', made);
+  select count(*) into n from public.community_meetups
+    where id = made and sun = 'sunrise' and sun_offset = -60 and ends_at is null and starts_at = '05:30';
+  if n <> 1 then raise exception 'a start by the sun kept an end on the clock'; end if;
+  -- An older client's save of the times leaves the sun's start standing, with no end.
+  perform public.save_meetup('zzdal', '{"starts_at": "05:40", "ends_at": "06:40"}', made);
+  select count(*) into n from public.community_meetups
+    where id = made and sun = 'sunrise' and sun_offset = -60 and ends_at is null;
+  if n <> 1 then raise exception 'a save of the times undid a start by the sun'; end if;
+  -- The event alone is at the event; cleared, the minutes go with it and the link stays.
+  perform public.save_meetup('zzdal', '{"sun": "sunset", "sun_offset": ""}', made);
+  select sun_offset into n from public.community_meetups where id = made;
+  if n is distinct from 0 then raise exception 'a start at sunset did not read as no minutes from it'; end if;
+  perform public.save_meetup('zzdal', '{"sun": ""}', made);
+  select count(*) into n from public.community_meetups
+    where id = made and sun is null and sun_offset is null and url is not null;
+  if n <> 1 then raise exception 'a start back on the clock kept the sun''s minutes'; end if;
+  refused := false;
+  begin
+    perform public.save_meetup('zzdal', '{"url": "http://meet.example.org/room"}', made);
+  exception when others then refused := true;
+  end;
+  if not refused then raise exception 'a gathering took a link that is not https'; end if;
+  refused := false;
+  begin
+    perform public.save_meetup('zzdal', '{"sun": "noon", "sun_offset": 0}', made);
+  exception when others then refused := true;
+  end;
+  if not refused then raise exception 'a gathering took an event of the sun that is neither sunrise nor sunset'; end if;
+  refused := false;
+  begin
+    perform public.save_meetup('zzdal', '{"sun": "sunset", "sun_offset": 400}', made);
+  exception when others then refused := true;
+  end;
+  if not refused then raise exception 'a gathering started more than six hours from the sun''s event'; end if;
+  perform public.save_meetup('zzdal', '{"url": ""}', made);
+  select count(*) into n from public.community_meetups where id = made and url is null;
+  if n <> 1 then raise exception 'a link was not taken away'; end if;
   refused := false;
   begin
     perform public.save_meetup('zzdal', '{"repeat": "monthly"}', made);

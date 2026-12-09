@@ -503,14 +503,14 @@ isOneToOne: false
                   ]
                 },"community_meetups": {
                   Row: {
-                    "community_id": string,"created_at": string,"ends_at": string | null,"from_date": string | null,"id": string,"kind": string,"location_id": string | null,"name": string,"notes": string,"nth": number | null,"on_date": string | null,"position": number,"repeat": string,"starts_at": string,"tags": (string)[],"updated_at": string,"weekday": number
+                    "community_id": string,"created_at": string,"ends_at": string | null,"from_date": string | null,"id": string,"kind": string,"location_id": string | null,"name": string,"notes": string,"nth": number | null,"on_date": string | null,"position": number,"repeat": string,"starts_at": string,"sun": string | null,"sun_offset": number | null,"tags": (string)[],"updated_at": string,"url": string | null,"weekday": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"ends_at"?: string | null,"from_date"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string,"nth"?: number | null,"on_date"?: string | null,"position"?: number,"repeat"?: string,"starts_at"?: string,"tags"?: (string)[],"updated_at"?: string,"weekday"?: number
+                    "community_id": string,"created_at"?: string,"ends_at"?: string | null,"from_date"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string,"nth"?: number | null,"on_date"?: string | null,"position"?: number,"repeat"?: string,"starts_at"?: string,"sun"?: string | null,"sun_offset"?: number | null,"tags"?: (string)[],"updated_at"?: string,"url"?: string | null,"weekday"?: number
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"ends_at"?: string | null,"from_date"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string,"nth"?: number | null,"on_date"?: string | null,"position"?: number,"repeat"?: string,"starts_at"?: string,"tags"?: (string)[],"updated_at"?: string,"weekday"?: number
+                    "community_id"?: string,"created_at"?: string,"ends_at"?: string | null,"from_date"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string,"nth"?: number | null,"on_date"?: string | null,"position"?: number,"repeat"?: string,"starts_at"?: string,"sun"?: string | null,"sun_offset"?: number | null,"tags"?: (string)[],"updated_at"?: string,"url"?: string | null,"weekday"?: number
                   }
                   Relationships: [
                     {

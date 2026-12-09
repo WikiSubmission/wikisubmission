@@ -7,7 +7,6 @@ import {
   Disclosure,
   EmptyState,
   GlobeGlyph,
-  Grid,
   HStack,
   LocationGlyph,
   PersonGlyph,
@@ -198,8 +197,9 @@ const tagsOf = (group: readonly PublicMeetup[]) => [
  *
  * One that starts by the sun says so ("1 hour before sunrise") and, under it, the time that
  * comes to on the day it next meets ("5:21 AM today"). One that meets online names the clock its
- * times are on, since its readers are on others, then the same on the reader's own clock
- * (`LocalTime`), and closes with where it meets online: the link's host and Join.
+ * times are on, since its readers are on others, then the same on the reader's own clock, in
+ * brackets close under it (`LocalTime`), and closes with where it meets online: the link's host
+ * and Join.
  */
 function Gathering({
   name,
@@ -432,20 +432,23 @@ export function CommunityDetails({ c, now }: { c: CommunityPage; now: Date }) {
                 />
               ))}
             </Branches>
-            {/* The other places it gathers close the section, with no heading of their own. */}
+            {/* The other places it gathers close the section, with no heading of their own, one
+                to a row as a gathering's own places are: side by side, each kept half the width
+                and its note and its buttons wrapped. */}
             {others.length ? (
-              <Grid base={1} cols={2} spacing="md">
+              <VStack spacing="md">
                 {others.map((l) => (
                   <PlaceBlock key={l.id} l={l} ask={ask} />
                 ))}
-              </Grid>
+              </VStack>
             ) : null}
           </VStack>
         </Disclosure>
       ) : others.length ? (
         // A place and no gathering yet: the place is the section, hung from its title as a
-        // gathering's details are, one given as its area saying so as it does under a gathering,
-        // and the compact note beneath says no times are listed and where to ask.
+        // gathering's details are, one given as its area saying so as it does under a gathering.
+        // The compact note beneath says no times are listed and where to ask, and is left out
+        // where every place is given as its area, each having already said where to ask.
         <Disclosure heading="h2" defaultOpen summary={PLACE_ONLY.title}>
           <VStack spacing="lg" className="pt-md">
             <Branches>
@@ -453,19 +456,18 @@ export function CommunityDetails({ c, now }: { c: CommunityPage; now: Date }) {
                 <PlaceBlock key={l.id} l={l} ask={ask} />
               ))}
             </Branches>
-            <EmptyState compact>
-              {others.every((l) => l.approximate) ? (
-                // Each place has already said where to ask, so the note carries no second one.
-                PLACE_ONLY.none
-              ) : contacts.length ? (
-                PLACE_ONLY.people
-              ) : (
-                <>
-                  {PLACE_ONLY.lead} {write}
-                  {PLACE_ONLY.after}
-                </>
-              )}
-            </EmptyState>
+            {others.every((l) => l.approximate) ? null : (
+              <EmptyState compact>
+                {contacts.length ? (
+                  PLACE_ONLY.people
+                ) : (
+                  <>
+                    {PLACE_ONLY.lead} {write}
+                    {PLACE_ONLY.after}
+                  </>
+                )}
+              </EmptyState>
+            )}
           </VStack>
         </Disclosure>
       ) : (

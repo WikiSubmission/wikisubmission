@@ -193,8 +193,12 @@ gathering is counted from now:
   words stand alone and the countdown goes by the time kept when it was saved.
 - A gathering online closes with Online: the link's host and Join. Its times name the clock
   they are on ("8 PM to 10 PM, India Standard Time", `zoneWords`), since its readers are on
-  others, and the reader's own time follows where it differs (`LocalTime`, in the browser alone,
-  so the page's markup is one for every reader).
+  others, and the reader's own time follows in brackets, close under them, where it differs
+  ("(6:30 AM to 8:30 AM your time)", `LocalTime`, in the browser alone, so the page's markup is
+  one for every reader).
+- The places it gathers that hold no gathering close the section one to a row. A community with
+  a place and no gathering lists the place under Where we gather, and says no times are listed
+  and whom to ask, unless every place is given as its area, whose own note has said whom.
 - Contact persons (`ContactPersons`): each name with the ways to reach them. A number opens a
   text, never a call; a Discord username is plain words.
 - Its groups online, as the Online view lists them.
@@ -364,6 +368,11 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-09: The reader's own time for a gathering online stands in brackets against the line
+  it restates; a step apart and bare, it read as one more time of the gathering. Where every
+  place is given as its area, "No times are listed yet." is gone: the place's note already says
+  whom to ask, and the two notes stacked. The other places closing Gatherings stand one to a
+  row; two to a row held a lone place, and its note, to half the width.
 - 2026-12-09: A gathering may repeat daily, start by the sun and meet online, after a community
   in Chennai asked to list three daily gatherings in Tamil on one link, two of them set from
   sunrise and sunset. They are columns on the gathering (`url`, `sun`, `sun_offset`) and one

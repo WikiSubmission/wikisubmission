@@ -181,7 +181,7 @@ export function RecentRow({
           }}
         >
           {BEFORE_SEARCH.recent}
-          <ChevronGlyph color="accent" />
+          <ChevronGlyph color="tertiary" />
         </NavLink>
         <Spacer />
         {/* A small pill, so it stands on the dock's glass and the page alike. */}

@@ -242,7 +242,7 @@ export function ChatHistory({ onOpened }: { onOpened: () => void }) {
                   {group.title}
                   <ChevronGlyph
                     direction="down"
-                    color="accent"
+                    color="tertiary"
                     className={cn("transition-transform duration-settle", !shown && "-rotate-90")}
                   />
                 </button>

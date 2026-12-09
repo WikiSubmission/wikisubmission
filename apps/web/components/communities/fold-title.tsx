@@ -36,7 +36,7 @@ export function FoldTitle({
         {children}
         <ChevronGlyph
           direction={open ? "down" : "right"}
-          color="accent"
+          color="tertiary"
           className="heading-chevron shrink-0"
           aria-hidden
         />

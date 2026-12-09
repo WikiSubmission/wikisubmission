@@ -943,7 +943,7 @@ struct ChatsPill: View {
 }
 
 /// One of Search's ways elsewhere, a card the width of the page (Ask SubmissionAI, Communities): its
-/// glyph in the accent and its name in the heading's size over the room's own backdrop, the chevron
+/// glyph and its name in the heading's size over the room's own backdrop, the chevron
 /// at the trailing end. In light the card stands on the accent's wash, the backdrop held strong,
 /// since a pale backdrop this small read as nothing on white; in dark on the page's own black, so
 /// the light glows rather than sitting under a gray film, as the card's fill had left it.

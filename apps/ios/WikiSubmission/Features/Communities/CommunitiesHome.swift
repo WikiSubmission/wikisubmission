@@ -982,7 +982,7 @@ struct OnlineCommunity: Decodable, Identifiable, Hashable {
 
 /// The communities, as the site's page sets them: a signed-in Submitter's own community first as
 /// one card, with the way to change it; then every region under its title, the person's own first
-/// and then by nearness (`Community.byNearness`), each folding under the accent chevron at its
+/// and then by nearness (`Community.byNearness`), each folding under the chevron at its
 /// title's end, every region open at first as the site's page opens them (Explore alone opens one),
 /// and within one a shelf of cards a country (`CommunityCard`), those within a drive first with
 /// Nearby, a vicinity's places as one card; a long row ends on See all, a sheet listing every
@@ -1287,7 +1287,7 @@ struct CommunitiesHome: View {
   }
 
   /// A region's name in the title's size, as the site's area titles stand (`FoldTitle`), with the
-  /// accent chevron at its end that folds its communities away and opens them again.
+  /// chevron at its end that folds its communities away and opens them again.
   private func regionHeader(_ title: String, open: Bool) -> some View {
     Button {
       withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {

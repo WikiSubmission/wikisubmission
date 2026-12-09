@@ -339,7 +339,7 @@ struct ExploreHome: View {
                 .pageMargins()
               } else {
                 // The person's own area open with its cards and every other folded under its name,
-                // each opening and folding in place under the accent chevron at its title's end, as
+                // each opening and folding in place under the chevron at its title's end, as
                 // the site's home page folds its areas, so the row is about where they are. Where
                 // nothing places them, the first area alone starts open; Communities opens every one.
                 let home = homeArea ?? nearAreas.first.map { Community.areaID(of: $0.items) }

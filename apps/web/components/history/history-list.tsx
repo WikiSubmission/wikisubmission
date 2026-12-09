@@ -517,7 +517,7 @@ export function HistoryList({
                     {group.title}
                     <ChevronGlyph
                       direction="down"
-                      color="accent"
+                      color="tertiary"
                       className={cn("transition-transform duration-settle", !open && "-rotate-90")}
                     />
                   </button>

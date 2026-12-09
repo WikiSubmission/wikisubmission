@@ -3,7 +3,7 @@ import WSTokens
 
 /// A signed-in person's conversations, the latest first, gathered under when they were last added
 /// to (Today, Yesterday, Previous 7 days, Previous 30 days, Older), each a row: its title and how
-/// long ago, each period folding under its header's accent chevron. A tap carries it on, as its
+/// long ago, each period folding under its header's chevron. A tap carries it on, as its
 /// own screen; a swipe removes it; held, Rename asks for a new title in an alert, and Share opens
 /// the chat's share sheet (`ShareChatSheet`), as the site's History does; the bar's More removes a stretch of them (the last day, week or month) or all, asking first. A guest is told
 /// where conversations are kept and offered Sign in, which raises Settings.
@@ -178,7 +178,7 @@ struct HistoryView: View {
     .navigationBarTitleDisplayMode(.inline)
   }
 
-  /// A period's name with the accent chevron at its end, the header's own size, that folds its
+  /// A period's name with the chevron at its end, the header's own size, that folds its
   /// rows away and opens them again, as History's headers do.
   private func periodHeader(_ period: Period) -> some View {
     let open = !folded.contains(period)

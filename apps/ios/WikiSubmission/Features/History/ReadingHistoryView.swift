@@ -332,7 +332,7 @@ struct ReadingHistoryView: View {
     }
   }
 
-  /// A period's name with the accent chevron at its end, the header's own size, that folds its
+  /// A period's name with the chevron at its end, the header's own size, that folds its
   /// rows away and opens them again.
   private func periodHeader(_ period: HistoryPeriod) -> some View {
     let open = !folded.contains(period)

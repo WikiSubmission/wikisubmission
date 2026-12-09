@@ -54,7 +54,7 @@ export function Disclosure({
               {summary}
               <ChevronGlyph
                 direction="down"
-                color="accent"
+                color="tertiary"
                 aria-hidden
                 className="heading-chevron disclosure-fold shrink-0 transition-transform duration-fast motion-reduce:transition-none"
               />

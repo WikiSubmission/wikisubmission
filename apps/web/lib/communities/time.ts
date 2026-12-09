@@ -24,12 +24,16 @@ export function clock(t: string | null | undefined): string {
   return `${twelve}${m === "00" ? "" : `:${m}`} ${suffix}`;
 }
 
-/** How a gathering repeats, as the database keeps it, with the words the dashboard offers. */
+/**
+ * How a gathering repeats, as the database keeps it, with the words the dashboard offers: one
+ * word each, so the five stand whole in a dialog's width, where the longer "Every other week"
+ * pushed the last out of sight. The schedule itself still reads "Every other Tuesday".
+ */
 export const REPEATS = [
-  { value: "once", label: "One date" },
+  { value: "once", label: "Once" },
   { value: "daily", label: "Daily" },
   { value: "weekly", label: "Weekly" },
-  { value: "fortnightly", label: "Every other week" },
+  { value: "fortnightly", label: "Biweekly" },
   { value: "monthly", label: "Monthly" },
 ] as const;
 export type Repeat = (typeof REPEATS)[number]["value"];

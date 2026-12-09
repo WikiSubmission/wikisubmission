@@ -52,8 +52,8 @@ const DAYS = WEEKDAYS.map((day, i) => (
 ));
 
 /**
- * When a gathering falls: how it repeats, as a segmented choice (One date, Daily, Weekly, Every
- * other week, Monthly), then what that repeat needs: the date; nothing for every day; the day of
+ * When a gathering falls: how it repeats, as a segmented choice (Once, Daily, Weekly, Biweekly,
+ * Monthly), then what that repeat needs: the date; nothing for every day; the day of
  * the week; the first date, which gives the day; or which of the month's weekdays (First to
  * Fourth, or Last) and the day.
  */

@@ -37,7 +37,7 @@ function shortUrl(url: string): string {
 /**
  * A record's picture, by its address: the tile as it will stand on the public page, then the
  * address as a fact with its copy and edit glyphs, and Remove, which asks first; with none, the
- * cutout with Add picture, which asks for the address in the field dialog. A community's by
+ * cutout with Add a picture, which asks for the address in the field dialog. A community's by
  * default; a vicinity's sheet passes its own `save`.
  */
 export function CommunityImage({
@@ -128,7 +128,7 @@ export function CommunityImage({
           action={
             <EditOnly>
               <Button disabled={pending} onClick={edit}>
-                Add picture
+                Add a picture
               </Button>
             </EditOnly>
           }

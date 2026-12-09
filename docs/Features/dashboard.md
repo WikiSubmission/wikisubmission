@@ -375,6 +375,8 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-08: an empty state is as wide as its column whatever its stack aligns to
+  (`EmptyState` in `packages/ui`): a community's Picture stood as a narrow box beside Gatherings.
 - 2026-12-06: a dashboard-wide pass brought every section, sheet and dialog back to the design
   rules. A group's add stands beneath its list on a line of its own (`Group`'s `action`), never
   at the heading's far edge, and no sentence stands under a heading. Failures are toasts

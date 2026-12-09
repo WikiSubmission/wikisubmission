@@ -52,7 +52,7 @@ export function ContactWays({ contact: t }: { contact: Contact }) {
 }
 
 /** A site said by its host, "masjidtucson.org", as a reader would type it. */
-const hostOf = (url: string) => {
+export const hostOf = (url: string) => {
   try {
     return new URL(url).host.replace(/^www\./, "");
   } catch {

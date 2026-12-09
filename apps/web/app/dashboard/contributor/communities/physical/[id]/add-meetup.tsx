@@ -1,13 +1,21 @@
 "use client";
 
-import { Button, FieldDialog, VStack } from "@ws/ui";
+import { Button, FieldDialog, Input, VStack } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { SuggestField } from "../../../../../../components/suggest-field";
 import { Labeled } from "../../../../_frame/compose";
 import { useEditAccess } from "../../../../_frame/edit-access";
 import { addMeetup, type WhereDraft } from "../../actions/meetups";
-import { CHOOSE_WHERE, type WhenDraft, whenPatch } from "../../fields";
+import {
+  CHOOSE_WHERE,
+  FRESH_TIME,
+  type TimeDraft,
+  timePatch,
+  type WhenDraft,
+  websiteKept,
+  whenPatch,
+} from "../../fields";
 import {
   matching,
   TagsField,
@@ -25,15 +33,17 @@ const FRESH_WHEN: WhenDraft = {
   nth: "1",
   from_date: "",
 };
-const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** A link to join as the database holds one, for the dialog's own word before the save's. */
+const LINK = /^https:\/\/[^\s"<>]+$/;
 
 /**
  * Adds a gathering to the community, as the pill that adds a location stands: in the cutout
  * while there are none and beneath the table after. The dialog asks what makes one: its name, as
  * the community calls it (the names other gatherings use offered as it is typed); when, a date or
- * a repeat with what it needs, and its times; where, one of the community's locations or a new
- * address Google resolves; and its tags. Add makes it and opens its page, where the long notes
- * are set. Only for whoever may edit the community.
+ * a repeat with what it needs; its time, on the clock or by the sun; where, one of the
+ * community's locations or a new address Google resolves; the link to join where it meets
+ * online; and its tags. Add makes it and opens its page, where the long notes are set. Only for
+ * whoever may edit the community.
  */
 export function AddMeetup({
   community,
@@ -53,7 +63,8 @@ export function AddMeetup({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [when, setWhen] = useState<WhenDraft>(FRESH_WHEN);
-  const [clock, setClock] = useState({ starts: "13:00", ends: "" });
+  const [time, setTime] = useState<TimeDraft>(FRESH_TIME);
+  const [link, setLink] = useState("");
   const [where, setWhere] = useState<WhereDraft>({ value: "", shown: "" });
   const [tags, setTags] = useState<string[]>([]);
   const [why, setWhy] = useState<string | null>(null);
@@ -63,7 +74,8 @@ export function AddMeetup({
   const begin = () => {
     setName("");
     setWhen(FRESH_WHEN);
-    setClock({ starts: "13:00", ends: "" });
+    setTime(FRESH_TIME);
+    setLink("");
     const [only] = locations;
     setWhere(
       locations.length === 1 && only
@@ -74,11 +86,12 @@ export function AddMeetup({
     setWhy(null);
     setOpen(true);
   };
+  const url = websiteKept(link);
   const ready =
     Boolean(name.trim()) &&
     !("error" in whenPatch(when)) &&
-    HHMM.test(clock.starts) &&
-    (!clock.ends || HHMM.test(clock.ends));
+    !("error" in timePatch(time)) &&
+    (!url || LINK.test(url));
   return (
     <>
       <Button onClick={begin}>Add a gathering</Button>
@@ -97,8 +110,8 @@ export function AddMeetup({
             const made = await addMeetup(community, {
               name,
               when,
-              starts_at: clock.starts,
-              ends_at: clock.ends,
+              time,
+              url,
               where,
               tags,
             }).catch(() => ({ error: "Not added. Try again." }));
@@ -121,13 +134,21 @@ export function AddMeetup({
             />
           </Labeled>
           <WhenFields value={when} onChange={setWhen} disabled={pending} />
-          <TimeFields
-            starts={clock.starts}
-            ends={clock.ends}
-            onChange={setClock}
-            disabled={pending}
-          />
+          <TimeFields value={time} onChange={setTime} disabled={pending} />
           <WhereField value={where} onChange={setWhere} locations={locations} disabled={pending} />
+          <Labeled id={`${id}-link`} label="Link">
+            <Input
+              id={`${id}-link`}
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              maxLength={300}
+              placeholder="https://, where it meets online"
+              value={link}
+              disabled={pending}
+              onChange={(e) => setLink(e.target.value)}
+            />
+          </Labeled>
           <TagsField tags={tags} onChange={setTags} known={known} disabled={pending} />
         </VStack>
       </FieldDialog>

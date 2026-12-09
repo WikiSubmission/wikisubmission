@@ -1,9 +1,12 @@
-import { dateAt } from "@ws/practices";
+import { addCalendarDays, dateAt } from "@ws/practices";
 import { site } from "@ws/site";
 import {
+  ArrowOutGlyph,
+  ButtonLink,
   CalendarGlyph,
   Disclosure,
   EmptyState,
+  GlobeGlyph,
   Grid,
   HStack,
   LocationGlyph,
@@ -15,8 +18,9 @@ import {
 } from "@ws/ui";
 import type { ReactNode } from "react";
 import { Branches } from "../../../components/communities/branches";
+import { LocalTime } from "../../../components/communities/local-time";
 import { OnlineList } from "../../../components/communities/online-list";
-import { ContactWays, PlaceWays } from "../../../components/communities/reach";
+import { ContactWays, hostOf, PlaceWays } from "../../../components/communities/reach";
 import { UntilPill } from "../../../components/communities/until-pill";
 import { MapLinks, MapsArrow } from "../../../components/map-links";
 import { AREA_ONLY, NO_GATHERING, PLACE_ONLY } from "../../../content/communities";
@@ -25,14 +29,18 @@ import { addressLines, locationName } from "../../../lib/communities/address";
 import { cityOf, reachable } from "../../../lib/communities/labels";
 import {
   bySoonest,
-  clock,
+  dateWords,
   gatheringName,
   listed,
   type NextGathering,
   scheduleWords,
+  startWords,
+  sunPlaceOf,
   times,
   untilWords,
+  zoneWords,
 } from "../../../lib/communities/time";
+import { timeOfDay } from "../../../lib/format";
 
 /*
  * What a community's page says of it, below its name and above its prayer times: the
@@ -187,12 +195,18 @@ const tagsOf = (group: readonly PublicMeetup[]) => [
  * prayer at noon and at one) share the schedule: at one place the times are listed once; at
  * several, When lists the starts and each place carries its own times. A gathering with no place
  * has no Where.
+ *
+ * One that starts by the sun says so ("1 hour before sunrise") and, under it, the time that
+ * comes to on the day it next meets ("5:21 AM today"). One that meets online names the clock its
+ * times are on, since its readers are on others, then the same on the reader's own clock
+ * (`LocalTime`), and closes with where it meets online: the link's host and Join.
  */
 function Gathering({
   name,
   group,
   today,
   next,
+  zone,
   now,
   ask,
 }: {
@@ -201,6 +215,8 @@ function Gathering({
   today: string;
   /** When it next meets; null where none is ahead or known. */
   next: NextGathering | null;
+  /** The community's zone, where it keeps a clock. */
+  zone: string | null;
   now: Date;
   /** Where to ask for the exact address of a place given only as its area. */
   ask: ReactNode;
@@ -218,8 +234,24 @@ function Gathering({
     listed(group.filter((m) => (m.location?.id ?? null) === where).map(times));
   const notes = [...new Set(group.map((m) => m.notes).filter(Boolean))];
   const tags = tagsOf(group);
-  const when = several ? listed(group.map((m) => clock(m.starts_at))) : at(places[0]?.id ?? null);
+  const when = several ? listed(group.map(startWords)) : at(places[0]?.id ?? null);
   const repeats = first.repeat !== "once";
+  // Where it meets online, each link once.
+  const links = [...new Set(group.flatMap((m) => (m.url ? [m.url] : [])))];
+  const clockName = links.length && zone ? zoneWords(zone, next?.starts ?? now) : "";
+  // The day its next start by the sun falls on, as a reader says it.
+  const sunDay =
+    !next || !zone || !group.some((m) => m.sun)
+      ? ""
+      : next.date === today
+        ? "today"
+        : next.date === addCalendarDays(today, 1)
+          ? "tomorrow"
+          : `on ${dateWords(next.date, today)}`;
+  const sunClock =
+    sunDay && next && zone
+      ? `${timeOfDay(next.starts, { timeZone: zone })} ${sunDay}${clockName ? `, ${clockName}` : ""}`
+      : "";
   return (
     // The name alone heads the gathering, never a sentence with its time; one row of chips under
     // it, how long until it meets and then its tags.
@@ -253,15 +285,49 @@ function Gathering({
             gathering already hangs on the section's. */}
         <VStack spacing="md">
           {[
-            // The times on the community's clock, with no zone named.
+            // The times on the community's clock, its zone named only for a gathering online.
             <DetailBlock
               key="when"
               glyph={CalendarGlyph}
-              lead={[scheduleWords(first, today), when]}
-            />,
+              lead={[
+                scheduleWords(first, today),
+                clockName && !sunClock ? `${when}, ${clockName}` : when,
+              ]}
+            >
+              {sunClock ? (
+                <Text font="subhead" color="secondary">
+                  {sunClock}
+                </Text>
+              ) : null}
+              {links.length && next && zone ? (
+                <LocalTime
+                  starts={next.starts.toISOString()}
+                  ends={next.ends?.toISOString() ?? null}
+                  zone={zone}
+                />
+              ) : null}
+            </DetailBlock>,
             // Each place under its own pin.
             ...places.map((l) => (
               <PlaceBlock key={l.id} l={l} at={several ? at(l.id) : undefined} ask={ask} />
+            )),
+            // Where it meets online, under the globe: the link's host, and the way in.
+            ...links.map((url) => (
+              <DetailBlock key={url} glyph={GlobeGlyph} lead={["Online", hostOf(url)]}>
+                <div>
+                  <ButtonLink
+                    variant="glass"
+                    size="small"
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Join online, ${hostOf(url)}`}
+                  >
+                    Join
+                    <ArrowOutGlyph aria-hidden />
+                  </ButtonLink>
+                </div>
+              </DetailBlock>
             )),
           ]}
         </VStack>
@@ -319,7 +385,7 @@ export function CommunityDetails({ c, now }: { c: CommunityPage; now: Date }) {
   const today = c.time_zone ? dateAt(now, c.time_zone) : now.toISOString().slice(0, 10);
   // Every contact a published community has, past those with no way yet to reach them.
   const contacts = c.contacts.filter(reachable);
-  const set = bySoonest(c.meetups, c.time_zone, now);
+  const set = bySoonest(c.meetups, c.time_zone, now, sunPlaceOf(c));
   const gatheredAt = new Set(c.meetups.map((m) => m.location?.id));
   const others = c.locations.filter((l) => !gatheredAt.has(l.id));
   const write = (
@@ -360,6 +426,7 @@ export function CommunityDetails({ c, now }: { c: CommunityPage; now: Date }) {
                   group={group}
                   today={today}
                   next={next}
+                  zone={c.time_zone || null}
                   now={now}
                   ask={ask}
                 />

@@ -33,6 +33,7 @@ import {
   type NextGathering,
   scheduleWords,
   soonestFirst,
+  sunPlaceOf,
   times,
   untilWords,
 } from "../../../lib/communities/time";
@@ -150,7 +151,7 @@ export async function VicinityPage({ id }: { id: string }) {
         city: cityOf(c),
         today: c.time_zone ? dateAt(now, c.time_zone) : now.toISOString().slice(0, 10),
       };
-      return bySoonest(c.meetups, c.time_zone, now).map((g) => ({ ...g, place }));
+      return bySoonest(c.meetups, c.time_zone, now, sunPlaceOf(c)).map((g) => ({ ...g, place }));
     })
     .sort(soonestFirst);
   // Everyone to reach in any of the places, once each, in the places' order, saying where:

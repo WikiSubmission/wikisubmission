@@ -45,7 +45,7 @@ export interface CommunityFacts {
     /** "Friday prayer". */
     name: string;
     /** How it repeats; weekly where unsaid. A single date has no schedule, only `next`. */
-    repeat?: "once" | "weekly" | "fortnightly" | "monthly";
+    repeat?: "once" | "daily" | "weekly" | "fortnightly" | "monthly";
     /** The day as schema.org names it: "Friday". */
     day: string;
     /** For a monthly one, which of the month's weekdays: 1 to 4, or -1 for the last. */
@@ -62,6 +62,10 @@ export interface CommunityFacts {
     notes?: string;
     /** Where it meets, where that is an address of its own rather than the place. */
     location?: Coordinates & { name: string; address?: string };
+    /** Where it meets online: the link to join. */
+    online?: string;
+    /** Whether it also meets in person, at its location or the place, for one that meets online. */
+    inPerson?: boolean;
   }>;
 }
 
@@ -232,8 +236,16 @@ function schedule(g: CommunityGathering) {
   return {
     eventSchedule: {
       "@type": "Schedule",
-      repeatFrequency: repeat === "monthly" ? "P1M" : repeat === "fortnightly" ? "P2W" : "P1W",
-      byDay: `https://schema.org/${g.day}`,
+      repeatFrequency:
+        repeat === "daily"
+          ? "P1D"
+          : repeat === "monthly"
+            ? "P1M"
+            : repeat === "fortnightly"
+              ? "P2W"
+              : "P1W",
+      // Every day names no day of the week.
+      ...(repeat === "daily" ? {} : { byDay: `https://schema.org/${g.day}` }),
       ...(repeat === "monthly" ? { byMonthWeek: g.nth } : {}),
       startTime: g.starts,
       ...(g.ends ? { endTime: g.ends } : {}),
@@ -245,8 +257,9 @@ function schedule(g: CommunityGathering) {
 /**
  * A community's place, with its address as far as it is known and its coordinates, and each
  * gathering an `Event` at its own location or else the place, from its next date when the zone
- * gives one: one that repeats carries its `eventSchedule` (a `Schedule`, every week, every other
- * week, or the nth weekday of the month), a single date its start and end alone. The last weekday
+ * gives one: one that repeats carries its `eventSchedule` (a `Schedule`, every day, every week,
+ * every other week, or the nth weekday of the month), a single date its start and end alone. One
+ * that meets online says so, at its link alone or beside the place it also meets at. The last weekday
  * of a month is beyond what `byMonthWeek` says, so that one carries its next date alone.
  */
 function communityGraph(c: CommunityFacts, url: string): Record<string, unknown>[] {
@@ -270,17 +283,24 @@ function communityGraph(c: CommunityFacts, url: string): Record<string, unknown>
     ...(g.notes ? { description: g.notes } : {}),
     ...(g.next ? { startDate: g.next } : {}),
     ...(g.nextEnds ? { endDate: g.nextEnds } : {}),
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    eventAttendanceMode: `https://schema.org/${
+      g.online ? (g.inPerson ? "Mixed" : "Online") : "Offline"
+    }EventAttendanceMode`,
     eventStatus: "https://schema.org/EventScheduled",
     isAccessibleForFree: true,
-    location: g.location
-      ? {
-          "@type": "Place",
-          name: g.location.name,
-          ...(g.location.address ? { address: g.location.address } : {}),
-          ...geo(g.location),
-        }
-      : place,
+    location: ((at) => {
+      const online = g.online ? { "@type": "VirtualLocation", url: g.online } : null;
+      return online ? (g.inPerson ? [at, online] : online) : at;
+    })(
+      g.location
+        ? {
+            "@type": "Place",
+            name: g.location.name,
+            ...(g.location.address ? { address: g.location.address } : {}),
+            ...geo(g.location),
+          }
+        : place,
+    ),
     ...(schedule(g) ?? {}),
   }));
   return [place, ...events];

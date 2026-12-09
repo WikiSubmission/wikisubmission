@@ -1,4 +1,4 @@
-import { addCalendarDays, dateAt, daysBetween } from "@ws/practices";
+import { addCalendarDays, dateAt, daysBetween, prayerSchedule } from "@ws/practices";
 
 /** The days a meetup may fall on, Sunday first as the database counts them. */
 export const WEEKDAYS = [
@@ -27,6 +27,7 @@ export function clock(t: string | null | undefined): string {
 /** How a gathering repeats, as the database keeps it, with the words the dashboard offers. */
 export const REPEATS = [
   { value: "once", label: "One date" },
+  { value: "daily", label: "Daily" },
   { value: "weekly", label: "Weekly" },
   { value: "fortnightly", label: "Every other week" },
   { value: "monthly", label: "Monthly" },
@@ -35,10 +36,16 @@ export type Repeat = (typeof REPEATS)[number]["value"];
 export const isRepeat = (r: string): r is Repeat => REPEATS.some((x) => x.value === r);
 
 /**
- * Gatherings in the order a page sets them: the weekly first, then every other week, then
+ * Gatherings in the order a page sets them: the daily first, then the weekly, every other week,
  * monthly, then the single dates, each in the order it came (by day and time, or by date).
  */
-const REPEAT_RANK: Record<string, number> = { weekly: 0, fortnightly: 1, monthly: 2, once: 3 };
+const REPEAT_RANK: Record<string, number> = {
+  daily: 0,
+  weekly: 1,
+  fortnightly: 2,
+  monthly: 3,
+  once: 4,
+};
 export const byRepeat = (a: Pick<Schedule, "repeat">, b: Pick<Schedule, "repeat">) =>
   (REPEAT_RANK[a.repeat] ?? 0) - (REPEAT_RANK[b.repeat] ?? 0);
 
@@ -69,12 +76,33 @@ export interface Schedule {
   from_date: string | null;
 }
 
+/**
+ * The events of the sun a gathering's start may be counted from, as the database keeps them, with
+ * the words the dashboard offers.
+ */
+export const SUNS = [
+  { value: "sunrise", label: "Sunrise" },
+  { value: "sunset", label: "Sunset" },
+] as const;
+export type Sun = (typeof SUNS)[number]["value"];
+export const isSun = (s: string | null | undefined): s is Sun => SUNS.some((x) => x.value === s);
+
+/** The furthest a start may stand from its event of the sun, in minutes, either way. */
+export const SUN_OFFSET_MAX = 360;
+
 /** A gathering as the short forms need it: its name, its kind for a row without one, and when. */
 export interface Gathering extends Schedule {
   name: string;
   kind: string;
+  /**
+   * Its start on the community's clock; for a start by the sun, the time that came to on the day
+   * it was saved, which a reader with the place works out afresh for each day (`sunStart`).
+   */
   starts_at: string;
   ends_at: string | null;
+  /** The event of the sun its start is counted from, where it is, and the minutes from it. */
+  sun?: string | null;
+  sun_offset?: number | null;
 }
 
 /** Today's date in UTC, for a reader with no community clock to count by. */
@@ -110,19 +138,21 @@ function monthDay(date: string, today: string): string {
 }
 
 /**
- * When a gathering falls, in words: "Saturday, December 5" for one date; "Every Friday";
- * "Every other Tuesday"; "First Saturday of the month", "Last Sunday of the month". A repeat that
+ * When a gathering falls, in words: "Saturday, December 5" for one date; "Every day"; "Every
+ * Friday"; "Every other Tuesday"; "First Saturday of the month", "Last Sunday of the month". A repeat that
  * begins after `today` says so, "Every other Tuesday from November 17".
  */
 export function scheduleWords(s: Schedule, today = todayUtc()): string {
   const day = WEEKDAYS[s.weekday] ?? "";
   if (s.repeat === "once" && s.on_date) return dateWords(s.on_date, today);
   const words =
-    s.repeat === "fortnightly"
-      ? `Every other ${day}`
-      : s.repeat === "monthly"
-        ? `${NTHS.find((n) => n.value === s.nth)?.label ?? "Every"} ${day} of the month`
-        : `Every ${day}`;
+    s.repeat === "daily"
+      ? "Every day"
+      : s.repeat === "fortnightly"
+        ? `Every other ${day}`
+        : s.repeat === "monthly"
+          ? `${NTHS.find((n) => n.value === s.nth)?.label ?? "Every"} ${day} of the month`
+          : `Every ${day}`;
   return s.from_date && s.from_date > today
     ? `${words} from ${monthDay(s.from_date, today)}`
     : words;
@@ -142,9 +172,36 @@ export function gatheringName(
   return kindTitle;
 }
 
-/** The times a gathering runs: "12:00 PM", or "12:00 PM to 1:00 PM" with an end. */
-export const times = (g: Pick<Gathering, "starts_at" | "ends_at">): string =>
-  g.ends_at ? `${clock(g.starts_at)} to ${clock(g.ends_at)}` : clock(g.starts_at);
+const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+/**
+ * A start counted from the sun, in words: "1 hour before sunrise", "30 minutes after sunset",
+ * "1 hour 15 minutes before sunset", and "At sunrise" with no minutes from it.
+ */
+export function sunWords(sun: string, offset: number): string {
+  if (!offset) return `At ${sun}`;
+  const minutes = Math.abs(offset);
+  const span = [
+    minutes >= 60 ? count(Math.floor(minutes / 60), "hour") : "",
+    minutes % 60 ? count(minutes % 60, "minute") : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return `${span} ${offset < 0 ? "before" : "after"} ${sun}`;
+}
+
+type Timed = Pick<Gathering, "starts_at" | "ends_at" | "sun" | "sun_offset">;
+
+/** When a gathering starts: its time on the clock, "1 PM", or its place by the sun (`sunWords`). */
+export const startWords = (g: Omit<Timed, "ends_at">): string =>
+  g.sun ? sunWords(g.sun, g.sun_offset ?? 0) : clock(g.starts_at);
+
+/**
+ * The times a gathering runs: "12 PM", or "12 PM to 1 PM" with an end; one that starts by the sun
+ * says that alone, "1 hour before sunrise", since its time on the clock moves with the days.
+ */
+export const times = (g: Timed): string =>
+  g.sun || !g.ends_at ? startWords(g) : `${clock(g.starts_at)} to ${clock(g.ends_at)}`;
 
 /** Words joined as a list: "12:00 PM and 1:00 PM", "noon, one and three". */
 export const listed = (words: readonly string[]): string =>
@@ -155,7 +212,8 @@ const sameKey = (g: Gathering) =>
   [
     (g.name || g.kind).toLowerCase(),
     g.repeat,
-    g.weekday,
+    // A daily gathering falls on no one day, so its sittings are one whatever day each row keeps.
+    g.repeat === "daily" ? "" : g.weekday,
     g.on_date ?? "",
     g.nth ?? "",
     g.from_date ?? "",
@@ -189,7 +247,7 @@ export function meetsAll(gatherings: ReadonlyArray<Gathering>, today = todayUtc(
   const words = scheduleWords(first, today);
   const same = repeating.filter((g) => scheduleWords(g, today) === words);
   return same.length > 1
-    ? `${words}, ${listed(same.map((g) => clock(g.starts_at)))}`
+    ? `${words}, ${listed(same.map(startWords))}`
     : `${words}, ${times(first)}`;
 }
 
@@ -245,9 +303,10 @@ export function isoAt(at: Date, zone: string): string {
 /** Whether a gathering falls on a date ("2026-11-20"), by its repeat. */
 export function fallsOn(s: Schedule, date: string): boolean {
   if (s.repeat === "once") return s.on_date === date;
+  if (s.from_date && date < s.from_date) return false;
+  if (s.repeat === "daily") return true;
   const at = noon(date);
   if (at.getUTCDay() !== s.weekday) return false;
-  if (s.from_date && date < s.from_date) return false;
   if (s.repeat === "fortnightly") return !s.from_date || daysBetween(s.from_date, date) % 14 === 0;
   if (s.repeat === "monthly") {
     const day = at.getUTCDate();
@@ -263,21 +322,48 @@ export function fallsOn(s: Schedule, date: string): boolean {
 /** Days ahead a search for the next gathering looks: past any month and any fortnight. */
 const HORIZON = 400;
 
+/** Where the sun is read for a start counted from it: the community's place. */
+export interface SunPlace {
+  latitude: number;
+  longitude: number;
+}
+
+/**
+ * The instant a start by the sun falls on a date at a place, as the prayer times there are worked
+ * out (`prayerSchedule`); null where it is no such start, or the sun gives none that day.
+ */
+export function sunStart(
+  g: Pick<Gathering, "sun" | "sun_offset">,
+  date: string,
+  zone: string,
+  place: SunPlace,
+): Date | null {
+  if (!isSun(g.sun)) return null;
+  try {
+    const at = prayerSchedule({ ...place, timeZone: zone, date }).days[0]?.times[g.sun];
+    return at ? new Date(Date.parse(at) + (g.sun_offset ?? 0) * 60000) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The next time a gathering meets on its community's clock: today's while it is still under way
  * (until its end, or its start without one), else the next to start, by its repeat. Its date
  * there, and its start and end as instants; null for a single date that has passed, or a repeat
- * that falls on no day ahead.
+ * that falls on no day ahead. A start by the sun is worked out for each day at `place`, and
+ * without one stands at the time kept when it was saved.
  */
 export function nextGathering(
-  g: Schedule & Pick<Gathering, "starts_at" | "ends_at">,
+  g: Schedule & Timed,
   zone: string,
   now: Date,
+  place?: SunPlace | null,
 ): { date: string; starts: Date; ends: Date | null } | null {
   const on = (date: string) => ({
     date,
-    starts: instantAt(date, g.starts_at, zone),
-    ends: g.ends_at ? instantAt(date, g.ends_at, zone) : null,
+    starts: (place ? sunStart(g, date, zone, place) : null) ?? instantAt(date, g.starts_at, zone),
+    ends: g.ends_at && !g.sun ? instantAt(date, g.ends_at, zone) : null,
   });
   const ahead = (n: ReturnType<typeof on>) => (n.ends ?? n.starts).getTime() > now.getTime();
   if (g.repeat === "once") {
@@ -303,7 +389,6 @@ export type NextGathering = NonNullable<ReturnType<typeof nextGathering>>;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
 /**
  * How long until a gathering meets, as the chip over its name says it: "In 3 days" for one on a
@@ -348,19 +433,20 @@ export const soonestFirst = (
  * whatever order they were entered in; each with when it next meets on the community's clock,
  * the soonest of its sittings. One on a single date is gone once it is over, where the read
  * keeps it to the end of its day; the rest with none ahead, or with no clock to count by, follow
- * in the order they came.
+ * in the order they came. `place` is where a start by the sun is read.
  */
 export function bySoonest<T extends Gathering>(
   gatherings: readonly T[],
   zone: string | null,
   now: Date,
+  place?: SunPlace | null,
 ): { group: T[]; next: NextGathering | null }[] {
   return gatheringGroups(gatherings)
     .map((group) => {
       const next = zone
         ? (group
             .flatMap((g) => {
-              const n = nextGathering(g, zone, now);
+              const n = nextGathering(g, zone, now, place);
               return n ? [n] : [];
             })
             .sort((a, b) => a.starts.getTime() - b.starts.getTime())[0] ?? null)
@@ -370,6 +456,34 @@ export function bySoonest<T extends Gathering>(
     .filter(({ group, next }) => next || !zone || group[0]?.repeat !== "once")
     .sort(soonestFirst);
 }
+
+/**
+ * A zone as a reader anywhere knows it, "India Standard Time", "Pacific Time", for a gathering
+ * online, whose readers are on other clocks; the zone's own id where none is named.
+ */
+export function zoneWords(zone: string, at: Date = new Date()): string {
+  try {
+    return (
+      new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longGeneric" })
+        .formatToParts(at)
+        .find((p) => p.type === "timeZoneName")?.value ?? zone
+    );
+  } catch {
+    return zone;
+  }
+}
+
+/**
+ * The community's place as the sun is read at it, where it has one: its coordinates, for
+ * `nextGathering` and `bySoonest`.
+ */
+export const sunPlaceOf = (c: {
+  latitude: number | null;
+  longitude: number | null;
+}): SunPlace | null =>
+  c.latitude === null || c.longitude === null
+    ? null
+    : { latitude: c.latitude, longitude: c.longitude };
 
 const REGION = new Intl.DisplayNames(["en"], { type: "region" });
 

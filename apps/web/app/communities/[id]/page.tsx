@@ -38,6 +38,7 @@ import {
   isoAt,
   isRepeat,
   nextGathering,
+  sunPlaceOf,
   WEEKDAYS,
 } from "../../../lib/communities/time";
 import { VICINITY_ID, vicinityHref } from "../../../lib/communities/vicinities";
@@ -65,12 +66,16 @@ export const dynamic = "force-dynamic";
 const whereOf = (c: Parameters<typeof stateOf>[0] & { country: string }) =>
   [stateOf(c), countryName(c.country)].filter(Boolean).join(", ");
 
-/** The days the repeating gatherings fall on, by name, each once: "Fridays", "Fridays and Sundays". */
+/**
+ * The days the repeating gatherings fall on, as a sentence takes them: "on Fridays", "on Fridays
+ * and Sundays", and "every day" where one of them is daily.
+ */
 function daysOf(meetups: readonly PublicMeetup[]): string {
-  const days = [
-    ...new Set(meetups.filter((m) => m.repeat !== "once").map((m) => `${WEEKDAYS[m.weekday]}s`)),
-  ];
-  return days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days.at(-1)}` : (days[0] ?? "");
+  const repeating = meetups.filter((m) => m.repeat !== "once");
+  if (repeating.some((m) => m.repeat === "daily")) return "every day";
+  const days = [...new Set(repeating.map((m) => `${WEEKDAYS[m.weekday]}s`))];
+  if (!days.length) return "";
+  return `on ${days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days.at(-1)}` : days[0]}`;
 }
 
 /**
@@ -83,7 +88,7 @@ function metaFor(c: PublicCommunity, now: Date, shared?: Vicinity | null): PageM
   const days = daysOf(c.meetups);
   const zone = c.time_zone;
   const place = [name, where].filter(Boolean).join(", ");
-  const on = days ? ` on ${days}` : "";
+  const on = days ? ` ${days}` : "";
   return {
     kind: "page",
     title: `${name} community`,
@@ -113,7 +118,7 @@ function metaFor(c: PublicCommunity, now: Date, shared?: Vicinity | null): PageM
       },
       gatherings: c.meetups.flatMap((m) => {
         const l = m.location;
-        const next = zone ? nextGathering(m, zone, now) : null;
+        const next = zone ? nextGathering(m, zone, now, sunPlaceOf(c)) : null;
         // A single date is its next date or nothing; one already past today is left out.
         const dated =
           m.repeat === "once" && !zone && m.on_date ? `${m.on_date}T${m.starts_at}` : undefined;
@@ -130,6 +135,7 @@ function metaFor(c: PublicCommunity, now: Date, shared?: Vicinity | null): PageM
             ...(next ? { next: isoAt(next.starts, zone) } : dated ? { next: dated } : {}),
             ...(next?.ends ? { nextEnds: isoAt(next.ends, zone) } : {}),
             ...(m.notes ? { notes: m.notes } : {}),
+            ...(m.url ? { online: m.url, inPerson: Boolean(l) } : {}),
             ...(l
               ? {
                   location: {

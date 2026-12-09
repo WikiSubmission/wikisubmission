@@ -19,14 +19,20 @@ import {
 } from "@ws/ui";
 import { type ReactNode, useId, useState, useTransition } from "react";
 import { SuggestField } from "../../../../../../components/suggest-field";
-import { NTHS, REPEATS, WEEKDAYS } from "../../../../../../lib/communities/time";
+import {
+  NTHS,
+  REPEATS,
+  SUN_OFFSET_MAX,
+  SUNS,
+  WEEKDAYS,
+} from "../../../../../../lib/communities/time";
 import { tried } from "../../../../../../lib/dashboard/refusals";
 import type { Suggested } from "../../../../../../lib/suggested";
 import { Labeled } from "../../../../_frame/compose";
 import { useEditAccess } from "../../../../_frame/edit-access";
 import { suggestAddresses } from "../../actions/locations";
 import type { WhereDraft } from "../../actions/meetups";
-import { isChosenAddress, TAG_MAX, tagKept, type WhenDraft } from "../../fields";
+import { isChosenAddress, TAG_MAX, type TimeDraft, tagKept, type WhenDraft } from "../../fields";
 
 /** The matches in a list in hand for what is typed, the ones that start with it first. */
 export function matching(words: readonly string[], typed: string, without: readonly string[] = []) {
@@ -46,9 +52,10 @@ const DAYS = WEEKDAYS.map((day, i) => (
 ));
 
 /**
- * When a gathering falls: how it repeats, as a segmented choice (One date, Weekly, Every other
- * week, Monthly), then what that repeat needs: the date; the day of the week; the first date,
- * which gives the day; or which of the month's weekdays (First to Fourth, or Last) and the day.
+ * When a gathering falls: how it repeats, as a segmented choice (One date, Daily, Weekly, Every
+ * other week, Monthly), then what that repeat needs: the date; nothing for every day; the day of
+ * the week; the first date, which gives the day; or which of the month's weekdays (First to
+ * Fourth, or Last) and the day.
  */
 export function WhenFields({
   value: w,
@@ -75,7 +82,7 @@ export function WhenFields({
           </SegmentedItem>
         ))}
       </Segmented>
-      {w.repeat === "once" ? (
+      {w.repeat === "daily" ? null : w.repeat === "once" ? (
         <Labeled id={`${id}-date`} label="Date">
           <Input
             id={`${id}-date`}
@@ -136,53 +143,109 @@ export function WhenFields({
   );
 }
 
-/** The start and the optional end, side by side, the end with a clear back to none. */
+/**
+ * A gathering's time: whether it starts on the clock or by the sun, as a segmented choice (Clock,
+ * Sunrise, Sunset), then what that needs. On the clock, the start and the optional end side by
+ * side, the end with a clear back to none. By the sun, how many minutes before or after the
+ * event at the community's place, which each day's time is worked out from.
+ */
 export function TimeFields({
-  starts,
-  ends,
+  value: t,
   onChange,
   disabled = false,
 }: {
-  starts: string;
-  ends: string;
-  onChange: (next: { starts: string; ends: string }) => void;
+  value: TimeDraft;
+  onChange: (next: TimeDraft) => void;
   disabled?: boolean;
 }) {
+  const set = (patch: Partial<TimeDraft>) => onChange({ ...t, ...patch });
   const id = useId();
+  const sun = SUNS.find((x) => x.value === t.by);
   return (
-    <HStack spacing="sm" wrap>
-      <Labeled id={`${id}-starts`} label="Starts">
-        <Input
-          id={`${id}-starts`}
-          type="time"
-          required
-          value={starts}
-          disabled={disabled}
-          onChange={(e) => onChange({ starts: e.target.value, ends })}
-        />
-      </Labeled>
-      {/* A time field cannot be emptied once set (Safari's Reset puts back what it opened on),
-          so the end has its own clear beside it, back to no end. */}
-      <HStack spacing="xs" alignment="bottom">
-        <Labeled id={`${id}-ends`} label="Ends">
-          <Input
-            id={`${id}-ends`}
-            type="time"
-            value={ends}
+    <VStack spacing="sm">
+      <Segmented aria-label="Starts" disabled={disabled} className="self-start">
+        <SegmentedItem as="button" selected={!sun} onClick={() => set({ by: "clock" })}>
+          Clock
+        </SegmentedItem>
+        {SUNS.map((x) => (
+          <SegmentedItem
+            key={x.value}
+            as="button"
+            selected={t.by === x.value}
+            onClick={() => set({ by: x.value })}
+          >
+            {x.label}
+          </SegmentedItem>
+        ))}
+      </Segmented>
+      {sun ? (
+        <HStack spacing="xs" alignment="bottom" wrap>
+          <Labeled id={`${id}-minutes`} label="Minutes">
+            <Input
+              id={`${id}-minutes`}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={SUN_OFFSET_MAX}
+              step={5}
+              required
+              value={t.minutes}
+              disabled={disabled}
+              onChange={(e) => set({ minutes: e.target.value })}
+            />
+          </Labeled>
+          <Select
+            aria-label="Before or after"
+            value={t.side}
             disabled={disabled}
-            onChange={(e) => onChange({ starts, ends: e.target.value })}
-          />
-        </Labeled>
-        {/* Level with the field it clears, beside the name above it. */}
-        <div className="flex h-hit items-center">
-          <ClearButton
-            shown={Boolean(ends) && !disabled}
-            aria-label="No end"
-            onClick={() => onChange({ starts, ends: "" })}
-          />
-        </div>
-      </HStack>
-    </HStack>
+            onChange={(e) => set({ side: e.target.value })}
+          >
+            <option value="before">before</option>
+            <option value="after">after</option>
+          </Select>
+          {/* Level with the fields it completes: "60 minutes before sunrise". */}
+          <div className="flex h-hit items-center">
+            <Text as="span" color="secondary">
+              {sun.label.toLowerCase()}
+            </Text>
+          </div>
+        </HStack>
+      ) : (
+        <HStack spacing="sm" wrap>
+          <Labeled id={`${id}-starts`} label="Starts">
+            <Input
+              id={`${id}-starts`}
+              type="time"
+              required
+              value={t.starts}
+              disabled={disabled}
+              onChange={(e) => set({ starts: e.target.value })}
+            />
+          </Labeled>
+          {/* A time field cannot be emptied once set (Safari's Reset puts back what it opened on),
+              so the end has its own clear beside it, back to no end. */}
+          <HStack spacing="xs" alignment="bottom">
+            <Labeled id={`${id}-ends`} label="Ends">
+              <Input
+                id={`${id}-ends`}
+                type="time"
+                value={t.ends}
+                disabled={disabled}
+                onChange={(e) => set({ ends: e.target.value })}
+              />
+            </Labeled>
+            {/* Level with the field it clears, beside the name above it. */}
+            <div className="flex h-hit items-center">
+              <ClearButton
+                shown={Boolean(t.ends) && !disabled}
+                aria-label="No end"
+                onClick={() => set({ ends: "" })}
+              />
+            </div>
+          </HStack>
+        </HStack>
+      )}
+    </VStack>
   );
 }
 

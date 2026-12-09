@@ -28,6 +28,7 @@ import {
   setMeetup,
   setMeetupPlace,
   setMeetupTags,
+  setMeetupTime,
   setMeetupWhen,
 } from "../../dashboard/contributor/communities/actions/meetups";
 import {
@@ -59,6 +60,7 @@ const ACTIONS: Record<string, (...args: never[]) => Promise<unknown>> = {
   addMeetup,
   setMeetup,
   setMeetupWhen,
+  setMeetupTime,
   setMeetupTags,
   setMeetupPlace,
   reorderMeetups,

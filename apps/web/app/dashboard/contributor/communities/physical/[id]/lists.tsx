@@ -23,7 +23,7 @@ import { AddMeetup } from "./add-meetup";
 /**
  * A community's gatherings as a table, each row opening the gathering's page within the sheet:
  * its name (a row from before names by its kind, from `kinds`), when it falls ("Every Friday,
- * 1:00 PM") and where, with the button that adds one (asking its name, when, where and its tags
+ * 1:00 PM") and where (its place, Online where it has a link to join, or both), with the button that adds one (asking its name, when, where and its tags
  * first) in the cutout while the table is empty and beneath it after. Each gathering is a row of
  * its own with its own place, so two on one day can part later.
  */
@@ -85,7 +85,9 @@ export function MeetupList({
                 ...(draggable ? { grip: order.grip(m) } : {}),
                 what: gatheringName(m, kindOf(m)),
                 when: when(m),
-                where: at ? locationName(at) : "Not set",
+                where:
+                  [at ? locationName(at) : "", m.url ? "Online" : ""].filter(Boolean).join(", ") ||
+                  "Not set",
               }}
             />
           );

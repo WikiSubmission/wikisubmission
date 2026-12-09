@@ -1,6 +1,6 @@
 import type { Row } from "@ws/db";
 import { phoneKept } from "../../../../lib/communities/phones";
-import { clock, isRepeat, NTHS } from "../../../../lib/communities/time";
+import { clock, isRepeat, isSun, NTHS, SUN_OFFSET_MAX } from "../../../../lib/communities/time";
 import type { RecordField } from "../../_frame/record-facts";
 import { suggestAddresses } from "./actions/locations";
 
@@ -116,10 +116,11 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * One gathering's facts that are a field each: its name, its times and its notes. When it falls,
- * where and its tags are drawn on their own (`gathering-fields.tsx`), since each is more than one
- * field or a row of chips. Nothing set leaves the public page to the contacts and the
- * community's place.
+ * One gathering's facts that are a field each: its name, its times on the clock, its link and its
+ * notes. When it falls, its time (a clock's, or by the sun), where and its tags are drawn on
+ * their own (`gathering-fields.tsx`), since each is more than one field or a row of chips; the
+ * two times stay here for the app's editor, which sets each alone. Nothing set leaves the public
+ * page to the contacts and the community's place.
  */
 export const MEETUP_FIELDS: ReadonlyArray<RecordField<Meetup>> = [
   {
@@ -152,6 +153,21 @@ export const MEETUP_FIELDS: ReadonlyArray<RecordField<Meetup>> = [
       check: (n) => (!n || HHMM.test(n) ? null : "A time, as 3:00 PM."),
     },
   },
+  // Where it meets online: the link to join, https, as the database holds it. A link typed
+  // without its scheme takes https (`websiteKept`), before this check.
+  {
+    key: "url",
+    label: "Link",
+    value: (m) => m.url ?? "",
+    shown: (m) => m.url ?? "None",
+    edit: {
+      field: { kind: "text", maxLength: 300, placeholder: "https://" },
+      check: (n) =>
+        !n || (n.length <= 300 && /^https:\/\/[^\s"<>]+$/.test(n))
+          ? null
+          : "A link to join, starting with https://.",
+    },
+  },
   {
     key: "notes",
     label: "Notes",
@@ -160,6 +176,60 @@ export const MEETUP_FIELDS: ReadonlyArray<RecordField<Meetup>> = [
     edit: { field: { kind: "paragraph", maxLength: 500 }, check: atMost(500) },
   },
 ];
+
+/**
+ * A gathering's time, as its fields hold it: a start and an optional end on the clock, or a start
+ * counted from sunrise or sunset at the community's place, so many minutes before or after.
+ */
+export interface TimeDraft {
+  /** On the clock, or the event of the sun the start is counted from. */
+  by: string;
+  starts: string;
+  ends: string;
+  /** Minutes from the event, as typed, and which side of it. */
+  minutes: string;
+  side: string;
+}
+
+/** A new gathering's time: one in the afternoon, and an hour before the event once by the sun. */
+export const FRESH_TIME: TimeDraft = {
+  by: "clock",
+  starts: "13:00",
+  ends: "",
+  minutes: "60",
+  side: "before",
+};
+
+/** A gathering's time as its fields open on it. */
+export const timeOf = (m: Meetup): TimeDraft => ({
+  by: m.sun ?? "clock",
+  starts: time(m.starts_at),
+  ends: time(m.ends_at),
+  minutes: m.sun ? String(Math.abs(m.sun_offset ?? 0)) : FRESH_TIME.minutes,
+  side: (m.sun_offset ?? -1) > 0 ? "after" : "before",
+});
+
+/**
+ * The save's patch for a time, or what is wrong with it. On the clock: the start, the end (or
+ * none) and no event of the sun. By the sun: the event and the minutes from it, below zero
+ * before; the action adds the clock time that comes to today, for a reader that knows no sun.
+ */
+export function timePatch(
+  t: TimeDraft,
+): { patch: Record<string, string | number> } | { error: string } {
+  if (t.by === "clock") {
+    if (!HHMM.test(t.starts)) return { error: "A time, as 1:00 PM." };
+    if (t.ends && !HHMM.test(t.ends)) return { error: "A time, as 3:00 PM." };
+    if (t.ends && t.ends <= t.starts) return { error: ENDS_BEFORE_START };
+    return { patch: { starts_at: t.starts, ends_at: t.ends, sun: "" } };
+  }
+  if (!isSun(t.by)) return { error: "A time, or sunrise or sunset." };
+  const minutes = /^\d{1,3}$/.test(t.minutes.trim()) ? Number(t.minutes) : Number.NaN;
+  if (!(minutes >= 0 && minutes <= SUN_OFFSET_MAX))
+    return { error: `Minutes, from 0 to ${SUN_OFFSET_MAX}.` };
+  if (t.side !== "before" && t.side !== "after") return { error: "Before or after." };
+  return { patch: { sun: t.by, sun_offset: t.side === "before" ? -minutes : minutes } };
+}
 
 /** When a gathering falls, as its fields hold it: the repeat and what that repeat needs. */
 export interface WhenDraft {
@@ -196,6 +266,8 @@ export function whenPatch(
     return DATE.test(w.on_date)
       ? { patch: { repeat: "once", on_date: w.on_date } }
       : { error: "A date." };
+  // Every day needs nothing more; the day the row keeps is the one it had.
+  if (w.repeat === "daily") return { patch: { repeat: "daily", from_date: "" } };
   if (w.repeat === "fortnightly")
     return DATE.test(w.from_date)
       ? { patch: { repeat: "fortnightly", from_date: w.from_date } }

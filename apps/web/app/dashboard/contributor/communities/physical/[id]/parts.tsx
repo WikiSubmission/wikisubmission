@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Area } from "../../../../../../lib/communities/areas";
 import { aliasesOf } from "../../../../../../lib/communities/labels";
-import { scheduleWords } from "../../../../../../lib/communities/time";
+import { scheduleWords, times } from "../../../../../../lib/communities/time";
 import { LiveSwitch } from "../../../../_frame/live-switch";
 import { RecordFacts } from "../../../../_frame/record-facts";
 import { setCommunity, setDisclaimer } from "../../actions/community";
@@ -12,6 +12,7 @@ import {
   setMeetup,
   setMeetupPlace,
   setMeetupTags,
+  setMeetupTime,
   setMeetupWhen,
   type WhereDraft,
 } from "../../actions/meetups";
@@ -24,6 +25,9 @@ import {
   type Location,
   MEETUP_FIELDS,
   type Meetup,
+  type TimeDraft,
+  timeOf,
+  timePatch,
   type Vicinity,
   type WhenDraft,
   whenOf,
@@ -34,6 +38,7 @@ import {
   DialogFact,
   matching,
   TagsField,
+  TimeFields,
   WhenFields,
   WhereField,
   whereReady,
@@ -138,8 +143,9 @@ const DISCLAIMER_FIELD = {
 
 /**
  * One gathering's facts: its name (the names other gatherings use offered as it is typed), when
- * it falls (the repeat and what it needs, in one dialog), its times, where (one of the
- * community's locations, or a new address), its tags as chips, and its notes.
+ * it falls (the repeat and what it needs, in one dialog), its time (a start and an end on the
+ * clock, or a start by the sun, in one dialog), where (one of the community's locations, or a
+ * new address), the link to join where it meets online, its tags as chips, and its notes.
  */
 export function MeetupFacts({
   community,
@@ -157,10 +163,12 @@ export function MeetupFacts({
   tags: readonly string[];
 }) {
   const [when, setWhen] = useState<WhenDraft>(whenOf(m));
+  const [time, setTime] = useState<TimeDraft>(timeOf(m));
   const [where, setWhere] = useState<WhereDraft>({ value: "", shown: "" });
   const [tags, setTags] = useState<string[]>(m.tags);
   const here = locations.find((l) => l.id === m.location_id);
   const saved = JSON.stringify(whenPatch(whenOf(m)));
+  const savedTime = JSON.stringify(timePatch(timeOf(m)));
   const fields = MEETUP_FIELDS.map((f) =>
     f.key === "name" && f.edit
       ? {
@@ -176,19 +184,19 @@ export function MeetupFacts({
         }
       : f,
   );
-  const [name, starts, ends, notes] = fields;
+  const field = (key: string) => fields.filter((f) => f.key === key);
   const row = (key: string, label: string) => ({ key, label, value: () => "" });
   return (
     <RecordFacts
       label="Gathering"
       fields={[
-        ...(name ? [name] : []),
+        ...field("name"),
         row("when", "When"),
-        ...(starts ? [starts] : []),
-        ...(ends ? [ends] : []),
+        row("time", "Time"),
         row("where", "Where"),
+        ...field("url"),
         row("tags", "Tags"),
-        ...(notes ? [notes] : []),
+        ...field("notes"),
       ]}
       record={m}
       editable
@@ -203,6 +211,17 @@ export function MeetupFacts({
             save={() => setMeetupWhen(m.id, community, when)}
           >
             {(busy) => <WhenFields value={when} onChange={setWhen} disabled={busy} />}
+          </DialogFact>
+        ),
+        time: (
+          <DialogFact
+            label="Time"
+            shown={times(m)}
+            begin={() => setTime(timeOf(m))}
+            canSave={!("error" in timePatch(time)) && JSON.stringify(timePatch(time)) !== savedTime}
+            save={() => setMeetupTime(m.id, community, time)}
+          >
+            {(busy) => <TimeFields value={time} onChange={setTime} disabled={busy} />}
           </DialogFact>
         ),
         where: (

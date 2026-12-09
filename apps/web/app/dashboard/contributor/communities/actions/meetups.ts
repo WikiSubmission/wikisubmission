@@ -1,13 +1,24 @@
 "use server";
 
-// A community's gatherings on the dashboard: added, a field, the schedule, the tags or the place
-// of one set, their order, and one removed.
+// A community's gatherings on the dashboard: added, a field, the schedule, the time, the tags or
+// the place of one set, their order, and one removed.
 
 import { COMMUNITY_ID, isUuid } from "@ws/db";
+import { dateAt } from "@ws/practices";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient } from "../../../../../lib/auth/server";
+import { isSun, offsetAt, sunStart } from "../../../../../lib/communities/time";
+import { zoneAt } from "../../../../../lib/practices/zone";
 import { requireTool } from "../../../_frame/access";
-import { ENDS_BEFORE_START, MEETUP_FIELDS, tagsFrom, type WhenDraft, whenPatch } from "../fields";
+import {
+  MEETUP_FIELDS,
+  type TimeDraft,
+  tagsFrom,
+  timePatch,
+  type WhenDraft,
+  websiteKept,
+  whenPatch,
+} from "../fields";
 import { meetupHref } from "../links";
 import { refresh, refused, resolved, said } from "./common";
 
@@ -42,6 +53,66 @@ const whenFrom = (raw: unknown): WhenDraft => {
   };
 };
 
+/** A time sent from the page, read field by field, as a schedule is. */
+const timeFrom = (raw: unknown): TimeDraft => {
+  const t = (raw ?? {}) as Record<string, unknown>;
+  return {
+    by: draftText(t.by),
+    starts: draftText(t.starts),
+    ends: draftText(t.ends),
+    minutes: draftText(t.minutes),
+    side: draftText(t.side),
+  };
+};
+
+/**
+ * The clock time a start by the sun comes to today at the community's place, "05:21", which the
+ * row keeps as its start for a reader that knows no sun (an older app build); six in the morning
+ * or the evening, moved by the minutes, where the community has no place or no zone yet.
+ */
+async function sunClock(
+  db: Awaited<ReturnType<typeof authClient>>,
+  community: string,
+  sun: string,
+  offset: number,
+): Promise<string> {
+  const two = (n: number) => String(n).padStart(2, "0");
+  const said = (minutes: number) => {
+    const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+    return `${two(Math.floor(m / 60))}:${two(m % 60)}`;
+  };
+  const rough = said((sun === "sunrise" ? 6 : 18) * 60 + offset);
+  const { data: c } = await db
+    .from("communities")
+    .select("latitude, longitude, time_zone")
+    .eq("id", community)
+    .maybeSingle();
+  if (!c || c.latitude === null || c.longitude === null) return rough;
+  const zone = c.time_zone || zoneAt(c.latitude, c.longitude);
+  if (!zone) return rough;
+  const at = sunStart({ sun, sun_offset: offset }, dateAt(new Date(), zone), zone, {
+    latitude: c.latitude,
+    longitude: c.longitude,
+  });
+  return at ? said(at.getTime() / 60000 + offsetAt(at, zone)) : rough;
+}
+
+/**
+ * A time's patch as the database takes it: the draft's own (`timePatch`), and for a start by the
+ * sun the clock time it comes to today (`sunClock`).
+ */
+async function timeFor(
+  db: Awaited<ReturnType<typeof authClient>>,
+  community: string,
+  raw: unknown,
+): Promise<{ patch: Record<string, string | number> } | { error: string }> {
+  const made = timePatch(timeFrom(raw));
+  if ("error" in made) return made;
+  const { sun, sun_offset: offset } = made.patch;
+  if (typeof sun !== "string" || !isSun(sun) || typeof offset !== "number") return made;
+  return { patch: { ...made.patch, starts_at: await sunClock(db, community, sun, offset) } };
+}
+
 /**
  * The location a gathering's field names, for its `location_id`: one of the community's by its id,
  * none where the field is empty, or else a new location from the address Google resolved, placed
@@ -70,9 +141,10 @@ async function locationFor(
 
 /**
  * A new gathering for the community, from what the dialog asked: its name, when it falls (a
- * date, or a repeat with what it needs), its times, where (one of the community's locations, or a
- * new one from an address) and its tags; the database works out the day and the kind an older
- * app names it by. Answers with its page's address, where the long notes are set.
+ * date, or a repeat with what it needs), its time (on the clock or by the sun; the two times
+ * alone from the app's editor), where (one of the community's locations, or a new one from an
+ * address), its link where it meets online, and its tags; the database works out the day and the
+ * kind an older app names it by. Answers with its page's address, where the long notes are set.
  */
 export async function addMeetup(
   community: unknown,
@@ -83,33 +155,40 @@ export async function addMeetup(
     return { error: "No such community." };
   const d = (draft ?? {}) as Record<string, unknown>;
   const name = draftText(d.name).trim();
-  const startsAt = draftText(d.starts_at);
-  const endsAt = draftText(d.ends_at);
+  const url = websiteKept(draftText(d.url));
+  // The dashboard sends the time as its fields hold it; the app's editor, the two times alone.
+  const time: unknown = d.time ?? {
+    by: "clock",
+    starts: draftText(d.starts_at),
+    ends: draftText(d.ends_at),
+  };
   for (const [key, value] of [
     ["name", name],
-    ["starts_at", startsAt],
-    ["ends_at", endsAt],
+    ["url", url],
   ] as const) {
     const wrong = refused(MEETUP_FIELDS, key, value);
     if (wrong) return { error: wrong };
   }
-  // Checked before a new address is saved and linked, so a refused gathering leaves no stray
-  // address behind, and a corrected second try links only one.
-  if (endsAt && endsAt <= startsAt) return { error: ENDS_BEFORE_START };
   const when = whenPatch(whenFrom(d.when));
   if ("error" in when) return when;
   const tags = tagsFrom(d.tags ?? []);
   if ("error" in tags) return tags;
   const db = await authClient();
+  // Checked before a new address is saved and linked, so a refused gathering leaves no stray
+  // address behind, and a corrected second try links only one.
+  const timed = await timeFor(db, community, time);
+  if ("error" in timed) return timed;
   const at = await locationFor(db, community, d.where);
   if ("error" in at) return at;
+  const { ends_at: endsAt, ...times } = timed.patch;
   const { data, error } = await db.rpc("save_meetup", {
     p_community: community,
     p_patch: {
       name,
       ...when.patch,
-      starts_at: startsAt,
+      ...times,
       ...(endsAt ? { ends_at: endsAt } : {}),
+      ...(url ? { url } : {}),
       tags: tags.tags,
       ...(at.id ? { location_id: at.id } : {}),
     },
@@ -119,7 +198,7 @@ export async function addMeetup(
   return { href: meetupHref(community, data) };
 }
 
-/** One field of a gathering: its name, a time or its notes. */
+/** One field of a gathering: its name, a time on the clock, its link or its notes. */
 export async function setMeetup(
   id: unknown,
   community: unknown,
@@ -131,9 +210,28 @@ export async function setMeetup(
     return NOT_SAVED_SHORT;
   if (typeof value !== "string" || !MEETUP_FIELDS.some((f) => f.key === key))
     return NOT_SAVED_SHORT;
-  const wrong = refused(MEETUP_FIELDS, key, value);
+  const kept = key === "name" ? value.trim() : key === "url" ? websiteKept(value) : value;
+  const wrong = refused(MEETUP_FIELDS, key, kept);
   if (wrong) return wrong;
-  return saveMeetup(id, community, { [key]: key === "name" ? value.trim() : value });
+  return saveMeetup(id, community, { [key]: kept });
+}
+
+/**
+ * A gathering's time: a start and an optional end on the clock, or a start counted from sunrise
+ * or sunset at the community's place, saved together.
+ */
+export async function setMeetupTime(
+  id: unknown,
+  community: unknown,
+  time: unknown,
+): Promise<string | null> {
+  await requireTool("physical");
+  if (!isUuid(id) || typeof community !== "string" || !COMMUNITY_ID.test(community))
+    return NOT_SAVED_SHORT;
+  const db = await authClient();
+  const made = await timeFor(db, community, time);
+  if ("error" in made) return made.error;
+  return saveMeetup(id, community, made.patch);
 }
 
 /** When a gathering falls: its repeat and what that repeat needs, saved together. */

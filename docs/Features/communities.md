@@ -32,8 +32,11 @@ submitters gather, and Online, their groups on Discord, WhatsApp, Facebook or Re
   other id (`community_ids_distinct`). A build of the app from before this opens a community by
   its own id alone.
 - A gathering (`community_meetups`) has a name as the community calls it ("Friday prayer"), a
-  schedule (one date, weekly, every other week, or monthly on the nth weekday), a start and an
-  optional end, a place, up to eight tags, and notes. A community has any number.
+  schedule (one date, daily, weekly, every other week, or monthly on the nth weekday), a start
+  and an optional end, a place, a link to join where it meets online, up to eight tags, and
+  notes. A community has any number. Its start is a time on the clock or a place by the sun: so
+  many minutes before or after sunrise or sunset where the community is (`sun`, `sun_offset`),
+  which has no end on the clock. A gathering may have a place, a link, both or neither.
 - A location is an exact address with its notes and ways to reach it (website, phone, email,
   Instagram), named everywhere by its address's first line (`locationName` in
   `apps/web/lib/communities/address.ts`). One that Google placed no finer than an area is marked
@@ -97,7 +100,9 @@ of the record sheet:
 A community's sheet (`physical/[id]/`) holds its facts from the registry (`fields.ts`), Public
 the last of them; its locations and contacts as tables, each opening a page within the sheet,
 with one pill that adds a new one by name or links a match; its gatherings as a table, each a
-page within the sheet (`gathering-fields.tsx`, `add-meetup.tsx`); its picture; its changes, a
+page within the sheet (`gathering-fields.tsx`, `add-meetup.tsx`) with its time as one fact (on
+the clock with an optional end, or by sunrise or sunset with the minutes before or after,
+`setMeetupTime`) and its link beside its place; its picture; its changes, a
 page from the clock in the sheet's bar (`[id]/changes/`, `history.ts`): the latest thirty logged
 edits in words with who made each and when, with Revert on each that still stands; and, for a
 developer, Remove.
@@ -182,6 +187,14 @@ gathering is counted from now:
   Google Maps and Copy address, `apps/web/components/map-links.tsx`). The sittings of one name
   that fall the same way stand together. A gathering on a single date leaves the page once it is
   over.
+- A start by the sun reads as it was given ("1 hour before sunrise") with the time it comes to
+  on the day it next meets under it ("5:21 AM today"), worked out from the community's own
+  coordinates as the prayer times are (`sunStart`, `prayerSchedule`); without coordinates the
+  words stand alone and the countdown goes by the time kept when it was saved.
+- A gathering online closes with Online: the link's host and Join. Its times name the clock
+  they are on ("8 PM to 10 PM, India Standard Time", `zoneWords`), since its readers are on
+  others, and the reader's own time follows where it differs (`LocalTime`, in the browser alone,
+  so the page's markup is one for every reader).
 - Contact persons (`ContactPersons`): each name with the ways to reach them. A number opens a
   text, never a call; a Discord username is plain words.
 - Its groups online, as the Online view lists them.
@@ -200,7 +213,8 @@ It has no prayer times.
 
 The community's own place carries no maps link; only a location does. Structured data
 (`docs/Features/metadata.md`) is a `WebPage` about the community's `Place` and an `Event` for
-each gathering from the next one (`nextGathering`).
+each gathering from the next one (`nextGathering`); a daily one repeats by the day, and one with
+a link is online, or mixed where it has a place too, with the link as its `VirtualLocation`.
 
 ### The chooser
 
@@ -286,9 +300,12 @@ Communities orders an area's places the same way (`docs/Features/landing-page.md
   `packages/db/scripts/fixtures/040_community_reference.sql`.
 - `locations` (name, address, latitude, longitude, place_id, approximate, notes, website, email,
   phone, instagram) and `community_locations` (which places a community gathers at).
-- `community_meetups`: community_id, location_id, name, tags, repeat (once, weekly, fortnightly,
-  monthly), nth, from_date, on_date, weekday, starts_at, ends_at, notes, position, and `kind`,
-  worked out by `save_meetup`. The older columns stay for shipped app builds.
+- `community_meetups`: community_id, location_id, name, tags, repeat (once, daily, weekly,
+  fortnightly, monthly), nth, from_date, on_date, weekday, starts_at, ends_at, url, sun
+  (sunrise, sunset), sun_offset (minutes, below zero before), notes, position, and `kind`,
+  worked out by `save_meetup`. The older columns stay for shipped app builds: a daily gathering
+  keeps a weekday and one by the sun keeps in `starts_at` the time it came to on the day it was
+  saved.
 - `contacts` (name, short_name which is the name as the public reads it, phone, email, instagram,
   discord) and `community_contacts`.
 - `online_communities` (id, name, platform, url, description, tags, community_id, access,
@@ -313,6 +330,11 @@ kinds of gathering are tables for that reason, read at every launch. A table add
 older build holds would have it refuse the whole pack, so new reference tables travel as a pack
 of their own (`community-reference`, `docs/Features/offline.md`). A change of meaning an older
 build cannot show is paired with a notice asking for the update.
+
+A build from before 4.16 reads a repeat it does not know as weekly and knows nothing of the sun
+or the link, so it shows a daily gathering as weekly on the weekday the row keeps, a start by
+the sun at the time kept in `starts_at`, and no way to join online. An older editor that saves
+`starts_at` or `ends_at` alone leaves a start by the sun as it was (`save_meetup`).
 
 ## Removing a contact's details
 
@@ -342,6 +364,13 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-09: A gathering may repeat daily, start by the sun and meet online, after a community
+  in Chennai asked to list three daily gatherings in Tamil on one link, two of them set from
+  sunrise and sunset. They are columns on the gathering (`url`, `sun`, `sun_offset`) and one
+  more repeat, not an online group: an online group is a standing place to talk with no times,
+  and these have times and belong to a city. The sun is read at the community's own
+  coordinates, so no place is asked for twice. The app's editor offers the same three from
+  4.16.
 - 2026-12-08: A community answers to more than one id, and a change of id keeps the old one, so
   a link made to the old address still opens the page; a change had left the old address naming
   nothing (rsa for Riyadh could not be put right). A contact is shown by their name as kept,

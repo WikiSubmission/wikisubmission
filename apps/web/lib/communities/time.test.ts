@@ -16,8 +16,11 @@ import {
   offsetAt,
   type Schedule,
   scheduleWords,
+  sunStart,
+  sunWords,
   times,
   untilWords,
+  zoneWords,
 } from "./time.ts";
 
 test("a database time reads in twelve hours", () => {
@@ -289,4 +292,61 @@ test("gatherings are set soonest first, whatever order they came in", () => {
     bySoonest([sunday, friday], null, now).map((s) => s.group[0]?.name),
     ["Sunday study", "Friday prayer"],
   );
+});
+
+test("a daily gathering falls on every day, from its first where it has one", () => {
+  const daily = { ...prayer("20:00:00", "22:00:00"), name: "Night study", repeat: "daily" };
+  assert.equal(scheduleWords(daily, "2026-12-09"), "Every day");
+  assert.equal(fallsOn(daily, "2026-12-09"), true);
+  assert.equal(fallsOn(daily, "2026-12-10"), true);
+  assert.equal(fallsOn({ ...daily, from_date: "2026-12-12" }, "2026-12-10"), false);
+  assert.equal(meetsAll([daily], "2026-12-09"), "Every day, 8 PM to 10 PM");
+  // Its sittings are one gathering, whatever day each row keeps.
+  assert.equal(gatheringGroups([daily, { ...daily, weekday: 2, starts_at: "06:00:00" }]).length, 1);
+  // Daily leads the repeats on a page.
+  assert.ok(byRepeat(daily, prayer("13:00:00")) < 0);
+  // Wednesday, December 9, 2026, 9:00 PM in Chennai: under way until ten, then tomorrow's.
+  const zone = "Asia/Kolkata";
+  const next = nextGathering(daily, zone, new Date("2026-12-09T15:30:00Z"));
+  assert.equal(next?.date, "2026-12-09");
+  assert.equal(nextGathering(daily, zone, new Date("2026-12-09T17:00:00Z"))?.date, "2026-12-10");
+});
+
+test("a start by the sun is said in words and worked out for each day at the place", () => {
+  assert.equal(sunWords("sunrise", -60), "1 hour before sunrise");
+  assert.equal(sunWords("sunset", -30), "30 minutes before sunset");
+  assert.equal(sunWords("sunset", 75), "1 hour 15 minutes after sunset");
+  assert.equal(sunWords("sunrise", 0), "At sunrise");
+  const dawn = {
+    ...prayer("05:20:00"),
+    name: "Dawn remembrance",
+    repeat: "daily",
+    sun: "sunrise",
+    sun_offset: -60,
+  };
+  // The words alone, never the time kept for a reader that knows no sun.
+  assert.equal(times(dawn), "1 hour before sunrise");
+  assert.equal(meetsAll([dawn], "2026-12-09"), "Every day, 1 hour before sunrise");
+  const zone = "Asia/Kolkata";
+  const chennai = { latitude: 13.0827, longitude: 80.2707 };
+  // Sunrise in Chennai on December 10, 2026 is near 6:20 AM, so the start is near 5:20 AM.
+  const at = sunStart(dawn, "2026-12-10", zone, chennai);
+  assert.ok(at);
+  const minutes = (at.getTime() / 60000 + offsetAt(at, zone)) % 1440;
+  assert.ok(minutes > 5 * 60 && minutes < 5 * 60 + 40, `starts at minute ${minutes}`);
+  // The next one is counted from that, not from the time kept: at 9 PM, tomorrow's.
+  const next = nextGathering(dawn, zone, new Date("2026-12-09T15:30:00Z"), chennai);
+  assert.equal(next?.date, "2026-12-10");
+  assert.equal(next?.starts.getTime(), at.getTime());
+  assert.equal(next?.ends, null);
+  // With no place to read the sun at, the time kept stands.
+  const kept = nextGathering(dawn, zone, new Date("2026-12-09T15:30:00Z"));
+  assert.equal(kept?.starts.toISOString(), "2026-12-09T23:50:00.000Z");
+  // A start on the clock is no start by the sun.
+  assert.equal(sunStart({ ...prayer("13:00:00"), sun: null }, "2026-12-10", zone, chennai), null);
+});
+
+test("a zone is named as a reader anywhere knows it", () => {
+  assert.equal(zoneWords("Asia/Kolkata", new Date("2026-12-09T12:00:00Z")), "India Standard Time");
+  assert.equal(zoneWords("America/Los_Angeles", new Date("2026-12-09T12:00:00Z")), "Pacific Time");
 });

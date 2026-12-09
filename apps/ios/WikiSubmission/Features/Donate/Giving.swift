@@ -45,7 +45,9 @@ enum Giving {
 }
 
 enum GivingOutcome: Equatable, Sendable {
-  case given
+  /// Charged. The amount in cents, read from the contribution itself: one confirmed from an
+  /// earlier try is not the amount the sheet shows now.
+  case given(cents: Int?)
   case cancelled
   case failed(String)
 }
@@ -88,7 +90,7 @@ private final class GivingSession: NSObject {
       let said = (try? JSONSerialization.jsonObject(with: reply)) as? [String: Any]
       if status == 200, said?["charged"] as? Bool == true {
         PendingContribution.clear()
-        return .given
+        return .given(cents: pending.cents)
       }
       // A card that would not pay, and a request the site would not take, charged nothing: definite.
       if status == 402 || status == 400 { PendingContribution.clear() }
@@ -129,7 +131,9 @@ extension GivingSession: PKPaymentAuthorizationControllerDelegate {
       }
       let outcome = await Self.charge(pending)
       result = outcome
-      completion(PKPaymentAuthorizationResult(status: outcome == .given ? .success : .failure, errors: nil))
+      let charged: Bool
+      if case .given = outcome { charged = true } else { charged = false }
+      completion(PKPaymentAuthorizationResult(status: charged ? .success : .failure, errors: nil))
     }
   }
 
@@ -147,6 +151,11 @@ private struct PendingContribution: Codable {
   let created: TimeInterval
   let body: Data
   private static let key = "donation.pending"
+
+  /// The amount it was authorized for, in cents, as what was sent says it.
+  var cents: Int? {
+    ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["amount"] as? Int
+  }
 
   static func read() -> Self? {
     guard let stored = Keychain.read(key), !stored.isEmpty else { return nil }

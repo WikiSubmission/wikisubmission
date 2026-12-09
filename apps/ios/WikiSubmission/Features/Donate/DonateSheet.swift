@@ -6,7 +6,8 @@ import WSTokens
 /// a slider that steps through the amounts with a tick at each, or typed in its place as a custom
 /// amount, then Apple's Donate with Apple Pay button, a contribution once charged by
 /// the site through Stripe and receipted to the donor's email. Monthly and the other ways stay on
-/// the site, a link at the foot. Thanks once made, in place of the choices.
+/// the site, a link at the foot. Once made, thanks in place of the choices (`DonationThanks`): the
+/// amount where the slider's figure stood, marked received, over a short receipt.
 struct DonateSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
@@ -17,6 +18,9 @@ struct DonateSheet: View {
   @State private var other = ""
   @State private var giving = false
   @State private var given = false
+  /// What was charged, in cents, once it is: the contribution's own amount, which for one
+  /// confirmed from an earlier try is not the slider's.
+  @State private var charged: Int?
   @State private var failure: String?
   @FocusState private var typing: Bool
 
@@ -52,20 +56,22 @@ struct DonateSheet: View {
     VStack(alignment: .leading, spacing: 0) {
       ScrollView {
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          // The title a step clear of its line, as every stage's heading sets the two: a step
-          // closer, a descender in the title touched the words beneath.
-          VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
             Text(given ? "Thank you" : "Donate")
               .role(WSTokens.Role.display)
               .foregroundStyle(WSTokens.Color.ink1)
               .accessibilityAddTraits(.isHeader)
             Text(given
-              ? "Your contribution keeps WikiSubmission free to read and share. A receipt is on its way to your email."
+              ? "Your contribution keeps WikiSubmission free to read and share."
               : "WikiSubmission is free to read and share. Your contribution keeps it that way.")
               .role(WSTokens.Role.lead)
               .foregroundStyle(WSTokens.Color.ink2)
           }
-          if !given { amounts }
+          if given {
+            DonationThanks(cents: charged)
+          } else {
+            amounts
+          }
         }
         .padding(.top, WSTokens.Space.xl)
         .padding(.bottom, WSTokens.Space.md)
@@ -182,16 +188,84 @@ struct DonateSheet: View {
       let outcome = await Giving.give(cents: cents)
       giving = false
       switch outcome {
-      case .given: given = true
+      case .given(let amount):
+        charged = amount
+        given = true
       case .cancelled: break
       case .failed(let why): failure = why
       }
     }
   }
 
-  /// An amount in whole dollars, "$25".
-  private static func dollars(_ cents: Int) -> String {
-    (Decimal(cents) / 100).formatted(.currency(code: "USD").precision(.fractionLength(0)))
+  /// An amount in dollars, "$25", with its cents only where it has any ("$12.50").
+  fileprivate static func dollars(_ cents: Int) -> String {
+    (Decimal(cents) / 100).formatted(.currency(code: "USD").precision(.fractionLength(cents % 100 == 0 ? 0 : 2)))
+  }
+}
+
+/// What stands in the choices' place once a contribution is made: the amount where the slider's
+/// figure stood, marked received, then the contribution's facts as a short receipt, and the line
+/// on its tax status that stood under the button. Each part enters after the one before, so the
+/// sheet settles into its thanks rather than changing all at once.
+private struct DonationThanks: View {
+  /// The contribution in cents, where it says it.
+  let cents: Int?
+  @State private var appeared = false
+
+  var body: some View {
+    VStack(spacing: WSTokens.Space.lg) {
+      VStack(spacing: WSTokens.Space.xs) {
+        if let cents {
+          Text(DonateSheet.dollars(cents))
+            .role(WSTokens.Role.numeral)
+            .monospacedDigit()
+            .foregroundStyle(WSTokens.Color.ink1)
+            .frame(minHeight: WSTokens.Space.hit)
+        }
+        HStack(spacing: WSTokens.Space.xs) {
+          Image(systemName: "checkmark.circle.fill").foregroundStyle(WSTokens.Color.success)
+          Text("Received").foregroundStyle(WSTokens.Color.ink2)
+        }
+        .role(WSTokens.Role.label)
+      }
+      .frame(maxWidth: .infinity)
+      .accessibilityElement(children: .combine)
+      .entering(appeared, after: 0.1)
+
+      // Rows grouped as a list groups them stand on the solid card (`solidSurface`).
+      VStack(spacing: 0) {
+        fact("Date", Date.now.formatted(date: .long, time: .omitted))
+        Rectangle()
+          .fill(WSTokens.Color.hairline1)
+          .frame(height: WSTokens.hairline)
+          .padding(.leading, WSTokens.Space.md)
+        fact("Receipt", String(localized: "Sent to your email"))
+      }
+      .solidSurface()
+      .entering(appeared, after: 0.3)
+
+      Text("WikiSubmission is a 501(c)(3) nonprofit, and contributions are tax-deductible as the law allows.")
+        .role(WSTokens.Role.caption)
+        .foregroundStyle(WSTokens.Color.ink3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .entering(appeared, after: 0.5)
+    }
+    .onAppear { appeared = true }
+  }
+
+  /// One fact of the receipt: its name in the second ink, its value at the trailing end.
+  private func fact(_ name: LocalizedStringKey, _ value: String) -> some View {
+    HStack(spacing: WSTokens.Space.md) {
+      Text(name).foregroundStyle(WSTokens.Color.ink2)
+      Spacer(minLength: WSTokens.Space.sm)
+      Text(value)
+        .foregroundStyle(WSTokens.Color.ink1)
+        .multilineTextAlignment(.trailing)
+    }
+    .role(WSTokens.Role.label)
+    .padding(.horizontal, WSTokens.Space.md)
+    .frame(minHeight: WSTokens.Space.hit)
+    .accessibilityElement(children: .combine)
   }
 }
 

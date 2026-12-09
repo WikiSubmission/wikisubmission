@@ -23,7 +23,11 @@ A decline, or a request Stripe refuses outright with 400 at either call (nothing
 definite refusal (402); Stripe not answering, a server error or an unconfirmed payment is
 uncertain (503), which the app keeps and tries again.
 The sheet's amount is chosen on a slider from $5 to $250, a tick at each step, or typed as a
-custom amount from $1 to $10,000. Monthly contributions and the other ways to contribute stay on this page, linked from the app. The merchant ID
+custom amount from $1 to $10,000. Once the contribution is charged, the choices give way to
+thanks: the amount where the slider's figure stood, marked Received, then a short receipt (the
+date, and that the receipt went to the donor's email) and the line on its tax status. The amount
+is the contribution's own, so one confirmed from an earlier try shows what was charged, not what
+the slider says. Monthly contributions and the other ways to contribute stay on this page, linked from the app. The merchant ID
 is `merchant.org.wikisubmission`, its payment processing certificate Stripe's.
 
 ## Where it lives
@@ -63,4 +67,6 @@ transparency page.
 
 ## Decisions
 
-None yet.
+- 2026-12-08: The app's thanks after a contribution is a section of its own, the amount and a
+  short receipt, in place of a title and a sentence over an empty sheet. The site has no
+  counterpart: Stripe's own page confirms a contribution made there.

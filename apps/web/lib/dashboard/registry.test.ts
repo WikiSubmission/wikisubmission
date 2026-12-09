@@ -83,7 +83,6 @@ test("each dashboard area has a useful first section", () => {
     ["people", "members"],
     ["content", "library"],
     ["operations", "ai"],
-    ["playground", "artwork"],
     ["account", "profile"],
   ]);
 });

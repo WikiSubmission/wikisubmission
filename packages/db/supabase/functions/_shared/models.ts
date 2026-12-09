@@ -1,5 +1,4 @@
-// The OpenAI chat model the shelves worker and the art director share, unless OPENAI_MODEL names
-// another. A variable set but blank counts as unset, as a cleared Coolify variable is.
+// The OpenAI chat model the shelves worker asks, unless OPENAI_MODEL names another. A variable set but blank counts as unset, as a cleared Coolify variable is.
 
 import { env } from "./env.ts";
 

@@ -27,10 +27,10 @@ theme's or figure's motif since 2026-11-29, and their typed map and generator we
 
 ## Generated on the dashboard
 
-Graphics (the default variant) are made with the dashboard's Graphics tool (titled Images), from
-prompts kept in `artwork_prompts` rather than in this manifest, and kept in the public `artwork`
-bucket. They are referenced by their public link (a card's through `TileLink`'s `backdrop`). See
-`docs/Features/graphics.md`.
+Graphics were made with the dashboard's Graphics tool, from prompts kept in `graphics_prompts`
+rather than in this manifest, and are kept in the public `artwork` bucket. They are referenced
+by their public link (a card's through `TileLink`'s `backdrop`). The tool is removed for now
+(`docs/Features/graphics.md`); the rules below govern the pictures it left and any made again.
 
 ### Graphics on a page
 
@@ -89,8 +89,7 @@ complete palette rather than a single cast.
 People: include them when the maker's direction calls for them. Keep them anonymous and natural,
 usually seen from behind, in profile at a distance, or small in the wider scene; never use an
 identifiable face or third-party likeness, and never imply that a figure is a messenger or prophet.
-There is no recurring figure. How the earlier, stricter rule got here is in the decisions of
-`docs/Features/graphics.md`.
+There is no recurring figure.
 
 - One house prompt and every variant beneath it: a new use is a variant (a row under the house prompt),
   never a new style. A shared part is written once and named in braces.

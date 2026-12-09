@@ -6,8 +6,8 @@
 # which runs the indexer once and exits; `ai health` is its health check.
 # Server env: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY,
 # ANTHROPIC_API_KEY, AI_GUEST_SECRET (the key a guest's address is hashed with), optional
-# AI_ALLOWED_ORIGINS, AI_MODEL, AI_DEEP_MODEL, AI_FAST_MODEL, AI_DRAW_MODEL, OPENAI_MODEL,
-# OPENAI_IMAGE_MODEL, PORT, AI_WRITERS (off keeps the writers from running beside the answers;
+# AI_ALLOWED_ORIGINS, AI_MODEL, AI_DEEP_MODEL, AI_FAST_MODEL, PORT, AI_WRITERS (off keeps the
+# writers from running beside the answers;
 # docs/Features/writers.md). On SIGTERM the server finishes the answers in flight, within the
 # stop grace period Coolify gives the application (130 seconds, under the 150 second chat lock).
 # Indexer env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY (the
@@ -40,10 +40,10 @@ db="${db%%/*}"
 cd /functions || exit 1
 case "${1:-serve}" in
 serve)
-  exec deno run --frozen --cached-only --allow-env=PORT,AI_WRITERS,SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,OPENAI_API_KEY,ANTHROPIC_API_KEY,AI_GUEST_SECRET,AI_ALLOWED_ORIGINS,AI_MODEL,AI_DEEP_MODEL,AI_FAST_MODEL,AI_DRAW_MODEL,OPENAI_MODEL,OPENAI_IMAGE_MODEL,CANVA_CLIENT_ID,CANVA_CLIENT_SECRET,CANVA_IMAGE_MODEL --allow-net="0.0.0.0:${PORT:-8000},api.anthropic.com,api.openai.com,api.canva.com,export-download.canva.com,$db" ai/index.ts
+  exec deno run --frozen --cached-only --allow-env=PORT,AI_WRITERS,SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,OPENAI_API_KEY,ANTHROPIC_API_KEY,AI_GUEST_SECRET,AI_ALLOWED_ORIGINS,AI_MODEL,AI_DEEP_MODEL,AI_FAST_MODEL,OPENAI_MODEL --allow-net="0.0.0.0:${PORT:-8000},api.anthropic.com,api.openai.com,$db" ai/index.ts
   ;;
 index)
-  exec deno run --frozen --cached-only --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY,OPENAI_API_KEY,ANTHROPIC_API_KEY,AI_INDEX_MINUTES,AI_MODEL,AI_DEEP_MODEL,AI_FAST_MODEL,AI_DRAW_MODEL,AI_GUEST_SECRET,OPENAI_MODEL,OPENAI_IMAGE_MODEL,CANVA_CLIENT_ID,CANVA_CLIENT_SECRET,CANVA_IMAGE_MODEL --allow-net="api.openai.com,api.anthropic.com,public-api.wordpress.com,www.masjidtucson.org,$db" ai/library/run.ts
+  exec deno run --frozen --cached-only --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY,OPENAI_API_KEY,ANTHROPIC_API_KEY,AI_INDEX_MINUTES,AI_MODEL,AI_DEEP_MODEL,AI_FAST_MODEL,AI_GUEST_SECRET,OPENAI_MODEL --allow-net="api.openai.com,api.anthropic.com,public-api.wordpress.com,www.masjidtucson.org,$db" ai/library/run.ts
   ;;
 health)
   # The health check Coolify runs: the image has no curl or wget.

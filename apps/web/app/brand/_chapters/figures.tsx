@@ -1,15 +1,5 @@
 // The Figures chapter of the brand page.
-import {
-  ArrowOutGlyph,
-  GEOMETRY_TONES,
-  Geometry,
-  Grid,
-  HStack,
-  Section,
-  Text,
-  TextLink,
-  VStack,
-} from "@ws/ui";
+import { GEOMETRY_TONES, Geometry, Grid, HStack, Section, Text, VStack } from "@ws/ui";
 import { FIGURES, Figure, type FigureName } from "../../../components/figures";
 import { Chapter, t } from "./parts";
 
@@ -46,10 +36,6 @@ export function FiguresChapter() {
             <Geometry seed={tone} tone={tone} intensity="fill" plain />
           </span>
         ))}
-        <TextLink href="/dashboard/developer/ai" font="caption">
-          Graphics live in the dashboard
-          <ArrowOutGlyph aria-hidden />
-        </TextLink>
       </HStack>
     </Section>
   );

@@ -9,11 +9,6 @@ export const fastModel = () => env("AI_FAST_MODEL", "optional") ?? "claude-haiku
 export const chatModel = () => env("AI_MODEL", "optional") ?? "claude-haiku-5-5";
 /** A signed-in reader's chat with Fast off: reads more before it answers. */
 export const deepModel = () => env("AI_DEEP_MODEL", "optional") ?? "claude-sonnet-5-5";
-/**
- * The Graphics tool's SVG drawing: Opus, the most capable, at high effort, since a drawing written
- * by hand is only as good as the care taken over it, and Sonnet's first plates were outlines.
- */
-export const drawModel = () => env("AI_DRAW_MODEL", "optional") ?? "claude-opus-5-5";
 
 /** What `pnpm db ai:write` writes with: work done once and read by everyone. */
 export const WRITER = "claude-opus-5-5";

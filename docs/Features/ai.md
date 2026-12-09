@@ -18,8 +18,6 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   (`search.md`).
 - **Library search**, no model at all: passages from the sources beside the Quran. No part of
   the site calls it today.
-- **The Graphics tool**'s tasks, `image` and `image-remove`, and `canva-authorize` and
-  `canva-connect` for the Canva account that draws, for developers (`graphics.md`).
 - **Written ahead**, not when a reader asks: the accounts, overviews, verse notes and other
   content `pnpm db ai:write` leaves as SQL, and what the writers keep filled (`writers.md`).
 
@@ -27,8 +25,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 
 - `packages/db/supabase/functions/ai/`:
   - `tasks.ts`: the uses (`overview`, `search`, `chat`, `share`, `open`, `allowance`, `library`,
-    `library-extract`, `image`, `image-remove`, `canva-authorize`, `canva-connect`), each with the role it needs and the day's
-    allowance it spends.
+    `library-extract`), each with the role it needs and the day's allowance it spends.
   - `handler.ts`: HTTP, who is calling and their role, the limits, CORS, errors, the cache
     headers and the log line. `index.ts` is the entry and `serve.ts` how it stops.
   - `wikisubmission.ts`: answers from the library with Claude, through `claude.ts` (the one
@@ -42,8 +39,6 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     service counts and spend reservations.
   - `models.ts`: every Claude model id the service and `pnpm db ai:write` ask, the variables
     that override them, and their list prices.
-  - `artwork.ts`: the two image tasks (`graphics.md`).
-  - `canva.ts`: the Canva account that draws, its sign-in and its kept tokens (`graphics.md`).
   - `library/`: the AI library (`ai-library.md`). `writers/`: the writers (`writers.md`).
   - `write/`: `pnpm db ai:write`, one file a kind, sharing `common.ts`, with `run.ts` its entry;
     `packages/db/scripts/ai-write.sh` runs it.
@@ -51,11 +46,11 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   each other, read by both (the web app as `@ws/db/contract`): the answer and its sources, the
   parts of a streamed answer, the error kinds, a library hit, the chat's bounds (`MAX_TURNS`,
   `MAX_TURN_CHARS`, `MAX_BODY_BYTES`, and a shared chat's `MAX_ANSWER_CHARS` and
-  `MAX_SHARE_BODY_BYTES`), the `image` task's input and result, and the prompts (`prompts.ts`:
+  `MAX_SHARE_BODY_BYTES`), and the prompts (`prompts.ts`:
   `AI_PROMPTS`, each use's name, note and default, and `promptBodies`, which lays the
   `ai_prompts` rows over them).
 - `apps/web/lib/ai/index.ts`: `askAi` (GET), `streamAi` (POST, for a conversation),
-  `searchEverything` (the reader's search), `generateImage`, `removeImage`, and `aiOrigin`,
+  `searchEverything` (the reader's search), and `aiOrigin`,
   which the root layout preconnects to.
 - `apps/web/lib/ai/chat-session.ts`, with `chat-saved.ts`, `chat-composer.ts`, `chat-hooks.ts`
   and `chat-fast.ts` beside it: the conversation as the web app holds it (`useChat`), and the
@@ -281,7 +276,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   allowances; burst state, active locks and service-wide usage remain.
 - **The service ceiling.** `ai_service_usage` holds separate daily allowances for answers and
   search overviews (3000 each by default) and searches (30000). Cached reads and removals spend
-  none. Each live answer, and each of the Graphics tool's drawings, reserves in
+  none. Each live answer reserves in
   `ai_spend_reservations` what it may cost at its model's list price (`priceOf` in
   `models.ts`): every model round reserves its complete request before sending, with input
   bounded by its UTF-8 bytes and output at its token limit, and settles at its reported usage.
@@ -348,8 +343,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 - Variables on the service, as `packages/db/ai.Dockerfile` lists and allows them:
   `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`,
   `OPENAI_API_KEY` and `AI_GUEST_SECRET`, all required; optional `AI_ALLOWED_ORIGINS`,
-  `AI_MODEL`, `AI_DEEP_MODEL`, `AI_FAST_MODEL`, `AI_DRAW_MODEL`, `OPENAI_MODEL`,
-  `OPENAI_IMAGE_MODEL` and `AI_WRITERS`. On the web app: `NEXT_PUBLIC_AI_URL`.
+  `AI_MODEL`, `AI_DEEP_MODEL`, `AI_FAST_MODEL`, `OPENAI_MODEL` and `AI_WRITERS`. On the web app: `NEXT_PUBLIC_AI_URL`.
 
 ## What it touches
 

@@ -189,7 +189,6 @@ expect 307 /dashboard/developer/ai/submissionai/prompts
 expect 307 /dashboard/developer/ai/submissionai/sources/quran
 expect 307 /dashboard/developer/ai/submissionai/sources/quran/documents/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
 expect 307 /dashboard/developer/ai/submissionai/runs/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
-expect 307 /dashboard/developer/ai/images
 expect 307 /dashboard/developer/ai/submissionai/limits
 expect 200 /sitemap.xml
 expect 200 /sitemap-pages.xml

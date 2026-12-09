@@ -63,8 +63,9 @@ against these implementations:
   account/address limits, no-store chat responses, and cacheable search/library responses.
 - AI library ingestion and search: stored source text and embeddings, provider processing,
   and enabled sources that inform answers even when hidden from public search.
-- `packages/db/supabase/functions/ai/artwork.ts`: persisted topic, composed prompt, model,
-  settings, and creator. Every image is stored in the public artwork bucket when it is drawn.
+- `graphics_runs` and the public artwork bucket: the topic, composed prompt, model, settings
+  and creator of each picture the removed Graphics tool drew, kept with the pictures
+  (`docs/Features/graphics.md`). Nothing writes them now.
 - Authentication, content changes, and staff tools: account records and attributed activity.
 - Profiles: religion and its affirmation date, and the community chosen. Profiles are read by
   their owner and by developers and above; `team()` shows a team member's name, picture, bio,

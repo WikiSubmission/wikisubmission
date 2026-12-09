@@ -3,7 +3,6 @@
 // no npm: or jsr: specifier, no Deno global, and relative imports with their .ts extension. The web
 // app reads them as `@ws/db/contract`.
 export * from "./ai.ts";
-export * from "./artwork.ts";
 export * from "./audience.ts";
 export * from "./email.ts";
 export * from "./library.ts";

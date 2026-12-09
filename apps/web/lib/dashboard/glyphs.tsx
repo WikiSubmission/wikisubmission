@@ -10,7 +10,6 @@ import {
   MusicGlyph,
   PeopleGlyph,
   PersonGlyph,
-  PhotoGlyph,
   SparkleGlyph,
   TableGlyph,
 } from "@ws/ui";
@@ -29,7 +28,6 @@ export const GLYPH: Record<TabGlyph, ComponentType<{ "aria-hidden"?: boolean }>>
   language: LanguageGlyph,
   music: MusicGlyph,
   table: TableGlyph,
-  photo: PhotoGlyph,
   info: InfoGlyph,
   edit: EditGlyph,
 };

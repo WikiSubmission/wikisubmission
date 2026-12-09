@@ -85,7 +85,7 @@ export const site = {
    */
   repositoryPublic: false,
   /**
-   * The production bucket Graphics keeps its pictures in, by path. A page links a kept picture
+   * The production bucket the site's stored graphics are in, by path. A page links a kept picture
    * here from every environment, a local one included.
    */
   artwork: "https://api.wikisubmission.org/storage/v1/object/public/artwork",

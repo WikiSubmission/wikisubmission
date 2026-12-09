@@ -407,26 +407,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"canva_connection": {
-                  Row: {
-                    "connected_at": string,"connected_by": string | null,"id": boolean,"sealed": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "connected_at"?: string,"connected_by"?: string | null,"id"?: boolean,"sealed": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "connected_at"?: string,"connected_by"?: string | null,"id"?: boolean,"sealed"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "canva_connection_connected_by_fkey"
-      columns: ["connected_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"communities": {
                   Row: {
                     "address": string,"area": string,"country": string,"created_at": string,"description": string,"disclaimer": boolean,"id": string,"image_url": string,"latitude": number | null,"locality": string,"longitude": number | null,"name": string,"place_id": string,"position": number,"published": boolean,"region": string,"time_zone": string,"updated_at": string,"vicinity": string

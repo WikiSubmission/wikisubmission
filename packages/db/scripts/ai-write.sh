@@ -49,4 +49,4 @@ write_host="${write_url#*://}"
 write_host="${write_host%%/*}"
 SUPABASE_URL="$write_url" SUPABASE_ANON_KEY="$write_anon" \
   SUPABASE_SERVICE_ROLE_KEY="$write_key" \
-  exec deno run --frozen --allow-net="api.anthropic.com,api.openai.com,$write_host" --allow-env=SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,ANTHROPIC_API_KEY,OPENAI_API_KEY,AI_MODEL,AI_DEEP_MODEL,AI_FAST_MODEL,AI_DRAW_MODEL,OPENAI_MODEL,OPENAI_IMAGE_MODEL,CANVA_CLIENT_ID,CANVA_CLIENT_SECRET,CANVA_IMAGE_MODEL,AI_GUEST_SECRET --allow-read=../../.written --allow-write=../../.written ai/write/run.ts "$@"
+  exec deno run --frozen --allow-net="api.anthropic.com,api.openai.com,$write_host" --allow-env=SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,ANTHROPIC_API_KEY,OPENAI_API_KEY,AI_MODEL,AI_DEEP_MODEL,AI_FAST_MODEL,OPENAI_MODEL,AI_GUEST_SECRET --allow-read=../../.written --allow-write=../../.written ai/write/run.ts "$@"

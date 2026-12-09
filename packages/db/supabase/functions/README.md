@@ -23,8 +23,8 @@ one a process cannot run without, named in the error when it is missing, or with
 it can, where a blank value counts as unset. Every service reads its optional variables through
 it; the ai service's required ones keep their own reads, because a missing one there is an
 `AiError("config")` the handler answers as 503. `contract/` is what the functions and
-the web app say to each other: the ai service's answers, sources, error kinds and chat bounds, the
-`image` task's input, result and row names, and the shelves' sections and kinds. The web app and
+the web app say to each other: the ai service's answers, sources, error kinds and chat bounds, and the
+shelves' sections and kinds. The web app and
 `@ws/quran` import it as `@ws/db/contract` rather than restating it, so it stays plain TypeScript
 that Node reads too: no `npm:` or `jsr:` specifier, no `Deno` global, and relative imports with
 their extension written out. A function never imports another function's folder.
@@ -132,10 +132,7 @@ address keys. Durable chat admission and daily allowances live in Postgres and a
 Developer > AI > Limits, through `allowances.ts`. The launch defaults are 3000 answers,
 3000 overviews, and 30000 searches per UTC day. A caller who leaves before the answer is logged as 499, not as a failure.
 Errors are typed: `input` 400, `auth` 401, `declined` 422 (the model refused), `limit` 429,
-`config` 503, `upstream` and `shape` 502, never cached. Tasks: `overview`, `search`, `chat`, `library`, `image` (`POST { prompt, topic, tone?, context?,
-transparent? }`, developers only, thirty an hour per person: one image drawn from
-`graphics_prompts`, see `artwork.ts` and `docs/Features/graphics.md`), and `image-remove`
-(`POST { id }`, developers only: a graphic's picture, then its run), and `library-extract`
+`config` 503, `upstream` and `shape` 502, never cached. Tasks: `overview`, `search`, `chat`, `library`, and `library-extract`
 (`POST { work, resource, revision }`, contributors only: a kept file's text read into its work).
 
 `overview` marks each answer `useful` or not; a results page shows a poor one as a single line.

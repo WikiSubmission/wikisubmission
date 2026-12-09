@@ -72,8 +72,8 @@ licensed to no one else.
 
 ## The graphics on the site
 
-The Graphics tool's output, including the home page's belief graphics, is stored in production
-and linked from the site. Its prompts are kept with the corresponding runs in the database.
+The graphics the dashboard's former Graphics tool drew, including the home page's belief
+graphics, are stored in production and linked from the site. Its prompts are kept with the corresponding runs in the database.
 Those graphics are outside the licenses in this document.
 
 ## The fonts

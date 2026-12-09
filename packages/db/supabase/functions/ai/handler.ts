@@ -6,8 +6,7 @@
 // to ask next, before the stream closes. A plain search and a useful overview may be kept by the
 // reader's browser for five minutes (`KEPT`); every other answer, a chat, a stream, an error or a
 // refusal, is `no-store`. Every call carries a bearer token: the site's anon
-// key, or a reader's session, which is what lets a signed-in reader ask for the deeper model and a
-// developer for the Graphics tool.
+// key, or a reader's session, which is what lets a signed-in reader ask for the deeper model.
 
 import type { AiAnswer, AiErrorKind, AnswerPart } from "../_shared/contract/index.ts";
 import { admitAddress, admitCaller } from "./admission.ts";

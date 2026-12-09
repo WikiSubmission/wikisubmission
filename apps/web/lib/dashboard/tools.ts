@@ -14,7 +14,6 @@ export type TabGlyph =
   | "language"
   | "music"
   | "table"
-  | "photo"
   | "info"
   | "edit";
 
@@ -138,13 +137,6 @@ export const TABS = [
     minimum: "developer",
     glyph: "table",
   },
-  {
-    id: "artwork",
-    title: "Artwork",
-    href: section("developer", "artwork"),
-    minimum: "developer",
-    glyph: "photo",
-  },
 ] as const satisfies ReadonlyArray<{
   id: string;
   title: string;
@@ -158,7 +150,7 @@ export const TABS = [
 export type Tab = (typeof TABS)[number];
 export type TabId = Tab["id"];
 
-export type DashboardGroupId = "people" | "content" | "operations" | "playground" | "account";
+export type DashboardGroupId = "people" | "content" | "operations" | "account";
 
 /**
  * The dashboard is arranged by the work people came to do. Roles still decide which entries a
@@ -179,11 +171,6 @@ const DASHBOARD_GROUPS = [
     id: "operations",
     title: "Operations",
     tabs: ["ai", "notifications", "notices", "whats-new", "data"],
-  },
-  {
-    id: "playground",
-    title: "Playground",
-    tabs: ["artwork"],
   },
   {
     id: "account",
@@ -450,16 +437,6 @@ export const TOOLS = [
     description:
       "The AI providers in full: each day's Claude and OpenAI usage and cost for the last month, and the organization's API keys.",
     tab: "ai",
-    minimum: "developer",
-  },
-  {
-    id: "graphics",
-    href: tabById("artwork").href,
-    root: true,
-    title: "Graphics",
-    description:
-      "Create full-color graphics for backdrops, page artwork, or transparent placement from one shared visual system and history.",
-    tab: "artwork",
     minimum: "developer",
   },
   {

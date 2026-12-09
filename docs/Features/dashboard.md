@@ -18,7 +18,6 @@ Sections stand under the work they hold (`DASHBOARD_GROUPS` in the registry):
 | People | Members, Communities, Requests |
 | Content | Library, Quran, Music, Writers |
 | Operations | AI, Push & Mails, Alerts, What's New, Data |
-| Playground | Artwork |
 | Your account | Profile, Notifications, Settings |
 
 Permissions decide which sections appear; the role ladder is not the navigation. Roles are one
@@ -136,7 +135,6 @@ filters as they were (`docs/Features/page-sheet.md`).
   `_frame/compose.tsx` and `_frame/people-table.tsx`.
 - What's New (developer; admins write): what each version of the app brought
   (`docs/Features/whats-new.md`).
-- Artwork (developer): the Graphics studio (`docs/Features/graphics.md`).
 
 Every timestamp is `When` in `apps/web/app/dashboard/_frame/local-time.tsx`: the moment in the
 reader's own time zone, short, with the whole of it and the zone on hover. The server knows no
@@ -364,12 +362,11 @@ Nothing of its own. It reads and writes other features' tables through their fun
   `cancel_writer_job`, reading `quran_days`.
 - Push & Mails: the notification tables, writing `notification_templates`, announcements and
   the devices through their admin functions.
-- Artwork: `graphics_prompts`, `graphics_runs` and the artwork bucket.
 
 ## What it touches
 
 Accounts and roles (`docs/Features/accounts.md`), the page sheet (`docs/Features/page-sheet.md`),
-the AI library (`docs/Features/ai-library.md`), Graphics (`docs/Features/graphics.md`), the
+the AI library (`docs/Features/ai-library.md`), the
 providers' admin APIs for the bills, every
 feature whose section it holds, and the navbar's account menu, which leads here.
 

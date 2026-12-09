@@ -1,20 +1,21 @@
 import type { GeometryTone } from "@ws/ui";
 import { Shelf, Text, VStack } from "@ws/ui";
+import { useId } from "react";
 import { CommunityTile } from "../../components/communities/community-tile";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
-import { countryName } from "../../lib/communities/time";
 import { listedPlaces } from "../../lib/communities/vicinities";
 import { CountryAll, LONG } from "./country-all";
 
 /**
- * One country's places under an area: its name as a group's heading (`titled`) where a country's
- * own area holds another beside it, the places as a row that scrolls sideways. In an area of many
- * (Europe) each card says its country in place of its state (`named`) and the row has no heading.
- * A long row ends on how many it holds and See all.
+ * One row of places under an area, scrolling sideways. In a country's own area a row is a
+ * country's, its name a group's heading (`titled`) where the area holds another beside it. An
+ * area of many (the Middle East) is one row of every place in it, with no heading, each card
+ * saying its country in place of its state (`named`). A long row ends on how many it holds and
+ * See all.
  */
 export function CountryShelf({
-  country,
+  name,
   rows,
   tone,
   titled = true,
@@ -23,7 +24,8 @@ export function CountryShelf({
   own,
   vicinities,
 }: {
-  country: string;
+  /** What the row holds, by name: a country, or the area where the row is all of it. */
+  name: string;
   rows: PublicCommunity[];
   tone: GeometryTone;
   titled?: boolean;
@@ -36,8 +38,7 @@ export function CountryShelf({
   /** The wider places, under which the communities that name one stand as one tile. */
   vicinities: readonly Vicinity[];
 }) {
-  const name = countryName(country) || "Elsewhere";
-  const id = `country-${country || "none"}`;
+  const id = useId();
   const places = listedPlaces(rows, vicinities);
   return (
     <section {...(titled ? { "aria-labelledby": id } : { "aria-label": name })}>

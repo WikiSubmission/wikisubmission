@@ -59,10 +59,10 @@ function byCountry(
 /**
  * The places, an area at a time, ordered for the reader as the app's list orders them
  * (`Community.byNearness`): the area holding their community first, then by how near each stands
- * to the city they keep, then the area holding their country, then the areas' own order. Within an
- * area a row a country, titled only where a country's own area holds another beside it; in an area
- * of many (Europe) no row is titled, and each card says its country in place of its state. The
- * places within a drive of
+ * to the city they keep, then the area holding their country, then the areas' own order. Within a
+ * country's own area a row a country, titled only where the area holds another beside it; an area
+ * of many (Europe) is one row with no title, a country's places together in it, and each card
+ * says its country in place of its state. The places within a drive of
  * the city lead it with the Nearby pill. Each area's title folds its places away and opens them
  * again under the accent chevron at its end, as the app's region headings do. Every area starts
  * open, so a reader sees every place without a tap.
@@ -105,19 +105,32 @@ export function NearAreas({
           {g.title}
         </FoldTitle>
         <VStack id={id} spacing="lg" hidden={!open}>
-          {countries.map(([country, rows]) => (
+          {g.country ? (
+            countries.map(([country, rows]) => (
+              <CountryShelf
+                key={country || "none"}
+                name={countryName(country) || "Elsewhere"}
+                rows={rows}
+                tone={g.tone}
+                titled={countries.length > 1}
+                near={near}
+                own={own}
+                vicinities={vicinities}
+              />
+            ))
+          ) : (
+            // An area of many countries is one row, a country's places kept together in it.
             <CountryShelf
-              key={country || "none"}
-              country={country}
-              rows={rows}
+              name={g.title}
+              rows={countries.flatMap(([, rows]) => rows)}
               tone={g.tone}
-              titled={g.country && countries.length > 1}
-              named={!g.country}
+              titled={false}
+              named
               near={near}
               own={own}
               vicinities={vicinities}
             />
-          ))}
+          )}
         </VStack>
       </VStack>
     );

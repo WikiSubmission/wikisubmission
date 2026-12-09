@@ -30,7 +30,7 @@ submitters gather, and Online, their groups on Discord, WhatsApp, Facebook or Re
   Instagram), named everywhere by its address's first line (`locationName` in
   `apps/web/lib/communities/address.ts`). One that Google placed no finer than an area is marked
   `approximate`, and the public page offers it as the general area and says whom to ask for the
-  exact address.
+  exact address, under a gathering and where the community lists a place and no gathering alike.
 - A contact is a person to reach, whether or not they have an account, with their ways to be
   reached (phone, email, Instagram, Discord username). Contacts and locations are shared: one
   record can serve several communities, and a contact several online groups.
@@ -127,12 +127,13 @@ as the list scrolls.
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
   title.
-- Within an area, a row a country (`country-shelf.tsx`). An area is one country's own when it
-  holds that country alone (Turkey) or its title is the name of one it holds (the United States,
-  which also holds Puerto Rico) (`areaIsCountry`, the app's `Area.isCountry`); its rows are
-  titled only where it holds another country too, and its cards say their state. In an area of
-  many (Europe), and among the places in no area, no row is titled and each card says its country
-  in place of its state, so Stockholm reads Sweden; the area's own page does the same. The reader's own community leads (`ownFirst`), then the places within 200 km of their
+- Within a country's own area, a row a country (`country-shelf.tsx`). An area is one country's
+  own when it holds that country alone (Turkey) or its title is the name of one it holds (the
+  United States, which also holds Puerto Rico) (`areaIsCountry`, the app's `Area.isCountry`); its
+  rows are titled only where it holds another country too, and its cards say their state. An area
+  of many (Europe, the Middle East), and the places in no area, are one row with no title, a
+  country's places together in it, and each card says its country in place of its state, so
+  Stockholm reads Sweden; the area's own page does the same. The reader's own community leads (`ownFirst`), then the places within 200 km of their
   city, nearest first, then the rest of the reader's own country nearest first, then the rest in
   the order a keeper set (`nearFirst`, `lib/communities/order.ts`). A row of more than six tiles
   ends on See all, which raises a sheet of every one as a grid under a search field
@@ -335,6 +336,11 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-08: An area of many countries is one row, on the site and in the app: a row a country
+  had stood Riyadh and Dubai each alone on a line of its own. A place given as its area says so
+  where the community lists no gathering too, with the note beneath it cut to "No times are
+  listed yet." where every place has already said whom to ask; it had said so only under a
+  gathering, so Chennai and Ahmedabad read as exact addresses.
 - 2026-12-08: A phone number is spaced where it is saved, not where it is shown: the app's
   editor had stored bare digits, which the app then showed unspaced. The numbers already stored
   bare are respaced by a one-time edit of production's content. The home page's communities and the app's Explore row

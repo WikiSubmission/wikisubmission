@@ -1006,7 +1006,7 @@ struct CommunitiesHome: View {
   /// one picked there, opened here once it has lowered.
   @State private var listing = false
   @State private var picked: String?
-  /// The country whose every community stands in the See all sheet, with them.
+  /// The row whose every community stands in the See all sheet, with them.
   @State private var seeingAll: CountryAll?
   /// The regions the reader folded, by title; every region starts open.
   @State private var turned: Set<String> = []
@@ -1014,7 +1014,8 @@ struct CommunitiesHome: View {
   @State private var query = ""
   private let store = LocalStore.shared
 
-  /// A country's communities under See all: the sheet's title and its rows.
+  /// A row's communities under See all, a country's or a region's of many: the sheet's title
+  /// and its rows.
   struct CountryAll: Identifiable {
     let title: String
     let items: [Community]
@@ -1113,10 +1114,11 @@ struct CommunitiesHome: View {
             let near = store.contents.place.map { Community.near(all, to: $0) } ?? []
             let nearIDs = Set(near.map(\.id))
             // Each region folds under its title, as the site's page folds its areas, every one
-            // open at first, and within one, a shelf of cards a country, those within a drive
-            // first. A country's own region names a country over its shelf only where it holds
-            // another; in a region of many (Europe) each card says its country in place of its
-            // state, so Stockholm reads as Sweden's, and no shelf is titled.
+            // open at first, and within a country's own, a shelf of cards a country, those within
+            // a drive first, a country named over its shelf only where the region holds another.
+            // A region of many (Europe) is one shelf with no title, a country's places together
+            // in it, and each card says its country in place of its state, so Stockholm reads as
+            // Sweden's.
             ForEach(groups, id: \.title) { region in
               let open = !turned.contains(region.title)
               regionHeader(region.title, open: open)
@@ -1129,19 +1131,23 @@ struct CommunitiesHome: View {
                 let countries = ordered.map(\.country).reduce(into: [String]()) { kept, c in
                   if !kept.contains(c) { kept.append(c) }
                 }
-                ForEach(countries, id: \.self) { country in
-                  let items = ordered.filter { $0.country == country }
-                  let own = Community.isCountryArea(of: items)
+                let own = Community.isCountryArea(of: region.items)
+                let grouped = countries.map { country in ordered.filter { $0.country == country } }
+                let shelves: [(title: String, items: [Community])] = own
+                  ? grouped.map { (title: $0.first?.countryName ?? "", items: $0) }
+                  : [(title: region.title, items: grouped.flatMap { $0 })]
+                ForEach(shelves, id: \.title) { row in
+                  let items = row.items
                   VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-                    if own, countries.count > 1, let first = items.first {
-                      Text(first.countryName).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
+                    if own, shelves.count > 1 {
+                      Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
                         .padding(.horizontal, margin)
                     }
                     shelf(items, near: nearIDs, named: !own)
                     if Community.listed(items).count > Self.long {
                       // See all, a small glass pill with its chevron, as the site's row ends.
                       Button {
-                        seeingAll = CountryAll(title: items.first?.countryName ?? "", items: items)
+                        seeingAll = CountryAll(title: row.title, items: items)
                       } label: {
                         HStack(spacing: WSTokens.Space.xs) {
                           Text("See all")

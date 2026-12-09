@@ -2222,9 +2222,10 @@ enum CommunityWords {
   static var choose: LocalizedStringKey { "Choose your community" }
 }
 
-/// A stored number as it is read, spaced as the site shows it ("+1 408 422 4279"): a North American
-/// number stored as bare digits ("+14084224279") is spaced; any other, or one already written with
-/// spaces or marks, is shown as it was kept.
+/// A stored number as it is read. Numbers are kept spaced where they are saved (the site's actions,
+/// `phoneAsKept`), so a client shows the stored words and formats nothing itself. The one case left
+/// here is a North American number an older build stored as bare digits ("+14084224279"), which is
+/// spaced; any other is shown as it was kept.
 enum PhoneNumber {
   static func shown(_ raw: String) -> String {
     let number = raw.trimmingCharacters(in: .whitespaces)

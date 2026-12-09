@@ -25,6 +25,8 @@ test("a number is kept international, its code the country's where none was type
   assert.equal(phoneKept("+44 20 7946 0958", "US"), "+44 20 7946 0958");
   assert.equal(phoneKept("801", "US"), null);
   assert.equal(phoneKept("8018503875", undefined), null);
+  // What the app's editor sends: the digits as typed, with their code and no country beside them.
+  assert.equal(phoneKept("+18018503875", undefined), "+1 801 850 3875");
 });
 
 test("a number stored as bare digits is shown spaced, and a non-number as written", () => {

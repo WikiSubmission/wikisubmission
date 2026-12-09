@@ -7,7 +7,7 @@ import { COMMUNITY_ID, isUuid } from "@ws/db";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
 import { requireTool } from "../../../_frame/access";
-import { CONTACT_FIELDS, instagramHandle } from "../fields";
+import { CONTACT_FIELDS, instagramHandle, phoneAsKept } from "../fields";
 import { contactHref } from "../links";
 import { refresh, refused, said } from "./common";
 
@@ -38,7 +38,8 @@ export async function setContact(
 ): Promise<string | null> {
   await requireTool("physical");
   if (!isUuid(id) || typeof key !== "string" || typeof value !== "string") return NOT_SAVED_SHORT;
-  const kept = key === "instagram" ? instagramHandle(value) : value;
+  const kept =
+    key === "instagram" ? instagramHandle(value) : key === "phone" ? phoneAsKept(value) : value;
   const wrong = refused(CONTACT_FIELDS, key, kept);
   if (wrong) return wrong;
   const db = await authClient();

@@ -311,6 +311,14 @@ export const LOCATION_WAYS: ReadonlyArray<RecordField<Location>> = [
   },
 ];
 
+/**
+ * A number as an action keeps it, whoever sent it: international, "+966 55 198 9386", so the
+ * site and the apps show the stored words and none formats a number itself. The app's editor
+ * sends what was typed, which was once stored as bare digits. Anything that is no number with
+ * its country code is left as typed, for the check to refuse.
+ */
+export const phoneAsKept = (raw: string) => phoneKept(raw, undefined) ?? raw.trim();
+
 /** A site as kept: https where none was typed, "masjid.org" saved as "https://masjid.org". */
 export const websiteKept = (raw: string) => {
   const typed = raw.trim();

@@ -8,7 +8,13 @@ import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
 import { geocode, PLACE_MARK, suggestPlaces } from "../../../../../lib/geocode";
 import { requireTool } from "../../../_frame/access";
-import { instagramHandle, LOCATION_FIELDS, LOCATION_WAYS, websiteKept } from "../fields";
+import {
+  instagramHandle,
+  LOCATION_FIELDS,
+  LOCATION_WAYS,
+  phoneAsKept,
+  websiteKept,
+} from "../fields";
 import { locationHref } from "../links";
 import { refresh, refused, resolved, said } from "./common";
 
@@ -64,7 +70,13 @@ export async function setLocation(
   await requireTool("physical");
   if (!isUuid(id) || typeof key !== "string" || typeof value !== "string") return NOT_SAVED_SHORT;
   const kept =
-    key === "instagram" ? instagramHandle(value) : key === "website" ? websiteKept(value) : value;
+    key === "instagram"
+      ? instagramHandle(value)
+      : key === "website"
+        ? websiteKept(value)
+        : key === "phone"
+          ? phoneAsKept(value)
+          : value;
   const wrong = refused([...LOCATION_FIELDS, ...LOCATION_WAYS], key, kept);
   if (wrong) return wrong;
   const at = key === "address" ? await resolved(kept) : null;

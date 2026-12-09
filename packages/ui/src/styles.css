@@ -1573,6 +1573,28 @@
     padding-block: calc(var(--spacing-xs) - var(--spacing-hairline));
   }
   /*
+   * A fact whose value is words (`Fact`): its name stands on the value's first line, so a value
+   * that runs to more lines leaves the name at the top, not midway down it. The two meet on their
+   * first baselines, and the value's line box is at least the row's height less its insets and
+   * the hairline above it (`--fact-line`), its words centered in it, so a single line still
+   * stands mid-row as every other row's does. The name keeps under it the room that centering
+   * leaves over a line, so a name of two lines beside a value of one has as much below as above.
+   * A value that is a control keeps the middle: a glyph or a switch has no line to meet.
+   */
+  .records-words {
+    --fact-inset: calc(var(--spacing-xs) - var(--spacing-hairline));
+    --fact-line: calc(var(--spacing-row) - 2 * var(--fact-inset) - var(--spacing-hairline));
+  }
+  .records-words > :is(th, td) {
+    vertical-align: baseline;
+  }
+  .records-words > th {
+    padding-bottom: calc(var(--fact-inset) + (var(--fact-line) - 1lh) / 2);
+  }
+  .records-words > td > span {
+    min-height: var(--fact-line);
+  }
+  /*
    * One hairline between every row, edge to edge, as a table rules them. It never moves: a hover
    * or a wash tints the row beneath it and the lines stay where they are.
    */
@@ -1730,6 +1752,26 @@
     }
     .records-facts .records-setting > td {
       flex: none;
+    }
+    /*
+     * Words meet their name on the first line here too (`records-words`, above). The cells no
+     * longer stretch to the row, so the hairline between rows is the row's own: on the cells it
+     * stepped down with the shorter one.
+     */
+    .records-facts .records-fact + .records-fact {
+      border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+    }
+    .records-facts .records-fact + .records-fact > :is(th, td) {
+      border-top: none;
+    }
+    .records-facts .records-words:not(.records-long) {
+      align-items: baseline;
+    }
+    .records-facts .records-words {
+      --fact-line: calc(var(--spacing-hit) - 2 * var(--fact-inset) - var(--spacing-hairline));
+    }
+    .records-facts .records-words > td > span {
+      overflow-x: visible;
     }
     /* A long value runs under its name, the full width, the name a heading's distance above. */
     .records-facts .records-long {

@@ -457,7 +457,8 @@ export type FactProps<T extends ElementType = "a"> = {
 } & Omit<ComponentProps<T>, "as" | "className" | "children" | "href" | "name">;
 
 /**
- * One fact in `Facts`. With `href` the row is one link, its value stretched over it. With
+ * One fact in `Facts`. A value of words that runs to more lines keeps its name on its first line,
+ * at the top, rather than midway down it. With `href` the row is one link, its value stretched over it. With
  * `detail` it is a setting: the name and its line take the width, the control fits beside them.
  */
 export function Fact<T extends ElementType = "a">({
@@ -473,6 +474,8 @@ export function Fact<T extends ElementType = "a">({
   ...rest
 }: FactProps<T>) {
   const setting = detail !== undefined;
+  // A value that is words alone: its name stands on its first line (`records-words`).
+  const words = !setting && (typeof children === "string" || typeof children === "number");
   const Tag = (as ?? LinkElement) as ElementType;
   return (
     <tr
@@ -480,6 +483,7 @@ export function Fact<T extends ElementType = "a">({
       className={cn(
         "records-row records-fact",
         setting && "records-setting",
+        words && "records-words",
         long && "records-long",
         href && "records-linked hover-wash cursor-pointer",
         className,

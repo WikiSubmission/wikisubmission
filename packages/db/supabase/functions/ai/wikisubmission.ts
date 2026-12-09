@@ -360,9 +360,11 @@ export async function answerFromLibrary(
         "Passages found for this question:",
         passages.length ? passages.map((p, i) => describe(p, i + 1)).join("\n\n") : "(none)",
         "",
-        'Where a sentence names a passage\'s work, name it as the passage does: an issue of the newsletter by its month and year, a book, article or recording by its title, Dr. Khalifa\'s own writing as his. Never "a newsletter" or "the newsletter" alone, which names nothing a reader can open.',
+        // Said here, beside the question, as well as in the system prompt: this is where the
+        // passages' own labels are freshest, and an answer that read them last opened on them.
+        'State each point as what is so, then its number: the number is the credit. No sentence opens on a work, an issue or an author, and none says what a work notes, concludes, adds, explains or points out ("The Submitters Perspective of May 1988 notes that", "The March 2006 issue concludes that"). Name a work in a sentence only where the reader asked about that work, where a quote\'s words must be someone\'s, or where two works differ. There, name it as the passage does: an issue of the newsletter by its month and year, a book, article or recording by its title, Dr. Khalifa\'s own writing as his, never "a newsletter" or "the newsletter" alone, which names nothing a reader can open.',
         positions.length
-          ? `The first ${positions.length === 1 ? "passage is a position" : `${positions.length} passages are positions`} WikiSubmission's editors reviewed: a statement of what the work teaches, with the words that establish it and whose they are. Where one bears on the question, build on it: state what it holds as what is so, cite it by its number as any passage, and credit its words as marked: his own from his own work, a verse as the Quran's, the newsletter's to the newsletter by its issue, never to him. Never call it a position or say it was reviewed.`
+          ? `The first ${positions.length === 1 ? "passage is a position" : `${positions.length} passages are positions`} WikiSubmission's editors reviewed: a statement of what the work teaches, with the words that establish it and whose they are. Where one bears on the question, build on it: state what it holds as what is so and cite it by its number as any passage. Where you quote its words, they are whose they are marked: his own from his own work, a verse the Quran's, the newsletter's the newsletter's and never his. Never call it a position or say it was reviewed.`
           : "",
         scope ? `The reader narrowed this to ${scope}: draw on it alone.` : "",
         messages.length

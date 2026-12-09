@@ -21,7 +21,10 @@ export const inert = (text: string) => text.replace(/</g, "&lt;").replace(/>/g, 
 
 /**
  * A passage as Claude reads it: its number, what and where it is, then its text, in a block that
- * marks it as material rather than as part of the conversation.
+ * marks it as material rather than as part of the conversation. A label says what a passage is and
+ * whose words it holds, and never tells the answer to credit it: read on every passage, "credited
+ * by its issue" outweighed the standing rule that a sentence leads with its point, and answers
+ * opened on the issue.
  */
 export function describe(p: LibraryPassage, n: number): string {
   const where =
@@ -31,12 +34,12 @@ export function describe(p: LibraryPassage, n: number): string {
         : `Quran ${p.locator} (${p.title})`
       : p.kind === "positions"
         ? p.documentMeta.format === "newsletter"
-          ? `Reviewed position drawn from "${p.title}", the community's newsletter, with the words that establish it: the newsletter's, to be credited to it by its issue, not to Dr. Khalifa`
+          ? `Reviewed position drawn from "${p.title}", an issue of the community's newsletter, with the words that establish it: the newsletter's words, not Dr. Khalifa's`
           : `Reviewed position drawn from "${p.title}"${author(p) ? ` by ${author(p)}` : ""}, with the words that establish it`
         : p.kind === "recording"
           ? `Machine transcript of a recording by ${author(p)}, "${p.title}", at ${p.locator}`
           : p.kind === "newsletter"
-            ? `${p.title}, ${p.locator}: the Submitters Perspective, credited to the newsletter by its issue, never to Dr. Khalifa`
+            ? `${p.title}, ${p.locator}: an issue of the community's newsletter; its words are the newsletter's, not Dr. Khalifa's`
             : p.kind === "book"
               ? `"${p.title}", a book by ${author(p)}, ${p.locator}`
               : p.kind === "post"

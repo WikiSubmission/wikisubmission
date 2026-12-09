@@ -3,7 +3,7 @@
 // database, the indexer's admission and imports.
 import { assertEquals } from "@std/assert";
 import { createClient } from "@supabase/supabase-js";
-import { readCitations } from "../citations.ts";
+import { describe, readCitations } from "../citations.ts";
 import { handle } from "../handler.ts";
 import { beginRun } from "./admission.ts";
 import { describeWork, keep } from "./describe.ts";
@@ -157,6 +157,27 @@ Deno.test("an answer's citations become its sources, and made-up ones are droppe
     },
     { kind: "appendix", label: "Appendix 15", number: 15, footnote: 2 },
   ]);
+});
+
+Deno.test("a passage's label says what it is and never tells the answer to credit it", () => {
+  // Read on every passage, an instruction to credit a work outweighs the standing rule that a
+  // sentence leads with its point, and the answer opens on the issue.
+  const kinds: Array<Partial<LibraryPassage>> = [
+    { source: "newsletters", kind: "newsletter", title: "Submitters Perspective, May 1988" },
+    {
+      source: "positions",
+      kind: "positions",
+      title: "Submitters Perspective, May 1988",
+      documentMeta: { format: "newsletter" },
+    },
+    { source: "books", kind: "book", title: "Quran, Hadith and Islam" },
+  ];
+  for (const over of kinds) {
+    const label = describe(passage({ url: null, meta: {}, locator: "Page 3", ...over }), 1);
+    assertEquals(/\bcredit|\bname it\b|\bcite\b/i.test(label), false, label);
+  }
+  const issue = describe(passage({ url: null, meta: {}, locator: "Page 3", ...kinds[0] }), 2);
+  assertEquals(issue.includes("not Dr. Khalifa's"), true);
 });
 
 Deno.test("a cited work is a footnote, one number for each source in the order it first appears", () => {

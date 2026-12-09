@@ -356,6 +356,13 @@ repository.
 
 ## Decisions
 
+- 2026-12-08: Answers still opened sentences on an issue ("The Submitters Perspective of October
+  2006 concludes that") after the system prompt forbade it. The cause was in the service, not the
+  prompt: every newsletter passage's label said "credited to the newsletter by its issue", and the
+  line beside the question said how to name a work. A passage's label now says only what it is
+  and whose words it holds (`ai/citations.ts`, with a test), and the line beside the question
+  says the number is the credit and when a work may be named. An edited `system` row on the
+  dashboard does not carry the default's new wording until it is edited or set to default.
 - 2026-12-06: A sura's menu offers Ask, a chat about the sura, in place of its overview written
   ahead; a verse chat's head is centered with the verse's compact card. Site and app.
 - 2026-12-06: An answer leads every sentence with its point and lets the footnote name the

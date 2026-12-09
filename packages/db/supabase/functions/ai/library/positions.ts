@@ -107,8 +107,8 @@ const VOICE: Record<PositionQuote["voice"], string> = {
 
 /**
  * Whose words a quote is in a work that is not his own: the newsletter's articles are his and
- * others', often unsigned, so a quote there is the newsletter's unless it is scripture, and an
- * answer credits the newsletter by its issue, never him, for it.
+ * others', often unsigned, so a quote there is the newsletter's unless it is scripture, and
+ * never his.
  */
 const VOICE_IN_OTHERS: Record<PositionQuote["voice"], string> = {
   khalifa: "the newsletter's words, in his name",

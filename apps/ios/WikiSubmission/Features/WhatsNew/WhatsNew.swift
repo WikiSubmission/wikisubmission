@@ -6,8 +6,8 @@ import WSTokens
 /// What's New (docs/Features/whats-new.md): what a version of the app brought, written on the
 /// dashboard as an edition of a few features. The five newest this build may see stand in Notices
 /// as What's New sets them, the bell's dot on them until the newest is seen, and every one is kept
-/// under What's New in Settings. Read from `whats_new_for` with the build's version, which leaves out
-/// editions for later versions, and kept on the device so Settings holds them offline. Which
+/// under All updates at their foot. Read from `whats_new_for` with the build's version, which leaves out
+/// editions for later versions, and kept on the device so Notices holds them offline. Which
 /// version was last seen stays on the device: an edition edited after it was seen is not new again.
 @MainActor @Observable
 final class WhatsNewStore {
@@ -102,21 +102,21 @@ final class WhatsNewStore {
     editions = read.filter { !WhatsNew.isNewer($0.version, than: build) }
     storeVersion = await store
     // The drafts are a developer's and are read fresh; only what is published is kept, and only
-    // up to this build, which is what Settings and the dot read offline.
+    // up to this build, which is what Notices and the dot read offline.
     let kept = editions.filter { !$0.isDraft }
     if let data = try? JSONEncoder().encode(kept) {
       UserDefaults.standard.set(data, forKey: Preferences.Key.whatsNewEditions)
     }
   }
 
-  /// An edition was shown, in Notices or in Settings: nothing at or under its version is new.
+  /// An edition was shown, in Notices or under All updates: nothing at or under its version is new.
   func markSeen(_ edition: Edition) {
     guard !edition.isDraft, WhatsNew.isNewer(edition.version, than: seen) else { return }
     seen = edition.version
     UserDefaults.standard.set(edition.version, forKey: Preferences.Key.whatsNewSeen)
   }
 
-  /// Settings showed them all: the newest published one counts as seen.
+  /// All updates showed them all: the newest published one counts as seen.
   func markAllSeen() {
     if let newest = editions.first(where: { !$0.isDraft }) { markSeen(newest) }
   }
@@ -159,7 +159,7 @@ enum WhatsNew {
 
   /// The one edition that is new: the newest published one with a feature, at or under the
   /// build's version and above the version last shown (any, where `seen` is nil). Only the
-  /// newest, so a reader who skipped three versions is told of one; the rest are in Settings.
+  /// newest, so a reader who skipped three versions is told of one; the rest are in Notices.
   static func next(_ editions: [WhatsNewStore.Edition], build: String, seen: String?) -> WhatsNewStore.Edition? {
     open(editions, build: build, seen: seen).max { isNewer($1.version, than: $0.version) }
   }
@@ -179,7 +179,7 @@ enum WhatsNew {
   }
 }
 
-/// An edition as What's New lists it, in Settings and in Notices: its features as rows under its
+/// An edition as What's New lists it, in Notices and under All updates: its features as rows under its
 /// version, a developer's draft marked, its title beneath where it has one.
 struct WhatsNewSection: View {
   let edition: WhatsNewStore.Edition
@@ -288,7 +288,7 @@ struct WhatsNewFeatureRow: View {
   }
 }
 
-/// What's New in Settings: every edition this build may see, the newest first, each under its
+/// All updates, from the foot of Notices: every edition this build may see, the newest first, each under its
 /// version; a developer's drafts stand among them, marked. Opening it counts them as seen.
 struct WhatsNewView: View {
   let open: (String) -> Void

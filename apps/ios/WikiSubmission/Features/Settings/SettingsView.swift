@@ -233,17 +233,6 @@ struct SettingsView: View {
               Image(systemName: "info.circle").foregroundStyle(WSTokens.Color.ink1)
             }
           }
-          if !WhatsNewStore.shared.editions.isEmpty {
-            NavigationLink {
-              WhatsNewView(open: follow)
-            } label: {
-              Label {
-                Text("What's New").foregroundStyle(WSTokens.Color.ink1)
-              } icon: {
-                Image(systemName: "sparkles").foregroundStyle(WSTokens.Color.ink1)
-              }
-            }
-          }
           SettingRow(title: "Contact", systemImage: "envelope", value: "", leaves: true) {
             if let letter = AppConfig.supportLetter { openURL(letter) }
           }

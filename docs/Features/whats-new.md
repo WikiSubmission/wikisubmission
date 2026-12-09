@@ -1,7 +1,7 @@
 # What's New
 
 What a version of the app brought, written on the dashboard as an edition of a few features,
-shown once after updating and kept in Settings. Update this file in the same change that makes it
+shown once after updating and kept in Notices. Update this file in the same change that makes it
 stale.
 
 ## What it is
@@ -18,7 +18,7 @@ start or end; a build at or past its version sees it once.
 | --- | --- |
 | After an update | The bell carries a red dot until Notices is opened |
 | In Notices | After the notices, the five newest editions the build may see, set as What's New sets them (`WhatsNewSection`): each under its version, a row a feature with its symbol or picture, then All updates where there are more |
-| In Settings | What's New, under About, lists every edition by version, newest first; All updates opens the same list |
+| All updates | At the foot of Notices where there are more than five: every edition by version, newest first. Settings carries no row of its own for it |
 | A feature with a page | Its row in the list carries a chevron; a press opens that screen |
 
 ## Where it lives
@@ -32,7 +32,7 @@ start or end; a build at or past its version sees it once.
   `actions.ts` every write.
 - App: `apps/ios/WikiSubmission/Features/WhatsNew/WhatsNew.swift` holds the store
   (`WhatsNewStore`), the rules of what is new (`WhatsNew`), an edition's section
-  (`WhatsNewSection`) and the Settings screen (`WhatsNewView`). `NoticesView`
+  (`WhatsNewSection`) and the list of every edition (`WhatsNewView`). `NoticesView`
   (`Features/Notices/Notices.swift`) lists the five newest after the notices; `RootView`'s bell
   carries the dot, and Settings' Notices row counts the edition with the notices;
   `WikiSubmissionApp` reads the editions.
@@ -45,9 +45,9 @@ same dialog to change or remove it, and the grips set the order. Published is a 
 an edition with no feature; a published edition keeps its last feature. Taking it back to a draft
 removes it from readers on their next read.
 
-**A symbol.** A feature names an SF Symbol, drawn in the accent beside its name in Settings' list.
+**A symbol.** A feature names an SF Symbol, drawn in the accent beside its name in the list.
 The dashboard cannot draw one (they are the system's, for Apple's platforms), so its preview names
-it; the look is checked in the app, where a developer sees drafts under What's New in Settings,
+it; the look is checked in the app, where a developer sees drafts under All updates in Notices,
 marked as drafts. A name the phone's iOS does not have draws as the sparkle. A picture, where given
 and loaded, stands in the symbol's place. The notice in Notices is words alone.
 
@@ -55,7 +55,7 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
 
 - Notices leads with the newest published edition with a feature, at or under the build's
   version (`WhatsNewStore.newest`), seen or not. The app asks `whats_new_for` with no version, so
-  the later editions come too, and keeps them apart (`WhatsNewStore.later`): the dot, Settings and
+  the later editions come too, and keeps them apart (`WhatsNewStore.later`): the dot, All updates and
   what is kept offline read only those at or under the build. A draft never stands there, for a
   developer either.
 - Above them, where the App Store offers a version past the build (Apple's public lookup by the
@@ -65,10 +65,10 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
   section of the version the phone is on carries a green verified seal after its name.
 - The bell's red dot stands while that edition is above the version last seen on the device
   (`WhatsNewStore.pending`): three versions skipped is one dot and one notice. The rest are in
-  Settings.
+  Notices.
 - A new install is told nothing: the build it came with counts as seen, so its first dot is for
   its first update. An install from before the app kept this is told of the newest once.
-- It counts as seen when Notices opens, or when Settings lists the editions. An edition edited
+- It counts as seen when Notices opens, or when All updates lists the editions. An edition edited
   after that is not new again.
 - With no connection the read fails and nothing is lost: the dot comes after the next read that
   succeeds (at launch, on coming to the front, on a sign-in or sign-out).
@@ -90,7 +90,7 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
   `packages/db/scripts/fixtures/070_whats_new.sql`: loaded locally by `pnpm db load`, and taken
   by production with `pnpm db prod:run`. They are a first wording to edit on the dashboard.
 - On the device: `ws.whatsNew.seen` (the version last shown) and `ws.whatsNew.editions` (the
-  published editions as last read, for Settings offline).
+  published editions as last read, for Notices offline).
 
 ## What it touches
 
@@ -102,4 +102,5 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
 
 ## Decisions
 
-None yet.
+- 2026-12-08: Settings' About no longer carries a What's New row. The editions are reached from
+  Notices alone, under All updates.

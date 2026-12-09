@@ -130,10 +130,10 @@ export const meetupKindChoices = cache(
 let guestClient: WsClient | undefined;
 const guest = () => (guestClient ??= createWsClient({ ...serverSupabaseEnv(), fetch: timedFetch }));
 
-/** A contact's columns a guest may read: all but the full name. */
+/** A contact's columns a guest may read: its name through `short_name`, the column the public reads. */
 const GUEST_CONTACT = "id, short_name, phone, email, instagram, discord, created_at, updated_at";
 
-/** A contact as a guest reads it, the short name as its name. */
+/** A contact as a guest reads it, its name from the column the public reads. */
 const asContact = (t: Omit<Contact, "name">): Contact => ({ ...t, name: t.short_name ?? "" });
 
 /** The people linked to a community, in their order, then by id, as the public page lists them. */

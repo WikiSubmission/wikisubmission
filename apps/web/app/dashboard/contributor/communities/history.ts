@@ -5,7 +5,6 @@ import { communityAreas } from "../../../../lib/communities";
 import { type Area, areaTitle } from "../../../../lib/communities/areas";
 import { countryName, WEEKDAYS } from "../../../../lib/communities/time";
 import { changedBy } from "../../../../lib/dashboard/profiles";
-import { shortName } from "../../../../lib/names";
 
 /** A value as the log keeps it: the generated `Json`, which the package does not export. */
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -77,8 +76,8 @@ const LABEL: Record<string, string> = {
   region: "State",
   country: "Country",
   area: "Area",
-  aliases: "Other IDs",
   image_url: "Picture",
+  aliases: "Other IDs",
   position: "Order",
   location_id: "Place",
   kind: "Kind",
@@ -92,9 +91,9 @@ const LABEL: Record<string, string> = {
   instagram: "Instagram",
   discord: "Discord",
 };
+
 /** A value that holds nothing: none, no words, or a list with no members. */
 const empty = (v: Json) => v === null || v === "" || (Array.isArray(v) && v.length === 0);
-
 
 /** A value as words: nothing for an empty one, a day by name, a time to the minute, a country by name. */
 function shown(column: string, value: Json, areas: readonly Area[]): string {
@@ -130,8 +129,8 @@ const NOUN: Record<string, string> = {
   location_id: "meeting place",
   starts_at: "start time",
   ends_at: "end time",
-  aliases: "other IDs",
   position: "place in the order",
+  aliases: "other IDs",
   instagram: "Instagram",
   discord: "Discord",
 };
@@ -164,7 +163,7 @@ function say(changes: Change[], areas: readonly Area[]): string {
   const [first] = changes;
   if (!first) return "";
   const contact = first.table_name.includes("contact");
-  const who = first.subject ? (contact ? shortName(first.subject) : first.subject) : null;
+  const who = first.subject || null;
   const { table_name: table, operation: op } = first;
   if (op === "update" && table === "community_contacts") return "Reordered the contacts";
   if (op === "update" && table === "community_locations") return "Reordered the locations";

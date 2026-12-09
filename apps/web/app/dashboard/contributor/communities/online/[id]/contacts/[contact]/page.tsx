@@ -2,7 +2,6 @@ import { atLeast, COMMUNITY_ID, isUuid } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { notFound } from "next/navigation";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
-import { shortName } from "../../../../../../../../lib/names";
 import { requireTool } from "../../../../../../_frame/access";
 import { RemoveRecord } from "../../../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../../../_frame/sheet-frame";
@@ -39,7 +38,7 @@ export default async function OnlineContactPage({ params }: Params) {
   return (
     <>
       <SheetTitle
-        title={shortName(t.name)}
+        title={t.name}
         caption={o.name}
         back={{ label: o.name, href: onlineHref(o.id) }}
       />
@@ -48,7 +47,7 @@ export default async function OnlineContactPage({ params }: Params) {
           <div className="me-auto">
             <RemoveRecord
               label="Remove contact"
-              note={`${shortName(t.name)} will be gone from everywhere.`}
+              note={`${t.name} will be gone from everywhere.`}
               remove={removeContact.bind(null, t.id)}
               back={onlineHref(o.id)}
             />
@@ -57,7 +56,7 @@ export default async function OnlineContactPage({ params }: Params) {
         <RemoveRecord
           label="Unlink"
           confirm="Unlink"
-          note={`${shortName(t.name)} will no longer be asked for ${o.name}; they stay wherever else they are listed.`}
+          note={`${t.name} will no longer be asked for ${o.name}; they stay wherever else they are listed.`}
           remove={unlinkOnlineContact.bind(null, o.id, t.id)}
           back={onlineHref(o.id)}
         />

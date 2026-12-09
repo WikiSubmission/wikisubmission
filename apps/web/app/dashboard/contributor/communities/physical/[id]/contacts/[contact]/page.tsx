@@ -3,7 +3,6 @@ import { PageSheetFooter } from "@ws/reader";
 import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
-import { shortName } from "../../../../../../../../lib/names";
 import { requireTool } from "../../../../../../_frame/access";
 import { RemoveRecord } from "../../../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../../../_frame/sheet-frame";
@@ -47,7 +46,7 @@ export default async function ContactPage({ params }: Params) {
   return (
     <>
       <SheetTitle
-        title={shortName(t.name)}
+        title={t.name}
         caption={c.name}
         back={{ label: c.name, href: communityHref(c.id) }}
       />
@@ -56,7 +55,7 @@ export default async function ContactPage({ params }: Params) {
           <div className="me-auto">
             <RemoveRecord
               label="Remove contact"
-              note={`${shortName(t.name)} will be gone from every community.`}
+              note={`${t.name} will be gone from every community.`}
               remove={removeContact.bind(null, t.id)}
               back={communityHref(c.id)}
             />
@@ -65,7 +64,7 @@ export default async function ContactPage({ params }: Params) {
         <RemoveRecord
           label="Unlink"
           confirm="Unlink"
-          note={`${shortName(t.name)} will no longer be listed for ${c.name}; they stay for any other community.`}
+          note={`${t.name} will no longer be listed for ${c.name}; they stay for any other community.`}
           remove={unlinkContact.bind(null, c.id, t.id)}
           back={communityHref(c.id)}
         />

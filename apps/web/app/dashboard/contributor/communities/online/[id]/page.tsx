@@ -4,7 +4,6 @@ import { ArrowOutGlyph, ButtonLink, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { communityChoices } from "../../../../../../lib/dashboard/communities";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
-import { shortName } from "../../../../../../lib/names";
 import { requireTool } from "../../../../_frame/access";
 import { AddOrLink } from "../../../../_frame/add-or-link";
 import { RemoveRecord } from "../../../../_frame/remove-record";
@@ -103,7 +102,7 @@ export default async function OnlineSheet({ params }: Params) {
                   key={t.id}
                   href={onlineContactHref(o.id, t.id)}
                   cells={{
-                    name: shortName(t.name),
+                    name: t.name,
                     reach: [t.phone, t.email, t.instagram, t.discord].filter(Boolean).join(", "),
                   }}
                 />

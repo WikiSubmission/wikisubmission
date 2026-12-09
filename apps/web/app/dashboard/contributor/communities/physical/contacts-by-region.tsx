@@ -2,7 +2,6 @@ import "server-only";
 
 import { communityAreas } from "../../../../../lib/communities";
 import { areaOrder, areaTitle } from "../../../../../lib/communities/areas";
-import { shortName } from "../../../../../lib/names";
 import { contactHref } from "../links";
 import { contactsEverywhere } from "../reads";
 import { byRegion, CommunityNames } from "./represents";
@@ -22,7 +21,7 @@ export async function ContactsByRegion() {
         ...(first ? { href: contactHref(first.id, t.id) } : {}),
         search: `${t.name} ${reach} ${t.here.map((c) => c.name).join(" ")}`,
         cells: {
-          name: shortName(t.name),
+          name: t.name,
           reach,
           communities: <CommunityNames communities={t.here} />,
         },

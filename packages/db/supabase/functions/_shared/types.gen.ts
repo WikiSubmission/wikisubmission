@@ -2697,9 +2697,6 @@ isOneToOne: false
 "share_guest_conversation":
 { Args: { "p_messages": Json,"p_scope": string,"p_work": string }; Returns: string
                            },
-"short_name":
-{ Args: { "full_name": string }; Returns: string
-                           },
 "submit_suggestion":
 { Args: { "p_body": string,"p_kind": string,"p_subject": string }; Returns: string
                            },

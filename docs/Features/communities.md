@@ -52,12 +52,10 @@ A person belongs to one community: `profiles.community_id`, set by the person on
 the public Communities page, or by an admin on their sheet in Accounts. The tag is a fact of
 their profile and grants nothing. Below contributor, a person joins only a published community.
 
-A person is shown by their first name and their last name's initial, a title kept with the name
-and a suffix never taken for the family name ("John S.", "Dr. Hesham T."; `shortName` and
-`nameParts` in `apps/web/lib/names.ts`). The database computes `contacts.short_name` from the
-name; a reader without a sign-in reads the short name and never the full one. Contributors and
-keepers read the full name, and the picker that links an existing contact lists full names so
-two people with one short name can be told apart.
+A contact is shown by their name as it is kept, whole, on the public page, in the app and on the
+dashboard; a name meant to be short is typed short. A reader without a sign-in reads it through
+`contacts.short_name`, the one name column the public may read, which holds the name itself and
+keeps its old name because every shipped build of the app asks for it so.
 
 ### Who writes
 
@@ -113,8 +111,7 @@ sends what was typed, stores "+966 55 198 9386" too: the site and the apps show 
 words and none formats a number itself.
 
 The dashboard shows the people of a published community to every account that opens it, as the
-public page does: where the viewer's own read finds no one, `reads.ts` reads as a guest, the
-short name in the full one's place.
+public page does: where the viewer's own read finds no one, `reads.ts` reads as a guest.
 
 Online is one table of the groups in their own order, set by dragging a row
 (`online/sorted-online.tsx`), which the public page keeps. A group's sheet holds its facts, the
@@ -292,7 +289,8 @@ Communities orders an area's places the same way (`docs/Features/landing-page.md
 - `community_meetups`: community_id, location_id, name, tags, repeat (once, weekly, fortnightly,
   monthly), nth, from_date, on_date, weekday, starts_at, ends_at, notes, position, and `kind`,
   worked out by `save_meetup`. The older columns stay for shipped app builds.
-- `contacts` (name, short_name, phone, email, instagram, discord) and `community_contacts`.
+- `contacts` (name, short_name which is the name as the public reads it, phone, email, instagram,
+  discord) and `community_contacts`.
 - `online_communities` (id, name, platform, url, description, tags, community_id, access,
   position, published, disclaimer) and `online_community_contacts`.
 - `profiles.community_id`.
@@ -344,6 +342,11 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-08: A community answers to more than one id, and a change of id keeps the old one, so
+  a link made to the old address still opens the page; a change had left the old address naming
+  nothing (rsa for Riyadh could not be put right). A contact is shown by their name as kept,
+  whole: the short form the database made cut a name its owner had given, and a name meant to
+  be short is typed short. On a record's Reach row, Add stands at the pills' height.
 - 2026-12-08: An area of many countries is one row, on the site and in the app: a row a country
   had stood Riyadh and Dubai each alone on a line of its own. A place given as its area says so
   where the community lists no gathering too, with the note beneath it cut to "No times are

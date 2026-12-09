@@ -1,8 +1,6 @@
 /**
  * Words that go before a name rather than being it (Dr., Imam, Sister) and after it (Jr., PhD),
- * bare: no case, no stop. The database's `short_name` and `name_words` hold the same two lists
- * (20261009090000_short_name_titles.sql, 20261009100000_contact_rights.sql); a change is made in
- * all three.
+ * bare: no case, no stop.
  */
 const TITLES = new Set([
   "dr",
@@ -57,16 +55,3 @@ export const firstName = (name: string): string => {
   const { titles, given } = nameParts(name);
   return [...titles, given].join(" ");
 };
-
-/**
- * A person's name as the communities show it: the first name and the family name's initial, "John
- * S." for John Smith, so a list never carries a full name. A title stays with the name it goes
- * before ("Dr. Hesham T."), and a suffix is never taken for the family name ("John S." for John
- * Smith Jr.). One name stays as it is. The database's `short_name` gives the same, and a public page
- * reads that column, since the full name is not readable without a sign-in.
- */
-export function shortName(name: string): string {
-  const { family } = nameParts(name);
-  const initial = family?.match(/\p{L}/u)?.[0]?.toUpperCase();
-  return initial ? `${firstName(name)} ${initial}.` : firstName(name);
-}

@@ -62,7 +62,7 @@ export const PRIVACY: Document = {
   title: "Privacy policy",
   description:
     "What WikiSubmission collects when you read, ask the AI, sign in, or join a community, who it reaches, and how to see, correct, or delete it.",
-  updated: "2026-11-13",
+  updated: "2026-12-08",
   summary: "We collect as little as we can. No ads, no trackers, and nothing is sold.",
   sections: [
     {
@@ -114,7 +114,7 @@ export const PRIVACY: Document = {
     {
       title: "Contact persons",
       paragraphs: [
-        "A community's public page lists its contact persons by first name and last initial, with the phone, email, Instagram, and Discord given for them, so readers can reach them. Their full name is not published. Our contributors keep these entries. Ask us to change or remove one.",
+        "A community's public page lists its contact persons by the name given for them, with the phone, email, Instagram, and Discord given for them, so readers can reach them. A name can be given in a shorter form, such as a first name and last initial. Our contributors keep these entries. Ask us to change or remove one.",
       ],
     },
     {

@@ -4,7 +4,6 @@ import { Table, TableRow, VStack } from "@ws/ui";
 import { Failure } from "../../../../../../components/failure";
 import { addressLines, locationName } from "../../../../../../lib/communities/address";
 import { gatheringName, scheduleWords, times } from "../../../../../../lib/communities/time";
-import { shortName } from "../../../../../../lib/names";
 import { AddOrLink } from "../../../../_frame/add-or-link";
 import { useDragOrder } from "../../../../_frame/drag-order";
 import { useEditAccess } from "../../../../_frame/edit-access";
@@ -175,7 +174,7 @@ export function ContactList({
   const linked = new Set(contacts.map((t) => t.id));
   const order = useDragOrder(contacts, {
     shape: contacts.map((t) => `${t.id}:${t.name}`).join("|"),
-    name: (t) => shortName(t.name),
+    name: (t) => t.name,
     save: (ids) => reorderContacts(community, ids),
   });
   // Read only where the viewer holds no grant for this part (`EditGate`): no grip column.
@@ -212,7 +211,7 @@ export function ContactList({
             rowProps={draggable ? order.target(t.id) : {}}
             cells={{
               ...(draggable ? { grip: order.grip(t) } : {}),
-              name: shortName(t.name),
+              name: t.name,
               reach: [t.phone, t.email, t.instagram, t.discord].filter(Boolean).join(", "),
             }}
           />

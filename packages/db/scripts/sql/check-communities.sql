@@ -4,7 +4,8 @@
 -- removes; a community is a Submitter's to choose, a published one below contributor, and
 -- removing your religion leaves it; an
 -- admin changes no one ranked above them; and adding a community or a group refuses an id
--- already taken. A reader without a sign-in never reads a full name. Everything is made for the
+-- already taken. A reader without a sign-in reads a contact's name through `short_name` alone, which
+-- holds the name as kept. Everything is made for the
 -- test and rolled back with it.
 begin;
 
@@ -90,7 +91,7 @@ begin
   if not refused then raise exception 'a member read a community''s changes'; end if;
 
   -- A member reads no contact as themselves, a published community's included: the public pages
-  -- read those as the anonymous reader, without their full names (2026-10-11).
+  -- read those as the anonymous reader.
   select count(*) into n from public.contacts where id in (theirs, hidden);
   if n <> 0 then raise exception 'a member read % contacts as themselves', n; end if;
 
@@ -401,13 +402,12 @@ begin
   exception when check_violation then refused := true;
   end;
   if not refused then raise exception 'a community took a reserved id'; end if;
-  perform public.change_community_id('zzdallas', 'zzdal');
   -- The old id stays as an alias, so its address goes on opening the community, and the id put
   -- back changes places with it.
   if not exists (select 1 from public.communities where id = 'zzdallas' and aliases = array['zzdal']) then
     raise exception 'a changed id was not kept as an alias';
   end if;
-
+  perform public.change_community_id('zzdallas', 'zzdal');
   if not exists (select 1 from public.communities where id = 'zzdal' and aliases = array['zzdallas']) then
     raise exception 'an alias made the id did not change places with it';
   end if;
@@ -469,6 +469,7 @@ begin
   if not refused then raise exception 'a contributor set a community''s aliases'; end if;
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', developer), true);
   perform public.set_community_aliases('zzdal', '{}');
+
   -- A developer removes.
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', developer), true);
   perform public.remove_online_community('zzcongroup');
@@ -532,15 +533,20 @@ begin
 end
 $$;
 
--- A reader without a sign-in reads the short name, never the full one.
+-- A reader without a sign-in reads a contact's name through `short_name`, the column every
+-- shipped build of the app asks for, and it holds the name as it is kept, whole.
 do $$
+declare
+  made uuid;
 begin
-  if has_column_privilege('anon', 'public.contacts', 'name', 'SELECT') then
-    raise exception 'anon reads a contact''s full name';
-  end if;
   if not has_column_privilege('anon', 'public.contacts', 'short_name', 'SELECT') then
-    raise exception 'anon cannot read a contact''s short name';
+    raise exception 'anon cannot read a contact''s name';
   end if;
+  insert into public.contacts (name) values ('Mohamed Sadiq Check') returning id into made;
+  if (select short_name from public.contacts where id = made) is distinct from 'Mohamed Sadiq Check' then
+    raise exception 'a contact''s name is not shown whole';
+  end if;
+  delete from public.contacts where id = made;
 end
 $$;
 

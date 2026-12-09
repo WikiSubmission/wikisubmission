@@ -72,8 +72,8 @@ against these implementations:
   role and community to contributors and above.
 - `packages/db/supabase/functions/ai/allowances.ts`: daily chat counts per account, and per keyed
   hash of a guest's address.
-- `apps/web/lib/communities/index.ts`: the contact columns a public page reads (short name, phone,
-  email, Instagram, Discord), never the full name.
+- `apps/web/lib/communities/index.ts`: the contact columns a public page reads (the name given,
+  phone, email, Instagram, Discord).
 
 ## What it touches
 
@@ -94,6 +94,10 @@ be monitored; updating the text does not provision mail or automate deletion req
 
 ## Decisions
 
+- 2026-12-08: the privacy policy's Contact persons paragraph says a contact is listed by the
+  name given for them, which can be given short; it had promised a first name and last initial,
+  which the database made. A contact's name is theirs to give and to change, so the page shows
+  it as kept (`docs/Features/communities.md`).
 - 2026-12-04: the Listing standard's terms stay broad and follow the bylaws' covenant (Article 1):
   a welcome freely offered, no devotion to a person, no pressure to affirm a conclusion, and a
   contact's beliefs their own, since the terms ask only how people are treated. This answers a
@@ -136,8 +140,8 @@ Scripture has its own.
   public key, name and dates), the bio, religion with its affirmation date (optional, kept because
   a community is for Submitters, seen only by the person and by developers and above), a
   community's membership and who verified it, notices and which were seen, the AI's daily message
-  counts, and a community's contact persons, published by short name with their phone, email,
-  Instagram and Discord and never by full name. Two sections were added for them, Religion and
+  counts, and a community's contact persons, published by the name given for them with their
+  phone, email, Instagram and Discord. Two sections were added for them, Religion and
   community and Contact persons, so the policy is nine sections. The terms' Accounts section names
   passkeys. Both are dated 2026-10-08. From the October 8 audit (finding 12), after finding 3
   narrowed what a public page reads. The policy now has eight sections.

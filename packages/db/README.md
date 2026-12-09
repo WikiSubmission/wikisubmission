@@ -80,7 +80,7 @@ is no hosted Supabase project in play: nothing here links to one.
   See `docs/Features/ai-library.md`.
 - `pnpm db check` asserts against the running database that the browser roles can only read,
   that every table has a primary key and every foreign key has an index, that the policies hold for a stranger, a member and an admin (two accounts made and rolled back
-  by the test), that the communities' rights are by role, that short names hold, that the change
+  by the test), that the communities' rights are by role, that a provider's name is kept by the account's rules, that the change
   logs record an edit and a role change, that search ranks the
   whole book and the library's word half finds a passage by its subject, that publishing the
   shelves is all or nothing and the service role's alone, that the content holds (figures' alt

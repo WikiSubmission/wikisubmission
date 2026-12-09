@@ -322,34 +322,21 @@
     display: flex;
     flex-direction: column;
     min-height: calc(100dvh - var(--spacing-hit) - var(--notice-offset, 0rem));
-    padding-top: var(--spacing-md);
+    /* With the head's own padding above its row, the page opens as far under the navbar as before. */
+    padding-top: var(--spacing-xs);
     padding-bottom: calc(var(--spacing-hit-lg) + var(--spacing-lg) + var(--spacing-sm));
   }
   /*
-   * The page's bar stays under the navbar as the conversation scrolls beneath it. Its ground is
-   * the page's own tone, solid behind the row and clear at its foot, with the bars' progressive
-   * blur hung beneath, so what scrolls up softens into it rather than meeting a hard edge.
+   * The page's bar stays under the navbar as the conversation scrolls beneath it, on the page's
+   * own tone with no fade or shadow hung beneath: a soft edge under it read as a shadow falling
+   * on the words. Its row keeps the same breath above and below (the head's own padding), so
+   * pinned it stands clear of the navbar and no further from the words than from the bar.
    */
   .page-sheet-frame-head {
     position: sticky;
     top: calc(var(--spacing-hit) + var(--notice-offset, 0rem));
     z-index: var(--z-index-raised);
-    background-image: linear-gradient(
-      to bottom,
-      var(--color-page) calc(100% - var(--spacing-lg)),
-      transparent
-    );
-  }
-  .page-sheet-frame-head::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    top: calc(100% - var(--spacing-lg));
-    height: var(--spacing-lg);
-    -webkit-backdrop-filter: blur(var(--spacing-xs));
-    backdrop-filter: blur(var(--spacing-xs));
-    mask-image: linear-gradient(to bottom, black, transparent);
-    pointer-events: none;
+    background-color: var(--color-page);
   }
   .page-sheet-frame > [data-sheet-fill] {
     flex: 1 0 auto;

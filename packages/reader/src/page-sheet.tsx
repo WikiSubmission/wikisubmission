@@ -476,7 +476,7 @@ const SlotContext = createContext<{
  * the sheet would float, as a row at the head of the page, the page's name at its leading end and
  * what the page puts in its toolbar (`PageSheetActions`) at the trailing end, so the same page
  * reads the same in a sheet and out of one. The name is the bar's, not the page's heading. The bar
- * stays pinned under the navbar as the page scrolls.
+ * stays pinned under the navbar as the page scrolls, the same breath above its row as below.
  */
 export function PageSheetFrame({ title, children }: { title: string; children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLSpanElement | null>(null);
@@ -495,7 +495,7 @@ export function PageSheetFrame({ title, children }: { title: string; children: R
       }}
     >
       <div className="page-sheet-frame">
-        <div className="page-sheet-frame-head flex min-h-hit items-center gap-xs pb-lg">
+        <div className="page-sheet-frame-head flex min-h-hit items-center gap-xs py-sm">
           <span ref={setBackSlot} className="contents" />
           <span
             className="page-sheet-named text-title min-w-0 flex-1 truncate text-ink-1"

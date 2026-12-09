@@ -79,7 +79,7 @@ struct AIConsentStep: View {
     VStack(alignment: .leading, spacing: 0) {
       ScrollView {
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+          VStack(alignment: .leading, spacing: WSTokens.Space.md) {
             Text("SubmissionAI")
               .role(WSTokens.Role.display)
               .foregroundStyle(WSTokens.Color.ink1)

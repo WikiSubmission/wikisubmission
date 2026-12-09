@@ -17,6 +17,10 @@ struct ReligionStep: View {
   @State private var failed = false
   @State private var appeared = false
 
+  /// Whether the parts stand. On the way in they enter one after another; as a sheet they stand
+  /// from the first frame and rise with the sheet (`CommunityStep.staged`).
+  private var staged: Bool { appeared || !greets }
+
   var body: some View {
     if greets {
       page
@@ -54,9 +58,9 @@ struct ReligionStep: View {
               .role(WSTokens.Role.subhead)
               .foregroundStyle(WSTokens.Color.ink2)
           }
-          .entering(appeared, after: 0.7)
+          .entering(staged, after: 0.7)
           ChoiceRows(items: Religion.allCases, selection: $choice, disabled: saving) { Text($0.label) }
-            .entering(appeared, after: 0.95)
+            .entering(staged, after: 0.95)
         }
         .padding(.top, greets ? WSTokens.Space.xl : WSTokens.Space.md)
         .padding(.bottom, WSTokens.Space.md)
@@ -102,7 +106,7 @@ struct ReligionStep: View {
         }
       }
       .padding(.vertical, WSTokens.Space.md)
-      .entering(appeared, after: 1.15)
+      .entering(staged, after: 1.15)
     }
     .pageGutter(WSTokens.Space.xl)
     .frame(maxWidth: WSTokens.Screen.sheet, maxHeight: .infinity, alignment: .topLeading)

@@ -30,6 +30,11 @@ struct CommunityStep: View {
   /// the rows and squeeze the words above into one cut line each.
   private var compact: Bool { searching || !greets }
 
+  /// Whether the parts stand. On the way in they enter one after another; as a sheet they stand
+  /// from the first frame and rise with the sheet, since a list and its buttons that faded in
+  /// after the sheet had settled read as the sheet arriving twice.
+  private var staged: Bool { appeared || !greets }
+
   var body: some View {
     if greets {
       page
@@ -52,7 +57,7 @@ struct CommunityStep: View {
     VStack(alignment: .leading, spacing: 0) {
       // As a sheet the bar names it.
       if greets {
-        VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+        VStack(alignment: .leading, spacing: WSTokens.Space.md) {
           Text("Your community")
             .role(compact ? WSTokens.Role.heading : WSTokens.Role.display)
             .fixedSize(horizontal: false, vertical: true)
@@ -64,7 +69,7 @@ struct CommunityStep: View {
               .foregroundStyle(WSTokens.Color.ink2)
           }
         }
-        .entering(appeared, after: 0.3)
+        .entering(staged, after: 0.3)
         .padding(.top, compact ? WSTokens.Space.lg : WSTokens.Space.xl)
         .padding(.bottom, WSTokens.Space.lg)
         .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: compact)
@@ -138,7 +143,7 @@ struct CommunityStep: View {
         }
       }
       .padding(.top, greets ? 0 : WSTokens.Space.md)
-      .entering(appeared, after: 0.7)
+      .entering(staged, after: 0.7)
 
       if !searching {
       VStack(spacing: WSTokens.Space.sm) {
@@ -170,7 +175,7 @@ struct CommunityStep: View {
         }
       }
       .padding(.vertical, WSTokens.Space.md)
-      .entering(appeared, after: 0.9)
+      .entering(staged, after: 0.9)
       .transition(.opacity)
       }
     }

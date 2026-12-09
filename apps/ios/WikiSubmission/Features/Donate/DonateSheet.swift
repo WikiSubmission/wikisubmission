@@ -52,7 +52,9 @@ struct DonateSheet: View {
     VStack(alignment: .leading, spacing: 0) {
       ScrollView {
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+          // The title a step clear of its line, as every stage's heading sets the two: a step
+          // closer, a descender in the title touched the words beneath.
+          VStack(alignment: .leading, spacing: WSTokens.Space.md) {
             Text(given ? "Thank you" : "Donate")
               .role(WSTokens.Role.display)
               .foregroundStyle(WSTokens.Color.ink1)

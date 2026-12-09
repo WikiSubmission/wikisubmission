@@ -143,11 +143,8 @@ export function Ways<T>({
     <VStack spacing="xs" className="w-full min-w-0">
       <Rail className="w-full gap-xs">
         {editsHere && missing[0] ? (
-          <Button
-            size="small"
-            disabled={pending}
-            onClick={() => missing[0] && begin(missing[0], true)}
-          >
+          // At the pills' own height, so the row's capsules stand level.
+          <Button disabled={pending} onClick={() => missing[0] && begin(missing[0], true)}>
             <PlusGlyph aria-hidden />
             Add
           </Button>

@@ -3,6 +3,8 @@ import {
   type AiErrorKind,
   type AiLimitReason,
   type AiSource,
+  type CanvaAuthorizeInput,
+  type CanvaConnectInput,
   type ChatTurn,
   DEFAULT_IMAGE_ENGINE,
   IMAGE_ENGINES,
@@ -463,3 +465,55 @@ export async function removeImage(id: string, token: string): Promise<void> {
     );
   }
 }
+
+/** What each refusal means to the developer connecting the Canva account that draws. */
+const CANVA_ERRORS: Partial<Record<AiErrorKind, string>> = {
+  auth: "Connecting Canva needs a developer account. Sign in again if you have one.",
+  config: "Canva is not set up on the AI service.",
+};
+
+/**
+ * One step of connecting the Canva account the Graphics tool draws with, asked of the `ai` service
+ * as the signed-in developer, whose role the function checks. Throws a sentence a person can read.
+ */
+async function canvaTask<T>(
+  task: "canva-authorize" | "canva-connect",
+  body: CanvaAuthorizeInput | CanvaConnectInput,
+  token: string,
+): Promise<T> {
+  if (!url) throw new Error("The AI service is not configured.");
+  const res = await fetch(`${url}?${new URLSearchParams({ task })}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+      apikey: anonKey(),
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  }).catch(() => {
+    throw new Error(`The AI service at ${new URL(url).host} did not answer.`);
+  });
+  const answer = (await res.json().catch(() => ({ ok: false }))) as T & {
+    ok: boolean;
+    error?: AiErrorKind;
+    message?: string;
+  };
+  if (!res.ok || !answer.ok) {
+    if (answer.error === "input" && answer.message)
+      throw new Error(`${answer.message.replace(/^./, (c) => c.toUpperCase())}.`);
+    throw new Error(
+      (answer.error && CANVA_ERRORS[answer.error]) ?? "Canva did not connect. Try again.",
+    );
+  }
+  return answer;
+}
+
+/** Where to send a developer's browser so they can let the tool draw as their Canva account. */
+export const canvaAuthorizeUrl = async (input: CanvaAuthorizeInput, token: string) =>
+  (await canvaTask<{ url: string }>("canva-authorize", input, token)).url;
+
+/** Finishes that sign-in with the code Canva sent the browser back with. */
+export const connectCanva = async (input: CanvaConnectInput, token: string): Promise<void> => {
+  await canvaTask<{ connected: true }>("canva-connect", input, token);
+};

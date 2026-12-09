@@ -14,7 +14,8 @@
 // or a deploy between loading the page and a click cannot lose or strand a picture. A developer
 // removes a picture through the `image-remove` task, which deletes the file and the run. The key is
 // OPENAI_API_KEY; OPENAI_IMAGE_MODEL and OPENAI_MODEL override the two models. Claude may draw an
-// SVG instead (AI_DRAW_MODEL, ai/models.ts), reserving its tokens as an answer does.
+// SVG instead (AI_DRAW_MODEL, ai/models.ts), reserving its tokens as an answer does. Canva may
+// paint it instead, as the Canva account a developer connected (ai/canva.ts).
 
 import { encodeBase64 } from "@std/encoding/base64";
 import {
@@ -35,6 +36,7 @@ import { isUuid } from "../_shared/ids.ts";
 import { warn } from "../_shared/log.ts";
 import { openaiModel } from "../_shared/models.ts";
 import type { Database } from "../_shared/types.gen.ts";
+import { canvaAccess, forgetCanvaAccess } from "./canva.ts";
 import { claude, Spending } from "./claude.ts";
 import { AiError } from "./errors.ts";
 import { serviceDb } from "./library/db.ts";
@@ -441,45 +443,23 @@ export function sniffImage(bytes: Uint8Array): "image/png" | "image/jpeg" | "ima
 const CANVA_API = "https://api.canva.com/rest/v1";
 /** How long Canva is given to draw: a job takes about a minute. */
 const CANVA_MS = 170_000;
-/** A service token is kept until a minute before it lapses, so one run in a few hours asks for it. */
-let canvaToken: { value: string; until: number } | null = null;
 
-/** A service app's access token, from its client id and secret (client credentials). */
-async function canvaAccess(signal: AbortSignal): Promise<string> {
-  if (canvaToken && canvaToken.until > Date.now()) return canvaToken.value;
-  const id = Deno.env.get("CANVA_CLIENT_ID")?.trim();
-  const secret = Deno.env.get("CANVA_CLIENT_SECRET")?.trim();
-  if (!id || !secret)
-    throw new AiError("config", "CANVA_CLIENT_ID and CANVA_CLIENT_SECRET are not set");
-  const res = await fetch(`${CANVA_API}/oauth/token`, {
-    method: "POST",
-    headers: {
-      authorization: `Basic ${btoa(`${id}:${secret}`)}`,
-      "content-type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({ grant_type: "client_credentials", scope: "service:asset:write" }),
-    signal,
-  }).catch((error) => {
-    throw new AiError("upstream", `canva token: ${String(error)}`);
-  });
-  if (!res.ok)
-    throw new AiError("upstream", `canva token answered ${res.status}: ${await res.text()}`);
-  const body = (await res.json()) as { access_token?: string; expires_in?: number };
-  if (!body.access_token) throw new AiError("shape", "canva answered without a token");
-  canvaToken = {
-    value: body.access_token,
-    until: Date.now() + Math.max(0, (body.expires_in ?? 3600) - 60) * 1000,
-  };
-  return body.access_token;
-}
-
-/** What a Canva refusal means to the caller: their prompt, the app's setup, or an outage. */
-function canvaFailure(status: number, detail: string): AiError {
-  if (status === 403 && /not enabled/i.test(detail)) {
-    return new AiError("config", `Canva has not enabled image generation for this app: ${detail}`);
+/**
+ * What a Canva refusal means to the caller: their prompt, the connected account's allowance, the
+ * app's setup, or an outage.
+ */
+export function canvaFailure(status: number, detail: string): AiError {
+  if (status === 401) {
+    forgetCanvaAccess();
+    return new AiError(
+      "config",
+      `Canva no longer accepts the connection; connect again: ${detail}`,
+    );
   }
-  if (status === 402)
-    return new AiError("upstream", `Canva has no credits left for this app: ${detail}`);
+  if (status === 403)
+    return new AiError("config", `Canva does not let this app or account draw: ${detail}`);
+  if (status === 402 || status === 429)
+    return new AiError("limit", `Canva's allowance or rate is spent: ${detail}`);
   if (/unsafe_input/i.test(detail))
     return new AiError("declined", `Canva declined the prompt: ${detail}`);
   return new AiError("upstream", `canva answered ${status}: ${detail}`);
@@ -497,7 +477,7 @@ async function drawCanva(
   signal: AbortSignal,
 ): Promise<{ bytes: Uint8Array; mime: "image/png" | "image/jpeg" | "image/webp" }> {
   const end = AbortSignal.any([signal, AbortSignal.timeout(CANVA_MS)]);
-  const token = await canvaAccess(end);
+  const token = await canvaAccess();
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
   const ratio = canvaRatio(size);
   const created = await fetch(`${CANVA_API}/image-generations`, {

@@ -18,7 +18,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   (`search.md`).
 - **Library search**, no model at all: passages from the sources beside the Quran. No part of
   the site calls it today.
-- **The Graphics tool**'s two tasks, `image` and `image-remove`, for developers (`graphics.md`).
+- **The Graphics tool**'s tasks, `image` and `image-remove`, and `canva-authorize` and
+  `canva-connect` for the Canva account that draws, for developers (`graphics.md`).
 - **Written ahead**, not when a reader asks: the accounts, overviews, verse notes and other
   content `pnpm db ai:write` leaves as SQL, and what the writers keep filled (`writers.md`).
 
@@ -26,7 +27,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 
 - `packages/db/supabase/functions/ai/`:
   - `tasks.ts`: the uses (`overview`, `search`, `chat`, `share`, `open`, `allowance`, `library`,
-    `library-extract`, `image`, `image-remove`), each with the role it needs and the day's
+    `library-extract`, `image`, `image-remove`, `canva-authorize`, `canva-connect`), each with the role it needs and the day's
     allowance it spends.
   - `handler.ts`: HTTP, who is calling and their role, the limits, CORS, errors, the cache
     headers and the log line. `index.ts` is the entry and `serve.ts` how it stops.
@@ -42,6 +43,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   - `models.ts`: every Claude model id the service and `pnpm db ai:write` ask, the variables
     that override them, and their list prices.
   - `artwork.ts`: the two image tasks (`graphics.md`).
+  - `canva.ts`: the Canva account that draws, its sign-in and its kept tokens (`graphics.md`).
   - `library/`: the AI library (`ai-library.md`). `writers/`: the writers (`writers.md`).
   - `write/`: `pnpm db ai:write`, one file a kind, sharing `common.ts`, with `run.ts` its entry;
     `packages/db/scripts/ai-write.sh` runs it.

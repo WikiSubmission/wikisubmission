@@ -38,7 +38,7 @@ export function useStudio({
   tone: string;
   /** The subject on a transparent ground rather than a scene that fills the frame. */
   transparent: boolean;
-  /** Canva's image model draws it, on the team's Canva credits, rather than OpenAI's. */
+  /** Canva's image model draws it, on the connected Canva account's allowance, rather than OpenAI's. */
   canva?: boolean;
 }) {
   const router = useRouter();

@@ -48,7 +48,10 @@ entry there.
   `@ws/db/contract`.
 - The model calls: the `image` and `image-remove` tasks of the `ai` service,
   `packages/db/supabase/functions/ai/artwork.ts`, asked through `generateImage` and `removeImage`
-  in `apps/web/lib/ai/index.ts`. The hosts and variables the service may reach are in
+  in `apps/web/lib/ai/index.ts`.
+- The Canva account that draws: the `canva-authorize` and `canva-connect` tasks,
+  `packages/db/supabase/functions/ai/canva.ts`, asked by the two routes in
+  `apps/web/app/api/canva/`. The hosts and variables the service may reach are in
   `packages/db/ai.Dockerfile`.
 - Schema: `packages/db/supabase/migrations/20261011233000_baseline.sql` (the tables and the
   `artwork` bucket).
@@ -91,16 +94,30 @@ entry there.
 
 ### Other engines
 
-`engine: "canva"`, set by Draw with Canva, has Canva's image generation (Connect API
-`POST /v1/image-generations`, a preview API) draw the same composed prompt, as the model
+`engine: "canva"`, set by Draw with Canva, has Canva's image generation
+(`POST /v1/image-generations`, a preview API) draw the same composed prompt, as the model
 `CANVA_IMAGE_MODEL` (`craft_v1_2k` otherwise) at the aspect ratio nearest the kind's size
-(`canvaRatio`). The service signs in as a Canva service app (client credentials, scope
-`service:asset:write`, `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET`), polls the job, fetches the
-picture and stores it like any other (`drawCanva`). It spends Canva API credits, cannot draw on
-a transparent ground, so the two switches exclude each other, and refuses until the service app
-exists with image generation enabled. A service that lacks an engine's keys answers `config`,
+(`canvaRatio`). The service polls the job, fetches the picture and stores it like any other
+(`drawCanva`). Canva cannot draw on a transparent ground, so the two switches exclude each
+other.
+
+Canva is asked as a person, so a drawing spends the AI allowance of the Canva account a
+developer connected, not API credits. Connecting is done once: a developer opens
+`/api/canva/connect` on the site, lets the app draw as them at Canva, and lands back on the tool.
+The route keeps a verifier and a state in a cookie of its own and sends Canva the verifier's hash
+(authorization code with PKCE, scope `asset:write`); `/api/canva/callback`, the redirect URL the
+Canva app lists, checks the state and hands the code and verifier to the `ai` service's
+`canva-connect` task, which trades them for the tokens. The tokens never pass through the
+browser. The access token lasts hours and the refresh token is spent at each use and answered
+with the next, so the service keeps the pair in `canva_connection`, sealed, and replaces it at
+every refresh (`canvaAccess` in `ai/canva.ts`); drawings that wait on one refresh share it.
+Opening the connect address again replaces the connection, which is also how one Canva revoked
+is put right. Locally the address is opened on `127.0.0.1`, the host Canva lists.
+
+A service that lacks an engine's keys answers `config`, as does a Canva that is not connected,
 and the tool names the engine that was asked ("Canva is not set up on the AI service."), since
-each engine has its own (`imageErrorMessage` in `apps/web/lib/ai/index.ts`).
+each engine has its own (`imageErrorMessage` in `apps/web/lib/ai/index.ts`). An allowance or
+rate Canva says is spent answers `limit`.
 
 `engine: "claude"` has Claude draw the composed prompt as an SVG (`AI_DRAW_MODEL`, Opus 5.5
 unless set, under `SVG_SYSTEM`; one `<svg>` of black ink on no ground, held to what a page may
@@ -122,6 +139,11 @@ missing.
   prompt sent, the model, the size, whether it was transparent, who ran it, when, and the stored
   picture's `image_path`. Developers read it; only the service role inserts and deletes. Runs in
   the older ink style are detected from their stored prompt and invert on a dark tile.
+- `canva_connection`: runtime data, one row at most, never copied between databases. The
+  connected Canva account's tokens as the service sealed them (AES-GCM, the key made from
+  `CANVA_CLIENT_SECRET`, which the database never holds), who connected it and when, and when
+  the tokens were last replaced. Only the service role reads or writes it. A new client secret
+  reads as not connected.
 - The `artwork` bucket: public, WebP, PNG, JPEG or SVG up to 10 MB. New pictures go in one
   folder, `graphics`; older ones in folders named for their variant keep their addresses.
   Browsers only read it: it has no write policies, and the `ai` service writes and removes with
@@ -129,11 +151,16 @@ missing.
 
 ## What it touches
 
-The `ai` service (`OPENAI_API_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), Storage,
+The `ai` service (`OPENAI_API_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and for
+Canva `CANVA_CLIENT_ID`, `CANVA_CLIENT_SECRET`, `CANVA_IMAGE_MODEL`), Storage,
 `content_changes`, `TileLink`, `Geometry` and `DisclosureSwitch` in `@ws/ui`, and whatever uses a
 kept graphic: a card's backdrop through `TileLink`'s `backdrop`, and a graphic on a page through
 `apps/web/components/beliefs.tsx` (see `docs/Rules/artwork.md`).
 
 ## Decisions
 
-None yet.
+- 2026-12-08: Canva draws as a connected account, not as a service app. A service app spends
+  API credits the team would buy; a person's token spends the allowance their Canva plan already
+  has. The cost is a sign-in to keep: a refresh token good once, so it lives in a table and not
+  in a variable. The service app's client-credentials path was removed, since a Canva app is one
+  kind or the other. There is no button for connecting; it is an address opened once.

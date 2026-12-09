@@ -11,6 +11,8 @@ import {
   type AiAnswer,
   type AiSource,
   type AnswerPart,
+  type CanvaAuthorizeInput,
+  type CanvaConnectInput,
   type ChatSeed,
   type ChatTurn,
   type ImageInput,
@@ -35,6 +37,7 @@ import {
 } from "./artwork.ts";
 import { mayReadStaff } from "./auth.ts";
 import { asMessage, bounded } from "./bounded.ts";
+import { canvaAuthorizeUrl, connectCanva, readAuthorizeInput, readConnectInput } from "./canva.ts";
 import {
   beginSaved,
   finishSaved,
@@ -137,6 +140,8 @@ export interface Task<I> {
     | SearchResults
     | ImageResult
     | { removed: string }
+    | { url: string }
+    | { connected: true }
     | { work: string; parts: number }
     | { share: string }
     | { conversation: string }
@@ -536,4 +541,29 @@ export const TASKS: Record<string, Task<unknown>> = {
     role: "developer",
     day: null,
   } satisfies Task<RemoveInput> as Task<unknown>,
+
+  /**
+   * Where a developer's browser goes to let the Graphics tool draw as their Canva account:
+   * `POST { redirect, challenge, state }`, answered `{ url }`. Developers only. See canva.ts.
+   */
+  "canva-authorize": {
+    parse: ({ body }) => readAuthorizeInput(body),
+    ask: (input) => Promise.resolve(canvaAuthorizeUrl(input as CanvaAuthorizeInput)),
+    role: "developer",
+    day: null,
+  } satisfies Task<CanvaAuthorizeInput> as Task<unknown>,
+
+  /**
+   * Finishes that sign-in: `POST { redirect, code, verifier }`, the code Canva sent the browser
+   * back with, kept as the one connection. Developers only.
+   */
+  "canva-connect": {
+    parse: ({ body }) => readConnectInput(body),
+    ask: (input, _signal, { caller }) => {
+      if (caller.anonymous) throw new AiError("auth", "connecting Canva needs an account");
+      return connectCanva(input as CanvaConnectInput, caller.userId);
+    },
+    role: "developer",
+    day: null,
+  } satisfies Task<CanvaConnectInput> as Task<unknown>,
 };

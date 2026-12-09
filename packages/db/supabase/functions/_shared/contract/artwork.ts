@@ -25,8 +25,8 @@ export const transparentIdOf = (kind: string) => `${kind}-transparent`;
  * default, since a painting is what the prompts describe and what the site shows; Claude draws
  * the same prompt as an SVG, ink alone on a transparent ground, which is cheaper and scales
  * without loss but is a drawing written by hand, plainer than a painting; Canva's image models
- * paint a raster too, through the Connect API's image generation, on the team's own credits, and
- * cannot leave the ground transparent. The list is the picker's, in its order, the default first.
+ * paint a raster too, through its image generation API, on the AI allowance of the Canva account
+ * a developer connected, and cannot leave the ground transparent. The list is the picker's, in its order, the default first.
  */
 export const IMAGE_ENGINES = [
   { id: "openai", label: "OpenAI", note: "A painting, as a WebP or PNG" },
@@ -35,6 +35,28 @@ export const IMAGE_ENGINES = [
 ] as const;
 export type ImageEngine = (typeof IMAGE_ENGINES)[number]["id"];
 export const DEFAULT_IMAGE_ENGINE: ImageEngine = "openai";
+
+/**
+ * The site's two routes for connecting the Canva account that draws: the first sends a developer
+ * to Canva, the second is where Canva sends them back, and is the redirect URL the Canva app
+ * lists.
+ */
+export const CANVA_CONNECT_PATH = "/api/canva/connect";
+export const CANVA_CALLBACK_PATH = "/api/canva/callback";
+
+/** What the `canva-authorize` task is posted: the callback, and the site's challenge and state. */
+export interface CanvaAuthorizeInput {
+  redirect: string;
+  challenge: string;
+  state: string;
+}
+
+/** What the `canva-connect` task is posted: the callback, Canva's code and the site's verifier. */
+export interface CanvaConnectInput {
+  redirect: string;
+  code: string;
+  verifier: string;
+}
 
 /** What the `image` task is posted. */
 export interface ImageInput {

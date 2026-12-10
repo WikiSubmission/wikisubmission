@@ -34,7 +34,8 @@ routes and differences:
 
 - `Explore/`: the front. Its sections (`ExploreHome.Section`) are the book, communities, the
   Library and the foot. The book section holds the suras, the introduction and appendices or the
-  topics (chosen by chips), Browse, Bookmarks and Random, the Recent row from History, and Ask
+  topics (chosen by chips), the languages (raising `LanguagesSheet`), Bookmarks and Random, the
+  Recent row from History, and Ask
   SubmissionAI with the day's questions (`quran_suggestions`). Communities shows the person's own
   area first (`Community.byNearness`). The foot (`AboutSection`) is the work's card, which opens the
   site in Safari's sheet over the app (`SafariSheet`), then Donate, Contact, Share and Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.

@@ -44,18 +44,22 @@ struct DailyArt: View {
       .accessibilityHidden(true)
   }
 
+  /// The shade toward the foot, under words set white over a picture: the day's card, and
+  /// Music's featured cards over a track's artwork (`FeaturedCard`).
+  static let foot = LinearGradient(
+    stops: [
+      .init(color: .clear, location: 0.3),
+      .init(color: .black.opacity(0.35), location: 0.55),
+      .init(color: .black.opacity(0.85), location: 1),
+    ],
+    startPoint: .top, endPoint: .bottom
+  )
+
   @ViewBuilder
   private var gradient: some View {
     switch shade {
     case .foot:
-      LinearGradient(
-        stops: [
-          .init(color: .clear, location: 0.3),
-          .init(color: .black.opacity(0.35), location: 0.55),
-          .init(color: .black.opacity(0.85), location: 1),
-        ],
-        startPoint: .top, endPoint: .bottom
-      )
+      Self.foot
     case .both:
       // As a poster is shaded (`Poster`): its head for the title, its foot for what leads.
       LinearGradient(

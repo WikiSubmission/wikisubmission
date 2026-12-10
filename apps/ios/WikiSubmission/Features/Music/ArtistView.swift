@@ -74,8 +74,9 @@ struct ArtistView: View {
   }
 }
 
-/// One genre, laid out as all of Music is, as the site's genre page: Featured, its featured
-/// tracks; Artists; and Tracks, the newest first, with Play and Shuffle.
+/// One genre, laid out as all of Music is, as the site's genre page: its featured tracks as cards
+/// with Shuffle beneath (`MusicHead`); Tracks, the newest first, as compact rows (`TrackShelf`);
+/// and Artists.
 struct GenreView: View {
   let slug: String
   private let music = Music.shared
@@ -86,15 +87,12 @@ struct GenreView: View {
         let list = all.filter { $0.genre?.id == genre.id }
         ScrollView {
           VStack(alignment: .leading, spacing: WSTokens.Space.xl) {
-            let featured = list.filter(\.featured)
-            if !featured.isEmpty {
-              MusicSection("Featured") { FeaturedShelf(tracks: featured) }
-            }
+            MusicHead(featured: list.filter(\.featured), tracks: list, favorites: false)
+            MusicSection("Tracks") { TrackShelf(tracks: list) }
             let artists = music.artists(in: list)
             if !artists.isEmpty {
               MusicSection("Artists") { ArtistShelf(artists: artists) }
             }
-            MusicSection("Tracks", aside: { PlayActions(tracks: list) }) { TrackList(tracks: list) }
           }
           .padding(.vertical, WSTokens.Space.md)
         }

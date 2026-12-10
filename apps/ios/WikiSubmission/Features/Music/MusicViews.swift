@@ -143,31 +143,6 @@ struct MediaTile: View {
   }
 }
 
-/// A genre on a shelf: a tile on the tone its id picks, over its pixels, its name and how many
-/// tracks it holds beneath, the way to its page.
-struct GenreTile: View {
-  let genre: Track.Genre
-  let tracks: Int
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-      Color.clear
-        .aspectRatio(WSTokens.Aspect.artwork, contentMode: .fit)
-        .background { TileField(tone: ChapterTile.tone(seed: genre.id), seed: genre.id) }
-        .overlay {
-          Image(systemName: "music.note").font(.title.weight(.semibold)).foregroundStyle(WSTokens.Color.accentInk)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
-      Text(genre.name).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-      Text(tracks == 1 ? "1 track" : "\(tracks) tracks").role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
-    }
-    .lineLimit(1)
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isButton)
-  }
-}
-
 /// An artist on a shelf: their picture round, else their initial on their tone (the one their
 /// page's head takes), their name beneath, the way to their page.
 struct ArtistTile: View {
@@ -287,23 +262,6 @@ struct FeaturedShelf: View {
           .cardLink()
           .shelfItem(.tiles)
           .contextMenu { TrackMenu(track: track) }
-          .arrives()
-      }
-    }
-  }
-}
-
-/// Genres as a row of tiles, each the way to its page.
-struct GenreShelf: View {
-  let genres: [GenreCount]
-  @Environment(Router.self) private var router
-
-  var body: some View {
-    Shelf(size: .tiles) {
-      ForEach(genres) { item in
-        Button { router.show(.genre(item.genre.slug)) } label: { GenreTile(genre: item.genre, tracks: item.tracks) }
-          .cardLink()
-          .shelfItem(.tiles)
           .arrives()
       }
     }

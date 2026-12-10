@@ -28,6 +28,10 @@
 .day-row .shelf-row > * {
   min-height: calc(var(--spacing-xl) * 7);
 }
+/* The home page's: the same cards, a little lower. */
+.day-row-compact .shelf-row > * {
+  min-height: calc(var(--spacing-xl) * 6);
+}
 /* In a row of cards: as tall as the row, which its other cards set. */
 .day-cover[data-size="fill"] {
   align-self: stretch;

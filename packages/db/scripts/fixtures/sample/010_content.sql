@@ -23,7 +23,7 @@ insert into public.quran_verses (
 select row_number() over (order by chapter_number, verse),
   format('%s:%s', chapter_number, verse), chapter_number, verse,
   case
-    when chapter_number > 2 then 'Placeholder for the local chapter page.'
+    when chapter_number > 2 then 'Placeholder text for the local chapter page, not a translation.'
     when chapter_number = 1 and verse = 1 then 'Sample text to read about god and mercy.'
     when chapter_number = 1 and verse = 2 then 'Sample text for readers.'
     when verse = 255 then 'Sample text about god, mercy, and mercy again.'

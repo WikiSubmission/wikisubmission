@@ -23,6 +23,11 @@
     animation: none;
   }
 }
+/* The Quran front's day row and the home page's (`QuranHead`): every card at least this tall, and
+   all of them as tall as the tallest. */
+.day-row .shelf-row > * {
+  min-height: calc(var(--spacing-xl) * 7);
+}
 /* In a row of cards: as tall as the row, which its other cards set. */
 .day-cover[data-size="fill"] {
   align-self: stretch;

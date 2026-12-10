@@ -98,13 +98,20 @@ struct TopicShelves: View {
         if ready, kinds.count > 1 { RowChips(choices: choices, chosen: kind, choose: choose) }
         row(ready: ready, rows: 1)
       } else {
-        // Explore's book row: View all as a shelf's name with its chevron, every subject as
-        // cards in their sheet (`BookSheet`), with no filter or search of its own; then the
-        // tiles, every kind mixed, in three rows that swipe as one.
-        VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-          ShelfHeader(title: String(localized: "View all"), more: { sheet = .init(shelf: .subjects) })
-            .disabled(!ready)
+        // Explore's book row: the tiles, every kind mixed, in three rows that swipe as one; then
+        // View all, a small glass button with its chevron as See all ends a row, every subject
+        // as cards in their sheet (`BookSheet`), with no filter or search of its own.
+        VStack(alignment: .leading, spacing: WSTokens.Space.md) {
           row(ready: ready, rows: 3)
+          Button { sheet = .init(shelf: .subjects) } label: {
+            HStack(spacing: WSTokens.Space.xs) {
+              Text("View all")
+              Image(systemName: "chevron.right").imageScale(.small)
+            }
+          }
+          .glassAction(size: .small)
+          .disabled(!ready)
+          .pageMargins()
         }
           .sheet(item: $sheet) { BookSheet(shelf: $0.shelf, listed: $0.listed).environment(router) }
       }

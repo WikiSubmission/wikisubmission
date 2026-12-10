@@ -14,7 +14,7 @@ struct SectionHeader: View {
   /// The section's whole as a list, a glyph at the trailing end of the title, where `more` opens
   /// it as cards.
   var list: (() -> Void)?
-  /// The suras' order, a menu at the very trailing end, after the list (`SuraOrderMenu`).
+  /// The suras' order, a menu before the list (`SuraOrderMenu`), glass as the list's button is.
   var order: Binding<SuraOrder>?
 
   var body: some View {
@@ -22,6 +22,15 @@ struct SectionHeader: View {
       heading
       if trails {
         Spacer(minLength: WSTokens.Space.sm)
+      }
+      if let order {
+        // A menu takes a button's style only when it is drawn as a button: left to its own, the
+        // glass never reached it and it stood as a bare glyph beside the list's glass.
+        SuraOrderMenu(order: order)
+          .menuStyle(.button)
+          .labelStyle(.iconOnly)
+          .glassAction(size: .regular)
+          .buttonBorderShape(.circle)
       }
       if let list {
         Button("List", systemImage: "list.bullet", action: list)
@@ -31,12 +40,6 @@ struct SectionHeader: View {
       }
       if let search {
         Button("Search", systemImage: "magnifyingglass", action: search)
-          .labelStyle(.iconOnly)
-          .glassAction(size: .regular)
-          .buttonBorderShape(.circle)
-      }
-      if let order {
-        SuraOrderMenu(order: order)
           .labelStyle(.iconOnly)
           .glassAction(size: .regular)
           .buttonBorderShape(.circle)

@@ -182,7 +182,7 @@ export function Explore({
             href={chaptersHref(plainState)}
             list="Suras as a list"
             listHref={withView(chaptersHref(plainState), "list")}
-            trailing={<SuraOrderButton />}
+            control={<SuraOrderButton />}
           >
             <ShownSuraShelf chapters={chapters} />
           </BookRow>
@@ -231,7 +231,7 @@ export function Explore({
  * A row of the book, headed as the app heads it: the title, which where the row has a whole set
  * (`href`) is the way to it with a chevron after it; at the trailing end, a round glass list glyph
  * that opens the same set as a list with its field taking the caret (`data-find`,
- * `lib/reader/find.ts`), and after it any control of the row's own (`trailing`: the suras' order). Then its shelf, and close under it any buttons beside it. The heading is
+ * `lib/reader/find.ts`), and before it any control of the row's own (`control`: the suras' order). Then its shelf, and close under it any buttons beside it. The heading is
  * an anchor that lands clear of the bars.
  */
 function BookRow({
@@ -240,7 +240,7 @@ function BookRow({
   href,
   list,
   listHref,
-  trailing,
+  control,
   actions,
   children,
 }: {
@@ -252,8 +252,8 @@ function BookRow({
   list?: string;
   /** The whole set as a list. */
   listHref?: string;
-  /** A control after the list glyph, at the very trailing end: the suras' order. */
-  trailing?: ReactNode;
+  /** A control before the list glyph: the suras' order. */
+  control?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -277,14 +277,14 @@ function BookRow({
               title
             )}
           </Text>
-          {(list && listHref) || trailing ? (
+          {(list && listHref) || control ? (
             <HStack spacing="sm">
+              {control}
               {list && listHref ? (
                 <GlyphLink href={listHref} variant="glass" aria-label={list} data-find="">
                   <ListGlyph aria-hidden />
                 </GlyphLink>
               ) : null}
-              {trailing}
             </HStack>
           ) : null}
         </HStack>

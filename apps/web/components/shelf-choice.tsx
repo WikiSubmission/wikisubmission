@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip, ChipGroup, MoreLink, VStack } from "@ws/ui";
+import { Chip, ChipGroup, HStack, MoreLink, VStack } from "@ws/ui";
 import type { ComponentProps } from "react";
 import { type ReactNode, useState } from "react";
 
@@ -11,44 +11,66 @@ import { type ReactNode, useState } from "react";
  * subjects) take it, and the subjects within them their kinds (topics, themes, figures) as small
  * chips (`size`). Every row is drawn on the server, so each link is in the
  * page; the ones not chosen are hidden. A row chosen comes in at its start, its cards rising in
- * one after another (`shelf-arrive`).
+ * one after another (`shelf-arrive`). With a `heading`, the chips stand close under it, and the
+ * shown row's own control (`control`: the suras' order) at its trailing end, as the app's Explore
+ * heads the book.
  */
 export function ShelfChoice({
   label,
+  heading,
   shelves,
   size,
 }: {
   label: string;
+  /** The heading the chips stand under, its trailing end holding the shown row's control. */
+  heading?: ReactNode;
   /** The chips' size: small for a choice within another. */
   size?: ComponentProps<typeof Chip>["size"];
   shelves: ReadonlyArray<{
     id: string;
     label: string;
     row: ReactNode;
+    /** A control of the row's own at the heading's end, shown while the row is. */
+    control?: ReactNode;
     more?: { href: string; label: string } | undefined;
   }>;
 }) {
   const [shown, setShown] = useState(shelves[0]?.id);
   // Each choice draws its row anew, so it starts at its first card and its cards rise again.
   const [turn, setTurn] = useState(0);
+  const chips = (
+    <ChipGroup label={label}>
+      {shelves.map((shelf) => (
+        <Chip
+          key={shelf.id}
+          {...(size ? { size } : {})}
+          selected={shelf.id === shown}
+          onClick={() => {
+            if (shelf.id === shown) return;
+            setShown(shelf.id);
+            setTurn((n) => n + 1);
+          }}
+        >
+          {shelf.label}
+        </Chip>
+      ))}
+    </ChipGroup>
+  );
+  const control = shelves.find((shelf) => shelf.id === shown)?.control;
   return (
     <VStack spacing="md">
-      <ChipGroup label={label}>
-        {shelves.map((shelf) => (
-          <Chip
-            key={shelf.id}
-            {...(size ? { size } : {})}
-            selected={shelf.id === shown}
-            onClick={() => {
-              if (shelf.id === shown) return;
-              setShown(shelf.id);
-              setTurn((n) => n + 1);
-            }}
-          >
-            {shelf.label}
-          </Chip>
-        ))}
-      </ChipGroup>
+      {heading ? (
+        // The chips belong to the heading, so they sit close under it.
+        <VStack spacing="sm">
+          <HStack spacing="sm" className="justify-between">
+            {heading}
+            {control ?? null}
+          </HStack>
+          {chips}
+        </VStack>
+      ) : (
+        chips
+      )}
       {shelves.map((shelf) =>
         shelf.id === shown ? (
           <VStack

@@ -18,6 +18,7 @@ import { WorkCard } from "../../components/library/work-card";
 import { LanguagesButton } from "../../components/reader/languages-button";
 import { RandomVerseButton } from "../../components/reader/random-verse";
 import { ShownSuraShelf } from "../../components/reader/shown-sura-shelf";
+import { SuraOrderButton } from "../../components/reader/sura-order";
 import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
 import { BOOKMARKS } from "../../content/bookmarks";
@@ -119,58 +120,59 @@ export async function BookSection({ treatment, ask = false }: Placed & { ask?: b
   return (
     <Section treatment={treatment} reveal aria-labelledby="book-title">
       <VStack spacing="lg">
-        {/* The chips belong to the heading, so they sit close under it. */}
-        <VStack spacing="sm">
-          <Text as="h2" id="book-title" font="hero">
-            <NavLink
-              href={indexHref(plainState)}
-              font="hero"
-              color="primary"
-              className="inline-flex items-baseline gap-xs rounded-control"
-            >
-              {BOOK_SHORT}
-              {/* At the heading's own scale, as the app's section headings draw it. */}
-              <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
-            </NavLink>
-          </Text>
-          <ShelfChoice
-            label={BOOK_SHORT}
-            shelves={[
-              {
-                id: "chapters",
-                label: "Chapters",
-                // In the order chosen at the Quran front's Chapters heading.
-                row: withActions(<ShownSuraShelf chapters={chapters} />),
-              },
-              {
-                id: "appendices",
-                label: DOCUMENTS.appendices,
-                row: withActions(<DocumentShelf appendices={appendices} />),
-              },
-              ...(kinds.length
-                ? [
-                    {
-                      // Every kind mixed in one wall, as the app's Explore sets it, under View
-                      // all, a shelf's name with its chevron, the way to every subject as cards.
-                      id: "explore",
-                      label: "Explore",
-                      row: withActions(
-                        <VStack as="section" spacing="sm" aria-labelledby="subjects-all">
-                          <ShelfName
-                            id="subjects-all"
-                            href={withView(topicsHref(plainState), "grid")}
-                            title="View all"
-                            font="heading"
-                          />
-                          <SubjectWall kinds={kinds} />
-                        </VStack>,
-                      ),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </VStack>
+        <ShelfChoice
+          label={BOOK_SHORT}
+          heading={
+            <Text as="h2" id="book-title" font="hero">
+              <NavLink
+                href={indexHref(plainState)}
+                font="hero"
+                color="primary"
+                className="inline-flex items-baseline gap-xs rounded-control"
+              >
+                {BOOK_SHORT}
+                {/* At the heading's own scale, as the app's section headings draw it. */}
+                <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+              </NavLink>
+            </Text>
+          }
+          shelves={[
+            {
+              id: "chapters",
+              label: "Chapters",
+              // In the order chosen at the Quran front's Chapters heading, the menu that
+              // sets it at the heading's end while the suras show, as the app's Explore has it.
+              row: withActions(<ShownSuraShelf chapters={chapters} />),
+              control: <SuraOrderButton />,
+            },
+            {
+              id: "appendices",
+              label: DOCUMENTS.appendices,
+              row: withActions(<DocumentShelf appendices={appendices} />),
+            },
+            ...(kinds.length
+              ? [
+                  {
+                    // Every kind mixed in one wall, as the app's Explore sets it, under View
+                    // all, a shelf's name with its chevron, the way to every subject as cards.
+                    id: "explore",
+                    label: "Explore",
+                    row: withActions(
+                      <VStack as="section" spacing="sm" aria-labelledby="subjects-all">
+                        <ShelfName
+                          id="subjects-all"
+                          href={withView(topicsHref(plainState), "grid")}
+                          title="View all"
+                          font="heading"
+                        />
+                        <SubjectWall kinds={kinds} />
+                      </VStack>,
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
         {ask ? <AskSection /> : null}
       </VStack>
     </Section>

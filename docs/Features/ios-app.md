@@ -35,8 +35,11 @@ routes and differences:
 - `Explore/`: the front. Its sections (`ExploreHome.Section`) are the book, communities, the
   Library and the foot. The book section holds the suras, the introduction and appendices or the
   topics (chosen by chips), the languages (raising `LanguagesSheet`), Bookmarks and Random, the
-  Recent row from History, and Ask
-  SubmissionAI with the day's questions (`quran_suggestions`). Communities shows the person's own
+  Recent row from History, Ask
+  SubmissionAI with the day's questions (`quran_suggestions`), and under it the day's row
+  compact (`DayRow`): the Daily reading, the day's verse and where the reader is, each shorter
+  and narrower than at the head of the Quran tab. While Chapters shows, the heading ends on the
+  suras' order. Communities shows the person's own
   area first (`Community.byNearness`). The foot (`AboutSection`) is the work's card, which opens the
   site in Safari's sheet over the app (`SafariSheet`), then Donate, Contact, Share and Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.
 - `Quran/`: the Quran tab, the reader, a verse's sheet, a root's sheet, the introduction and
@@ -484,6 +487,14 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, Explore's View all is a small glass button with its
+  chevron under the subjects' tiles, as See all ends a row, not a shelf's name over them. The
+  suras' order stands before the list glyph and is glass like it, and Explore's heading carries it
+  while Chapters shows. Under Ask SubmissionAI, the Quran tab's day row stands compact
+  (`DayRow(compact:)`): the Daily reading without Learn and Flashcards, the day's verse at the
+  body's size in three lines with no redraw, and where the reader is in one line. The site's home
+  carries the order at its heading too and the order before the list; it keeps its View all and
+  has no day row yet.
 - 2026-12-09: At the owner's request, Explore's book row, on its Explore choice, opens on View
   all, a shelf's name with its chevron (`ShelfHeader`) rather than a button, every subject as
   cards in their sheet, over four dozen tiles of every kind mixed in three rows, in place of the

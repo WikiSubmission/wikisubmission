@@ -253,7 +253,12 @@ struct ExploreHome: View {
     switch section {
     case .book:
       if let all = catalog.chapters.value {
-        row("The Final Testament", more: { router.open(.quran, front: true) }) {
+        row(
+          "The Final Testament", more: { router.open(.quran, front: true) },
+          // The suras' order at the heading's end while the row shows them, as the Quran tab's
+          // Chapters has it.
+          order: bookShelf == .chapters ? $suraOrder : nil
+        ) {
           VStack(alignment: .leading, spacing: WSTokens.Space.md) {
             RowChips(
               choices: [
@@ -300,6 +305,9 @@ struct ExploreHome: View {
             // saying what it is: the way in, the chats, the day's questions.
             AskSection()
               .padding(.top, WSTokens.Space.sm)
+            // The day's row under it, compact (`DayRow`): the Daily reading, the day's verse and
+            // where the reader is, each shorter than on the Quran tab.
+            DayRow(compact: true)
           }
         }
       }
@@ -531,11 +539,12 @@ struct ExploreHome: View {
   /// its own (the Library's shelves).
   private func row<Content: View>(
     _ title: LocalizedStringKey, lede: LocalizedStringKey? = nil, more: (() -> Void)? = nil,
-    search: (() -> Void)? = nil, gap: CGFloat = WSTokens.Space.sm, @ViewBuilder content: () -> Content
+    search: (() -> Void)? = nil, order: Binding<SuraOrder>? = nil, gap: CGFloat = WSTokens.Space.sm,
+    @ViewBuilder content: () -> Content
   ) -> some View {
     VStack(alignment: .leading, spacing: gap) {
       VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-        SectionHeader(title: title, more: more, search: search)
+        SectionHeader(title: title, more: more, search: search, order: order)
         if let lede {
           Text(lede)
             .role(WSTokens.Role.lead)

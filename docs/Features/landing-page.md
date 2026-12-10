@@ -30,7 +30,8 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   and the devices beneath with the App Store badge. The Apps page's link card draws the same
   suite (`devicesPicture` in `apps/web/lib/meta/card.tsx`).
 - **The Final Testament**: its name with a chevron (`NavLink`), the way to the Quran's front
-  page; then the Chapters, Appendices and Explore chips (`ShelfChoice`) choosing what the row
+  page, and at its end, while Chapters is chosen, the suras' order (`SuraOrderButton`); then the
+  Chapters, Appendices and Explore chips (`ShelfChoice`, which holds the heading) choosing what the row
   beneath holds: every sura, or the introduction and the appendices, each a poster
   (`CoverLink`); or the subjects, every kind mixed in one wall of three rows under View all, a
   shelf's name with its chevron leading to every subject as cards (`SubjectWall`), as the app's

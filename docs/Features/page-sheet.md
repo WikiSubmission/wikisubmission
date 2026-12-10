@@ -52,8 +52,8 @@ page, below.
 - `closeLabel` names the lower button; the reader calls it Minimize, since lowering keeps the
   page as a tab. `onDismiss` adds an x after it, named Close, for leaving without keeping the
   page. `closeGlyph="x"` draws the lower button itself as an x, for a sheet that lowering lets
-  go: the reader's stacked sheets other than the chat, so a chevron there always means the page
-  is kept.
+  go: every stacked sheet in the reader, the chat among them, so a chevron there always means the
+  page is kept.
 - The bar floats over the page's scroller in the `bar` glass with no hairline, so what scrolls
   shows through it, as under the app's bars. The sheet measures the bar and sets its height as
   `--page-sheet-bar`: the scroller's top padding, the cards' scroll margin (a verse scrolled to

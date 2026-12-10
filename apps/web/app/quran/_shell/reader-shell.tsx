@@ -555,7 +555,7 @@ export function ReaderShell({
     [lower],
   );
 
-  /** The chat's X: its tab goes and the chat lowers. Its chevron keeps the tab and lowers it. */
+  /** The chat's X, Escape, the scrim or a pull: its tab goes and the chat lowers. */
   const closeChat = useCallback(() => {
     setTabs((all) => all.filter((t) => t.key !== CHAT_KEY));
     dropOverlays("chat");
@@ -756,17 +756,15 @@ export function ReaderShell({
                     open={Boolean(o)}
                     receded={i < stack.length - 1}
                     depth={i + (open && !paged ? 1 : 0)}
-                    onClose={closeOverlay}
+                    // The chat closes as the app's does, its tab let go with it: no minimizing.
+                    onClose={o?.kind === "chat" ? closeChat : closeOverlay}
                     back={
                       o && beneath && o.kind !== "chat"
                         ? { label: beneath, onBack: closeOverlay }
                         : undefined
                     }
-                    // The chat is a tab: its chevron drops it down and keeps it, its X lets it go.
-                    // Every other sheet is let go.
-                    closeGlyph={o?.kind === "chat" ? "chevron" : "x"}
-                    closeLabel={o?.kind === "chat" ? "Minimize" : "Close"}
-                    {...(o?.kind === "chat" ? { onDismiss: closeChat } : {})}
+                    closeGlyph="x"
+                    closeLabel="Close"
                     label={bar?.title ?? "Sheet"}
                     title={bar?.title}
                     caption={bar?.caption}

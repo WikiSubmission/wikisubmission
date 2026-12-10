@@ -77,9 +77,9 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   page; then the page open now, bordered in the accent and named as the sheet names it, which
   does nothing when pressed; then the kept pages, the latest kept first. A `DockTab` is the place
   and an x. A tab opens its page, keeping the one in the sheet first, and puts its scroll back
-  once it arrives; its x lets it go. The chat is a tab too: opening it keeps it, its chevron
-  drops it down and keeps it, its x lets it go wherever it is in the stack, and from the tray it
-  rises over whatever is in the sheet. Clear all lets every page and sheet go. The tabs button
+  once it arrives; its x lets it go. The chat is a tab too: opening it keeps it, and from the tray it
+  rises over whatever is in the sheet. Its sheet has one x, as the app's chat has, with no
+  minimize: the x, Escape, the scrim and a pull let it go wherever it is in the stack. Clear all lets every page and sheet go. The tabs button
   names the tray it opens (`aria-controls`) while the tray is up.
 - Kept pages are a wider screen's: under the `md` breakpoint (`useWide`) the button and its tray
   are not shown, as a phone reads one page.

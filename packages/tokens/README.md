@@ -1,19 +1,24 @@
 # @ws/tokens
 
-One JSON file defines every design value. Everything visual on web and iOS
+One JSON file defines every design value. Everything visual on web, iOS and Android
 derives from it, so a color or type size is never chosen inside a component.
 
 - Edit `tokens.json`, then run `pnpm tokens build`.
 - Web consumes `@ws/tokens/css` (Tailwind 4 `@theme` plus light and dark variables).
 - iOS consumes the Swift package at `packages/tokens/swift` as a local dependency.
-- Both outputs are generated. Commit them, never hand-edit them.
+- Android compiles `packages/tokens/kotlin` as a source folder of the app: the generated
+  `Tokens.kt` (the values as `WSTokens`) beside `Primitives.kt`, written by hand, which turns a
+  tone into the appearance's color and a role into a text style.
+- Every output is generated. Commit them, never hand-edit them.
 - The build refuses a manifest the outputs would get wrong, and names the key: a role whose face
   does not exist, a role below its face's `floor`, a `phone` role that points at nothing, a value
   a generator needs that is missing.
 - A type role may carry `phone` (the role it takes below the narrow breakpoint, so a title grows
   with the screen; on iOS, in a compact width) and `wrap` (`balance` for headings; everything else
   wraps `pretty`). On iOS a role is the manifest's size scaled with Dynamic Type from its
-  `textStyle`, its tracking in points at 16 as the web's em is.
+  `textStyle`, its tracking in points at 16 as the web's em is. On Android a role is the
+  manifest's size in sp, which the system's font size scales, and it takes its `phone` role
+  below the `md` breakpoint's width.
 - `breakpoint` sets Tailwind's `md` and `lg`; `screen` is container widths, not breakpoints.
 - `layer` is the web's stacking order, named by surface: Tailwind's `z-<name>`, and
   `var(--z-index-<name>)` in a stylesheet.

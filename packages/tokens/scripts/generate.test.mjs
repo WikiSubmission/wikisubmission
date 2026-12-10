@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { generateCss, generateSwift, springEasing, validate } from "./generate.mjs";
+import { generateCss, generateKotlin, generateSwift, springEasing, validate } from "./generate.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const tokens = JSON.parse(readFileSync(join(root, "tokens.json"), "utf8"));
@@ -220,5 +220,53 @@ describe("generateSwift", () => {
     );
     assert.ok(swift.includes(`public static let hero: CGFloat = ${tokens.figure.hero}`));
     assert.ok(swift.includes(".timingCurve(0.2, 0, 0, 1, duration: duration)"));
+  });
+});
+
+describe("generateKotlin", () => {
+  const kotlin = generateKotlin(tokens);
+
+  test("declares a tone for each color and a role for each type", () => {
+    assert.ok(kotlin.startsWith("// GENERATED from tokens.json."));
+    assert.ok(kotlin.includes("object WSTokens {"));
+    assert.equal(
+      (kotlin.match(/^ {4}val \S+ = Tone\(rgba\(/gm) ?? []).length,
+      Object.keys(tokens.color).length,
+    );
+    assert.equal(
+      (kotlin.match(/= TextRole\(Face\./g) ?? []).length,
+      Object.keys(tokens.type).length,
+    );
+    assert.ok(kotlin.includes("val accent = Tone(rgba(52, 30, 118, 1f), rgba(154, 132, 234, 1f))"));
+  });
+
+  test("writes a role after the role a phone takes in its place", () => {
+    // An object's values are made in the order written, so a role named before it exists is null.
+    for (const [k, v] of Object.entries(tokens.type)) {
+      if (!v.phone) continue;
+      const own = kotlin.indexOf(`    val ${k} = TextRole(`);
+      const named = kotlin.indexOf(`    val ${v.phone} = TextRole(`);
+      assert.ok(named >= 0 && named < own, `${k} stands before ${v.phone}`);
+    }
+    assert.match(kotlin, /val display = TextRole\(.*, hero\)/);
+  });
+
+  test("carries the spacing, the radii and the curves", () => {
+    assert.ok(kotlin.includes(`    val md = ${tokens.space.md}.dp`));
+    assert.ok(kotlin.includes(`    val card = ${tokens.radius.card}.dp`));
+    assert.ok(kotlin.includes("val standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)"));
+    assert.ok(kotlin.includes(`const val quranFace = "${tokens.face.arabic.app}"`));
+  });
+
+  test("has no hole where a token was missing", () => {
+    assert.equal(kotlin.includes("undefined"), false);
+    assert.equal(kotlin.includes("NaN"), false);
+    assert.equal(/\bnote\b/.test(kotlin), false);
+  });
+
+  test("quotes a name Kotlin keeps for itself", () => {
+    const t = structuredClone(tokens);
+    t.space.in = 4;
+    assert.ok(generateKotlin(t).includes("    val `in` = 4.dp"));
   });
 });

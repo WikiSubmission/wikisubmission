@@ -2,13 +2,14 @@
 // scripts/lint-design.mjs at the repository root.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { generateCss, generateSwift } from "./generate.mjs";
+import { generateCss, generateKotlin, generateSwift } from "./generate.mjs";
 
 const pkg = resolve(join(import.meta.dirname, ".."));
 const t = JSON.parse(readFileSync(join(pkg, "tokens.json"), "utf8"));
 const stale = [
   ["generated/tokens.css", generateCss(t)],
   ["swift/Sources/WSTokens/Tokens.swift", generateSwift(t)],
+  ["kotlin/org/wikisubmission/tokens/Tokens.kt", generateKotlin(t)],
 ].filter(([rel, expected]) => {
   const p = join(pkg, rel);
   return !existsSync(p) || readFileSync(p, "utf8") !== expected;

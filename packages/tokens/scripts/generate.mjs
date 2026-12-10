@@ -1,4 +1,4 @@
-// Pure generator: tokens.json in, CSS and Swift text out. build.mjs writes the files;
+// Pure generator: tokens.json in, CSS, Swift and Kotlin text out. build.mjs writes the files;
 // check.mjs compares them so a stale generated file fails the build.
 const rem = (px) => `${px / 16}rem`;
 const camel = (s) => s.replace(/-(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, "n$1");
@@ -599,4 +599,130 @@ export function generateSwift(t) {
   sw.push("  }");
   sw.push("}");
   return `${sw.join("\n")}\n`;
+}
+
+// Kotlin's hard keywords, which a token's name is quoted around rather than renamed.
+const KOTLIN_KEYWORDS = new Set(
+  "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while".split(
+    " ",
+  ),
+);
+const kt = (k) => {
+  const name = camel(k);
+  return KOTLIN_KEYWORDS.has(name) ? `\`${name}\`` : name;
+};
+const ktFloat = (n) => `${n}f`;
+const ktColor = (s) => {
+  const [r, g, b, a] = parseColor(s);
+  return `rgba(${r}, ${g}, ${b}, ${ktFloat(a)})`;
+};
+const KT_WEIGHT = { 400: "Normal", 500: "Medium", 600: "SemiBold", 700: "Bold" };
+const pascal = (s) => camel(s).replace(/^\w/, (c) => c.toUpperCase());
+
+/**
+ * The Android app's values, for Jetpack Compose: `packages/tokens/kotlin`, which the app compiles as
+ * a source folder. Values only; what draws with them is the hand-written file beside it.
+ */
+export function generateKotlin(t) {
+  validate(t);
+  const k = [];
+  k.push("// GENERATED from tokens.json. Do not edit.");
+  k.push("package org.wikisubmission.tokens\n");
+  k.push("import androidx.compose.animation.core.CubicBezierEasing");
+  k.push("import androidx.compose.ui.text.font.FontWeight");
+  k.push("import androidx.compose.ui.unit.Dp");
+  k.push("import androidx.compose.ui.unit.dp\n");
+  k.push(
+    "/** A color in both appearances. `Tone.color`, beside this file, reads the one in use. */",
+  );
+  k.push(
+    "class Tone(val light: androidx.compose.ui.graphics.Color, val dark: androidx.compose.ui.graphics.Color)\n",
+  );
+  k.push(`enum class Face { ${Object.keys(t.face).map(pascal).join(", ")} }\n`);
+  k.push("/**");
+  k.push(
+    " * A type role as the manifest sets it: size and line in scaled pixels, tracking in points at",
+  );
+  k.push(
+    " * 16 as the web's em is. `compact` is the role a phone takes in its place, where it has one.",
+  );
+  k.push(" */");
+  k.push("class TextRole(");
+  k.push("  val face: Face,");
+  k.push("  val size: Float,");
+  k.push("  val lineHeight: Float,");
+  k.push("  val weight: FontWeight,");
+  k.push("  val tracking: Float,");
+  k.push("  val italic: Boolean,");
+  k.push("  val compact: TextRole? = null,");
+  k.push(")\n");
+  k.push("/** A spring as Apple names one: a perceptual duration in seconds and a bounce. */");
+  k.push("class Spring(val duration: Float, val bounce: Float)\n");
+  k.push("private fun rgba(r: Int, g: Int, b: Int, a: Float) =");
+  k.push("  androidx.compose.ui.graphics.Color(r / 255f, g / 255f, b / 255f, a)\n");
+  k.push("object WSTokens {");
+  k.push("  object Color {");
+  for (const [name, v] of Object.entries(t.color))
+    k.push(`    val ${kt(name)} = Tone(${ktColor(v.light)}, ${ktColor(v.dark)})`);
+  k.push("  }\n");
+  k.push("  /** The Arabic scripture face's family name, which the app bundles. */");
+  k.push(`  const val quranFace = ${JSON.stringify(t.face.arabic.app)}`);
+  k.push(`  /** How far over a role's size Persian and Urdu are set. */`);
+  k.push(`  const val naskhScale = ${ktFloat(t.face.naskh.scale)}\n`);
+  // A role names the role a phone takes, and an object's values are made in the order written, so
+  // a role stands after the one it names.
+  const written = new Set();
+  const roles = [];
+  const write = (name) => {
+    if (written.has(name)) return;
+    written.add(name);
+    const v = t.type[name];
+    if (v.phone) write(v.phone);
+    roles.push(
+      `    val ${kt(name)} = TextRole(Face.${pascal(v.face)}, ${ktFloat(v.size)}, ${ktFloat(v.lineHeight)}, FontWeight.${KT_WEIGHT[v.weight]}, ${ktFloat(v.tracking)}, ${v.style === "italic"}${v.phone ? `, ${kt(v.phone)}` : ""})`,
+    );
+  };
+  for (const name of Object.keys(t.type)) write(name);
+  k.push("  object Role {", ...roles, "  }\n");
+  const group = (name, obj, value) => {
+    k.push(`  object ${name} {`);
+    for (const [key, v] of values(obj)) k.push(`    val ${kt(key)} = ${value(v)}`);
+    k.push("  }\n");
+  };
+  const dp = (v) => `${v}.dp`;
+  group("Space", t.space, dp);
+  group("Radius", t.radius, dp);
+  k.push(`  val hairline: Dp = ${dp(t.hairline)}\n`);
+  group("Icon", t.icon, dp);
+  group("Screen", t.screen, dp);
+  // The widths where a layout changes, which a window is measured against: Android has no size
+  // class of its own to ask, as iOS has.
+  group("Breakpoint", t.breakpoint, dp);
+  group("Figure", t.figure, dp);
+  group("Material", t.material, ktFloat);
+  group("Aspect", t.aspect, (v) => `${v[0]}f / ${v[1]}f`);
+  group("Opacity", t.opacity, ktFloat);
+  k.push("  object Motion {");
+  k.push("    /** Milliseconds. */");
+  k.push("    object Duration {");
+  for (const [key, v] of values(t.motion.duration))
+    k.push(`      const val ${kt(key)} = ${v.ms} // ${v.use}`);
+  k.push("    }\n");
+  k.push(`    const val pressScale = ${ktFloat(t.motion.press.scale)}`);
+  k.push(`    const val pressOpacity = ${ktFloat(t.motion.press.opacity)}`);
+  k.push(`    const val pressRelease = ${t.motion.press.ms}`);
+  k.push(`    val rise: Dp = ${dp(t.motion.enter.rise)}`);
+  k.push(`    const val pullShare = ${ktFloat(t.motion.pull.share)}`);
+  k.push(`    const val pullSpeed = ${ktFloat(t.motion.pull.speed)}\n`);
+  k.push("    object Springs {");
+  for (const [key, v] of values(t.motion.spring))
+    k.push(`      val ${kt(key)} = Spring(${ktFloat(v.duration)}, ${ktFloat(v.bounce)})`);
+  k.push("    }\n");
+  k.push("    object Curve {");
+  for (const [key, v] of values(t.motion.curve))
+    k.push(`      val ${kt(key)} = CubicBezierEasing(${v.map(ktFloat).join(", ")})`);
+  k.push("    }");
+  k.push("  }");
+  k.push("}");
+  return `${k.join("\n")}\n`;
 }

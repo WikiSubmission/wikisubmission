@@ -13,6 +13,7 @@ import {
   NavLink,
   PlusGlyph,
   PromptButton,
+  Rail,
   Section,
   Shelf,
   SparkleGlyph,
@@ -158,9 +159,11 @@ export function Explore({
               appendices={appendices}
             />
             {/* The ways in that need no choosing, under the head row as the app's
-                `QuranHead` sets them: a verse at random, what the reader keeps, and the
-                languages it is read in. */}
-            <div className="flex flex-wrap gap-sm">
+                `QuranHead` sets them: the languages it is read in first, then a verse at
+                random and what the reader keeps. Three labels outgrow a phone's width, so the
+                row scrolls sideways, each label whole, rather than breaking onto a second line. */}
+            <Rail className="gap-sm">
+              <LanguagesButton />
               <RandomVerseButton
                 title={DOCUMENTS.random}
                 chapters={chapters.map((c) => ({ number: c.number, verses: c.verses }))}
@@ -169,8 +172,7 @@ export function Explore({
                 <BookmarkGlyph aria-hidden />
                 {BOOKMARKS}
               </ButtonLink>
-              <LanguagesButton />
-            </div>
+            </Rail>
           </VStack>
           <BookRow
             id="chapters"

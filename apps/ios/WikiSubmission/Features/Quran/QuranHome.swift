@@ -127,20 +127,28 @@ private struct QuranHead: View {
       .scrollIndicators(.hidden)
       // The glass's lift is not cut at the row's edges.
       .scrollClipDisabled()
-      HStack(spacing: WSTokens.Space.sm) {
-        Button("Bookmarks", systemImage: "bookmark") { router.show(.bookmarks) }
+      // Three labels outgrow a phone's width, which broke each onto two lines; the row scrolls
+      // sideways instead, as the head row above does, each label whole on one line.
+      ScrollView(.horizontal) {
+        HStack(spacing: WSTokens.Space.sm) {
+          // The languages read first, by name, raising their choices (`LanguagesSheet`).
+          Button(ReaderSettings.shared.languagesShort, systemImage: "globe") { choosingLanguages = true }
+            .glassAction(size: .small)
+            .accessibilityLabel("Languages, \(ReaderSettings.shared.languagesLabel)")
+          Button("Bookmarks", systemImage: "bookmark") { router.show(.bookmarks) }
+            .glassAction(size: .small)
+          Button("Random", systemImage: "dice") {
+            if let key = Suggestions.random(from: catalog.chapters.value ?? []) { router.show(.sura(key.chapter, verse: key.verse)) }
+          }
           .glassAction(size: .small)
-        Button("Random", systemImage: "dice") {
-          if let key = Suggestions.random(from: catalog.chapters.value ?? []) { router.show(.sura(key.chapter, verse: key.verse)) }
+          .accessibilityLabel("Random verse")
         }
-        .glassAction(size: .small)
-        .accessibilityLabel("Random verse")
-        // The languages read, by name, raising their choices (`LanguagesSheet`).
-        Button(ReaderSettings.shared.languagesShort, systemImage: "globe") { choosingLanguages = true }
-          .glassAction(size: .small)
-          .accessibilityLabel("Languages, \(ReaderSettings.shared.languagesLabel)")
+        .lineLimit(1)
+        .fixedSize()
       }
-      .pageMargins()
+      .contentMargins(.horizontal, margin, for: .scrollContent)
+      .scrollIndicators(.hidden)
+      .scrollClipDisabled()
       .sheet(isPresented: $choosingLanguages) { LanguagesSheet() }
     }
     // Read again each time the tab is shown, so a day written since shows on the card.

@@ -15,6 +15,7 @@ export function UntilPill({
   starts,
   ends,
   repeats,
+  zone,
   said,
   live,
 }: {
@@ -22,6 +23,8 @@ export function UntilPill({
   starts: string;
   ends: string | null;
   repeats: boolean;
+  /** The community's clock, whose calendar counts the days. */
+  zone: string | null;
   /** The words as the server rendered them, and whether it was under way then. */
   said: string;
   live: boolean;
@@ -32,6 +35,8 @@ export function UntilPill({
   if (new Date(ends ?? starts).getTime() <= now.getTime()) return null;
   const at = new Date(starts);
   return (
-    <Pill tone={at <= now ? "live" : "outline"}>{untilWords({ starts: at }, now, repeats)}</Pill>
+    <Pill tone={at <= now ? "live" : "outline"}>
+      {untilWords({ starts: at }, now, repeats, zone)}
+    </Pill>
   );
 }

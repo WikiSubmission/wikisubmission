@@ -392,20 +392,28 @@ export type NextGathering = NonNullable<ReturnType<typeof nextGathering>>;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 /**
  * How long until a gathering meets, as the chip over its name says it: "In 3 days" for one on a
  * single date, "Next in 3 days" for one that repeats, Now while it is under way. The span is the
  * nearest whole minute within the hour, hour within the day, then day, week past a fortnight and
  * month past two, so the chip says how near it is rather than the day the schedule already says.
+ * Days are counted by the calendar on `zone`'s clock, the community's (UTC where it keeps none),
+ * as the agenda names its days: by the hours, early on a Thursday a Saturday evening and a Sunday
+ * afternoon both rounded to three days.
  */
-export function untilWords(next: Pick<NextGathering, "starts">, now: Date, repeats: boolean) {
+export function untilWords(
+  next: Pick<NextGathering, "starts">,
+  now: Date,
+  repeats: boolean,
+  zone: string | null,
+) {
   const ms = next.starts.getTime() - now.getTime();
   if (ms <= 0) return "Now";
   const minutes = Math.max(1, Math.round(ms / MINUTE));
   const hours = Math.round(ms / HOUR);
-  const days = Math.round(ms / DAY);
+  const clock = zone || "UTC";
+  const days = Math.max(1, daysBetween(dateAt(now, clock), dateAt(next.starts, clock)));
   const span =
     minutes < 60
       ? count(minutes, "minute")

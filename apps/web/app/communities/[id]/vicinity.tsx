@@ -122,7 +122,8 @@ function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
                 starts={on[0].next.starts.toISOString()}
                 ends={on[0].next.ends?.toISOString() ?? null}
                 repeats={false}
-                said={untilWords(on[0].next, now, false)}
+                zone={on[0].place.zone}
+                said={untilWords(on[0].next, now, false, on[0].place.zone)}
                 live={on[0].next.starts <= now}
               />
             ) : null}

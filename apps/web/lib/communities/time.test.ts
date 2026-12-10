@@ -255,15 +255,33 @@ test("the chip over a gathering says how long until it meets", () => {
   const now = new Date("2026-11-12T12:00:00Z");
   const at = (ms: number) => ({ starts: new Date(now.getTime() + ms) });
   const minute = 60_000;
-  assert.equal(untilWords(at(-minute), now, true), "Now");
-  assert.equal(untilWords(at(20_000), now, false), "In 1 minute");
-  assert.equal(untilWords(at(25 * minute), now, false), "In 25 minutes");
-  assert.equal(untilWords(at(59.6 * minute), now, true), "Next in 1 hour");
-  assert.equal(untilWords(at(5 * 60 * minute), now, true), "Next in 5 hours");
-  assert.equal(untilWords(at(23.7 * 60 * minute), now, true), "Next in 1 day");
-  assert.equal(untilWords(at(43 * 60 * minute), now, true), "Next in 2 days");
-  assert.equal(untilWords(at(20 * 24 * 60 * minute), now, false), "In 3 weeks");
-  assert.equal(untilWords(at(90 * 24 * 60 * minute), now, false), "In 3 months");
+  assert.equal(untilWords(at(-minute), now, true, "UTC"), "Now");
+  assert.equal(untilWords(at(20_000), now, false, "UTC"), "In 1 minute");
+  assert.equal(untilWords(at(25 * minute), now, false, "UTC"), "In 25 minutes");
+  assert.equal(untilWords(at(59.6 * minute), now, true, "UTC"), "Next in 1 hour");
+  assert.equal(untilWords(at(5 * 60 * minute), now, true, "UTC"), "Next in 5 hours");
+  assert.equal(untilWords(at(23.7 * 60 * minute), now, true, "UTC"), "Next in 1 day");
+  assert.equal(untilWords(at(43 * 60 * minute), now, true, "UTC"), "Next in 2 days");
+  assert.equal(untilWords(at(20 * 24 * 60 * minute), now, false, "UTC"), "In 3 weeks");
+  assert.equal(untilWords(at(90 * 24 * 60 * minute), now, false, "UTC"), "In 3 months");
+});
+
+test("the chip counts days by the calendar on the community's clock", () => {
+  const zone = "America/Los_Angeles";
+  // Thursday, December 10, 2026, 6:29 AM in Los Angeles.
+  const now = new Date("2026-12-10T14:29:00Z");
+  const at = (iso: string) => ({ starts: new Date(iso) });
+  // Friday at noon, Saturday at 6:30 PM and Sunday at 1 PM: by the hours the last two both
+  // rounded to three days.
+  assert.equal(untilWords(at("2026-12-11T20:00:00Z"), now, false, zone), "In 1 day");
+  assert.equal(untilWords(at("2026-12-13T02:30:00Z"), now, false, zone), "In 2 days");
+  assert.equal(untilWords(at("2026-12-13T21:00:00Z"), now, false, zone), "In 3 days");
+  // Thursday at 8 PM to Saturday at 10 AM is two days on the community's clock, one on UTC's.
+  const evening = new Date("2026-12-11T04:00:00Z");
+  assert.equal(untilWords(at("2026-12-12T18:00:00Z"), evening, true, zone), "Next in 2 days");
+  assert.equal(untilWords(at("2026-12-12T18:00:00Z"), evening, true, null), "Next in 1 day");
+  // Within the day it still counts the hours.
+  assert.equal(untilWords(at("2026-12-11T06:00:00Z"), evening, false, zone), "In 2 hours");
 });
 
 test("gatherings are set soonest first, whatever order they came in", () => {

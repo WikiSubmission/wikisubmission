@@ -266,7 +266,8 @@ function Gathering({
               starts={next.starts.toISOString()}
               ends={next.ends?.toISOString() ?? null}
               repeats={repeats}
-              said={untilWords(next, now, repeats)}
+              zone={zone}
+              said={untilWords(next, now, repeats, zone)}
               live={next.starts <= now}
             />
           ) : null}

@@ -16,9 +16,9 @@ const findings = [];
 const skipped =
   /^(packages\/db\/supabase\/migrations|packages\/ui\/assets|packages\/tokens\/generated)\//;
 const lintable =
-  /(\.(tsx?|jsx?|mjs|css|swift|md|json|toml|ya?ml|sh|sql)|Dockerfile|\.env\.example)$|^\.githooks\//;
+  /(\.(tsx?|jsx?|mjs|css|swift|kts?|xml|md|json|toml|ya?ml|sh|sql)|Dockerfile|\.env\.example)$|^\.githooks\//;
 const generated =
-  /(types\.gen\.ts|tokens\.css|Tokens\.swift|deno\.lock|pnpm-lock\.yaml|ARTWORK_CATALOG\.md)$/;
+  /(types\.gen\.ts|tokens\.css|Tokens\.(swift|kt)|deno\.lock|pnpm-lock\.yaml|ARTWORK_CATALOG\.md)$/;
 const self = /^scripts\/lint-design\.mjs$/;
 
 const code = /\.(tsx?|jsx?|mjs|css|swift)$/;
@@ -145,6 +145,20 @@ const rules = [
   },
   { name: "raw point size in Swift", re: /\.font\(\.system\(size:\s*\d/g, only: /\.swift$/ },
   { name: "raw color in Swift", re: /Color\((red|\.sRGB|hue):/g, only: /\.swift$/ },
+  // Compose takes a size as a number with a unit and a color as a packed number, so those are
+  // the literals a screen could write past `WSTokens`.
+  {
+    name: "raw size in Kotlin",
+    re: /(?<![\w.])\d+(\.\d+)?\.(dp|sp|em)\b/g,
+    only: /^apps\/android\/.*\.kt$/,
+    code: true,
+  },
+  {
+    name: "raw color in Kotlin",
+    re: /\bColor\((0x|red\s*=|\d)/g,
+    only: /^apps\/android\/.*\.kt$/,
+    code: true,
+  },
   // Apps compose with Text, Stack, and Grid. Raw role and tone classes are for packages/ui only.
   {
     name: "raw type role in an app (use Text)",
@@ -215,6 +229,13 @@ const rules = [
     test: (line) => literals(line, ['"']).some(exclaims),
     only: /^apps\/ios\/WikiSubmission\/.*\.swift$/,
     code: true,
+    voice: true,
+  },
+  // The words the Android app shows are its string resources.
+  {
+    name: "exclamation mark in an Android string",
+    test: (line) => exclaims(line.replace(/<[^>]*>/g, " ").trim()),
+    only: /^apps\/android\/.*\/res\/values[^/]*\/strings\.xml$/,
     voice: true,
   },
   {

@@ -43,9 +43,10 @@ const roots = [
   "packages/site",
   "packages/tokens",
   "packages/ui",
+  "apps/android",
   "docs",
 ];
-const FILE = /\.(tsx?|mjs|js|sql|md|json|css|sh|toml|swift|ya?ml|png|webp|jpg|gz)$/;
+const FILE = /\.(tsx?|mjs|js|sql|md|json|css|sh|toml|swift|kts?|ya?ml|png|webp|jpg|gz)$/;
 // Files a document names that are not ours to have: a host's configuration it explains, the
 // content snapshot `pnpm db sync` writes on a laptop (gitignored), and the seed that left git.
 const ELSEWHERE = new Set([

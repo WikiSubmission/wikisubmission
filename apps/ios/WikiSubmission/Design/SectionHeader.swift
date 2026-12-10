@@ -24,13 +24,7 @@ struct SectionHeader: View {
         Spacer(minLength: WSTokens.Space.sm)
       }
       if let order {
-        // A menu takes a button's style only when it is drawn as a button: left to its own, the
-        // glass never reached it and it stood as a bare glyph beside the list's glass.
-        SuraOrderMenu(order: order)
-          .menuStyle(.button)
-          .labelStyle(.iconOnly)
-          .glassAction(size: .regular)
-          .buttonBorderShape(.circle)
+        SuraOrderMenu(order: order, glass: true)
       }
       if let list {
         Button("List", systemImage: "list.bullet", action: list)

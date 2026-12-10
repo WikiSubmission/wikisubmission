@@ -269,11 +269,7 @@ struct ExploreHome: View {
               // The suras' order at the chips' trailing end while the row shows them, as the
               // site's home sets it, glass as a heading's glyphs are.
               if bookShelf == .chapters {
-                SuraOrderMenu(order: $suraOrder)
-                  .menuStyle(.button)
-                  .labelStyle(.iconOnly)
-                  .glassAction(size: .regular)
-                  .buttonBorderShape(.circle)
+                SuraOrderMenu(order: $suraOrder, glass: true)
                   .padding(.trailing, margin)
               }
             }

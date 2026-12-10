@@ -5,9 +5,9 @@ The one bar at the top of every page. Update this file in the same change that m
 ## What it is
 
 The mark and wordmark, the site map's groups, then the
-chat, search, the theme toggle, and the account. Its second row, on the Quran, is the scripture bar
-on the front page and the open page's own bar on every other route (`page-sheet.md`, Pushed as a
-page).
+chat, search, the theme toggle, and the account. Its second row, on the Quran, is the scripture bar,
+on the front page and above every page pushed under it, where the open work's name leads back to
+the front page; the open page's own bar stands beneath it (`page-sheet.md`, Pushed as a page).
 
 ## Where it lives
 
@@ -18,7 +18,9 @@ page).
 - `apps/web/lib/theme.ts`: the saved choice, system appearance, and browser chrome.
 - `apps/web/app/quran/_explore/scripture-bar.tsx`: the second row on the Quran, with its works menu.
 - `apps/web/components/section-bar.tsx`: a group's breadcrumb and picker beneath the bar, which
-  the scripture bar and the legal pages' bar build on.
+  the scripture bar and the legal pages' bar build on. On a page beneath the selected one
+  (`SectionInside`, set by the frame that keeps the bar) the selected page's name is a link to
+  it rather than the picker.
 - `packages/site/src/index.ts`: every group, link, label and status it renders.
 
 ## How it works

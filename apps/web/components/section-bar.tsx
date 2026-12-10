@@ -15,13 +15,21 @@ import {
   Spacer,
   Text,
 } from "@ws/ui";
-import { type ReactNode, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useRef, useState } from "react";
+
+/**
+ * Whether the page shown is one beneath the bar's selected page (a sura, beneath the Quran):
+ * the frame that keeps the bar above its pages says so, and the selected page's name then leads
+ * back to it.
+ */
+export const SectionInside = createContext(false);
 
 /**
  * A site-map group's breadcrumb and picker, beneath the navbar on the group's pages (the legal
  * pages). Its links go through the router, as the navbar's do, so changing page keeps the app.
  * `trailing` sits at the bar's far end: a glyph for the section's own place, as Scripture's
- * Bookmarks.
+ * Bookmarks. On a page beneath the selected one (`SectionInside`) the selected page's name is
+ * the trail's next step back, a link, where on the page itself it is the picker.
  */
 export function SectionBar({
   selected,
@@ -34,6 +42,7 @@ export function SectionBar({
 }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
+  const inside = useContext(SectionInside);
 
   const here = group.links.find((l) => l.href === selected);
 
@@ -57,15 +66,21 @@ export function SectionBar({
             </Text>
           )}
           <ChevronGlyph color="tertiary" aria-hidden />
-          <PickerButton
-            ref={anchor}
-            open={open}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {here?.formal ?? here?.label ?? OVERVIEW}
-          </PickerButton>
+          {inside && here ? (
+            <NavLink href={here.href} font="label-sm" className={cn("rounded-control", focusRing)}>
+              {here.formal ?? here.label}
+            </NavLink>
+          ) : (
+            <PickerButton
+              ref={anchor}
+              open={open}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+            >
+              {here?.formal ?? here?.label ?? OVERVIEW}
+            </PickerButton>
+          )}
           <Menu anchor={anchor} open={open} onClose={() => setOpen(false)} aria-label={group.label}>
             <OptionList>
               {group.links.filter(isLive).map((l) => (

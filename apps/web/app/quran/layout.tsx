@@ -13,7 +13,9 @@ import {
   getSuggestions,
 } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
+import { BASE } from "../../lib/reader/href";
 import { Explore } from "./_explore/explore";
+import { ScriptureBar } from "./_explore/scripture-bar";
 import { ReaderShell } from "./_shell/reader-shell";
 
 /**
@@ -53,6 +55,7 @@ export default async function QuranLayout({ children }: { children: ReactNode })
         <ReaderShell
           work="quran"
           openers={openers}
+          bar={<ScriptureBar selected={BASE} />}
           base={
             <>
               <Explore

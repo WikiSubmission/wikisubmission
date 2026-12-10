@@ -144,6 +144,11 @@ interface PageSheetProps {
    */
   presentation?: "sheet" | "page";
   /**
+   * What a page stands beneath: the navbar alone (`bar`), or the navbar and the section's own
+   * bar under it (`bars`), which then stays in view above every page. A sheet takes no notice.
+   */
+  under?: "bar" | "bars";
+  /**
    * With a page taking another's place inside the open sheet: the side the new one comes in
    * from, the trailing one (`ahead`) or the leading (`back`), once it has arrived (`settled`).
    * Leave it out and pages change in place.
@@ -191,6 +196,7 @@ export function PageSheet({
   pageKey,
   onExpand,
   presentation = "sheet",
+  under = "bar",
   turn,
   settled = true,
   children,
@@ -392,6 +398,7 @@ export function PageSheet({
         data-level={level}
         data-receded={receded}
         data-presentation={paged ? "page" : "sheet"}
+        data-under={paged ? under : undefined}
         // A sheet that expands to a page of its own never grows in place, and a page has no size.
         data-expanded={expanded && !onExpand && !paged}
         style={{ "--page-sheet-drag": `${drag}px`, "--page-sheet-depth": depth } as CSSProperties}

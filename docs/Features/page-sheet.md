@@ -134,7 +134,9 @@ so a page does not know which it is in, and a section moves between the two by o
 - It takes the window beneath the navbar, on the page's tone, and scrolls on its own; the page
   beneath keeps its scroll and is hidden once covered. Its page keeps the column a sheet gives
   it (`narrow`, `wide` on a large display), centered.
-- Its bar is the navbar's second row: the bars' glass over a hairline, its rows held to the
+- `under` says what it stands beneath: the navbar alone (`bar`), or the navbar and the section's
+  own bar (`bars`), which the frame then keeps in view above every page.
+- Its bar is the next row down: the bars' glass over a hairline, its rows held to the
   navbar's column. The leading end holds `back`, the round chevron named for where it goes; then
   the page's name, its controls, and its second row, as in a sheet. There is no size button, no
   lower button and no x: `back` is the way out.
@@ -165,4 +167,6 @@ reports the sheet's place.
   level can present as a page pushed under the navbar, and the Quran's work asks for it. It keeps
   what the sheet was made for (the front page stays beneath with its scroll) while turning back
   part of "Chapter pages as full pages" in `docs/Rules/tried-and-retired.md`. A sheet remains the
-  default, and the dashboard and the site's citations are unchanged.
+  default, and the dashboard and the site's citations are unchanged. The same day, on review:
+  the section's own bar stays above the page (`under="bars"`) rather than giving way to the
+  page's bar, so the front page and the reader's places are always one tap away.

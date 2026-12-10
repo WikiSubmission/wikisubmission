@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
+  type MouseEvent,
   type ReactNode,
   useCallback,
   useContext,
@@ -23,6 +24,7 @@ import { useBookmarksOpener } from "../../../components/bookmarks/bookmarks";
 import { useHistoryOpener } from "../../../components/history/history";
 import { SheetMenu, SheetMenuProvider } from "../../../components/reader/sheet-menu";
 import { VerseSelection } from "../../../components/reader/verse-selection";
+import { SectionInside } from "../../../components/section-bar";
 import { releaseUnaskedSubject } from "../../../lib/ai/chat-session";
 import { entryIndex, previousPage } from "../../../lib/history-entries";
 import {
@@ -127,12 +129,20 @@ const callOff = (timer: { current: number | null }) => {
 export function ReaderShell({
   work: workId,
   base,
+  bar: sectionBar,
   openers,
   children,
 }: {
   /** The work, by its id: a server layout cannot hand a client the descriptor's functions. */
   work: WorkId;
   base: ReactNode;
+  /**
+   * The section's own bar, the navbar's second row on the front page. Where the work's pages are
+   * pushed as pages it stays above every one of them, so the way to the front page and the
+   * reader's own places (History, Bookmarks) are always at hand; under sheets it is the front
+   * page's and steps back with it.
+   */
+  bar?: ReactNode;
   /** The questions the chat opens with, the ones the front page shows. */
   openers: string[];
   children: ReactNode;
@@ -453,6 +463,24 @@ export function ReaderShell({
     else minimize();
   }, [minimize]);
 
+  /**
+   * A link to the front page in the bar kept above a page: the page leaves as its own Back
+   * leaves it, kept as a tab, and over the front page's own entry where there is one.
+   */
+  const home = useCallback(
+    (e: MouseEvent<HTMLElement>) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+        return;
+      const a = (e.target as Element).closest("a");
+      if (!a?.href || latest.current.atBase) return;
+      const url = new URL(a.href);
+      if (url.origin !== window.location.origin || url.pathname !== work.base) return;
+      e.preventDefault();
+      minimize();
+    },
+    [minimize, work],
+  );
+
   const go = useCallback<Navigate>(
     (href) => {
       const url = new URL(href, window.location.origin);
@@ -650,6 +678,14 @@ export function ReaderShell({
       <RegisterContext.Provider value={register}>
         <OverlayContext.Provider value={overlayValue}>
           <NoteLinksContext.Provider value={noteLinks}>
+            {/* Above every page pushed under it, the bar is the frame's own and stays put. */}
+            {paged && sectionBar ? (
+              <SectionInside.Provider value={!atBase}>
+                <div className="contents" onClickCapture={home}>
+                  {sectionBar}
+                </div>
+              </SectionInside.Provider>
+            ) : null}
             <div
               ref={baseRef}
               className="reader-base flex flex-1 flex-col"
@@ -660,6 +696,7 @@ export function ReaderShell({
               onClickCapture={(e) => follow(e, "base")}
             >
               {/* The front page is drawn once in English; its titles follow the reader's language. */}
+              {paged ? null : sectionBar}
               <ShownChapters.Provider value={page?.chapters ?? null}>{base}</ShownChapters.Provider>
             </div>
             <SheetMenuProvider>
@@ -669,6 +706,7 @@ export function ReaderShell({
                 closeLabel="Minimize"
                 onDismiss={() => closeTab(currentId ?? HERE)}
                 presentation={work.presentation}
+                under={sectionBar ? "bars" : "bar"}
                 // There while the page comes and goes too, so the bar's name never shifts under it.
                 back={
                   paged ? { label: cameFrom ? cameFrom.label : work.name, onBack: back } : undefined

@@ -422,6 +422,10 @@
       scale var(--duration-page) var(--ease-settle),
       visibility 0s;
   }
+  /* Beneath a section's own bar too, the page starts a row lower and the bar stays above it. */
+  .page-sheet[data-presentation="page"][data-under="bars"] {
+    top: calc(var(--spacing-hit) * 2 + var(--notice-offset, 0rem));
+  }
   .page-sheet[data-presentation="page"][data-open="false"] {
     transition: visibility 0s var(--duration-settle);
   }

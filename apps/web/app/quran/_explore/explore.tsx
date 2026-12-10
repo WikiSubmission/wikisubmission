@@ -31,7 +31,6 @@ import { aiConfigured } from "../../../lib/ai";
 import type { TopicSummary } from "../../../lib/quran/topics";
 import {
   appendicesHref,
-  BASE,
   bookmarksHref,
   type ChapterSummary,
   chaptersHref,
@@ -43,7 +42,6 @@ import {
 } from "../../../lib/reader/href";
 import { QuranHead } from "./head";
 import { QuranHero } from "./hero";
-import { ScriptureBar } from "./scripture-bar";
 import { ShownSuraShelf } from "./shown-sura-shelf";
 
 /** A tile in the chat's row: a question, or New chat. */
@@ -144,9 +142,9 @@ export function Explore({
   };
 
   return (
-    // Under the navbar and the scripture bar, so an anchored row lands clear of both.
+    // Under the navbar and the scripture bar (the frame's, drawn by the layout), so an anchored
+    // row lands clear of both.
     <main id="content" className="under-bars flex-1">
-      <ScriptureBar selected={BASE} />
       <QuranHero />
       {/* The book first: where the reader is today, then its chapters. */}
       <Section padding="sm">

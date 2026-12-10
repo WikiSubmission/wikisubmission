@@ -87,7 +87,8 @@ struct OnboardingBackdrop: View {
     .accessibilityHidden(true)
   }
 
-  private static func ease(_ progress: Double) -> Double {
+  // Pure arithmetic, so the route's frame, which is not on the main actor, can call it.
+  private nonisolated static func ease(_ progress: Double) -> Double {
     let x = min(1, max(0, progress))
     return x * x * (3 - 2 * x)
   }

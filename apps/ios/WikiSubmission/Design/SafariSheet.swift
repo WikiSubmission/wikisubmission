@@ -20,8 +20,10 @@ struct SafariSheet: UIViewControllerRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator() }
 
   /// Safari's Done dismisses through UIKit, which leaves the sheet's binding set and the sheet
-  /// unable to open again; dismissing through SwiftUI as well clears it.
-  final class Coordinator: NSObject, SFSafariViewControllerDelegate {
+  /// unable to open again; dismissing through SwiftUI as well clears it. On the main actor, as
+  /// UIKit calls its delegate and as `DismissAction` must be called, the conformance
+  /// `@preconcurrency` as the video stage's coordinator has it.
+  @MainActor final class Coordinator: NSObject, @preconcurrency SFSafariViewControllerDelegate {
     var dismiss: DismissAction?
 
     func safariViewControllerDidFinish(_ controller: SFSafariViewController) {

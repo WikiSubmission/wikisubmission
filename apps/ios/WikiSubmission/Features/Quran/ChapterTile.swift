@@ -16,10 +16,24 @@ struct ChapterTile: View {
 
   /// A tone for what has no picture of its own (an artist, a track), read from its id so it is the
   /// same everywhere and on every launch, which Swift's `hashValue` is not.
+  ///
+  /// The site's pick exactly (`geometryFor` in `geometry-seed.ts`): FNV-1a over the id's UTF-16
+  /// units, then the tone from bits 8 and up, in the site's order of tones, so a track, an artist
+  /// or a genre is one color on the site and in the app. A sura keeps its own order (`tone(_:)`).
   static func tone(seed: String) -> Color {
-    let hash = seed.unicodeScalars.reduce(UInt32(0)) { $0 &* 31 &+ $1.value }
-    return tones[Int(hash % UInt32(tones.count))]
+    var hash: UInt32 = 2_166_136_261
+    for unit in seed.utf16 {
+      hash ^= UInt32(unit)
+      hash = hash &* 16_777_619
+    }
+    return seeded[Int((hash >> 8) % UInt32(seeded.count))]
   }
+
+  /// The site's `GEOMETRY_TONES`, in its order, for what a seed colors.
+  private static let seeded: [Color] = [
+    WSTokens.Color.tileIndigo, WSTokens.Color.tileTeal, WSTokens.Color.tileSage,
+    WSTokens.Color.tileAmber, WSTokens.Color.tileRose, WSTokens.Color.tilePlum,
+  ]
 
   var body: some View {
     // The name at the top, two lines at most, and the figure in the bottom trailing corner over

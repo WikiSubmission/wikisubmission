@@ -1,9 +1,9 @@
-import { EmptyState, Page, PageHeader } from "@ws/ui";
+import { site } from "@ws/site";
+import { Page, PageHeader } from "@ws/ui";
+import { ShelfName } from "../../components/shelf-name";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
-import { tracks } from "../../lib/music/catalog";
 import { homedGroup } from "../../lib/site-groups";
-import { MusicShelf } from "../_landing/home-sections";
 
 const group = homedGroup("media");
 
@@ -19,20 +19,15 @@ const meta: PageMeta = {
 export const metadata = pageMeta(meta);
 
 /**
- * Media's own page, the navbar's group's press: what the group holds as it stands on the home
- * page, its heading the way to it, its row beneath, rather than a door of its own. Music alone for
- * now (`MusicShelf`); the Archive joins it as a row of its own when it is live.
+ * Media's own page, the navbar's group's press: what the group holds as a heading alone, the way
+ * to its front with its chevron (`ShelfName`). Music alone for now; the Archive joins it as a
+ * heading of its own when it is live.
  */
-export default async function Media() {
-  const list = await tracks().catch(() => []);
+export default function Media() {
   return (
     <Page header={<PageHeader title={group.label} />} backdrop="echo">
       <JsonLd page={meta} />
-      {list.length ? (
-        <MusicShelf tracks={list} font="title" onward />
-      ) : (
-        <EmptyState>Nothing to hear yet.</EmptyState>
-      )}
+      <ShelfName href={site.music} title="Music" font="title" level="h2" />
     </Page>
   );
 }

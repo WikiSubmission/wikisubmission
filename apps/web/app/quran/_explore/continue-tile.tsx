@@ -30,15 +30,12 @@ import { useShownChapters } from "../../../lib/reader/shown-chapters";
  * key, an appendix or the introduction), on its cover (its tile where it has none), opening where
  * they left it. Until the history is known, and with none (a new reader, history paused), the
  * place the reader keeps in this browser (`lastVerseRead`), else the first sura, to begin. It
- * takes the row's height, beside the day's verse. `compact`, on the home page's row, leaves the
- * transliterated name off.
+ * takes the row's height, beside the day's verse.
  */
 export function ContinueTile({
   chapters: given,
   appendices,
-  compact = false,
 }: {
-  compact?: boolean;
   chapters: ChapterSummary[];
   appendices: ReadonlyArray<{ number: number; title: string }>;
 }) {
@@ -61,7 +58,7 @@ export function ContinueTile({
       kind={place.pattern}
       tone={place.tone}
       title={place.title}
-      subtitle={compact ? undefined : place.subtitle}
+      subtitle={place.subtitle}
       shape="card"
       picture={
         place.picture ? (

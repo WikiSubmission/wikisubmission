@@ -1,8 +1,10 @@
-import { HStack, Page, PageHeader, Pill, Text, VStack } from "@ws/ui";
+import { Page, PageHeader, Pill, Text, VStack } from "@ws/ui";
+import { ShelfName } from "../../components/shelf-name";
+import { BOOK_SHORT } from "../../content/quran";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
+import { indexHref, plainState } from "../../lib/reader/href";
 import { homedGroup } from "../../lib/site-groups";
-import { BookShelves } from "../_landing/home-sections";
 
 const group = homedGroup("scripture");
 
@@ -18,23 +20,24 @@ const meta: PageMeta = {
 export const metadata = pageMeta(meta);
 
 /**
- * Scripture's own page, the navbar's group's press: each book the group holds as it stands on the
- * home page, its heading the way to it, its shelves beneath, rather than a door of its own: the
- * Quran (`BookShelves`), then the Old and New Testament named and marked Coming soon, no link
- * until it is built, when its own shelves take the heading's place.
+ * Scripture's own page, the navbar's group's press: each book the group holds as a heading alone,
+ * the way to its front with its chevron (`ShelfName`), the Quran first; then the Old and New
+ * Testament, named with a Coming soon pill in the chevron's place and no link until it is built.
  */
 export default function Scripture() {
   return (
     <Page header={<PageHeader title={group.label} />} backdrop="meridians">
       <JsonLd page={meta} />
-      <VStack spacing="xl">
-        <BookShelves font="title" onward />
-        <HStack spacing="sm" alignment="center">
-          <Text as="h2" font="title">
-            Old & New Testament
-          </Text>
-          <Pill>Coming soon</Pill>
-        </HStack>
+      <VStack spacing="lg">
+        <ShelfName href={indexHref(plainState)} title={BOOK_SHORT} font="title" level="h2" />
+        {/* Not yet a way anywhere: its words in the third ink, as a control that cannot be pressed
+            stands, and its pill inline at the capitals' middle (`heading-mark`). */}
+        <Text as="h2" font="title" color="tertiary" aria-disabled="true">
+          Old & New Testament{" "}
+          <span className="heading-mark ms-xs inline-flex">
+            <Pill>Coming soon</Pill>
+          </span>
+        </Text>
       </VStack>
     </Page>
   );

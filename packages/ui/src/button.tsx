@@ -174,7 +174,14 @@ export function NavLink<T extends ElementType = "a">({
         "inline-flex items-center rounded-control",
         // Hover deepens a link's own color: a quiet one to the first ink, an accent one to the
         // pressed accent, as `TextLink` does; one turned from the accent to white read as a flicker.
-        !selected && (color === "accent" ? "hover:text-accent-pressed" : "hover:text-ink-1"),
+        // One already in the first ink (a heading that leads to its page) has none deeper, so it
+        // eases to the second, or the pointer over it changed nothing.
+        !selected &&
+          (color === "accent"
+            ? "hover:text-accent-pressed"
+            : color === "primary"
+              ? "hover:text-ink-2"
+              : "hover:text-ink-1"),
         focusRing,
         className,
       )}

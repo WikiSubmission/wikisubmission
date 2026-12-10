@@ -27,19 +27,16 @@ function pickVerse(chapters: ChapterSummary[]): { chapter: number; verse: number
  * The page is rendered once for everyone, on UTC's day (`day`). Where the reader's own calendar is
  * on another, their day's card is read once the page is in (`/api/verse?day=`) and takes the
  * rendered one's place; a read that fails leaves the rendered one. No card is drawn while there
- * is none to show. `compact`, on the home page's row, sets the verse at the body's size in three
- * lines at most and leaves drawing another to the Quran's front.
+ * is none to show.
  */
 export function DayVerse({
   day,
   card,
   chapters,
-  compact = false,
 }: {
   day: string;
   card: DayVerseCard | null;
   chapters: ChapterSummary[];
-  compact?: boolean;
 }) {
   const [own, setOwn] = useState<DayVerseCard | null>(null);
   const [drawn, setDrawn] = useState<DayVerseWords | null>(null);
@@ -86,23 +83,21 @@ export function DayVerse({
         <Text as="span" font="caption" color="tertiary" className="line-clamp-1 uppercase">
           {drawn ? "Another verse" : theme}
         </Text>
-        {compact ? null : (
-          <Button
-            variant="glass"
-            size="small"
-            aria-label="Another verse"
-            disabled={pending}
-            onClick={draw}
-          >
-            <RefreshGlyph className="glyph-text" />
-          </Button>
-        )}
+        <Button
+          variant="glass"
+          size="small"
+          aria-label="Another verse"
+          disabled={pending}
+          onClick={draw}
+        >
+          <RefreshGlyph className="glyph-text" />
+        </Button>
       </span>
       {/* The verse and its citation are the way into its sura; the button above stays outside the
           link. The verse stands under the theme and the citation at the card's foot, however tall
           the row stands. */}
       <NavLink href={href} className="flex flex-1 flex-col items-start gap-xs rounded-control">
-        <Text as="span" font={compact ? "body" : "quote"} className={compact ? "line-clamp-3" : ""}>
+        <Text as="span" font="quote">
           {`“${shown.text}”`}
         </Text>
         <Text as="span" font="subhead" color="secondary" className="mt-auto">

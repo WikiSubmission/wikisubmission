@@ -1,16 +1,9 @@
 import { site } from "@ws/site";
 import {
   ArrowGlyph,
-  BACKDROP_HOST,
-  Backdrop,
-  type BackdropKind,
   BookmarkGlyph,
   ButtonLink,
-  CardLink,
-  CardTitle,
   ChevronGlyph,
-  cn,
-  HStack,
   NavLink,
   Rail,
   Section,
@@ -56,63 +49,26 @@ interface Placed {
   treatment: "band" | "page";
 }
 
-/**
- * A section heading's size: the hero on the home page, where it heads a band of its own; the
- * title on a page of its own (Scripture, Media), under that page's hero title.
- */
-type HeadingFont = "hero" | "title";
-
-/** The book's short name inside a sentence: "Open the Final Testament". */
-const BOOK_LOWER = BOOK_SHORT.replace(/^The /, "the ");
-
-/**
- * The way on to a section's own front, closing it on a group's page (Scripture, Media), where the
- * section stands for its whole: one card across the column on its room's animated backdrop
- * (`canopy` for the Quran, `echo` for Music), "Open" and the section's name at the title's size,
- * and the arrow at its trailing end. No line beneath: the name says it.
- */
-function Onward({
-  href,
-  title,
-  backdrop,
-}: {
-  href: string;
-  title: string;
-  backdrop: BackdropKind;
-}) {
-  return (
-    <CardLink href={href} className={cn(BACKDROP_HOST, "p-lg")}>
-      <Backdrop kind={backdrop} place="band" />
-      <HStack spacing="md" className="relative justify-between">
-        <CardTitle font="title">Open {title}</CardTitle>
-        <ArrowGlyph color="secondary" className="size-icon-lg shrink-0" aria-hidden />
-      </HStack>
-    </CardLink>
-  );
-}
-
 /** A section's heading and its one line, as each of the home's sections opens. */
 function Heading({
   id,
   title,
   lede,
   href,
-  font = "hero",
 }: {
   id: string;
   title: string;
   lede: string;
   /** The section's own page, the title the way to it with a chevron, as the book's heading is. */
   href?: string;
-  font?: HeadingFont;
 }) {
   return (
     <VStack spacing="xs">
-      <Text as="h2" id={id} font={font}>
+      <Text as="h2" id={id} font="hero">
         {href ? (
           <NavLink
             href={href}
-            font={font}
+            font="hero"
             color="primary"
             className="inline-flex items-baseline gap-xs rounded-control"
           >
@@ -135,44 +91,26 @@ function Heading({
  * front page, then chips that choose what the row holds, every sura or the introduction and the
  * appendices, each a poster as the front page draws them (on its tile until its painting is made),
  * or the subjects. Beneath the row, the languages it is read in, Bookmarks and a verse at random,
- * then what was read lately; then, with `ask`, SubmissionAI folded in (`AskSection`), as
- * the app's Explore closes the book's section on it.
+ * then what was read lately; then, with `ask`, SubmissionAI folded in (`AskSection`); then the
+ * day's row (`QuranHead`, `compact`), the Quran front's cards a little smaller, as the app's
+ * Explore closes the book's section on its `TodayRow`.
  */
 export async function BookSection({ treatment, ask = false }: Placed & { ask?: boolean }) {
   return (
     <Section treatment={treatment} reveal aria-labelledby="book-title">
-      <BookShelves ask={ask} today />
+      <BookShelves ask={ask} />
     </Section>
   );
 }
 
-/**
- * The book's heading, chips and rows and the ways in beneath them, without a band of their own:
- * the home page's book section, and Scripture's page, where the Quran stands under the page's
- * title with its heading at the title's size.
- */
-export async function BookShelves({
-  ask = false,
-  font = "hero",
-  onward = false,
-  today = false,
-}: {
-  ask?: boolean;
-  font?: HeadingFont;
-  /** Close on the way to the Quran's front (`Onward`). */
-  onward?: boolean;
-  /**
-   * Close on the day's row, compact (`QuranHead`): the Daily reading, the day's verse and where
-   * the reader is, under SubmissionAI as the app's Explore closes the section on its `TodayRow`.
-   */
-  today?: boolean;
-}) {
+/** The book section's heading, chips, rows, ways in and day's row, inside its band. */
+async function BookShelves({ ask = false }: { ask?: boolean }) {
   const day = utcDay();
   const [chapters, appendices, subjects, chosen] = await Promise.all([
     getChapters(),
     getAppendices(),
     getTopicsOrNone(),
-    today ? getSuggestions(day) : null,
+    getSuggestions(day),
   ]);
   const kinds = subjectKinds(subjects);
   const counts = chapters.map((c) => ({ number: c.number, verses: c.verses }));
@@ -198,10 +136,10 @@ export async function BookShelves({
     <VStack spacing="lg">
       {/* The chips belong to the heading, so they sit close under it. */}
       <VStack spacing="sm">
-        <Text as="h2" id="book-title" font={font}>
+        <Text as="h2" id="book-title" font="hero">
           <NavLink
             href={indexHref(plainState)}
-            font={font}
+            font="hero"
             color="primary"
             className="inline-flex items-baseline gap-xs rounded-control"
           >
@@ -251,16 +189,13 @@ export async function BookShelves({
         />
       </VStack>
       {ask ? <AskSection /> : null}
-      {chosen ? (
-        <QuranHead
-          day={day}
-          suggestions={withFallback(chosen)}
-          chapters={chapters}
-          appendices={appendices}
-          compact
-        />
-      ) : null}
-      {onward ? <Onward href={indexHref(plainState)} title={BOOK_LOWER} backdrop="canopy" /> : null}
+      <QuranHead
+        day={day}
+        suggestions={withFallback(chosen)}
+        chapters={chapters}
+        appendices={appendices}
+        compact
+      />
     </VStack>
   );
 }
@@ -305,20 +240,8 @@ export async function MusicSection({ treatment }: Placed) {
   );
 }
 
-/**
- * Music's heading and its row of artwork without a band of their own: the home page's music
- * section, and Media's page, under the page's title with its heading at the title's size.
- */
-export function MusicShelf({
-  tracks: list,
-  font = "hero",
-  onward = false,
-}: {
-  tracks: Awaited<ReturnType<typeof tracks>>;
-  font?: HeadingFont;
-  /** Close on the way to Music's front (`Onward`). */
-  onward?: boolean;
-}) {
+/** Music's heading and its row of artwork, inside the music section's band. */
+function MusicShelf({ tracks: list }: { tracks: Awaited<ReturnType<typeof tracks>> }) {
   return (
     <VStack spacing="lg">
       <Heading
@@ -326,10 +249,8 @@ export function MusicShelf({
         title="Music"
         lede="Tracks from the community, free to hear."
         href={site.music}
-        font={font}
       />
       <MusicChoice tracks={list} />
-      {onward ? <Onward href={site.music} title="Music" backdrop="echo" /> : null}
     </VStack>
   );
 }

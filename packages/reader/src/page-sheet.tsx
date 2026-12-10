@@ -405,77 +405,83 @@ export function PageSheet({
       >
         <div ref={bar} className="page-sheet-bar">
           <div className="page-sheet-bar-main">
-            {back ? (
-              <PageSheetButton
-                // Named for where it goes, or plainly where that page's name is not known.
-                aria-label={back.label ? UI_COPY.backTo(back.label) : UI_COPY.back}
-                title={back.label ?? UI_COPY.back}
-                className="-ms-xs"
-                onClick={() => back.onBack()}
+            <div className="page-sheet-lead">
+              {back ? (
+                <PageSheetButton
+                  // Named for where it goes, or plainly where that page's name is not known.
+                  aria-label={back.label ? UI_COPY.backTo(back.label) : UI_COPY.back}
+                  title={back.label ?? UI_COPY.back}
+                  className="-ms-xs"
+                  onClick={() => back.onBack()}
+                >
+                  <ChevronGlyph direction="back" />
+                </PageSheetButton>
+              ) : null}
+              <span ref={setBackSlot} className="contents" />
+              <span
+                key={String(title)}
+                className="page-sheet-title flex min-w-0 flex-1 items-center gap-sm"
               >
-                <ChevronGlyph direction="back" />
-              </PageSheetButton>
-            ) : null}
-            <span ref={setBackSlot} className="contents" />
-            <span
-              key={String(title)}
-              className="page-sheet-title flex min-w-0 flex-1 items-center gap-sm"
-            >
-              {icon && title ? (
-                <span
-                  className="flex size-icon-md shrink-0 items-center justify-center text-ink-2"
-                  aria-hidden
-                >
-                  {icon}
-                </span>
-              ) : null}
-              <span className="page-sheet-named min-w-0">
-                {title ? <span className="text-label truncate text-ink-1">{title}</span> : null}
-                {caption ? (
-                  <span className="text-caption truncate text-ink-3">{caption}</span>
+                {icon && title ? (
+                  <span
+                    className="flex size-icon-md shrink-0 items-center justify-center text-ink-2"
+                    aria-hidden
+                  >
+                    {icon}
+                  </span>
                 ) : null}
+                <span className="page-sheet-named min-w-0">
+                  {title ? <span className="text-label truncate text-ink-1">{title}</span> : null}
+                  {caption ? (
+                    <span className="text-caption truncate text-ink-3">{caption}</span>
+                  ) : null}
+                </span>
+                <span ref={setTitleSlot} className="page-sheet-title-slot" />
               </span>
-              <span ref={setTitleSlot} className="page-sheet-title-slot" />
-            </span>
-            {/* Two capsules, as the app's toolbar groups its items: the page's (the sheet's menu,
-                then what the page adds, play), then the sheet's own (its size and close). */}
-            <div className="glass-group bar-float">
-              {actions}
-              <span ref={setSlot} className="contents" />
             </div>
-            <div className="glass-group bar-float">
-              {paged || receded ? null : onExpand ? (
-                <PageSheetButton
-                  aria-label="Open as a page"
-                  title="Open as a page"
-                  className="hidden md:flex"
-                  onClick={() => onExpand()}
-                >
-                  <ExpandGlyph />
-                </PageSheetButton>
-              ) : (
-                <PageSheetButton
-                  aria-label={expanded ? "Collapse" : "Expand"}
-                  aria-pressed={expanded}
-                  className="hidden md:flex"
-                  onClick={() => setExpanded(!expanded)}
-                >
-                  <ExpandGlyph collapse={expanded} />
-                </PageSheetButton>
-              )}
-              {paged ? null : (
-                <PageSheetButton aria-label={closeLabel} onClick={() => onClose()}>
-                  {closeGlyph === "x" ? <CloseGlyph /> : <ChevronGlyph direction="down" />}
-                </PageSheetButton>
-              )}
-              {onDismiss && !paged ? (
-                <PageSheetButton aria-label={UI_COPY.close} onClick={() => onDismiss()}>
-                  <CloseGlyph />
-                </PageSheetButton>
-              ) : null}
+            {/* The page's second row (`PageSheetRow`): beneath the name, or on a wide page, between
+                the name and the controls, as one row. */}
+            <div ref={setRow} className="page-sheet-subbar" />
+            <div className="page-sheet-trail">
+              {/* Two capsules, as the app's toolbar groups its items: the page's (the sheet's menu,
+                then what the page adds, play), then the sheet's own (its size and close). */}
+              <div className="glass-group bar-float">
+                {actions}
+                <span ref={setSlot} className="contents" />
+              </div>
+              <div className="glass-group bar-float">
+                {paged || receded ? null : onExpand ? (
+                  <PageSheetButton
+                    aria-label="Open as a page"
+                    title="Open as a page"
+                    className="hidden md:flex"
+                    onClick={() => onExpand()}
+                  >
+                    <ExpandGlyph />
+                  </PageSheetButton>
+                ) : (
+                  <PageSheetButton
+                    aria-label={expanded ? "Collapse" : "Expand"}
+                    aria-pressed={expanded}
+                    className="hidden md:flex"
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    <ExpandGlyph collapse={expanded} />
+                  </PageSheetButton>
+                )}
+                {paged ? null : (
+                  <PageSheetButton aria-label={closeLabel} onClick={() => onClose()}>
+                    {closeGlyph === "x" ? <CloseGlyph /> : <ChevronGlyph direction="down" />}
+                  </PageSheetButton>
+                )}
+                {onDismiss && !paged ? (
+                  <PageSheetButton aria-label={UI_COPY.close} onClick={() => onDismiss()}>
+                    <CloseGlyph />
+                  </PageSheetButton>
+                ) : null}
+              </div>
             </div>
           </div>
-          <div ref={setRow} className="page-sheet-subbar" />
         </div>
         <div ref={setMain} className="page-sheet-main">
           <div ref={body} className="page-sheet-body" data-sheet-body="">

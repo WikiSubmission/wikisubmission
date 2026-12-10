@@ -136,10 +136,13 @@ so a page does not know which it is in, and a section moves between the two by o
   it (`narrow`, `wide` on a large display), centered.
 - `under` says what it stands beneath: the navbar alone (`bar`), or the navbar and the section's
   own bar (`bars`), which the frame then keeps in view above every page.
-- Its bar is the next row down: the bars' glass over a hairline, its rows held to the
-  navbar's column. The leading end holds `back`, the round chevron named for where it goes; then
-  the page's name, its controls, and its second row, as in a sheet. There is no size button, no
-  lower button and no x: `back` is the way out.
+- Its bar is the next row down, drawn as the bars above it are (`bar-glass`: their tone, their
+  sheen, their blur, a hairline beneath), its row held to the navbar's column, so the three read
+  as one bar. The leading end holds `back`, the chevron named for where it goes; then the page's
+  name, its controls, and its second row. Its controls stand bare, as the section bar's glyphs
+  and picker do, hover the ink's step; the modes keep their track. From the large width the
+  second row stands between the name and the controls, one row; narrower, it wraps beneath. There
+  is no size button, no lower button and no x: `back` is the way out.
 - It comes in as a navigation stack pushes a page. On a phone the page crosses the screen from
   the trailing side while the base steps toward the leading one and fades; on a desk it crosses a
   short way and fades. The bar fades in where the base's own second row stood. It leaves the way
@@ -163,6 +166,10 @@ reports the sheet's place.
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, on the branch `exp/sura-bar`: the pushed page's bar read as
+  a strip of its own (a gloss band, the cover's painting smeared through its blur, every control
+  in a capsule) under the bars above it. It now takes their glass, its controls bare, and on a
+  desk its second row joins the first. A sheet's bar is unchanged.
 - 2026-12-09: At the owner's request, tried on a branch and approved the same day: the first
   level can present as a page pushed under the navbar, and the Quran's work asks for it. It keeps
   what the sheet was made for (the front page stays beneath with its scroll) while turning back

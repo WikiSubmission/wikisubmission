@@ -340,7 +340,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     expand(false);
     forgetPlace();
   }, [settle]);
-  useEffect(() => holdAudio("music", stop), [stop]);
+  // A sound beginning in another tab pauses this one where it is, its place kept.
+  const rest = useCallback(() => audio.current?.pause(), []);
+  useEffect(() => holdAudio("music", stop, rest), [stop, rest]);
 
   // A new track in the player: its file, from the start (or from where a return left it), in the
   // element for what it is, the other let go. A video recording carries its transcript as
@@ -540,7 +542,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const handlers: Array<[string, (e: Event) => void]> = [
       ["timeupdate", from((p) => setTime(p.currentTime))],
       ["durationchange", from((p) => setLength(Number.isFinite(p.duration) ? p.duration : 0))],
-      ["play", from(() => setPaused(false))],
+      // However it began (here, the system, a video's own controls), the other tabs give way.
+      [
+        "play",
+        from(() => {
+          setPaused(false);
+          takeAudio("music");
+        }),
+      ],
       // However the song was paused (here, the system, a headset taken out), a fade ends with it.
       [
         "pause",

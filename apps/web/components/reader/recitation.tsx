@@ -307,8 +307,9 @@ export function RecitationProvider({
     [load, neighbor],
   );
   const stop = useCallback(() => load(null), [load]);
-  // The site's music beginning stops the recitation.
-  useEffect(() => holdAudio("recitation", stop), [stop]);
+  // The site's music beginning stops the recitation; a sound in another tab pauses it.
+  const rest = useCallback(() => audio.current?.pause(), []);
+  useEffect(() => holdAudio("recitation", stop, rest), [stop, rest]);
   const choose = useCallback((id: string) => {
     write(KEPT_RECITER, id);
     setChosen(id);

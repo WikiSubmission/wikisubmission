@@ -104,8 +104,9 @@ A file that does not load or play is said in a toast (`DID_NOT_PLAY`), and play 
 from where it stood; nothing is skipped. A track restored from the last visit that fails is
 said only once it is played, and a browser's refusal to start unasked is not a failure. The
 site's music and the Quran's recitation share the sound (`lib/audio-focus.ts`): whichever
-begins, the other stops. Files stream straight from the public bucket; a file's name is new
-each time it is replaced, so no cache serves the one before.
+begins, the other stops. The site's other tabs are told as well and pause what they play, each
+keeping its track and place, so two tabs never sound at once. Files stream straight from the
+public bucket; a file's name is new each time it is replaced, so no cache serves the one before.
 
 ### Favorites
 
@@ -206,5 +207,7 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-09: A sound beginning in one tab pauses the site's other tabs rather than stopping
+  them, since a stop forgets the kept place every tab shares.
 - 2026-12-05: The app fetches a recitation's next three verses ahead and holds the loading
   spinner back until a wait has lasted, so verse runs into verse without it.

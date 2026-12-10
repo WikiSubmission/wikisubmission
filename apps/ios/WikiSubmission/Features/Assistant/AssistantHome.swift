@@ -30,8 +30,10 @@ struct AssistantHome: View {
   /// A search's overview the chat opens on, as its first answer, for the reader to follow up as
   /// the site's Ask a follow-up does. Nothing is asked until they do.
   var overview: AssistantClient.Opening? = nil
-  /// One verse the chat is about: its card stands at the head of the chat, the questions to ask
-  /// of it in place of the day's, and the first question names it where it does not already.
+  /// One verse the chat is about: its card stands under the invitation's title, the questions to
+  /// ask of it in place of the day's, and the first question names it where it does not already.
+  /// Like a sura or a work, it is the chat's attachment (`ChatAttachment`): over the composer
+  /// until the first question carries it, then above that question.
   var verse: VerseKey? = nil
   /// One sura the chat is about, by number: the questions to ask of it in place of the day's, and
   /// the first question names it where it does not already, as the site's Ask in a sura's menu.
@@ -163,27 +165,15 @@ struct AssistantHome: View {
       ScrollView {
         // A plain stack: an answer growing in a lazy one shifts what stands below it.
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          // What the conversation is about, where it was begun from a work or a sura, so the
-          // answers' subject stays in sight once the invitation that named it has gone, as the
-          // site's.
-          if let subject = aboutWork?.title ?? aboutSura.map(Self.suraName), !messages.isEmpty {
-            Text("About \(subject)")
-              .role(WSTokens.Role.subhead)
-              .foregroundStyle(WSTokens.Color.ink2)
-              .lineLimit(1)
-          }
-          // The verse the chat is about, its card at the head of the conversation, as it stood
-          // over the questions before anything was said.
-          if let aboutVerse, !messages.isEmpty {
-            StudyVerse(key: aboutVerse, compact: true) { about = $0 }
-          }
           // As a thread of messages: an answer close under its question, a new question a
           // step apart from the turn before it.
           VStack(alignment: .leading, spacing: 0) {
             ForEach(messages) { message in
               let last = message.id == messages.last?.id
+              let asked = shown(message)
               MessageView(
-              message: message, writing: answering && last,
+              message: message, question: asked.text, attachment: asked.subject,
+              openAttachment: { openSubject($0) }, writing: answering && last,
               share: shareAction(last: last),
               followUps: last && !answering ? followUps(after: message) : [],
               ask: askFollowUp,
@@ -444,10 +434,44 @@ struct AssistantHome: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
-  /// A sura as a chat names it over the conversation: "Sura 78, The Event".
-  @MainActor static func suraName(_ n: Int) -> String {
-    let title = Catalog.shared.chapter(n)?.title ?? ""
-    return title.isEmpty ? String(localized: "Sura \(n)") : String(localized: "Sura \(n), \(title)")
+  /// What the conversation is about, as the chat attaches it; nil for one about everything.
+  private var subject: ChatSubject? { ChatSubject(work: aboutWork, verse: aboutVerse, sura: aboutSura) }
+
+  /// A message as the chat shows it: a question as it was typed and, on the one that carried the
+  /// conversation's subject, that subject as its attachment. The first question carries it; one
+  /// sent with its subject named ahead of it carries that one, as the site's `shownQuestions`.
+  private func shown(_ message: Message) -> (text: String, subject: ChatSubject?) {
+    guard message.role == "user" else { return (message.text, nil) }
+    if let split = ChatSubject.split(message.text) { return (split.question, split.subject) }
+    let first = messages.first(where: { $0.role == "user" })?.id == message.id
+    return (message.text, first ? subject : nil)
+  }
+
+  /// An attachment pressed: a verse's sheet over the chat, or the sura in the reader. A work's
+  /// attachment opens nothing, since the chat holds the work's id and not its address.
+  private func openSubject(_ subject: ChatSubject) {
+    switch subject {
+    case .verse(let key): about = key
+    case .sura(let n): router.show(.sura(n))
+    case .work: break
+    }
+  }
+
+  /// The subject over the composer before anything is asked, at the field's leading end as
+  /// Messages sets an attachment waiting to be sent; its dismiss lets the subject go, and the chat
+  /// is about everything again. Gone once the first question carries it.
+  @ViewBuilder private var waitingAttachment: some View {
+    if messages.isEmpty, !opening, let subject {
+      ChatAttachment(subject: subject, dismiss: {
+        withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) {
+          aboutWork = nil
+          aboutVerse = nil
+          aboutSura = nil
+        }
+      })
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .transition(.opacity)
+    }
   }
 
   /// The questions a chat about one sura opens with, as the site's (`suraOpenings` in
@@ -519,12 +543,12 @@ struct AssistantHome: View {
   /// ChatGPT sets its mode; a guest, never given a deeper answer, has the sparkle there. While it
   /// is typed in, its rim takes the accent, the live state of a field; while the next answer goes
   /// deeper, the rim keeps the accent and the glass takes its wash, so it is never sent deeper
-  /// unawares.
+  /// unawares. Over it, before anything is asked, what the chat is about (`waitingAttachment`).
   private var composer: some View {
     let shape = RoundedRectangle(cornerRadius: WSTokens.Space.hit / 2, style: .continuous)
     let showsButton = canSend || answering
     let rim: Color = asksDeep ? WSTokens.Color.accent : (focused ? WSTokens.Color.accent.opacity(0.6) : .clear)
-    return HStack(alignment: .bottom, spacing: WSTokens.Space.xs) {
+    let field = HStack(alignment: .bottom, spacing: WSTokens.Space.xs) {
       if signedIn {
         // Its room only: the menu itself stands over it at the top (below), so it keeps to the
         // first line as the question grows while Send keeps to the last. A frame reaching for
@@ -568,6 +592,10 @@ struct AssistantHome: View {
     .animation(.easeOut(duration: WSTokens.Motion.fast), value: focused)
     // The mode's capsule grows from its glyph; under Reduce Motion it simply stands changed.
     .animation(reduceMotion ? nil : WSTokens.Motion.Spring.light, value: asksDeep)
+    return VStack(spacing: WSTokens.Space.xs) {
+      waitingAttachment
+      field
+    }
     .pageMargins()
     .padding(.top, WSTokens.Space.sm)
     .padding(.bottom, WSTokens.Space.xs)
@@ -885,10 +913,10 @@ struct AssistantHome: View {
   static func naming(_ question: String, _ verse: VerseKey?, sura: Int? = nil, first: Bool) -> String {
     guard first else { return question }
     if let verse {
-      return names(question, verse) ? question : String(localized: "About verse \(verse.description): \(question)")
+      return names(question, verse) ? question : ChatSubject.verseLead(verse.description) + question
     }
     if let sura {
-      return names(question, sura: sura) ? question : String(localized: "About sura \(sura): \(question)")
+      return names(question, sura: sura) ? question : ChatSubject.suraLead(String(sura)) + question
     }
     return question
   }
@@ -1106,6 +1134,12 @@ private struct MessageView: View {
   @Environment(\.pageMargin) private var margin
   @State private var copied = false
   let message: AssistantHome.Message
+  /// A question as it was typed, its subject's lead taken off (`ChatSubject.split`).
+  var question = ""
+  /// The subject a question carried, riding above its bubble as an attachment.
+  var attachment: ChatSubject?
+  /// Opens what an attachment names.
+  var openAttachment: (ChatSubject) -> Void = { _ in }
   /// Still being written, so it offers nothing to do with it yet.
   var writing = false
   /// Opens the chat's share sheet; offered under the last answer only, since the link holds them all.
@@ -1143,17 +1177,7 @@ private struct MessageView: View {
     if let refusal = message.refusal {
       RefusalNotice(refusal: refusal, retry: message.request != nil ? retry : nil, useFast: message.request != nil ? useFast : nil, signIn: signIn)
     } else if message.role == "user" {
-      Text(message.text)
-        .role(WSTokens.Role.body)
-        .foregroundStyle(WSTokens.Color.ink1)
-        .reads(message.text, fills: false)
-        .padding(.horizontal, WSTokens.Space.md)
-        .padding(.vertical, WSTokens.Space.sm)
-        .glassSurface()
-        .textSelection(.enabled)
-        // A question keeps to the trailing side, as a message sent does, never the full width.
-        .padding(.leading, WSTokens.Space.xl * 1.5)
-        .frame(maxWidth: .infinity, alignment: .trailing)
+      asked
     } else if message.withheld {
       Text("This answer drew on material your account can no longer read.")
         .role(WSTokens.Role.subhead)
@@ -1192,6 +1216,28 @@ private struct MessageView: View {
       }
       .transition(.opacity)
     }
+  }
+
+  /// A question in a bubble of glass, keeping to the trailing side as a message sent does, never
+  /// the full width; the subject it carried rides above it there, as an attachment sent with a
+  /// message does in Messages.
+  private var asked: some View {
+    let text = question.isEmpty ? message.text : question
+    return VStack(alignment: .trailing, spacing: WSTokens.Space.xs) {
+      if let attachment {
+        ChatAttachment(subject: attachment, open: { openAttachment(attachment) })
+      }
+      Text(text)
+        .role(WSTokens.Role.body)
+        .foregroundStyle(WSTokens.Color.ink1)
+        .reads(text, fills: false)
+        .padding(.horizontal, WSTokens.Space.md)
+        .padding(.vertical, WSTokens.Space.sm)
+        .glassSurface()
+        .textSelection(.enabled)
+    }
+    .padding(.leading, WSTokens.Space.xl * 1.5)
+    .frame(maxWidth: .infinity, alignment: .trailing)
   }
 
   /// What to ask next, a part of its own beneath the answer set as its sources' parts are: a quiet

@@ -257,7 +257,7 @@ the layout as the frame's own bar) names
 Scripture and the open work, with the History and Bookmarks glyphs at its trailing end. Then, in
 order (`_explore/explore.tsx`):
 
-1. A short band (`hero.tsx`): the work's name over the `canopy` backdrop (`backdrops.md`).
+1. A short band (`hero.tsx`): the work's name over the `flourish` backdrop (`backdrops.md`).
 2. The head (`head.tsx`), a shelf that swipes: the Daily reading's card (`daily-card.tsx`,
    `daily-reading.md`); the day's verse (`day-verse.tsx`) with Another verse, which draws one
    from the whole book in its place (`/api/verse`). The page is rendered on UTC's day; where the

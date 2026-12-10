@@ -9,7 +9,7 @@ Three hairline backdrops and a library of drawn scenes, chosen by name. A Sectio
 - `meridians`: the globe, one drawing for the site and the app (`Globe.metal`): a sphere seen a little from above and leaning in from the corner, sixteen meridians and seven parallels in the accent hairline, each line strong where it faces the reader and faint where it runs behind. On the site every line is one ellipse cut at the limb into its near half and its far (`globeArcs`), still but for a slow drift; in the app it turns. In a scene, behind a centered title, it stands upright with only its near side drawn and its pole above the frame, so the lines run evenly under the words; in a band it leans in from the corner, seen through, past the trailing edge, and fades toward the title. The Apps link preview card draws the same arcs.
 - `lattice`: the eight-pointed star of the classic tiling, two squares turned against each other on a square grid so the crosses form between, in the accent hairline, fading from the trailing edge in and thinning out toward the foot, with the fade where the section asks for one. It forms in once and does not move. No page takes it today.
 - The drawings (`packages/ui/src/drawing.tsx`, named in `drawings.ts`): lit scenes in the accent, warmed with the amber where their light gathers, one to a room. Our own drawings, every shape broad, with no feature finer than a few points.
-  - `canopy`: light sifting through leaves from the top trailing corner. The Quran.
+  - `canopy`: light sifting through leaves from the top trailing corner. No page takes it today.
   - `shelves`: two shelves of books in a patch of window light. The rows fade at the sides.
     The Library.
   - `town`: a town on a slope at dusk, known by its windows: each house a soft block barely there, its own two or three windows across, about half lit, changing over a few seconds. The communities.
@@ -32,7 +32,7 @@ Three hairline backdrops and a library of drawn scenes, chosen by name. A Sectio
 - `packages/tokens/tokens.json`: colors `accent-wash` (the fade) and `veil-line` (the hairline), durations `form` and `drift`.
 - iOS: `apps/ios/WikiSubmission/Design/Backdrop.swift` with the drawings' shader ported to Metal
   (`Drawing.metal`, the site's scenes line for line): `Backdrop(drawing:)` and `drawnHead`. The
-  Quran opens on the canopy, the Library on the shelves, Communities on the town, Music on the
+  Quran opens on the flourish, as the chat does, the Library on the shelves, Communities on the town, Music on the
   echo in the rose, Practices on the dawn in the amber, the Donate sheet on the lantern, and
   the chat and SubmissionAI's cards on the flourish. The Library and Communities sections on
   Explore and the site's home also use shelves and town. Explore opens on the meridians
@@ -41,7 +41,7 @@ Three hairline backdrops and a library of drawn scenes, chosen by name. A Sectio
   faint on the far, so the spin has a direction, held at twice the site's strength
   (`prominence`). Either draws no frames while scrolled past, and keeps moving while its page
   scrolls.
-- Web: the landing page's opening section carries the meridians; the Quran front page's title band (`apps/web/app/quran/_explore/hero.tsx`) carries the canopy, placed as a band with the fade; a `Page` header carries one when it names it (the Library the shelves, Communities the town, Donate the lantern, Music and Media the echo, Practices the dawn, a shared chat the flourish, the rest the meridians); a prophet's page opens on a band carrying the dots. The Apps link preview card (`apps/web/lib/meta/card.tsx`) draws the meridians as standalone SVG.
+- Web: the landing page's opening section carries the meridians; the Quran front page's title band (`apps/web/app/quran/_explore/hero.tsx`) carries the flourish, as a shared chat's header does, placed as a band with the fade; a `Page` header carries one when it names it (the Library the shelves, Communities the town, Donate the lantern, Music and Media the echo, Practices the dawn, a shared chat and Scripture the flourish, the rest the meridians); a prophet's page opens on a band carrying the dots. The Apps link preview card (`apps/web/lib/meta/card.tsx`) draws the meridians as standalone SVG.
 
 The app's onboarding has its own drawing. The welcome opens the door onto the passage. Later
 scenes ease into each other. The light stays strongest above and toward the trailing edge so the
@@ -70,4 +70,5 @@ Nothing.
 
 ## Decisions
 
-None yet.
+- 2026-12-10: At the owner's request, the Quran front opens on the flourish, the shared chat's
+  drawing, on the site and in the app, in place of the canopy, which stays in the set unused.

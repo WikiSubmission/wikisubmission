@@ -52,7 +52,7 @@ A method, not a look. Short enough to check a screen against.
   opening section (a title band, a page header) sits on the page ground, never on the panel band,
   with a hairline drawing on it where the area warrants one and no tint of its own, so sections
   stay distinct; a section may ask to `fade` into the page at its foot, case by case. The home
-  takes the meridians, and the Quran front page's title band the `canopy` with the fade
+  takes the meridians, and the Quran front page's title band the `flourish` with the fade
   (`docs/Features/backdrops.md`).
 - Tiles: six deep tones (`tile-indigo` to `tile-plum`) belong to the geometry on cards, where a set
   of things to browse needs telling apart. They carry white words and never mark an action. A link

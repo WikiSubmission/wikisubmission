@@ -1,16 +1,5 @@
 import { dateAt } from "@ws/practices";
-import {
-  ButtonLink,
-  ChevronGlyph,
-  Disclosure,
-  Grid,
-  List,
-  Page,
-  PageHeader,
-  Row,
-  Text,
-  VStack,
-} from "@ws/ui";
+import { Disclosure, Grid, List, Page, PageHeader, Row, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { CommunityTile } from "../../../components/communities/community-tile";
 import { UntilPill } from "../../../components/communities/until-pill";
@@ -215,15 +204,7 @@ export async function VicinityPage({ id }: { id: string }) {
   const picture = vicinity.image_url || members.find((c) => c.image_url)?.image_url;
   return (
     <Page
-      header={
-        <VStack spacing="md" alignment="leading">
-          <ButtonLink href="/communities" variant="glass">
-            <ChevronGlyph direction="back" aria-hidden />
-            Communities
-          </ButtonLink>
-          <PageHeader title={vicinity.title} onPicture={Boolean(picture)} />
-        </VStack>
-      }
+      header={<PageHeader title={vicinity.title} onPicture={Boolean(picture)} />}
       {...(picture ? { picture } : { backdrop: "meridians" as const })}
     >
       <JsonLd page={vicinityMeta(vicinity, members.map(cityOf))} />

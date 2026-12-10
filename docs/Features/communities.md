@@ -125,11 +125,15 @@ Remove for a developer and Public page.
 
 ## The public pages
 
-`/communities` has two views, Physical and Online (`/communities/online`). On the site they are
-the Communities bar beneath the navbar on every Communities page (`CommunitiesBar` in
-`views.tsx`, set by the section's layout), as the Library's bar stands over its pages, so the
-other view is a press away wherever a reader has browsed; a place, a vicinity and an area keep
-Physical chosen. The app's tab has its own navigation, so it has no bar.
+`/communities` has two views, Physical and Online (`/communities/online`). On the site a
+Communities bar stands beneath the navbar on every Communities page (`CommunitiesBar` in
+`views.tsx`, set by the section's layout), as the Library's bar stands over its pages. On the two
+views it is the choice between them. Beneath them it is the way down to the page
+(`lib/communities/trail.ts`): an area under Communities, a vicinity under its area, a place under
+its area, its country where the area holds many (Europe, then Sweden, which has no page), and its
+vicinity where it shares one; each step back a link, the page last. A phone shows the step just
+above and the page. The pages' own back buttons went with it. The app's tab has its own
+navigation, so it has no bar.
 The iOS Communities list uses the same lit town behind both views. On iOS 18 and later it fades
 as the list scrolls.
 
@@ -376,7 +380,8 @@ metadata, and the iOS app.
 ## Decisions
 
 - 2026-12-09: At the owner's request, the site's Communities pages stand under a bar of their own
-  holding the Physical and Online choice, as the Library's do, and a vicinity's Upcoming
+  holding the Physical and Online choice, as the Library's do, and beneath them the way down to
+  the page (area, country, vicinity, place) in place of each page's back button, and a vicinity's Upcoming
   gatherings are an agenda by day of rows on one card, the chip once over each day, on both
   platforms, in place of a tree of headings, pills and links that was hard to scan. A card
   for each gathering was tried and turned down.

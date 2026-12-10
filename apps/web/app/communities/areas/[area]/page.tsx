@@ -1,4 +1,4 @@
-import { ButtonLink, ChevronGlyph, Page, PageHeader, VStack } from "@ws/ui";
+import { Page, PageHeader, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import {
   communityAreas,
@@ -60,18 +60,7 @@ export default async function AreaPage({ params }: Params) {
   const title = areaTitle(area, areas);
   const meta = metaFor(area, areas);
   return (
-    <Page
-      header={
-        <VStack spacing="md" alignment="leading">
-          <ButtonLink href="/communities" variant="glass">
-            <ChevronGlyph direction="back" aria-hidden />
-            Communities
-          </ButtonLink>
-          <PageHeader title={title} />
-        </VStack>
-      }
-      backdrop="town"
-    >
+    <Page header={<PageHeader title={title} />} backdrop="town">
       <JsonLd page={meta} />
       <VStack spacing="xl">
         <AreaGrid

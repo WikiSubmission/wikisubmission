@@ -1,8 +1,6 @@
 import { COMMUNITY_ID } from "@ws/db";
 import {
-  ButtonLink,
   CheckSeal,
-  ChevronGlyph,
   Disclosure,
   GlyphLink,
   HStack,
@@ -216,15 +214,9 @@ export default async function CommunityPage({ params }: Params) {
     <Page
       header={
         <VStack spacing="md" alignment="leading">
-          {/* The way back leads, the community's own action trails, as the app's bar has them. */}
-          <HStack spacing="sm" className="w-full justify-between">
-            <ButtonLink
-              href={shared ? vicinityHref(shared.vicinity.id) : "/communities"}
-              variant="glass"
-            >
-              <ChevronGlyph direction="back" aria-hidden />
-              {shared ? shared.vicinity.title : "Communities"}
-            </ButtonLink>
+          {/* The community's own actions at the trailing end, as the app's bar has them; the way
+              back is the Communities bar's. */}
+          <HStack spacing="sm" className="w-full justify-end">
             <HStack spacing="sm">
               {/* Whether it is the reader's own: the plus opens the chooser, where they choose;
                   the seal once it is theirs opens it to change; a stranger signs in. */}

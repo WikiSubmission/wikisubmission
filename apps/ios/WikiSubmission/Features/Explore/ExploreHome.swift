@@ -34,6 +34,8 @@ struct ExploreHome: View {
   @State private var greeting: Greeting.Line?
   /// Which of the book the row holds: the suras, the introduction and the appendices, or the topics.
   @State private var bookShelf: BookShelf = .chapters
+  /// The reader's languages raised from the book's row, as the Quran tab raises them.
+  @State private var choosingLanguages = false
   /// Whether the communities' search stands over the page, and the community chosen in it, which
   /// opens once the sheet is down so it lands in Explore's own stack.
   @State private var searchingCommunities = false
@@ -165,6 +167,7 @@ struct ExploreHome: View {
       typing = false
       Self.entered = true
     }
+    .sheet(isPresented: $choosingLanguages) { LanguagesSheet() }
     .sheet(isPresented: $searchingLibrary, onDismiss: {
       guard let slug = foundWork else { return }
       foundWork = nil
@@ -275,9 +278,13 @@ struct ExploreHome: View {
                   .padding(.top, -WSTokens.Space.xs)
               }
             }
-            // The bookmarks, a verse at random and History, one row (`BookRow`), as the site sets
-            // it, a step closer under the row it follows; what was read lately stands on Search.
+            // The languages, the bookmarks and a verse at random, one row (`BookRow`), in the Quran
+            // tab's order, as the site sets it, a step closer under the row it follows; what was
+            // read lately stands on Search.
             BookRow {
+              Button(ReaderSettings.shared.languagesMark, systemImage: "globe") { choosingLanguages = true }
+                .glassAction(size: .small)
+                .accessibilityLabel("Languages, \(ReaderSettings.shared.languagesLabel)")
               Button("Bookmarks", systemImage: "bookmark") { router.show(.bookmarks) }
                 .glassAction(size: .small)
               Button("Random", systemImage: "dice") {

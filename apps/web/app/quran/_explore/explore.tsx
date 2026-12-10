@@ -24,6 +24,7 @@ import {
 } from "@ws/ui";
 import type { ReactNode } from "react";
 import { DocumentShelf, SubjectExplore, subjectKinds } from "../../../components/book-shelves";
+import { LanguagesButton } from "../../../components/reader/languages-button";
 import { RandomVerseButton } from "../../../components/reader/random-verse";
 import { QuranRecent } from "../../../components/recent-row";
 import { ASSISTANT, MESSAGE_PROMPT } from "../../../content/assistant";
@@ -43,7 +44,6 @@ import {
 } from "../../../lib/reader/href";
 import { QuranHead } from "./head";
 import { QuranHero } from "./hero";
-import { LanguagesButton } from "./languages-button";
 import { ShownSuraShelf } from "./shown-sura-shelf";
 
 /** A tile in the chat's row: a question, or New chat. */

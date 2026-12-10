@@ -20,6 +20,7 @@ import {
   subjectKinds,
 } from "../../components/book-shelves";
 import { WorkCard } from "../../components/library/work-card";
+import { LanguagesButton } from "../../components/reader/languages-button";
 import { RandomVerseButton } from "../../components/reader/random-verse";
 import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
@@ -82,8 +83,8 @@ function Heading({
  * The Final Testament, as the app's Explore sets it: its name with a chevron, the way to the Quran's
  * front page, then chips that choose what the row holds, every sura or the introduction and the
  * appendices, each a poster as the front page draws them (on its tile until its painting is made),
- * or the subjects. Beneath the row, Browse (the whole of what it holds), Bookmarks and a verse at
- * random, then what was read lately; then, with `ask`, SubmissionAI folded in (`AskSection`), as
+ * or the subjects. Beneath the row, the languages it is read in, Bookmarks and a verse at random,
+ * then what was read lately; then, with `ask`, SubmissionAI folded in (`AskSection`), as
  * the app's Explore closes the book's section on it.
  */
 export async function BookSection({ treatment, ask = false }: Placed & { ask?: boolean }) {
@@ -95,13 +96,14 @@ export async function BookSection({ treatment, ask = false }: Placed & { ask?: b
   const kinds = subjectKinds(subjects);
   const counts = chapters.map((c) => ({ number: c.number, verses: c.verses }));
   /**
-   * A row with the ways in beneath it, Bookmarks, a verse at random and History, one row of pills
+   * A row with the ways in beneath it, the languages, Bookmarks, a verse at random and History, one row of pills
    * that scrolls, as the app's Explore sets it.
    */
   const withActions = (row: ReactNode) => (
     <VStack spacing="md">
       {row}
       <Rail className={RAIL} aria-label="Ways in">
+        <LanguagesButton />
         <ButtonLink variant="glass" href={bookmarksHref(plainState)} className="shrink-0">
           <BookmarkGlyph aria-hidden />
           {BOOKMARKS}

@@ -15,7 +15,6 @@ import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { NearAreas } from "../near-areas";
 import { CommunitiesNotice } from "../parts";
-import { Views } from "../views";
 import { YourCommunity } from "../your-community";
 
 const PATH = "/communities";
@@ -65,7 +64,6 @@ export default async function Communities() {
       <JsonLd page={meta} />
       <CommunitiesSearch entries={communityEntries(all, online)} />
       <VStack spacing="xl">
-        <Views selected={PATH} />
         {viewer?.submitter ? <YourCommunity viewer={viewer} all={all} /> : null}
         {areas.length ? (
           <NearAreas

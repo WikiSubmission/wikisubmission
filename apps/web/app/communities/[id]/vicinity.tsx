@@ -4,16 +4,15 @@ import {
   ChevronGlyph,
   Disclosure,
   Grid,
-  NavLink,
+  List,
   Page,
   PageHeader,
+  Row,
   Text,
   VStack,
 } from "@ws/ui";
 import { notFound } from "next/navigation";
-import { Branches } from "../../../components/communities/branches";
 import { CommunityTile } from "../../../components/communities/community-tile";
-import { UntilPill } from "../../../components/communities/until-pill";
 import {
   type Contact,
   communityAreas,
@@ -28,6 +27,7 @@ import { cityOf, reachable } from "../../../lib/communities/labels";
 import { areaTone, together } from "../../../lib/communities/order";
 import {
   bySoonest,
+  dateWords,
   gatheringName,
   listed,
   type NextGathering,
@@ -35,7 +35,6 @@ import {
   soonestFirst,
   sunPlaceOf,
   times,
-  untilWords,
 } from "../../../lib/communities/time";
 import { vicinityHref, vicinityMembers } from "../../../lib/communities/vicinities";
 import { communityViewer } from "../../../lib/communities/viewer";
@@ -77,45 +76,76 @@ export function vicinityMeta(vicinity: Vicinity, cities: readonly string[]): Pag
 interface Held {
   group: PublicMeetup[];
   next: NextGathering | null;
-  place: { id: string; city: string; today: string };
+  place: { id: string; city: string; today: string; zone: string | null };
+}
+
+/** The gatherings that next meet on one day, or with no meeting ahead (`day` null). */
+interface Day {
+  day: string | null;
+  held: Held[];
+}
+
+/** The gatherings in their order, soonest first, a run of them for each day they next meet. */
+function days(held: readonly Held[]): Day[] {
+  const out: Day[] = [];
+  for (const h of held) {
+    const day = h.next && h.place.zone ? dateAt(h.next.starts, h.place.zone) : null;
+    const last = out.at(-1);
+    if (last && last.day === day) last.held.push(h);
+    else out.push({ day, held: [h] });
+  }
+  return out;
+}
+
+/** A day's name over its gatherings: Today, Tomorrow, or its date. */
+function dayWords(day: string, today: string) {
+  if (day === today) return "Today";
+  const tomorrow = new Date(`${today}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return day === tomorrow.toISOString().slice(0, 10) ? "Tomorrow" : dateWords(day, today);
 }
 
 /**
- * A gathering on a vicinity's page, in brief: its name, the chip saying how long until it meets,
- * when it falls with its times, and the place that holds it, the way to that place's page, where
- * the rest of it is (where, the people to reach).
+ * A vicinity's gatherings as an agenda: a day's name, then a row for each gathering that next meets
+ * on it, its name, the place that holds it and how often, and its times at the trailing end; the
+ * row the way to the place's page, where the rest of it is. Those with no meeting ahead close it
+ * under Later, each saying when it falls. One under way is the live row.
  */
-function HeldGathering({ held, now }: { held: Held; now: Date }) {
-  const { group, next, place } = held;
-  const [first] = group;
-  if (!first) return null;
-  const repeats = first.repeat !== "once";
+function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
+  const today = held[0]?.place.today ?? now.toISOString().slice(0, 10);
   return (
-    <VStack spacing="xs">
-      <Text as="h3" font="heading">
-        {gatheringName(first, first.kindTitle)}
-      </Text>
-      {next ? (
-        <div>
-          <UntilPill
-            starts={next.starts.toISOString()}
-            ends={next.ends?.toISOString() ?? null}
-            repeats={repeats}
-            said={untilWords(next, now, repeats)}
-            live={next.starts <= now}
-          />
-        </div>
-      ) : null}
-      <Text font="lead" color="secondary">
-        {`${scheduleWords(first, place.today)}, ${listed(group.map(times))}`}
-      </Text>
-      <div>
-        {/* The place in the accent, the way on to its own page, as the app sets it. */}
-        <NavLink href={`/communities/${place.id}`} color="accent" className="gap-xs">
-          {place.city}
-          <ChevronGlyph aria-hidden />
-        </NavLink>
-      </div>
+    <VStack spacing="lg">
+      {days(held).map(({ day, held: on }) => (
+        <VStack
+          key={day ?? "later"}
+          as="section"
+          spacing="sm"
+          aria-label={day ? dayWords(day, today) : "Later"}
+        >
+          <Text as="h3" font="heading">
+            {day ? dayWords(day, today) : "Later"}
+          </Text>
+          <List as="ul">
+            {on.map(({ group, next, place }) => {
+              const [first] = group;
+              if (!first) return null;
+              const when = scheduleWords(first, place.today);
+              return (
+                <li key={first.id}>
+                  <Row
+                    href={`/communities/${place.id}`}
+                    title={gatheringName(first, first.kindTitle)}
+                    meta={`${place.city} · ${when}`}
+                    trailing={listed(group.map(times))}
+                    live={Boolean(next && next.starts <= now && (next.ends ?? next.starts) > now)}
+                    wrap
+                  />
+                </li>
+              );
+            })}
+          </List>
+        </VStack>
+      ))}
     </VStack>
   );
 }
@@ -123,8 +153,8 @@ function HeldGathering({ held, now }: { held: Held; now: Date }) {
 /**
  * A vicinity's page, its places in brief: its name, then every place in it side by side, each a
  * community's own tile, so Toronto and Vaughan are read as the places of one wider place; then
- * Upcoming gatherings, every gathering among them, the soonest to meet first, each with the place
- * that holds it; Contact persons, everyone to reach in any of them, each saying where; and Help
+ * Upcoming gatherings, every gathering among them as an agenda, a day at a time, the soonest
+ * first, each a row with the place that holds it; Contact persons, everyone to reach in any of them, each saying where; and Help
  * with these listings, Request to manage and Suggest a change for each. The rest of a place (where
  * it meets, its groups online, its prayer times) is on its own page, which its tile and each of
  * its gatherings open.
@@ -150,6 +180,7 @@ export async function VicinityPage({ id }: { id: string }) {
         id: c.id,
         city: cityOf(c),
         today: c.time_zone ? dateAt(now, c.time_zone) : now.toISOString().slice(0, 10),
+        zone: c.time_zone,
       };
       return bySoonest(c.meetups, c.time_zone, now, sunPlaceOf(c)).map((g) => ({ ...g, place }));
     })
@@ -192,14 +223,8 @@ export async function VicinityPage({ id }: { id: string }) {
           {held.length ? (
             // Open at first, as Contact persons is; Help below them folded.
             <Disclosure heading="h2" defaultOpen summary="Upcoming gatherings">
-              {/* Each gathering hung from the title on the page's tree, as a community's gatherings
-                  hang their details, so the list reads as the section's. */}
               <div className="pt-md">
-                <Branches>
-                  {held.map((h) => (
-                    <HeldGathering key={h.group[0]?.id} held={h} now={now} />
-                  ))}
-                </Branches>
+                <Agenda held={held} now={now} />
               </div>
             </Disclosure>
           ) : null}

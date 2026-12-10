@@ -125,7 +125,11 @@ Remove for a developer and Public page.
 
 ## The public pages
 
-`/communities` has two views, Physical and Online (`/communities/online`).
+`/communities` has two views, Physical and Online (`/communities/online`). On the site they are
+the Communities bar beneath the navbar on every Communities page (`CommunitiesBar` in
+`views.tsx`, set by the section's layout), as the Library's bar stands over its pages, so the
+other view is a press away wherever a reader has browsed; a place, a vicinity and an area keep
+Physical chosen. The app's tab has its own navigation, so it has no bar.
 The iOS Communities list uses the same lit town behind both views. On iOS 18 and later it fades
 as the list scrolls.
 
@@ -212,7 +216,9 @@ gathering is counted from now:
   records the request but the mail itself.
 
 A vicinity's page (`[id]/vicinity.tsx`) is a summary of its places: their tiles, Upcoming
-gatherings among them, Contact persons once each, and Help with these listings (`VicinityHelp`).
+gatherings among them as an agenda (a day's name, Today, Tomorrow or its date, then a row for each
+gathering that next meets on it, its name, its place and how often, its times at the end, the row
+the way to the place; those with none ahead under Later), Contact persons once each, and Help with these listings (`VicinityHelp`).
 It has no prayer times.
 
 The community's own place carries no maps link; only a location does. Structured data
@@ -368,6 +374,10 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, the site's Communities pages stand under a bar of their own
+  holding the Physical and Online choice, as the Library's do, and a vicinity's Upcoming
+  gatherings are an agenda by day of rows on one card, on both platforms, in place of a tree of
+  headings, pills and links that was hard to scan.
 - 2026-12-09: The reader's own time for a gathering online stands in brackets against the line
   it restates; a step apart and bare, it read as one more time of the gathering. Where every
   place is given as its area, "No times are listed yet." is gone: the place's note already says

@@ -8,7 +8,6 @@ import { communityEntries } from "../../../lib/communities/search-entries";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { CommunitiesNotice } from "../parts";
-import { Views } from "../views";
 
 const PATH = "/communities/online";
 const meta: PageMeta = {
@@ -43,7 +42,6 @@ export default async function Online() {
       <JsonLd page={meta} />
       <CommunitiesSearch entries={communityEntries(places, online)} />
       <VStack spacing="xl">
-        <Views selected={PATH} />
         {online.length ? (
           <VStack width="reading">
             <OnlineList groups={online} city={cityOfGroup} />

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Every word the app shows. A word the site or the iOS app also shows is spelled as they spell it
+  (apps/web/content, the iOS app's own strings).
+-->
+<resources>
+  <string name="app_name">WikiSubmission</string>
+
+  <string name="quran">Quran</string>
+  <string name="sura_number">Sura %1$d</string>
+  <plurals name="verse_count">
+    <item quantity="one">%1$d verse</item>
+    <item quantity="other">%1$d verses</item>
+  </plurals>
+
+  <string name="back">Back</string>
+  <string name="copy">Copy</string>
+  <string name="copied">Copied</string>
+  <string name="share">Share</string>
+
+  <string name="bookmarks">Bookmarks</string>
+  <string name="bookmark_add">Bookmark</string>
+  <string name="bookmark_remove">Remove bookmark</string>
+  <string name="bookmarks_empty">The bookmark on a verse keeps it here.</string>
+
+  <string name="when_today">Today</string>
+  <string name="when_yesterday">Yesterday</string>
+  <string name="when_week">Previous 7 Days</string>
+  <string name="when_month">Previous 30 Days</string>
+
+  <string name="could_not_load">Could not load</string>
+  <string name="no_connection">No connection. This will load once you are connected.</string>
+  <string name="try_again">Try again</string>
+</resources>

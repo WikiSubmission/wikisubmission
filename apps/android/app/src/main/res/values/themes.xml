@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window before Compose draws: the page's tone in each appearance, with no bar of its own. -->
+<resources>
+  <style name="Theme.WikiSubmission" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@android:color/white</item>
+  </style>
+</resources>

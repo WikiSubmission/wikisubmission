@@ -1,0 +1,116 @@
+package org.wikisubmission.android
+
+import java.net.URI
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.wikisubmission.android.app.Route
+
+class RouteTest {
+  private val links = Json.parseToJsonElement(Repository.text("packages/site/src/app-links.json")).jsonObject
+
+  private fun paths(list: String): List<String> = links.getValue(list).jsonArray.map { it.jsonPrimitive.content }
+
+  /** The paths the manifest's link filter claims, each as a pattern over a whole path. */
+  private val claimed: List<Regex> by lazy {
+    val android = "http://schemas.android.com/apk/res/android"
+    val manifest =
+      DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+        .newDocumentBuilder().parse(java.io.File("src/main/AndroidManifest.xml"))
+    val data = manifest.getElementsByTagName("data")
+    (0 until data.length).map { data.item(it) as org.w3c.dom.Element }.flatMap { element ->
+      val path = element.getAttributeNS(android, "path")
+      val pattern = element.getAttributeNS(android, "pathPattern")
+      listOfNotNull(
+        path.takeIf { it.isNotEmpty() }?.let { Regex(Regex.escape(it)) },
+        // Android's simple pattern: a period is any one character, a star repeats the one before.
+        pattern.takeIf { it.isNotEmpty() }?.let { p ->
+          Regex(p.map { c -> if (c == '.' || c == '*') c.toString() else Regex.escape(c.toString()) }.joinToString(""))
+        },
+      )
+    }
+  }
+
+  private fun claims(address: String): Boolean {
+    val path = address.substringBefore('#').substringBefore('?')
+    return claimed.any { it.matches(path) }
+  }
+
+  @Test fun readsASura() {
+    assertEquals(Route.Sura(2), Route.of("/quran/2"))
+    assertEquals(Route.Sura(114), Route.of("/quran/114/"))
+    assertEquals(Route.Quran, Route.of("/quran"))
+    assertEquals(Route.Quran, Route.of("/quran/chapters"))
+    assertEquals(Route.Quran, Route.of("/quran?open=chat"))
+    assertEquals(Route.Bookmarks, Route.of("/quran/bookmarks"))
+  }
+
+  @Test fun landsOnAVerseHoweverItIsNamed() {
+    val verse = Route.Sura(2, 255)
+    assertEquals(verse, Route.of("/quran/2?verse=255"))
+    assertEquals(verse, Route.of("/quran/2/255"))
+    assertEquals(verse, Route.of("/quran/2#255"))
+    assertEquals(verse, Route.of("/quran/2?open=verse:2:255"))
+    assertEquals(verse, Route.of("/quran/2?open=verse%3A2%3A255"))
+    assertEquals(verse, Route.of("/quran/2?t=french&verse=255"))
+  }
+
+  @Test fun dropsAVerseTheSuraLacks() {
+    assertEquals(Route.Sura(1), Route.of("/quran/1?verse=8"))
+    assertEquals(Route.Sura(9), Route.of("/quran/9/128"))
+    assertEquals(Route.Sura(2), Route.of("/quran/2?verse=0"))
+  }
+
+  @Test fun opensTheFrontForAShortPathThatNamesNoSura() {
+    assertEquals(Route.Quran, Route.of("/quran/115"))
+    assertEquals(Route.Quran, Route.of("/quran/sin"))
+    assertNull(Route.of("/quran/topics"))
+  }
+
+  @Test fun readsOnlyTheSitesOwnLinks() {
+    assertEquals(Route.Sura(2, 255), Route.of(URI("https://wikisubmission.org/quran/2?verse=255"), null))
+    assertEquals(Route.Sura(36), Route.of(URI("https://www.wikisubmission.org/quran/36"), null))
+    assertEquals(Route.Sura(36), Route.of(URI("http://10.0.2.2:3000/quran/36"), "10.0.2.2"))
+    assertNull(Route.of(URI("https://example.org/quran/36"), null))
+    assertNull(Route.of(URI("https://wikisubmission.org/"), null))
+  }
+
+  /**
+   * The site's link contract, which the web's tests and the iOS app's `RouteTests` read too: a
+   * page the site keeps for itself is never a screen, and a path this build claims from the
+   * system is one its router opens.
+   */
+  @Test fun theSitesLinkContract() {
+    for (path in paths("site")) {
+      assertNull("$path stays on the site", Route.of(path))
+      assertTrue("$path is not claimed", !claims(path))
+    }
+    val opens = paths("opens")
+    for (path in opens.filter(::claims)) assertNotNull("$path is claimed, so it opens", Route.of(path))
+    // What this build opens of the list: the Quran's front (a link to the chat's sheet over it
+    // among them, until the chat is built), its suras and Bookmarks.
+    assertEquals(
+      listOf(
+        "/quran",
+        "/quran?open=chat",
+        "/quran?open=chat&ask=Who%20was%20Abraham",
+        "/quran/chapters",
+        "/quran/1",
+        "/quran/2?verse=255",
+        "/quran/2?open=verse:2:255",
+        "/quran/114",
+        "/quran/bookmarks",
+      ),
+      opens.filter { Route.of(it) != null },
+    )
+    // A path the iOS app opens and this build cannot is left to the browser, not claimed.
+    for (path in opens.filter { Route.of(it) == null }) assertTrue("$path has no screen here, so it is not claimed", !claims(path))
+  }
+}

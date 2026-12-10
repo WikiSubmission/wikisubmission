@@ -20,6 +20,7 @@
     "db": "pnpm --filter @ws/db run",
     "tokens": "pnpm --filter @ws/tokens run",
     "ios": "pnpm --filter @ws/ios run",
+    "android": "pnpm --filter @ws/android run",
     "env:check": "node scripts/env-check.mjs",
     "auth:apple-secret": "node scripts/ops.mjs auth:apple-secret",
     "covers": "node scripts/covers.mjs",

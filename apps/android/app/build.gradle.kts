@@ -1,0 +1,110 @@
+import java.util.Properties
+
+plugins {
+  alias(libs.plugins.android.application)
+  alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.kotlin.serialization)
+}
+
+// The build's addresses, written by `pnpm android env` from the repository .env, as the iOS app
+// takes its own from Env.xcconfig. A build keeps its addresses for its whole life.
+val envFile = rootProject.file("env.properties")
+val env = Properties().apply {
+  require(envFile.exists()) { "apps/android/env.properties is missing. Run `pnpm android env`." }
+  envFile.inputStream().use(::load)
+}
+fun env(name: String): String =
+  env.getProperty(name)?.takeIf { it.isNotBlank() }
+    ?: error("apps/android/env.properties lacks $name. Run `pnpm android env`.")
+
+android {
+  namespace = "org.wikisubmission.android"
+  compileSdk {
+    version = release(37) { minorApiLevel = 1 }
+  }
+
+  defaultConfig {
+    applicationId = "org.wikisubmission.app"
+    minSdk = 26
+    targetSdk = 36
+    versionCode = env("WS_VERSION_CODE").toInt()
+    versionName = "0.1"
+    buildConfigField("String", "SUPABASE_URL", "\"${env("WS_SUPABASE_URL")}\"")
+    buildConfigField("String", "SUPABASE_ANON_KEY", "\"${env("WS_SUPABASE_ANON_KEY")}\"")
+    buildConfigField("String", "SITE_URL", "\"${env("WS_SITE_URL")}\"")
+    buildConfigField("String", "BUILD_ENV", "\"${env("WS_BUILD_ENV")}\"")
+  }
+
+  buildTypes {
+    release {
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+
+  buildFeatures {
+    compose = true
+    buildConfig = true
+  }
+
+  sourceSets {
+    getByName("main") {
+      // The design values, generated from packages/tokens/tokens.json, and what draws with them.
+      kotlin.directories += "../../../packages/tokens/kotlin"
+      // The Quran face the site sets scripture in, from the web app's fonts, with its license,
+      // which the SIL Open Font License asks to travel with the font.
+      assets.directories += "../../web/app/fonts"
+    }
+  }
+
+  testOptions {
+    unitTests.isReturnDefaultValues = true
+  }
+}
+
+// A release build stops before it compiles when an address is local or not https.
+val releaseAddresses = listOf("WS_SUPABASE_URL", "WS_SITE_URL").associateWith { env.getProperty(it).orEmpty() }
+val checkReleaseEnv = tasks.register("checkReleaseEnv") {
+  val addresses = releaseAddresses
+  doLast {
+    for ((name, address) in addresses) {
+      val local = listOf("//10.0.2.2", "//127.0.0.1", "//localhost").any { it in address }
+      check(address.startsWith("https://") && !local) {
+        "$name is \"$address\": a release build needs production's addresses. Run `pnpm android env --production`."
+      }
+    }
+  }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseEnv) }
+
+// `pnpm android launch`: the debug build put on the running emulator or device, then started.
+tasks.register<Exec>("launchDebug") {
+  dependsOn("installDebug")
+  executable = androidComponents.sdkComponents.adb.get().asFile.path
+  args("shell", "am", "start", "-n", "org.wikisubmission.app/org.wikisubmission.android.app.MainActivity")
+}
+
+dependencies {
+  implementation(platform(libs.compose.bom))
+  implementation(libs.compose.ui)
+  implementation(libs.compose.foundation)
+  implementation(libs.compose.material3)
+  implementation(libs.compose.tooling.preview)
+  debugImplementation(libs.compose.tooling)
+  implementation(libs.activity.compose)
+  implementation(libs.lifecycle.viewmodel.compose)
+  implementation(libs.lifecycle.runtime.compose)
+  implementation(libs.navigation.compose)
+  implementation(libs.coroutines.android)
+  implementation(libs.serialization.json)
+  implementation(libs.okhttp)
+
+  testImplementation(libs.junit)
+  testImplementation(libs.coroutines.test)
+}

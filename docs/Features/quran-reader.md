@@ -61,6 +61,12 @@ The code:
 Nothing in `components/`, `lib/` or `content/` imports from `app/`; `scripts/lint-design.mjs`
 fails on one that does.
 
+The apps: the iOS reader is `apps/ios/WikiSubmission/Features/Quran/` (`docs/Features/ios-app.md`).
+The Android reader is `ReaderScreen.kt` with `VerseViews.kt` and `VerseSheet.kt`: a sura's verses
+in English with the Arabic, subtitles, footnotes and the Basmalah, a verse's sheet with Copy,
+Share and Bookmark, and the sura before and after at the foot. It has no languages, settings,
+Reading mode, words, search or SubmissionAI yet (`docs/Features/android-app.md`).
+
 ## How it works
 
 ### The frame
@@ -170,7 +176,8 @@ fails on one that does.
   scrolls (instantly under Reduce Motion) so the verse sits beneath the navbar, and marks it
   live. Every verse carries its key as an element id, so `#2:255` links land too. A `verse` the
   sura lacks redirects to the sura's address without it, the rest of the query kept
-  (`lib/old-site/quran-query.ts` does the same for the old site's paths).
+  (`lib/old-site/quran-query.ts` does the same for the old site's paths). The Android app reads
+  the same addresses in `Route.kt` and lands on the verse; a verse the sura lacks opens the sura.
 - An address that names nothing (`app/quran/not-found.tsx`) registers a place as a page does, so
   the sheet keeps its bar and the dock; a topic's has its own (`app/quran/topics/not-found.tsx`,
   above the topic's layout, which turns the address away). The server answers with an empty 404

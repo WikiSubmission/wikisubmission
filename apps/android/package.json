@@ -1,0 +1,14 @@
+{
+  "name": "@ws/android",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "env": "node scripts/env.mjs",
+    "open": "node scripts/env.mjs && open -a 'Android Studio' .",
+    "compile": "node scripts/env.mjs && ./gradlew --quiet assembleDebug",
+    "unit": "node scripts/env.mjs && ./gradlew --quiet testDebugUnitTest",
+    "launch": "node scripts/env.mjs && ./gradlew --quiet launchDebug"
+  }
+}

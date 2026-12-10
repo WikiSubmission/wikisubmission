@@ -139,6 +139,14 @@ app implements the same thing against the same server.
   with no connection from the phone's HTTP cache, however old its copy; `AsyncImage` asks the
   server again once the copy's hour is up and draws nothing.
 
+## On the phone (Android)
+
+Not built. The Android app reads the Quran from the tables over the network and needs a
+connection (`docs/Features/android-app.md`). Its screens ask one interface, `QuranSource`, so the
+`quran` pack, imported into the app's own database as on iOS, takes the network's place there
+with no screen changed. Bookmarks are the one thing it keeps, in its own file (`LocalStore.kt`), and they work
+with no connection; their list shows a verse's key without its words until the text can be read.
+
 ## What it stores
 
 On the server, nothing new: the packs are built from the content tables and kept in memory. On a

@@ -1,6 +1,6 @@
 // Draws the icon set in packages/ui/assets/favicon from the mark (packages/ui/assets/logo.png), the
 // mark for dark grounds (logo-dark.png) from the same drawing, the iOS app's icon and mark in
-// its asset catalog, and that icon as logo-bg.png. Run with `pnpm icons` after the mark changes;
+// its asset catalog, that icon as logo-bg.png, and the Android app's launcher icon. Run with `pnpm icons` after the mark changes;
 // the files it writes are the only copies, and the layout, the manifest and the app read them.
 //
 // The mark is a pencil drawing on transparent ground. The tab icons stay transparent, as the
@@ -319,3 +319,21 @@ writeFileSync(
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><title>Google</title><path d="${siGoogle.path}"/></svg>\n`,
 );
 console.log("icons: Google.imageset");
+
+// The Android app: an adaptive icon, which the launcher masks to its own shape, so the mark for
+// dark grounds stands on a clear layer inside the safe zone (the middle 66 of 108) and the page's
+// dark tone is a layer of its own beneath it. Every Android the app runs on takes the adaptive
+// form, so there is one density, the largest, which the system scales down.
+const android = join(repo, "apps/android/app/src/main/res/mipmap-xxxhdpi");
+mkdirSync(android, { recursive: true });
+writeFileSync(
+  join(android, "ic_launcher_foreground.png"),
+  await icon(432, 0.27, false, darkMarkDrawing),
+);
+writeFileSync(
+  join(android, "ic_launcher_background.png"),
+  await sharp({ create: { width: 432, height: 432, channels: 3, background: ground } })
+    .png({ compressionLevel: 9 })
+    .toBuffer(),
+);
+console.log("icons: the Android launcher icon");

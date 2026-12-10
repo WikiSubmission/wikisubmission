@@ -1,0 +1,14 @@
+# Written by scripts/env.mjs from the repository .env.
+env.properties
+# Gradle's and Android Studio's own.
+.gradle/
+build/
+.kotlin/
+local.properties
+.idea/
+*.iml
+captures/
+# Signing keys live in the team's password manager, never in the repository.
+*.jks
+*.keystore
+keystore.properties

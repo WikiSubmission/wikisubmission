@@ -50,3 +50,8 @@ Dockerfile @sarimsteady
 /apps/ios/project.yml @sarimsteady
 /apps/ios/Config/ @sarimsteady
 *.entitlements @sarimsteady
+
+# The Android app's identity, what it may do and how it is built and signed.
+/apps/android/app/build.gradle.kts @sarimsteady
+/apps/android/app/src/main/AndroidManifest.xml @sarimsteady
+/apps/android/gradle/ @sarimsteady

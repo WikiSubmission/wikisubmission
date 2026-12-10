@@ -22,6 +22,7 @@ nowhere else. If a change makes a document wrong, fix it in the same commit.
 - Rules: [design system](Rules/design-system.md), [voice](Rules/voice.md),
   [primitives](Rules/primitives.md), [artwork](Rules/artwork.md),
   [tried and retired](Rules/tried-and-retired.md), [iOS](Rules/ios.md),
+  [Android](Rules/android.md),
   [how the product changes](Rules/team-workflow.md)
 - Features: [Quran reader](Features/quran-reader.md), [Quran data](Features/quran-data.md),
   [reading modes and study sheets](Features/reading-modes.md), [search](Features/search.md),
@@ -43,6 +44,7 @@ nowhere else. If a change makes a document wrong, fix it in the same commit.
   [metadata](Features/metadata.md), [bylaws](Features/bylaws.md),
   [legal policies](Features/legal-policies.md), [transparency](Features/transparency.md),
   [donate](Features/donate.md), [contact](Features/contact.md), [apps](Features/apps.md),
-  [iOS app](Features/ios-app.md), [offline](Features/offline.md)
+  [iOS app](Features/ios-app.md), [Android app](Features/android-app.md),
+  [offline](Features/offline.md)
 
 - Design: [artwork catalog](Design/ARTWORK_CATALOG.md) (generated)

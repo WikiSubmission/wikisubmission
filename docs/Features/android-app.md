@@ -1,0 +1,136 @@
+# Android app
+
+The native app for Android phones, written in this repository beside the iOS app. Update this
+file in the same change that makes it stale.
+
+## What it is
+
+A Kotlin and Jetpack Compose app for Android 8 and later. It is not published. It holds one
+reading flow, whole: a verse link opens the sura at the verse with no account, a tap on a verse
+raises its sheet, Bookmark keeps the verse on the phone, and Bookmarks lists it after the app is
+closed and opened again. The Quran's front lists the suras and opens the same reader, and the
+system's Back returns to where the reader came from.
+
+The iOS app is the reference for what a person can do on a phone, the site and the feature
+documents for what a thing means and is called, and Android for how a control behaves. How a
+screen is decided is `docs/Rules/android.md`.
+
+What it has, against the iOS app:
+
+| | Android | iOS |
+| --- | --- | --- |
+| The Quran's front | The suras as rows, Bookmarks in the bar | Cards, shelves, the Daily reading, topics, the documents |
+| The reader | Verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after | The same, with every language, Reading mode, the words, recitation, the title's list of suras |
+| A verse's sheet | The verse, Copy, Share, Bookmark | The study: the words, roots, notes, SubmissionAI |
+| Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
+| Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
+
+Not there yet: accounts and sign-in, the account's bookmarks, the offline packs, the languages
+and the reader's settings, Reading mode, footnote references that open their verses, search,
+SubmissionAI, the Daily reading, Practices, Music, the Library, the communities, notifications,
+widgets, and a tab bar, which arrives with the second room.
+
+## Where it lives
+
+`apps/android` (`apps/android/README.md` for the commands). Gradle builds it; no generated
+project is committed.
+
+| Path under `apps/android` | Holds |
+| --- | --- |
+| `app/build.gradle.kts` | The app's identity, its versions, the addresses read from `env.properties`, the tokens and the Quran face taken from their own folders |
+| `app/src/main/AndroidManifest.xml` | The one activity and the links it opens |
+| `app/src/main/kotlin/org/wikisubmission/android/app/` | The application and what it holds (`WikiSubmissionApp.kt`), the activity (`MainActivity.kt`), the stack of screens (`AppRoot.kt`), every link read into a place (`Route.kt`), what the phone keeps (`LocalStore.kt`) |
+| `app/src/main/kotlin/org/wikisubmission/android/backend/` | The build's addresses (`AppConfig.kt`), the reads of the tables (`Rest.kt`), a read's three states (`Load.kt`) |
+| `app/src/main/kotlin/org/wikisubmission/android/design/` | The theme from the tokens (`Theme.kt`), text by role (`RoleText.kt`), the waiting and failed states (`LoadView.kt`) |
+| `app/src/main/kotlin/org/wikisubmission/android/features/quran/` | Verse keys, the models, where the Quran is read from (`QuranSource.kt`), the front, the reader, a verse's parts (`VerseViews.kt`), its sheet, Bookmarks |
+| `app/src/main/res/` | The words (`values/strings.xml`), the glyphs, the launcher icon |
+| `app/src/test/` | Unit tests of the links, the bookmarks and the text |
+| `scripts/env.mjs` | Writes the addresses and the build number into `env.properties` |
+
+Outside it: `packages/tokens/kotlin` is the design values (`Tokens.kt`, generated) and their
+primitives (`Primitives.kt`), compiled as a source folder of the app. The Quran face is the
+site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asset with its
+license. `scripts/icons.mjs` draws the launcher icon from the mark.
+
+## How it works
+
+- **The build.** `pnpm android env` reads the repository's `.env` (or `.env.example`) and writes
+  `env.properties`: the Supabase address and its public key, the site's address, the environment
+  and the build number, the repository's commit count. An emulator reaches the machine it runs
+  on as `10.0.2.2`, so the script writes a local address that way, and the debug build alone
+  allows plain HTTP to that one host. A release build refuses a local or plain address
+  (`checkReleaseEnv`).
+- **Reads.** `QuranSource` is what a screen asks: every sura, one sura's text, single verses by
+  key. `NetworkQuran` answers from the tables through PostgREST with the public key, the reads
+  the site and the iOS app make: `quran_chapters`, `quran_verses`, `quran_subtitles` and
+  `quran_footnotes`, a translation being its column. Nothing is cached, so the app needs a
+  connection, and says so with Try again when it has none.
+- **The text.** A sura's rows are assembled as on iOS (`SuraText.assemble`): verse 0 is the
+  Basmalah and is not a numbered verse, a subtitle and a footnote belong to their verse, and the
+  `±` in a translation is the footnote's mark, drawn as an asterisk in the accent. The Arabic is
+  set from the right in the Quran face with its language named, so shaping and a screen reader
+  take it as Arabic.
+- **The stack.** One activity holds the Quran's front, the reader and Bookmarks on one stack
+  with the front at its foot (`AppRoot.kt`). A sura opened over a sura takes its place as a new
+  entry, so it reads its own text and lands on its own verse.
+- **Links.** The manifest claims `https` links on `wikisubmission.org`, `www.` and `web.` for
+  `/quran`, `/quran/chapters`, `/quran/bookmarks` and a sura's number. `Route.kt` reads an
+  address into a place: `/quran/2?verse=255`, the old `/quran/2/255`, `#2:255` and
+  `?open=verse:2:255` all land on the verse; a verse the sura lacks opens the sura; a link the
+  app claims but has no screen for (the chat's) opens the front. A link is taken once when the
+  activity starts and whenever one arrives while it runs. The links are not yet verified with
+  the site, so Android offers the app beside the browser rather than opening it outright.
+- **A verse's sheet.** Copy and Share give the same words the iOS app does: the subtitle, the
+  verse with its key, the Arabic and the footnotes. The verse in the sheet is selectable.
+- **Bookmarks.** A toggle writes the phone's kept file (`LocalStore.kt`) at once and whole, through a temporary file, and
+  the list reads the kept verses' text in one read. Rows are grouped by when they were kept, as
+  the site's history is (`byWhen`). See `docs/Features/bookmarks.md`.
+- **Accessibility.** A verse's card is one element read number first, a subtitle and a period's
+  name are headings, and every glyph that acts has words. Text is in sp and follows the system's
+  font size.
+
+## What it stores
+
+One JSON file in the app's private files, written by `LocalStore.kt`:
+`{"version": 1, "bookmarks": [...]}`, each
+bookmark `{kind, ref, note, tags, created_at}`, the shape the iOS app's own kept file and the
+site's guest copy keep. Only `verse` is written today. A key the app does not know is kept as it
+was found. A file that cannot be read is treated as empty, and the next bookmark kept writes a
+new one over it. Nothing else is
+stored, and nothing is sent anywhere but the reads above.
+
+## What it touches
+
+The Quran's four tables, read only. The site's link contract
+(`packages/site/src/app-links.json`), which a unit test holds the manifest and `Route.kt` to.
+The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
+
+## Decisions
+
+- 2026-12-10: The app starts as one reading flow rather than every room at once: a verse link,
+  the reader, a verse's sheet, a bookmark kept across a restart, the front and Back. Shared
+  pieces (the theme, text by role, the card, a verse's body, the sheet) were built as that flow
+  needed them, one implementation each.
+- 2026-12-10: Kotlin and Jetpack Compose with Material 3 components drawn in the tokens' tones,
+  the system's navigation on one activity, minimum Android 8. The wallpaper's colors are not
+  taken, since the accent is the brand's. A card is its tone inside a hairline with no shadow;
+  the glass of the iOS app has no counterpart, and the look is the owner's to review.
+- 2026-12-10: `packages/tokens` generates Kotlin beside the CSS and the Swift, and the app
+  compiles that folder as source, so a value is still chosen once. `pnpm check` holds `Tokens.kt`
+  to the manifest and fails on a size or a color written in a Kotlin screen.
+- 2026-12-10: Reads go straight to PostgREST behind `QuranSource`, with no Supabase client
+  library yet. The interface is where the offline packs take the network's place; the client
+  library is chosen with sign-in, which needs it.
+- 2026-12-10: A signed-out reader's bookmarks live on the phone in the iOS app's shape, so the
+  account's merge (`set_bookmark` with each one's `created_at`) is the same on every platform
+  when sign-in arrives, and no shipped iOS build is affected: nothing on the server changed.
+  Reading state stays on the device until then; what follows an account is what follows it on
+  iOS.
+- 2026-12-10: Only screens that exist are shown: no tab bar for one room, no row for a feature
+  not built.
+- 2026-12-10: The application id is `org.wikisubmission.app` for development only. It is settled
+  with the signing key before any upload, and the site's `assetlinks.json`, which verifies the
+  links, waits on both.
+- 2026-12-10: No workflow builds the app and no dependency updates are scheduled for it yet,
+  since each is a recurring cost to agree first. `pnpm android compile` and `pnpm android unit`
+  are the proof in the meantime.

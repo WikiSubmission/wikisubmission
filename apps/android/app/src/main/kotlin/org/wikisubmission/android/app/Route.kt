@@ -1,0 +1,87 @@
+package org.wikisubmission.android.app
+
+import java.net.URI
+import java.net.URLDecoder
+import org.wikisubmission.android.features.quran.VerseKey
+
+/**
+ * A place in the app, named by its address on the site, so a tap, a shared link and a row name a
+ * place the same way, as the iOS app's `Route` does. This build has the Quran's screens; a path
+ * the iOS app opens and this one cannot yet is null here and opens on the site.
+ */
+sealed interface Route {
+  /** The Quran's front. */
+  data object Quran : Route
+
+  /** A sura, landing on a verse where one is named. */
+  data class Sura(val chapter: Int, val verse: Int? = null) : Route
+
+  data object Bookmarks : Route
+
+  companion object {
+    /** The site's hosts: the bare domain, `www.`, and `web.`, its first host. */
+    val hosts = setOf("wikisubmission.org", "www.wikisubmission.org", "web.wikisubmission.org")
+
+    /**
+     * The route a path on the site names, with its query and fragment, or null where this build
+     * has no screen for it. Every public page in `packages/site/src/app-links.json` is tested
+     * against this. A trailing slash does not count.
+     */
+    fun of(path: String): Route? {
+      val fragment = path.substringAfter('#', "").ifEmpty { null }
+      val query = path.substringBefore('#').substringAfter('?', "")
+      val parts = path.substringBefore('#').substringBefore('?').split('/').filter { it.isNotEmpty() }
+      val values = query.split('&').filter { it.isNotEmpty() }.map {
+        decode(it.substringBefore('=')) to decode(it.substringAfter('=', ""))
+      }
+      fun value(name: String) = values.firstOrNull { it.first == name }?.second
+      // A file the site serves (a sitemap, a download) is never a screen.
+      if (parts.lastOrNull()?.contains('.') == true) return null
+      if (parts.firstOrNull() != "quran") return null
+
+      // The site's sheets over the reader: a verse's own lands on the verse. The chat's has no
+      // screen in this build, and its path is the front's, which the app claims, so it opens the
+      // front rather than nothing.
+      val open = values.filter { it.first == "open" }.map { it.second }
+      open.firstNotNullOfOrNull(::verseSheet)?.let { return it }
+      if (parts.size < 2) return Quran
+
+      val sura = parts[1].toIntOrNull()
+      return when {
+        parts[1] == "chapters" -> Quran
+        parts[1] == "bookmarks" -> Bookmarks
+        sura != null && sura in 1..114 -> {
+          // The old site's `/quran/2/255`, the site's `?verse=`, then a fragment.
+          val verse = parts.getOrNull(2)?.toIntOrNull() ?: value("verse")?.toIntOrNull() ?: fragment?.toIntOrNull()
+          Sura(sura, verse?.takeIf { it in 1..VerseKey.count(sura) })
+        }
+        // The app claims every `/quran/` path of one to three characters for a sura; one that
+        // names none opens the Quran's front, since the browser would hand it straight back.
+        parts[1].length <= 3 -> Quran
+        else -> null
+      }
+    }
+
+    /** The route a link names: one of the site's own, on a host that is the site's. */
+    fun of(link: URI, siteHost: String?): Route? {
+      val host = link.host?.lowercase() ?: return null
+      if (host !in hosts && host != siteHost?.lowercase()) return null
+      val path = buildString {
+        append(link.rawPath.orEmpty())
+        link.rawQuery?.let { append('?').append(it) }
+        link.rawFragment?.let { append('#').append(it) }
+      }
+      return if (path.isEmpty() || path == "/") null else of(path)
+    }
+
+    /** A verse's sheet as the site names it in `open`: `verse:2:255`. */
+    private fun verseSheet(value: String): Sura? {
+      val parts = value.split(':')
+      if (parts.size != 3 || parts[0] != "verse") return null
+      val chapter = parts[1].toIntOrNull()?.takeIf { it in 1..114 } ?: return null
+      return Sura(chapter, parts[2].toIntOrNull()?.takeIf { it in 1..VerseKey.count(chapter) })
+    }
+
+    private fun decode(text: String): String = runCatching { URLDecoder.decode(text, "UTF-8") }.getOrDefault(text)
+  }
+}

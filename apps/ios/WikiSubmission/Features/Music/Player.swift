@@ -11,7 +11,8 @@ import WSTokens
 /// a view holds `video` (Now Playing's stage, full screen, picture in picture), and with none held
 /// (the sheet down, the app left) its sound plays on as a song's does. What a list of songs or a
 /// Library recording leaves in the player is kept on the phone (`KeptPlace`), as the site keeps it
-/// in the browser: a relaunch finds it paused where it was, never playing on its own. A song nearing
+/// in the browser: a relaunch finds it paused where it was, never playing on its own, if anything
+/// played within the last hour (`keptFor`); after that the mini player is gone. A song nearing
 /// its end fades into the song after it (`crossfade`); a recitation and a Library recording end and
 /// start as they always have, verse after verse without a gap.
 @MainActor @Observable
@@ -104,6 +105,7 @@ final class Player {
   private var interruptionObserver: NSObjectProtocol?
   private var routeObserver: NSObjectProtocol?
   private var backgroundObserver: NSObjectProtocol?
+  private var foregroundObserver: NSObjectProtocol?
   /// Playing when a call or another app's audio took the session, so its end may play on.
   private var pausedByInterruption = false
   private var timeObserver: Any?
@@ -157,7 +159,13 @@ final class Player {
     backgroundObserver = NotificationCenter.default.addObserver(
       forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
     ) { [weak self] _ in
-      MainActor.assumeIsolated { self?.keep() }
+      MainActor.assumeIsolated { self?.keep(leaving: true) }
+    }
+    // Back after standing paused too long, the player lets what it held go, as a relaunch would.
+    foregroundObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated { self?.forgetIfStale() }
     }
     restore()
   }
@@ -534,9 +542,17 @@ final class Player {
     var duration: Double
     var shuffle: Bool
     var repeats: Repeat
+    /// When anything last played, paused or was chosen; nil in a place kept before it was.
+    var playedAt: Date?
   }
 
   private static let keptKey = "ws.music.place"
+  /// How long a place is kept after anything last played, in seconds: a return within it finds the
+  /// player where it was left, and a later one finds none, as the site keeps it (`PLAYER_KEPT_FOR`).
+  static let keptFor: TimeInterval = 60 * 60
+  /// When the listener last played, paused or chose: what `keptFor` counts from. A place brought
+  /// back from the last launch keeps that launch's time until it is played.
+  @ObservationIgnored private var playedAt: Date?
   /// How far the item moves between keepings of its place while it plays, in seconds.
   private static let keepEvery: Double = 5
   /// The place last kept, so the clock keeps it only every few seconds.
@@ -544,18 +560,28 @@ final class Player {
 
   /// Keeps the place, or forgets it with nothing in the player. A recitation is not kept: it runs
   /// on from the reader, which keeps its own place, and a song kept from before it would come back
-  /// in its stead.
-  private func keep() {
+  /// in its stead. Every keeping follows something the listener did or heard, and marks when, but
+  /// the one as the app leaves (`leaving`), which marks it only while something plays.
+  private func keep(leaving: Bool = false) {
     keptAt = elapsed
+    if isPlaying || !leaving { playedAt = .now }
     guard let item = current, next == nil, item.verse == nil else {
       UserDefaults.standard.removeObject(forKey: Self.keptKey)
       return
     }
     let place = KeptPlace(
       queue: queue, base: base, index: index, elapsed: elapsed, duration: duration,
-      shuffle: shuffle, repeats: repeats
+      shuffle: shuffle, repeats: repeats, playedAt: playedAt
     )
     if let data = try? JSONEncoder().encode(place) { UserDefaults.standard.set(data, forKey: Self.keptKey) }
+  }
+
+  /// Back in the app with the player paused since longer ago than `keptFor`, what it held goes,
+  /// the mini player with it, as a relaunch would not bring it back. A recitation goes too.
+  private func forgetIfStale() {
+    guard current != nil, !isPlaying else { return }
+    if let playedAt, Date.now.timeIntervalSince(playedAt) <= Self.keptFor { return }
+    stop()
   }
 
   /// The place the last launch left, paused, its file not loaded until it plays (`resume`), so a
@@ -564,6 +590,11 @@ final class Player {
     guard let data = UserDefaults.standard.data(forKey: Self.keptKey),
           let place = try? JSONDecoder().decode(KeptPlace.self, from: data),
           place.queue.indices.contains(place.index) else { return }
+    guard let played = place.playedAt, Date.now.timeIntervalSince(played) <= Self.keptFor else {
+      UserDefaults.standard.removeObject(forKey: Self.keptKey)
+      return
+    }
+    playedAt = played
     queue = place.queue
     base = place.base.isEmpty ? place.queue : place.base
     index = place.index

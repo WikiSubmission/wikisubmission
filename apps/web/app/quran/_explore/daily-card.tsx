@@ -20,9 +20,16 @@ const StudySheet = dynamic(() => import("../daily/_daily/study").then((m) => m.S
  * Learn (the day's study, raised here as the page raises it) and Flashcards (the day's deck,
  * opened there) stand at its foot, Learn leading, each only where the day has it. The day is the reader's own
  * calendar's, read in the browser: nothing stands until it is read, then the card fades in; a day
- * not written, or a read that fails, shows no card.
+ * not written, or a read that fails, shows no card. `compact`, on the home page's row, sets the
+ * title a step smaller and leaves Learn and Flashcards to the Daily reading's page.
  */
-export function DailyCard({ names }: { names: readonly string[] }) {
+export function DailyCard({
+  names,
+  compact = false,
+}: {
+  names: readonly string[];
+  compact?: boolean;
+}) {
   const [read, setRead] = useState<DayDetail | null>(null);
   const [learning, setLearning] = useState(false);
   useEffect(() => {
@@ -58,7 +65,7 @@ export function DailyCard({ names }: { names: readonly string[] }) {
             </Text>
           </span>
         </div>
-        <Text as="h3" font="title">
+        <Text as="h3" font={compact ? "heading" : "title"}>
           {/* The title is the card's link; it covers the card, under the actions at its foot. */}
           <LinkElement href={site.daily} className={`day-cover-link ${focusRing}`}>
             {day.title}
@@ -69,7 +76,7 @@ export function DailyCard({ names }: { names: readonly string[] }) {
             {place}
           </Text>
         ) : null}
-        {cards.length || study ? (
+        {!compact && (cards.length || study) ? (
           <div className="day-cover-actions">
             {study ? (
               <Button variant="primary" onClick={() => setLearning(true)}>

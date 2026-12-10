@@ -29,12 +29,14 @@ import { SuraOrderButton } from "../../components/reader/sura-order";
 import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
 import { BOOKMARKS } from "../../content/bookmarks";
+import { withFallback } from "../../content/fallback-suggestions";
 import { LIBRARY_LEDE } from "../../content/library";
 import { BOOK_SHORT } from "../../content/quran";
+import { utcDay } from "../../lib/daily/days";
 import { libraryFront } from "../../lib/library/front";
 import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
 import { tracks } from "../../lib/music/catalog";
-import { getAppendices, getChapters, getChatOpenings } from "../../lib/quran";
+import { getAppendices, getChapters, getChatOpenings, getSuggestions } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
 import {
   bookmarksHref,
@@ -44,6 +46,7 @@ import {
   topicsHref,
   withView,
 } from "../../lib/reader/href";
+import { QuranHead } from "../quran/_explore/head";
 import { MusicChoice } from "./music-choice";
 import { RAIL } from "./pill-rail";
 import { RecentlyRead } from "./recently-read";
@@ -138,7 +141,7 @@ function Heading({
 export async function BookSection({ treatment, ask = false }: Placed & { ask?: boolean }) {
   return (
     <Section treatment={treatment} reveal aria-labelledby="book-title">
-      <BookShelves ask={ask} />
+      <BookShelves ask={ask} today />
     </Section>
   );
 }
@@ -152,16 +155,24 @@ export async function BookShelves({
   ask = false,
   font = "hero",
   onward = false,
+  today = false,
 }: {
   ask?: boolean;
   font?: HeadingFont;
   /** Close on the way to the Quran's front (`Onward`). */
   onward?: boolean;
+  /**
+   * Close on the day's row, compact (`QuranHead`): the Daily reading, the day's verse and where
+   * the reader is, under SubmissionAI as the app's Explore closes the section on its `TodayRow`.
+   */
+  today?: boolean;
 }) {
-  const [chapters, appendices, subjects] = await Promise.all([
+  const day = utcDay();
+  const [chapters, appendices, subjects, chosen] = await Promise.all([
     getChapters(),
     getAppendices(),
     getTopicsOrNone(),
+    today ? getSuggestions(day) : null,
   ]);
   const kinds = subjectKinds(subjects);
   const counts = chapters.map((c) => ({ number: c.number, verses: c.verses }));
@@ -240,6 +251,15 @@ export async function BookShelves({
         />
       </VStack>
       {ask ? <AskSection /> : null}
+      {chosen ? (
+        <QuranHead
+          day={day}
+          suggestions={withFallback(chosen)}
+          chapters={chapters}
+          appendices={appendices}
+          compact
+        />
+      ) : null}
       {onward ? <Onward href={indexHref(plainState)} title={BOOK_LOWER} backdrop="canopy" /> : null}
     </VStack>
   );

@@ -14,24 +14,28 @@ import { DayVerse } from "./day-verse";
  * then the day's verse, whole, under the day's theme (`DayVerse`); then where the reader is, the
  * latest of the Quran in their history (`ContinueTile`). A day with no verse chosen, or whose
  * verse cannot be read, shows no verse card. `day` is the day the suggestions were read for.
+ * `compact` is the row as the home page closes the book's section on it, as the app's Explore
+ * does: three to a width, each card shorter (`compact` on each).
  */
 export async function QuranHead({
   day,
   suggestions,
   chapters,
   appendices,
+  compact = false,
 }: {
   day: string;
+  compact?: boolean;
   suggestions: Omit<Suggestion, "generatedAt">[];
   chapters: ChapterSummary[];
   appendices: ReadonlyArray<{ number: number; title: string }>;
 }) {
   const card = await dayVerseCard(suggestions, chapters);
   return (
-    <Shelf label={DOCUMENTS.today} size="extraLarge">
-      <DailyCard names={chapters.map((c) => c.title)} />
-      <DayVerse day={day} card={card} chapters={chapters} />
-      <ContinueTile chapters={chapters} appendices={appendices} />
+    <Shelf label={DOCUMENTS.today} size={compact ? "large" : "extraLarge"}>
+      <DailyCard names={chapters.map((c) => c.title)} compact={compact} />
+      <DayVerse day={day} card={card} chapters={chapters} compact={compact} />
+      <ContinueTile chapters={chapters} appendices={appendices} compact={compact} />
     </Shelf>
   );
 }

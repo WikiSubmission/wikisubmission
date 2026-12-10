@@ -50,6 +50,9 @@ struct WikiSubmissionApp: App {
       // switch (`AccentToggleStyle`), a choice's checkmark, a link in prose (`linkInk`), the one
       // action that leads (`tintedAction`, `primaryAction`) and a live state (docs/Rules/ios.md).
       .tint(WSTokens.Color.ink1)
+      // The same ink for what UIKit presents over the app (alerts, the share sheet), which the
+      // tint above never reaches.
+      .windowTint(WSTokens.Color.ink1)
       .toggleStyle(AccentToggleStyle())
       .systemPageMargin()
       .task { await session.start() }

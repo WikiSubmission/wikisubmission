@@ -46,7 +46,9 @@ for a sheet about one thing.
   wrongly.
 - The accent by name, never by default: the app's tint is the first ink, so bars, menus, alerts
   and rows draw in it, as the system's menus set their glyphs, and a row's glyph stands in the
-  first ink beside its words. The accent is given only where it means something: a switch
+  first ink beside its words. The window takes the same ink (`windowTint`), since SwiftUI's tint
+  never reaches what UIKit presents (an alert's buttons, the share sheet, a sheet hosted from
+  UIKit), which otherwise fell back to the system's blue. The accent is given only where it means something: a switch
   (`AccentToggleStyle`, whose label keeps the ink, so a toggle in a menu draws its glyph as the
   menu's buttons do), a choice's checkmark, a link in prose (`linkInk`; a verse number, a
   footnote's mark), the one action that leads (the tinted button), and a live state (the verse

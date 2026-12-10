@@ -216,7 +216,8 @@ export function Row({
   );
   const cls = cn(
     "flex min-h-hit w-full gap-sm px-md text-start",
-    wrap ? "items-start py-sm" : "items-center py-xs",
+    // A wrapped title aligns its number to its first line; beside a picture, all center on it.
+    wrap && artwork === undefined ? "items-start py-sm" : "items-center py-xs",
     live ? "bg-accent-wash" : "hover-wash",
     focusRing,
     className,

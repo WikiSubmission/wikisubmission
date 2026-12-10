@@ -186,12 +186,13 @@ Replace `{tone}` with the line's tone, for example "deep indigo with lapis and p
 
 `pnpm covers` (`scripts/covers.mjs`) writes the typed map `packages/ui/src/covers.gen.ts` from the
 folder, which the web imports as `@ws/ui/covers` (`cover("sura", 2)`); `pnpm check` fails when a
-cover is added without it. The web's card is `CoverLink` in `@ws/ui`, on the Quran front page's
-Suras row. The iOS app bundles the folder as it is (`apps/ios/project.yml`) and draws
-`CoverTile`, decoding each cover at the size it is shown. Both set the name at the top leading
-corner with the transliteration beneath, where a long name in any language has room to wrap,
-and the number large at the bottom trailing corner, over the fade the card draws; a visual
-without a cover keeps its plain tile. A new cover is a file in the folder and `pnpm covers`.
+cover is added without it. The iOS app bundles the folder as it is (`apps/ios/project.yml`),
+decoding each cover at the size it is shown. A sura, the introduction and an appendix are rows in
+their lists and shelves, the cover cropped to a 44 square after the number (the web's `Row` with
+`artwork`, the app's `CoverThumb`), and the cover whole at the head of its own page (`CoverHead`
+in both). The poster, the cover filling a card with the name over it (`CoverLink`, the app's
+`Poster`), stays for the cards that still use it. A visual without a cover keeps its plain tile.
+A new cover is a file in the folder and `pnpm covers`.
 
 ## The introduction and the appendices
 

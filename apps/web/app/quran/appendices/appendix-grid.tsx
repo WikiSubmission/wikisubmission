@@ -1,10 +1,8 @@
 "use client";
 
-import { CoverLink, Grid, List, Row, SearchField, Text, VStack } from "@ws/ui";
-import { cover } from "@ws/ui/covers";
+import { List, Row, SearchField, Text, VStack } from "@ws/ui";
 import { useRef, useState } from "react";
-import { CoverImage } from "../../../components/cover-image";
-import { DOCUMENT_TILE, documentTone } from "../../../lib/quran/chapter-tile";
+import { DocumentArtwork } from "../../../components/cover-image";
 import { useFindOnArrival } from "../../../lib/reader/find";
 
 /** One of the documents: the introduction (no number) or an appendix. */
@@ -16,11 +14,12 @@ export interface AppendixItem {
 }
 
 /**
- * The documents as posters, or with `list` as a row each, its number and title, found by number or
- * title as the app's sheet finds them: a field over them, which takes the caret where the sheet
- * was opened from the Appendices row's list glyph.
+ * The documents as rows, as the suras stand: each its number, a small square of its painting (on
+ * its tile until it is made) and its title, whole, found by number or title as the app's sheet
+ * finds them: a field over them, which takes the caret where the sheet was opened from the
+ * Appendices row's list glyph.
  */
-export function AppendixGrid({ items, list = false }: { items: AppendixItem[]; list?: boolean }) {
+export function AppendixGrid({ items }: { items: AppendixItem[] }) {
   const [query, setQuery] = useState("");
   const field = useRef<HTMLDivElement>(null);
   useFindOnArrival(field);
@@ -40,49 +39,20 @@ export function AppendixGrid({ items, list = false }: { items: AppendixItem[]; l
           aria-label="Find an appendix by number or title"
         />
       </VStack>
-      {shown.length && list ? (
+      {shown.length ? (
         <List as="ul" aria-label="Documents">
           {shown.map((d) => (
             <li key={d.key}>
               <Row
                 leading={d.number ?? ""}
+                artwork={<DocumentArtwork id={d.key} number={d.number} />}
                 title={d.title}
-                meta={d.number === undefined ? "Introduction" : `Appendix ${d.number}`}
+                wrap
                 href={d.href}
               />
             </li>
           ))}
         </List>
-      ) : shown.length ? (
-        // Each a poster as the suras are, on its tile until its painting is made.
-        <Grid as="ul" cols={3} base={2} aria-label="Documents">
-          {shown.map((d) => {
-            const art = cover(d.key);
-            return (
-              <li key={d.key} className="flex min-w-0">
-                <CoverLink
-                  href={d.href}
-                  title={d.title}
-                  figure={d.number === undefined ? undefined : String(d.number)}
-                  titleLines={5}
-                  seed={DOCUMENT_TILE.seed}
-                  kind={DOCUMENT_TILE.pattern}
-                  tone={documentTone(d.number)}
-                  className="flex-1"
-                  picture={
-                    art ? (
-                      <CoverImage
-                        src={art}
-                        // A third of the sheet's column from the narrow breakpoint, half of it below.
-                        sizes="(min-width: 768px) 247px, 48vw" // tokens-allow: a responsive image hint for the browser, not a visual value
-                      />
-                    ) : undefined
-                  }
-                />
-              </li>
-            );
-          })}
-        </Grid>
       ) : (
         <Text color="secondary">No appendix matches.</Text>
       )}

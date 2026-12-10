@@ -149,101 +149,106 @@ struct Poster: View {
   }
 }
 
-/// A sura as a poster (`Poster`): its name and transliteration, and its number, on a card a
-/// little shorter than a cover (`Aspect.chapter`, 4:5), as the site's are.
-struct CoverTile: View {
-  let chapter: Chapter
+/// A cover at a row's size, as the site's `Row` takes its `artwork`: the painting cropped to its
+/// middle in a 44 square at the control radius, so a list keeps the posters' look at a row's
+/// height. Until it loads, the plain fill; where none has been made, its tile's tone and pattern.
+/// The row names it, so it says nothing to VoiceOver.
+struct CoverThumb: View {
+  /// The cover's visual: `sura-2`, `appendix-19`, `introduction`.
+  let visual: String
+  let tone: Color
+  var pattern: TilePattern = .rays
+  var flip = true
+  @State private var image: UIImage?
 
   var body: some View {
-    Poster(
-      visual: "sura-\(chapter.chapterNumber)", tone: ChapterTile.tone(chapter.chapterNumber),
-      title: chapter.title, subtitle: chapter.titleTransliterated, figure: "\(chapter.chapterNumber)",
-      label: Text("Sura \(chapter.chapterNumber), \(chapter.title), \(chapter.titleTransliterated)"),
-      aspect: WSTokens.Aspect.chapter
+    (Covers.has(visual) ? WSTokens.Color.fill : tone)
+      .overlay {
+        if let image {
+          Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+        } else if !Covers.has(visual) {
+          TileBackdrop(tone: tone, pattern: pattern, flip: flip)
+        }
+      }
+      .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
+      .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous))
+      .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: image != nil)
+      // Three times the square, for the sharpest screen.
+      .task(id: visual) { image = await Covers.image(visual, pixels: 160) }
+      .accessibilityHidden(true)
+  }
+}
+
+extension CoverThumb {
+  /// A sura's painting at a row's size.
+  init(chapter: Int) {
+    self.init(visual: "sura-\(chapter)", tone: ChapterTile.tone(chapter))
+  }
+
+  /// The introduction's or an appendix's, on appendix 4's waves in a tone by its number until it
+  /// is made (the introduction plum), as the site draws them (`DOCUMENT_TILE`).
+  init(document: BookDocument) {
+    self.init(
+      visual: document.key,
+      tone: document.appendixNumber.map(ChapterTile.tone) ?? WSTokens.Color.tilePlum,
+      pattern: .waves, flip: false
     )
   }
 }
 
-/// Every sura in three rows of thirty-eight (1 to 38, 39 to 76, 77 to 114), as the site sets
-/// them, where one row of 114 ran on and on. In the app the three move as one, a single shelf
-/// three posters deep, so a column reads down and the rows never fall out of step; the site lets
-/// each row scroll on its own.
+/// Every sura as a row (`SuraRow` with its painting), four to a column and the columns scrolling
+/// sideways in order (1 to 4, then 5 to 8), as the site's shelf sets them, so the whole book is a
+/// few swipes long and a screen's height holds a column whole. The posters stand at the head of a
+/// sura's own page.
 struct ChapterGrid: View {
   let chapters: [Chapter]
   @Environment(Router.self) private var router
-  static let perRow = 38
 
   var body: some View {
-    PosterRows(items: chapters, rows: chapters.count / Self.perRow) { chapter in
-      Button { router.show(.sura(chapter.chapterNumber)) } label: { CoverTile(chapter: chapter) }
-        .cardLink()
+    RowShelf(items: chapters, size: .tiles) { chapter in
+      Button { router.show(.sura(chapter.chapterNumber)) } label: {
+        SuraRow(chapter: chapter, thumb: true, verses: false)
+      }
+      .buttonStyle(.plain)
     }
   }
 }
 
-/// The introduction and the appendices in two rows, as the suras stand in three: filled a row at
-/// a time, scrolling freely as one.
+/// The introduction and the appendices as rows, as the suras stand: four to a column, the columns
+/// wider than the suras' for the longer titles, each title whole.
 struct DocumentRows: View {
   let documents: [BookDocument]
   @Environment(Router.self) private var router
 
   var body: some View {
-    PosterRows(items: documents, rows: 2) { document in
-      Button { router.show(document.route) } label: { DocumentTile(document: document) }
-        .cardLink()
+    RowShelf(items: documents, size: .cards) { document in
+      Button { router.show(document.route) } label: { BookDocumentRow(document: document, thumb: true) }
+        .buttonStyle(.plain)
     }
   }
 }
 
-/// How far a poster darkens at the trailing edge of its rows, in light.
-private let posterShade = 0.4
-
-/// Posters in a few rows that scroll sideways as one, filled a row at a time in the order given
-/// (the first row the first share, the next the next), so a column reads down and the rows never
-/// fall out of step. A swipe stops where it stops; no card catches it.
-struct PosterRows<Item: Identifiable, Tile: View>: View {
+/// Rows in columns that scroll sideways (`Shelf`), filled a column at a time in the order given,
+/// as the site's `Shelf` with `flow="column"` and Apple Music's lists on a shelf: `rows` to a
+/// column, each column a share of the width by `size`.
+struct RowShelf<Item: Identifiable, Row: View>: View {
   let items: [Item]
-  let rows: Int
-  @ViewBuilder let tile: (Item) -> Tile
-  @Environment(\.pageMargin) private var margin
-  @Environment(\.colorScheme) private var scheme
+  var rows = 4
+  var size: ShelfSize = .tiles
+  @ViewBuilder let row: (Item) -> Row
 
   var body: some View {
-    // Read here rather than in the transition, which runs apart from the view.
-    let dim = scheme == .dark ? 0 : posterShade
-    let perRow = max(1, Int((Double(items.count) / Double(max(1, rows))).rounded(.up)))
-    let lines = stride(from: 0, to: items.count, by: perRow).map {
-      Array(items[$0..<min($0 + perRow, items.count)])
+    let columns = stride(from: 0, to: items.count, by: max(1, rows)).map {
+      Array(items[$0..<min($0 + max(1, rows), items.count)])
     }
-    ScrollView(.horizontal) {
-      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-        ForEach(lines.indices, id: \.self) { r in
-          LazyHStack(alignment: .top, spacing: ShelfSize.covers.spacing) {
-            ForEach(lines[r]) { item in
-              tile(item)
-                // In light a poster darkens as it comes in at the trailing edge, clear once wholly
-                // in view; one leaving at the leading edge is left as it is.
-                .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                  content.brightness(-dim * max(0, phase.value))
-                }
-                .shelfItem(.covers)
-            }
+    Shelf(size: size) {
+      ForEach(columns.indices, id: \.self) { c in
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(columns[c]) { item in
+            row(item).padding(.vertical, WSTokens.Space.xs)
           }
         }
-      }
-    }
-    .contentMargins(.horizontal, margin, for: .scrollContent)
-    .scrollIndicators(.hidden)
-    .scrollClipDisabled()
-    // The rows shade at the trailing edge, where more stand off the screen. In dark the rows fade
-    // into the dark page; in light each poster darkens as it comes in there, so the shadow falls on
-    // the posters alone, where a fade into the white page washed them out and a band over the edge
-    // greyed the page between them.
-    .mask {
-      HStack(spacing: 0) {
-        Color.black
-        LinearGradient(colors: [.black, scheme == .dark ? .clear : .black], startPoint: .leading, endPoint: .trailing)
-          .frame(width: WSTokens.Space.xl)
+        .shelfItem(size)
       }
     }
   }

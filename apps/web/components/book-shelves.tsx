@@ -1,6 +1,5 @@
 import { CoverLink, Grid, GridGlyph, MoreLink, Row, Shelf, shuffle, VStack } from "@ws/ui";
-import { type Cover, cover } from "@ws/ui/covers";
-import { DOCUMENT_TILE, documentTone, subjectTone } from "../lib/quran/chapter-tile";
+import { subjectTone } from "../lib/quran/chapter-tile";
 import type { TopicSummary } from "../lib/quran/topics";
 import {
   appendixHref,
@@ -12,30 +11,21 @@ import {
   topicKindHref,
   topicsHref,
 } from "../lib/reader/href";
-import { CoverImage, SuraArtwork } from "./cover-image";
+import { DocumentArtwork, SuraArtwork } from "./cover-image";
 import { ShelfName } from "./shelf-name";
 import { SubjectChoice } from "./subject-choice";
 
 /**
  * The book's shelves, as the home page's Final Testament and the Quran's front page both hold
- * them: every sura, the introduction and the appendices, and the subjects by kind, each a row of
- * posters that scrolls sideways (on its tile until its painting is made). The home page chooses
+ * them: every sura, the introduction and the appendices, each a shelf of rows with a small square
+ * of its painting, and the subjects by kind, each a row of posters on its tone, all scrolling
+ * sideways. The home page chooses
  * one with chips; the front page sets each as a row of its own. The subjects stand as a row a
  * kind, each under its name, the way to every one of the kind.
  */
 
-/** A poster's picture, sized for a shelf of them. */
-function posterImage(src: Cover | undefined) {
-  return src ? (
-    <CoverImage
-      src={src}
-      sizes="(min-width: 1024px) 17vw, (min-width: 768px) 25vw, 42vw" // tokens-allow: a responsive image hint for the browser, not a visual value
-    />
-  ) : undefined;
-}
-
-/** The suras' shelf: four rows, filled a column at a time, as Apple Music sets a list on a shelf. */
-const SURA_ROWS = 4;
+/** The book's shelves: four rows, filled a column at a time, as Apple Music sets a list on a shelf. */
+const SHELF_ROWS = 4;
 
 /**
  * Every sura as a row, its number, a small square of its painting, its name and its
@@ -49,7 +39,7 @@ export function SuraShelf({
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
-    <Shelf label="Suras" size="large" rows={SURA_ROWS} flow="column">
+    <Shelf label="Suras" size="large" rows={SHELF_ROWS} flow="column">
       {chapters.map((c) => (
         <Row
           key={c.number}
@@ -66,9 +56,10 @@ export function SuraShelf({
 }
 
 /**
- * The introduction, then every appendix by number, on appendix 4's waves in a tone by number, in
- * two rows that scroll sideways as one and shade at the trailing edge, as the suras stand in
- * three and as the app sets them.
+ * The introduction, then every appendix by number, each a row as the suras stand: its number, a
+ * small square of its painting (on appendix 4's waves in a tone by number until it is made) and
+ * its title, whole, four to a column, the columns wider than the suras' for the longer titles,
+ * scrolling sideways in order.
  */
 export function DocumentShelf({
   appendices,
@@ -90,18 +81,16 @@ export function DocumentShelf({
     })),
   ];
   return (
-    <Shelf label={DOCUMENTS.documents} rows={2}>
+    <Shelf label={DOCUMENTS.documents} size="extraLarge" rows={SHELF_ROWS} flow="column">
       {documents.map((d) => (
-        <CoverLink
+        <Row
           key={d.key}
           href={d.href}
-          figure={d.number === undefined ? undefined : String(d.number)}
+          leading={d.number ?? ""}
+          artwork={<DocumentArtwork id={d.key} number={d.number} />}
           title={d.title}
-          titleLines={5}
-          seed={DOCUMENT_TILE.seed}
-          kind={DOCUMENT_TILE.pattern}
-          tone={documentTone(d.number)}
-          picture={posterImage(cover(d.key))}
+          wrap
+          className="rounded-control px-xs"
         />
       ))}
     </Shelf>

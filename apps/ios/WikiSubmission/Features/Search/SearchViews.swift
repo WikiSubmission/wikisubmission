@@ -130,16 +130,22 @@ struct SuggestionRow: View {
   }
 }
 
-/// A sura found by its name or number, as a row: number, name, transliterated name, verses.
+/// A sura found by its name or number, as a row: number, name, transliterated name, verses. With
+/// `thumb`, a small square of its painting after the number (`CoverThumb`), as the book's shelves
+/// and sheets set a sura; without `verses`, the transliterated name alone beneath.
 struct SuraRow: View {
   let chapter: Chapter
+  var thumb = false
+  var verses = true
   var body: some View {
-    HStack(spacing: WSTokens.Space.md) {
+    HStack(spacing: thumb ? WSTokens.Space.sm : WSTokens.Space.md) {
       Text("\(chapter.chapterNumber)").role(WSTokens.Role.subhead).monospacedDigit().foregroundStyle(WSTokens.Color.ink3)
         .frame(minWidth: WSTokens.Space.lg, alignment: .leading)
+      if thumb { CoverThumb(chapter: chapter.chapterNumber) }
       VStack(alignment: .leading, spacing: 2) {
-        Text(chapter.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-        Text("\(chapter.titleTransliterated), \(chapter.verseCount) verses").role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
+        Text(chapter.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1).lineLimit(thumb ? 1 : nil)
+        Text(verses ? "\(chapter.titleTransliterated), \(chapter.verseCount) verses" : chapter.titleTransliterated)
+          .role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(thumb ? 1 : nil)
       }
       Spacer(minLength: 0)
     }

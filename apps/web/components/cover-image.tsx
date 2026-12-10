@@ -1,8 +1,9 @@
 "use client";
 
-import { Geometry } from "@ws/ui";
-import { cover } from "@ws/ui/covers";
+import { Geometry, type GeometryKind, type GeometryTone } from "@ws/ui";
+import { type Cover, cover } from "@ws/ui/covers";
 import Image, { type ImageProps } from "next/image";
+import { DOCUMENT_TILE, documentTone } from "../lib/quran/chapter-tile";
 
 /**
  * A poster's painting (`CoverLink`'s `picture`), marked once it has loaded, so the card stays the
@@ -26,11 +27,21 @@ export function CoverImage(props: Omit<ImageProps, "alt" | "fill" | "onLoad" | "
 }
 
 /**
- * A sura's painting at a row's size (`Row`'s `artwork`), cropped to its middle, or its tile where
- * the painting is not yet made, so a list of suras keeps the posters' look at a row's height.
+ * A painting at a row's size (`Row`'s `artwork`), cropped to its middle, or the page's tile where
+ * the painting is not yet made, so a list keeps the posters' look at a row's height: a sura's,
+ * the introduction's or an appendix's.
  */
-export function SuraArtwork({ number }: { number: number }) {
-  const art = cover("sura", number);
+export function RowArtwork({
+  art,
+  seed,
+  kind,
+  tone,
+}: {
+  art: Cover | undefined;
+  seed: string;
+  kind?: GeometryKind | undefined;
+  tone?: GeometryTone | undefined;
+}) {
   return art ? (
     <CoverImage
       src={art}
@@ -38,6 +49,26 @@ export function SuraArtwork({ number }: { number: number }) {
       sizes="44px" // tokens-allow: a responsive image hint for the browser, not a visual value
     />
   ) : (
-    <Geometry seed={`sura-${number}`} intensity="fill" />
+    <Geometry
+      seed={seed}
+      intensity="fill"
+      {...(kind ? { kind } : {})}
+      {...(tone ? { tone } : {})}
+    />
   );
 }
+
+/** A sura's painting at a row's size. */
+export const SuraArtwork = ({ number }: { number: number }) => (
+  <RowArtwork art={cover("sura", number)} seed={`sura-${number}`} />
+);
+
+/** The introduction's or an appendix's painting at a row's size, on its tile until it is made. */
+export const DocumentArtwork = ({ id, number }: { id: string; number?: number | undefined }) => (
+  <RowArtwork
+    art={cover(id)}
+    seed={DOCUMENT_TILE.seed}
+    kind={DOCUMENT_TILE.pattern}
+    tone={documentTone(number)}
+  />
+);

@@ -31,8 +31,8 @@ const meta: PageMeta = {
 export const metadata = pageMeta(meta);
 
 /**
- * Every appendix by number and name, the introduction first, each a poster as the suras are (on
- * its tile until its painting is made), found by number or title (`AppendixGrid`): the collection
+ * Every appendix by number and name, the introduction first, each a row with a small square of
+ * its painting as the suras are, found by number or title (`AppendixGrid`): the collection
  * the front page's Appendices heading leads to. Each opens its document in the sheet, as the
  * picker inside a document does.
  */
@@ -64,7 +64,6 @@ export default async function AppendicesPage({
             </Text>
           </VStack>
           <AppendixGrid
-            list={query.view === "list"}
             items={[
               { key: "introduction", href: introductionHref(state), title: DOCUMENTS.introduction },
               ...appendices.map((a) => ({

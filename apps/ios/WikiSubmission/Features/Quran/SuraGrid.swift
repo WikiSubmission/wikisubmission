@@ -1,29 +1,6 @@
 import SwiftUI
 import WSTokens
 
-/// Every sura as a poster (`CoverTile`), two to a row on a phone held upright and four on a wide
-/// screen (`screenWidth`), close set: the Chapters sheet (`BookSheet`). A tap opens the sura on the
-/// room's stack.
-struct SuraGrid: View {
-  let chapters: [Chapter]
-  let open: (Chapter) -> Void
-  @Environment(\.screenWidth) private var width
-
-  private var columns: [GridItem] {
-    Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: width == .narrow ? 2 : 4)
-  }
-
-  var body: some View {
-    LazyVGrid(columns: columns, spacing: WSTokens.Space.sm) {
-      ForEach(chapters) { chapter in
-        Button { open(chapter) } label: { CoverTile(chapter: chapter) }
-          .cardLink()
-          .arrives()
-      }
-    }
-  }
-}
-
 /// One of the book's shelves: the suras, the introduction and the appendices, the subjects of one
 /// kind (the Library's topics, the themes or the figures), or every subject together (Explore's).
 enum BookShelf: Hashable, Identifiable {
@@ -59,50 +36,19 @@ enum BookShelf: Hashable, Identifiable {
   }
 }
 
-/// The introduction and the appendices as the suras' posters (`Poster`), two to a row on a phone
-/// held upright and four on a wide screen (`screenWidth`): the title at the top and the appendix's
-/// number at the foot, over its cover, or until its painting is made its tile, the introduction in
-/// the tone its door has and each appendix in its number's. With `query`, only those it finds by
-/// number or title.
-struct DocumentGrid: View {
-  var query = ""
-  let open: (BookDocument) -> Void
-  @Environment(\.screenWidth) private var width
-  private let catalog = Catalog.shared
-
-  private var columns: [GridItem] {
-    Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: width == .narrow ? 2 : 4)
-  }
-
-  var body: some View {
-    LoadState(state: catalog.documents, retry: catalog.loadDocuments) { documents in
-      let found = documents.filter { BookSheet.finds(query, number: $0.appendixNumber, names: [$0.name, $0.title]) }
-      if found.isEmpty {
-        ContentUnavailableView.search(text: query)
-      } else {
-        LazyVGrid(columns: columns, spacing: WSTokens.Space.sm) {
-          ForEach(found) { document in
-            Button { open(document) } label: { DocumentTile(document: document) }
-              .cardLink()
-              .arrives()
-          }
-        }
-      }
-    }
-    .task { await catalog.loadDocuments() }
-  }
-}
-
 /// The introduction or an appendix as a row, as a sura's (`SuraRow`): the appendix's number in its
-/// column, its title, and what it is beneath.
+/// column, with `thumb` a small square of its painting (`CoverThumb`), its title, whole, and what
+/// it is beneath.
 struct BookDocumentRow: View {
   let document: BookDocument
+  var thumb = false
 
   var body: some View {
-    HStack(spacing: WSTokens.Space.md) {
+    HStack(spacing: thumb ? WSTokens.Space.sm : WSTokens.Space.md) {
       Text(document.appendixNumber.map(String.init) ?? "")
         .role(WSTokens.Role.subhead).monospacedDigit().foregroundStyle(WSTokens.Color.ink3)
         .frame(minWidth: WSTokens.Space.lg, alignment: .leading)
+      if thumb { CoverThumb(document: document) }
       VStack(alignment: .leading, spacing: 2) {
         Text(document.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
         Text(document.name).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
@@ -114,37 +60,20 @@ struct BookDocumentRow: View {
   }
 }
 
-/// The introduction or an appendix as a poster (`Poster`), as a sura is (`CoverTile`): its title,
-/// and the appendix's number. Until its painting is made, every one is the same waves in a tone
-/// by its number (the introduction plum), as the site draws them (`DOCUMENT_TILE`).
-struct DocumentTile: View {
-  let document: BookDocument
-
-  var body: some View {
-    Poster(
-      visual: document.key, tone: document.appendixNumber.map(ChapterTile.tone) ?? WSTokens.Color.tilePlum,
-      title: document.title, figure: document.appendixNumber.map(String.init),
-      label: Text("\(document.name), \(document.title)"),
-      pattern: .waves, flip: false, titleLines: 5
-    )
-  }
-}
-
 /// One of the book's shelves whole in a sheet, from its row's heading on the Quran tab or Browse on
-/// Explore's: every card two to a row on a phone held upright and four on a wide screen (`screenWidth`),
-/// under an inline title, Close at the leading end. The suras and the appendices are found by
-/// number or name in the field under the title; at the trailing end the suras' order (the book's,
-/// or as revealed) in a menu, or for a kind of subject the list of every topic (`TopicsView`),
-/// which is found by name there. A tap closes the sheet and opens what it names. `listed`, from the
-/// list button at the heading's end, sets the suras, the appendices or every subject as rows
-/// instead, under the same field.
+/// Explore's, under an inline title, Close at the leading end: the suras and the appendices as rows
+/// with their paintings, as the site's Suras and Appendices pages set them, found by number or name
+/// in the field under the title; the subjects as cards two to a row on a phone held upright and
+/// four on a wide screen (`screenWidth`). At the trailing end the suras' order (the book's, or as
+/// revealed) in a menu, or for a kind of subject the list of every topic (`TopicsView`), which is
+/// found by name there. A tap closes the sheet and opens what it names. `listed`, from the list
+/// button at the heading's end, sets every subject as rows instead, under the same field.
 struct BookSheet: View {
   let shelf: BookShelf
   var listed = false
   @Environment(Router.self) private var router
   @Environment(\.dismiss) private var dismiss
   @State private var order: Order = .standard
-  @State private var arrival: Arrival?
   @State private var query = ""
   /// Every subject, read for the rows of Explore's list.
   @State private var subjects: Loadable<[LibraryAPI.Topic]> = .idle
@@ -201,8 +130,14 @@ struct BookSheet: View {
     do { subjects = .loaded(try await LibraryAPI.topics()) } catch { subjects = .failed(error.loadMessage) }
   }
 
+  /// The suras and the documents are rows with their paintings, opened from the heading or its
+  /// list button alike; every subject is cards, or rows where `listed` asks.
   @ViewBuilder private var shown: some View {
-    if listed, !shelf.subjects { rows } else { cards }
+    switch shelf {
+    case .chapters, .documents: rows
+    case .subjects: if listed { rows } else { cards }
+    case .topics: cards
+    }
   }
 
   /// What a sheet opened from a heading is: the shelf, as cards or as rows.
@@ -219,14 +154,14 @@ struct BookSheet: View {
     case .chapters:
       LoadState(state: catalog.chapters, retry: catalog.load) { all in
         rowList(ordered(all).filter { Self.finds(query, number: $0.chapterNumber, names: $0.names) }) { chapter in
-          Button { go(.sura(chapter.chapterNumber)) } label: { SuraRow(chapter: chapter) }
+          Button { go(.sura(chapter.chapterNumber)) } label: { SuraRow(chapter: chapter, thumb: true) }
             .buttonStyle(.plain)
         }
       }
     case .documents:
       LoadState(state: catalog.documents, retry: catalog.loadDocuments) { documents in
         rowList(documents.filter { Self.finds(query, number: $0.appendixNumber, names: [$0.name, $0.title]) }) { document in
-          Button { go(document.route) } label: { BookDocumentRow(document: document) }
+          Button { go(document.route) } label: { BookDocumentRow(document: document, thumb: true) }
             .buttonStyle(.plain)
         }
       }
@@ -261,27 +196,15 @@ struct BookSheet: View {
     ScrollView {
       Group {
         switch shelf {
-        case .chapters:
-          LoadState(state: catalog.chapters, retry: catalog.load) { all in
-            let found = ordered(all).filter {
-              Self.finds(query, number: $0.chapterNumber, names: $0.names)
-            }
-            if found.isEmpty {
-              ContentUnavailableView.search(text: query)
-            } else {
-              SuraGrid(chapters: found) { go(.sura($0.chapterNumber)) }
-            }
-          }
-        case .documents:
-          DocumentGrid(query: query) { go($0.route) }
+        case .chapters, .documents:
+          // Set as rows (`shown`).
+          EmptyView()
         case .subjects:
           TopicGrid(kind: nil, query: query) { go(.topic($0)) }
         case .topics(let kind):
           TopicGrid(kind: kind) { go(.topic($0)) }
         }
       }
-      .arrival(arrival)
-      .onChange(of: order) { arrival = Arrival() }
       .pageMargins()
       .padding(.vertical, WSTokens.Space.md)
     }

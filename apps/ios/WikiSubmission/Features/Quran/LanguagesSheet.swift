@@ -193,7 +193,7 @@ private struct MoreTranslationsList: View {
     List {
       Group {
         ForEach(Translation.allCases.filter { $0 != settings.primary }) { t in
-          LanguageRow(title: t.label, detail: t.native, chosen: settings.additional.contains(.translation(t))) {
+          LanguageRow(title: t.label, detail: t.native, chosen: settings.additional.contains(.translation(t)), several: true) {
             settings.toggle(.translation(t))
           }
         }
@@ -208,11 +208,13 @@ private struct MoreTranslationsList: View {
 }
 
 /// A language's row: its name, its own name beneath where that is another word, and the
-/// checkmark while it is chosen.
+/// checkmark while it is chosen; in a list where several are chosen together, the selection mark
+/// (`SelectionMark`), a ring that fills once chosen, so the list reads as more than one choice.
 private struct LanguageRow: View {
   let title: String
   let detail: String
   let chosen: Bool
+  var several = false
   let choose: () -> Void
 
   var body: some View {
@@ -225,7 +227,11 @@ private struct LanguageRow: View {
           }
         }
         Spacer(minLength: 0)
-        if chosen { Image(systemName: "checkmark").foregroundStyle(WSTokens.Color.accent) }
+        if several {
+          SelectionMark(chosen: chosen)
+        } else if chosen {
+          Image(systemName: "checkmark").foregroundStyle(WSTokens.Color.accent)
+        }
       }
       .contentShape(Rectangle())
     }

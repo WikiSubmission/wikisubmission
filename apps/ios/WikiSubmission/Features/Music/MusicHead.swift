@@ -34,7 +34,7 @@ struct MusicHead: View {
       let playable = tracks.filter { $0.audioURL != nil }
       if favorites || playable.count > 1 {
         // A row that sits whole where it fits and scrolls where it does not, each label whole.
-        BookRow {
+        BookRow(history: false) {
           if favorites {
             Button("Favorites", systemImage: "heart") { router.show(.favorites) }
               .glassAction(size: .small)

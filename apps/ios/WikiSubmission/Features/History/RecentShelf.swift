@@ -164,14 +164,18 @@ struct ShelfCard: View {
 /// trailing edge, as a row of choices does, rather than cut there.
 struct BookRow<Ways: View>: View {
   let ways: Ways
+  /// Whether History follows the ways: the book's row, not Music's, whose history is not the
+  /// reading the History page holds.
+  let history: Bool
 
   /// The ways as its trailing closure.
-  init(@ViewBuilder ways: () -> Ways) {
+  init(history: Bool = true, @ViewBuilder ways: () -> Ways) {
+    self.history = history
     self.ways = ways()
   }
   @Environment(Router.self) private var router
   @Environment(\.pageMargin) private var margin
-  private let history = History.shared
+  private let read = History.shared
 
   // An instance constant: a generic view holds no static stored property.
   private let fade = WSTokens.Space.lg
@@ -205,7 +209,7 @@ struct BookRow<Ways: View>: View {
   private var pills: some View {
     HStack(spacing: WSTokens.Space.sm) {
       ways
-      if !RecentShelf.latest(history).isEmpty {
+      if history, !RecentShelf.latest(read).isEmpty {
         Button("History", systemImage: "clock.arrow.circlepath") { router.show(.history()) }
           .glassAction(size: .small)
       }

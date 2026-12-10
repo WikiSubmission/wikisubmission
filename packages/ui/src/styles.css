@@ -551,9 +551,9 @@
   }
   /* A heading's chevron at the heading's own scale, semibold, as the app's section headings set
      it, rather than the glyphs' one small size. Standing on the baseline (`items-baseline` on its
-     row) a capital's height tall, it centers on the capitals: a heading's capitals and tall
-     letters carry its line, and a chevron stepped down to the small letters' middle read as
-     standing low. */
+     row) and a capital's height, it would center on the capitals; a title is in sentence case,
+     mostly small letters, so it steps down to their middle, as the trail's marks do, which is
+     where the eye takes the line's middle to be. Centered on the capitals it read as high. */
   .heading-chevron {
     width: 0.7em;
     height: 0.7em;
@@ -563,19 +563,14 @@
     .heading-chevron {
       width: 1cap;
       height: 1cap;
+      translate: 0 calc((1cap - 1ex) / 2);
     }
   }
   /* A mark beside a heading's words (a pill: Scripture's Coming soon), inline in the heading's line
-     and at its size, at the middle of its capitals as the chevron stands: CSS's own middle is the
-     small letters', so it lifts by half the difference. Centered on the line instead, it stood
-     high. */
+     and at its size, at the middle of its small letters as the chevron stands, which is CSS's own
+     middle. Centered on the line or on the capitals, it read as high. */
   .heading-mark {
     vertical-align: middle;
-  }
-  @supports (height: 1cap) {
-    .heading-mark {
-      translate: 0 calc((1ex - 1cap) / 2);
-    }
   }
   /* A trail's marks (its chevrons, the eye beside the page's name) at the middle of its small
      letters, as CSS's own middle is, rather than of its capitals: a step's name is mostly small

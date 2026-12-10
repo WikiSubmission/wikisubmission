@@ -30,9 +30,9 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 ## How it works
 
 - Scripture and Media list a live link as its heading (`ShelfName`), at the title's size, its
-  chevron centered on the capitals (`heading-chevron`), a press opening its front; hover eases it
+  chevron at the middle of its small letters (`heading-chevron`), a press opening its front; hover eases it
   to the second ink. Scripture then names the Old & New Testament in the third ink, with no link
-  and a Coming soon pill at the capitals' middle (`heading-mark`): the site map's Bible is planned,
+  and a Coming soon pill at the same middle (`heading-mark`): the site map's Bible is planned,
   and a planned link is shown nowhere. It becomes a heading like the first when the Bible is
   built. The Archive joins Media when it is live.
 - On Nonprofit, a live link is a `TileLink` door on its tone with the pixels drifting behind its words
@@ -63,5 +63,5 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
   brand. The pages keep their title and drop their lede, since the section's heading names it.
 - 2026-12-09: At the owner's request, Scripture and Media are their headings alone, each with
   its chevron, after the home page's sections and a closing card read as too much; Scripture
-  names the Old & New Testament as Coming soon, dimmed. A heading's chevron and a pill beside it
-  center on the capitals, after centering on the small letters read as standing low.
+  names the Old & New Testament as Coming soon, dimmed. A pill beside a heading stands at the
+  middle of its small letters as the chevron does; centered on the capitals, both read as high.

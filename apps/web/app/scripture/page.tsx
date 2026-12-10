@@ -31,7 +31,7 @@ export default function Scripture() {
       <VStack spacing="lg">
         <ShelfName href={indexHref(plainState)} title={BOOK_SHORT} font="title" level="h2" />
         {/* Not yet a way anywhere: its words in the third ink, as a control that cannot be pressed
-            stands, and its pill inline at the capitals' middle (`heading-mark`). */}
+            stands, and its pill inline at the small letters' middle, as the chevron above (`heading-mark`). */}
         <Text as="h2" font="title" color="tertiary" aria-disabled="true">
           Old & New Testament{" "}
           <span className="heading-mark ms-xs inline-flex">

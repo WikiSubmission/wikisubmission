@@ -43,4 +43,26 @@ import Testing
     #expect(areas.map(\.title) == ["United States", "Canada"])
     #expect(areas[0].items.map(\.id) == ["tucson", "chicago"])
   }
+
+  /// The sheet of every community opens on its caller's region, or All, and narrows by the words
+  /// typed within it, leaving out a region with nothing found.
+  @Test func theDirectoryShowsTheRegionChosen() {
+    let regions: [CommunitySearch.Region] = [
+      (id: "united_states", title: "United States", items: [Self.tucson, Self.chicago]),
+      (id: "canada", title: "Canada", items: [Self.toronto, Self.vancouver]),
+    ]
+    #expect(CommunitySearch.shown(regions, chosen: nil, words: []).map(\.id) == ["united_states", "canada"])
+    #expect(CommunitySearch.shown(regions, chosen: "canada", words: []).map(\.id) == ["canada"])
+    let found = CommunitySearch.shown(regions, chosen: nil, words: ["tucson"])
+    #expect(found.map(\.id) == ["united_states"])
+    #expect(found.first?.items.map(\.id) == ["tucson"])
+    #expect(CommunitySearch.shown(regions, chosen: "canada", words: ["tucson"]).isEmpty)
+  }
+
+  /// A region's flag stands beside its title where it is one country's own, never on each row.
+  @Test func anAreaOfOneCountryCarriesItsFlag() {
+    #expect(Community.Area(id: "united_states", title: "United States", position: 0, countries: ["US", "PR"]).flagCountry == "US")
+    #expect(Community.Area(id: "turkey", title: "Türkiye", position: 1, countries: ["TR"]).flagCountry == "TR")
+    #expect(Community.Area(id: "europe", title: "Europe", position: 2, countries: ["SE", "GB"]).flagCountry == nil)
+  }
 }

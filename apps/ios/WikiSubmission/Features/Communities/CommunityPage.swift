@@ -208,7 +208,7 @@ struct CommunityPage: View {
         // sets them.
         if next != nil || !tags.isEmpty {
           FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
-            if let next { UntilChip(starts: next, repeats: group[0].repeats != .once) }
+            if let next, let clock { UntilChip(starts: next, zone: clock, repeats: group[0].repeats != .once) }
             ForEach(tags, id: \.self) { tag in TagPill(tag: tag) }
           }
           .accessibilityElement(children: .combine)
@@ -979,6 +979,8 @@ struct ControlBranch: ViewModifier {
 /// is under way, is the live state, the accent on its wash.
 struct UntilChip: View {
   let starts: Date
+  /// The community's clock, whose calendar counts the days.
+  let zone: TimeZone
   let repeats: Bool
 
   var body: some View {
@@ -986,7 +988,7 @@ struct UntilChip: View {
     // open, as the site's chip keeps itself current.
     TimelineView(.everyMinute) { context in
       let live = starts <= context.date
-      Text(Community.Meetup.untilWords(starts, now: context.date, repeats: repeats))
+      Text(Community.Meetup.untilWords(starts, now: context.date, zone: zone, repeats: repeats))
         .role(WSTokens.Role.caption, weight: .medium)
         .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink2)
         .padding(.horizontal, WSTokens.Space.sm)

@@ -81,7 +81,9 @@ struct VicinityPage: View {
             VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
               // How long until the day's first gathering, once over the day rather than on each
               // row: "In", since each row says how often.
-              if let next = day.held.first?.next { UntilChip(starts: next, repeats: false) }
+              if let first = day.held.first, let next = first.next {
+                UntilChip(starts: next, zone: clocks[first.place.id] ?? .current, repeats: false)
+              }
               Text(day.title)
                 .role(WSTokens.Role.heading)
                 .foregroundStyle(WSTokens.Color.ink1)

@@ -389,13 +389,17 @@ struct Community: Decodable, Identifiable, Hashable {
     /// "In 3 days" for one on a single date, "Next in 3 days" for one that repeats, Now while it
     /// is under way. The span is the nearest whole minute within the hour, hour within the day,
     /// then day, week past a fortnight and month past two, so the chip says how near it is
-    /// rather than the day the schedule already says.
-    static func untilWords(_ starts: Date, now: Date = .now, repeats: Bool) -> String {
+    /// rather than the day the schedule already says. Days are counted by the calendar on
+    /// `zone`'s clock, the community's, as the agenda names its days: by the hours, early on a
+    /// Thursday a Saturday evening and a Sunday afternoon both rounded to three days.
+    static func untilWords(_ starts: Date, now: Date = .now, zone: TimeZone, repeats: Bool) -> String {
       let seconds = starts.timeIntervalSince(now)
       if seconds <= 0 { return String(localized: "Now") }
       let minutes = max(1, Int((seconds / 60).rounded()))
       let hours = Int((seconds / 3_600).rounded())
-      let days = Int((seconds / 86_400).rounded())
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = zone
+      let days = max(1, calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: starts)).day ?? 0)
       let span: String
       if minutes < 60 {
         span = minutes == 1 ? String(localized: "1 minute") : String(localized: "\(minutes) minutes")
@@ -530,8 +534,12 @@ struct Community: Decodable, Identifiable, Hashable {
     return (parts + [countryName]).filter { !$0.isEmpty }.joined(separator: ", ")
   }
   var picture: URL? { imageUrl.isEmpty ? nil : URL(string: imageUrl) }
-  /// The country's flag as the site draws it (`Flag`): flagcdn's picture, four by three.
-  var flag: URL? {
+  /// Its country's flag (`Community.flag`).
+  var flag: URL? { Self.flag(country) }
+
+  /// A country's flag as the site draws it (`Flag`): flagcdn's picture, four by three, by its
+  /// two-letter code; none for a code that is not two letters.
+  static func flag(_ country: String) -> URL? {
     let code = country.lowercased()
     guard code.count == 2, code.allSatisfy(\.isLetter) else { return nil }
     return URL(string: "https://flagcdn.com/w80/\(code).png")
@@ -622,6 +630,15 @@ struct Community: Decodable, Identifiable, Hashable {
       guard let countries, countries.count > 1 else { return true }
       let english = Locale(identifier: "en")
       return countries.contains { english.localizedString(forRegionCode: $0) == title }
+    }
+
+    /// The country it is the own area of, by code: the one it holds, or the one its title names;
+    /// none for an area of many, or from a copy of the pack older than the countries.
+    var flagCountry: String? {
+      guard isCountry, let countries else { return nil }
+      if countries.count == 1 { return countries[0] }
+      let english = Locale(identifier: "en")
+      return countries.first { english.localizedString(forRegionCode: $0) == title }
     }
   }
 
@@ -835,6 +852,20 @@ struct Community: Decodable, Identifiable, Hashable {
   @MainActor static func isCountryArea(of items: [Community]) -> Bool {
     let id = areaID(of: items)
     return areas.first { $0.id == id }?.isCountry ?? false
+  }
+
+  /// The country whose flag stands beside a group's title, of `byArea` or `byNearness`: an area
+  /// of one country's own names it among its countries, the one it holds or the one its title
+  /// names (the United States, which also holds Puerto Rico); an area of many has none. Where the
+  /// rows give no countries (an older pack, or Elsewhere), the one country its communities share.
+  @MainActor static func flagCountry(of items: [Community]) -> String? {
+    let id = areaID(of: items)
+    if let area = areas.first(where: { $0.id == id }) {
+      guard area.isCountry else { return nil }
+      if let code = area.flagCountry { return code }
+    }
+    let codes = Set(items.map { $0.country.uppercased() })
+    return codes.count == 1 ? codes.first : nil
   }
 
   /// How far a drive reaches, as the site's `NEAR_KM`.
@@ -1066,8 +1097,8 @@ struct OnlineCommunity: Decodable, Identifiable, Hashable {
 /// and then by nearness (`Community.byNearness`), each folding under the chevron at its
 /// title's end, every region open at first as the site's page opens them (Explore alone opens one),
 /// and within one a shelf of cards a country (`CommunityCard`), those within a drive first with
-/// Nearby, a vicinity's places as one card; a long row ends on See all, a sheet listing every
-/// community in the country under a field (`CountryList`). The groups online are a page of their
+/// Nearby, a vicinity's places as one card; a long row ends on See all, the sheet of every
+/// community opened on the row's region (`CommunitySearch`). The groups online are a page of their
 /// own, chosen with Physical at the top as chips, as Explore offers them and the site keeps them
 /// (`/communities/online`). The field under the bar finds both, as the site's search does
 /// (`search-entries.ts`): the places by city, state, country or region and the groups by name,
@@ -1082,24 +1113,21 @@ struct CommunitiesHome: View {
   @State private var physical: Loadable<[Community]> = .idle
   @State private var online: [OnlineCommunity] = []
   @State private var kind: Kind = .physical
-  /// Every community as one list, the sheet Explore's search raises (`CommunitySearch`), and the
-  /// one picked there, opened here once it has lowered.
-  @State private var listing = false
+  /// Every community as one list (`CommunitySearch`), raised on All by the list button or on a
+  /// row's region by its See all, and the one picked there, opened here once it has lowered.
+  @State private var directory: Directory?
   @State private var picked: String?
-  /// The row whose every community stands in the See all sheet, with them.
-  @State private var seeingAll: CountryAll?
   /// The regions the reader folded, by title; every region starts open.
   @State private var turned: Set<String> = []
   /// The words typed in the field; while it holds any, the list is what they find.
   @State private var query = ""
   private let store = LocalStore.shared
 
-  /// A row's communities under See all, a country's or a region's of many: the sheet's title
-  /// and its rows.
-  struct CountryAll: Identifiable {
-    let title: String
-    let items: [Community]
-    var id: String { title }
+  /// The sheet of every community as a caller raises it: on the region it was showing, by area
+  /// id ("" for Elsewhere), or on All (nil). One sheet for every region, here and on Explore.
+  struct Directory: Identifiable {
+    var focus: String?
+    var id: String { focus.map { "area-\($0)" } ?? "all" }
   }
 
   /// A row of more than this many cards, twice what a phone shows at once, ends on See all, here
@@ -1195,7 +1223,7 @@ struct CommunitiesHome: View {
                     if Community.listed(items).count > Self.long {
                       // See all, a small glass pill with its chevron, as the site's row ends.
                       Button {
-                        seeingAll = CountryAll(title: row.title, items: items)
+                        directory = Directory(focus: Community.areaID(of: items))
                       } label: {
                         HStack(spacing: WSTokens.Space.xs) {
                           Text("See all")
@@ -1237,27 +1265,18 @@ struct CommunitiesHome: View {
     .navigationBarTitleDisplayMode(.inline)
     .appSearchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "City, region or country")
     .toolbar {
-      // Every community as one list by area, the sheet Explore's search raises.
+      // Every community as one list by region, opened on All, the sheet Explore's search raises.
       ToolbarItem(placement: .topBarTrailing) {
-        Button("All communities", systemImage: "list.bullet") { listing = true }
+        Button("All communities", systemImage: "list.bullet") { directory = Directory() }
           .disabled(physical.value == nil)
       }
     }
-    .sheet(isPresented: $listing, onDismiss: openPicked) {
-      CommunitySearch(communities: physical.value ?? []) { id in
+    // Every community as a list, on the region asked for, the one picked opened here once it has
+    // lowered.
+    .sheet(item: $directory, onDismiss: openPicked) { shown in
+      CommunitySearch(communities: physical.value ?? [], focus: shown.focus, own: session.profile?.communityID) { id in
         picked = id
-        listing = false
-      }
-    }
-    // A country's every community as a list, the one picked opened here once it has lowered.
-    .sheet(item: $seeingAll, onDismiss: openPicked) { all in
-      CountryList(
-        title: all.title, communities: all.items,
-        near: Set(store.contents.place.map { Community.near(all.items, to: $0) }?.map(\.id) ?? []),
-        own: session.profile?.communityID
-      ) { id in
-        picked = id
-        seeingAll = nil
+        directory = nil
       }
     }
     .task { if physical.value == nil { await load() } }

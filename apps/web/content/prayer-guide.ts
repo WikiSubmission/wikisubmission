@@ -43,7 +43,7 @@ export const PRAYER_RECORDING = {
 export const PRAYER_GUIDE = {
   title: "How to pray",
   cta: {
-    line: "New to the Contact Prayer? Learn it step by step, from the ablution to the closing greeting, with Dr. Rashad Khalifa showing each step.",
+    line: "The Contact Prayer, step by step, from the ablution to the closing greeting.",
     action: "Learn how to pray",
     previous: "Previous",
     next: "Next",

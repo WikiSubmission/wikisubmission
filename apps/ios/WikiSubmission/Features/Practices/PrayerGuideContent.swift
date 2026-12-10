@@ -76,7 +76,7 @@ enum PrayerGuide {
   )?.absoluteURL
 
   static let title = "How to pray"
-  static let line = "Learn the Contact Prayer step by step, with Dr. Rashad Khalifa showing each step."
+  static let line = "The Contact Prayer, step by step, from the ablution to the closing greeting."
   static let previous = "Previous"
   static let next = "Next"
   static let done = "Done"

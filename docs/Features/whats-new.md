@@ -102,5 +102,7 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
 
 ## Decisions
 
+- 2026-12-10: A feature's symbol draws in the accent again, as this document and a Settings
+  row's glyph have it; the row had drawn it in the first ink, white on a dark phone.
 - 2026-12-08: Settings' About no longer carries a What's New row. The editions are reached from
   Notices alone, under All updates.

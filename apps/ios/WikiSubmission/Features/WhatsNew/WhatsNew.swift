@@ -280,11 +280,12 @@ struct WhatsNewFeatureRow: View {
   }
 
   /// The symbol by its name, or the sparkle where this system has none by that name: a symbol
-  /// newer than the phone's iOS would otherwise draw as nothing.
+  /// newer than the phone's iOS would otherwise draw as nothing. In the accent, as a Settings
+  /// row's glyph beside its words (`SettingRow`).
   private var symbol: some View {
     Image(systemName: UIImage(systemName: feature.symbol) == nil ? "sparkles" : feature.symbol)
       .font(.title)
-      .foregroundStyle(WSTokens.Color.ink1)
+      .foregroundStyle(WSTokens.Color.accent)
   }
 }
 

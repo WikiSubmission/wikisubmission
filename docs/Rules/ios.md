@@ -49,7 +49,8 @@ for a sheet about one thing.
   takes the same accent (`windowTint`), since SwiftUI's tint never reaches what UIKit presents
   (an alert's buttons, the share sheet, a sheet hosted from UIKit), which otherwise fell back to
   the system's blue. A screen never resets the tint to an ink, which set a menu's glyphs apart
-  from its checkmarks. A Settings row's glyph beside its words (`SettingRow`) and the chevron of a
+  from its checkmarks. A Settings row's glyph beside its words (`SettingRow`), a What's New
+  feature's symbol in Notices (`WhatsNewFeatureRow`) and the chevron of a
   section that folds, on a verse's study or a community's page (`FoldTitle`) and a region on
   Explore and the Communities list, take the accent too.
   A toggle in a menu draws its glyph and checkmark in the accent as a button there does

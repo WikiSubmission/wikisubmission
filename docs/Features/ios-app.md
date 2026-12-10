@@ -492,8 +492,8 @@ Not tried on a device:
   suras' order stands before the list glyph and is glass like it, and Explore's chips end on it
   while Chapters shows, as the site's home sets it. Under Ask SubmissionAI, the Quran tab's day row stands compact
   (`TodayRow(compact:)`): the Daily reading without Learn and Flashcards, the day's verse at the
-  body's size in three lines with no redraw, and where the reader is in one line, the row held at
-  four fifths of the Quran tab's height so it reads as cards. The site's home carries the order at
+  body's size in three lines with no redraw, and where the reader is in one line, the row at least
+  240 points tall (280 on the Quran tab, as the site's `day-row`) so it reads as cards. The site's home carries the order at
   its chips too and the order before the list; it keeps its View all and closes the section on
   the same row compact (`QuranHead`).
 - 2026-12-09: At the owner's request, Explore's book row, on its Explore choice, opens on View

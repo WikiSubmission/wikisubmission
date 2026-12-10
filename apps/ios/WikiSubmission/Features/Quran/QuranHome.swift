@@ -135,8 +135,8 @@ private struct QuranHead: View {
 /// (`DayVerse`); then where the reader is (`ContinueTile`). Whole at the head of the Quran tab;
 /// compact on Explore, under Ask SubmissionAI, each card a little shorter and narrower so the page
 /// keeps its room and more of the next card shows. The row stands the height of its tallest card,
-/// and the place card holds it at four fifths of the whole row's, so a short verse or a day with
-/// no card left the row too low to read as cards.
+/// and the place card holds it at 280 points, 240 compact, as the site's `day-row` holds it, so a
+/// short verse or a day with no card never leaves the row too low to read as cards.
 struct TodayRow: View {
   var compact = false
   @Environment(\.pageMargin) private var margin
@@ -357,7 +357,7 @@ private struct ContinueTile: View {
         }
         .padding(WSTokens.Space.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .frame(minHeight: compact ? WSTokens.Space.xl * 4 : WSTokens.Space.xl * 5)
+        .frame(minHeight: compact ? WSTokens.Space.xl * 6 : WSTokens.Space.xl * 7)
         .foregroundStyle(WSTokens.Color.accentInk)
         .background { backdrop(face.tone) }
         .clipShape(shape)

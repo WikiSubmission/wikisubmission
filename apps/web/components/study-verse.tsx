@@ -10,9 +10,38 @@ import { browserQuran } from "../lib/quran/browser";
 import { plainState, type ReaderState } from "../lib/reader/href";
 import { verseCopy } from "../lib/reader/selection";
 import { verseView } from "../lib/reader/verse-view";
-import { useAsync } from "../lib/use-async";
+import { preload, useAsync } from "../lib/use-async";
 import { BookmarkToggle } from "./bookmarks/bookmark-toggle";
 import { CopyVerse } from "./reader-sheets/verse-parts";
+
+/** The read a study verse makes, by the key the page's cache keeps it under; none for a bad key. */
+function verseRead(verseKey: string, state: ReaderState) {
+  const at = keyOf(verseKey);
+  if (!at) return null;
+  return {
+    key: `study-verse:${verseKey}:${state.primary}`,
+    read: async () => {
+      const [v] = await browserQuran().verses(
+        { chapter: at.chapter, verse: at.verse },
+        state.primary,
+      );
+      return v ?? null;
+    },
+  };
+}
+
+/**
+ * Reads verses ahead of the cards that show them, so a fold over them opens on the verses whole
+ * rather than on bare keys waiting for their text. Settles once every read has, read or failed.
+ */
+export function readVersesAhead(keys: readonly string[], state: ReaderState = plainState) {
+  return Promise.allSettled(
+    keys.flatMap((k) => {
+      const r = verseRead(k, state);
+      return r ? [preload(r.key, r.read)] : [];
+    }),
+  );
+}
 
 /**
  * A verse a study leans on, as the reader draws a verse quoted out of its place: the verse's own
@@ -21,7 +50,8 @@ import { CopyVerse } from "./reader-sheets/verse-parts";
  * verse arrives, and where it cannot be read, the card holds the words the study quotes, so the
  * read never stands empty and nothing jumps as the rest fills in. The day's cards set their
  * verses with it too, in the reader's own settings (`state`) and with the way to each verse's
- * own sheet among its actions (`about`). Compact, it is the key and the translation alone, the
+ * own sheet among its actions (`about`). A card's verse quotes no words, so the deck reads its
+ * verses ahead (`readVersesAhead`) rather than open them as bare keys. Compact, it is the key and the translation alone, the
  * info glyph its one action, for verses set side by side to compare (a verse sheet's related
  * verses): the rest is a tap away on the verse's own sheet.
  */
@@ -44,14 +74,8 @@ export function StudyVerse({
 }) {
   const at = keyOf(verseKey);
   const t = TRANSLATIONS[state.primary];
-  const read = useAsync(at ? `study-verse:${verseKey}:${state.primary}` : null, async () => {
-    if (!at) return null;
-    const [v] = await browserQuran().verses(
-      { chapter: at.chapter, verse: at.verse },
-      state.primary,
-    );
-    return v ?? null;
-  });
+  const r = verseRead(verseKey, state);
+  const read = useAsync(r?.key ?? null, async () => (r ? r.read() : null));
   const v = read.state === "done" ? read.value : null;
   const info = about ? (
     <GlyphLink href={about} aria-label={ABOUT_VERSE.label(verseKey)} title={ABOUT_VERSE.title}>

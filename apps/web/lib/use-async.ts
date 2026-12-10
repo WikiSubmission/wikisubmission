@@ -19,6 +19,12 @@ function load<T>(key: string, read: () => Promise<T>): Promise<T> {
   return p;
 }
 
+/**
+ * Starts a read ahead of the view that shows it, under the key that view asks by, so the view
+ * finds it done or in flight rather than starting from nothing.
+ */
+export const preload: <T>(key: string, read: () => Promise<T>) => Promise<T> = load;
+
 /** A read in flight, its value, or its failure. */
 type Async<T> = { state: "loading" } | { state: "done"; value: T } | { state: "failed" };
 

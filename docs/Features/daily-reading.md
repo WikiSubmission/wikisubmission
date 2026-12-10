@@ -222,7 +222,8 @@ neither app calls them. Deleted with the account.
   the close and a segment a card. The cards stand as a stack: the one in hand with the next two
   showing beneath it. A front is the painting with the question over it; a tap on it, or Show
   answer, turns it over. The question on the front is set in the title role. The back holds the question small, the answer, then Ask and
-  Verses, folded at first, which drops open the reader's own verse cards, then each deeper question, which drops
+  Verses, folded at first, which drops open the reader's own verse cards, read while the card is
+  in hand so they open whole, then each deeper question, which drops
   its answer and verse cards open beneath it. The back scrolls inside the card. Ask raises
   SubmissionAI as a sheet over the deck with the card's question in the composer (`openOverlay`),
   lowering back to the same card. The deck is a non-modal dialog, so the dock's field and the
@@ -260,3 +261,8 @@ Notifications; the Daily verse on the Quran page.
   deck keeps Close and Escape.
 - 2026-12-07: A card's Verses start folded, on the site and in the app, so the answer reads
   alone until the verses are asked for.
+- 2026-12-10: A card's verses are read as the card comes into the hand, its deeper questions'
+  with them, and Verses opens once they are read, on the site and in the app. A card's verse
+  quotes no words, so it had opened as its bare key with an empty card beneath until the text
+  arrived. The app keeps the verses it has read while it runs (`StudyVerses`), as the site's
+  page does.

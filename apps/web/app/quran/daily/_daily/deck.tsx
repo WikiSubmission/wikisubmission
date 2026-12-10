@@ -27,7 +27,7 @@ import {
 import { createPortal } from "react-dom";
 import { CoverImage } from "../../../../components/cover-image";
 import { Fold } from "../../../../components/fold";
-import { StudyVerse } from "../../../../components/study-verse";
+import { readVersesAhead, StudyVerse } from "../../../../components/study-verse";
 import { DAILY } from "../../../../content/daily";
 import {
   type Card as CardData,
@@ -111,10 +111,15 @@ function VerseCards({ keys }: { keys: readonly string[] }) {
  * What follows the answer, in one row: Ask, the card's question put to SubmissionAI in its sheet
  * over the deck (lowering it returns to the same card on the same side), then Verses in the glass
  * with its chevron leading, the reader's own verse cards folded until it is pressed, when they
- * drop open beneath the row and the chevron turns up.
+ * drop open beneath the row and the chevron turns up. They open once their text is read (read
+ * ahead as the card came into the hand, so rarely waited on), never as bare keys that fill in.
  */
 function AnswerActions({ question, keys }: { question: string; keys: readonly string[] }) {
   const [open, setOpen] = useState(false);
+  const toggle = () => {
+    if (open) setOpen(false);
+    else void readVersesAhead(keys).then(() => setOpen(true));
+  };
   return (
     <VStack spacing="sm">
       <HStack spacing="sm" wrap>
@@ -123,7 +128,7 @@ function AnswerActions({ question, keys }: { question: string; keys: readonly st
           {DAILY.ask}
         </Button>
         {keys.length ? (
-          <Button variant="glass" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <Button variant="glass" aria-expanded={open} onClick={toggle}>
             <ChevronGlyph direction="down" className={cn(open && "rotate-180")} />
             {DAILY.seeVerses(keys.length)}
           </Button>
@@ -222,6 +227,11 @@ function Back({
   open: (question: number) => boolean;
   onToggle: (question: number) => void;
 }) {
+  // The card in hand reads its verses, and its deeper questions', before it is turned, so each
+  // fold over them opens on the verses whole.
+  useEffect(() => {
+    void readVersesAhead([...card.verses, ...card.deeper.flatMap((d) => d.verses)]);
+  }, [card]);
   return (
     <VStack spacing="md" className="deck-back-body">
       <Text font="label-sm" weight="semibold" color="tertiary">

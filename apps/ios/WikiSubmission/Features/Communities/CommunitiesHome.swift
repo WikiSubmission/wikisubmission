@@ -1215,8 +1215,9 @@ struct CommunitiesHome: View {
           }
         }
         Section {
-          // The list's own rule stands above it.
-          CommunitiesNotice(scope: .directory, ruled: false)
+          // Its own hairline above it, as the site's page draws it: the rows over it hide their
+          // separators, so the list drew no rule there.
+          CommunitiesNotice(scope: .directory)
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         }
@@ -1471,8 +1472,6 @@ struct CommunitiesNotice: View {
   var scope: Scope = .directory
   /// Whether it says whose the listing is; off for one WikiSubmission vouches for.
   var disclaimer = true
-  /// The hairline above it, where it stands on a page; a list's own rule stands above it there.
-  var ruled = true
   @State private var verse: VerseKey?
   private static let key = VerseKey(chapter: 17, verse: 36)
 
@@ -1508,9 +1507,10 @@ struct CommunitiesNotice: View {
         return .handled
       })
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.top, ruled ? WSTokens.Space.md : 0)
+      // The hairline above it, as the site's notice has it.
+      .padding(.top, WSTokens.Space.md)
       .overlay(alignment: .top) {
-        if ruled { Rectangle().fill(WSTokens.Color.hairline1).frame(height: WSTokens.hairline) }
+        Rectangle().fill(WSTokens.Color.hairline1).frame(height: WSTokens.hairline)
       }
       .padding(.vertical, WSTokens.Space.sm)
       .sheet(item: $verse) { key in

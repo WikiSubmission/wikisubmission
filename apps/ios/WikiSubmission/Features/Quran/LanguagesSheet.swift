@@ -51,11 +51,15 @@ struct LanguagesSheet: View {
         .panelRows()
         // The verse stands on its own card, as in the reader, rather than on a row.
         if settings.mode == .verses {
-          Section("Preview") {
+          // A heading of its own, stronger than the groups' captions: the verse is the sheet's
+          // second part, not one more group of switches.
+          Section {
             LanguagesPreview()
               .listRowBackground(Color.clear)
               .listRowInsets(EdgeInsets())
               .listRowSeparator(.hidden)
+          } header: {
+            Text("Preview").role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1).textCase(nil)
           }
         }
       }

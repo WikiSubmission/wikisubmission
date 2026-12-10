@@ -6,9 +6,8 @@ import { ResultSection } from "@ws/reader";
 import {
   Button,
   ButtonLink,
-  CheckGlyph,
   ChipLink,
-  CloseGlyph,
+  EmptyState,
   Grid,
   HStack,
   List,
@@ -264,8 +263,9 @@ function WaysOn({
 /**
  * What the search is doing, beneath the query. Under way, it is said to a screen reader alone (how
  * the query was read, the search, the overview being written), the places searched showing it to
- * the eye (`SearchingPlaces`); once the results are in, the filters name each set, and only a
- * search that found nothing or failed is said.
+ * the eye (`SearchingPlaces`); once the results are in, the filters name each set. A search that
+ * found nothing gives way to the ways on, and one that failed is said in the results' own place,
+ * with the way to ask again, as every failed read on the site is.
  */
 function Status({
   query,
@@ -284,9 +284,9 @@ function Status({
   reading: boolean;
   searching: boolean;
   writing: boolean;
-  /** The search is in and found nothing: crossed, with the ways on after it. */
+  /** The search is in and found nothing: the ways on stand in its place. */
   nothing: boolean;
-  /** The ranked search did not answer: crossed. */
+  /** The ranked search did not answer. */
   failed: boolean;
   /** The page's own word matches are in, so a failure is of the ranking alone. */
   wordMatches: boolean;
@@ -308,7 +308,6 @@ function Status({
             : "done";
   const scopes = useScopes();
   const busy = stage === "reading" || stage === "searching" || stage === "writing";
-  const crossed = stage === "nothing" || stage === "failed";
   // A search that runs long says it is still at it.
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -333,43 +332,12 @@ function Status({
   // results, filtered and counted, say what was searched.
   if (stage === "nothing")
     return <WaysOn query={query} scope={scope} state={state} reader={reader} />;
-  if (stage === "done")
-    return (
-      <div role="status" className="sr-only">
-        {SEARCH_STATUS.done}
-      </div>
-    );
-  // Under way, the places searched and the results' shapes say it to the eye
-  // (`SearchingPlaces`); the stage is said to a screen reader alone.
-  if (busy)
-    return (
-      <div role="status" aria-busy className="sr-only">
-        {words}
-      </div>
-    );
-  // How a search ended, where it failed, fades and rises in.
-  const line = stage;
+  // Every other stage is said to a screen reader alone: under way, the places searched and the
+  // results' shapes say it to the eye (`SearchingPlaces`); in, the results do; failed, the note
+  // in their place does.
   return (
-    <div role="status" className="pb-lg">
-      {/* Keyed by its stage, so each change fades and rises in rather than swapping in place. */}
-      <p key={line} className="enter flex items-start gap-xs">
-        <span aria-hidden className="flex shrink-0 items-center">
-          <Text as="span" font="subhead">
-            {"\u200b"}
-          </Text>
-          {crossed ? <CloseGlyph color="danger" /> : <CheckGlyph color="tertiary" />}
-        </span>
-        <Text as="span" font="subhead" color="secondary" className="min-w-0">
-          <Text
-            as="span"
-            font="subhead"
-            color={crossed ? "danger" : "secondary"}
-            {...(crossed ? { weight: "semibold" as const } : {})}
-          >
-            {words}
-          </Text>
-        </Text>
-      </p>
+    <div role="status" aria-busy={busy || undefined} className="sr-only">
+      {words}
     </div>
   );
 }
@@ -673,12 +641,17 @@ export function StagedSearch({
               </div>
             ) : null}
             {failed ? (
-              <VStack spacing="sm" alignment="leading" className="pb-lg">
-                {found.length ? (
-                  <Text>The matches of the words are in their own filters.</Text>
-                ) : null}
-                <Button onClick={retry}>{TRY_AGAIN}</Button>
-              </VStack>
+              <div className="pb-lg">
+                <EmptyState action={<Button onClick={retry}>{TRY_AGAIN}</Button>}>
+                  {searchFailed(found.length > 0)}
+                  {found.length ? (
+                    <>
+                      <br />
+                      The matches of the words are in their own filters.
+                    </>
+                  ) : null}
+                </EmptyState>
+              </div>
             ) : null}
             {hits?.length && surface === "sheet" && state.primary !== "english" ? (
               <Text font="caption" className="pb-sm">

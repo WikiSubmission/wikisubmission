@@ -117,7 +117,8 @@ the conversation that follows draw on the same material.
   settles to its filter and a place that found nothing leaves. The stages ("Searching", "Still
   searching" past three seconds, `SEARCH_STATUS`) are said to a screen reader alone. A failed
   ranked search says "Matches by meaning are unavailable right now" where the word matches are
-  in and "Search is unavailable right now" where nothing is, with Try again. The results wait up
+  in and "Search is unavailable right now" where nothing is, in the results' place as the
+  site's empty state with Try again, as every failed read is said. The results wait up
   to 1.2 seconds from the start for the overview, so one written ahead arrives with them; one
   being written unfolds into place above them later, and one with nothing useful to say never
   shows. A search that found nothing is a state of its own (`WaysOn`): what was searched and

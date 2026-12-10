@@ -168,8 +168,8 @@ extension View {
 /// app for the browser.
 struct SettingRow: View {
   let title: LocalizedStringKey
-  /// The row's glyph, in the first ink as a menu's are, where the rows beside it have theirs, as a
-  /// Settings section aligns them.
+  /// The row's glyph, in the accent as a Settings row's is, where the rows beside it have theirs,
+  /// as a Settings section aligns them.
   var systemImage: String?
   let value: String
   /// Whether the row opens a page outside the app, which its arrow says in place of the chevron.
@@ -183,7 +183,7 @@ struct SettingRow: View {
           Label {
             Text(title).foregroundStyle(WSTokens.Color.ink1)
           } icon: {
-            Image(systemName: systemImage).foregroundStyle(WSTokens.Color.ink1)
+            Image(systemName: systemImage).foregroundStyle(WSTokens.Color.accent)
           }
         } else {
           Text(title).foregroundStyle(WSTokens.Color.ink1)

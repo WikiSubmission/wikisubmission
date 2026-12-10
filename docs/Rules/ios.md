@@ -49,9 +49,11 @@ for a sheet about one thing.
   takes the same accent (`windowTint`), since SwiftUI's tint never reaches what UIKit presents
   (an alert's buttons, the share sheet, a sheet hosted from UIKit), which otherwise fell back to
   the system's blue. A screen never resets the tint to an ink, which set a menu's glyphs apart
-  from its checkmarks. What is inked by name keeps its ink: a glass button (`glassAction`), a
-  chip, a row's glyph beside its words, a switch's label, a fold's chevron (the third ink), and
-  a glyph that only decorates. The tinted button marks the one action that leads, and a live
+  from its checkmarks. A Settings row's glyph beside its words (`SettingRow`) and a section's
+  chevron, the one that leads on (`HeadingChevron`) and the one that folds (`FoldTitle`), take
+  the accent too, as Settings and a list's sections do. What is inked by name keeps its ink: a
+  glass button (`glassAction`), a chip, a switch's label, a row's trailing chevron (the third
+  ink), and a glyph that only decorates. The tinted button marks the one action that leads, and a live
   state takes the wash (the verse recited or picked; Nearby, Now).
 
 ## Acting on content

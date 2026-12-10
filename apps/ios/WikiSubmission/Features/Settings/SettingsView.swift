@@ -168,7 +168,7 @@ struct SettingsView: View {
                 Label {
                   Text("Notices").foregroundStyle(WSTokens.Color.ink1)
                 } icon: {
-                  Image(systemName: "megaphone").foregroundStyle(WSTokens.Color.ink1)
+                  Image(systemName: "megaphone").foregroundStyle(WSTokens.Color.accent)
                 }
                 Spacer(minLength: WSTokens.Space.sm)
                 let unseen = notices.unseen + (WhatsNewStore.shared.pending == nil ? 0 : 1)
@@ -230,7 +230,7 @@ struct SettingsView: View {
             Label {
               Text("Version").foregroundStyle(WSTokens.Color.ink1)
             } icon: {
-              Image(systemName: "info.circle").foregroundStyle(WSTokens.Color.ink1)
+              Image(systemName: "info.circle").foregroundStyle(WSTokens.Color.accent)
             }
           }
           SettingRow(title: "Contact", systemImage: "envelope", value: "", leaves: true) {
@@ -261,7 +261,7 @@ struct SettingsView: View {
             Label {
               Text("Share the app").foregroundStyle(WSTokens.Color.ink1)
             } icon: {
-              Image(systemName: "square.and.arrow.up").foregroundStyle(WSTokens.Color.ink1)
+              Image(systemName: "square.and.arrow.up").foregroundStyle(WSTokens.Color.accent)
             }
           }
           SettingRow(title: "Write a review", systemImage: "star", value: "", leaves: true) {
@@ -491,7 +491,7 @@ private struct OfflineSection: View {
           Label {
             Text("Offline").foregroundStyle(WSTokens.Color.ink1)
           } icon: {
-            Image(systemName: "arrow.down.circle").foregroundStyle(WSTokens.Color.ink1)
+            Image(systemName: "arrow.down.circle").foregroundStyle(WSTokens.Color.accent)
           }
         }
       }
@@ -639,7 +639,7 @@ private struct NotificationsSection: View {
         let on = EmailsList.count(emailChoices)
         Text(on == 0 ? String(localized: "Off") : String(localized: "\(on) on"))
       } label: {
-        Label { Text("Emails") } icon: { Image(systemName: "envelope").foregroundStyle(WSTokens.Color.ink1) }
+        Label { Text("Emails") } icon: { Image(systemName: "envelope").foregroundStyle(WSTokens.Color.accent) }
       }
     }
   }
@@ -684,7 +684,7 @@ private struct NotificationsSection: View {
           streams[stream.key] = on
           Task { await notifications.set(stream: stream.key, on: on) }
         })) {
-          Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.ink1) }
+          Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.accent) }
         }
         .disabled(notifications.paused)
       }
@@ -695,7 +695,7 @@ private struct NotificationsSection: View {
         LabeledContent {
           Text(Notifications.sounds.first { $0.id == sound }.map { String(localized: $0.title) } ?? String(localized: "Default"))
         } label: {
-          Label { Text("Sound") } icon: { Image(systemName: "speaker.wave.2").foregroundStyle(WSTokens.Color.ink1) }
+          Label { Text("Sound") } icon: { Image(systemName: "speaker.wave.2").foregroundStyle(WSTokens.Color.accent) }
         }
       }
       .disabled(notifications.paused)
@@ -724,7 +724,7 @@ private struct NotificationsSection: View {
       streams[stream.key] = on
       Task { await notifications.set(stream: stream.key, on: on) }
     })) {
-      Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.ink1) }
+      Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.accent) }
     }
     .disabled(notifications.paused)
   }
@@ -736,7 +736,7 @@ private struct NotificationsSection: View {
       notifications.choices = choices
       Task { await notifications.choose(choices, changed: [group]) }
     })) {
-      Label { Text(String(localized: group.title)) } icon: { Image(systemName: group.symbol).foregroundStyle(WSTokens.Color.ink1) }
+      Label { Text(String(localized: group.title)) } icon: { Image(systemName: group.symbol).foregroundStyle(WSTokens.Color.accent) }
     }
     .disabled(notifications.paused)
   }
@@ -785,7 +785,7 @@ private struct EmailsList: View {
                 notSaved = true
               }
             })) {
-              Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.ink1) }
+              Label { Text(String(localized: stream.title)) } icon: { Image(systemName: stream.symbol).foregroundStyle(WSTokens.Color.accent) }
             }
           }
         } footer: {
@@ -823,7 +823,7 @@ private struct RemindMe: View {
         Text(minutes == 0 ? String(localized: "At the time") : String(localized: "\(minutes) minutes before")).tag(minutes)
       }
     } label: {
-      Label { Text("Remind me") } icon: { Image(systemName: "clock").foregroundStyle(WSTokens.Color.ink1) }
+      Label { Text("Remind me") } icon: { Image(systemName: "clock").foregroundStyle(WSTokens.Color.accent) }
     }
     // The chosen lead in the second ink, as Sound's and Emails' values beside it are, not the tint.
     .tint(WSTokens.Color.ink2)

@@ -95,7 +95,7 @@ struct HeadingChevron: View {
         .alignmentGuide(.headingLine) { $0[.firstTextBaseline] - middle }
       Image(systemName: "chevron.right")
         .font(chevron)
-        .foregroundStyle(WSTokens.Color.ink3)
+        .foregroundStyle(WSTokens.Color.accent)
         .alignmentGuide(.headingLine) { $0[VerticalAlignment.center] }
         .accessibilityHidden(true)
     }

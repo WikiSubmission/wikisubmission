@@ -153,7 +153,7 @@ private struct PrayerGuideContents: View {
           Label {
             Text(PrayerGuide.whole).foregroundStyle(WSTokens.Color.ink1)
           } icon: {
-            Image(systemName: "play.rectangle").foregroundStyle(WSTokens.Color.ink1)
+            Image(systemName: "play.rectangle").foregroundStyle(WSTokens.Color.accent)
           }
         }
         .panelRows()

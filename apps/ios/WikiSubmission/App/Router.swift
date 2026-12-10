@@ -212,7 +212,7 @@ enum Route: Hashable {
     // The Daily reading is the Quran's: its card heads the Quran tab.
     case .daily: .quran
     case .library, .work, .communities, .community, .onlineGroup, .chat, .conversations, .access: .explore
-    case .artist, .artists, .favorites, .track, .genre: .music
+    case .artist, .artists, .favorites, .tracks, .track, .genre: .music
     case .practices, .fasting: .practices
     case .front(let room): room
     case .search: .search

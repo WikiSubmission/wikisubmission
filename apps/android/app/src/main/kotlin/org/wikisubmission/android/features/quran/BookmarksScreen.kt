@@ -152,7 +152,7 @@ private fun BookmarkRow(
 ) {
   Row(
     Modifier.fillMaxWidth()
-      .rowPress(onClick = onOpen)
+      .rowPress(bleeds = false, onClick = onOpen)
       .padding(start = WSTokens.Space.pageMargin, end = WSTokens.Space.xs)
       .padding(vertical = WSTokens.Space.sm),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),

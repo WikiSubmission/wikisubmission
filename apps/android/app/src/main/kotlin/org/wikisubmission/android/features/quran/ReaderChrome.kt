@@ -170,7 +170,7 @@ private fun ChoiceHeading(text: String) {
 private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit) {
   Row(
     Modifier.fillMaxWidth()
-      .rowPress { choose(chapter.number) }
+      .rowPress(bleeds = false) { choose(chapter.number) }
       .semantics { selected = current }
       .heightIn(min = WSTokens.Space.hit)
       .padding(horizontal = WSTokens.Space.md),

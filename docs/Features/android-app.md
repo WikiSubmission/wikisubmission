@@ -9,20 +9,24 @@ A Kotlin and Jetpack Compose app for Android 8 and later. It is not published. I
 reading flow, whole: a verse link opens the sura at the verse with no account, a tap on a verse
 raises its sheet, Bookmark keeps the verse on the phone, and Bookmarks lists it after the app is
 closed and opened again. The Quran's front lists the suras and opens the same reader, and the
-system's Back returns to where the reader came from.
+system's Back returns to where the reader came from. The rooms stand behind the iOS app's tab
+bar, Explore first; the Quran is the one room built, and the others show that they are not on
+Android yet.
 
 It is to hold everything the iOS app holds, sign-in included, with the iOS app's look and
 experience built natively, so that the platforms stay one product and a feature needs no
 handling of its own on each. The iOS app is the model for what a person sees and can do, the
 site and the feature documents for what a thing means and is called, and Android for what the
 system itself owns. How a screen is decided is `docs/Rules/android.md`. What stands today is
-groundwork: the flow works, and its look does not yet match the iOS app.
+groundwork: the flow works, and its look is being brought to the iOS app's piece by piece, the
+frame and the cards first.
 
 What it has, against the iOS app:
 
 | | Android | iOS |
 | --- | --- | --- |
-| The Quran's front | The suras as rows, Bookmarks in the bar | Cards, shelves, the Daily reading, topics, the documents |
+| The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, Settings a sheet not built | The same, Settings whole, notices and History in the bars |
+| The Quran's front | The suras as rows, Search and Bookmarks in the bar | Cards, shelves, the Daily reading, topics, the documents |
 | The reader | Verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after | The same, with every language, Reading mode, the words, recitation, the title's list of suras |
 | A verse's sheet | The verse, Copy, Share, Bookmark | The study: the words, roots, notes, SubmissionAI |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
@@ -31,7 +35,7 @@ What it has, against the iOS app:
 Not there yet: accounts and sign-in, the account's bookmarks, the offline packs, the languages
 and the reader's settings, Reading mode, footnote references that open their verses, search,
 SubmissionAI, the Daily reading, Practices, Music, the Library, the communities, notifications,
-widgets, and a tab bar, which arrives with the second room.
+widgets, and Settings.
 
 ## Where it lives
 
@@ -73,14 +77,21 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   `±` in a translation is the footnote's mark, drawn as an asterisk in the accent. The Arabic is
   set from the right in the Quran face with its language named, so shaping and a screen reader
   take it as Arabic.
-- **The stack.** One activity holds the Quran's front, the reader and Bookmarks on one stack
-  with the front at its foot (`AppRoot.kt`). A sura opened over a sura takes its place as a new
-  entry, so it reads its own text and lands on its own verse.
+- **The frame.** One activity holds the rooms behind a floating tab bar (`Rooms.kt`,
+  `AppRoot.kt`), each room's stack kept while another is in view. Back steps through a room's
+  stack, then from another room's front to Explore, then out. The Quran room holds the front,
+  the reader and Bookmarks on one stack with the front at its foot. A sura opened over a sura
+  takes its place as a new entry, so it reads its own text and lands on its own verse. A link
+  opens the Quran room and takes its place on that stack.
+- **Surfaces.** Every fill, rim and lift is drawn in `design/Surfaces.kt`, as the iOS app draws
+  them in `Glass.swift`: a card is the site's `card-surface` (the frost on the page, the sheen,
+  the rim, the hairline and the card's lift), and what floats (the tab bar, a bar's buttons) is
+  the glass tone near opaque with its stroke and lift. The bars are `design/Bars.kt`.
 - **Links.** The manifest claims `https` links on `wikisubmission.org`, `www.` and `web.` for
   `/quran`, `/quran/chapters`, `/quran/bookmarks` and a sura's number. `Route.kt` reads an
   address into a place: `/quran/2?verse=255`, the old `/quran/2/255`, `#2:255` and
   `?open=verse:2:255` all land on the verse; a verse the sura lacks opens the sura; a link the
-  app claims but has no screen for (the chat's) opens the front. A link is taken once when the
+  app claims but has no screen for (the chat's) opens the Quran's front. A link is taken once when the
   activity starts and whenever one arrives while it runs. The links are not yet verified with
   the site, so Android offers the app beside the browser rather than opening it outright.
 - **A verse's sheet.** Copy and Share give the same words the iOS app does: the subtitle, the
@@ -110,6 +121,16 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
 
 ## Decisions
 
+- 2026-12-10: The frame and the card were brought to the iOS app's first, on the owner's choice.
+  The five tabs stand as the iOS 26 bar does, a capsule of glass with Search on a circle of its
+  own, and the rooms not built show one line saying so, as Settings does from the avatar; this
+  replaces the earlier rule that a room with no screen has no tab. Explore is the default room,
+  as on iOS. Android has no Liquid Glass and nothing here blurs what passes beneath, so a card is
+  drawn as the site draws `card-surface` and floating glass takes the near opaque glass tone the
+  iOS app uses before iOS 26. The glyphs are Material Symbols, since SF Symbols may not ship on
+  Android. The reader's bar holds Back and "Sura 2" over the sura's name, as the iOS title does;
+  its list of suras and its menu come with what they hold.
+
 - 2026-12-10: The owner reviewed the first build on an emulator: the flow works and the look is
   off. The app is to match the iOS app's look and experience, built natively, and to hold
   everything the iOS app holds, accounts included. The aim is one product on three platforms,
@@ -123,8 +144,7 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
   needed them, one implementation each.
 - 2026-12-10: Kotlin and Jetpack Compose with Material 3 components drawn in the tokens' tones,
   the system's navigation on one activity, minimum Android 8. The wallpaper's colors are not
-  taken, since the accent is the brand's. A card is its tone inside a hairline with no shadow;
-  this was the first build's choice, which the owner's review above did not accept.
+  taken, since the accent is the brand's.
 - 2026-12-10: `packages/tokens` generates Kotlin beside the CSS and the Swift, and the app
   compiles that folder as source, so a value is still chosen once. `pnpm check` holds `Tokens.kt`
   to the manifest and fails on a size or a color written in a Kotlin screen.
@@ -136,8 +156,6 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
   when sign-in arrives, and no shipped iOS build is affected: nothing on the server changed.
   Reading state stays on the device until then; what follows an account is what follows it on
   iOS.
-- 2026-12-10: Only screens that exist are shown: no tab bar for one room, no row for a feature
-  not built.
 - 2026-12-10: No workflow builds the app and no dependency updates are scheduled for it yet,
   since each is a recurring cost to agree first. `pnpm android compile` and `pnpm android unit`
   are the proof in the meantime.

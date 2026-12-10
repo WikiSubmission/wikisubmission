@@ -4,8 +4,9 @@ How a screen of the Android app is decided. The design system (`design-system.md
 says what it means on an Android phone. Short enough to check a screen against before building it.
 
 This document was written with the first build, before the owner had seen it. The owner's
-review found that build's look off and set the direction in the first section. The sections
-after it describe the first build and are to be rewritten as its screens are brought in line.
+review found that build's look off and set the direction in the first section. The frame, the
+bars and the surfaces below are brought in line; the rest still describes the first build and
+is rewritten as its screens are.
 
 ## One product on three platforms
 
@@ -22,14 +23,18 @@ after it describe the first build and are to be rewritten as its screens are bro
 
 ## The system carries navigation
 
-- One activity, one stack, the room's front at its foot. The system's Back steps to where the
-  reader came from. From a screen a link opened it steps to the front before it leaves the app.
+- The rooms stand behind the iOS app's tab bar, in its order, Explore first. Each room keeps its
+  own stack, the room's front at its foot. The system's Back steps to where the reader came
+  from, then from another room's front to Explore, then out of the app.
 - A sura opened over a sura takes its place, so a run of next suras, or a link that arrives
   while one is open, leaves the reader in one Back.
-- The top bar names the place: the name over where it stands ("The Heifer" over "Sura 2"), the
-  Up arrow at its start. The content does not repeat it.
+- A room's bar is its title large at the leading end and the avatar at the trailing end, which
+  opens Settings, the room's buttons in one capsule of glass between (`RoomBar`). A pushed
+  screen's bar has Back as a round glass button and its name beside it (`StackBar`). The
+  content does not repeat the name.
 - A study is a modal bottom sheet. Back closes it before it moves the stack.
-- Only what exists is shown. A room with no screen yet has no tab, no row and no link.
+- A room with no screen yet keeps its tab and says in one line that it is not on Android yet.
+  Inside a room, only what exists is shown: no row and no link to a screen not built.
 
 ## Text is the object
 
@@ -48,11 +53,12 @@ after it describe the first build and are to be rewritten as its screens are bro
   `packages/tokens/tokens.json`. `pnpm check` fails on a size or a color written in a screen.
 - Type is called by role through `RoleText`, in sp, so the system's font size scales it. A role
   takes its `phone` role below the `md` breakpoint's width.
-- Material's components are drawn in the tokens' tones (`WSTheme`), so a bar, a sheet or a chip
-  needs nothing set where it is used. The wallpaper's colors are not taken: the accent is the
-  brand's.
-- Depth is tone and hairlines, as everywhere: a card is the card's tone inside a hairline, and
-  nothing takes a shadow or a tint for its height.
+- Material's components that stand on their own (a sheet, a chip) are drawn in the tokens'
+  tones (`WSTheme`). The bars and every surface are the app's own, from `design/`. The
+  wallpaper's colors are not taken: the accent is the brand's.
+- Every surface goes through `design/Surfaces.kt`, as the iOS app's go through `Glass.swift`: a
+  card is the site's `card-surface` with its lift, what floats is the glass tone with its
+  stroke and lift, and nothing else takes a shadow.
 - Both appearances follow the system. Check a screen in each.
 
 ## Before a reading screen is settled

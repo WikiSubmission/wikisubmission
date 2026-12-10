@@ -12,26 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
 import java.time.LocalDate
@@ -44,7 +37,10 @@ import java.util.Locale
 import org.wikisubmission.android.R
 import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.RoomScaffold
+import org.wikisubmission.android.design.StackBar
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -54,7 +50,7 @@ import org.wikisubmission.tokens.color
  * name pinned while its rows pass beneath. A row names what it keeps with the day it was kept,
  * opens it on a press (a verse in its sura, landing on it), and its ribbon removes it.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BookmarksScreen(
   bookmarks: Bookmarks,
@@ -75,27 +71,19 @@ fun BookmarksScreen(
   }
   val zone = ZoneId.systemDefault()
   val groups = byWhen(kept, LocalDate.now(zone), zone) { it.at ?: Instant.EPOCH }
-  val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
-  Scaffold(
-    modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-    topBar = {
-      TopAppBar(
-        title = { Text(stringResource(R.string.bookmarks)) },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.arrow_back), contentDescription = stringResource(R.string.back))
-          }
-        },
-        scrollBehavior = scroll,
-      )
+  RoomScaffold(
+    bar = {
+      StackBar(onBack, title = {
+        RoleText(stringResource(R.string.bookmarks), WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1)
+      })
     },
   ) { bars ->
     if (kept.isEmpty()) {
-      Box(Modifier.fillMaxSize().padding(bars).padding(WSTokens.Space.pageMargin), contentAlignment = Alignment.Center) {
-        RoleText(stringResource(R.string.bookmarks_empty), WSTokens.Role.body, tone = WSTokens.Color.ink2, align = TextAlign.Center)
+      Box(Modifier.fillMaxSize().padding(bars).padding(WSTokens.Space.pageMargin), contentAlignment = Alignment.TopCenter) {
+        EmptyState(stringResource(R.string.bookmarks_empty))
       }
-      return@Scaffold
+      return@RoomScaffold
     }
     LazyColumn(contentPadding = bars) {
       for ((period, rows) in groups) {

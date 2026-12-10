@@ -1,7 +1,27 @@
 package org.wikisubmission.android.app
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -10,11 +30,17 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
+import org.wikisubmission.android.R
+import org.wikisubmission.android.design.EmptyState
+import org.wikisubmission.android.design.Frame
+import org.wikisubmission.android.design.LocalFrame
+import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.features.quran.BookmarksScreen
 import org.wikisubmission.android.features.quran.QuranHome
 import org.wikisubmission.android.features.quran.ReaderScreen
+import org.wikisubmission.tokens.WSTokens
 
-/** The screens as the system's navigation keeps them on its stack. A verse of 0 is none. */
+/** The Quran room's screens as the system's navigation keeps them on its stack. A verse of 0 is none. */
 @Serializable private data object QuranFront
 
 @Serializable private data class Reader(val chapter: Int, val verse: Int = 0)
@@ -22,14 +48,70 @@ import org.wikisubmission.android.features.quran.ReaderScreen
 @Serializable private data object BookmarkList
 
 /**
- * The app's screens on one stack with the Quran's front at its foot, so the system's Back steps
- * to where the reader came from and, from a sura a link opened, to the front before it leaves
- * the app. `links` are the places opened from outside.
+ * The app's frame, as the iOS app's root: the rooms behind a floating tab bar, Explore first, each
+ * room keeping its own stack while another is in view. Back steps through the room's stack, then
+ * from any other room's front to Explore, then out of the app. `links` are the places opened from
+ * outside, each shown in the Quran room over where it stood.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
+  var room by rememberSaveable { mutableStateOf(Room.Explore) }
+  var settings by rememberSaveable { mutableStateOf(false) }
+  // A link waits here until the Quran room's stack is in view to take it.
+  var pending by remember { mutableStateOf<Route?>(null) }
+  LaunchedEffect(links) {
+    links.collect {
+      settings = false
+      room = Room.Quran
+      pending = it
+    }
+  }
+  val rooms = rememberSaveableStateHolder()
+  val frame = remember { Frame(openSettings = { settings = true }, openSearch = { room = Room.Search }, tabBarSpace = TabBarSpace) }
+
+  BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
+
+  CompositionLocalProvider(LocalFrame provides frame) {
+    Box(Modifier.fillMaxSize()) {
+      rooms.SaveableStateProvider(room.name) {
+        when (room) {
+          Room.Quran -> QuranRoom(app, pending, onShown = { pending = null })
+          else -> UnbuiltRoom(room)
+        }
+      }
+      TabBar(room, onRoom = { room = it }, Modifier.align(Alignment.BottomCenter))
+    }
+  }
+
+  if (settings) {
+    ModalBottomSheet(onDismissRequest = { settings = false }) { SettingsPlaceholder() }
+  }
+}
+
+/** Settings as the Android app has it yet: its name, and one line saying it is not built. */
+@Composable
+private fun SettingsPlaceholder() {
+  val name = stringResource(R.string.settings)
+  Column(Modifier.fillMaxWidth().padding(WSTokens.Space.pageMargin)) {
+    RoleText(name, WSTokens.Role.heading, Modifier.semantics { heading() })
+    EmptyState(stringResource(R.string.room_not_built, name), Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.lg))
+  }
+}
+
+/**
+ * The Quran room: its screens on one stack with the front at its foot, so Back steps to where
+ * the reader came from and, from a sura a link opened, to the front.
+ */
+@Composable
+private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, onShown: () -> Unit) {
   val nav = rememberNavController()
-  LaunchedEffect(nav) { links.collect(nav::show) }
+  LaunchedEffect(pending) {
+    pending?.let {
+      nav.show(it)
+      onShown()
+    }
+  }
 
   NavHost(nav, startDestination = QuranFront) {
     composable<QuranFront> {

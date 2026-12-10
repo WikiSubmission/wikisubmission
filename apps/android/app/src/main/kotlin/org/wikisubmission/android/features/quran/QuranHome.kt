@@ -9,52 +9,42 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
+import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.LoadView
+import org.wikisubmission.android.design.LocalFrame
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.RoomBar
+import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.tokens.WSTokens
 
-/** The Quran's front: every sura as a row, and the way to Bookmarks in the bar. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The Quran's front: every sura as a row, and the ways to Search and Bookmarks in the bar. */
 @Composable
 fun QuranHome(catalog: Catalog, onOpen: (Chapter) -> Unit, onBookmarks: () -> Unit) {
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
-  val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+  val frame = LocalFrame.current
   LaunchedEffect(Unit) { catalog.load() }
 
-  Scaffold(
-    modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-    topBar = {
-      TopAppBar(
-        title = { Text(stringResource(R.string.quran)) },
-        actions = {
-          IconButton(onClick = onBookmarks) {
-            Icon(painterResource(R.drawable.bookmark_outline), contentDescription = stringResource(R.string.bookmarks))
-          }
-        },
-        scrollBehavior = scroll,
-      )
+  RoomScaffold(
+    bar = {
+      // Search beside the avatar, as the iOS app's Quran carries it. Bookmarks stands here until
+      // the front holds its card, where the iOS app keeps it.
+      RoomBar(stringResource(R.string.quran)) {
+        BarGlyph(R.drawable.search, stringResource(R.string.search), frame.openSearch)
+        BarGlyph(R.drawable.bookmark_outline, stringResource(R.string.bookmarks), onBookmarks)
+      }
     },
   ) { bars ->
     LoadView(chapters, retry = { scope.launch { catalog.load() } }) { list ->

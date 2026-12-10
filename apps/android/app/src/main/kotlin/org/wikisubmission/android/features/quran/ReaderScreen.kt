@@ -12,13 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,9 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -43,7 +35,10 @@ import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.LoadView
+import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.RoomScaffold
+import org.wikisubmission.android.design.StackBar
 import org.wikisubmission.tokens.WSTokens
 
 /** A sura in hand for the reader, kept across a turn of the screen. */
@@ -64,11 +59,10 @@ class ReaderModel(private val quran: QuranSource, private val chapter: Int) : Vi
 }
 
 /**
- * The reader: a sura verse by verse, its Arabic beneath each. The bar names the place, the name
- * over where it stands ("The Heifer" over "Sura 2"), and the content does not repeat it. A tap on
+ * The reader: a sura verse by verse, its Arabic beneath each. The bar names the place, the sura
+ * over its name ("Sura 2" over "The Heifer"), and the content does not repeat it. A tap on
  * a verse washes it and opens its sheet. `verse` is the one to land on.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReaderScreen(
   chapter: Int,
@@ -82,27 +76,21 @@ fun ReaderScreen(
   val model = viewModel { ReaderModel(quran, chapter) }
   val sura by model.sura.collectAsStateWithLifecycle()
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
-  val scroll = TopAppBarDefaults.pinnedScrollBehavior()
   // The names arrive apart from the text, so a sura opened from a link reads before it is named.
   LaunchedEffect(Unit) { catalog.load() }
   val named = (chapters as? Load.Ready)?.value.orEmpty().associateBy { it.number }
 
-  Scaffold(
-    modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-    topBar = {
-      TopAppBar(
+  RoomScaffold(
+    bar = {
+      StackBar(
+        onBack,
         title = {
+          // "Sura 2", then its name, as the site and the iOS app name a sura in the reader's bar.
           Column {
-            named[chapter]?.let { RoleText(it.title(Translation.English), WSTokens.Role.label, maxLines = 1) }
-            RoleText(stringResource(R.string.sura_number, chapter), WSTokens.Role.caption, tone = WSTokens.Color.ink3)
+            RoleText(stringResource(R.string.sura_number, chapter), WSTokens.Role.label, maxLines = 1)
+            named[chapter]?.let { RoleText(it.title(Translation.English), WSTokens.Role.caption, tone = WSTokens.Color.ink3, maxLines = 1) }
           }
         },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.arrow_back), contentDescription = stringResource(R.string.back))
-          }
-        },
-        scrollBehavior = scroll,
       )
     },
   ) { bars ->
@@ -154,7 +142,7 @@ private fun SuraPage(
         VerseBody(
           verse,
           Modifier.fillMaxWidth()
-            .cardSurface(washed = picked == verse.number)
+            .glassSurface(tint = if (picked == verse.number) WSTokens.Color.accentWash else null)
             .clickable { picked = verse.number }
             .padding(WSTokens.Space.md),
         )

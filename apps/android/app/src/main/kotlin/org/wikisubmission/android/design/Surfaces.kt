@@ -1,0 +1,114 @@
+package org.wikisubmission.android.design
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import org.wikisubmission.tokens.Tone
+import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.tokens.color
+
+// Every surface in the app goes through these, as every surface in the iOS app goes through its
+// Glass.swift. A screen never draws a fill, a rim or a shadow of its own.
+
+/**
+ * A card, the shape every content surface takes: the site's `card-surface` and the iOS app's
+ * glass card, drawn as the site draws it, since Android has no Liquid Glass. The frost over the
+ * page, a sheen falling from the top edge, a rim of light along it, a hairline round it, and the
+ * card's small lift. `tint` lays a live state over it, as the wash on a verse picked.
+ *
+ * The card sits on the page, so the page is laid under its frost: the frost alone would let the
+ * lift show through it, where the site's shadow stays outside the box.
+ */
+@Composable
+fun Modifier.glassSurface(radius: Dp = WSTokens.Radius.card, tint: Tone? = null): Modifier {
+  val shape = RoundedCornerShape(radius)
+  val c = WSTokens.Color
+  val page = c.page.color
+  val frost = c.cardFrost.color
+  val sheen = c.cardSheen.color
+  val rim = c.cardRim.color
+  val wash = tint?.color
+  return dropShadow(
+      shape,
+      Shadow(
+        radius = WSTokens.Material.cardLiftBlur.dp,
+        color = c.glassLift.color,
+        offset = DpOffset.Zero.copy(y = WSTokens.Material.cardLiftY.dp),
+      ),
+    )
+    .drawBehind {
+      val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
+      clipPath(outline) {
+        drawRect(page)
+        drawRect(frost)
+        // The sheen reaches 45% of the way down, as the site's gradient does.
+        drawRect(Brush.verticalGradient(0f to sheen, SHEEN_REACH to Color.Transparent))
+        if (wash != null) drawRect(wash)
+        // The rim: the shape's top edge, a hairline deep, where the shape moved down by it does
+        // not reach.
+        val below = Path().apply { addPath(outline, Offset(0f, WSTokens.hairline.toPx())) }
+        clipPath(below, ClipOp.Difference) { drawPath(outline, rim) }
+      }
+    }
+    .border(WSTokens.hairline, c.cardEdge.color, shape)
+}
+
+private const val SHEEN_REACH = 0.45f
+
+/**
+ * Floating glass: what sits over the page and moves with it, as the tab bar and the bars'
+ * buttons. The glass tone, near opaque since nothing here blurs what passes beneath, as the iOS
+ * app draws its glass before iOS 26, with the glass's stroke and its lift.
+ */
+@Composable
+fun Modifier.floatingGlass(shape: Shape): Modifier {
+  val c = WSTokens.Color
+  val fill = c.glass.color
+  return dropShadow(
+      shape,
+      Shadow(
+        radius = WSTokens.Material.floatLift.dp,
+        color = c.glassLift.color,
+        offset = DpOffset.Zero.copy(y = WSTokens.Material.cardLiftY.dp),
+      ),
+    )
+    .drawBehind {
+      val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
+      drawPath(outline, fill)
+    }
+    .border(WSTokens.hairline / 2, c.glassStroke.color, shape)
+}
+
+/**
+ * What is missing and how it arrives, as the iOS app's `EmptyState`: one centered line in the
+ * second ink on a card, never a bare sentence on the page.
+ */
+@Composable
+fun EmptyState(text: String, modifier: Modifier = Modifier) {
+  Box(
+    modifier.fillMaxWidth().glassSurface().padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.lg),
+    contentAlignment = Alignment.Center,
+  ) {
+    RoleText(text, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, align = TextAlign.Center)
+  }
+}

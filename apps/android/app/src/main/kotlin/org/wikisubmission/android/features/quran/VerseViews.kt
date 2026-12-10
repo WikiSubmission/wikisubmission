@@ -1,16 +1,12 @@
 package org.wikisubmission.android.features.quran
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -103,17 +99,4 @@ fun Footnotes(key: VerseKey, notes: List<String>, modifier: Modifier = Modifier)
       RoleText(footnoteText(key, note), WSTokens.Role.caption, tone = WSTokens.Color.ink2, italic = true)
     }
   }
-}
-
-/**
- * A card's surface: the card's tone inside a hairline, with no shadow, since depth is tone and
- * hairlines. `washed` lays the accent's wash over it for a live state, a verse picked.
- */
-@Composable
-fun Modifier.cardSurface(washed: Boolean = false): Modifier {
-  val shape = RoundedCornerShape(WSTokens.Radius.card)
-  return clip(shape)
-    .background(WSTokens.Color.card.color)
-    .then(if (washed) Modifier.background(WSTokens.Color.accentWash.color) else Modifier)
-    .border(WSTokens.hairline, WSTokens.Color.cardEdge.color, shape)
 }

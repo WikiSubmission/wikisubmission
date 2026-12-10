@@ -46,10 +46,10 @@ the local stack running:
 adb shell am start -a android.intent.action.VIEW -d "https://wikisubmission.org/quran/2?verse=255" org.wikisubmission.app
 ```
 
-The reader opens at the verse with no account. Tap the verse, tap Bookmark, press Back twice to
-the Quran's front, close the app from Recents, open it again, and open Bookmarks from the bar:
+The reader opens at the verse with no account. Tap the verse, tap Bookmark, press Back to the
+Quran's front, close the app from Recents, open it again, and open Bookmarks from the bar:
 the verse is there and opens the reader at it. From the front, open a sura and press Back: the
-front again, then out of the app.
+front again, then Explore, then out of the app.
 
 The local sample data has no Arabic, subtitles or footnotes. To see the reader with the real
 text, load a content snapshot into the local stack (`packages/db/README.md`).

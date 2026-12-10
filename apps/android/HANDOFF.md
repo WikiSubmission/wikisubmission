@@ -11,6 +11,12 @@ what lasts belongs in `docs/Features/android-app.md` and `docs/Rules/android.md`
   flow: a verse link opens the sura at the verse signed out, a tap on a verse raises a sheet
   with Copy, Share and Bookmark, the bookmark is kept on the phone and listed after a restart,
   and the Quran's front opens the same reader with Back returning to where it came from.
+- Since the review, on the owner's choice of "the frame, then the surfaces": the five tabs stand
+  as the iOS 26 bar does, each room's bar has its title, Search and the avatar, the rooms not
+  built and Settings say they are not on Android yet, and a verse's card is the site's
+  `card-surface` with its lift (`design/Surfaces.kt`, `design/Bars.kt`, `app/Rooms.kt`).
+  Screenshots before and after were shown to the owner in the session, not kept in the
+  repository.
 - `pnpm check` passes. The 21 unit tests under `app/src/test/` pass. The flow was walked on an
   emulator (Android 14) against the local stack and against the real text.
 - Read first: `apps/android/README.md` (commands, clean checkout, the flow to walk),
@@ -39,10 +45,10 @@ evidence for the review above, not a list of fixes; the owner has not confirmed 
 
 | Place | Android today | iOS, per `docs/Rules/ios.md` and `docs/Features/ios-app.md` |
 | --- | --- | --- |
-| The app's frame | One room, no tab bar, Material's top bar | Five tabs (Explore, Quran, Practices, Music, Search), Settings from the avatar on every bar (`apps/ios/WikiSubmission/App/RootView.swift`) |
-| The Quran's front | A plain list of suras, a Bookmarks glyph in the bar (`QuranHome.kt`) | Cards and shelves: the day's row, the suras, the documents, topics, Bookmarks and Random |
-| A verse in the reader | A card of a solid tone inside a hairline (`cardSurface` in `VerseViews.kt`) | A card of glass, tinted with the wash while picked or recited (`apps/ios/WikiSubmission/Design/Glass.swift`, `apps/ios/WikiSubmission/Features/Quran/VerseViews.swift`) |
-| The reader's bar | Name over "Sura 2", an Up arrow, nothing else | The same title, which opens every sura on a tap, and one menu holding the reader's options (`apps/ios/WikiSubmission/Features/Quran/ReaderView.swift`) |
+| The app's frame | Done: five tabs floating, the room's title and avatar on one row | Five tabs (Explore, Quran, Practices, Music, Search), Settings from the avatar on every bar (`apps/ios/WikiSubmission/App/RootView.swift`) |
+| The Quran's front | A plain list of suras, Search and Bookmarks glyphs in the bar (`QuranHome.kt`) | Cards and shelves: the day's row, the suras, the documents, topics, Bookmarks and Random |
+| A verse in the reader | Done: the site's card surface, washed while picked (`glassSurface`) | A card of glass, tinted with the wash while picked or recited (`apps/ios/WikiSubmission/Design/Glass.swift`, `apps/ios/WikiSubmission/Features/Quran/VerseViews.swift`) |
+| The reader's bar | "Sura 2" over the name, Back as round glass; no list of suras, no menu yet | The same title, which opens every sura on a tap, and one menu holding the reader's options (`apps/ios/WikiSubmission/Features/Quran/ReaderView.swift`) |
 | A verse's sheet | Material's bottom sheet with three chips and the verse (`VerseSheet.kt`) | A study with detents: the words, roots, notes, SubmissionAI (`apps/ios/WikiSubmission/Features/Quran/VerseSheet.swift`) |
 | Bookmarks | Verses by period, a ribbon to remove (`BookmarksScreen.kt`) | Every kind, notes, tags and a filter (`apps/ios/WikiSubmission/Features/Quran/BookmarksView.swift`) |
 | Motion and touch | Material's defaults | The iOS app's arrival motion and haptics |
@@ -98,9 +104,10 @@ places where the first build already keeps a hand copy, or where the backend nam
 Roughly in the order the pieces depend on each other. Each is a request of its own; none is
 started.
 
-1. The look and experience of what exists, brought to the iOS app's: the frame, the surfaces,
-   the reader, the sheet. This is the owner's review above and comes first.
-2. The app's frame as the iOS app has it, so later rooms have a place to stand.
+1. The look and experience of what exists, brought to the iOS app's: the frame and the card are
+   done; the reader's bar (its list of suras and its menu), the Quran's front and the sheet are
+   next. Show the owner pictures before and after each.
+2. Settings behind the avatar, and the bars' notices and History, as each comes to exist.
 3. The offline packs (`docs/Features/offline.md`): the contract is written for both apps, and
    `QuranSource` is where the `quran` pack takes the network's place.
 4. Accounts. The iOS app signs in with Apple and Google, and passkeys stay on the site

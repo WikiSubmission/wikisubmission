@@ -243,30 +243,49 @@ export interface CheckboxProps
 }
 
 /**
- * Agreeing to a sentence: a round check at the leading edge, a capsule as every control is, filled
- * in the first ink with a check in the page's tone once ticked, as a choice made is, and a ring in
- * the third ink before (over 3:1 on the panel in both appearances, where a hairline is not), and
- * the sentence beside it in the first ink, the whole row its label. The box is the browser's own,
- * drawn over, so it is read and keyed as a checkbox. For a statement a person makes before a Save (an affirmation, a term),
- * where a switch, which acts at once, would be wrong.
+ * Whether a thing is among those chosen, where several can be: a round box, a capsule as every
+ * control is, filled in the first ink with a check in the page's tone once chosen, as a choice
+ * made is, and a ring in the third ink before (over 3:1 on the panel in both appearances, where a
+ * hairline is not). The one drawing for a Checkbox and for an Option among several
+ * (`multiple`), as the app's `SelectionMark` is its one. A mark only: the control around it says
+ * whether it is chosen.
+ */
+export function SelectionMark({ chosen, className }: { chosen: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-icon-md shrink-0 items-center justify-center rounded-pill border transition-colors",
+        chosen ? "border-transparent bg-ink-1 text-page" : "border-ink-3 text-transparent",
+        className,
+      )}
+    >
+      <CheckGlyph className="size-icon-sm" />
+    </span>
+  );
+}
+
+/**
+ * Agreeing to a sentence: the selection mark at the leading edge (`SelectionMark`), and the
+ * sentence beside it in the first ink, the whole row its label. The box is the browser's own,
+ * clear over the mark, so it is read and keyed as a checkbox and draws the focus ring. For a
+ * statement a person makes before a Save (an affirmation, a term), where a switch, which acts at
+ * once, would be wrong.
  */
 export function Checkbox({ checked, onChange, className, children, ...rest }: CheckboxProps) {
   return (
     <label className={cn("flex w-full cursor-pointer items-start gap-sm text-start", className)}>
-      <span className="relative flex shrink-0">
+      <span className={cn("relative flex shrink-0", rest.disabled && "opacity-disabled")}>
+        <SelectionMark chosen={checked} />
         <input
           type="checkbox"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           className={cn(
-            "peer size-icon-md cursor-pointer appearance-none rounded-pill border border-ink-3 bg-panel transition-colors checked:border-transparent checked:bg-ink-1 disabled:opacity-disabled",
+            "absolute inset-0 size-full cursor-pointer appearance-none rounded-pill",
             focusRing,
           )}
           {...rest}
-        />
-        <CheckGlyph
-          aria-hidden
-          className="pointer-events-none absolute inset-0 m-auto size-icon-sm text-page opacity-0 peer-checked:opacity-100"
         />
       </span>
       <span className="text-subhead text-pretty text-ink-1">{children}</span>

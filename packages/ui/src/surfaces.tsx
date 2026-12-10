@@ -109,9 +109,10 @@ export interface RowProps {
   /** A leading number in a 20 column, in `subhead` with tabular figures and the third ink. */
   leading?: ReactNode;
   /**
-   * A small picture after the number, 44 square at the control radius: a sura's painting, cropped
-   * to its middle, so a list keeps the posters' look at a row's height. It fills its square (an
-   * `Image` with `fill`, or a tile); the row names it, so it says nothing to a screen reader.
+   * A small picture after the number, 44 square at the control radius inside its rim
+   * (`.artwork-edge`): a sura's painting, cropped to its middle, so a list keeps the posters' look
+   * at a row's height. It fills its square (an `Image` with `fill`, or a tile); the row names it,
+   * so it says nothing to a screen reader.
    */
   artwork?: ReactNode;
   /** The title in `label` and the first ink. */
@@ -170,7 +171,7 @@ export function Row({
     artwork !== undefined ? (
       <span
         aria-hidden
-        className="relative size-hit shrink-0 overflow-hidden rounded-control bg-fill"
+        className="artwork-edge relative size-hit shrink-0 overflow-hidden rounded-control bg-fill"
       >
         {artwork}
       </span>

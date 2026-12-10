@@ -819,6 +819,12 @@
     grid-auto-flow: column;
     grid-template-rows: repeat(var(--shelf-row-count), auto);
     row-gap: 0;
+    /* A swipe settles a column on the margin, as the app's `RowShelf` pages, so a column never
+       stops partway, which read as a list out of line. */
+    scroll-snap-type: x mandatory;
+  }
+  .shelf-rows-down > * {
+    scroll-snap-align: start;
   }
   /* Each card its own width, as close as a row of people stands, the first on the column's edge. */
   .shelf-fit {
@@ -1799,15 +1805,15 @@
     .records-facts .records-long > td {
       flex: none;
       border-top: none;
+      /* Under its name, at the name's inset: as the row's last cell it took a cell's smaller one,
+         so the value stood out of line with the name above it. */
+      padding-inline-start: var(--spacing-md);
     }
   }
   /*
    * A table inside the group is its rows alone, run to the group's edges: no panel of its own, its
    * cells keeping their inset. It had kept the panel's full width and its side hairlines while
    * pulled out by the group's inset, so it stood a margin to the leading side, cut by the group,
-      /* Under its name, at the name's inset: as the row's last cell it took a cell's smaller one,
-         so the value stood out of line with the name above it. */
-      padding-inline-start: var(--spacing-md);
    * its trailing hairline a stray line short of the edge.
    */
   .disclosure-group > details > .records-panel {
@@ -1884,6 +1890,25 @@
       color-mix(in srgb, var(--color-accent-ink) 22%, transparent),
       transparent 70%
     );
+  }
+  /*
+   * A picture at a row's or a tile's size (a sura's painting in a Row, a track's artwork, a
+   * genre's tile): a hairline rim inside its edge, over the picture, as the app's `artworkEdge`
+   * draws it, so a dark painting on the dark page and a pale one on the white page each keep their
+   * edge, and a column of them stand apart rather than run together. An artwork set in a row's
+   * square takes the square's rim alone.
+   */
+  .artwork::after,
+  .artwork-edge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 var(--spacing-hairline) var(--color-card-edge);
+    pointer-events: none;
+  }
+  .artwork-edge .artwork::after {
+    content: none;
   }
   .avatar {
     background-color: var(--avatar-tone);

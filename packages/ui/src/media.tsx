@@ -144,8 +144,6 @@ export interface TrackRowProps {
   trailing?: ReactNode;
   /** The track in the player: its words in the accent, on the accent's wash. */
   live?: boolean;
-  /** How many lines the title may take: one in a list, two in a shelf's narrower column. */
-  titleLines?: 1 | 2;
   /** A press on the row: play it. */
   onPlay: () => void;
   /** Controls of its own after the row's press (a favorite), each a button apart from it. */
@@ -154,9 +152,8 @@ export interface TrackRowProps {
 }
 
 /**
- * A track in a list: its artwork, its title (and a badge beside it, where it has one) with who it
- * is by beneath, and its length at the end, held a full step off the row's edge. In a shelf's
- * narrower column the title may take two lines (`titleLines`). The
+ * A track in a list: its artwork, its title on one line (and a badge beside it, where it has one)
+ * with who it is by beneath, and its length at the end, held a full step off the row's edge. The
  * row is one press, which plays it; any control of its own stands after it, apart. Hover is the
  * wash and nothing else.
  */
@@ -167,7 +164,6 @@ export function TrackRow({
   badge,
   trailing,
   live = false,
-  titleLines = 1,
   onPlay,
   actions,
   className,
@@ -189,13 +185,7 @@ export function TrackRow({
         {artwork}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-xs">
-            <span
-              className={cn(
-                "text-label",
-                titleLines === 2 ? "line-clamp-2 break-words" : "truncate",
-                live ? "text-accent" : "text-ink-1",
-              )}
-            >
+            <span className={cn("text-label truncate", live ? "text-accent" : "text-ink-1")}>
               {title}
             </span>
             {badge ? <span className="flex shrink-0">{badge}</span> : null}

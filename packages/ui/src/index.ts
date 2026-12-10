@@ -36,6 +36,7 @@ export {
   Input,
   SearchField,
   Select,
+  SelectionMark,
   Slider,
   Switch,
   searchInputClasses,

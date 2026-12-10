@@ -1,6 +1,6 @@
 import { type ComponentProps, type ElementType, type ReactNode, useId } from "react";
 import { cn, focusRing } from "./cn.ts";
-import { Switch } from "./fields.tsx";
+import { SelectionMark, Switch } from "./fields.tsx";
 import { CheckGlyph, ChevronGlyph } from "./icons.tsx";
 import { LinkElement } from "./link.tsx";
 
@@ -83,6 +83,12 @@ export type OptionProps<T extends ElementType = "button"> = {
   leading?: ReactNode | undefined;
   /** Chosen: the check in the first ink at the trailing end. Leave unset on a row that opens rather than chooses. */
   selected?: boolean;
+  /**
+   * One of several that can be chosen together (the translations each verse carries): the
+   * selection mark at the trailing end, a ring that fills once chosen, in place of the check, so
+   * the list reads as more than one choice.
+   */
+  multiple?: boolean;
   /** What a setting is set to, at the trailing end in the third ink and the title's size, as Settings shows it. */
   value?: ReactNode | undefined;
   /** The row opens another screen: a chevron at the trailing end in place of the check. */
@@ -97,7 +103,7 @@ export type OptionProps<T extends ElementType = "button"> = {
 /**
  * One choice: the title in the interface face, its subtitle stacked beneath in the smaller second
  * ink, a leading number where the set is numbered, and the check in the first ink at the trailing
- * end once chosen. At least 44 tall; the slot for the check is kept so nothing moves as the choice
+ * end once chosen, or where several can be chosen the selection mark, ringed until chosen. At least 44 tall; the slot for the check is kept so nothing moves as the choice
  * changes. Hover darkens the whole row a step, edge to edge; it never scales. The voice face stays
  * for reading, not for choices.
  */
@@ -107,6 +113,7 @@ export function Option<T extends ElementType = "button">({
   subtitle,
   leading,
   selected,
+  multiple = false,
   value,
   opens = false,
   expanded,
@@ -163,6 +170,8 @@ export function Option<T extends ElementType = "button">({
           className={cn("shrink-0 text-ink-3", expanded && "rotate-180")}
           aria-hidden
         />
+      ) : selected !== undefined && multiple ? (
+        <SelectionMark chosen={selected} />
       ) : selected !== undefined ? (
         <span
           className={cn(

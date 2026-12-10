@@ -17,8 +17,9 @@ export interface DisclosureProps {
   /**
    * A section's title that folds what is under it: the summary is its words, set as this heading
    * in the title's size, with the accent chevron right after them as the communities' area titles
-   * have it (`heading-chevron`), pointing down while open and to the side when folded; the summary
-   * is only as wide as its words. Otherwise the summary is any row, its chevron at the trailing end.
+   * have it (`heading-chevron`), pointing down while open and to the side when folded, as the
+   * app's `FoldTitle` draws it; the summary is only as wide as its words. Otherwise the summary
+   * is any row, its chevron at the trailing end in the third ink.
    */
   heading?: "h2" | "h3";
   /** A smaller heading for sections within a sheet. */
@@ -54,7 +55,7 @@ export function Disclosure({
               {summary}
               <ChevronGlyph
                 direction="down"
-                color="tertiary"
+                color="accent"
                 aria-hidden
                 className="heading-chevron disclosure-fold shrink-0 transition-transform duration-fast motion-reduce:transition-none"
               />

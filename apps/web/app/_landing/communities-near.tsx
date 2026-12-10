@@ -152,7 +152,7 @@ export function CommunitiesNear({
                   {g.title}
                 </FoldTitle>
                 <VStack id={id} spacing="sm" hidden={!open}>
-                  <Shelf label={g.title} size="large">
+                  <Shelf label={g.title} size="extraLarge">
                     {places.map((p) =>
                       p.kind === "vicinity" ? (
                         <VicinityTile

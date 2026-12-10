@@ -143,7 +143,9 @@ as the list scrolls.
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
   title.
-- Within a country's own area, a row a country (`country-shelf.tsx`). An area is one country's
+- Within a country's own area, a row a country (`country-shelf.tsx`), its cards as wide as the
+  app's (`extraLarge`, the app's `.cards`): a little over one to a phone, two on a desk, and the
+  home's nearby rows the same. An area is one country's
   own when it holds that country alone (Turkey) or its title is the name of one it holds (the
   United States, which also holds Puerto Rico) (`areaIsCountry`, the app's `Area.isCountry`); its
   rows are titled only where it holds another country too, and its cards say their state. An area
@@ -383,6 +385,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, the site's community cards stand as wide as the app's,
+  a little over one to a phone where they had stood one and a half, on the Communities page and
+  the home's nearby rows alike.
 - 2026-12-10: At the owner's request, See all raises one sheet of every community, with All and
   each area as choices, opened on the area of the row it ends, in place of a sheet for that row's
   country or area alone, on the site and in the app; the app's list button and Explore's search

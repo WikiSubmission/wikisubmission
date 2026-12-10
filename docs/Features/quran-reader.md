@@ -396,7 +396,7 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 - 2026-12-09: At the owner's request, the Chapters heading ends on a menu that sets the suras in
   Standard or Revelation order, on both platforms, before the list glyph (in the app, glass as
-  the list's is, and on Explore's heading while Chapters shows). One choice serves every
+  the list's is, and at the end of Explore's chips, and the site home's, while Chapters shows). One choice serves every
   place the suras stand as a shelf (the app keeps it under `ws.quran.order` in UserDefaults, the
   site the same key in the browser), and the app's suras' sheet reads the same choice rather than
   starting on the book's order each time.

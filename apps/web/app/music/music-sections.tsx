@@ -1,13 +1,10 @@
 import { ChevronGlyph, HStack, NavLink, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
-import { FeaturedShelf } from "../../components/music/featured-shelf";
-import { ShelfChoice } from "../../components/shelf-choice";
 import type { Artist, Track } from "../../lib/music/catalog";
 import { ArtistShelf } from "./artist-shelf";
-import { FavoritesSection } from "./favorites-section";
+import { MusicHead } from "./featured-cards";
 import { type GenreCount, GenreShelf } from "./genre-shelf";
-import { PlayActions } from "./play-actions";
-import { TrackList } from "./track-list";
+import { TrackShelf } from "./track-shelf";
 
 /**
  * A section of a Music page: its heading, anything at its trailing end, and what it holds. Where
@@ -52,10 +49,11 @@ export function MusicSection({
 }
 
 /**
- * A run of music as its page lays it out, as Apple Music's browse pages are: the featured tracks
- * as a row of artwork, its artists as a row of pictures, then its tracks as a list with Play and
- * Shuffle beside their heading. All of Music names its genres too: the featured and the genres
- * then share one row, chosen with chips, and the listener's favorites follow as a row of their own.
+ * A run of music as its page lays it out, as the Quran's front is: the head (`MusicHead`), the
+ * featured tracks as a row of cards that swipes, then Favorites (on all of Music) and Shuffle in
+ * glass; then the tracks, the newest first, as compact rows four to a column that scroll sideways
+ * (`TrackShelf`), as the front sets its suras; the genres the same way, on all of Music; and the
+ * artists as a row of their pictures. The app's Music tab is set the same (`MusicHome`).
  */
 export function MusicSections({
   featured,
@@ -71,35 +69,20 @@ export function MusicSections({
 }) {
   return (
     <VStack spacing="xl">
-      {featured.length && genres?.length ? (
-        // One row for both, so the genres cost the page no height of their own.
-        <section aria-label="Featured and genres">
-          <ShelfChoice
-            label="Featured and genres"
-            shelves={[
-              { id: "featured", label: "Featured", row: <FeaturedShelf tracks={featured} /> },
-              { id: "genres", label: "Genres", row: <GenreShelf genres={genres} /> },
-            ]}
-          />
-        </section>
-      ) : featured.length ? (
-        <MusicSection id="music-featured" title="Featured">
-          <FeaturedShelf tracks={featured} />
-        </MusicSection>
-      ) : genres?.length ? (
+      <MusicHead featured={featured} tracks={tracks} favorites={genres !== undefined} />
+      <MusicSection id="music-tracks" title="Tracks">
+        <TrackShelf tracks={tracks} label="Tracks" />
+      </MusicSection>
+      {genres?.length ? (
         <MusicSection id="music-genres" title="Genres">
           <GenreShelf genres={genres} />
         </MusicSection>
       ) : null}
-      {genres ? <FavoritesSection tracks={tracks} /> : null}
       {artists.length ? (
         <MusicSection id="music-artists" title="Artists">
           <ArtistShelf artists={artists} />
         </MusicSection>
       ) : null}
-      <MusicSection id="music-tracks" title="Tracks" aside={<PlayActions tracks={tracks} />}>
-        <TrackList tracks={tracks} label="Tracks" />
-      </MusicSection>
     </VStack>
   );
 }

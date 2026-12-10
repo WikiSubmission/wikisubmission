@@ -336,6 +336,7 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 
 - **Artwork** is square (`aspect-artwork`): the picture over a stand-in, a note on a tile tone the
   seed picks. `small` 32 in a mini player, `regular` 44 in a row, `fill` on a tile and a player.
+  `glyph={false}` leaves the note off where the artwork stands behind words (a featured card).
 - **TrackRow** is a track in a `List`: artwork, title, who it is by, length. The row is one press
   (play); a control of its own stands after it, apart. The live track takes the accent's wash.
 - **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card.

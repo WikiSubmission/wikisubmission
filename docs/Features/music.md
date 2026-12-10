@@ -14,9 +14,13 @@ sign in.
 
 ## Where it lives
 
-- /music: one row that chips turn between Featured and Genres, then Favorites (once one is
-  kept), Artists, and Tracks, the newest first, with Play and Shuffle.
-- /music/<genre>: Featured, Artists and Tracks for one genre.
+- /music: set as the Quran's front is. At its head the featured tracks as a row of cards that
+  swipes, each its artwork in the day card's frame (`DayCover`) with Play at its foot, then
+  Favorites and Shuffle in glass (`MusicHead`). Then Tracks, the newest first, as compact rows four
+  to a column that scroll sideways (`TrackShelf`), as the front sets its suras; Genres the same
+  way; and Artists as a row of pictures.
+- /music/<genre>: the same for one genre, with Shuffle alone beneath its featured cards and no
+  Genres.
 - /music/artist/<slug>: the artist's page. /music/track/<slug>: a track's address, all of Music
   opened on it. /music/favorites: the listener's favorites. /music/sitemap.xml lists the public
   pages.
@@ -24,7 +28,7 @@ sign in.
 
 | Path | Holds |
 | --- | --- |
-| `apps/web/app/music` | The routes; `app/music/genre-shelf.tsx` and `app/music/favorites-section.tsx` are the page's rows |
+| `apps/web/app/music` | The routes; `app/music/featured-cards.tsx` (the head), `app/music/track-shelf.tsx` and `app/music/genre-shelf.tsx` are the page's rows |
 | `components/music/music.tsx` | `MusicProvider` and `useMusic`, the player's state, in the root layout |
 | `components/music/now-playing-bar.tsx`, `components/music/now-playing.tsx` | The mini player above the dock, and the full player |
 | `components/music/favorite.tsx` | The heart |
@@ -207,6 +211,12 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, Music is set as the Quran's front now is, on both platforms:
+  the featured tracks as cards that swipe, Favorites and Shuffle in glass, and the tracks and
+  genres as compact rows four to a column, rather than chips over a row of artwork and a long
+  list of every track. The favorites' own row gave way to the Favorites button, as the Quran's
+  bookmarks are a button; the tracks' Play and Shuffle beside their heading gave way to Shuffle in
+  the head, a row pressed playing the list on from it.
 - 2026-12-09: A sound beginning in one tab pauses the site's other tabs rather than stopping
   them, since a stop forgets the kept place every tab shares.
 - 2026-12-05: The app fetches a recitation's next three verses ahead and holds the loading

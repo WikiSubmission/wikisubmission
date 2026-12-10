@@ -8,9 +8,12 @@ import "./day-cover.css";
  * painting of the sura that stands for the day fills a card at the card radius, darkened toward
  * its foot, and the words and actions stand over that foot in the dark appearance's inks, glass
  * over it turning clear (`on-media`). A day without a painting stands on the dark card alone.
+ * Music's featured cards stand in the same frame, a track's artwork in the painting's place
+ * (`art`).
  */
 export function DayCover({
   chapter,
+  art,
   size = "large",
   enter = false,
   sizes,
@@ -19,6 +22,8 @@ export function DayCover({
 }: {
   /** The sura whose cover stands for the day. */
   chapter: number | null;
+  /** A picture of its own where no sura's cover stands, filling the card (a track's artwork). */
+  art?: ReactNode;
   /** The Daily reading's card, or one that fills the row it stands in (the Quran front's). */
   size?: "large" | "fill";
   /** It fades in as it is drawn: a card that stands only once its day is read. */
@@ -36,9 +41,9 @@ export function DayCover({
       data-enter={enter || undefined}
       aria-label={label}
     >
-      {picture ? (
+      {picture || art ? (
         <span className="day-cover-picture" aria-hidden>
-          <CoverImage src={picture} sizes={sizes} />
+          {picture ? <CoverImage src={picture} sizes={sizes} /> : art}
         </span>
       ) : null}
       <div className="day-cover-body">{children}</div>

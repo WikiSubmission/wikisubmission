@@ -1,4 +1,4 @@
-import { Artwork, MediaTile, Shelf } from "@ws/ui";
+import { Artwork, Row, Shelf } from "@ws/ui";
 import { genreHref } from "../../lib/music";
 
 /** A genre as Music's page offers it: its name and how many tracks it holds. */
@@ -10,19 +10,20 @@ export interface GenreCount {
 }
 
 /**
- * Genres as a row of tiles, each on the tone its id picks, each the way to its page, at the
- * featured row's size, so the two change places without the page moving.
+ * Genres as the tracks above them are set: compact rows, four to a column, each a small tile on
+ * the tone its id picks, its name and how many tracks it holds, the way to its page.
  */
 export function GenreShelf({ genres }: { genres: ReadonlyArray<GenreCount> }) {
   return (
-    <Shelf label="Genres" size="large">
+    <Shelf label="Genres" size="large" rows={4} flow="column">
       {genres.map((g) => (
-        <MediaTile
+        <Row
           key={g.id}
           href={genreHref(g.slug)}
-          artwork={<Artwork src={null} seed={g.id} size="fill" />}
+          className="rounded-control px-xs"
+          artwork={<Artwork src={null} seed={g.id} size="fill" className="h-full rounded-none" />}
           title={g.name}
-          subtitle={g.tracks === 1 ? "1 track" : `${g.tracks} tracks`}
+          meta={g.tracks === 1 ? "1 track" : `${g.tracks} tracks`}
         />
       ))}
     </Shelf>

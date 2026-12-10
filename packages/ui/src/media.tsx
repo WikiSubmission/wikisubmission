@@ -42,6 +42,8 @@ export interface ArtworkProps {
   /** Picks the tone that stands in, so a track is always the same color: its id. */
   seed: string;
   size?: keyof typeof ARTWORK_SIZE;
+  /** The note over the stand-in; off where the artwork stands behind words (a featured card). */
+  glyph?: boolean;
   className?: string;
 }
 
@@ -52,7 +54,7 @@ export interface ArtworkProps {
  * yet made is a cover rather than a swatch. It is always named beside it, so it carries nothing
  * for a screen reader.
  */
-export function Artwork({ src, seed, size = "regular", className }: ArtworkProps) {
+export function Artwork({ src, seed, size = "regular", glyph = true, className }: ArtworkProps) {
   const { tone } = geometryFor(seed);
   return (
     <span
@@ -65,9 +67,11 @@ export function Artwork({ src, seed, size = "regular", className }: ArtworkProps
       style={{ "--artwork-tone": `var(--color-tile-${tone})` } as CSSProperties}
     >
       {src ? null : <TileField tone={tone} seed={seed} />}
-      <MusicGlyph
-        className={cn("relative", size === "fill" || size === "stage" ? "size-1/3" : undefined)}
-      />
+      {glyph ? (
+        <MusicGlyph
+          className={cn("relative", size === "fill" || size === "stage" ? "size-1/3" : undefined)}
+        />
+      ) : null}
       {src ? (
         <img
           src={src}

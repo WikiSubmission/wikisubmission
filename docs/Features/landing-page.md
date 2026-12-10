@@ -32,8 +32,9 @@ Library. Then come What we believe, the scriptures' own words, and the app.
 - **The Final Testament**: its name with a chevron (`NavLink`), the way to the Quran's front
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`) choosing what the row
   beneath holds: every sura, or the introduction and the appendices, each a poster
-  (`CoverLink`); or the subjects, a row a kind (Topics, Themes, Figures), each tile its tone
-  alone (`plain`), with no geometry. The rows are drawn on the server, so every link is in the
+  (`CoverLink`); or the subjects, every kind mixed in one wall of three rows under View all, a
+  shelf's name with its chevron leading to every subject as cards (`SubjectWall`), as the app's
+  Explore sets it, each tile its tone alone (`plain`), with no geometry. The rows are drawn on the server, so every link is in the
   page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: the languages (`LanguagesButton`, "EN · FA", raising the languages sheet), first as on the Quran front and in the app; Bookmarks; Random (`RandomVerseButton`); then Recently read.
 - **Recently read**: History, the way to all of it, then the latest eight looks at the Quran,
   each thing once, each opening where the reader left it. Rows are named as History names them

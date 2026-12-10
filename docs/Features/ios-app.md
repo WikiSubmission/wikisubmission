@@ -485,9 +485,10 @@ Not tried on a device:
 ## Decisions
 
 - 2026-12-09: At the owner's request, Explore's book row, on its Explore choice, opens on View
-  all, every subject as cards in their sheet, over four dozen tiles of every kind in three rows,
-  in place of the kinds to choose and the search at the row's end. The site's home sets View all
-  over its subjects' rows the same way. The day's questions stand in one row that loops rather
+  all, a shelf's name with its chevron (`ShelfHeader`) rather than a button, every subject as
+  cards in their sheet, over four dozen tiles of every kind mixed in three rows, in place of the
+  kinds to choose and the search at the row's end. The site's home sets the same, with no kind
+  named over its tiles. The day's questions stand in one row that loops rather
   than a wall of three, on both platforms, so the section is less crowded.
 - 2026-12-09: The app's tint is the accent again, at the root and on the window: the owner
   reported twice that the app read as the system's white and black with no violet. The tab

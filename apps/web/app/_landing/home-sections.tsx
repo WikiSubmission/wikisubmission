@@ -13,7 +13,7 @@ import {
 } from "@ws/ui";
 import type { ReactNode } from "react";
 import { AskExamples, AskPrompt } from "../../components/ask-prompt";
-import { DocumentShelf, SubjectShelves, subjectKinds } from "../../components/book-shelves";
+import { DocumentShelf, SubjectWall, subjectKinds } from "../../components/book-shelves";
 import { WorkCard } from "../../components/library/work-card";
 import { LanguagesButton } from "../../components/reader/languages-button";
 import { RandomVerseButton } from "../../components/reader/random-verse";
@@ -150,23 +150,19 @@ export async function BookSection({ treatment, ask = false }: Placed & { ask?: b
               ...(kinds.length
                 ? [
                     {
-                      // The subjects a row a kind, each kind's name the way to all of it; called
-                      // Explore, since its first row is the Library's topics.
+                      // Every kind mixed in one wall, as the app's Explore sets it, under View
+                      // all, a shelf's name with its chevron, the way to every subject as cards.
                       id: "explore",
                       label: "Explore",
                       row: withActions(
-                        <VStack spacing="md">
-                          {/* Every subject as cards, as the app's View all opens their sheet. */}
-                          <div>
-                            <ButtonLink
-                              variant="glass"
-                              href={withView(topicsHref(plainState), "grid")}
-                            >
-                              View all
-                              <ChevronGlyph aria-hidden />
-                            </ButtonLink>
-                          </div>
-                          <SubjectShelves kinds={kinds} />
+                        <VStack as="section" spacing="sm" aria-labelledby="subjects-all">
+                          <ShelfName
+                            id="subjects-all"
+                            href={withView(topicsHref(plainState), "grid")}
+                            title="View all"
+                            font="heading"
+                          />
+                          <SubjectWall kinds={kinds} />
                         </VStack>,
                       ),
                     },

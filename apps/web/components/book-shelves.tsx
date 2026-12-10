@@ -172,6 +172,36 @@ export function SubjectShelves({ kinds }: { kinds: ReturnType<typeof subjectKind
   );
 }
 
+/**
+ * The subjects every kind mixed, four dozen at random, in three rows that scroll as one, as the
+ * app's Explore sets its book row: no kind named, each tile its tone alone from its place.
+ */
+export function SubjectWall({ kinds }: { kinds: ReturnType<typeof subjectKinds> }) {
+  const shown = mixed(kinds);
+  if (!shown.length) return null;
+  return (
+    <Shelf label="Subjects" rows={Math.min(TOPIC_ROWS, Math.ceil(shown.length / TOPICS_A_ROW))}>
+      {shown.map((t, i) => (
+        <CoverLink
+          key={t.slug}
+          href={topicHref(plainState, t.slug)}
+          title={t.title}
+          plain
+          tone={subjectTone("topic", i)}
+        />
+      ))}
+    </Shelf>
+  );
+}
+
+/** Every kind together, four dozen in an order of chance drawn each time the page is. */
+function mixed<T>(kinds: ReadonlyArray<{ topics: readonly T[] }>): T[] {
+  const together = kinds.flatMap((k) => k.topics);
+  return shuffle(together.length)
+    .slice(0, SUBJECTS_ALL)
+    .flatMap((i) => (together[i] === undefined ? [] : [together[i] as T]));
+}
+
 /** A subject as Explore's rows draw it, ready for a client component to filter and lay out. */
 export interface SubjectTile {
   slug: string;
@@ -196,10 +226,7 @@ export function SubjectExplore({ kinds }: { kinds: ReturnType<typeof subjectKind
       href: topicHref(plainState, t.slug),
     }));
   const each = kinds.map((k) => [k.kind, tiled(k)] as const);
-  const together = each.flatMap(([, tiles]) => tiles);
-  const all = shuffle(together.length)
-    .slice(0, SUBJECTS_ALL)
-    .flatMap((i) => (together[i] ? [together[i] as SubjectTile] : []));
+  const all = mixed(each.map(([, topics]) => ({ topics })));
   return (
     <SubjectChoice
       kinds={kinds.map((k) => ({ kind: k.kind, label: k.label }))}

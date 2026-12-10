@@ -4,9 +4,10 @@ Two ways to lay out a sura, the verses word by word as one of them shows, and a 
 
 ## What it is
 
-A sura reads in one of two modes. The sheet's second row is three controls, read left to right:
-the language behind the globe (a press opens the list of translations; its name on a desk, its
-code on a phone), the modes as a segmented control (Verses, Reading), and Show behind the eye,
+A sura reads in one of two modes. The sheet's second row is three controls: the modes as a
+segmented control (Verses, Reading) at the leading end, centered where the row has room (from the
+narrow breakpoint up), and together at the trailing end the language behind the globe (a press
+opens the list of translations; its name on a desk, its code on a phone) and Show behind the eye,
 what each verse carries besides its translation (Arabic, on unless turned off, with Word by word
 beneath it while it is on; Transliteration; Subtitles; Footnotes; and More translations, which unfolds its list in the menu), with a
 count of every switch that is on and each more translation. On a phone Show is the eye and the

@@ -207,19 +207,24 @@ The words are SwiftUI's wherever SwiftUI has one.
   without a label. `fit` keeps each card at its own width, close together from the column's
   edge, for cards narrower than a share of the row: the artists' pictures. `rows` stands the cards
   in that many rows that scroll as one, filled a row at a time, the glyphs at their middle: the
-  suras.
+  suras. With `flow="column"` they fill a column at a time, and a swipe settles a column on the
+  margin rather than freely, as the app's `RowShelf` pages (2026-12-10).
 - **List** and **Row** are the index register, for lists a reader browses (a table of contents,
   results): a leading number in a 20 column in `subhead` with tabular figures, the title in
   `label`, caption meta beneath it, a dotted leader when `leader` is set, and a trailing figure in
   `subhead`, tabular (never the instrument face). `live` is the accent wash with
-  an accent numeral. `selected` reserves a 20 checkmark slot. `wrap` lets a long title wrap. Rows
+  an accent numeral. `selected` reserves a 20 checkmark slot. `wrap` lets a long title wrap.
+  `artwork` is a 44 square at the control radius inside a hairline rim (`.artwork-edge`, the
+  `card-edge` ink), as every artwork is (2026-12-10). Rows
   are 44 minimum, separate by hairline only, and change color on hover without scaling. Records
   that explain or are managed are a Table; choices in a sheet are an OptionList. The `note` line
   was retired.
 - **OptionList** and **Option** are choices in a sheet, as the system lists them: rows on the fill
   panel at corners 20 with inset hairlines, each the title in the interface face (`body`) with its
   subtitle stacked beneath in `subhead` and the second ink, never beside it, a leading number where
-  the set is numbered, and the check in the first ink at the trailing end in a kept slot. At least 44 tall;
+  the set is numbered, and the check in the first ink at the trailing end in a kept slot; where
+  several are chosen together (`multiple`, More translations), the SelectionMark in its place,
+  a ring until chosen, so the list reads as more than one choice (2026-12-10). At least 44 tall;
   hover darkens a step. A button, or a link where the choice is an address. A choice that ends or
   removes something is `destructive`, its title and leading glyph in the danger ink (the account
   menu's Sign out, 2026-10-10); a row may lead with a glyph as well as a number. A row that opens a
@@ -335,9 +340,11 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 (`packages/ui/src/media.tsx`, `docs/Features/music.md`):
 
 - **Artwork** is square (`aspect-artwork`): the picture over a stand-in, a note on a tile tone the
-  seed picks. `small` 32 in a mini player, `regular` 44 in a row, `fill` on a tile and a player.
+  seed picks, inside a hairline rim in the `card-edge` ink so it keeps its edge on the page in both
+  appearances, as the app's `artworkEdge` draws it (2026-12-10). `small` 32 in a mini player,
+  `regular` 44 in a row, `fill` on a tile and a player.
   `glyph={false}` leaves the note off where the artwork stands behind words (a featured card).
-- **TrackRow** is a track in a `List`: artwork, title, who it is by, length. The row is one press
+- **TrackRow** is a track in a `List`: artwork, title on one line, who it is by, length. The row is one press
   (play); a control of its own stands after it, apart. The live track takes the accent's wash.
 - **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card.
 - **PlayButton** is play or pause in the tinted glass: the one control that leads a player. It is
@@ -355,8 +362,9 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 - **Scrubber** is the place in what plays: a track with the part played in the first ink, the time
   gone and the time left beneath, a range input over it for the press, the drag and the keys.
 - **DockMiniPlayer** (`@ws/reader`) is the mini player in the dock's accessory: artwork, title and
-  who it is by, before (on a desk), play or pause, after, and a hairline of progress; a press
-  opens the full player. The Quran's recitation takes it too, its reciter's language boxed before
+  who it is by, before (on a desk), play or pause, after, and a hairline of progress that glides,
+  read every frame while it plays; a press opens the full player. Alone in the accessory it takes
+  the capsule's row, as tall as the capsule (the Dock's `yields`). The Quran's recitation takes it too, its reciter's language boxed before
   the name (`mark`), the x saying what it stops (`stopLabel`).
 
 ## Presented, continued
@@ -386,7 +394,9 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   summary takes arbitrary content, because a footer group's summary is a label and a run's is a
   row of columns. The chevron is the affordance; a row that expands never also says "view
   details". Callers pad the panel, since a panel inside a list and a panel inside a footer sit
-  against different edges.
+  against different edges. As a section's title (`heading`) its chevron follows the words in the
+  accent, as the app's `FoldTitle` draws it and the communities' area titles (`FoldTitle` on the
+  site) do; as a row, its chevron stands at the trailing end in the third ink.
 
 ## Entered
 
@@ -401,8 +411,10 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   which acts at once, would be wrong: a round box at the leading edge and the sentence beside it
   in the first ink, the whole row its label. Empty, a ring in the third ink, which holds over 3:1
   on the panel in both appearances where a hairline does not; ticked, filled in the first ink with
-  a check in the page's tone, as a choice made is, never the accent (2026-10-08). The box is the
-  browser's own, drawn over. One caller, the religion affirmation; it stays because it is a
+  a check in the page's tone, as a choice made is, never the accent (2026-10-08). That box is
+  **SelectionMark**, the one drawing for whatever is among several chosen (an Option's `multiple`
+  too), as the app's `SelectionMark` is its one (2026-12-10). The box is the browser's own, clear
+  over the mark. One caller, the religion affirmation; it stays because it is a
   missing control of this group, and the next term or consent needs it.
 - **Input**, **SearchField**: 44 tall capsules on the panel color with a hairline at
   rest and an accent hairline on focus. **TextArea** is the same field for paragraphs (a prompt),
@@ -445,7 +457,10 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   back and forward around a control of the page's own, in one smaller capsule of the same glass,
   made for it: the sura selector, the documents' selector. `DockToggle` is a setting beside the capsule that is on or off, its glyph
   and name always shown: prominent glass while on, the dock's glass while off (the
-  chat's Fast). It rides above a phone's keyboard. One kept dock per page, and only
+  chat's Fast). It rides above a phone's keyboard. While a player is all its accessory holds,
+  the closed capsule draws in to a round search button at the trailing end and the player takes
+  the rest of its row, as the app's tab bar shrinks beside its mini player (`yields`, on unless
+  the capsule is a chat's prompt). One kept dock per page, and only
   where a reader needs it. See `docs/Features/dock.md`. A Swift counterpart is planned for the
   reader on iOS, where the same shape is the system's bottom toolbar with a search field.
 - **FieldDialog** is one value changed in the centered card: the title names it, the one field
@@ -473,7 +488,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   it has one (`onExpand`, the chat). A page can add controls to the bar (`PageSheetActions`), a
   round back button at its leading end for a page it pushes inside itself (`PageSheetBack`, the
   chat's History), and a second row beneath its name for its own navigation (`PageSheetRow`):
-  the modes, a row of chips, the verses on either side. The page beneath recedes a little. A
+  the modes, a row of chips, the verses on either side, starting at the leading end. The sheet's
+  menu (`actions`) stands after what a page adds, last, as the app's More does. The page beneath recedes a little. A
   sheet stacked over another takes `back`, named for the one beneath, and `depth`, the open
   sheets beneath it, standing a step lower for each so the one it came from shows above it.
   `PageSheetFrame` sets a sheet's page as a page of its own, the bar's name, back and actions at

@@ -179,12 +179,15 @@ fails on one that does.
 
 ### Languages and settings
 
-A sura's second row holds its languages beside its modes (`components/reader/sura-row.tsx`,
-`reading-modes.md`). The languages sheet (`components/reader/settings-sheet.tsx`, opened through
+A sura's second row holds its modes at the leading end and its language and Show together at the
+trailing end; from the narrow breakpoint up, where there is room, the modes stand at the row's
+center instead (`components/reader/sura-row.tsx`, `reading-modes.md`). The languages sheet (`components/reader/settings-sheet.tsx`, opened through
 `lib/reader/settings.ts`) keeps the sections of the app's reader menu, each choice applying at
 once as one navigation that keeps the place on the page: Translations, the one read (a list of
-the twelve) and More translations (a list to add and remove); With each verse, Arabic, Word by
-word, Transliteration, Subtitles and Footnotes as switches; then a Preview, 2:20 (which carries a
+the twelve, its one choice checked) and More translations (a list to add and remove, each row
+ending on the selection mark, a ring that fills once chosen, so it reads as several choices: the
+site's `SelectionMark` through Option's `multiple`, the app's `SelectionMark`); With each verse,
+Arabic, Word by word, Transliteration, Subtitles and Footnotes as switches; then a Preview, 2:20 (which carries a
 subtitle and a footnote) drawn as the reader's card in the settings chosen
 (`components/reader/languages-preview.tsx`), as the app's sheet shows it. In the reader the dock applies them; over any other page the site's sheets do
 (`components/site-verse-sheets.tsx`), so a sura raised over the home page reads in the languages
@@ -290,7 +293,7 @@ order (`_explore/explore.tsx`):
 and how many works are filed there, found by name; `?kind=` narrows to topics, themes or figures
 and `?view=grid` shows tiles. A topic's page is one page for a Library topic, a theme and a
 figure, read whole by one database function the app shares (`library_topic`). Its parts are tabs
-in the sheet's second row (`topics/[slug]/topic-tabs.tsx`), each with how much it holds, each
+at the leading end of the sheet's second row (`topics/[slug]/topic-tabs.tsx`), each with how much it holds, each
 only where it holds something, each an address (`?view=`):
 
 - Overview: a theme's or a figure's account and the topic's entry (`ai_topic_entries`), then a
@@ -394,6 +397,19 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, a sura's second row leads with the modes and keeps the
+  language and Show together at its trailing end (the modes centered from the narrow breakpoint
+  up); the sheet's menu stands after play, at the very end of the bar, as the app's already
+  does; the ring after the name in the bar is sized to its line, a notch under the caption,
+  where a utility had held it at a glyph's size; and Persian and Urdu stand a notch larger,
+  0.35 over the role's size in place of 0.25, on the site and in the app, since at the quarter
+  Geeza Pro still read smaller than the English and Arabic beside it. The app has no second row
+  (its options are the toolbar's one menu) and no ring in its title.
+- 2026-12-10: At the owner's request, More translations ends each row on the selection mark
+  rather than a bare check, on both platforms (the site's settings sheet and the sura row's menu,
+  the app's languages sheet), so a list that takes several reads as one. Translation, the one
+  read, keeps its check: it is a single choice and closes once chosen. The app's reader menu is
+  the system's and keeps its checkmarks.
 - 2026-12-09: At the owner's request, the Chapters heading ends on a menu that sets the suras in
   Standard or Revelation order, on both platforms, before the list glyph (in the app, glass as
   the list's is, and at the end of Explore's chips, and the site home's, while Chapters shows). One choice serves every

@@ -34,10 +34,10 @@ routes and differences:
 
 - `Explore/`: the front. Its sections (`ExploreHome.Section`) are the book, communities, the
   Library and the foot. The book section holds the suras, the introduction and appendices or the
-  topics (chosen by chips), the languages (raising `LanguagesSheet`), Bookmarks and Random, the
-  Recent row from History, Ask
-  SubmissionAI with the day's questions (`quran_suggestions`), and under it the day's row
-  compact (`TodayRow`): the Quran tab's own cards, a little narrower and lower. While Chapters shows, the chips end on the
+  topics (chosen by chips), the languages (raising `LanguagesSheet`), Bookmarks and Random, Ask
+  SubmissionAI with the day's questions (`quran_suggestions`), under it the day's row compact
+  (`TodayRow`): the Quran tab's own cards, a little lower, and last the Recent row from History
+  (`RecentShelf`), as Search holds it. While Chapters shows, the chips end on the
   suras' order. Communities shows the person's own
   area first (`Community.byNearness`). The foot (`AboutSection`) is the work's card, which opens the
   site in Safari's sheet over the app (`SafariSheet`), then Donate, Contact, Share and Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.
@@ -488,6 +488,15 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, every artwork at a row's or a tile's size (a sura's
+  painting, a track's artwork, a genre's tile) stands inside a hairline rim in the `card-edge`
+  ink (`artworkEdge`), so the Chapters grid's paintings keep their edges against the page and
+  each other in both appearances; the site's `Row` artwork and `Artwork` draw the same. Rows in
+  columns (`RowShelf`) settle a column on the margin when swiped. Explore's book section ends on
+  Recent (`RecentShelf`), as Search holds it, nothing while History is empty; the site's home
+  closes its Final Testament the same way. The compact day row's cards are as wide as the Quran
+  tab's, as the site's are, and the Daily reading's card stands wider still where Learn and
+  Flashcards need the room (`WideEnough`): narrower, Flashcards was cut short.
 - 2026-12-09: At the owner's request, Explore's View all is a small glass button with its
   chevron under the subjects' tiles, as See all ends a row, not a shelf's name over them. The
   suras' order stands before the list glyph and is glass like it, and Explore's chips end on it

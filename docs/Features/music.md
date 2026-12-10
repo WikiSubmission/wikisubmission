@@ -17,9 +17,11 @@ sign in.
 - /music: set as the Quran's front is. At its head the featured tracks as a row of cards that
   swipes, each its artwork in the day card's frame (`DayCover`), the card itself the press that
   plays it (or pauses it, its capsule reading Playing), then Favorites and Shuffle in glass
-  (`MusicHead`). Then Tracks, the newest first, as compact rows four to a column on the suras'
-  narrower shelf, each title on up to two lines (`TrackShelf`), its heading the way to every
-  track; Genres the same way; and Artists as a row of pictures.
+  (`MusicHead`). Then Tracks, the newest first, as compact rows four to a column on the
+  appendices' wider shelf, each title on one line so the rows stand level across the columns, a
+  swipe settling a column on the margin (`TrackShelf`), its heading the way to every track;
+  Genres the same way; and Artists as a row of pictures. Every artwork and genre tile stands inside
+  a hairline rim (`Artwork`, `artworkEdge`).
 - /music/tracks: every track, the newest first, as a list with Play and Shuffle; the app's
   Tracks page (`TracksView`) is the same.
 - /music/<genre>: the same for one genre, with Shuffle alone beneath its featured cards and no
@@ -87,7 +89,11 @@ The system's controls (lock screen, headset, media keys) pause, step and move th
 the artwork. The queue, the place and the settings are kept in the browser, so a return finds
 the track paused where it was left; stop clears them. The app keeps them on the phone the same
 way (`KeptPlace`), a list of songs or a Library recording, never playing on its own at launch; a
-recitation is not kept.
+recitation is not kept. Either keeps them only an hour past the listener's last play, pause or
+choice (`PLAYER_KEPT_FOR` in `lib/audio-focus.ts`, `Player.keptFor`): a later visit or launch
+finds no mini player, and a tab or the app come back to after standing paused that long lets
+what it held go, the recitation's too. A place kept before the time was kept with it counts as
+old.
 
 A recitation runs verse into verse without waiting on the network: the site warms the verse
 after the one playing on a second element, and the app fetches the next three into its caches
@@ -102,10 +108,14 @@ its transcript at the foot.
 
 Outside the Quran the mini player rides in the site's dock, which stays up as the player alone
 (the Dock's `bare`) while a track is in the player; on a page that rests a search the player
-stands above it (`site-search.tsx`). Inside the Quran it rides in the reader's dock. While a
+takes the search's row, the search drawn in to a round button at its trailing end
+(`site-search.tsx`, the Dock's `yields`). Inside the Quran it rides in the reader's dock the
+same way, as the app's mini player sits beside its tab bar. While a
 sheet is up the mini player steps aside and the music plays on. The hairline and the scrubber
 read the player every frame while it plays (`usePlayhead`); the seconds in are kept apart from
-the rest of what `useMusic` gives, so only the playhead's readers follow them.
+the rest of what `useMusic` gives, so only the playhead's readers follow them. The recitation's
+mini player reads its verse the same way (`useRecitationProgress`), so its hairline glides
+rather than stepping each time the player tells its time.
 
 A file that does not load or play is said in a toast (`DID_NOT_PLAY`), and play loads it again
 from where it stood; nothing is skipped. A track restored from the last visit that fails is
@@ -214,6 +224,16 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, the mini player goes once nothing has played for an hour,
+  on both platforms, rather than coming back on every visit however long ago the track was
+  heard. The hour counts from the last play, pause or choice, so a return soon after still finds
+  the track where it was. The recitation's hairline reads the player every frame, as the
+  music's does; the app's ring already eased between the clock's ticks.
+- 2026-12-10: At the owner's request, the Tracks and Genres rows stand on the appendices' wider
+  shelf with each title on one line, in place of the suras' narrower shelf with titles on up to
+  two lines: the wrapped titles set rows of different heights, so the columns ran out of line. A
+  swipe settles a column on the margin, and the artwork and the genres' tiles take a hairline rim
+  so they stand apart in both appearances, on both platforms.
 - 2026-12-09: At the owner's request, a featured card has no Play of its own; the card is the
   press, on both platforms, and its capsule reads Playing while it plays. The tracks' rows stand
   on the suras' narrower shelf with titles on up to two lines and no length, and the Tracks

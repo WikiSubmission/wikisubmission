@@ -22,10 +22,11 @@ import { ModeSwitch } from "./mode-switch";
 import { entries, native } from "./settings-sheet";
 
 /**
- * A sura's second row, three controls a reader reads left to right: the language the verses are
- * read in, the modes, and Show, what each verse carries besides (in Verses; Reading sets the
- * language alone, so it has no Show). They stand together at the center as one small group, at
- * one height, rather than spread to the sheet's edges.
+ * A sura's second row: the modes at the leading end, as a toolbar's first item, in line with the
+ * name above; then at the trailing end, together, the language the verses are read in and Show,
+ * what each verse carries besides (in Verses; Reading sets the language alone, so it has no
+ * Show). Where the row has room (from the narrow breakpoint up) the modes stand at its center
+ * instead, the other two still together at the trailing end. One height throughout.
  */
 export function SuraRow({
   state,
@@ -43,21 +44,21 @@ export function SuraRow({
 }) {
   return (
     <PageSheetRow
-      aria-label="Language, mode and what each verse shows"
+      aria-label="Mode, language and what each verse shows"
       dir="ltr"
-      className="grid min-h-hit grid-cols-[1fr_auto_1fr] items-center gap-xs"
+      className="justify-between md:grid md:grid-cols-[1fr_auto_1fr]"
     >
-      <span className="flex min-w-0 justify-start">
-        <LanguageButton state={state} original={mode === "reading" && state.original} />
+      <span className="flex shrink-0 md:col-start-2">
+        <ModeSwitch
+          state={state}
+          selected={mode}
+          chapter={chapter}
+          verses={verses}
+          {...(onChoose ? { onChoose } : {})}
+        />
       </span>
-      <ModeSwitch
-        state={state}
-        selected={mode}
-        chapter={chapter}
-        verses={verses}
-        {...(onChoose ? { onChoose } : {})}
-      />
-      <span className="flex min-w-0 justify-end">
+      <span className="flex min-w-0 items-center justify-end gap-xs md:col-start-3">
+        <LanguageButton state={state} original={mode === "reading" && state.original} />
         {mode === "reading" ? null : <ShowMenu state={state} />}
       </span>
     </PageSheetRow>
@@ -195,6 +196,7 @@ function ShowMenu({ state }: { state: ReaderState }) {
                       title={t.label}
                       subtitle={native(t)}
                       selected={state.also.includes(id)}
+                      multiple
                       className="ps-lg"
                       onClick={() => toggleAlso(id)}
                     />

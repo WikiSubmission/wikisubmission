@@ -53,9 +53,7 @@ export function SheetTitlePicker({
   const close = () => setOpen(false);
   // With no line beneath the name (the introduction, named by its place alone), the ring follows
   // the name, rather than standing alone on an empty line set in by the line's gap.
-  const ring = (
-    <DockProgress progress={progress} label={progressLabel} className="sheet-title-ring" />
-  );
+  const ring = <DockProgress progress={progress} label={progressLabel} inline />;
   return (
     <PageSheetTitle>
       <span ref={anchor} className="flex min-w-0">

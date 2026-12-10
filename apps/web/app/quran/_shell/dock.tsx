@@ -491,6 +491,8 @@ export function ReaderDock({
         }
         panel={chatting ? null : panel}
         scrim={!chatting}
+        // The chat's composer keeps its prompt in view beside a recitation playing.
+        yields={!chatting}
         tray={
           tray ? (
             <DockTabs

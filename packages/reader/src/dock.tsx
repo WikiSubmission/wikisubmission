@@ -23,6 +23,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -203,6 +204,14 @@ interface DockProps {
    */
   compact?: boolean;
   /**
+   * While a player stands alone in the accessory (a recitation, the music), the capsule gives the
+   * player its row: closed, it draws in to a round button at the trailing end, its search glyph
+   * alone, and the player fills the rest of the row, as the app's tab bar shrinks beside its mini
+   * player. A press widens it into the field as ever. Off where the closed capsule is a prompt
+   * to write (a chat's composer), which a round button would hide.
+   */
+  yields?: boolean;
+  /**
    * What the reader is waiting on, said to a screen reader: an answer being written, a page on its
    * way. Said from one status region the dock always holds, since a region that mounts with each
    * wait is one some screen readers skip. Without it, the dock says Loading while a wait held
@@ -218,8 +227,9 @@ interface DockProps {
  * buttons of the same glass. Closed, the capsule is a status: the place, a caption, and a readout
  * led by a progress ring. Open, it holds the field, the glyph buttons fold away so the field takes
  * the width, a panel of suggestions rises above it, and a scrim dims the page. Escape, the scrim,
- * or focus leaving the dock closes it. On a phone it rides above the keyboard. No shadow; the
- * glass and its hairline carry the lift.
+ * or focus leaving the dock closes it. On a phone it rides above the keyboard. While a player is
+ * all its accessory holds, the closed capsule draws in to a round search button and the player
+ * takes the rest of its row (`yields`). No shadow; the glass and its hairline carry the lift.
  */
 export function Dock({
   label,
@@ -237,6 +247,7 @@ export function Dock({
   summoned = false,
   bare = false,
   compact = false,
+  yields = true,
   waiting,
   className,
 }: DockProps) {
@@ -245,6 +256,10 @@ export function Dock({
   const host = useContext(DockHostContext);
   const trayUp = !open && Boolean(tray);
   const up = open || trayUp;
+  // The player shares the capsule's row rather than standing over it: open or closed, so the room
+  // the page keeps for the dock does not change as the field opens.
+  const inline = fixed && yields && !bare && !summoned && Boolean(host?.playerAlone);
+  const collapsed = inline && !up;
   const close = useRef(onClose);
   close.current = trayUp ? (onCloseTray ?? (() => {})) : onClose;
 
@@ -281,6 +296,8 @@ export function Dock({
         data-summoned={summoned ? "" : undefined}
         data-bare={bare && !open ? "" : undefined}
         data-compact={compact ? "" : undefined}
+        data-inline-player={inline ? "" : undefined}
+        data-collapsed={collapsed ? "" : undefined}
         hidden={summoned && !open}
         className={cn(fixed ? "dock px-page-margin md:px-desk-margin" : "relative", className)}
         style={style}
@@ -293,7 +310,13 @@ export function Dock({
         <span role="status" className="sr-only">
           {waiting ?? (host?.waiting ? UI_COPY.loading : "")}
         </span>
-        <div className={cn("dock-body flex w-full flex-col gap-sm", !compact && "mx-auto")}>
+        <div
+          className={cn(
+            "dock-body flex w-full gap-sm",
+            collapsed ? "flex-row items-center" : "flex-col",
+            !compact && "mx-auto",
+          )}
+        >
           {open && panel ? (
             // A press inside the panel keeps the caret in the field, so a phone keeps its keyboard.
             // biome-ignore lint/a11y/noStaticElementInteractions: the options inside are the controls; this only holds focus
@@ -305,14 +328,21 @@ export function Dock({
           ) : null}
           {/* What the page on screen puts above the capsule (its steps), while nothing else is up. */}
           <div ref={host?.setSlot} className="dock-accessory" hidden={up} />
-          <div className="flex items-center" hidden={bare && !open}>
+          <div className={cn("flex items-center", collapsed && "shrink-0")} hidden={bare && !open}>
             {leading !== undefined ? (
               <div className="dock-fold" data-shown={!open && Boolean(leading)} inert={open}>
                 {leading}
               </div>
             ) : null}
-            <div className="dock-capsule bar-float relative flex h-hit-lg min-w-0 flex-1 items-center rounded-pill">
-              <CrossFade contentKey={contentKey}>{children}</CrossFade>
+            <div
+              className={cn(
+                "dock-capsule bar-float relative flex h-hit-lg items-center rounded-pill",
+                collapsed ? "w-hit-lg shrink-0" : "min-w-0 flex-1",
+              )}
+            >
+              <DockRoundContext.Provider value={collapsed}>
+                <CrossFade contentKey={contentKey}>{children}</CrossFade>
+              </DockRoundContext.Provider>
             </div>
             {trailing ? (
               <div className="dock-fold dock-fold-end" data-shown={!open} inert={open}>
@@ -338,7 +368,19 @@ const DockHostContext = createContext<{
   setSlot: (el: HTMLElement | null) => void;
   /** A wait is held under the host, for the dock to say. */
   waiting: boolean;
+  /** Marks a page's control put in the accessory, for as long as it is there. */
+  holdAccessory: () => () => void;
+  /** Marks a player put in the accessory (`DockMiniPlayer`), for as long as it is there. */
+  holdPlayer: () => () => void;
+  /** Everything in the accessory is a player, so the dock may give it the capsule's row. */
+  playerAlone: boolean;
 } | null>(null);
+
+/** Inside a `DockAccessory`: how a player there marks itself, so the dock knows what it holds. */
+const AccessoryPlayerContext = createContext<(() => () => void) | null>(null);
+
+/** The closed capsule has drawn in to a round button beside a player (`Dock` `yields`). */
+const DockRoundContext = createContext(false);
 
 /**
  * Where a wait is said aloud: calling it marks one begun and returns its end. A DockHost gives
@@ -346,13 +388,19 @@ const DockHostContext = createContext<{
  */
 export const WaitContext = createContext<(() => () => void) | null>(null);
 
-/** Counts the waits held through `hold`, for the one status region that says them. */
-export function useWaits() {
+/** Counts what is held through `hold`, each until the function it returns is called. */
+function useHeld() {
   const [count, setCount] = useState(0);
   const hold = useCallback(() => {
     setCount((n) => n + 1);
     return () => setCount((n) => n - 1);
   }, []);
+  return { count, hold };
+}
+
+/** Counts the waits held through `hold`, for the one status region that says them. */
+export function useWaits() {
+  const { count, hold } = useHeld();
   return { waiting: count > 0, hold };
 }
 
@@ -368,8 +416,22 @@ export function useHoldWait(hold: (() => () => void) | null, active: boolean) {
 export function DockHost({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const { waiting, hold } = useWaits();
+  const accessories = useHeld();
+  const players = useHeld();
+  const playerAlone = players.count > 0 && players.count >= accessories.count;
+  const value = useMemo(
+    () => ({
+      slot,
+      setSlot,
+      waiting,
+      holdAccessory: accessories.hold,
+      holdPlayer: players.hold,
+      playerAlone,
+    }),
+    [slot, waiting, accessories.hold, players.hold, playerAlone],
+  );
   return (
-    <DockHostContext.Provider value={{ slot, setSlot, waiting }}>
+    <DockHostContext.Provider value={value}>
       <WaitContext.Provider value={hold}>{children}</WaitContext.Provider>
     </DockHostContext.Provider>
   );
@@ -377,8 +439,18 @@ export function DockHost({ children }: { children: ReactNode }) {
 
 /** Puts its children in the dock's accessory slot, above the capsule, for as long as it is rendered. */
 export function DockAccessory({ children }: { children: ReactNode }) {
-  const slot = useContext(DockHostContext)?.slot;
-  return slot ? createPortal(children, slot) : null;
+  const host = useContext(DockHostContext);
+  const slot = host?.slot;
+  const holdAccessory = host?.holdAccessory;
+  useEffect(() => holdAccessory?.(), [holdAccessory]);
+  return slot
+    ? createPortal(
+        <AccessoryPlayerContext.Provider value={host?.holdPlayer ?? null}>
+          {children}
+        </AccessoryPlayerContext.Provider>,
+        slot,
+      )
+    : null;
 }
 
 /**
@@ -474,7 +546,11 @@ export interface DockStatusProps extends Omit<ComponentProps<"button">, "title">
    * into search, and says so without words.
    */
   searchHint?: boolean;
-  /** Only the glyph, centered, for a capsule drawn as a round button (`Dock` `compact`). */
+  /**
+   * Only the glyph, centered, for a capsule drawn as a round button (`Dock` `compact`). A capsule
+   * drawn in beside a player (`Dock` `yields`) is round too, its glyph the magnifier where the
+   * status is also the way into search.
+   */
   iconOnly?: boolean;
 }
 
@@ -496,7 +572,8 @@ export function DockStatus({
   type = "button",
   ...rest
 }: DockStatusProps) {
-  if (iconOnly)
+  const round = useContext(DockRoundContext);
+  if (iconOnly || round)
     return (
       <button
         type={type}
@@ -507,7 +584,7 @@ export function DockStatus({
         {...rest}
       >
         <span className="flex size-icon-md items-center justify-center" aria-hidden>
-          {busy ? <ThinkingStar announce={false} /> : glyph}
+          {busy ? <ThinkingStar announce={false} /> : round && searchHint ? <SearchGlyph /> : glyph}
         </span>
       </button>
     );
@@ -549,22 +626,28 @@ interface DockProgressProps {
   progress: number;
   /** How a screen reader hears it: "Verse 30 of 286". */
   label: string;
+  /**
+   * Sized to the line it sits in rather than to a glyph: a notch under the text's size, so it
+   * stands with a caption ("The Heifer · 12/286") instead of towering over it.
+   */
+  inline?: boolean;
   className?: string;
 }
 
 /**
- * Reading progress as a small ring set inline, a glyph's size: the accent arc runs round from the
- * top over a hairline track. It leads the sura's selector above the dock. It says where the reader
- * is; it is not a control.
+ * Reading progress as a small ring, a glyph's size, or the size of the text it follows (`inline`):
+ * the accent arc runs round from the top over a hairline track. It leads the documents' selector
+ * above the dock and follows a page's name in its bar. It says where the reader is; it is not a
+ * control.
  */
-export function DockProgress({ progress, label, className }: DockProgressProps) {
+export function DockProgress({ progress, label, inline = false, className }: DockProgressProps) {
   const p = Math.min(1, Math.max(0, progress));
   return (
     <svg
       role="img"
       aria-label={label}
       viewBox="0 0 20 20"
-      className={cn("dock-ring size-icon-sm shrink-0", className)}
+      className={cn("dock-ring shrink-0", inline ? "dock-ring-inline" : "size-icon-sm", className)}
     >
       <title>{label}</title>
       <circle cx="10" cy="10" r="8" className="dock-ring-track" />
@@ -773,10 +856,11 @@ export function FloatingBar({
 }
 
 /**
- * Music's mini player, above the dock, as Apple Music sets one over its tab bar: one capsule of the
- * dock's floating glass holding the track's artwork, its title with who it is by beneath, and at
- * its trailing end the track before (on a desk), play or pause, and the track after, glyphs alone.
- * A press anywhere but those opens the full player (`onOpen`). A hairline along its foot fills as
+ * Music's mini player, above the dock, as Apple Music sets one over its tab bar, or beside the
+ * dock's capsule drawn in to a round button where it is all the accessory holds (`Dock` `yields`),
+ * as the app's tab bar shrinks beside its own: one capsule of the dock's floating glass holding
+ * the track's artwork, its title with who it is by beneath, and at its trailing end the track
+ * before (on a desk), play or pause, and the track after, glyphs alone. A press anywhere but those opens the full player (`onOpen`). A hairline along its foot fills as
  * the track goes, in the first ink. With `onStop`, a small x on a gray dot floats over its top trailing
  * corner, as the system marks a thing that can be put away, and ends the music. A recitation takes it
  * too: a verse for the track, the reciter for who it is by, their language's letters boxed before
@@ -821,6 +905,9 @@ export function DockMiniPlayer({
   /** What the x says it ends: the music unless told. */
   stopLabel?: string;
 }) {
+  // In a dock's accessory, it says it is there, so the dock can give it the capsule's row.
+  const holdPlayer = useContext(AccessoryPlayerContext);
+  useEffect(() => holdPlayer?.(), [holdPlayer]);
   const control = (label: string, act: () => void, glyph: ReactNode, className?: string) => (
     <button
       type="button"

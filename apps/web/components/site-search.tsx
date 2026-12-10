@@ -292,6 +292,8 @@ function SearchDock() {
         open={open}
         onClose={close}
         scrim={false}
+        // The composer keeps its prompt in view beside the music playing.
+        yields={false}
         contentKey={open ? "compose" : `chat:${phase}`}
         waiting={answering ? (held.held ? HELD_PROMPT : ANSWERING_PROMPT) : undefined}
         // Stop while an answer is on its way, then the switch between quick and deeper answers, as

@@ -89,6 +89,17 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   keyboard focus on the closed status draws an accent line round it, as wide as every focus ring
   (`focus.width`), and the open field never does. The glyph buttons change color on hover and
   never scale.
+- While a player is all its accessory holds (a recitation, the music: a `DockMiniPlayer` inside a
+  `DockAccessory`, which the `DockHost` counts), the player takes the capsule's own row, as the
+  app's mini player sits beside its tab bar drawn in. Closed, the capsule is a round button at
+  the trailing end, its status reduced to the magnifier where the status names a place
+  (`searchHint`) and to its glyph otherwise, and the player fills the row up to it, at a status's
+  width on a desk and from margin to margin on a phone, as tall as the capsule. A press widens
+  the capsule into the field as ever, and the player gives way while the dock is up. The glyph
+  buttons beside the capsule stay. A page's own controls in the accessory (the selection's bar,
+  the documents' steps) keep the player above the capsule instead. A chat's composer opts out
+  (`yields={false}`), since its prompt is what invites a question. The room a page keeps for the
+  dock counts no player row while the player is in the capsule's (`data-inline-player`).
 - A fixed dock inside a box with a transform rides with the box, so a dock under an entrance
   animation is portaled to the body by its caller, as the reader's is.
 - It sits above a page sheet and below the navbar, so it keeps reporting the page in the sheet
@@ -112,4 +123,10 @@ which is this dock called up anywhere, and which gives way to a page that claims
 
 ## Decisions
 
-None yet.
+- 2026-12-10: Playing, the dock draws in beside the mini player rather than standing full under
+  it: the player takes the capsule's row and the capsule a round search button at the trailing
+  end, which widens into the field on a press. Two full bars stacked at the foot left little of
+  a phone's page and said the place twice (the page's bar names it). It is the `Dock`'s own
+  behavior (`yields`, on by default), so the reader's dock, the site search resting on a page and
+  a compact dock take it alike; the compact dock's player, which stood in the button's row by a
+  rule of its own, now does so this way.

@@ -13,17 +13,15 @@ export interface TopicTab {
 }
 
 /**
- * A topic's parts as one segmented control in the sheet's second row, as a sura's modes stand:
- * Overview, Verses, Library and Works, each only where it holds something and each with how much
- * ("Library 332"). Each is a link, so a part is an address and Back returns to the last.
+ * A topic's parts as one segmented control at the leading end of the sheet's second row, as a
+ * sura's modes stand on a phone: Overview, Verses, Library and Works, each only where it holds
+ * something and each with how much ("Library 332"). Each is a link, so a part is an address and
+ * Back returns to the last.
  */
 export function TopicTabs({ tabs, selected }: { tabs: TopicTab[]; selected: string }) {
   if (tabs.length < 2) return null;
   return (
-    <PageSheetRow
-      aria-label="Parts of the topic"
-      className="flex min-h-hit items-center justify-center gap-xs"
-    >
+    <PageSheetRow aria-label="Parts of the topic">
       <Segmented aria-label="Parts of the topic">
         {tabs.map((t) => (
           <SegmentedItem key={t.id} href={t.href} scroll={false} selected={t.id === selected}>

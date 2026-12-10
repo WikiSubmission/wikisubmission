@@ -94,15 +94,18 @@ page, below.
   page alone: the navbar and its notices stand outside it (`SiteVerseSheets`' `bar`), so the
   navbar takes clicks over a sheet as it does in the reader.
 - `icon` sets a glyph before the bar's title (the sparkle for the chat). `PageSheetActions`,
-  rendered anywhere in the page's content, puts controls in the bar's trailing end, after the
-  sheet's menu and before its size and close buttons, for as long as the page is open;
+  rendered anywhere in the page's content, puts controls in the bar's trailing end, before the
+  sheet's menu, which stands last as the app's More does, and before its size and close buttons,
+  for as long as the page is open;
   `PageSheetAction` is the labeled capsule for them ("New chat"), and `PageSheetActionLink` the
   same capsule as a link ("PDF").
 - `PageSheetRow`, rendered the same way, fills a second row of the bar beneath the page's name,
   in the same glass. It holds the page's own navigation (a sura's mode switch, a verse
-  sheet's steps to the verses either side). A page without one has a one-row bar. The row stands
-  off both sides by the step the round buttons above stand off the trailing side, so its end
-  capsules line up with the bar's and the one between sits at the sheet's center.
+  sheet's steps to the verses either side). A page without one has a one-row bar. What it holds
+  starts at the leading end, in line with the name above, as a toolbar's first item does; a page
+  spreads it with classes of its own (a sura's row, the verse steps). The row stands off both
+  sides by the step the round buttons above stand off the trailing side, so its end capsules line
+  up with the bar's.
 - `level` 1 and up are sheets stacked over a sheet, each the same size as the one beneath, which
   takes `receded` and steps back so its edges show around the top one. `depth` (the open sheets
   beneath) sets the top one a step lower for each, so the top edge of the one beneath shows above
@@ -144,8 +147,10 @@ so a page does not know which it is in, and a section moves between the two by o
   own bar (`bars`), which the frame then keeps in view above every page.
 - Its bar is the next row down, drawn as the bars above it are (`bar-glass`: their tone, their
   sheen, their blur, a hairline beneath), its row held to the navbar's column, so the three read
-  as one bar. The leading end holds `back`, the chevron named for where it goes; then the page's
-  name, its controls, and its second row. Its controls stand bare, as the section bar's glyphs
+  as one bar. The leading end holds `back`, the chevron named for where it goes, its stroke on the
+  margin the bars above start at (`.page-sheet-back` steps out by the room round the glyph and
+  inside it); then the page's name, its controls, and its second row, whose first control
+  starts on that margin too. Its controls stand bare, as the section bar's glyphs
   and picker do, hover the ink's step; the modes keep their track. From the large width the
   second row stands between the name and the controls, one row; narrower, it wraps beneath. There
   is no size button, no lower button and no x: `back` is the way out.
@@ -172,6 +177,11 @@ reports the sheet's place.
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, the sheet's menu stands last in the bar, after what a page
+  adds (a sura's play), as the app's More stands last; a page's second row starts at the leading
+  end, in line with the name and the bars above, rather than centered (a topic's tabs); and a
+  page's back chevron meets the margin the section bar's words start at, where its glyph's own
+  room had set it a few points in.
 - 2026-12-09: At the owner's request, the navbar takes clicks while a site sheet is up (it had
   stood inside the page the sheets make inert, so a press fell to the scrim), and a sheet with a
   page of its own has an arrow that opens that page in a new tab. The app has neither a navbar

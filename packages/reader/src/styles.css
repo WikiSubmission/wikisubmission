@@ -121,13 +121,19 @@
       var(--page-sheet-steps)
     );
   }
-  /* A sheet raised over the page keeps room for a player alone: the page's steps give way to it. */
-  :root:has(.dock-accessory:not(:empty)) .page-sheet[data-level="0"],
-  :root:has(.dock-accessory [data-dock-player]) .page-sheet[data-level] {
+  /*
+   * A sheet raised over the page keeps room for a player alone: the page's steps give way to it.
+   * A player in the capsule's own row (`data-inline-player`) takes no row of its own.
+   */
+  :root:has([data-dock]:not([data-inline-player]) .dock-accessory:not(:empty))
+    .page-sheet[data-level="0"],
+  :root:has([data-dock]:not([data-inline-player]) .dock-accessory [data-dock-player])
+    .page-sheet[data-level] {
     --page-sheet-steps: calc(var(--spacing-hit-sm) + var(--spacing-sm));
   }
   /* The mini player is a hit tall, a step above the steps. */
-  :root:has(.dock-accessory .dock-mini-player) .page-sheet[data-level] {
+  :root:has([data-dock]:not([data-inline-player]) .dock-accessory .dock-mini-player)
+    .page-sheet[data-level] {
     --page-sheet-steps: calc(var(--spacing-hit) + var(--spacing-sm));
   }
   /* On a phone the sheet stands a rail margin off the sides and runs to the screen's foot, as it
@@ -271,10 +277,23 @@
     gap: var(--spacing-xs);
   }
   /*
+   * The back button at the bar's leading end steps out a little, so its glass sits near the
+   * name's inset. Set as a page, where the glyph stands bare, it steps out by all the room its
+   * round target keeps round the glyph and the chevron's own room inside the glyph (about a third
+   * of it), so the chevron's stroke meets the margin the bars above start at ("Scripture").
+   */
+  .page-sheet-back {
+    margin-inline-start: calc(-1 * var(--spacing-xs));
+  }
+  .page-sheet[data-presentation="page"] .page-sheet-back {
+    --page-sheet-back-room: calc((var(--spacing-hit-sm) - var(--spacing-icon-sm)) / 2);
+    margin-inline-start: calc(-1 * (var(--page-sheet-back-room) + var(--spacing-icon-sm) / 3));
+  }
+  /*
  * The second row is capsules end to end, so it stands off both sides by the same step the round
  * buttons above stand off the trailing side: a capsule at either end lines up with the bar's
- * capsules, and the one between (the modes) sits at the sheet's center. The row's own leading
- * inset is the name's, a step further in, so it steps back out by the difference.
+ * capsules. The row's own leading inset is the name's, a step further in, so it steps back out by
+ * the difference.
  */
   .page-sheet-subbar {
     order: 1;
@@ -323,11 +342,6 @@
   }
   :has(> .page-sheet-title-slot:not(:empty)) > .page-sheet-named {
     display: none;
-  }
-  /* The name's ring of how far through the page the reader is, a notch under the caption's size. */
-  .sheet-title-ring {
-    inline-size: 0.8em;
-    block-size: 0.8em;
   }
   @media (prefers-reduced-motion: reduce) {
     .page-sheet-title {
@@ -635,12 +649,12 @@
     margin-inline-end: max(0rem, calc((100% - var(--container-reading)) / 2));
   }
   /*
- * What a compact dock holds (a player) stands in the button's own row, as Apple Music's mini
- * player moves into its shrunken tab bar: centered at a status's width where a dock's status would
- * stand, and on a phone from the margin to the button. Stacked over the button it stood out alone
- * in the corner, over the page.
+ * What a compact dock holds beside a player (a page's own steps) stands in the button's own row
+ * too: centered at a status's width where a dock's status would stand, and on a phone from the
+ * margin to the button. Stacked over the button it stood out alone in the corner, over the page. A
+ * player alone takes the row as any dock's does (below).
  */
-  .dock[data-compact]:not([data-open="true"]) .dock-accessory {
+  .dock[data-compact]:not([data-open="true"], [data-collapsed]) .dock-accessory {
     position: absolute;
     bottom: 0;
     block-size: var(--spacing-hit-lg);
@@ -650,7 +664,7 @@
     width: auto;
   }
   @variant md {
-    .dock[data-compact]:not([data-open="true"]) .dock-accessory {
+    .dock[data-compact]:not([data-open="true"], [data-collapsed]) .dock-accessory {
       inset-inline: 0;
       margin-inline: auto;
       width: min(
@@ -658,6 +672,22 @@
         calc(100% - (var(--spacing-desk-margin) + var(--spacing-hit-lg) + var(--spacing-sm)) * 2)
       );
     }
+  }
+  /*
+ * A player alone in the accessory takes the capsule's row while the dock is closed, as the app's
+ * mini player sits beside its tab bar drawn in (`Dock` `yields`): the capsule is a round search
+ * button at the trailing end and the player fills the row up to it, at a status's width and on a
+ * phone from margin to margin, a compact dock's included. Opening widens the capsule into the
+ * field as ever, and the player gives way as the accessory does whenever the dock is up.
+ */
+  .dock[data-collapsed]:not([data-open="true"]) .dock-body {
+    max-width: var(--container-status);
+    margin-inline: auto;
+  }
+  .dock[data-collapsed]:not([data-open="true"]) .dock-accessory {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
   }
   /*
  * A fixed dock arrives once, a beat after the page: it rises from beneath the screen's foot and
@@ -808,6 +838,11 @@
     fill: none;
     stroke-width: 3;
   }
+  /* Set in a line of text (a page's name in its bar), a notch under the text's size. */
+  .dock-ring-inline {
+    inline-size: 0.8em;
+    block-size: 0.8em;
+  }
   .dock-ring-track {
     stroke: var(--color-hairline-1);
   }
@@ -830,8 +865,10 @@
   body:has([data-dock]:not([data-summoned])) footer {
     padding-bottom: calc(var(--spacing-hit-lg) + var(--spacing-page-margin));
   }
-  /* And the accessory's row above it (a player, a hit at most) as well, while there is one. */
-  body:has([data-dock]:not([data-summoned]) .dock-accessory:not(:empty)) footer {
+  /* And the accessory's row above it (a player, a hit at most) as well, while there is one, unless
+     the player stands in the capsule's own row. */
+  body:has([data-dock]:not([data-summoned], [data-inline-player]) .dock-accessory:not(:empty))
+    footer {
     padding-bottom: calc(
       var(--spacing-hit-lg) +
       var(--spacing-page-margin) +
@@ -1735,6 +1772,10 @@
   }
   .dock-fold > * {
     min-width: 0;
+  }
+  /* A player in the capsule's row stands as tall as the capsule, as the two stand in the app. */
+  [data-dock][data-collapsed] .dock-mini-player > .bar-float {
+    block-size: var(--spacing-hit-lg);
   }
   /* A field's action hidden on a phone (the chat's scope, `hidden md:contents`) leaves no gap. */
   @variant max-md {

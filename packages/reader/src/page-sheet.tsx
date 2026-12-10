@@ -121,7 +121,7 @@ interface PageSheetProps {
    * the edge of the sheet it came from shows above it, dimmed: the way back is in view.
    */
   depth?: number;
-  /** Glyph buttons at the top trailing corner, before the page's own and the lower button: the menu. */
+  /** The sheet's menu: glyph buttons at the top trailing corner, after the page's own, last. */
   actions?: ReactNode;
   /**
    * A page pushed inside the sheet over another, as a navigation stack does: a round back button
@@ -420,7 +420,7 @@ export function PageSheet({
                   // Named for where it goes, or plainly where that page's name is not known.
                   aria-label={back.label ? UI_COPY.backTo(back.label) : UI_COPY.back}
                   title={back.label ?? UI_COPY.back}
-                  className="-ms-xs"
+                  className="page-sheet-back"
                   onClick={() => back.onBack()}
                 >
                   <ChevronGlyph direction="back" />
@@ -452,11 +452,12 @@ export function PageSheet({
                 the name and the controls, as one row. */}
             <div ref={setRow} className="page-sheet-subbar" />
             <div className="page-sheet-trail">
-              {/* Two capsules, as the app's toolbar groups its items: the page's (the sheet's menu,
-                then what the page adds, play), then the sheet's own (its size and close). */}
+              {/* Two capsules, as the app's toolbar groups its items: the page's (what the page adds,
+                play, then the sheet's menu, which stands last as the app's More does), then the
+                sheet's own (its size and close). */}
               <div className="glass-group bar-float">
-                {actions}
                 <span ref={setSlot} className="contents" />
+                {actions}
               </div>
               <div className="glass-group bar-float">
                 {pageHref && !paged && !receded ? (
@@ -608,8 +609,8 @@ export function PageSheetFrame({ title, children }: { title: string; children: R
 }
 
 /**
- * Controls a page puts in its sheet's toolbar, at the trailing end after the sheet's menu and
- * before its size and close buttons: a page renders this anywhere in its content, and the buttons appear in the bar, above the page as it
+ * Controls a page puts in its sheet's toolbar, at the trailing end before the sheet's menu and
+ * its size and close buttons: a page renders this anywhere in its content, and the buttons appear in the bar, above the page as it
  * scrolls, for as long as the page is open.
  */
 export function PageSheetActions({ children }: { children: ReactNode }) {
@@ -640,7 +641,7 @@ export function PageSheetBack({ label, onBack }: { label: string; onBack: () => 
         <PageSheetButton
           aria-label={UI_COPY.backTo(label)}
           title={label}
-          className="-ms-xs"
+          className="page-sheet-back"
           onClick={onBack}
         >
           <ChevronGlyph direction="back" />
@@ -653,13 +654,15 @@ export function PageSheetBack({ label, onBack }: { label: string; onBack: () => 
 /**
  * A second row of the sheet's bar, as the scripture pages have beneath the navbar: a page renders
  * this anywhere in its content, and what it holds sits under the page's name, above the page as it
- * scrolls, for as long as the page is open. A page that renders none has a one-row bar.
+ * scrolls, for as long as the page is open. A page that renders none has a one-row bar. What it
+ * holds starts at the leading edge, in line with the name above and the bars above that, as a
+ * toolbar's first item does; a page spreads it with its own classes.
  */
-export function PageSheetRow({ children, ...rest }: ComponentProps<"nav">) {
+export function PageSheetRow({ children, className, ...rest }: ComponentProps<"nav">) {
   const { row } = useContext(SlotContext);
   return row
     ? createPortal(
-        <nav className="flex min-h-hit items-center gap-xs" {...rest}>
+        <nav className={cn("flex min-h-hit items-center gap-xs", className)} {...rest}>
           {children}
         </nav>,
         row,

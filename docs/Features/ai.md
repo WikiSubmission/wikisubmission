@@ -192,8 +192,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     withheld where it is read (`ai_conversation_messages`).
   - A saved chat whose session cannot be read fails with "Sign in again".
   - The toolbar holds Usage (the day's allowance, `AllowanceSummary`), Save this chat (a
-    conversation begun as a guest), History, the scope before the first message, and More: New
-    chat, Share chat and Delete chat.
+    conversation begun as a guest), History, the scope before the first message, then New chat
+    and More (Share chat, Delete chat) once anything is said, as the app's bar.
   - History (`chat-history.tsx`, `chat-saved.ts`) lists the account's chats, the latest first,
     thirty at a time, by period. A chat can be renamed (`rename_ai_conversation`) or removed,
     and History's More removes a stretch of them or all, asked first.

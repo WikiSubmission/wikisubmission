@@ -192,7 +192,7 @@ export function ChatView({
     if (viewer && askedChats) setHistory(true);
   }, [viewer, askedChats]);
   const [usage, setUsage] = useState(false);
-  // The bar's More (New chat, Share chat, Delete chat), as the app's, and what it opens.
+  // The bar's More (Share chat, Delete chat), as the app's, and what it opens.
   const [more, setMore] = useState(false);
   const moreControl = useRef<HTMLSpanElement>(null);
   const [sharing, setSharing] = useState(false);
@@ -316,8 +316,8 @@ export function ChatView({
       {/* History is a page pushed inside the chat: its way back stands at the bar's leading end. */}
       {history ? <PageSheetBack label="Chat" onBack={() => setHistory(false)} /> : null}
       {/* The toolbar as the app's bar holds it: Usage first, saving this conversation, then
-          History, what the answers draw on while nothing is said yet, and More last, which holds
-          New chat, Share chat and Delete chat once anything is said. */}
+          History, what the answers draw on while nothing is said yet, and New chat and More last
+          once anything is said, More holding Share chat and Delete chat. */}
       {history ? null : (
         <PageSheetActions>
           {/* How much of the day's allowance is left, the glyph in its tone, as the app's gauge. */}
@@ -367,6 +367,12 @@ export function ChatView({
               currentLabel={workTitle || undefined}
             />
           ) : null}
+          {/* New chat stands in the bar beside More, as the app's compose does. */}
+          {count ? (
+            <PageSheetButton aria-label="New chat" title="New chat" onClick={reset}>
+              <ComposeGlyph />
+            </PageSheetButton>
+          ) : null}
           {count ? (
             <span ref={moreControl} className="inline-flex">
               <PageSheetButton
@@ -391,14 +397,6 @@ export function ChatView({
       >
         <OptionList>
           {/* Each with its glyph, as the app's menu sets them. */}
-          <Option
-            title="New chat"
-            leading={<ComposeGlyph />}
-            onClick={() => {
-              setMore(false);
-              reset();
-            }}
-          />
           {shareable ? (
             <Option
               title="Share chat"

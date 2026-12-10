@@ -15,7 +15,6 @@ import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { NearAreas } from "../near-areas";
 import { CommunitiesNotice } from "../parts";
-import { YourCommunity } from "../your-community";
 
 const PATH = "/communities";
 const meta: PageMeta = {
@@ -32,8 +31,7 @@ export const metadata = pageMeta(meta);
 export const dynamic = "force-dynamic";
 
 /**
- * The places: a signed-in Submitter's own community first, or the way to choose one; then an area
- * at a time, ordered for the reader by nearness (`NearAreas`), and within it a row a country,
+ * The places, an area at a time, ordered for the reader by nearness (`NearAreas`), and within it a row a country,
  * titled only where a country's own area holds another (an area of many is one row, each card
  * saying its country instead), the places as tiles in the area's tone kept
  * together by region, those near the reader's city first. Each area starts open and folds under
@@ -64,7 +62,6 @@ export default async function Communities() {
       <JsonLd page={meta} />
       <CommunitiesSearch entries={communityEntries(all, online)} />
       <VStack spacing="xl">
-        {viewer?.submitter ? <YourCommunity viewer={viewer} all={all} /> : null}
         {areas.length ? (
           <NearAreas
             areas={areas}

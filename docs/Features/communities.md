@@ -139,9 +139,7 @@ as the list scrolls.
 
 ### Physical
 
-- Your community (`your-community.tsx`): a signed-in Submitter's community as one card, or the
-  way to choose one. Both open the chooser.
-- Then an area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
+- An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
   title.
@@ -379,6 +377,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, the site's Communities front page no longer opens on Your
+  community; a reader's own community is chosen and changed on its page and in the dashboard, and
+  its tile is still marked as theirs.
 - 2026-12-09: At the owner's request, the site's Communities pages stand under a bar of their own
   holding the Physical and Online choice, as the Library's do, and beneath them the way down to
   the page (area, country, vicinity, place) in place of each page's back button, and a vicinity's Upcoming

@@ -416,13 +416,27 @@ private struct DeckCardView: View {
     .solidSurface()
     .clipShape(shape)
     .accessibilityAction(named: Text("Show question"), turn)
+    // The card in hand reads its verses, and its deeper questions', before it is turned, so each
+    // fold over them opens on the verses whole rather than on bare keys.
+    .task(id: held) {
+      guard held else { return }
+      await StudyVerses.readAhead(card.verses + card.deeper.flatMap(\.verses))
+    }
   }
 
   /// Verses, in the glass with its chevron leading, after Ask: the verses the answer rests on stand
-  /// folded; pressed, they drop open beneath the row and the chevron turns up.
+  /// folded; pressed, they drop open beneath the row and the chevron turns up. They open once their
+  /// text is read, read ahead as the card came into the hand and so rarely waited on.
   private var seeVerses: some View {
     Button {
-      withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { seeing.toggle() }
+      if seeing {
+        fold(open: false)
+      } else {
+        Task {
+          await StudyVerses.readAhead(card.verses)
+          fold(open: true)
+        }
+      }
     } label: {
       HStack(spacing: WSTokens.Space.xs) {
         Image(systemName: "chevron.down")
@@ -433,6 +447,10 @@ private struct DeckCardView: View {
     }
     .glassAction(size: .small)
     .accessibilityValue(seeing ? Text("Shown") : Text("Folded"))
+  }
+
+  private func fold(open: Bool) {
+    withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { seeing = open }
   }
 
   /// A deeper question as words in the accent, a chevron after them (`FoldLabel`), quieter than the glass

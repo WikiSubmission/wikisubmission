@@ -275,6 +275,7 @@ export function SettingsSheet({
                   title={t.label}
                   subtitle={native(t)}
                   selected={state.also.includes(id)}
+                  multiple
                   onClick={() => toggleAlso(id)}
                 />
               ))}

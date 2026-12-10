@@ -1,6 +1,5 @@
 package org.wikisubmission.android.features.quran
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +32,7 @@ import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.LocalFrame
 import org.wikisubmission.android.design.PageSection
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.design.RoomBar
 import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.RowShelf
@@ -108,7 +108,7 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
   val label = stringResource(R.string.sura_row, chapter.number, title, chapter.titleTransliterated)
   Row(
     modifier.fillMaxWidth()
-      .clickable(onClick = onClick)
+      .rowPress(onClick = onClick)
       .clearAndSetSemantics {
         contentDescription = label
         role = Role.Button

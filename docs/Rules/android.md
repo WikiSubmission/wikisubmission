@@ -61,6 +61,8 @@ is rewritten as its screens are.
 - Every surface goes through `design/Surfaces.kt`, as the iOS app's go through `Glass.swift`: a
   card is the site's `card-surface` with its lift, what floats is the glass tone with its
   stroke and lift, and nothing else takes a shadow.
+- A row that acts takes `rowPress` (`design/Press.kt`), so its highlight is rounded; never a bare
+  `clickable` on a row.
 - Both appearances follow the system. Check a screen in each.
 
 ## Before a reading screen is settled

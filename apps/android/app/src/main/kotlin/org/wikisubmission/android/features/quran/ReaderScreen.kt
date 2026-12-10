@@ -2,6 +2,7 @@ package org.wikisubmission.android.features.quran
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -21,11 +22,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -92,12 +96,25 @@ fun ReaderScreen(
   val all = (chapters as? Load.Ready)?.value.orEmpty()
   val named = all.associateBy { it.number }
   val list = rememberLazyListState()
+  // The page runs up under the bar, so what is read starts at the bar's foot.
+  val density = LocalDensity.current
+  var barFoot by remember { mutableIntStateOf(0) }
+  val headHeight = remember { mutableIntStateOf(0) }
   // The verse at the top of the page, under the bar: the sura's opening is the list's first item.
   val reached by remember(list, sura) {
     derivedStateOf {
       val verses = (sura as? Load.Ready)?.value?.numbered ?: return@derivedStateOf null
-      val top = list.layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size > 0 } ?: return@derivedStateOf null
+      val top = list.layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size > barFoot } ?: return@derivedStateOf null
       verses.getOrNull(top.index - 1)?.number
+    }
+  }
+  // Whether the cover's head, its name to its facts, still stands below the bar, which stays
+  // clear and dark over it and shows its own title only once the head has passed beneath.
+  val overCover by remember(list, sura) {
+    derivedStateOf {
+      if (sura !is Load.Ready) return@derivedStateOf false
+      val head = list.layoutInfo.visibleItemsInfo.firstOrNull() ?: return@derivedStateOf false
+      head.index == 0 && head.offset + headHeight.value > barFoot
     }
   }
   val keep by rememberUpdatedState {
@@ -119,11 +136,25 @@ fun ReaderScreen(
         onBack,
         title = { SuraTitle(chapter, named[chapter], reached, all, recent.all, onSura) },
         actions = { ReaderMenu(chapter, named[chapter], bookmarks) },
+        overCover = overCover,
       )
     },
   ) { bars ->
-    LoadView(sura, retry = model::load) { text ->
-      SuraPage(text, verse, bookmarks, list, bars, before = named[chapter - 1], after = named[chapter + 1], onSura = onSura)
+    barFoot = with(density) { bars.calculateTopPadding().roundToPx() }
+    LoadView(sura, retry = model::load, Modifier.padding(top = bars.calculateTopPadding())) { text ->
+      SuraPage(
+        text,
+        verse,
+        bookmarks,
+        list,
+        bars,
+        head = {
+          named[chapter]?.let { CoverHead(it, all, recent.all, onSura, Modifier.onSizeChanged { size -> headHeight.value = size.height }) }
+        },
+        before = named[chapter - 1],
+        after = named[chapter + 1],
+        onSura = onSura,
+      )
     }
   }
 }
@@ -135,6 +166,7 @@ private fun SuraPage(
   bookmarks: Bookmarks,
   list: LazyListState,
   bars: PaddingValues,
+  head: @Composable () -> Unit,
   before: Chapter?,
   after: Chapter?,
   onSura: (Int) -> Unit,
@@ -143,29 +175,37 @@ private fun SuraPage(
   var picked by rememberSaveable { mutableStateOf<Int?>(null) }
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
   var landed by rememberSaveable { mutableStateOf(false) }
+  val top = with(LocalDensity.current) { (bars.calculateTopPadding() + WSTokens.Space.sm).roundToPx() }
   LaunchedEffect(land) {
     val index = verses.indexOfFirst { it.number == land }
-    // The sura's opening is the list's first item, so a verse stands one after its place.
-    if (!landed && index >= 0) list.scrollToItem(index + 1)
+    // The sura's opening is the list's first item, so a verse stands one after its place, landed
+    // at the bar's foot since the page runs up beneath the bar.
+    if (!landed && index >= 0) list.scrollToItem(index + 1, -top)
     landed = true
   }
 
   val margin = WSTokens.Space.pageMargin
   val direction = LocalLayoutDirection.current
+  // The cover runs to the screen's edges and up under the bar; what follows keeps the page's margin.
+  val inset = Modifier.padding(horizontal = margin)
   LazyColumn(
     state = list,
     contentPadding =
       PaddingValues(
-        start = margin + bars.calculateStartPadding(direction),
-        end = margin + bars.calculateEndPadding(direction),
-        top = bars.calculateTopPadding() + WSTokens.Space.sm,
+        start = bars.calculateStartPadding(direction),
+        end = bars.calculateEndPadding(direction),
         bottom = bars.calculateBottomPadding() + WSTokens.Space.lg,
       ),
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
   ) {
-    item(key = "opening") { Opening(text) }
+    item(key = "opening") {
+      Column {
+        head()
+        Opening(text, inset.padding(top = WSTokens.Space.xl))
+      }
+    }
     items(verses, key = { it.number }) { verse ->
-      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+      Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         text.subtitles[verse.number]?.let { SubtitleLine(it) }
         VerseBody(
           verse,
@@ -178,7 +218,7 @@ private fun SuraPage(
         text.footnotes[verse.number]?.let { Footnotes(verse.key, it, Modifier.padding(horizontal = WSTokens.Space.md)) }
       }
     }
-    item(key = "foot") { Foot(before, after, onSura) }
+    item(key = "foot") { Box(inset) { Foot(before, after, onSura) } }
   }
 
   verses.firstOrNull { it.number == picked }?.let { verse ->
@@ -197,8 +237,8 @@ private fun SuraPage(
  * opens with one, the one glyph in the system's Arabic over its words.
  */
 @Composable
-private fun Opening(text: SuraText) {
-  Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+private fun Opening(text: SuraText, modifier: Modifier = Modifier) {
+  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
     text.subtitles[0]?.let { SubtitleLine(it) }
     text.basmalah?.let { basmalah ->
       RoleText(BASMALAH, WSTokens.Role.title, Modifier.fillMaxWidth(), align = TextAlign.Center)

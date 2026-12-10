@@ -2,7 +2,6 @@ package org.wikisubmission.android.features.quran
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +38,7 @@ import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.StackBar
 import org.wikisubmission.android.design.TABULAR
@@ -152,7 +152,7 @@ private fun BookmarkRow(
 ) {
   Row(
     Modifier.fillMaxWidth()
-      .clickable(onClick = onOpen)
+      .rowPress(onClick = onOpen)
       .padding(start = WSTokens.Space.pageMargin, end = WSTokens.Space.xs)
       .padding(vertical = WSTokens.Space.sm),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),

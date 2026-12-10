@@ -28,7 +28,7 @@ What it has, against the iOS app:
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, Settings a sheet not built | The same, Settings whole, notices and History in the bars |
 | The Quran's front | The day's verse, where the reader is on its cover, Bookmarks and Random, Chapters as a shelf of rows with their covers | The same, with the Daily reading's card, the languages, the shelves' sheets and order, Recent, the appendices, Explore and Ask |
-| The reader | Verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura | The same, with every language, Reading mode, the words, recitation, the cover at its head, and Select, Ask, the reading style and the languages in the menu |
+| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura | The same, with every language, Reading mode, the words, recitation, and Select, Ask, the reading style and the languages in the menu |
 | A verse's sheet | The verse, Copy, Share, Bookmark | The study: the words, roots, notes, SubmissionAI |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
@@ -91,6 +91,12 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   as the front stands. Continue is the first of the places the reader kept (`RecentReads`), or
   Sura 1 to begin. The covers are the site's own files in `packages/ui/assets/covers`, bundled
   as assets and decoded at the size shown (`design/Covers.kt`).
+- **The reader's head.** The sura opens on its cover (`CoverHead.kt`), as the iOS app's does: the
+  painting the screen's width, run up under the bar, faded into the dark page, the name, the
+  transliteration and the facts over its foot, dark in both appearances. While the head stands
+  below the bar, the bar lays no ground, its glass and the status bar's icons take the dark
+  appearance and its own title waits; past it, the bar is as on any page. A verse landed on
+  stands at the bar's foot.
 - **Surfaces.** Every fill, rim and lift is drawn in `design/Surfaces.kt`, as the iOS app draws
   them in `Glass.swift`: a card is the site's `card-surface` (the frost on the page, the sheen,
   the rim, the hairline and the card's lift), and what floats (the tab bar, a bar's buttons) is
@@ -130,6 +136,11 @@ The Quran's four tables and the day's verse (`quran_days`), read only. The site'
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
 ## Decisions
+
+- 2026-12-10: The reader opens on the sura's cover as the iOS app's does, the name over its foot
+  the door to every sura. Android's own overscroll stands in for the painting stretching to meet
+  a pull. A row that acts presses inside its rounded corners (`design/Press.kt`), as the site's
+  hover and the iOS app's rows are rounded, rather than the square a bare `clickable` paints.
 
 - 2026-12-10: The Quran's front is the iOS app's, as far as Android has screens for: the day's
   verse on glass and the Continue card on its cover in a row that swipes, Bookmarks and Random

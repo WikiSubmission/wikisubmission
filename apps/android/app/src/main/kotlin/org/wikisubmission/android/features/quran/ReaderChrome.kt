@@ -45,6 +45,7 @@ import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.PopoverHeight
 import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -94,17 +95,33 @@ fun SuraTitle(
         )
       }
     }
-    val recentKeys by recent.collectAsStateWithLifecycle()
-    val byNumber = chapters.associateBy { it.number }
-    Popover(open, onClose = { open = false }, width = PopoverWidth) {
-      ChoiceList(
-        choices = chapters,
-        recent = recentKeys.mapNotNull { byNumber[it.chapter] },
-        current = chapter,
-      ) {
-        open = false
-        if (it != chapter) onSura(it)
-      }
+    SuraChooser(open, onClose = { open = false }, chapter, chapters, recent, onSura)
+  }
+}
+
+/**
+ * Every sura in a popover where a sura's name stands, those read lately first (`ChoiceList`); one
+ * picked other than the one open takes its place. The bar's title and the cover's name open it.
+ */
+@Composable
+fun SuraChooser(
+  open: Boolean,
+  onClose: () -> Unit,
+  chapter: Int,
+  chapters: List<Chapter>,
+  recent: StateFlow<List<VerseKey>>,
+  onSura: (Int) -> Unit,
+) {
+  val recentKeys by recent.collectAsStateWithLifecycle()
+  val byNumber = chapters.associateBy { it.number }
+  Popover(open, onClose = onClose, width = PopoverWidth) {
+    ChoiceList(
+      choices = chapters,
+      recent = recentKeys.mapNotNull { byNumber[it.chapter] },
+      current = chapter,
+    ) {
+      onClose()
+      if (it != chapter) onSura(it)
     }
   }
 }
@@ -153,7 +170,7 @@ private fun ChoiceHeading(text: String) {
 private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit) {
   Row(
     Modifier.fillMaxWidth()
-      .clickable(role = Role.Button) { choose(chapter.number) }
+      .rowPress { choose(chapter.number) }
       .semantics { selected = current }
       .heightIn(min = WSTokens.Space.hit)
       .padding(horizontal = WSTokens.Space.md),

@@ -1,5 +1,6 @@
 package org.wikisubmission.android.design
 
+import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,22 +20,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.core.view.WindowCompat
 import org.wikisubmission.android.R
+import org.wikisubmission.tokens.LocalDarkAppearance
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
@@ -80,16 +88,48 @@ fun RoomBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null) 
 
 /**
  * The bar of a screen pushed in a room: Back as a round glass button at the leading end, the
- * screen's name beside it, its own buttons at the trailing end.
+ * screen's name beside it, its own buttons at the trailing end. Over a cover (`overCover`), as
+ * the iOS app's bar stands over a page's painting, it lays no ground, its glass and the status
+ * bar take the dark appearance, and the name waits until the cover's own has passed beneath it.
  */
 @Composable
-fun StackBar(onBack: () -> Unit, title: @Composable () -> Unit, actions: (@Composable RowScope.() -> Unit)? = null) {
-  BarRow {
-    Box(Modifier.size(WSTokens.Space.hit).clip(CircleShape).floatingGlass(CircleShape)) {
-      BarGlyph(R.drawable.chevron_back, stringResource(R.string.back), onBack)
+fun StackBar(
+  onBack: () -> Unit,
+  title: @Composable () -> Unit,
+  actions: (@Composable RowScope.() -> Unit)? = null,
+  overCover: Boolean = false,
+) {
+  StatusBarsOnDark(overCover)
+  CompositionLocalProvider(LocalDarkAppearance provides (overCover || LocalDarkAppearance.current)) {
+    BarRow(ground = !overCover) {
+      Box(Modifier.size(WSTokens.Space.hit).clip(CircleShape).floatingGlass(CircleShape)) {
+        BarGlyph(R.drawable.chevron_back, stringResource(R.string.back), onBack)
+      }
+      Box(
+        Modifier.weight(1f)
+          .alpha(if (overCover) 0f else 1f)
+          .then(if (overCover) Modifier.clearAndSetSemantics {} else Modifier),
+      ) {
+        title()
+      }
+      actions?.let { BarGroup(it) }
     }
-    Box(Modifier.weight(1f)) { title() }
-    actions?.let { BarGroup(it) }
+  }
+}
+
+/**
+ * The status bar's icons drawn light while a dark cover stands under them, and given back to the
+ * appearance's own when it leaves.
+ */
+@Composable
+private fun StatusBarsOnDark(dark: Boolean) {
+  val view = LocalView.current
+  val appearanceDark = LocalDarkAppearance.current
+  DisposableEffect(view, dark, appearanceDark) {
+    val window = (view.context as? Activity)?.window
+    val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+    bars?.isAppearanceLightStatusBars = !(dark || appearanceDark)
+    onDispose { bars?.isAppearanceLightStatusBars = !appearanceDark }
   }
 }
 
@@ -98,12 +138,13 @@ fun StackBar(onBack: () -> Unit, title: @Composable () -> Unit, actions: (@Compo
  * space, as the iOS app's bar lets the scroll's edge soften under it.
  */
 @Composable
-private fun BarRow(content: @Composable RowScope.() -> Unit) {
+private fun BarRow(ground: Boolean = true, content: @Composable RowScope.() -> Unit) {
   val page = WSTokens.Color.page.color
   val fade = WSTokens.Space.md
   Row(
     Modifier.fillMaxWidth()
       .drawBehind {
+        if (!ground) return@drawBehind
         drawRect(page)
         drawRect(
           Brush.verticalGradient(listOf(page, Color.Transparent), startY = size.height, endY = size.height + fade.toPx()),

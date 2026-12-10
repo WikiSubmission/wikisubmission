@@ -132,7 +132,7 @@ private struct QuranHead: View {
       ScrollView(.horizontal) {
         HStack(spacing: WSTokens.Space.sm) {
           // The languages read first, by name, raising their choices (`LanguagesSheet`).
-          Button(ReaderSettings.shared.languagesShort, systemImage: "globe") { choosingLanguages = true }
+          Button(ReaderSettings.shared.languagesMark, systemImage: "globe") { choosingLanguages = true }
             .glassAction(size: .small)
             .accessibilityLabel("Languages, \(ReaderSettings.shared.languagesLabel)")
           Button("Bookmarks", systemImage: "bookmark") { router.show(.bookmarks) }

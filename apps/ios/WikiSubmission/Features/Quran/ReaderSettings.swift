@@ -356,12 +356,11 @@ final class ReaderSettings {
     mode == .verses ? additional.compactMap { if case .translation(let t) = $0 { t } else { nil } } : []
   }
 
-  /// The languages as the Quran's front names them on its chip, in plain words: the one read (the
-  /// Arabic, read in the original) by its name, those beside it counted, "English and 2 more", as
-  /// the site's front names them (`LanguagesButton`).
-  var languagesShort: String {
-    let read = readsOriginal ? String(localized: "Arabic") : primary.label
-    return besides.isEmpty ? read : String(localized: "\(read) and \(besides.count) more")
+  /// The languages as the Quran's front names them on its button, in little room: the one read (the
+  /// Arabic, read in the original), then those beside it, "EN · FA", as the site's front names
+  /// them (`LanguagesButton`). The plain words ("English and 2 more") outgrew a phone's row.
+  var languagesMark: String {
+    ([readsOriginal ? "AR" : primary.mark] + besides.map(\.mark)).joined(separator: " · ")
   }
 
   /// The same, said whole: "English and Persian".

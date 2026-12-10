@@ -1,13 +1,14 @@
 import SwiftUI
 import WSTokens
 
-/// The reader's languages in a sheet, raised from the chip on the Quran's front, as the site's
+/// The reader's languages in a sheet, raised from the button on the Quran's front, as the site's
 /// Languages sheet (`SettingsSheet` in `apps/web/components/reader/settings-sheet.tsx`) sets them:
-/// Translation, a list of the twelve with their own names (in Reading the original Arabic first);
-/// then in Verses, With each verse, the Arabic (with Word by word beneath it while it is on), the
-/// transliteration, the subtitles and the footnotes as switches, and More translations, a list to
-/// add and remove. The same settings as the reader's menu (`ReaderMenu`), so a choice here is the
-/// reader's too.
+/// Translations, the one read (a list of the twelve with their own names, in Reading the original
+/// Arabic first) and in Verses More translations, a list to add and remove; then in Verses, With
+/// each verse, the Arabic (with Word by word beneath it while it is on), the transliteration, the
+/// subtitles and the footnotes as switches, and a Preview, one verse as the reader draws it in
+/// these settings (`LanguagesPreview`). The same settings as the reader's menu (`ReaderMenu`), so
+/// a choice here is the reader's too.
 struct LanguagesSheet: View {
   @Environment(\.dismiss) private var dismiss
   private let settings = ReaderSettings.shared
@@ -17,11 +18,19 @@ struct LanguagesSheet: View {
     NavigationStack {
       List {
         Group {
-          Section {
+          Section("Translations") {
             NavigationLink {
               TranslationList()
             } label: {
               LabeledContent("Translation", value: settings.readsOriginal ? String(localized: "Arabic") : settings.primary.label)
+            }
+            if settings.mode == .verses {
+              NavigationLink {
+                MoreTranslationsList()
+              } label: {
+                let more = settings.additional.compactMap { if case .translation(let t) = $0 { t.label } else { nil } }
+                LabeledContent("More translations", value: more.isEmpty ? String(localized: "None") : more.formatted(.list(type: .and)))
+              }
             }
           }
           if settings.mode == .verses {
@@ -36,16 +45,19 @@ struct LanguagesSheet: View {
               Toggle("Transliteration", isOn: shown(.transliteration))
               Toggle("Subtitles", isOn: $settings.subtitles)
               Toggle("Footnotes", isOn: $settings.footnotes)
-              NavigationLink {
-                MoreTranslationsList()
-              } label: {
-                let more = settings.additional.compactMap { if case .translation(let t) = $0 { t.label } else { nil } }
-                LabeledContent("More translations", value: more.isEmpty ? String(localized: "None") : more.formatted(.list(type: .and)))
-              }
             }
           }
         }
         .panelRows()
+        // The verse stands on its own card, as in the reader, rather than on a row.
+        if settings.mode == .verses {
+          Section("Preview") {
+            LanguagesPreview()
+              .listRowBackground(Color.clear)
+              .listRowInsets(EdgeInsets())
+              .listRowSeparator(.hidden)
+          }
+        }
       }
       .listStyle(.insetGrouped)
       .groupedBackground()
@@ -60,6 +72,79 @@ struct LanguagesSheet: View {
   /// A switch for one thing each verse carries, on while it is shown.
   private func shown(_ language: Additional) -> Binding<Bool> {
     Binding(get: { settings.additional.contains(language) }, set: { _ in settings.toggle(language) })
+  }
+}
+
+/// One verse as the reader draws it in the settings chosen, beneath them, so a switch shows what it
+/// does before the sura is opened: 2:20, which carries a subtitle and a footnote, so every switch
+/// changes something. Read again whenever the languages or the words change; the other switches
+/// only show or hide what is already read. The reader's own card (`VerseRow`), held still: a
+/// preview, not a verse to act on.
+private struct LanguagesPreview: View {
+  static let key = VerseKey(chapter: 2, verse: 20)
+  private let settings = ReaderSettings.shared
+  @State private var verse: Verse?
+  @State private var words: [WordRow.Word] = []
+  @State private var footnotes: [String] = []
+  @State private var subtitle: String?
+  @State private var failed = false
+
+  /// What the read depends on: the languages, in order, and whether the words are shown.
+  private var reading: String {
+    settings.translations.map(\.rawValue).joined(separator: ",") + (settings.showsWords ? "+words" : "")
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+      if let verse {
+        if settings.subtitles, let subtitle { SubtitleLine(text: subtitle) }
+        VerseRow(
+          verse: verse, words: settings.showsWords ? words : [],
+          footnotes: settings.footnotes ? footnotes : [],
+          live: false, picked: false, about: {}
+        )
+        .allowsHitTesting(false)
+      } else if failed {
+        Text("The verse could not be read.")
+          .role(WSTokens.Role.subhead)
+          .foregroundStyle(WSTokens.Color.ink3)
+          .frame(maxWidth: .infinity)
+      } else {
+        ProgressView().frame(maxWidth: .infinity)
+      }
+    }
+    .task(id: reading) { await load() }
+  }
+
+  private func load() async {
+    let translations = settings.translations
+    let primary = settings.primary
+    do {
+      async let row = QuranAPI.verse(Self.key, in: translations)
+      async let notes = QuranAPI.footnotes(Self.key, in: primary)
+      async let heading = QuranAPI.subtitle(Self.key, in: primary)
+      async let rows = wordsRead(settings.showsWords)
+      guard let row = try await row else { failed = true; return }
+      var texts: [Translation: String] = [:]
+      for t in translations { texts[t] = row[t.rawValue]?.stringValue ?? "" }
+      let read = Verse(
+        chapterNumber: Self.key.chapter, verseNumber: Self.key.verse,
+        arabic: row["arabic"]?.stringValue ?? "", transliterated: row["transliterated"]?.stringValue ?? "",
+        texts: texts
+      )
+      footnotes = (try? await notes) ?? []
+      subtitle = try? await heading
+      words = (try? await rows)?.first(where: { $0.verseNumber == Self.key.verse })?.words ?? []
+      verse = read
+      failed = false
+    } catch {
+      if verse == nil { failed = true }
+    }
+  }
+
+  /// The verse's words where word by word is on; none otherwise.
+  private func wordsRead(_ shown: Bool) async throws -> [WordRow] {
+    shown ? try await QuranAPI.words(Self.key.chapter, verse: Self.key.verse) : []
   }
 }
 

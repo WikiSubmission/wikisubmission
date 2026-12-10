@@ -8,6 +8,7 @@ import {
   NavLink,
   Option,
   OptionGroup,
+  OptionHeading,
   OptionList,
   OptionSwitch,
   Sheet,
@@ -15,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { type Place, type ReaderState, readerHref, withSettings } from "../../lib/reader/href";
 import type { SettingsScreen } from "../../lib/reader/settings";
+import { LanguagesPreview } from "./languages-preview";
 
 // The languages readers are offered: one still being written is left out.
 export const entries = (
@@ -87,9 +89,11 @@ function Back({ title, onBack }: { title: string; onBack: () => void }) {
  * The reader's languages, as the app's reader holds them in its one menu: titled sections of rows,
  * each choice applying at once. A sura's languages menu opens it on a list (Translation or More
  * translations); a results sheet's menu opens it whole. Translation, a list of the twelve with
- * their native names. With each verse, where verses stand as cards (not in Reading, which sets the
- * primary alone): Arabic, with Word by word beneath it while it is on, and Transliteration as switches, and More translations, a list to add and
- * remove, each adding its verse text beneath the primary in the order chosen. The recitation's
+ * their native names, and where verses stand as cards (not in Reading, which sets the primary
+ * alone) More translations, a list to add and remove, each adding its verse text beneath the
+ * primary in the order chosen. With each verse: Arabic, with Word by word beneath it while it is
+ * on, Transliteration, Subtitles and Footnotes as switches. Then a Preview, one verse as the
+ * reader draws it in these settings (`LanguagesPreview`). The recitation's
  * own choices are the player's (`RecitationSheet`). Every choice is one navigation that keeps the
  * place on the page.
  */
@@ -172,56 +176,68 @@ export function SettingsSheet({
     <Sheet open={open} onClose={onClose} title={TITLES[screen]}>
       <div ref={body} className="contents">
         {screen === "settings" ? (
-          <OptionList>
-            <OptionGroup>
-              <Option
-                title="Translation"
-                value={TRANSLATIONS[state.primary].label}
-                opens
-                data-opens="translation"
-                onClick={() => show("translation")}
-              />
-            </OptionGroup>
-            {reading ? null : (
-              <OptionGroup heading="With each verse">
-                <OptionSwitch
-                  title="Arabic"
-                  checked={state.arabic}
-                  onChange={(on) => go({ ...state, arabic: on })}
-                />
-                {state.arabic ? (
-                  <OptionSwitch
-                    title="Word by word"
-                    subtitle="Each Arabic word over its meaning"
-                    checked={state.words}
-                    onChange={(on) => go({ ...state, words: on })}
-                  />
-                ) : null}
-                <OptionSwitch
-                  title="Transliteration"
-                  checked={state.translit}
-                  onChange={(on) => go({ ...state, translit: on })}
-                />
-                <OptionSwitch
-                  title="Subtitles"
-                  checked={state.subtitles}
-                  onChange={(on) => go({ ...state, subtitles: on })}
-                />
-                <OptionSwitch
-                  title="Footnotes"
-                  checked={state.notes}
-                  onChange={(on) => go({ ...state, notes: on })}
-                />
+          <>
+            <OptionList>
+              <OptionGroup heading="Translations">
                 <Option
-                  title="More translations"
-                  value={more}
+                  title="Translation"
+                  value={TRANSLATIONS[state.primary].label}
                   opens
-                  data-opens="more"
-                  onClick={() => show("more")}
+                  data-opens="translation"
+                  onClick={() => show("translation")}
                 />
+                {reading ? null : (
+                  <Option
+                    title="More translations"
+                    value={more}
+                    opens
+                    data-opens="more"
+                    onClick={() => show("more")}
+                  />
+                )}
               </OptionGroup>
+              {reading ? null : (
+                <OptionGroup heading="With each verse">
+                  <OptionSwitch
+                    title="Arabic"
+                    checked={state.arabic}
+                    onChange={(on) => go({ ...state, arabic: on })}
+                  />
+                  {state.arabic ? (
+                    <OptionSwitch
+                      title="Word by word"
+                      subtitle="Each Arabic word over its meaning"
+                      checked={state.words}
+                      onChange={(on) => go({ ...state, words: on })}
+                    />
+                  ) : null}
+                  <OptionSwitch
+                    title="Transliteration"
+                    checked={state.translit}
+                    onChange={(on) => go({ ...state, translit: on })}
+                  />
+                  <OptionSwitch
+                    title="Subtitles"
+                    checked={state.subtitles}
+                    onChange={(on) => go({ ...state, subtitles: on })}
+                  />
+                  <OptionSwitch
+                    title="Footnotes"
+                    checked={state.notes}
+                    onChange={(on) => go({ ...state, notes: on })}
+                  />
+                </OptionGroup>
+              )}
+            </OptionList>
+            {/* The verse stands on its own card, as in the reader, on the sheet rather than in the
+              settings' panel. */}
+            {reading ? null : (
+              <section className="mt-md">
+                <OptionHeading alignment="leading">Preview</OptionHeading>
+                <LanguagesPreview state={state} />
+              </section>
             )}
-          </OptionList>
+          </>
         ) : screen === "translation" ? (
           <>
             {start === "settings" ? <Back title={TITLES.translation} onBack={back} /> : null}

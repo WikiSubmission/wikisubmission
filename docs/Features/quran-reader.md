@@ -182,9 +182,11 @@ fails on one that does.
 A sura's second row holds its languages beside its modes (`components/reader/sura-row.tsx`,
 `reading-modes.md`). The languages sheet (`components/reader/settings-sheet.tsx`, opened through
 `lib/reader/settings.ts`) keeps the sections of the app's reader menu, each choice applying at
-once as one navigation that keeps the place on the page: Translation, a list of the twelve; With
-each verse, Arabic and Transliteration as switches and More translations a list to add and
-remove. In the reader the dock applies them; over any other page the site's sheets do
+once as one navigation that keeps the place on the page: Translations, the one read (a list of
+the twelve) and More translations (a list to add and remove); With each verse, Arabic, Word by
+word, Transliteration, Subtitles and Footnotes as switches; then a Preview, 2:20 (which carries a
+subtitle and a footnote) drawn as the reader's card in the settings chosen
+(`components/reader/languages-preview.tsx`), as the app's sheet shows it. In the reader the dock applies them; over any other page the site's sheets do
 (`components/site-verse-sheets.tsx`), so a sura raised over the home page reads in the languages
 chosen there too. The recitation's choices are the player's own (`quran-data.md`).
 
@@ -264,8 +266,8 @@ order (`_explore/explore.tsx`):
    latest of the Quran in the reader's history (`history.md`). Before history is known, and with
    none, Continue shows the place the browser keeps (`ws.quran.lastVerse`, written by
    `useVerseInView` as the reader scrolls); before anything is read, Begin and the first sura.
-3. The languages first (`LanguagesButton`: the one read by name, the others counted, "English
-   and 2 more", raising the languages sheet), then Random verse (`RandomVerseButton`: any verse
+3. The languages first (`LanguagesButton`: each by its two letters, the one read first, "EN ·
+   FA", raising the languages sheet), then Random verse (`RandomVerseButton`: any verse
    of the book, each as likely, chosen in the browser after the page loads) and Bookmarks, in
    glass, in a row that scrolls sideways where the three outgrow a phone (`Rail`), each label
    whole; the app's row does the same.
@@ -389,6 +391,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, the languages button names them by their two letters ("EN ·
+  FA") on both platforms rather than "English and 2 more", which outgrew a phone's row; the
+  sheet gathers both translation lists under Translations and ends with a preview of 2:20, the
+  owner's choice of verse, as it carries every thing a switch shows.
 - 2026-12-09: At the owner's request, on the branch `exp/compact-suras` to inspect: readers found
   the sura posters handsome but too large to find a sura among. A sura, the introduction and an
   appendix are now rows, each its number, a 44 square of its painting and its name (`Row`'s

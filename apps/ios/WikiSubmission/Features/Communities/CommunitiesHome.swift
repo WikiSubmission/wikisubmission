@@ -1062,8 +1062,7 @@ struct OnlineCommunity: Decodable, Identifiable, Hashable {
   }
 }
 
-/// The communities, as the site's page sets them: a signed-in Submitter's own community first as
-/// one card, with the way to change it; then every region under its title, the person's own first
+/// The communities, as the site's page sets them: every region under its title, the person's own first
 /// and then by nearness (`Community.byNearness`), each folding under the chevron at its
 /// title's end, every region open at first as the site's page opens them (Explore alone opens one),
 /// and within one a shelf of cards a country (`CommunityCard`), those within a drive first with
@@ -1082,7 +1081,6 @@ struct CommunitiesHome: View {
   @Environment(Session.self) private var session
   @State private var physical: Loadable<[Community]> = .idle
   @State private var online: [OnlineCommunity] = []
-  @State private var choosing = false
   @State private var kind: Kind = .physical
   /// Every community as one list, the sheet Explore's search raises (`CommunitySearch`), and the
   /// one picked there, opened here once it has lowered.
@@ -1115,8 +1113,6 @@ struct CommunitiesHome: View {
       country: Locale.current.region?.identifier
     )
   }
-
-  private var isSubmitter: Bool { session.user != nil && session.profile?.religion == "submitter" }
 
   /// The regions, as the onboarding's community step reads them from here.
   @MainActor static var areas: [Community.Area] { Community.areas }
@@ -1162,36 +1158,6 @@ struct CommunitiesHome: View {
                 .buttonStyle(.plain)
             }
           } else {
-            if isSubmitter {
-              Section {
-                if let mine = all.first(where: { $0.id == session.profile?.communityID }) {
-                  // The card and the way to change it as one row, so Change stands just under it
-                  // rather than a whole row's room away.
-                  VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-                    let near = store.contents.place.map { Community.near([mine], to: $0) } ?? []
-                    Button { router.show(.community(mine.id)) } label: {
-                      CommunityCard(community: mine, near: !near.isEmpty, yours: true)
-                    }
-                      .cardLink()
-                    Button("Change") { choosing = true }
-                      .glassAction(size: .small)
-                  }
-                  .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.sm, trailing: WSTokens.Space.pageMargin))
-                  .listRowSeparator(.hidden)
-                  .listRowBackground(Color.clear)
-                } else {
-                  // As Practices stands with no city: the sentence centered, the one action beneath.
-                  EmptyState(CommunityWords.empty) {
-                    Button(CommunityWords.choose) { choosing = true }.glassAction(size: .small)
-                  }
-                  .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: WSTokens.Space.pageMargin))
-                  .listRowSeparator(.hidden)
-                  .listRowBackground(Color.clear)
-                }
-              } header: {
-                heading("Your community")
-              }
-            }
             // Those within a drive of the kept city lead their region, nearest first, each marked.
             let near = store.contents.place.map { Community.near(all, to: $0) } ?? []
             let nearIDs = Set(near.map(\.id))
@@ -1269,10 +1235,6 @@ struct CommunitiesHome: View {
     // above two pinned rows of chips stuttered as the list scrolled and left a gap above them.
     .navigationBarTitleDisplayMode(.inline)
     .appSearchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "City, region or country")
-    .sheet(isPresented: $choosing) {
-      NavigationStack { CommunityChooser(communities: physical.value ?? []) }
-        .environment(session)
-    }
     .toolbar {
       // Every community as one list by area, the sheet Explore's search raises.
       ToolbarItem(placement: .topBarTrailing) {
@@ -2145,103 +2107,6 @@ struct WayRow: View {
     .disabled(url == nil && copies == nil)
     .accessibilityHint(copies != nil ? Text("Copies the name") : Text(""))
     .textSelection(.enabled)
-  }
-}
-
-/// The chooser, as the dashboard's: None first, then each community under its region in the
-/// areas' order; a choice is kept at once through `set_member`.
-private struct CommunityChooser: View {
-  let communities: [Community]
-  @Environment(Session.self) private var session
-  @Environment(\.dismiss) private var dismiss
-  @State private var saving = false
-  @State private var failed = false
-  @State private var query = ""
-  /// The community as the sheet showed it when a choice was made, held while the choice is kept
-  /// and the sheet goes down: read live, the check moved and None came or went before it closed.
-  @State private var held: String??
-
-  /// The community the sheet shows as chosen.
-  private var current: String? { held ?? session.profile?.communityID }
-
-  /// The communities whose city, place or area holds every word typed, by area.
-  private var areas: [(title: String, items: [Community])] {
-    let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
-    return Community.byArea(communities).compactMap { area in
-      let items = words.isEmpty ? area.items : area.items.filter { community in
-        let text = [community.name, community.city, community.place, area.title].joined(separator: " ")
-        return words.allSatisfy { text.localizedStandardContains($0) }
-      }
-      return items.isEmpty ? nil : (area.title, items)
-    }
-  }
-
-  var body: some View {
-    List {
-      // Leaving one's community undoes a choice, so it reads as the destructive action, and only
-      // while there is one to leave.
-      if current != nil, query.isEmpty {
-        Section {
-          choice(nil, title: String(localized: "None"), detail: nil, destructive: true)
-        }
-      }
-      ForEach(areas, id: \.title) { area in
-        Section(area.title) {
-          ForEach(area.items) { community in
-            choice(community.id, title: community.city, detail: community.place)
-          }
-        }
-      }
-      if failed {
-        Section { Text("Not saved. Try again.").foregroundStyle(WSTokens.Color.danger) }
-      }
-    }
-    .listStyle(.insetGrouped)
-    .groupedBackground()
-    .navigationTitle("Your community")
-    .navigationBarTitleDisplayMode(.inline)
-    .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "City or country")
-    .overlay {
-      if !query.isEmpty, areas.isEmpty { ContentUnavailableView.search(text: query) }
-    }
-    .toolbar {
-      ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-    }
-    // Untouchable while the choice is kept, without the dimming a disabled list takes, which
-    // also changed the sheet before it closed.
-    .allowsHitTesting(!saving)
-  }
-
-  private func choice(_ id: String?, title: String, detail: String?, destructive: Bool = false) -> some View {
-    Button(role: destructive ? .destructive : nil) {
-      held = .some(current)
-      saving = true
-      failed = false
-      Task {
-        do {
-          try await session.setCommunity(id)
-          dismiss()
-        } catch {
-          // Not kept: the sheet stays up and shows the community as it still stands.
-          held = nil
-          failed = true
-          saving = false
-        }
-      }
-    } label: {
-      HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(title).role(WSTokens.Role.label).foregroundStyle(destructive ? WSTokens.Color.danger : WSTokens.Color.ink1)
-          if let detail, !detail.isEmpty { Text(detail).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3) }
-        }
-        Spacer()
-        if current == id {
-          Image(systemName: "checkmark").foregroundStyle(WSTokens.Color.accent)
-        }
-      }
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
   }
 }
 

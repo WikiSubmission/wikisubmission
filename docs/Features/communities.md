@@ -377,9 +377,10 @@ metadata, and the iOS app.
 
 ## Decisions
 
-- 2026-12-09: At the owner's request, the site's Communities front page no longer opens on Your
-  community; a reader's own community is chosen and changed on its page and in the dashboard, and
-  its tile is still marked as theirs.
+- 2026-12-09: At the owner's request, the Communities front page no longer opens on Your
+  community, on the site or in the app's list; a reader's own community is chosen and changed on
+  its page, in the dashboard, and in the app's Practices and Settings, and its tile is still
+  marked as theirs.
 - 2026-12-09: At the owner's request, the site's Communities pages stand under a bar of their own
   holding the Physical and Online choice, as the Library's do, and beneath them the way down to
   the page (area, country, vicinity, place) in place of each page's back button, and a vicinity's Upcoming

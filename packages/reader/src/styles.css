@@ -451,17 +451,28 @@
     margin-inline-end: max(0rem, calc((100% - var(--container-reading)) / 2));
   }
   /*
- * What stands above a compact dock (a player) keeps a status's width, measured from the trailing
- * end the button stands at, rather than the button's own: a player a button wide is its artwork
- * alone.
+ * What a compact dock holds (a player) stands in the button's own row, as Apple Music's mini
+ * player moves into its shrunken tab bar: centered at a status's width where a dock's status would
+ * stand, and on a phone from the margin to the button. Stacked over the button it stood out alone
+ * in the corner, over the page.
  */
   .dock[data-compact]:not([data-open="true"]) .dock-accessory {
-    align-self: flex-end;
-    width: min(var(--container-status), calc(100vw - var(--spacing-page-margin) * 2));
+    position: absolute;
+    bottom: 0;
+    block-size: var(--spacing-hit-lg);
+    align-items: center;
+    inset-inline-start: var(--spacing-page-margin);
+    inset-inline-end: calc(var(--spacing-page-margin) + var(--spacing-hit-lg) + var(--spacing-sm));
+    width: auto;
   }
   @variant md {
     .dock[data-compact]:not([data-open="true"]) .dock-accessory {
-      width: min(var(--container-status), calc(100vw - var(--spacing-desk-margin) * 2));
+      inset-inline: 0;
+      margin-inline: auto;
+      width: min(
+        var(--container-status),
+        calc(100% - (var(--spacing-desk-margin) + var(--spacing-hit-lg) + var(--spacing-sm)) * 2)
+      );
     }
   }
   /*

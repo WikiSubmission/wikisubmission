@@ -1,6 +1,6 @@
 "use client";
 
-import { cn, Popover, Text } from "@ws/ui";
+import { Button, cn, Popover } from "@ws/ui";
 import {
   Fragment,
   type KeyboardEvent,
@@ -246,7 +246,11 @@ export const WordRow = memo(function WordRow({
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
       onFocus={onFocus}
-      onBlur={() => hide(true)}
+      onBlur={(e) => {
+        // Focus moving into the glance (its Details) leaves it open.
+        if (document.getElementById(glanceId)?.contains(e.relatedTarget as Node | null)) return;
+        hide(true);
+      }}
       className={cn("min-w-0", className)}
       {...rest}
     >
@@ -278,15 +282,31 @@ export const WordRow = memo(function WordRow({
           anchor={tileAt(shown)}
           open
           id={glanceId}
-          role="tooltip"
+          // A tap's glance holds its own way on, so it is a small dialog, not a tooltip.
+          role={tapped && onChoose ? "dialog" : "tooltip"}
+          // It takes the pointer only while it holds Details; a hover's glance lets it pass.
+          interactive={tapped && Boolean(onChoose)}
           className="glance"
         >
           <div dir="ltr">
             {glance(shown)}
+            {/* Details, as the app's glance has it: a touch has no hover to glance with and a
+                second tap to open, so the way on is a button in the card itself. */}
             {tapped && onChoose ? (
-              <Text as="p" font="caption" className="px-md pb-sm text-center">
-                Tap again to open
-              </Text>
+              <div className="flex justify-center px-md pb-sm">
+                <Button
+                  variant="glass"
+                  size="small"
+                  onClick={() => {
+                    const at = shown;
+                    const el = tileAt(at);
+                    hide(true);
+                    if (el) onChoose(at, el);
+                  }}
+                >
+                  Details
+                </Button>
+              </div>
             ) : null}
           </div>
         </Popover>

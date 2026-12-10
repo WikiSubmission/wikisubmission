@@ -173,8 +173,9 @@ tab, so it can be found once lowered. The dock is the chat's composer while the 
   the address without it.
 - Words: a row is one tab stop, the arrows follow the script, Home and End go to its ends. With
   a pointer, resting on a word gives it the accent ink and opens a glance above it: the gloss,
-  the transliteration in italic, then the root and its first senses where it has one. A word
-  opens its root's sheet and stays marked while it is open. Verses' Arabic line is the same row
+  the transliteration in italic, then the root and its first senses where it has one. On touch
+  a tap opens the glance with Details beneath, as the app's glance has it, which opens the root's
+  sheet; a second tap on the word does too. A word opens its root's sheet and stays marked while it is open. Verses' Arabic line is the same row
   with `layout="line"`.
 - A subtitle drops the footnote mark the data gives some subtitles; the footnote itself shows
   with its verse.

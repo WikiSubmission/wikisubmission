@@ -122,7 +122,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     may go live with at least one file instead of every verse, so a reciter can listen to it as
     it grows. The player pauses at a verse with no file and says so, offering Browse all: a
     sheet of every sura with any verse recorded and how many (`quran_recorded`, which answers
-    for a published recitation alone), with Play all and a row a sura, each playing only the
+    for a published recitation alone, each verse once, the opening as verse 0 where the sura has
+    one), with Play all and a row a sura, each playing only the
     recorded verses from there on through every recorded sura after it. The reciter menu says In progress. Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
@@ -250,6 +251,12 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
+- 2026-12-10: `quran_recorded` lists a sura's opening once. It joined the files to the verses,
+  which hold each opening as verse 0, and to a verse 0 the chapters add for every sura but the
+  first and the ninth, with `union all`, so verse 0 came back twice and a recitation in progress
+  played from Browse all spoke the opening twice (the app queued it twice; the site's next verse
+  found the first 0 again). The audio was measured and holds it once. The database check now
+  keeps a verse 0 row of its own, as production's verses do and the sample's do not.
 - 2026-12-10: The notice page says an edition is set from the text kept at wikisubmission.org,
   the translation its translator's work and the typesetting WikiSubmission's. It no longer says
   the text is reproduced as published or without alteration, a claim the maintained text cannot

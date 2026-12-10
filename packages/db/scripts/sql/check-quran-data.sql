@@ -115,7 +115,12 @@ begin
     select coalesce(sum(files), 0) into n from public.quran_reciter_files('arabic-check');
     if n <> 1 then raise exception 'a recitation counted % files where one names a verse', n; end if;
 
-    -- A guest learns which verses a published recitation has, and nothing of one unpublished.
+    -- A guest learns which verses a published recitation has, and nothing of one unpublished,
+    -- the opening once where the verses keep it as verse 0 as well as the chapters naming it.
+    insert into public.quran_verses
+      select (jsonb_populate_record(null::public.quran_verses,
+        to_jsonb(v) || jsonb_build_object('verse_id', '2:0', 'verse_number', 0, 'verse_index', -1))).*
+      from public.quran_verses v where v.verse_id = '2:1';
     insert into storage.objects (bucket_id, name) values
       ('quran-audio', 'arabic-check-heard/2-0.mp3'), ('quran-audio', 'arabic-check-heard/2-3.mp3'),
       ('quran-audio', 'arabic-check-heard/2-1.mp3'), ('quran-audio', 'arabic-check-heard/2-999.mp3'),

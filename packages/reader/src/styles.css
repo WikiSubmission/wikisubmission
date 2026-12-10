@@ -501,6 +501,16 @@
     width: 100%;
     max-width: calc(var(--container-narrow) + var(--spacing-md) * 2);
   }
+  /*
+   * A cover's painting runs the sheet's whole width, past the column the words keep to: held to
+   * the column, it left the page's black standing at each side of it. The sheet spans the window
+   * here and its body clips what passes sideways.
+   */
+  .page-sheet[data-presentation="page"] .cover-head-art {
+    --cover-max: none;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+  }
   .reader-base[data-covered="true"] {
     transform: translateX(calc(-1 * var(--spacing-xl)));
     opacity: 0;

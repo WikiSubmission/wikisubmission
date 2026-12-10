@@ -1000,6 +1000,7 @@ struct UntilChip: View {
 /// A section's title with the chevron after its words that folds it, as the region headings fold
 /// theirs, the chevron set inline rather than at the row's end and set down to the middle of the
 /// title's small letters, since a title is in sentence case: centered on its line, it read high.
+/// The chevron is in the accent, as a verse's study and a community's page set their sections.
 struct FoldTitle: View {
   let title: String
   let open: Bool

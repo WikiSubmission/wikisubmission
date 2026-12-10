@@ -374,7 +374,7 @@ struct ExploreHome: View {
                           Image(systemName: "chevron.down")
                             .role(WSTokens.Role.heading, weight: .semibold)
                             .imageScale(.small)
-                            .foregroundStyle(WSTokens.Color.accent)
+                            .foregroundStyle(WSTokens.Color.ink2)
                             .rotationEffect(.degrees(open ? 0 : -90))
                         }
                         .contentShape(Rectangle())

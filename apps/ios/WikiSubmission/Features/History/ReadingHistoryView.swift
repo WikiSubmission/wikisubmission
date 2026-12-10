@@ -349,7 +349,7 @@ struct ReadingHistoryView: View {
           .textCase(nil)
         Spacer(minLength: WSTokens.Space.sm)
         Image(systemName: "chevron.down")
-          .foregroundStyle(WSTokens.Color.accent)
+          .foregroundStyle(WSTokens.Color.ink2)
           .rotationEffect(.degrees(open ? 0 : -90))
       }
       .contentShape(Rectangle())

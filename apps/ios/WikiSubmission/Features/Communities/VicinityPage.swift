@@ -4,8 +4,8 @@ import WSTokens
 /// A vicinity: the wider place two or more communities share ("Greater Toronto"), as the site's
 /// vicinity page sets it, a summary of its places rather than their pages again: each place as its
 /// own card under the bar's title (`CommunityCard`), so a reader goes to whichever suits them and
-/// none reads as the one they belong to; then Upcoming gatherings, every gathering among them as an
-/// agenda, a day at a time, soonest first, each a row with the place that holds it, and Contact persons, everyone to reach in any of
+/// none reads as the one they belong to; then Upcoming gatherings, every gathering among them
+/// soonest first with the place that holds it, and Contact persons, everyone to reach in any of
 /// them once, saying where, both open at first; and Help with these listings, folded, each place's
 /// Request to manage and Suggest a change. Each card, and each gathering's place, opens its
 /// community. The site's page is the illustration (`apps/web/app/communities/[id]/vicinity.tsx`).
@@ -74,94 +74,39 @@ struct VicinityPage: View {
     let held = Self.held(members, clocks: clocks)
     if !held.isEmpty {
       section(String(localized: "Upcoming gatherings")) {
-        // An agenda: a day's name, then the gatherings that next meet on it as rows on one card,
-        // as the site's vicinity page sets them; those with none ahead close it under Later.
-        VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          ForEach(Array(Self.days(held, clocks: clocks).enumerated()), id: \.offset) { _, day in
-            VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-              Text(day.title)
+        // Each gathering hung from the title on the page's tree (`Branch`), as a community's
+        // gatherings hang their details, so the list reads as the section's.
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(Array(held.enumerated()), id: \.offset) { index, item in
+            VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+              // How long until it meets over its name, "In" rather than "Next in", since the line
+              // beneath already says how often.
+              if let next = item.next { UntilChip(starts: next, repeats: false) }
+              Text(item.group[0].title)
                 .role(WSTokens.Role.heading)
                 .foregroundStyle(WSTokens.Color.ink1)
                 .accessibilityAddTraits(.isHeader)
-              VStack(spacing: 0) {
-                ForEach(Array(day.held.enumerated()), id: \.offset) { index, item in
-                  if index > 0 {
-                    Rectangle()
-                      .fill(WSTokens.Color.hairline1)
-                      .frame(height: WSTokens.hairline)
-                      .padding(.leading, WSTokens.Space.md)
-                  }
-                  agendaRow(item)
+              Text("\(item.group[0].schedule()), \(Community.Meetup.listed(item.group.map(\.times)))")
+                .role(WSTokens.Role.lead)
+                .foregroundStyle(WSTokens.Color.ink2)
+                .monospacedDigit()
+              // The place in the accent, the way on to its own page.
+              Button { router.show(.community(item.place.id)) } label: {
+                HStack(spacing: WSTokens.Space.xs) {
+                  Text(item.place.city)
+                  Image(systemName: "chevron.right").imageScale(.small)
                 }
+                .role(WSTokens.Role.subhead)
+                .foregroundStyle(WSTokens.Color.accent)
               }
-              .solidSurface()
+              .buttonStyle(.plain)
             }
+            // The tick meets the gathering's name.
+            .modifier(Branch(last: index == held.count - 1, role: WSTokens.Role.heading))
           }
         }
       }
     }
-  }
-
-  /// A gathering on the agenda: its name, the place that holds it and how often beneath, its times
-  /// at the trailing end; the row the way to the place's page, where the rest of it is.
-  private func agendaRow(_ item: Held) -> some View {
-    Button { router.show(.community(item.place.id)) } label: {
-      HStack(spacing: WSTokens.Space.sm) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(item.group[0].title)
-            .role(WSTokens.Role.label)
-            .foregroundStyle(WSTokens.Color.ink1)
-          Text("\(item.place.city) · \(item.group[0].schedule())")
-            .role(WSTokens.Role.caption)
-            .foregroundStyle(WSTokens.Color.ink3)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        Text(Community.Meetup.listed(item.group.map(\.times)))
-          .role(WSTokens.Role.subhead)
-          .monospacedDigit()
-          .foregroundStyle(WSTokens.Color.ink2)
-          .multilineTextAlignment(.trailing)
-        Image(systemName: "chevron.right")
-          .imageScale(.small)
-          .foregroundStyle(WSTokens.Color.ink3)
-          .accessibilityHidden(true)
-      }
-      .padding(.horizontal, WSTokens.Space.md)
-      .padding(.vertical, WSTokens.Space.sm)
-      .frame(minHeight: WSTokens.Space.hit)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityElement(children: .combine)
-  }
-
-  /// The gatherings in their order, a run of them for each day they next meet in their place's
-  /// clock, named Today, Tomorrow or by date; those with no meeting ahead last, under Later.
-  private static func days(_ held: [Held], clocks: [String: TimeZone]) -> [(title: String, held: [Held])] {
-    var out: [(key: Date?, title: String, held: [Held])] = []
-    for item in held {
-      var calendar = Calendar(identifier: .gregorian)
-      if let zone = clocks[item.place.id] { calendar.timeZone = zone }
-      let key = item.next.map { calendar.startOfDay(for: $0) }
-      if let last = out.last, last.key == key {
-        out[out.count - 1].held.append(item)
-        continue
-      }
-      let title: String
-      if let next = item.next {
-        if calendar.isDateInToday(next) { title = String(localized: "Today") }
-        else if calendar.isDateInTomorrow(next) { title = String(localized: "Tomorrow") }
-        else {
-          var style = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day()
-          style.timeZone = calendar.timeZone
-          title = next.formatted(style)
-        }
-      } else {
-        title = String(localized: "Later")
-      }
-      out.append((key: key, title: title, held: [item]))
-    }
-    return out.map { (title: $0.title, held: $0.held) }
   }
 
   /// One of its places' gatherings, with the place that holds it and when it next meets.

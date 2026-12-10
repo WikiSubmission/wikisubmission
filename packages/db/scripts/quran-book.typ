@@ -361,7 +361,7 @@
   v(5mm)
   [*Quran: The Final Testament.* #book.notice]
   parbreak()
-  [The text is reproduced as published, with its sura titles, subtitles and footnotes, and is kept and maintained at #site. The translation remains the work of its translator and is reproduced here without alteration; the typesetting is WikiSubmission's. See #rights for the rights and credits of what we hold.]
+  [This edition is set from the text kept and maintained at #site, with its sura titles, subtitles and footnotes. The translation is the work of its translator, and the typesetting is WikiSubmission's. See #rights for the rights and credits of what we hold.]
   parbreak()
   [WikiSubmission is a 501(c)(3) nonprofit. This file may be shared freely, whole and unchanged, and never sold.]
   parbreak()

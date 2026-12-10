@@ -250,6 +250,10 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
+- 2026-12-10: The notice page says an edition is set from the text kept at wikisubmission.org,
+  the translation its translator's work and the typesetting WikiSubmission's. It no longer says
+  the text is reproduced as published or without alteration, a claim the maintained text cannot
+  hold as corrections land. The published editions change on the next `pnpm db quran:publish`.
 - 2026-12-06: A recitation's files can be removed all at once or a sura at a time from its
   sheet, after a dialog naming how many go, by the contributor's own grant on the bucket; the
   recitation itself, its name and settings, stays.

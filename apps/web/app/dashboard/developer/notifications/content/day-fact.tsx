@@ -66,22 +66,32 @@ export function DayFact({ day, name }: { day: QuranDay; name: string }) {
   return (
     <>
       {day.written ? (
-        <VStack as="span" spacing="xs" className="min-w-0">
+        // Three parts, each read apart as the day's card sets them: the theme with its verse's
+        // place, the verse, then the reminder under its own title. Set alike in one small gray,
+        // the verse and the reminder had read as one paragraph.
+        <VStack as="span" spacing="sm" className="min-w-0">
           <HStack spacing="sm" wrap>
-            <span className="min-w-0 break-words">{day.written.theme}</span>
-            <Text as="span" font="caption" className="shrink-0 whitespace-nowrap">
+            <Text as="span" font="label" className="min-w-0 break-words">
+              {day.written.theme}
+            </Text>
+            <Text as="span" font="subhead" color="tertiary" className="shrink-0 whitespace-nowrap">
               {day.written.verse}
             </Text>
             {day.written.edited ? <Pill size="small">Edited</Pill> : null}
           </HStack>
-          <Text as="span" font="caption">
+          <Text as="span" font="subhead" color="secondary">
             {day.written.text}
           </Text>
-          <Text as="span" font="caption">
-            {day.written.heading
-              ? `${day.written.heading}: ${day.written.reminder}`
-              : day.written.reminder}
-          </Text>
+          <VStack as="span" spacing="xs">
+            {day.written.heading ? (
+              <Text as="span" font="subhead" weight="semibold" color="primary">
+                {day.written.heading}
+              </Text>
+            ) : null}
+            <Text as="span" font="subhead" color="secondary">
+              {day.written.reminder}
+            </Text>
+          </VStack>
         </VStack>
       ) : (
         <Text as="span" color="secondary">

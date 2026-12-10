@@ -16,7 +16,7 @@ const AT = { chapter: 2, verse: 20 } as const;
  * One verse as the reader draws it in the settings chosen, beneath them in the languages sheet,
  * so a switch shows what it does before a sura is opened, as the app's sheet shows it
  * (`LanguagesPreview`). The reader's own card (`Verse` on the card surface, as `VersesBody` sets
- * it), held still: a preview, not a verse to act on. Read again whenever the languages or the
+ * it, or with Word by word on as `WordsBody` does), held still: a preview, not a verse to act on. Read again whenever the languages or the
  * words change; the other switches only show or hide what is already read.
  */
 export function LanguagesPreview({ state }: { state: ReaderState }) {
@@ -56,20 +56,36 @@ export function LanguagesPreview({ state }: { state: ReaderState }) {
   return (
     <div inert dir={t.dir} lang={t.lang}>
       <RootsProvider roots={roots}>
-        <Verse
-          {...verseView(verse, state)}
-          surface="card"
-          anchor={false}
-          number={verse.verse}
-          footnoteMark={FOOTNOTE_MARK}
-          arabicWords={
-            withWords && line.length ? (
-              <VerseWords chapter={AT.chapter} verse={AT.verse} words={line} layout="line" />
-            ) : undefined
-          }
-          showArabic={state.arabic}
-          showTransliteration={state.translit}
-        />
+        {withWords && line.length ? (
+          // As the reader's Words body sets a verse (`WordsBody`): the words as tiles, each over
+          // its meaning, in the Arabic's place, the translation beneath without its marks.
+          <Verse
+            surface="card"
+            anchor={false}
+            number={verse.verse}
+            verseKey={verse.key}
+            text={verse.plain}
+            subtitle={state.subtitles ? verse.subtitle : undefined}
+            words={
+              <VerseWords chapter={AT.chapter} verse={AT.verse} words={line} transliteration />
+            }
+            wordCount={line.length}
+            alternates={verseView(verse).alternates}
+            showArabic={false}
+            transliteration={verse.transliterated}
+            showTransliteration={state.translit}
+          />
+        ) : (
+          <Verse
+            {...verseView(verse, state)}
+            surface="card"
+            anchor={false}
+            number={verse.verse}
+            footnoteMark={FOOTNOTE_MARK}
+            showArabic={state.arabic}
+            showTransliteration={state.translit}
+          />
+        )}
       </RootsProvider>
     </div>
   );

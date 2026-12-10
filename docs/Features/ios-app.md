@@ -312,9 +312,10 @@ in its own room.
   in starts a new chat (Ask SubmissionAI, a verse, a work, an overview, a draft), which stops the
   old one's answer, except a plain open while the last is still answering, which comes back to
   it; a kept chat opened from History is that one. The site's chat does the same (`chatAnew`).
-- The chat's bar holds the usage gauge, New Chat (dimmed until something is said, never added
-  later, since an item added to the bar rebuilt it under an open menu and ended the app on
-  iOS 26) and More, whose first item is an account's Chats.
+- The chat's bar holds the usage gauge, New Chat (only once something is said, as the site's
+  bar has it) and More, whose first item is an account's Chats. New Chat comes and goes only on
+  a send, New Chat itself and Delete chat after its question, never while More's menu is open:
+  an item added to the bar under an open menu rebuilt it and ended the app on iOS 26.
 - The allowance (`AllowanceStore`) is an account's from `my_ai_allowance` and a guest's from the
   service's `allowance` task. Its gauge is in the bar from the first frame, since an item added to
   the bar later rebuilt it under an open menu and ended the app on iOS 26.
@@ -488,6 +489,8 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, New Chat is left out of the chat's bar until something
+  is said, rather than standing dimmed, as the site's bar already had it.
 - 2026-12-10: At the owner's request, every artwork at a row's or a tile's size (a sura's
   painting, a track's artwork, a genre's tile) stands inside a hairline rim in the `card-edge`
   ink (`artworkEdge`), so the Chapters grid's paintings keep their edges against the page and

@@ -1393,8 +1393,10 @@ private struct DoneItem: ToolbarContent {
 /// The bar's trailing controls, each its own on iOS 26 rather than one grouped glass: the usage
 /// gauge, History when signed in, and More, the chat's menu (`moreMenu`).
 private struct TrailingItems<More: View>: ToolbarContent {
-  /// Whether there is a conversation to leave for a new one; with none, New chat stands dimmed,
-  /// never added later (`usageItem`).
+  /// Whether there is a conversation to leave for a new one; with none, New chat is not in the bar.
+  /// It comes and goes only on a send (while typing the bar is the keyboard's Done anyway), New
+  /// chat itself and Delete chat after its question, never while More's menu is open, which an
+  /// item added under it had ended the app for on iOS 26 (`usageItem`).
   let canStartNew: Bool
   /// How near the day's limit is, which tints the usage glyph; nil until it is read.
   let level: AllowanceStore.Level?
@@ -1415,7 +1417,7 @@ private struct TrailingItems<More: View>: ToolbarContent {
 
   /// New chat, as Messages and Notes keep compose in the bar.
   private var newChatItem: some View {
-    Button("New Chat", systemImage: "square.and.pencil", action: newChat).disabled(!canStartNew)
+    Button("New Chat", systemImage: "square.and.pencil", action: newChat)
   }
 
   var body: some ToolbarContent {
@@ -1424,13 +1426,15 @@ private struct TrailingItems<More: View>: ToolbarContent {
     if #available(iOS 26, *) {
       ToolbarItem(placement: .topBarTrailing) { usageItem }
       ToolbarSpacer(.fixed, placement: .topBarTrailing)
-      ToolbarItem(placement: .topBarTrailing) { newChatItem }
-      ToolbarSpacer(.fixed, placement: .topBarTrailing)
+      if canStartNew {
+        ToolbarItem(placement: .topBarTrailing) { newChatItem }
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+      }
       ToolbarItem(placement: .topBarTrailing) { more() }
     } else {
       ToolbarItemGroup(placement: .topBarTrailing) {
         usageItem
-        newChatItem
+        if canStartNew { newChatItem }
         more()
       }
     }

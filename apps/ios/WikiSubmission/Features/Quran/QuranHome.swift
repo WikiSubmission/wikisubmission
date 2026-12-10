@@ -31,7 +31,7 @@ struct QuranHome: View {
             // The backdrop the site's Quran front opens on, reaching up under the title and the
             // status bar, and staying behind at half speed, fading, as the page scrolls.
             .background(alignment: .top) {
-              Backdrop(drawing: .canopy, prominence: 1.5)
+              Backdrop(drawing: .flourish, prominence: 1.5)
                 .frame(height: WSTokens.Figure.hero * 1.6)
                 .offset(y: -WSTokens.Figure.hero * 0.9)
                 .visualEffect { content, proxy in

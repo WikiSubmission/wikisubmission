@@ -8,9 +8,9 @@ enum BackdropDrawing: Int {
 }
 
 /// A drawn backdrop (docs/Features/backdrops.md) behind a context's opening content: the Quran's
-/// front on the canopy, Library on the shelves, Music on the echo, Practices on the dawn,
-/// Communities on the town, giving on the lantern, and the flourish where a screen has none of
-/// its own. Explore opens on the globe (`GlobeBackdrop`). A drawing forms in once and settles
+/// front and the chat on the flourish, Library on the shelves, Music on the echo, Practices on
+/// the dawn, Communities on the town, giving on the lantern, and the flourish where a screen has
+/// none of its own. Explore opens on the globe (`GlobeBackdrop`). A drawing forms in once and settles
 /// into the page at its foot.
 struct Backdrop: View {
   /// Which scene is drawn.

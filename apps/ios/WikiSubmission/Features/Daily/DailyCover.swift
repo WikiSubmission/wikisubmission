@@ -172,11 +172,9 @@ struct DailyCover: View {
 /// clear capsule, the title in the title role, the sura and passage. The whole card opens the
 /// Daily reading; at its foot Learn leads, Flashcards (the deck on its cover) beside it in the
 /// media glass, either only where the day has it. A day with no painting stands on its
-/// tile. It fills the height of the row it stands in. Compact, as Explore's row holds it, the
-/// title is a heading of two lines at most and Learn and Flashcards stay on the Daily reading.
+/// tile. It fills the height of the row it stands in.
 struct DailyCard: View {
   let day: QuranDay
-  var compact = false
   @Environment(Router.self) private var router
   @Environment(Session.self) private var session
   @Environment(Player.self) private var player
@@ -193,8 +191,7 @@ struct DailyCard: View {
         .mediaGlass(in: Capsule())
       VStack(alignment: .leading, spacing: WSTokens.Space.xs / 2) {
         Text(verbatim: day.theme)
-          .role(compact ? WSTokens.Role.heading : WSTokens.Role.title)
-          .lineLimit(compact ? 2 : nil)
+          .role(WSTokens.Role.title)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityAddTraits(.isHeader)
         if let reference {
@@ -204,12 +201,12 @@ struct DailyCard: View {
             .lineLimit(1)
         }
       }
-      if !compact, day.hasCards || day.hasStudy {
+      if day.hasCards || day.hasStudy {
         actions.padding(.top, WSTokens.Space.xs)
       }
     }
     .foregroundStyle(WSTokens.Color.accentInk)
-    .padding(compact ? WSTokens.Space.md : WSTokens.Space.md + WSTokens.Space.xs)
+    .padding(WSTokens.Space.md + WSTokens.Space.xs)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
     .background { DailyArt(chapter: day.chapter, seed: day.date, pixels: 1200, shade: .foot) }
     .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))

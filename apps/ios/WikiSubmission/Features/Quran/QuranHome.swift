@@ -133,10 +133,9 @@ private struct QuranHead: View {
 /// The day's row that swipes, as the site's: the Daily reading, its painting, title and passage,
 /// opening its screen (`DailyCard`), where a day is written for today; the day's verse
 /// (`DayVerse`); then where the reader is (`ContinueTile`). Whole at the head of the Quran tab;
-/// compact on Explore, under Ask SubmissionAI, each card a little shorter and narrower so the page
-/// keeps its room and more of the next card shows. The row stands the height of its tallest card,
-/// and the place card holds it at 280 points, 240 compact, as the site's `day-row` holds it, so a
-/// short verse or a day with no card never leaves the row too low to read as cards.
+/// compact on Explore, under Ask SubmissionAI: the same cards, a little narrower and lower. The row
+/// stands the height of its tallest card and at least 280 points, 240 compact, as the site's
+/// `day-row` holds it, so a short verse or a day with no card never leaves it too low.
 struct TodayRow: View {
   var compact = false
   @Environment(\.pageMargin) private var margin
@@ -153,13 +152,16 @@ struct TodayRow: View {
     ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: WSTokens.Space.sm) {
         if let today {
-          DailyCard(day: today, compact: compact)
+          DailyCard(day: today)
+            .frame(minHeight: height)
             .containerRelativeFrame(.horizontal) { length, _ in width(length) }
             .transition(.opacity)
         }
-        DayVerse(compact: compact)
+        DayVerse()
+          .frame(minHeight: height)
           .containerRelativeFrame(.horizontal) { length, _ in width(length) }
-        ContinueTile(compact: compact)
+        ContinueTile()
+          .frame(minHeight: height)
           .containerRelativeFrame(.horizontal) { length, _ in width(length) }
       }
       .fixedSize(horizontal: false, vertical: true)
@@ -196,10 +198,13 @@ struct TodayRow: View {
     }
   }
 
-  /// A card's width: the page's less a little, or four fifths of it on the compact row.
+  /// A card's width: the page's less a little, a little less again on the compact row.
   private func width(_ length: CGFloat) -> CGFloat {
-    compact ? length * 0.8 : length - WSTokens.Space.lg
+    length - WSTokens.Space.lg * (compact ? 2 : 1)
   }
+
+  /// The row's least height: 280 points, 240 on the compact row.
+  private var height: CGFloat { WSTokens.Space.xl * (compact ? 6 : 7) }
 }
 
 /// Where the reader is, as Apple Books holds up the book being read, from History: the latest
@@ -208,9 +213,7 @@ struct TodayRow: View {
 /// darkened at its head and foot, with a bar of how far through where that is known; a tap opens
 /// it where it was left. Without history (none yet, or paused) it is the reader's kept place, and
 /// before anything is read, the first sura, to begin. It fills the height of the row it stands in.
-/// Compact, the title is a heading of one line, with no subtitle and no height of its own.
 private struct ContinueTile: View {
-  var compact = false
   @Environment(Router.self) private var router
   @AppStorage(Preferences.Key.lastVerse) private var lastVerse = ""
   @State private var image: UIImage?
@@ -333,15 +336,15 @@ private struct ContinueTile: View {
             .tracking(WSTokens.Role.caption.size * 0.08)
             .opacity(0.85)
           Text(face.title)
-            .role(compact ? WSTokens.Role.heading : WSTokens.Role.title)
-            .lineLimit(compact ? 1 : 2)
-          if !compact, let subtitle = face.subtitle {
+            .role(WSTokens.Role.title)
+            .lineLimit(2)
+          if let subtitle = face.subtitle {
             Text(subtitle)
               .role(WSTokens.Role.subhead)
               .opacity(0.85)
               .lineLimit(1)
           }
-          Spacer(minLength: compact ? WSTokens.Space.xs : WSTokens.Space.md)
+          Spacer(minLength: WSTokens.Space.md)
           HStack(alignment: .firstTextBaseline) {
             Text(face.foot)
               .role(WSTokens.Role.subhead)
@@ -357,7 +360,6 @@ private struct ContinueTile: View {
         }
         .padding(WSTokens.Space.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .frame(minHeight: compact ? WSTokens.Space.xl * 6 : WSTokens.Space.xl * 7)
         .foregroundStyle(WSTokens.Color.accentInk)
         .background { backdrop(face.tone) }
         .clipShape(shape)
@@ -406,10 +408,8 @@ private struct ContinueTile: View {
 /// opens on the day's verse again.
 /// When the day's verse cannot be read (no connection and none kept), one drawn for the day from
 /// the whole book stands in, read from the phone's packs. Until its words come, the card holds
-/// their room as the system's placeholder. Compact, the verse is set at the body's size and
-/// three lines at most, and another is drawn on the Quran tab alone.
+/// their room as the system's placeholder.
 private struct DayVerse: View {
-  var compact = false
   @Environment(Router.self) private var router
   @State private var verse: Verse?
   @State private var ready = false
@@ -435,13 +435,11 @@ private struct DayVerse: View {
           .tracking(WSTokens.Role.caption.size * 0.08)
           .foregroundStyle(WSTokens.Color.ink3)
           .lineLimit(1)
-        if !compact {
-          Spacer(minLength: WSTokens.Space.sm)
-          Button("Another verse", systemImage: "arrow.clockwise") { draw() }
-            .labelStyle(.iconOnly)
-            .glassAction(size: .small)
-            .disabled(key == nil)
-        }
+        Spacer(minLength: WSTokens.Space.sm)
+        Button("Another verse", systemImage: "arrow.clockwise") { draw() }
+          .labelStyle(.iconOnly)
+          .glassAction(size: .small)
+          .disabled(key == nil)
       }
       // The verse under its theme; its citation at the card's foot, however tall the row makes it.
       // Persian and Urdu in the system's Naskh, set from the right, as the reader sets them: left
@@ -449,7 +447,6 @@ private struct DayVerse: View {
       Text(text.map { Quotation.marks($0, rightToLeft: settings.primary.rightToLeft) } ?? "Placeholder words held for the day's verse while it is read in its sura.")
         .font(Font(settings.primary.rightToLeft ? Book.naskh(size) ?? Book.text(size) : Book.text(size)))
         .foregroundStyle(WSTokens.Color.ink1)
-        .lineLimit(compact ? 3 : nil)
         .fixedSize(horizontal: false, vertical: true)
         .directed(settings.primary)
         .redacted(reason: text == nil ? .placeholder : [])
@@ -481,8 +478,8 @@ private struct DayVerse: View {
     .task(id: key) { if let key { await read(key) } }
   }
 
-  /// The verse's size: the quote's, or the body's on the compact card.
-  private var size: CGFloat { compact ? WSTokens.Role.body.size : WSTokens.Role.quote.size }
+  /// The verse's size: the quote's.
+  private var size: CGFloat { WSTokens.Role.quote.size }
 
   private func draw() {
     guard let next = Suggestions.random(from: catalog.chapters.value ?? []) else { return }

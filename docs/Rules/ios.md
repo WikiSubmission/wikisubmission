@@ -52,7 +52,9 @@ for a sheet about one thing.
   from its checkmarks. A Settings row's glyph beside its words (`SettingRow`) and the chevron of a
   section that folds, on a verse's study or a community's page (`FoldTitle`) and a region on
   Explore and the Communities list, take the accent too.
-  What is inked by name keeps its ink: a glass button (`glassAction`), a chip, a switch's label,
+  A toggle in a menu draws its glyph and checkmark in the accent as a button there does
+  (`AccentToggleStyle`), never apart from them in the ink.
+  What is inked by name keeps its ink: a glass button (`glassAction`), a chip, a switch's words,
   a section's chevron elsewhere, a heading's that leads on (`HeadingChevron`) and a history's
   fold by period, in the second ink, a row's trailing chevron in the third, and a glyph
   that only decorates. The tinted button marks the one action that leads, and a live

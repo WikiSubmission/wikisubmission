@@ -309,8 +309,8 @@ struct ExploreHome: View {
             // saying what it is: the way in, the chats, the day's questions.
             AskSection()
               .padding(.top, WSTokens.Space.sm)
-            // The day's row under it, compact (`TodayRow`): the Daily reading, the day's verse and
-            // where the reader is, each shorter than on the Quran tab.
+            // The day's row under it (`TodayRow`): the Quran tab's own cards, a little narrower
+            // and lower.
             TodayRow(compact: true)
           }
         }

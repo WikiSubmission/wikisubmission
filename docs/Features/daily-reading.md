@@ -12,9 +12,9 @@ makes it stale.
   Hereafter, the code 19). The day has a title, the painted cover of a sura, its passage, a study,
   the verse the Daily verse notification sends, with a heading and a reminder for it, and its
   cards.
-- **A calendar is home.** Sura covers, one a day, the month on a wide screen and a rolling strip on
-  a phone (the five days before today, today and tomorrow, Month to open the rest). Future days
-  are locked. Choosing a day shows its cover-led card below.
+- **A calendar is home.** Sura covers, one a day, the month on a wide screen and a strip on a phone
+  (the five days before today, today and tomorrow, Month to open the rest). In the app the strip
+  scrolls back through the days before, seven in view. Future days are locked. Choosing a day shows its cover-led card below.
 - **Learn.** A short piece on the day: a paragraph that places the passage (where it sits in its
   sura, what came before, who speaks and to whom), then a few paragraphs that teach what it says,
   what it means and what it asks of the reader, with up to three verses between them, each the

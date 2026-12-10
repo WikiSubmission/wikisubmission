@@ -17,6 +17,8 @@ final class DailyModel {
   private var readWhole: Set<String> = []
   /// Why the last read of the days in view failed; none once one comes back.
   private(set) var failure: String?
+  /// Dates whose read is under way, so a tile scrolled into view asks for its day once.
+  private var reading: Set<String> = []
 
   /// The strip's days around the day chosen, whole, and today and tomorrow apart, so a link to a
   /// day long past reads only the days it shows and today's card is never left behind.
@@ -44,6 +46,17 @@ final class DailyModel {
     let all = DailyCalendar.days(inMonthOf: start)
     guard let first = all.first, let last = all.last else { return nil }
     return await read(from: first, to: last, whole: false)
+  }
+
+  /// The strip scrolled back to a date not yet read: the fortnight ending at it, covers only, as
+  /// the month's sheet reads them. A read that fails leaves the tiles plain, asked again when they
+  /// next come into view.
+  func reveal(_ date: String) async {
+    guard !asked.contains(date), !reading.contains(date) else { return }
+    let span = DailyCalendar.span(DailyCalendar.adding(-13, to: date), date)
+    reading.formUnion(span)
+    defer { reading.subtract(span) }
+    _ = await read(from: span.first ?? date, to: date, whole: false)
   }
 
   /// Whether a read has covered the date, so its absence from `days` means none is written.
@@ -74,9 +87,9 @@ final class DailyModel {
   }
 }
 
-/// The Daily reading (`/quran/daily`): one day for everyone. The calendar leads, a rolling strip
-/// of the suras' covers (the five days before today, today and tomorrow, Month to open the rest in
-/// a sheet), each with its date, a day to come locked. Beneath it the day chosen as its cover card,
+/// The Daily reading (`/quran/daily`): one day for everyone. The calendar leads, a strip of the
+/// suras' covers seven at a time (the five days before today, today and tomorrow, scrolled back
+/// for the days before; Month to open any in a sheet), each with its date, a day to come locked. Beneath it the day chosen as its cover card,
 /// with Cards and Learn. A read that fails says so with Try again; a phone left open moves on to
 /// the new day at midnight or on coming back.
 struct DailyView: View {
@@ -88,6 +101,8 @@ struct DailyView: View {
   @State private var model = DailyModel()
   @State private var chosen: String
   @State private var monthOpen = false
+  /// The first day the strip shows, at its leading edge, which a day picked from the month moves.
+  @State private var stripStart: String?
   @State private var studying: QuranDay?
   /// Cards pressed in the study, which opens the deck once the sheet is down.
   @State private var cardsAfterStudy: QuranDay?
@@ -98,7 +113,9 @@ struct DailyView: View {
   init(day: String? = nil) {
     self.day = day
     let today = DailyCalendar.today
-    _chosen = State(initialValue: day.map { min($0, DailyCalendar.adding(1, to: today)) } ?? today)
+    let chosen = day.map { min($0, DailyCalendar.adding(1, to: today)) } ?? today
+    _chosen = State(initialValue: chosen)
+    _stripStart = State(initialValue: DailyCalendar.strip(around: chosen).first)
   }
 
   var body: some View {
@@ -131,6 +148,7 @@ struct DailyView: View {
     .sheet(isPresented: $monthOpen) {
       DailyMonthSheet(model: model, chosen: chosen) { picked in
         chosen = picked
+        stripStart = DailyCalendar.strip(around: picked).first
         monthOpen = false
       }
       .environment(session)
@@ -155,7 +173,10 @@ struct DailyView: View {
   private func moveOn() {
     let now = DailyCalendar.today
     guard now != today else { return }
-    if chosen == today { chosen = now }
+    if chosen == today {
+      chosen = now
+      stripStart = DailyCalendar.strip(around: now).first
+    }
     today = now
   }
 
@@ -173,27 +194,50 @@ struct DailyView: View {
           .glassAction(size: .small)
           .accessibilityHint(Text("Shows the whole month"))
       }
-      let strip = DailyCalendar.strip(around: chosen)
-      HStack(alignment: .top, spacing: WSTokens.Space.xs) {
-        ForEach(strip, id: \.self) { date in
-          VStack(spacing: WSTokens.Space.xs / 2) {
-            Text(verbatim: DailyCalendar.weekday(date))
-              .role(WSTokens.Role.badge, weight: .semibold)
-              .textCase(.uppercase)
-              .foregroundStyle(WSTokens.Color.ink3)
-              .lineLimit(1)
-              .minimumScaleFactor(0.7)
-              .accessibilityHidden(true)
-            tile(date)
+      // Seven days in view, a whole day to a swipe; the days before scroll in from the leading
+      // edge, each read as it comes into view. The margin holds the chosen day's edge, which
+      // stands a little outside its tile, inside the scroller's clip.
+      ScrollView(.horizontal) {
+        LazyHStack(alignment: .top, spacing: WSTokens.Space.xs) {
+          ForEach(stripDays, id: \.self) { date in
+            VStack(spacing: WSTokens.Space.xs / 2) {
+              Text(verbatim: DailyCalendar.weekday(date))
+                .role(WSTokens.Role.badge, weight: .semibold)
+                .textCase(.uppercase)
+                .foregroundStyle(WSTokens.Color.ink3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityHidden(true)
+              tile(date)
+            }
+            .containerRelativeFrame(.horizontal, count: 7, spacing: WSTokens.Space.xs)
+            .task { if !model.isAsked(date) { await model.reveal(date) } }
           }
-          .frame(maxWidth: .infinity)
         }
+        .padding(.vertical, stripMargin)
+        .scrollTargetLayout()
       }
+      .contentMargins(.horizontal, stripMargin, for: .scrollContent)
+      .scrollIndicators(.hidden)
+      .scrollTargetBehavior(.viewAligned)
+      .scrollPosition(id: $stripStart, anchor: .leading)
+      .padding(.horizontal, -stripMargin)
+      .padding(.vertical, -stripMargin)
       .haptic(.selection, trigger: chosen)
     }
     .padding(WSTokens.Space.md)
     .frame(maxWidth: .infinity, alignment: .leading)
     .glassSurface()
+  }
+
+  /// Room around the strip for the chosen day's edge (`DailyDayTile`).
+  private let stripMargin = WSTokens.Space.xs / 1.5
+
+  /// The days the strip scrolls through: a season back from today, or from the day chosen where
+  /// it is earlier, to tomorrow.
+  private var stripDays: [String] {
+    let first = min(DailyCalendar.adding(-90, to: today), DailyCalendar.strip(around: chosen).first ?? today)
+    return DailyCalendar.span(first, DailyCalendar.adding(1, to: today))
   }
 
   private func tile(_ date: String) -> some View {

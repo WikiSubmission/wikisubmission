@@ -79,7 +79,7 @@ interface Row {
  * second row says where the reader is and switches between the works. The page opens on the
  * work's name over the veil (hero.tsx), then where the reader is today, then the book a row
  * each, as the app's Quran tab lays it out: every sura and the introduction and the appendices,
- * each a row of posters that scrolls sideways under its heading, the title the way to the whole set
+ * each a shelf that scrolls sideways under its heading (the suras as rows, the documents as posters), the title the way to the whole set
  * in its sheet and a search glyph at its end, then Explore, the subjects a row a kind, each kind's name the way to all of it; then the
  * way into the chat. The rows alternate between the page and
  * the panel band. Links carry the plain state: the frame adds the reader's languages as they are

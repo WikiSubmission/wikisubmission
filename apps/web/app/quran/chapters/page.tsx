@@ -23,9 +23,9 @@ const meta: PageMeta = {
 export const metadata = pageMeta(meta);
 
 /**
- * Every sura at once, in the sheet, a poster each as the appendices' sheet sets its documents
- * (`SuraGrid`), or a row each where `?view=list` asks (the front page's list glyph), found by
- * number or either name. Named in the reader's primary language, as the reader names them.
+ * Every sura at once, in the sheet, a row each with a small square of its painting (`SuraGrid`),
+ * found by number or either name. Named in the reader's primary language, as the reader names
+ * them. The front page's list glyph still asks `?view=list`, which reads the same.
  */
 export default async function ChaptersPage({ searchParams }: { searchParams: Promise<RawQuery> }) {
   const raw = await searchParams;
@@ -39,11 +39,7 @@ export default async function ChaptersPage({ searchParams }: { searchParams: Pro
         <Text as="h1" font="title" className="sr-only">
           Suras
         </Text>
-        <SuraGrid
-          chapters={toChapterSummaries(chapters)}
-          state={state}
-          list={raw.view === "list"}
-        />
+        <SuraGrid chapters={toChapterSummaries(chapters)} state={state} />
       </Shell>
     </QuranFrame>
   );

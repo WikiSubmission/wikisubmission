@@ -1,5 +1,7 @@
 "use client";
 
+import { Geometry } from "@ws/ui";
+import { cover } from "@ws/ui/covers";
 import Image, { type ImageProps } from "next/image";
 
 /**
@@ -20,5 +22,22 @@ export function CoverImage(props: Omit<ImageProps, "alt" | "fill" | "onLoad" | "
         e.currentTarget.dataset.loaded = "";
       }}
     />
+  );
+}
+
+/**
+ * A sura's painting at a row's size (`Row`'s `artwork`), cropped to its middle, or its tile where
+ * the painting is not yet made, so a list of suras keeps the posters' look at a row's height.
+ */
+export function SuraArtwork({ number }: { number: number }) {
+  const art = cover("sura", number);
+  return art ? (
+    <CoverImage
+      src={art}
+      className="object-cover"
+      sizes="44px" // tokens-allow: a responsive image hint for the browser, not a visual value
+    />
+  ) : (
+    <Geometry seed={`sura-${number}`} intensity="fill" />
   );
 }

@@ -10,8 +10,8 @@ import { type ChapterSummary, type ReaderState, suraHref } from "../../../lib/re
  * found by any of them. A row opens its sura in the sheet. The sura's name in the sheet's bar shows
  * it, with the open sura marked: a jump from inside a sura scans a list, and where suras were read
  * lately (`recent`) they stand first as a row of chips, the whole book beneath them,
- * as the app's list of suras opens. The chapters page sets the suras as posters
- * (`chapters/sura-grid.tsx`).
+ * as the app's list of suras opens. The chapters page sets the suras as rows with their
+ * paintings (`chapters/sura-grid.tsx`).
  */
 export function ChapterList({
   chapters,

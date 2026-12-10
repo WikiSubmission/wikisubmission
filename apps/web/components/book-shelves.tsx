@@ -1,4 +1,4 @@
-import { CoverLink, Grid, GridGlyph, MoreLink, Shelf, shuffle, VStack } from "@ws/ui";
+import { CoverLink, Grid, GridGlyph, MoreLink, Row, Shelf, shuffle, VStack } from "@ws/ui";
 import { type Cover, cover } from "@ws/ui/covers";
 import { DOCUMENT_TILE, documentTone, subjectTone } from "../lib/quran/chapter-tile";
 import type { TopicSummary } from "../lib/quran/topics";
@@ -12,7 +12,7 @@ import {
   topicKindHref,
   topicsHref,
 } from "../lib/reader/href";
-import { CoverImage } from "./cover-image";
+import { CoverImage, SuraArtwork } from "./cover-image";
 import { ShelfName } from "./shelf-name";
 import { SubjectChoice } from "./subject-choice";
 
@@ -34,13 +34,14 @@ function posterImage(src: Cover | undefined) {
   ) : undefined;
 }
 
-/** The suras' rows: thirty-eight to a row, three rows, as the app sets them. */
-const SURAS_A_ROW = 38;
+/** The suras' shelf: four rows, filled a column at a time, as Apple Music sets a list on a shelf. */
+const SURA_ROWS = 4;
 
 /**
- * Every sura, a poster each, its number at the head and its names at the foot, in three rows of
- * thirty-eight (1 to 38, 39 to 76, 77 to 114) that scroll sideways as one, as the app's do, where
- * one row of 114 ran on and on. The rows scroll freely, no card catching a swipe.
+ * Every sura as a row, its number, a small square of its painting, its name and its
+ * transliteration, four to a column and the columns scrolling sideways in order (1 to 4, then 5
+ * to 8), so the whole book is a few swipes long and a screen's height holds a column whole. The
+ * posters stand at the head of a sura's own page.
  */
 export function SuraShelf({
   chapters,
@@ -48,17 +49,16 @@ export function SuraShelf({
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
-    <Shelf label="Suras" rows={Math.ceil(chapters.length / SURAS_A_ROW)}>
+    <Shelf label="Suras" size="large" rows={SURA_ROWS} flow="column">
       {chapters.map((c) => (
-        <CoverLink
+        <Row
           key={c.number}
           href={suraHref(plainState, c.number)}
-          figure={String(c.number)}
+          leading={c.number}
+          artwork={<SuraArtwork number={c.number} />}
           title={c.title}
-          subtitle={c.transliterated}
-          seed={`sura-${c.number}`}
-          aspect="chapter"
-          picture={posterImage(cover("sura", c.number))}
+          meta={c.transliterated}
+          className="rounded-control px-xs"
         />
       ))}
     </Shelf>

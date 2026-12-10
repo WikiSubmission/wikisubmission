@@ -18,7 +18,7 @@ Routes, all under `apps/web/app/quran/`:
 | --- | --- |
 | `/quran` | The front page, the base every other route is pushed over. |
 | `/quran/[chapter]` | A sura (`?verse=` lands on a verse). The old site's `/quran/2/255` is answered by `app/quran/[chapter]/[verse]/route.ts`. |
-| `/quran/chapters` | Every sura as posters, or rows with `?view=list`, found by number or either name (`chapters/sura-grid.tsx`). |
+| `/quran/chapters` | Every sura as a row with a small square of its painting, found by number or either name (`chapters/sura-grid.tsx`). `?view=list`, which the front page's list glyph asks, reads the same. |
 | `/quran/search` | Results (`?q=`, `&c=`, `&n=`); see `search.md`. |
 | `/quran/introduction`, `/quran/appendices/[number]` | A document (`?block=` lands on a block). |
 | `/quran/appendices` | The introduction and every appendix as posters or rows (`appendix-grid.tsx`). |
@@ -387,6 +387,12 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, on the branch `exp/compact-suras` to inspect: readers found
+  the sura posters handsome but too large to find a sura among. A sura is now a row, its number,
+  a 44 square of its painting and its names (`Row`'s `artwork`), on the Suras page and on the
+  front page's and home page's shelf, four rows filled a column at a time (`Shelf`'s `flow`). The
+  posters stay at the head of a sura's own page. The site only so far; the app follows once
+  approved.
 - 2026-12-09: At the owner's request, tried on a branch and approved the same day: every
   route over the front page is a page pushed under the navbar, its bar the navbar's second row,
   rather than a sheet. The site only; the app already pushes its pages on a navigation stack.

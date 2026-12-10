@@ -807,6 +807,13 @@
       );
     gap: var(--spacing-sm);
   }
+  /* Filled down a column at a time: the cards stand in as many rows as asked, and each new
+     column takes its share of the width as the row's would. */
+  .shelf-rows-down {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--shelf-row-count), auto);
+    row-gap: 0;
+  }
   /* Each card its own width, as close as a row of people stands, the first on the column's edge. */
   .shelf-fit {
     gap: var(--spacing-lg);

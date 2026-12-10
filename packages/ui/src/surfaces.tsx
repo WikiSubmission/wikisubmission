@@ -108,6 +108,12 @@ export function List<T extends ElementType = "div">({
 export interface RowProps {
   /** A leading number in a 20 column, in `subhead` with tabular figures and the third ink. */
   leading?: ReactNode;
+  /**
+   * A small picture after the number, 44 square at the control radius: a sura's painting, cropped
+   * to its middle, so a list keeps the posters' look at a row's height. It fills its square (an
+   * `Image` with `fill`, or a tile); the row names it, so it says nothing to a screen reader.
+   */
+  artwork?: ReactNode;
   /** The title in `label` and the first ink. */
   title: ReactNode;
   /** A caption beneath the title. */
@@ -136,6 +142,7 @@ export interface RowProps {
  */
 export function Row({
   leading,
+  artwork,
   title,
   meta,
   trailing,
@@ -157,6 +164,15 @@ export function Row({
         )}
       >
         {leading}
+      </span>
+    ) : null;
+  const artworkEl =
+    artwork !== undefined ? (
+      <span
+        aria-hidden
+        className="relative size-hit shrink-0 overflow-hidden rounded-control bg-fill"
+      >
+        {artwork}
       </span>
     ) : null;
   const selectedEl =
@@ -193,6 +209,7 @@ export function Row({
   const inner = (
     <>
       {leadingEl}
+      {artworkEl}
       {line}
       {selectedEl}
     </>

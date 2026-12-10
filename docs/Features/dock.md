@@ -30,7 +30,9 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   the dock's glass (`variant="glass"`).
 - `Dock` takes `compact`: closed, the capsule is a round button at the trailing end, its status
   reduced to the glyph (`DockStatus` `iconOnly`), and opening widens it into the field. The site
-  search uses it on a page whose search is only a prompt (a Library section, Communities).
+  search uses it on a page whose search is only a prompt (a Library section, Communities). Its
+  accessory keeps a status's width from the trailing end, so a player above the button stands
+  whole rather than a button wide.
 - `packages/reader/src/styles.css`: placement at the foot, the scrim, the fold, the panel's cap and
   entrance, the progress ring, and the footer's extra room while a dock is on the page.
 - `packages/tokens/tokens.json`: `space.hit-lg`, `screen.status` (the closed width), and the `bar-float` material in the generator.

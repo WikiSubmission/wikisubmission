@@ -451,6 +451,20 @@
     margin-inline-end: max(0rem, calc((100% - var(--container-reading)) / 2));
   }
   /*
+ * What stands above a compact dock (a player) keeps a status's width, measured from the trailing
+ * end the button stands at, rather than the button's own: a player a button wide is its artwork
+ * alone.
+ */
+  .dock[data-compact]:not([data-open="true"]) .dock-accessory {
+    align-self: flex-end;
+    width: min(var(--container-status), calc(100vw - var(--spacing-page-margin) * 2));
+  }
+  @variant md {
+    .dock[data-compact]:not([data-open="true"]) .dock-accessory {
+      width: min(var(--container-status), calc(100vw - var(--spacing-desk-margin) * 2));
+    }
+  }
+  /*
  * A fixed dock arrives once, a beat after the page: it rises from beneath the screen's foot and
  * fades in, so the eye finds it without being called to it. A summoned dock opens as a field and
  * does not; neither does a dock drawn in place. The animation lets go when it ends, so no transform

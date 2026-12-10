@@ -122,11 +122,42 @@ const file = (f: (typeof FACES)[number]) =>
  * The files the card needs, read once per server process. They are traced into the standalone
  * build by `outputFileTracingIncludes` in next.config.ts, which names the same files.
  */
+/** The size the card draws the mark at, the drawing's own proportion (638 by 668). */
+const MARK_SIZE = { width: 44, height: 46 };
+
 export const CARD_FILES = {
   faces: FACES.map(file),
   /** The mark for a dark ground, which every card is. */
   mark: "../../packages/ui/assets/logo-dark.png",
 };
+
+/**
+ * The mark at the very pixels the card draws it at, scaled down once here with a proper filter:
+ * drawn from the whole drawing, the card's renderer sampled it to grain. The tree's strokes are
+ * half clear, so on a colored card they took its hue; their cover is firmed (a curve on the alpha)
+ * so the tree reads white on any ground, and a touch of sharpening keeps the pencil's lines.
+ */
+async function cardMark(drawing: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(drawing)
+    .resize(MARK_SIZE.width, MARK_SIZE.height, {
+      fit: "contain",
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+      kernel: "lanczos3",
+    })
+    .sharpen({ sigma: 0.5 })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  for (let i = 3; i < data.length; i += 4) {
+    data[i] = Math.round(255 * ((data[i] ?? 0) / 255) ** MARK_FIRMING);
+  }
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .png()
+    .toBuffer();
+}
+
+/** How far the mark's half-clear strokes are firmed: the power on their cover, under 1. */
+const MARK_FIRMING = 0.55;
 
 let assets: ReturnType<typeof load> | null = null;
 async function load() {
@@ -145,7 +176,7 @@ async function load() {
       weight: f.weight,
       style: "normal" as const,
     })),
-    mark: `data:image/png;base64,${(mark as Buffer).toString("base64")}`,
+    mark: `data:image/png;base64,${(await cardMark(mark as Buffer)).toString("base64")}`,
   };
 }
 const SANS = SUBSETS.map((s) => `"Sans ${s}"`).join(", ");
@@ -442,7 +473,7 @@ function Brand({ mark, ink }: { mark: string; ink: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
       {/* biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image */}
-      <img src={mark} width={44} height={46} alt="" />
+      <img src={mark} width={MARK_SIZE.width} height={MARK_SIZE.height} alt="" />
       <div style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em", color: ink }}>
         WikiSubmission
       </div>

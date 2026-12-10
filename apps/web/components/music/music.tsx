@@ -15,7 +15,7 @@ import {
 } from "react";
 import { BOOKMARK_REMOVE_FAILED } from "../../content/bookmarks";
 import { NOT_SAVED } from "../../content/errors";
-import { holdAudio, takeAudio } from "../../lib/audio-focus";
+import { holdAudio, leftTooLong, takeAudio } from "../../lib/audio-focus";
 import { useViewer } from "../../lib/auth/viewer";
 import { favoriteSaid, type Playable, playableLine, SKIP_SECONDS, trackIn } from "../../lib/music";
 import {
@@ -178,6 +178,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const autoplay = useRef(false);
   // A place to resume at once the restored track's file is ready.
   const resumeAt = useRef(0);
+  // When anything last played, kept with the place: a place left too long is not brought back.
+  // A place brought back from the last visit keeps that visit's time until it is played or changed.
+  const playedAt = useRef<number | undefined>(undefined);
+  const fromLastVisit = useRef(false);
   // An address that names a track (`/music/track/<slug>`) takes the player's place, so the last
   // visit's track is not put back over it, unless it is that track, which comes back where it was.
   const linked = useRef(typeof window !== "undefined" ? trackIn(window.location.pathname) : null);
@@ -280,6 +284,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       setShuffleState(Boolean(k.shuffle));
       setRepeat(k.repeat ?? "off");
       resumeAt.current = k.time ?? 0;
+      playedAt.current = k.playedAt;
+      fromLastVisit.current = true;
     }
     return () => {
       for (const el of [player, spare, screen]) el.pause();
@@ -291,14 +297,33 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // The place, kept as it changes: the track, and every few seconds the time.
+  // The place, kept as it changes: the track, and every few seconds the time, with when the
+  // listener last played, paused or chose. A place brought back and not yet touched keeps the
+  // time the last visit left it at.
   const keptTime = useRef(0);
+  const keptPaused = useRef(paused);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each change is the listener's doing.
+  useEffect(() => {
+    if (fromLastVisit.current && paused) return;
+    fromLastVisit.current = false;
+    playedAt.current = Date.now();
+  }, [paused, time, at, queue]);
   useEffect(() => {
     if (!queue.length) return;
-    if (Math.abs(time - keptTime.current) < 5 && time !== 0) return;
+    const flipped = keptPaused.current !== paused;
+    keptPaused.current = paused;
+    if (!flipped && Math.abs(time - keptTime.current) < 5 && time !== 0) return;
     keptTime.current = time;
-    keepPlace({ queue: [...queue], base: [...base], at, time, shuffle, repeat });
-  }, [queue, base, at, time, shuffle, repeat]);
+    keepPlace({
+      queue: [...queue],
+      base: [...base],
+      at,
+      time,
+      shuffle,
+      repeat,
+      ...(playedAt.current ? { playedAt: playedAt.current } : {}),
+    });
+  }, [queue, base, at, time, shuffle, repeat, paused]);
 
   // A fade under way: the song that stays when it ends (the old one until the new one has begun,
   // then the new one), the song let go, and the timer that sets the two volumes as they go.
@@ -340,6 +365,16 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     expand(false);
     forgetPlace();
   }, [settle]);
+  // A tab come back to after the player has stood paused too long lets it go, as a new visit
+  // would not bring it back (`keptPlace`).
+  useEffect(() => {
+    if (!paused || !queue.length) return;
+    const onShow = () => {
+      if (document.visibilityState === "visible" && leftTooLong(playedAt.current)) stop();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [paused, queue.length, stop]);
   // A sound beginning in another tab pauses this one where it is, its place kept.
   const rest = useCallback(() => audio.current?.pause(), []);
   useEffect(() => holdAudio("music", stop, rest), [stop, rest]);
@@ -416,6 +451,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       if (options?.shuffle !== undefined) setShuffleState(options.shuffle);
       const order = mixed ? shuffled(list, track) : list;
       autoplay.current = true;
+      fromLastVisit.current = false;
       resumeAt.current = options?.at ?? 0;
       setBase(list);
       setQueue(order);

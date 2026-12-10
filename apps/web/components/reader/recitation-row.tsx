@@ -4,10 +4,10 @@ import { DockAccessory, DockMark, DockMiniPlayer } from "@ws/reader";
 import { Artwork, Button } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { backToRecited } from "../../content/quran";
 import { languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
-import { useRecitation } from "./recitation";
+import { useRecitation, useRecitationProgress } from "./recitation";
 import { RecitationSheet } from "./recitation-sheet";
 
 /** A sura's own page: `/quran/2`, with its number. */
@@ -73,7 +73,7 @@ export function RecitationRow() {
               {backToRecited(key)}
             </Button>
           )}
-          <DockMiniPlayer
+          <Gliding
             artwork={
               <Artwork
                 src={cover("sura", current.chapter)?.src}
@@ -89,7 +89,6 @@ export function RecitationRow() {
               </DockMark>
             }
             paused={recitation.paused}
-            progress={recitation.progress}
             onOpen={() => setOpen(true)}
             onToggle={recitation.toggle}
             onPrevious={() => recitation.step(-1)}
@@ -103,4 +102,10 @@ export function RecitationRow() {
       <RecitationSheet open={open} onClose={() => setOpen(false)} />
     </>
   );
+}
+
+/** The mini player, its hairline redrawn every frame on its own, so nothing around it is. */
+function Gliding(props: Omit<ComponentProps<typeof DockMiniPlayer>, "progress">) {
+  const progress = useRecitationProgress();
+  return <DockMiniPlayer {...props} progress={progress} />;
 }

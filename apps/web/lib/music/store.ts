@@ -1,3 +1,4 @@
+import { leftTooLong } from "../audio-focus";
 import { browserAuth } from "../auth/client";
 import { localStore } from "../storage";
 import type { Playable } from ".";
@@ -23,13 +24,19 @@ export type Kept = {
   time: number;
   shuffle: boolean;
   repeat: Repeat;
+  /** When anything last played, in milliseconds since the epoch; none in a place kept before it was. */
+  playedAt?: number;
 };
 
 export const keepPlace = (k: Kept) => {
   localStore.writeJson(KEPT, k);
 };
+/** The place the last visit left, or none where it was left too long ago to bring back. */
 export const keptPlace = (): Kept | null =>
-  localStore.read(KEPT, (raw) => (raw ? (JSON.parse(raw) as Kept) : null));
+  localStore.read(KEPT, (raw) => {
+    const k = raw ? (JSON.parse(raw) as Kept) : null;
+    return k && !leftTooLong(k.playedAt) ? k : null;
+  });
 export const forgetPlace = () => {
   localStore.remove(KEPT);
 };

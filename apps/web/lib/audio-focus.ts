@@ -13,6 +13,17 @@ interface Held {
 
 const owners = new Map<AudioOwner, Held>();
 
+/**
+ * How long a player stands after anything last played, in milliseconds: a return within it finds
+ * the mini player where it was left, and a later one finds none, so a track or a verse heard hours
+ * ago does not stand over every page. The app keeps the same span (`Player.keptFor`).
+ */
+export const PLAYER_KEPT_FOR = 60 * 60 * 1000;
+
+/** Whether a player last played at `playedAt` (milliseconds) has stood too long to keep. */
+export const leftTooLong = (playedAt: number | undefined, now = Date.now()) =>
+  !playedAt || now - playedAt > PLAYER_KEPT_FOR;
+
 /** The name the site's tabs tell each other on that a sound has begun. */
 export const AUDIO_CHANNEL = "ws.audio";
 

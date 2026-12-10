@@ -13,7 +13,7 @@ import {
   useState,
 } from "react";
 import { UNRECORDED } from "../../content/quran";
-import { holdAudio, takeAudio } from "../../lib/audio-focus";
+import { holdAudio, leftTooLong, takeAudio } from "../../lib/audio-focus";
 import {
   DEFAULT_RECITER,
   type Reciter,
@@ -69,8 +69,10 @@ export interface RecitationValue {
   /** The verse playing or paused; null when nothing is. */
   current: Place | null;
   paused: boolean;
-  /** How far through the verse playing, 0 to 1. */
+  /** How far through the verse playing, 0 to 1, as the player last told it (a few times a second). */
   progress: number;
+  /** How far through the verse playing this instant, read from the player itself. */
+  position: () => number;
   /** At a sura's end, start it again rather than go on to the next (the default). */
   repeat: boolean;
   setRepeat: (on: boolean) => void;
@@ -99,6 +101,36 @@ const RecitationContext = createContext<RecitationValue | null>(null);
 
 /** The reader's recitation, or null outside the Quran's frame. */
 export const useRecitation = () => useContext(RecitationContext);
+
+/**
+ * How far through the verse playing, 0 to 1, read from the player every frame while it plays, so
+ * a line drawn from it glides rather than stepping each time the player tells its time. Only what
+ * calls it is drawn again each frame, so a component of its own should.
+ */
+export function useRecitationProgress(): number {
+  const recitation = useRecitation();
+  const [far, setFar] = useState(0);
+  const position = recitation?.position;
+  const paused = recitation?.paused ?? true;
+  const verse = recitation?.current
+    ? `${recitation.current.chapter}:${recitation.current.verse}`
+    : "";
+  // Read again when paused and the player moves (a seek), which no frame would show.
+  const told = paused ? recitation?.progress : 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `verse` and `told` ask for the read again.
+  useEffect(() => {
+    if (!position) return;
+    let frame = 0;
+    const tick = () => {
+      const now = position();
+      setFar((was) => (was === now ? was : now));
+      if (!paused) frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [position, paused, verse, told]);
+  return far;
+}
 
 const read = (key: string): string | null => localStore.read(key, (raw) => raw);
 const write = (key: string, value: string) => {
@@ -307,6 +339,25 @@ export function RecitationProvider({
     [load, neighbor],
   );
   const stop = useCallback(() => load(null), [load]);
+  // A tab come back to after the recitation has stood paused too long lets it go, as the music's
+  // player does, so its mini player does not stand over the page hours later.
+  const playedAt = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each change is the reader's doing.
+  useEffect(() => {
+    playedAt.current = Date.now();
+  }, [paused, current]);
+  useEffect(() => {
+    if (!paused || !current) return;
+    const onShow = () => {
+      if (document.visibilityState === "visible" && leftTooLong(playedAt.current)) stop();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [paused, current, stop]);
+  const position = useCallback(() => {
+    const player = audio.current;
+    return player?.duration ? Math.min(1, player.currentTime / player.duration) : 0;
+  }, []);
   // The site's music beginning stops the recitation; a sound in another tab pauses it.
   const rest = useCallback(() => audio.current?.pause(), []);
   useEffect(() => holdAudio("recitation", stop, rest), [stop, rest]);
@@ -454,6 +505,7 @@ export function RecitationProvider({
       current,
       paused,
       progress,
+      position,
       repeat,
       setRepeat,
       play,
@@ -471,6 +523,7 @@ export function RecitationProvider({
       current,
       paused,
       progress,
+      position,
       repeat,
       setRepeat,
       play,

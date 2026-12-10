@@ -1,4 +1,5 @@
 import type { Row } from "@ws/db";
+import { holdsEvery, placeText } from "./match.ts";
 import { countryName } from "./time.ts";
 
 /**
@@ -53,3 +54,48 @@ export const areaIsCountry = (id: string, areas: readonly Area[]): boolean => {
   if (!area) return false;
   return area.countries.length === 1 || area.countries.some((c) => countryName(c) === area.title);
 };
+
+/**
+ * An area as a list of every community sets it: its id, its title, its places in the reader's
+ * order, and whether it is one country's own (`areaIsCountry`).
+ */
+export interface ListedArea<P> {
+  area: string;
+  title: string;
+  rows: P[];
+  country: boolean;
+}
+
+/**
+ * The country whose flag stands beside an area's title, by code, so no row repeats it: of one
+ * country's own, the one its title names (the United States, which also holds Puerto Rico), else
+ * the one its places share; none for an area of many.
+ */
+export function areaFlag(area: ListedArea<{ country: string }>): string | null {
+  if (!area.country) return null;
+  const codes = [...new Set(area.rows.map((c) => c.country.toUpperCase()))];
+  return (
+    codes.find((c) => countryName(c) === area.title) ??
+    (codes.length === 1 ? codes[0] : null) ??
+    null
+  );
+}
+
+/**
+ * The areas a list of every community shows: the one chosen, or every one where none is (All),
+ * each holding only the places that hold every word typed, and none left empty.
+ */
+export function shownAreas<A extends ListedArea<Parameters<typeof placeText>[0]>>(
+  areas: readonly A[],
+  chosen: string | null,
+  words: readonly string[],
+): A[] {
+  return areas
+    .filter((a) => chosen === null || a.area === chosen)
+    .map((a) =>
+      words.length
+        ? ({ ...a, rows: a.rows.filter((c) => holdsEvery(placeText(c), words)) } as A)
+        : a,
+    )
+    .filter((a) => a.rows.length > 0);
+}

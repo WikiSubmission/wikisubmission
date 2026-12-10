@@ -152,8 +152,13 @@ as the list scrolls.
   Stockholm reads Sweden; the area's own page does the same. The reader's own community leads (`ownFirst`), then the places within 200 km of their
   city, nearest first, then the rest of the reader's own country nearest first, then the rest in
   the order a keeper set (`nearFirst`, `lib/communities/order.ts`). A row of more than six tiles
-  ends on See all, which raises a sheet of every one as a grid under a search field
-  (`country-all.tsx`).
+  ends on See all, here and on the home page, which raises one sheet of every community whichever
+  row it ends (`all-communities.tsx`): a search field, All and each area as a choice beneath it,
+  opened on the row's area, and a section an area, its flag beside its title where it is one
+  country's own (`areaFlag`), its places as tiles two to a row (`PlaceGrid`). The app's See all
+  and its list button raise the same sheet (`CommunitySearch`), each community a row with its
+  picture where a flag had stood on every row, as the suras' sheet sets each sura beside its
+  painting; the list button and Explore's search open it on All.
 - A vicinity's communities stand together as one tile where the first of them stood
   (`listedPlaces`).
 - Where the reader is: the account's kept city, read on the server; a guest's kept in the
@@ -187,7 +192,8 @@ gathering is counted from now:
   keeper, Request to manage with an optional note, Requested while a request waits, or a sign-in
   first.
 - Gatherings, the soonest to meet first (`bySoonest`): each by its name, with how long until it
-  next meets (`untilWords`, kept current by `UntilPill`) and its tags, its notes, then When (the
+  next meets (`untilWords`, kept current by `UntilPill`; past a day, the days are counted by the
+  calendar on the community's clock, as the agenda names them) and its tags, its notes, then When (the
   schedule in words, `scheduleWords`, over the times on the community's clock) and Where (the
   address, the location's notes, its ways to reach, and Address, one button for Apple Maps,
   Google Maps and Copy address, `apps/web/components/map-links.tsx`). The sittings of one name
@@ -377,6 +383,16 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, See all raises one sheet of every community, with All and
+  each area as choices, opened on the area of the row it ends, in place of a sheet for that row's
+  country or area alone, on the site and in the app; the app's list button and Explore's search
+  raise the same sheet on All. A region's flag stands once beside its title, and each of the
+  app's rows shows the community's picture where it repeated the flag, as the suras' sheet shows
+  a sura's painting. The chip saying how long until a gathering counts days by the calendar on
+  the community's clock, on both platforms: rounding the hours, early on a Thursday it said "In
+  3 days" over both Saturday's and Sunday's gatherings. A section title that folds draws its
+  chevron in the accent on the site (`Disclosure` as a heading, the area titles' `FoldTitle`),
+  as the app's `FoldTitle` does; the site had set it in the third ink.
 - 2026-12-09: At the owner's request, the Communities front page no longer opens on Your
   community, on the site or in the app's list; a reader's own community is chosen and changed on
   its page, in the dashboard, and in the app's Practices and Settings, and its tile is still

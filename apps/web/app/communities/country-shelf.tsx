@@ -5,14 +5,14 @@ import { CommunityTile } from "../../components/communities/community-tile";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { listedPlaces } from "../../lib/communities/vicinities";
-import { CountryAll, LONG } from "./country-all";
+import { AllCommunities, LONG, type SheetArea } from "./all-communities";
 
 /**
  * One row of places under an area, scrolling sideways. In a country's own area a row is a
  * country's, its name a group's heading (`titled`) where the area holds another beside it. An
  * area of many (the Middle East) is one row of every place in it, with no heading, each card
- * saying its country in place of its state (`named`). A long row ends on how many it holds and
- * See all.
+ * saying its country in place of its state (`named`). A long row ends on See all, the sheet of
+ * every community opened on the row's area (`AllCommunities`).
  */
 export function CountryShelf({
   name,
@@ -23,6 +23,8 @@ export function CountryShelf({
   near,
   own,
   vicinities,
+  area,
+  areas,
 }: {
   /** What the row holds, by name: a country, or the area where the row is all of it. */
   name: string;
@@ -37,6 +39,9 @@ export function CountryShelf({
   own?: string | null | undefined;
   /** The wider places, under which the communities that name one stand as one tile. */
   vicinities: readonly Vicinity[];
+  /** The area the row is in, which See all opens on, and every area for the sheet. */
+  area: string;
+  areas: readonly SheetArea[];
 }) {
   const id = useId();
   const places = listedPlaces(rows, vicinities);
@@ -72,14 +77,12 @@ export function CountryShelf({
           )}
         </Shelf>
         {places.length > LONG ? (
-          <CountryAll
-            name={name}
-            rows={rows}
-            tone={tone}
+          <AllCommunities
+            areas={areas}
+            focus={area}
             vicinities={vicinities}
             near={near}
             own={own}
-            named={named}
           />
         ) : null}
       </VStack>

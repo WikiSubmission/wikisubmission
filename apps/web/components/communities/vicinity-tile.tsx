@@ -24,7 +24,7 @@ export function VicinityTile({
   tone: GeometryTone;
   near?: boolean;
   yours?: boolean;
-  /** Its foot's pills; off in a grid two to a row, too narrow to hold them (`CountryAll`). */
+  /** Its foot's pills; off in a grid two to a row, too narrow to hold them (`AllCommunities`). */
   foot?: boolean;
 }) {
   // Its own picture, else the first any of its places has.

@@ -26,7 +26,7 @@ import type { CommunityEntry } from "../../lib/communities/search-entries";
 import { useHere } from "../../lib/communities/use-here";
 import { useViewpoint } from "../../lib/communities/use-viewpoint";
 import { listedPlaces } from "../../lib/communities/vicinities";
-import { CountryAll, LONG } from "../communities/country-all";
+import { AllCommunities, LONG } from "../communities/all-communities";
 
 /**
  * An area as the home lists it: its id, title, tone, its places kept together, and whether it is
@@ -82,6 +82,11 @@ export function CommunitiesNear({
   const viewpoint = { here, own, country: countryNear(all, here, country) };
   const ordered = byNearness(areas, viewpoint);
   const home = homeArea(ordered, areaCountries, viewpoint);
+  // Every area as the sheet under a long row lists it, each in the order its row has it.
+  const listed = ordered.map((g) => ({
+    ...g,
+    rows: ownFirst(nearFirst(g.rows, here, { country: viewpoint.country }), own),
+  }));
   const choose = (next: typeof kind) => {
     if (next === kind) return;
     setKind(next);
@@ -131,7 +136,7 @@ export function CommunitiesNear({
             const opens = home === null || home === g.area;
             const open = turned.has(g.area) ? !opens : opens;
             const id = `home-area-${g.area || "elsewhere"}`;
-            const rows = ownFirst(nearFirst(g.rows, here, { country: viewpoint.country }), own);
+            const rows = listed.find((l) => l.area === g.area)?.rows ?? g.rows;
             // Those that share a vicinity stand as its one tile, as the communities' page has
             // them, where the first of them in the reader's order would.
             const places = listedPlaces(rows, vicinities);
@@ -169,13 +174,11 @@ export function CommunitiesNear({
                     )}
                   </Shelf>
                   {places.length > LONG ? (
-                    <CountryAll
-                      name={g.title}
-                      rows={rows}
-                      tone={g.tone}
+                    <AllCommunities
+                      areas={listed}
+                      focus={g.area}
                       vicinities={vicinities}
                       own={own}
-                      named={!g.country}
                     />
                   ) : null}
                 </VStack>

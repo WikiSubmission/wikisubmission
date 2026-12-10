@@ -26,7 +26,7 @@ export function CommunityTile({
   tone: GeometryTone;
   near?: boolean;
   yours?: boolean;
-  /** Its foot's mark; off in a grid two to a row, too narrow to hold it (`CountryAll`). */
+  /** Its foot's mark; off in a grid two to a row, too narrow to hold it (`AllCommunities`). */
   foot?: boolean;
   /** Its country in place of its state, for an area of many countries (Europe). */
   named?: boolean;

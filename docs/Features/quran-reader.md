@@ -71,8 +71,9 @@ fails on one that does.
   open whenever the address is not `/quran`: a shared link opens straight into it, the back
   button leaves it, forward brings it back, and a refresh keeps it. The front page keeps its
   scroll position underneath.
-- The pushed page's bar is the navbar's second row, standing where the scripture bar stands on
-  the front page: Back, the page's name, its menu and controls, and its own row beneath. Back
+- The scripture bar stays above every pushed page, as on the front page: its "The Final
+  Testament" leads back to the front page there, the page left kept as a tab, and History and
+  Bookmarks rise over the page. The pushed page's own bar stands beneath it: Back, the page's name, its menu and controls, and its own row beneath. Back
   goes where the reader came from when that is another page of the work, and is named for it
   ("Back to Suras" on a sura opened from the grid); otherwise it goes to the front page ("Back
   to Quran"). The browser's own list of entries says which (`lib/history-entries.ts`, the
@@ -249,7 +250,8 @@ The dock (`dock.md`) sits at the foot of the viewport above the sheet.
 
 ### The front page
 
-The page has no page header. A second row of the navbar (`_explore/scripture-bar.tsx`) names
+The page has no page header. A second row of the navbar (`_explore/scripture-bar.tsx`, drawn by
+the layout as the frame's own bar) names
 Scripture and the open work, with the History and Bookmarks glyphs at its trailing end. Then, in
 order (`_explore/explore.tsx`):
 
@@ -387,7 +389,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 - 2026-12-09: An experiment on the branch `exp/quran-subnav`, at the owner's request: every
   route over the front page is a page pushed under the navbar, its bar the navbar's second row,
   rather than a sheet. The site only; the app already pushes its pages on a navigation stack.
-  Left out on purpose: the sheet's Expand to full screen, and a tab's x in the bar.
+  Left out on purpose: the sheet's Expand to full screen, and a tab's x in the bar. On review
+  the same day: the scripture bar stays above every page, and a verse card on the page takes
+  the band's tone, in dark a step closer to the page (as the dock's glass sits on it), keeping
+  the inset on a sheet or a band, which are that tone themselves.
 - 2026-12-06: Book joins a sura's menu, on the site and in the app, opening the PDF edition
   the reader's choices name. It stands in the menu rather than among the languages, which a
   sura keeps in its row as a list and a set of switches with no place for a file.

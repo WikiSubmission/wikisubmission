@@ -974,10 +974,19 @@
     outline-offset: calc(var(--spacing-hairline) * -2);
     padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
     border-radius: var(--radius-card);
-    background-color: var(--color-inset);
+    background-color: var(--color-band);
     transition:
       background-color var(--duration-fast) var(--ease-standard),
       outline-color var(--duration-fast) var(--ease-standard);
+  }
+  /*
+   * The card's tone is one step off its ground, as a grouped list's cell is: on the page, the
+   * band's tone, which in dark sits close to the page as the dock's glass does; on a sheet or a
+   * band, which are that tone themselves in dark, the inset, a step above. In light the two are
+   * one tone. No weight of its own (`:where`), so the tints below still win.
+   */
+  :where(.page-sheet:not([data-presentation="page"]), .sheet-surface, .panel-surface) .verse-card {
+    background-color: var(--color-inset);
   }
   /*
    * A word card out of view is not styled, laid out or painted until it comes near: a sura such

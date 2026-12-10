@@ -65,10 +65,12 @@ import {
   type ChatMessage,
   carryOnSignIn,
   current,
+  releaseUnaskedSubject,
   SIGN_IN_AGAIN,
   sendMessage,
   takeHandedScope,
 } from "../../lib/ai/chat-session";
+import { chatSubject, shownQuestions } from "../../lib/ai/chat-subject";
 import { useViewer } from "../../lib/auth/viewer";
 import { keyOf } from "../../lib/daily";
 import { type ReaderState, verseHref } from "../../lib/reader/href";
@@ -80,6 +82,7 @@ import { ScopeMenu } from "../search-options";
 import { StudyVerse } from "../study-verse";
 import { plainOf } from "./ai-markup";
 import { AiSources, AiText } from "./ai-text";
+import { AskedQuestion, ChatAttachment } from "./chat-attachment";
 import { ChatHistory } from "./chat-history";
 import { ShareChat, ShareChatDialog, ShareGuestChat, ShareGuestChatDialog } from "./share-chat";
 import { useUnfurled } from "./unfurl";
@@ -91,8 +94,10 @@ import { useUnfurled } from "./unfurl";
  * Ask AI from search); it starts a new conversation and is set in the composer for the reader to
  * send (`draftForChat`), never sent for them, then dropped from the address. Without one, the
  * conversation in this tab carries on, an answer that was on its way while the sheet was down
- * included. A conversation begun about one verse (Ask on a verse, `beginVerseChat`) stands under
- * that verse's own card, and offers questions about it where the day's would be. The newest
+ * included. A conversation begun about one verse (Ask on a verse, `beginVerseChat`) opens under
+ * that verse's own card, and offers questions about it where the day's would be. What a
+ * conversation is about (a verse, a sura, a work) is its attachment (`ChatAttachment`): over the
+ * composer, to be let go, until the first question carries it, then above that question. The newest
  * question and its answer are kept in view, and beneath the last answer, once it is whole, up to
  * three questions to ask next. The reminder to verify sits at the foot of the sheet.
  */
@@ -225,6 +230,10 @@ export function ChatView({
       {...(at ? { about: verseHref(state, at.chapter, at.verse) } : {})}
     />
   ) : null;
+  // The subject as the chat attaches it: over the composer before anything is asked, then above
+  // the question that carried it, each question shown as it was typed (`shownQuestions`).
+  const attached = chatSubject(chat);
+  const questions = shownQuestions(chat.messages, attached);
   const [fast, setFast] = useFast();
   const path = usePathname();
   const reader = inWork(quranWork, path);
@@ -461,10 +470,6 @@ export function ChatView({
           </Text>
         </VStack>
       </Sheet>
-      {/* The verse a chat was begun about, as the reader's own compact card (the key and the
-          translation alone) opening its sheet: beneath the invitation's title before anything is
-          asked, as the app sets it, then at the head of the conversation for as long as it goes on. */}
-      {!history && verse && count > 0 ? verseCard : null}
       {history ? (
         <ChatHistory onOpened={() => setHistory(false)} />
       ) : count === 0 ? (
@@ -492,27 +497,24 @@ export function ChatView({
         />
       ) : (
         <>
-          {/* What the conversation is about, where it was begun from a work or a sura, so the
-              answers' subject stays in sight once the invitation that named it has gone. */}
-          {workTitle || sura ? (
-            <Text font="subhead" color="secondary" className="truncate">
-              About {workTitle || (sura ? `${suraSubject(sura.n)}, ${sura.title}` : "")}
-            </Text>
-          ) : null}
           {/* Safari drops a list's semantics once its markers are hidden; the role keeps them. */}
           {/* As a thread of messages: an answer close under its question, a new question a step
               apart from the turn before it, each coming in as it is sent. */}
           <VStack as="ol" role="list" spacing="md" aria-label="Conversation">
             {chat.messages.map((m) =>
               m.role === "user" ? (
+                // The subject it carried rides above it at the trailing side, as an attachment
+                // sent with a message does.
                 <li
                   key={m.id}
                   id={`message-${m.id}`}
-                  className="chat-message enter flex justify-end not-first:mt-sm"
+                  className="chat-message enter flex flex-col items-end gap-xs not-first:mt-sm"
                 >
-                  <Text color="primary" dir="auto" className="chat-bubble rounded-card px-md py-sm">
-                    {m.text}
-                  </Text>
+                  <AskedQuestion
+                    text={questions.get(m.id)?.text ?? m.text}
+                    subject={questions.get(m.id)?.subject ?? null}
+                    state={state}
+                  />
                 </li>
               ) : (
                 <VStack
@@ -617,14 +619,23 @@ export function ChatView({
           </VStack>
         </>
       )}
-      {/* What Fast off costs, pinned to the foot of the sheet just above the dock and its switch,
-          however short the conversation: it reaches into the room the sheet keeps for the dock, so
-          it reads as the composer's note. Where a chat is kept goes without saying. */}
-      {fast || whoLoading ? null : (
-        <Text font="caption" className="-mb-sm mt-auto text-center">
-          {viewer ? FAST_OFF.member : FAST_OFF.guest}
-        </Text>
-      )}
+      {/* The foot of the sheet, just above the dock, however short the conversation: it reaches
+          into the room the sheet keeps for the dock, so it reads as the composer's own. First,
+          before anything is asked, what the chat was begun about as an attachment waiting to be
+          sent, its dismiss letting the subject go; then what Fast off costs. Where a chat is kept
+          goes without saying. */}
+      {(!history && count === 0 && attached) || !(fast || whoLoading) ? (
+        <VStack spacing="sm" className="-mb-sm mt-auto">
+          {!history && count === 0 && attached ? (
+            <ChatAttachment subject={attached} onDismiss={releaseUnaskedSubject} />
+          ) : null}
+          {fast || whoLoading ? null : (
+            <Text font="caption" className="text-center">
+              {viewer ? FAST_OFF.member : FAST_OFF.guest}
+            </Text>
+          )}
+        </VStack>
+      ) : null}
     </VStack>
   );
 }

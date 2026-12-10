@@ -3,9 +3,11 @@ import { Page, PageHeader, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { AskPrompt } from "../../../components/ask-prompt";
 import { AiSources, AiText } from "../../../components/reader-sheets/ai-text";
+import { AskedQuestion } from "../../../components/reader-sheets/chat-attachment";
 import { ASSISTANT } from "../../../content/assistant";
 import type { AiSource } from "../../../lib/ai";
 import { sharedChatHref } from "../../../lib/ai/chat-links";
+import { shownQuestions } from "../../../lib/ai/chat-subject";
 import { publicLibrary } from "../../../lib/library";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
@@ -56,6 +58,11 @@ export default async function SharedChat({ params }: Props) {
   const share = (await params).share;
   const chat = await shared(share);
   if (!chat) notFound();
+  // Each question as it was typed, the verse or sura it was sent about as its attachment.
+  const questions = shownQuestions(
+    chat.messages.map((m) => ({ id: String(m.seq), role: m.role, text: m.text })),
+    null,
+  );
   const day = new Date(chat.at).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
@@ -73,10 +80,13 @@ export default async function SharedChat({ params }: Props) {
         <VStack as="ol" role="list" spacing="lg" aria-label="Conversation">
           {chat.messages.map((m) =>
             m.role === "user" ? (
-              <li key={m.seq} className="chat-message flex justify-end">
-                <Text color="primary" dir="auto" className="chat-bubble rounded-card px-md py-sm">
-                  {m.text}
-                </Text>
+              // The subject a question was sent with rides above it as its attachment.
+              <li key={m.seq} className="chat-message flex flex-col items-end gap-xs">
+                <AskedQuestion
+                  text={questions.get(String(m.seq))?.text ?? m.text}
+                  subject={questions.get(String(m.seq))?.subject ?? null}
+                  state={plainState}
+                />
               </li>
             ) : (
               <VStack as="li" key={m.seq} className="chat-message">

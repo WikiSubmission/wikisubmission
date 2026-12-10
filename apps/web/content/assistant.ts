@@ -31,6 +31,12 @@ export const verseOpenings = (key: string) => [
 /** A sura as a chat names it, beside a verse's key: "Sura 78". */
 export const suraSubject = (n: number) => `Sura ${n}`;
 
+/** A verse as a chat's attachment names it: "Verse 79:18". */
+export const verseSubject = (key: string) => `Verse ${key}`;
+
+/** The attachment's dismiss, as a screen reader hears it: "Remove Sura 78". */
+export const removeSubject = (name: string) => `Remove ${name}`;
+
 /**
  * The questions a chat about one sura opens with (Ask in a sura's menu), in this order, in place
  * of the day's. The app offers the same.
@@ -43,14 +49,15 @@ export const suraOpenings = (n: number) => [
 ];
 
 /**
- * A chat about one sura's first question, as sent and as its bubble shows it, where the question
- * does not name the sura itself.
+ * A chat about one sura's first question as sent, where the question does not name the sura
+ * itself. Its bubble shows the question alone, the sura riding as its attachment (`splitAbout`).
  */
 export const aboutSura = (n: number, question: string) => `About sura ${n}: ${question}`;
 
 /**
- * A chat about one verse's first question, as sent and as its bubble shows it, where the question
- * does not name the verse itself, so the answer knows what "this" is.
+ * A chat about one verse's first question as sent, where the question does not name the verse
+ * itself, so the answer knows what "this" is. Its bubble shows the question alone, the verse
+ * riding as its attachment (`splitAbout`).
  */
 export const aboutVerse = (key: string, question: string) => `About verse ${key}: ${question}`;
 

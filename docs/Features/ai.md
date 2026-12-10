@@ -115,12 +115,25 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     (`suggestions.md`), or a work's own questions when Ask on a work's page began the chat.
   - Ask on one verse (the reader, the verse sheet, a search result) opens a chat about that
     verse: "Ask about 2:255" centered as the chat about anything is titled, its compact card
-    (the key and the translation alone) beneath it and at the head of the conversation, and the
-    openings are the questions to ask of it (explain it, its context, the verses that relate,
-    how it applies today). The composer says "Ask about 2:255", and a first question that does
-    not name the verse is sent as "About verse 2:255: ...". Several verses chosen together still
-    set "Explain verses ..." in the composer. Ask in a sura's menu does the same for the sura
-    ("Ask about Sura 78", its own openings, "About sura 78: ..."), with no card.
+    (the key and the translation alone) beneath it, and the openings are the questions to ask of
+    it (explain it, its context, the verses that relate, how it applies today). The composer
+    says "Ask about 2:255", and a first question that does not name the verse is sent as "About
+    verse 2:255: ...". Several verses chosen together still set "Explain verses ..." in the
+    composer. Ask in a sura's menu does the same for the sura ("Ask about Sura 78", its own
+    openings, "About sura 78: ..."), with no card.
+  - What a chat was begun about (a verse, a sura, a Library work) is its attachment, one
+    component per platform (`ChatAttachment` in `components/reader-sheets/chat-attachment.tsx`
+    and `Features/Assistant/ChatAttachment.swift`), drawn as Messages draws an attachment: a
+    small card on the bubble's own surface, the kind's glyph bare in the second ink, the name
+    ("Verse 2:255", "Sura 98" with its title beneath, a work's title). Before anything is asked
+    it stands over the composer at the leading side with a dismiss, which lets the subject go
+    and leaves a chat about everything. The first question carries it: it rides above that
+    bubble at the trailing side, and opens the verse's sheet or the sura (a work's opens
+    nothing, the chat holding its id and not its address). The bubble shows the question as it
+    was typed; the "About verse ...: " lead still goes to the service and is kept, and is read
+    back off a kept or shared question to find its subject again (`splitAbout`,
+    `ChatSubject.split`), so a shared chat shows the attachment too. Nothing on the wire
+    changed.
   - Under the last finished answer stand up to three follow-up questions the quick model writes
     from the question and the answer (`ai/follow-ups.ts`, the `follow-ups` prompt row). A client
     asks for them with `followUps: true`; the stream sends `done`, then a `followups` line, so
@@ -352,6 +365,12 @@ repository.
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, the subject a chat was begun about is an attachment rather
+  than a plain "About Sura 98, The Proof" line over the conversation (and, for a verse, its card
+  at the head): dismissable over the composer before the first question, then above that
+  question at the trailing side, as Messages shows an item sent with a message. Site and app,
+  the site's shared chat page too. The wire and the stored words are unchanged; the lead is
+  taken off for display only.
 - 2026-12-08: Answers still opened sentences on an issue ("The Submitters Perspective of October
   2006 concludes that") after the system prompt forbade it. The cause was in the service, not the
   prompt: every newsletter passage's label said "credited to the newsletter by its issue", and the

@@ -1695,18 +1695,20 @@
    * A pushed page's bar keeps its controls bare, as the section bar's glyphs and picker are,
    * rather than each in a capsule of glass of its own: the back chevron, the page's menu and play,
    * the language and Show. Hover is the ink's step and nothing else. The modes keep their track,
-   * the one control whose state is its look. Here in the utilities layer, to beat the glass.
+   * the one control whose state is its look. Here in the utilities layer, to beat the glass. A
+   * panel the bar opens (`.popover`, Show's) keeps its controls whole: stripped, its switches
+   * lost their knobs.
    */
   .page-sheet[data-presentation="page"]
     .page-sheet-bar
-    :is(.bar-float, .glass-edge):not(.segmented) {
+    :is(.bar-float, .glass-edge):not(.segmented, .popover *) {
     background: none;
     box-shadow: none;
   }
   @media (hover: hover) {
     .page-sheet[data-presentation="page"]
       .page-sheet-bar
-      :is(a, button):is(.bar-float, .glass-edge):not(.segmented):hover {
+      :is(a, button):is(.bar-float, .glass-edge):not(.segmented, .popover *):hover {
       color: var(--color-ink-2);
     }
   }

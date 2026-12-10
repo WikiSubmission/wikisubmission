@@ -103,7 +103,7 @@ fun StackBar(
   CompositionLocalProvider(LocalDarkAppearance provides (overCover || LocalDarkAppearance.current)) {
     BarRow(ground = !overCover) {
       Box(Modifier.size(WSTokens.Space.hit).clip(CircleShape).floatingGlass(CircleShape)) {
-        BarGlyph(R.drawable.chevron_back, stringResource(R.string.back), onBack)
+        BarGlyph(R.drawable.chevron_back, stringResource(R.string.back), onClick = onBack)
       }
       Box(
         Modifier.weight(1f)
@@ -170,14 +170,18 @@ private fun RowScope.BarGroup(actions: @Composable RowScope.() -> Unit) {
   )
 }
 
-/** A glyph in a bar that acts, the size of a hit, in the first ink. */
+/**
+ * A glyph in a bar that acts, the size of a hit, in the first ink; in the third while it cannot
+ * act (`enabled`), as a step past the last verse.
+ */
 @Composable
-fun BarGlyph(@DrawableRes glyph: Int, label: String, onClick: () -> Unit) {
+fun BarGlyph(@DrawableRes glyph: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
   Box(
-    Modifier.size(WSTokens.Space.hit).clip(CircleShape).clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
+    Modifier.size(WSTokens.Space.hit).clip(CircleShape).clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
-    Icon(painterResource(glyph), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+    val ink = if (enabled) WSTokens.Color.ink1 else WSTokens.Color.ink3
+    Icon(painterResource(glyph), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = ink.color)
   }
 }
 

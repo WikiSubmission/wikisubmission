@@ -3,103 +3,228 @@ package org.wikisubmission.android.features.quran
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.design.BarGlyph
+import org.wikisubmission.android.design.Fold
+import org.wikisubmission.android.design.GlassAction
+import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.tokens.WSTokens
-import org.wikisubmission.tokens.color
+
+/** A verse as the sheet shows it: the verse, the subtitle before it and its footnotes. */
+data class HeldVerse(val verse: Verse, val subtitle: String?, val footnotes: List<String>) {
+  companion object {
+    /** The verse out of a sura's reads, where the sura holds it. */
+    fun of(text: SuraText, number: Int): HeldVerse? =
+      text.numbered.firstOrNull { it.number == number }?.let { HeldVerse(it, text.subtitles[number], text.footnotes[number].orEmpty()) }
+  }
+}
 
 /**
- * A verse's sheet, which begins on what to do with it: copy, share and bookmark as a row of chips
- * that wraps, then the verse beneath them as the reader sets it, its words selectable as any text.
+ * A verse studied, as the iOS app's `VerseSheet`: the bar names it and the sura and steps along the
+ * sura; it opens on what to do with it, then the verse as the reader's card sets it, then its
+ * words (folded), the verses SubmissionAI found bear on it, each opening a sheet of its own over
+ * this one, and its topics. `held` is the sura beneath, whose verses open at once; a verse of
+ * another sura is read. `inSura` is that sura, which needs no way back to itself.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VerseSheet(
-  verse: Verse,
-  subtitle: String?,
-  footnotes: List<String>,
+  start: VerseKey,
+  held: SuraText?,
+  inSura: Int?,
+  quran: QuranSource,
+  catalog: Catalog,
   bookmarks: Bookmarks,
+  onRead: (VerseKey) -> Unit,
   onClose: () -> Unit,
 ) {
-  val context = LocalContext.current
-  val key = verse.key
-  val kept by bookmarks.list.collectAsState()
-  val bookmarked = kept.any { it.kind == Bookmark.Kind.Verse && it.ref == key.toString() }
-  var copied by remember { mutableStateOf(false) }
-  val words = copyText(verse, subtitle, footnotes)
+  var key by rememberSaveable(stateSaver = KeySaver) { mutableStateOf(start) }
+  var tries by remember { mutableIntStateOf(0) }
+  var nested by remember { mutableStateOf<VerseKey?>(null) }
+  val translation = Translation.English
+  val chapter = catalog.chapter(key.chapter)
+
+  val verse by produceState<Load<HeldVerse>>(Load.Waiting, key, tries) {
+    value = Load.Waiting
+    val here = held?.takeIf { it.numbered.firstOrNull()?.chapter == key.chapter }?.let { HeldVerse.of(it, key.verse) }
+    value = here?.let { Load.Ready(it) } ?: Load.of {
+      HeldVerse.of(quran.verse(key, translation), key.verse) ?: throw NoSuchElementException(key.toString())
+    }
+  }
+  val study by produceState(VerseStudy.empty, key) {
+    value = VerseStudy.empty
+    value = VerseStudy.read(quran, key, translation)
+  }
 
   ModalBottomSheet(onDismissRequest = onClose) {
-    Column(
-      Modifier.fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = WSTokens.Space.sheetMargin)
-        .padding(bottom = WSTokens.Space.lg),
-      verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
-    ) {
-      FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-        verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
-      ) {
-        ActionChip(if (copied) R.string.copied else R.string.copy, R.drawable.content_copy) {
-          context.getSystemService(ClipboardManager::class.java)
-            .setPrimaryClip(ClipData.newPlainText(key.toString(), words))
-          copied = true
-        }
-        ActionChip(R.string.share, R.drawable.share) {
-          val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, words)
-          context.startActivity(Intent.createChooser(send, null))
-        }
-        ActionChip(
-          if (bookmarked) R.string.bookmark_remove else R.string.bookmark_add,
-          if (bookmarked) R.drawable.bookmark else R.drawable.bookmark_outline,
+    Column(Modifier.fillMaxWidth()) {
+      SheetBar(
+        title = key.toString(),
+        subtitle = chapter?.title(translation).orEmpty(),
+        onClose = onClose,
+        previous = if (key.verse > 1) ({ key = VerseKey(key.chapter, key.verse - 1) }) else null,
+        next = if (key.verse < (chapter?.verseCount ?: key.verse)) ({ key = VerseKey(key.chapter, key.verse + 1) }) else null,
+      )
+      LoadView(verse, retry = { tries++ }) { here ->
+        Column(
+          Modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = WSTokens.Space.sheetMargin)
+            .padding(top = WSTokens.Space.md, bottom = WSTokens.Space.lg),
+          verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
         ) {
-          bookmarks.toggle(Bookmark.Kind.Verse, key.toString())
-        }
-      }
-      SelectionContainer {
-        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-          VerseBody(verse)
-          if (footnotes.isNotEmpty()) Footnotes(key, footnotes)
+          Actions(here, inSura, bookmarks, onRead = { onRead(key) })
+          Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+            here.subtitle?.let { SubtitleLine(it) }
+            SelectionContainer {
+              Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+                VerseBody(here.verse, Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md))
+                if (here.footnotes.isNotEmpty()) Footnotes(here.verse.key, here.footnotes, Modifier.padding(horizontal = WSTokens.Space.md))
+              }
+            }
+          }
+          if (study.words.isNotEmpty()) {
+            // Folded until asked for: the verse stands above it, and the words are a long read.
+            Fold(stringResource(R.string.word_by_word), opensFolded = true) { WordsGrid(study.words) }
+          }
+          val related = study.note?.related.orEmpty()
+          if (related.isNotEmpty()) {
+            Fold(stringResource(R.string.related_verses)) {
+              Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
+                for (other in related) {
+                  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+                    RelatedVerse(other, study.relatedTexts[other].orEmpty()) { nested = other }
+                    study.gists[other]?.let { RoleText(it, WSTokens.Role.body) }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }
   }
+
+  // A related verse's sheet over this one; going to its sura takes every sheet down with it.
+  nested?.let { other ->
+    VerseSheet(
+      other,
+      held,
+      inSura,
+      quran,
+      catalog,
+      bookmarks,
+      onRead = { onClose(); onRead(it) },
+      onClose = { nested = null },
+    )
+  }
+  LaunchedEffect(key) { nested = null }
 }
 
-/** An action in a sheet: the system's chip as a capsule, its glyph and words in the ink. */
+/** The sheet's verse kept across a turn of the screen as its key's text. */
+private val KeySaver = Saver<VerseKey, String>(save = { it.toString() }, restore = VerseKey::parse)
+
+/**
+ * The sheet's bar, as the iOS app's inline title: Close at the leading end, the verse's key over
+ * its sura's name, and the steps to the verses either side within the sura at the trailing end,
+ * so a step never leaves the sura the bar names.
+ */
 @Composable
-private fun ActionChip(label: Int, icon: Int, onClick: () -> Unit) {
-  AssistChip(
-    onClick = onClick,
-    label = { RoleText(stringResource(label), WSTokens.Role.labelSm) },
-    leadingIcon = {
-      Icon(painterResource(icon), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink1.color)
-    },
-    shape = CircleShape,
+private fun SheetBar(title: String, subtitle: String, onClose: () -> Unit, previous: (() -> Unit)?, next: (() -> Unit)?) {
+  Row(
+    Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose)
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+      RoleText(title, WSTokens.Role.label, Modifier.semantics { heading() }, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
+      if (subtitle.isNotEmpty()) RoleText(subtitle, WSTokens.Role.caption, tone = WSTokens.Color.ink2, align = TextAlign.Center, maxLines = 1)
+    }
+    BarGlyph(R.drawable.expand_less, stringResource(R.string.previous_verse), enabled = previous != null, onClick = previous ?: {})
+    BarGlyph(R.drawable.expand_more, stringResource(R.string.next_verse), enabled = next != null, onClick = next ?: {})
+  }
+}
+
+/**
+ * What to do with the verse, as a row that wraps: the way to its sura where that is not beneath,
+ * copy, share (the words Copy takes, nothing more) and bookmark.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead: () -> Unit) {
+  val context = LocalContext.current
+  val key = here.verse.key
+  val kept by bookmarks.list.collectAsState()
+  val bookmarked = kept.any { it.kind == Bookmark.Kind.Verse && it.ref == key.toString() }
+  var copied by remember(key) { mutableStateOf(false) }
+  val words = copyText(here.verse, here.subtitle, here.footnotes)
+  FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+  ) {
+    if (inSura != key.chapter) GlassAction(stringResource(R.string.read_in_sura, key.chapter), R.drawable.book, onRead)
+    GlassAction(stringResource(if (copied) R.string.copied else R.string.copy), if (copied) R.drawable.check else R.drawable.content_copy, {
+      context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(key.toString(), words))
+      copied = true
+    })
+    GlassAction(stringResource(R.string.share), R.drawable.share, {
+      val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, words)
+      context.startActivity(Intent.createChooser(send, null))
+    })
+    GlassAction(
+      stringResource(if (bookmarked) R.string.bookmark_remove else R.string.bookmark_add),
+      if (bookmarked) R.drawable.bookmark else R.drawable.bookmark_outline,
+      { bookmarks.toggle(Bookmark.Kind.Verse, key.toString()) },
+    )
+  }
+}
+
+/** A related verse as a compact card: its key and the translation alone, opening its own sheet. */
+@Composable
+private fun RelatedVerse(key: VerseKey, text: String, open: () -> Unit) {
+  val label = stringResource(R.string.about_verse, key.toString())
+  VerseBody(
+    Verse(key.chapter, key.verse, arabic = "", text = text),
+    Modifier.fillMaxWidth()
+      .glassSurface()
+      .clickable(onClickLabel = label, role = Role.Button, onClick = open)
+      .padding(WSTokens.Space.md),
+    compact = true,
   )
 }

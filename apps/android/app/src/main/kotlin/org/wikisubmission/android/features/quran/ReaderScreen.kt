@@ -87,6 +87,7 @@ fun ReaderScreen(
   recent: RecentReads,
   onBack: () -> Unit,
   onSura: (Int) -> Unit,
+  onVerse: (VerseKey) -> Unit,
 ) {
   val model = viewModel { ReaderModel(quran, chapter) }
   val sura by model.sura.collectAsStateWithLifecycle()
@@ -145,6 +146,8 @@ fun ReaderScreen(
       SuraPage(
         text,
         verse,
+        quran,
+        catalog,
         bookmarks,
         list,
         bars,
@@ -154,6 +157,7 @@ fun ReaderScreen(
         before = named[chapter - 1],
         after = named[chapter + 1],
         onSura = onSura,
+        onVerse = onVerse,
       )
     }
   }
@@ -163,6 +167,8 @@ fun ReaderScreen(
 private fun SuraPage(
   text: SuraText,
   land: Int?,
+  quran: QuranSource,
+  catalog: Catalog,
   bookmarks: Bookmarks,
   list: LazyListState,
   bars: PaddingValues,
@@ -170,6 +176,7 @@ private fun SuraPage(
   before: Chapter?,
   after: Chapter?,
   onSura: (Int) -> Unit,
+  onVerse: (VerseKey) -> Unit,
 ) {
   val verses = text.numbered
   var picked by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -223,10 +230,13 @@ private fun SuraPage(
 
   verses.firstOrNull { it.number == picked }?.let { verse ->
     VerseSheet(
-      verse,
-      subtitle = text.subtitles[verse.number],
-      footnotes = text.footnotes[verse.number].orEmpty(),
+      verse.key,
+      held = text,
+      inSura = verse.chapter,
+      quran = quran,
+      catalog = catalog,
       bookmarks = bookmarks,
+      onRead = onVerse,
       onClose = { picked = null },
     )
   }

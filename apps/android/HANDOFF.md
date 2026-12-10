@@ -18,7 +18,7 @@ what lasts belongs in `docs/Features/android-app.md` and `docs/Rules/android.md`
   Screenshots before and after were shown to the owner in the session, not kept in the
   repository. The reader's bar, the Quran's front and the reader's cover head followed, each as the iOS
   app's.
-- `pnpm check` passes. The 28 unit tests under `app/src/test/` pass. The flow was walked on an
+- `pnpm check` passes. The 33 unit tests under `app/src/test/` pass. The flow was walked on an
   emulator (Android 14) against the local stack and against the real text.
 - Read first: `apps/android/README.md` (commands, clean checkout, the flow to walk),
   `docs/Features/android-app.md` (what it holds against the iOS app, how it works, the dated
@@ -106,8 +106,8 @@ Roughly in the order the pieces depend on each other. Each is a request of its o
 started.
 
 1. The look and experience of what exists, brought to the iOS app's: the frame and the card are
-   done, and so are the reader's bar, the Quran's front and the reader's cover head; the verse
-   card and its sheet are next. Show the owner pictures before and after each.
+   done, and so are the reader's bar, the Quran's front, the reader's cover head and a verse's
+   card and sheet; the sheet's Recite, Text, Ask and Topics wait on their screens. Show the owner pictures before and after each.
 2. Settings behind the avatar, and the bars' notices and History, as each comes to exist.
 3. The offline packs (`docs/Features/offline.md`): the contract is written for both apps, and
    `QuranSource` is where the `quran` pack takes the network's place.

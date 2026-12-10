@@ -136,6 +136,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, onShown: () -> Un
         recent = app.recent,
         onBack = { nav.popBackStack() },
         onSura = { nav.show(Route.Sura(it)) },
+        onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
       )
     }
     composable<BookmarkList> {

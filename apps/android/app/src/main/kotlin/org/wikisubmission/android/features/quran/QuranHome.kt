@@ -65,7 +65,7 @@ fun QuranHome(
   RoomScaffold(
     bar = {
       RoomBar(stringResource(R.string.quran)) {
-        BarGlyph(R.drawable.search, stringResource(R.string.search), frame.openSearch)
+        BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch)
       }
     },
   ) { bars ->

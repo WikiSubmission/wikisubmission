@@ -132,7 +132,7 @@ fun UnbuiltRoom(room: Room) {
         title = if (room == Room.Explore) null else name,
         actions =
           if (room == Room.Explore) {
-            { BarGlyph(R.drawable.search, stringResource(R.string.search), frame.openSearch) }
+            { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) }
           } else {
             null
           },

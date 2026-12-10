@@ -66,4 +66,13 @@
   <string name="sura_row">Sura %1$d, %2$s, %3$s</string>
   <string name="choose_another">%1$s. Choose another sura</string>
   <string name="revealed">Revealed %1$s</string>
+  <string name="close">Close</string>
+  <string name="previous_verse">Previous verse</string>
+  <string name="next_verse">Next verse</string>
+  <string name="read_in_sura">Read in Sura %1$d</string>
+  <string name="about_verse">About verse %1$s</string>
+  <string name="word_by_word">Word by word</string>
+  <string name="related_verses">Related verses</string>
+  <string name="expanded">Expanded</string>
+  <string name="collapsed">Collapsed</string>
 </resources>

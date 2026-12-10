@@ -29,7 +29,7 @@ What it has, against the iOS app:
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, Settings a sheet not built | The same, Settings whole, notices and History in the bars |
 | The Quran's front | The day's verse, where the reader is on its cover, Bookmarks and Random, Chapters as a shelf of rows with their covers | The same, with the Daily reading's card, the languages, the shelves' sheets and order, Recent, the appendices, Explore and Ask |
 | The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura | The same, with every language, Reading mode, the words, recitation, and Select, Ask, the reading style and the languages in the menu |
-| A verse's sheet | The verse, Copy, Share, Bookmark | The study: the words, roots, notes, SubmissionAI |
+| A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet | Recite, Text and Ask; Topics, which wait on Search; a word's glance and its root's sheet |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
@@ -109,8 +109,18 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   app claims but has no screen for (the chat's) opens the Quran's front. A link is taken once when the
   activity starts and whenever one arrives while it runs. The links are not yet verified with
   the site, so Android offers the app beside the browser rather than opening it outright.
-- **A verse's sheet.** Copy and Share give the same words the iOS app does: the subtitle, the
-  verse with its key, the Arabic and the footnotes. The verse in the sheet is selectable.
+- **A verse's card.** Its key ("2:255") stands at the top of a column wide enough for any key,
+  the text and the Arabic beside it, as the iOS app's `VerseRow`; compact, the key and the
+  translation alone.
+- **A verse's sheet.** As the iOS app's `VerseSheet`: the bar names the verse and its sura and
+  steps through the sura; the actions wrap in a row, Read in Sura where the sura is not beneath;
+  then the verse as the reader's card sets it, its subtitle above and its footnotes under it; then
+  Word by word, folded, the words in a grid read right to left; then Related verses, each a
+  compact card opening its own sheet over this one, its gist beneath. Going to a sura from a
+  sheet takes every sheet down. The verse opens at once from the sura beneath; the rest is read
+  as the sheet stands (`VerseStudy.kt`), and a part that fails is left out. Copy and Share give
+  the same words the iOS app does: the subtitle, the verse with its key, the Arabic and the
+  footnotes. The verse in the sheet is selectable.
 - **Bookmarks.** A toggle writes the phone's kept file (`LocalStore.kt`) at once and whole, through a temporary file, and
   the list reads the kept verses' text in one read. Rows are grouped by when they were kept, as
   the site's history is (`byWhen`). See `docs/Features/bookmarks.md`.
@@ -131,11 +141,17 @@ stored, and nothing is sent anywhere but the reads above.
 
 ## What it touches
 
-The Quran's four tables and the day's verse (`quran_days`), read only. The site's link contract
+The Quran's four tables, the day's verse (`quran_days`), the verses' notes (`quran_verse_notes`)
+and a verse's words (`quran_chapter_words`), read only. The site's link contract
 (`packages/site/src/app-links.json`), which a unit test holds the manifest and `Route.kt` to.
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
 ## Decisions
+
+- 2026-12-10: A verse's card and sheet are the iOS app's. The sheet leaves out what Android has
+  no screen for yet: Recite (no player), Text, Ask (no chat), and Topics, which on iOS search
+  for the topic and wait on Search here; a word opens no glance or root's sheet. A row's press
+  reaches half of `xs` past its ends, inside the shelf's gap, so it never meets the next column.
 
 - 2026-12-10: The reader opens on the sura's cover as the iOS app's does, the name over its foot
   the door to every sura. Android's own overscroll stands in for the painting stretching to meet

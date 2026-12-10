@@ -1,0 +1,88 @@
+package org.wikisubmission.android.features.quran
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** A word of a verse, as the words function gives it: the Arabic, its sound and its meaning. */
+data class Word(val arabic: String, val transliterated: String, val gloss: String?) {
+  companion object {
+    /**
+     * A verse's words from `quran_chapter_words`, which answers a row per verse of parallel arrays
+     * in the verse's order, as the iOS app's `WordRow` reads them.
+     */
+    fun from(rows: JsonArray): List<Word> {
+      val row = rows.firstOrNull()?.jsonObject ?: return emptyList()
+      val arabic = row.strings("arabic")
+      val sounds = row.strings("transliterated")
+      val glosses = row.strings("glosses")
+      return arabic.mapIndexedNotNull { index, word ->
+        word?.takeIf { it.isNotBlank() }?.let {
+          Word(it, sounds.getOrNull(index).orEmpty(), glosses.getOrNull(index)?.takeIf(String::isNotBlank))
+        }
+      }
+    }
+  }
+}
+
+/**
+ * What SubmissionAI found on a verse (`quran_verse_notes`): its gist, the verses that bear on it
+ * and its topics.
+ */
+data class VerseNote(val key: VerseKey, val gist: String?, val related: List<VerseKey>, val topics: List<String>) {
+  companion object {
+    fun from(rows: JsonArray): Map<VerseKey, VerseNote> =
+      rows.mapNotNull { element ->
+        val row = element.jsonObject
+        val key = row["verse_id"]?.jsonPrimitive?.contentOrNull?.let(VerseKey::parse) ?: return@mapNotNull null
+        VerseNote(
+          key,
+          gist = row["gist"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank),
+          related = row.strings("related").mapNotNull { it?.let(VerseKey::parse) },
+          topics = row.strings("topics").filterNotNull().filter(String::isNotBlank),
+        )
+      }.associateBy { it.key }
+  }
+}
+
+/** The verse's sheet past the verse itself: its words, its note, and the related verses' words and gists. */
+data class VerseStudy(
+  val words: List<Word>,
+  val note: VerseNote?,
+  val relatedTexts: Map<VerseKey, String>,
+  val gists: Map<VerseKey, String>,
+) {
+  companion object {
+    val empty = VerseStudy(emptyList(), null, emptyMap(), emptyMap())
+
+    /**
+     * Read as the iOS app's sheet reads it: the words and the note at once, then the related
+     * verses' own words and notes. A part that fails is left out rather than failing the rest;
+     * the verse already stands above it.
+     */
+    suspend fun read(quran: QuranSource, key: VerseKey, translation: Translation): VerseStudy = coroutineScope {
+      val words = async { runCatching { quran.words(key) }.getOrDefault(emptyList()) }
+      val note = runCatching { quran.notes(listOf(key))[key] }.getOrNull()
+      val related = note?.related.orEmpty()
+      val texts = async { runCatching { quran.texts(related, translation) }.getOrDefault(emptyMap()) }
+      // A gist is written in English, so another translation's sheet leaves it out, as iOS does.
+      val gists =
+        if (translation != Translation.English || related.isEmpty()) emptyMap()
+        else runCatching { quran.notes(related) }.getOrDefault(emptyMap()).mapNotNull { (k, n) -> n.gist?.let { k to it } }.toMap()
+      VerseStudy(words.await(), note, texts.await().mapValues { Marks.plain(it.value) }, gists)
+    }
+  }
+}
+
+/** A Postgres array as PostgREST answers it, its nulls kept in place so parallel arrays line up. */
+private fun kotlinx.serialization.json.JsonObject.strings(column: String): List<String?> {
+  val value: JsonElement = this[column] ?: return emptyList()
+  if (value is JsonNull) return emptyList()
+  return value.jsonArray.map { (it as? JsonNull)?.let { null } ?: it.jsonPrimitive.contentOrNull }
+}

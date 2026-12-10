@@ -216,9 +216,9 @@ gathering is counted from now:
   records the request but the mail itself.
 
 A vicinity's page (`[id]/vicinity.tsx`) is a summary of its places: their tiles, Upcoming
-gatherings among them as an agenda (a day's name, Today, Tomorrow or its date, then a row for each
-gathering that next meets on it, the chip saying how long until it meets, "In 2 days", over its
-name, its place and how often beneath, its times at the end, the row the way to the place; those
+gatherings among them as an agenda (a day's name, Today, Tomorrow or its date, under the chip
+saying how long until its first gathering, "In 2 days", once for the day; then a row for each
+gathering that next meets on it, its name, its place and how often beneath, its times at the end, the row the way to the place; those
 with none ahead under Later), Contact persons once each, and Help with these listings (`VicinityHelp`).
 It has no prayer times.
 
@@ -377,8 +377,8 @@ metadata, and the iOS app.
 
 - 2026-12-09: At the owner's request, the site's Communities pages stand under a bar of their own
   holding the Physical and Online choice, as the Library's do, and a vicinity's Upcoming
-  gatherings are an agenda by day of rows on one card, each row with its chip over its name, on
-  both platforms, in place of a tree of headings, pills and links that was hard to scan. A card
+  gatherings are an agenda by day of rows on one card, the chip once over each day, on both
+  platforms, in place of a tree of headings, pills and links that was hard to scan. A card
   for each gathering was tried and turned down.
 - 2026-12-09: The reader's own time for a gathering online stands in brackets against the line
   it restates; a step apart and bare, it read as one more time of the gathering. Where every

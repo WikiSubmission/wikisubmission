@@ -79,6 +79,9 @@ struct VicinityPage: View {
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
           ForEach(Array(Self.days(held, clocks: clocks).enumerated()), id: \.offset) { _, day in
             VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+              // How long until the day's first gathering, once over the day rather than on each
+              // row: "In", since each row says how often.
+              if let next = day.held.first?.next { UntilChip(starts: next, repeats: false) }
               Text(day.title)
                 .role(WSTokens.Role.heading)
                 .foregroundStyle(WSTokens.Color.ink1)
@@ -102,17 +105,12 @@ struct VicinityPage: View {
     }
   }
 
-  /// A gathering on the agenda: the chip saying how long until it meets, its name, the place that holds it and how often beneath, its times
+  /// A gathering on the agenda: its name, the place that holds it and how often beneath, its times
   /// at the trailing end; the row the way to the place's page, where the rest of it is.
   private func agendaRow(_ item: Held) -> some View {
     Button { router.show(.community(item.place.id)) } label: {
       HStack(spacing: WSTokens.Space.sm) {
         VStack(alignment: .leading, spacing: 2) {
-          // How long until it meets over its name, "In" rather than "Next in", since the line
-          // beneath already says how often.
-          if let next = item.next {
-            UntilChip(starts: next, repeats: false).padding(.bottom, WSTokens.Space.xs)
-          }
           Text(item.group[0].title)
             .role(WSTokens.Role.label)
             .foregroundStyle(WSTokens.Color.ink1)

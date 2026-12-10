@@ -108,9 +108,9 @@ function dayWords(day: string, today: string) {
 }
 
 /**
- * A vicinity's gatherings as an agenda: a day's name, then a row for each gathering that next meets
- * on it, the chip saying how long until it meets over its name, the place that holds it and how
- * often beneath, and its times at the trailing end; the
+ * A vicinity's gatherings as an agenda: a day's name under the chip saying how long until its first
+ * gathering, then a row for each gathering that next meets
+ * on it, its name, the place that holds it and how often beneath, and its times at the trailing end; the
  * row the way to the place's page, where the rest of it is. Those with no meeting ahead close it
  * under Later, each saying when it falls. One under way is the live row.
  */
@@ -125,9 +125,22 @@ function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
           spacing="sm"
           aria-label={day ? dayWords(day, today) : "Later"}
         >
-          <Text as="h3" font="heading">
-            {day ? dayWords(day, today) : "Later"}
-          </Text>
+          {/* How long until the day's first gathering, once over the day rather than on each
+              row: "In", since each row says how often. */}
+          <VStack spacing="xs" alignment="leading">
+            {on[0]?.next ? (
+              <UntilPill
+                starts={on[0].next.starts.toISOString()}
+                ends={on[0].next.ends?.toISOString() ?? null}
+                repeats={false}
+                said={untilWords(on[0].next, now, false)}
+                live={on[0].next.starts <= now}
+              />
+            ) : null}
+            <Text as="h3" font="heading">
+              {day ? dayWords(day, today) : "Later"}
+            </Text>
+          </VStack>
           <List as="ul">
             {on.map(({ group, next, place }) => {
               const [first] = group;
@@ -137,22 +150,7 @@ function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
                 <li key={first.id}>
                   <Row
                     href={`/communities/${place.id}`}
-                    title={
-                      // How long until it meets over its name, "In" rather than "Next in", since
-                      // the line beneath already says how often.
-                      <span className="flex flex-col items-start gap-xs">
-                        {next ? (
-                          <UntilPill
-                            starts={next.starts.toISOString()}
-                            ends={next.ends?.toISOString() ?? null}
-                            repeats={false}
-                            said={untilWords(next, now, false)}
-                            live={next.starts <= now}
-                          />
-                        ) : null}
-                        {gatheringName(first, first.kindTitle)}
-                      </span>
-                    }
+                    title={gatheringName(first, first.kindTitle)}
                     meta={`${place.city} · ${when}`}
                     trailing={listed(group.map(times))}
                     live={Boolean(next && next.starts <= now && (next.ends ?? next.starts) > now)}

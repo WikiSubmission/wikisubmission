@@ -37,8 +37,9 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   shelf's name with its chevron leading to every subject as cards (`SubjectWall`), as the app's
   Explore sets it, each tile its tone alone (`plain`), with no geometry. The rows are drawn on the server, so every link is in the
   page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: the languages (`LanguagesButton`, "EN · FA", raising the languages sheet), first as on the Quran front and in the app; Bookmarks; Random (`RandomVerseButton`); then Recently read. The section closes, under SubmissionAI, on the Quran front's day row
-  (`QuranHead` with `compact`), as the app's Explore closes it on `TodayRow`: the same cards, as
-  wide, standing at least 240 high rather than the front's 280 (`day-row-compact`).
+  (`QuranHead` with `compact`), as the app's Explore sets its `TodayRow`: the same cards, as
+  wide, standing at least 240 high rather than the front's 280 (`day-row-compact`). Last, Recent
+  (`QuranRecent`), as search's panel and the Quran front hold it, nothing while History is empty.
 - **Recently read**: History, the way to all of it, then the latest eight looks at the Quran,
   each thing once, each opening where the reader left it. Rows are named as History names them
   (`apps/web/components/history/visit-row.ts`) and chosen by `latestReadings` in
@@ -104,4 +105,5 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
-None yet.
+- 2026-12-10: At the owner's request, the Final Testament closes on Recent, as the app's Explore
+  does, after the day's row.

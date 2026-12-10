@@ -83,7 +83,8 @@ question whose chat cannot be opened says so in the list's status line.
 
 **The way there** is an icon-only history button: in the app in the Quran tab's bar and the
 Search tab's, both opening on All, and Recent (a row of cards with its chevron to History) on
-Search and under the suras on the Quran's front, on the site as in the app, and on the site at the trailing end of the Scripture bar
+Search, under the suras on the Quran's front and closing the book's section on Explore and the
+site's home, on the site as in the app, and on the site at the trailing end of the Scripture bar
 beside Bookmarks, as a sheet (`?open=history`) and a page of its own (`/quran/history`), with
 History in the account menu. The site's home page lists the latest four looks at the Quran under
 the book as Recently read (`docs/Features/landing-page.md`), a Library work left out; the app's
@@ -144,6 +145,9 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, Recent also closes the book's section on the app's Explore
+  and the site's home (`RecentShelf`, `QuranRecent`), after the day's row, hidden while there is
+  nothing recent.
 - 2026-12-06: Recent is every kind of history with the latest chats, on Search and under the
   suras on the Quran's front, in the app and on the site; the chats no longer stand as pills of
   their own beside Ask, where Chats alone leads to the whole list.

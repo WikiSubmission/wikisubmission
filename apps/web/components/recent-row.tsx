@@ -296,7 +296,10 @@ export function RecentRow({
   );
 }
 
-/** Recent under the suras on the Quran's front, as the app's front sets it. */
+/**
+ * Recent on a page of its own rather than in search's dock: under the suras on the Quran's front
+ * and closing the home's Final Testament, as the app's Quran tab and Explore set it.
+ */
 export function QuranRecent() {
   const chats = useLatestChats();
   return <RecentRow chats={chats} />;

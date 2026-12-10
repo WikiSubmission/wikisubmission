@@ -19,6 +19,7 @@ import { LanguagesButton } from "../../components/reader/languages-button";
 import { RandomVerseButton } from "../../components/reader/random-verse";
 import { ShownSuraShelf } from "../../components/reader/shown-sura-shelf";
 import { SuraOrderButton } from "../../components/reader/sura-order";
+import { QuranRecent } from "../../components/recent-row";
 import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
 import { BOOKMARKS } from "../../content/bookmarks";
@@ -90,10 +91,11 @@ function Heading({
  * The Final Testament, as the app's Explore sets it: its name with a chevron, the way to the Quran's
  * front page, then chips that choose what the row holds, every sura or the introduction and the
  * appendices, each a poster as the front page draws them (on its tile until its painting is made),
- * or the subjects. Beneath the row, the languages it is read in, Bookmarks and a verse at random,
- * then what was read lately; then, with `ask`, SubmissionAI folded in (`AskSection`); then the
- * day's row (`QuranHead`, `compact`), the Quran front's cards a little smaller, as the app's
- * Explore closes the book's section on its `TodayRow`.
+ * or the subjects. Beneath the row, the languages it is read in, Bookmarks, a verse at random and
+ * History; then, with `ask`, SubmissionAI folded in (`AskSection`); then the day's row
+ * (`QuranHead`, `compact`), the Quran front's cards a little lower, as the app's Explore sets its
+ * `TodayRow`; and last what was looked at, searched and asked lately (`QuranRecent`), as Search
+ * and the Quran's front hold it, nothing while History is empty.
  */
 export async function BookSection({ treatment, ask = false }: Placed & { ask?: boolean }) {
   return (
@@ -103,7 +105,7 @@ export async function BookSection({ treatment, ask = false }: Placed & { ask?: b
   );
 }
 
-/** The book section's heading, chips, rows, ways in and day's row, inside its band. */
+/** The book section's heading, chips, rows, ways in, day's row and Recent, inside its band. */
 async function BookShelves({ ask = false }: { ask?: boolean }) {
   const day = utcDay();
   const [chapters, appendices, subjects, chosen] = await Promise.all([
@@ -196,6 +198,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
         appendices={appendices}
         compact
       />
+      <QuranRecent />
     </VStack>
   );
 }

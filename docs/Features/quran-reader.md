@@ -267,9 +267,9 @@ order (`_explore/explore.tsx`):
    none, Continue shows the place the browser keeps (`ws.quran.lastVerse`, written by
    `useVerseInView` as the reader scrolls); before anything is read, Begin and the first sura.
 3. The languages first (`LanguagesButton`: each by its two letters, the one read first, "EN ·
-   FA", raising the languages sheet), then Random verse (`RandomVerseButton`: any verse
-   of the book, each as likely, chosen in the browser after the page loads) and Bookmarks, in
-   glass, in a row that scrolls sideways where the three outgrow a phone (`Rail`), each label
+   FA", raising the languages sheet), then Bookmarks and Random verse (`RandomVerseButton`: any
+   verse of the book, each as likely, chosen in the browser after the page loads), in the app's
+   order, in glass, in a row that scrolls sideways where the three outgrow a phone (`Rail`), each label
    whole; the app's row does the same.
 4. Chapters, Appendices and Explore, each a heading over a shelf that scrolls sideways. The
    heading's title opens the whole set in its sheet; a list glyph at its trailing end

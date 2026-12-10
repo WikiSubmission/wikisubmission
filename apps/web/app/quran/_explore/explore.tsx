@@ -159,19 +159,19 @@ export function Explore({
               appendices={appendices}
             />
             {/* The ways in that need no choosing, under the head row as the app's
-                `QuranHead` sets them: the languages it is read in first, then a verse at
-                random and what the reader keeps. Three labels outgrow a phone's width, so the
+                `QuranHead` sets them: the languages it is read in first, then what the
+                reader keeps and a verse at random. Three labels outgrow a phone's width, so the
                 row scrolls sideways, each label whole, rather than breaking onto a second line. */}
             <Rail className="gap-sm">
               <LanguagesButton />
-              <RandomVerseButton
-                title={DOCUMENTS.random}
-                chapters={chapters.map((c) => ({ number: c.number, verses: c.verses }))}
-              />
               <ButtonLink variant="glass" href={bookmarksHref(plainState)}>
                 <BookmarkGlyph aria-hidden />
                 {BOOKMARKS}
               </ButtonLink>
+              <RandomVerseButton
+                title={DOCUMENTS.random}
+                chapters={chapters.map((c) => ({ number: c.number, verses: c.verses }))}
+              />
             </Rail>
           </VStack>
           <BookRow

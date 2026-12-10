@@ -139,10 +139,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                         work's text, a topic's statements) stand above the capsule. The reader
                         keeps its own host round its own dock. */}
                       <DockHost>
-                        <SiteVerseSheets dock={<SiteSearch />}>
-                          {/* A notice of high priority, above the bar, scrolling away with the page. */}
-                          <NoticeStrips />
-                          <Navbar areas={areas} />
+                        <SiteVerseSheets
+                          dock={<SiteSearch />}
+                          bar={
+                            <>
+                              {/* A notice of high priority, above the bar, scrolling away with the page. */}
+                              <NoticeStrips />
+                              <Navbar areas={areas} />
+                            </>
+                          }
+                        >
                           <div className="flex flex-1 flex-col">{children}</div>
                           <SiteFooter>
                             <Footer />

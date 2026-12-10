@@ -90,7 +90,9 @@ page, below.
 - It sits under the navbar and the dock, over the page. Every level and its scrim share one
   layer (`sheet` in the manifest's `layer`, under `dock-scrim`, `dock` and `bar`), so a sheet
   stacks over the one beneath by being drawn after it and never rises over the dock or the
-  navbar, however many are up.
+  navbar, however many are up. The page the site's sheets make inert while one is up holds the
+  page alone: the navbar and its notices stand outside it (`SiteVerseSheets`' `bar`), so the
+  navbar takes clicks over a sheet as it does in the reader.
 - `icon` sets a glyph before the bar's title (the sparkle for the chat). `PageSheetActions`,
   rendered anywhere in the page's content, puts controls in the bar's trailing end, after the
   sheet's menu and before its size and close buttons, for as long as the page is open;
@@ -120,6 +122,10 @@ page, below.
   collapses the sheet, and the last sheet to lower, whatever its level, leaves full screen. The
   choice lives in the sheet's state, so it holds while pages change and the sheet lowers and
   rises, and resets on a reload. A phone has no button, since its sheet already fills the screen.
+- `pageHref` names the full page of what the sheet holds, and an arrow leaving (`ArrowOutGlyph`)
+  before the size and close buttons opens it in a new tab, so the page beneath stays. The site's
+  sheets give it for a sura, a verse, a document and the reader's lists (`overlayPageHref`); a
+  root has no page and the chat expands to its own, so neither has the arrow.
   A sheet over a sheet has none either.
 - The route entrance moves a page with a transform, which would carry a fixed sheet with it, so
   an entrance containing a sheet fades instead.
@@ -166,6 +172,10 @@ reports the sheet's place.
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, the navbar takes clicks while a site sheet is up (it had
+  stood inside the page the sheets make inert, so a press fell to the scrim), and a sheet with a
+  page of its own has an arrow that opens that page in a new tab. The app has neither a navbar
+  under its sheets nor tabs, so neither is carried over.
 - 2026-12-09: At the owner's request, on the branch `exp/sura-bar`: the pushed page's bar read as
   a strip of its own (a gloss band, the cover's painting smeared through its blur, every control
   in a capsule) under the bars above it. It now takes their glass, its controls bare, and on a

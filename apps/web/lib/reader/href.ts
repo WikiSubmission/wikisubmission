@@ -294,6 +294,30 @@ export const documentBlockHref = (state: Settings, n: number, block: number) =>
 export const verseHref = (state: Settings, chapter: number, verse: number) =>
   landing(suraHref(state, chapter), { verse });
 
+/**
+ * The full page of what a sheet holds, opened beside the page beneath: a sura or a verse in the
+ * reader, a document at its block, the reader's lists. A root has no page of its own, and the
+ * chat's sheet expands to its own page instead, so neither has one here.
+ */
+export const overlayPageHref = (state: Settings, o: Overlay): string | undefined => {
+  switch (o.kind) {
+    case "verse":
+      return verseHref(state, o.chapter, o.verse);
+    case "sura":
+      return o.verse ? verseHref(state, o.chapter, o.verse) : suraHref(state, o.chapter);
+    case "document":
+      if (o.block !== undefined) return documentBlockHref(state, o.number, o.block);
+      return o.number === 0 ? introductionHref(state) : appendixHref(state, o.number);
+    case "bookmarks":
+      return bookmarksHref(state);
+    case "history":
+      return historyHref(state);
+    case "root":
+    case "chat":
+      return undefined;
+  }
+};
+
 /** The sheets an address asks for, bottom first. Anything malformed is left out. */
 export const stackFrom = (q: URLSearchParams): Overlay[] => quranQuery(q).open ?? [];
 

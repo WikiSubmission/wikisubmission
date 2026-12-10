@@ -2,6 +2,7 @@
 
 import { designTokens } from "@ws/tokens";
 import {
+  ArrowOutGlyph,
   ChevronGlyph,
   CloseGlyph,
   cn,
@@ -9,6 +10,7 @@ import {
   focusRing,
   GlyphButton,
   type GlyphButtonProps,
+  GlyphLink,
   ThinkingStar,
   UI_COPY,
 } from "@ws/ui";
@@ -134,6 +136,12 @@ interface PageSheetProps {
    * (the chat's `/chat`). Without it, Expand grows the sheet and Collapse brings it back.
    */
   onExpand?: (() => void) | undefined;
+  /**
+   * The full page of what the sheet holds (a sura's `/quran/2`), opened in a new tab from an arrow
+   * beside the sheet's own buttons, so a passage met in a sheet can be read in the reader while
+   * the page beneath stays. Leave it out where what the sheet holds has no page.
+   */
+  pageHref?: string | undefined;
   /** Changes when the page inside changes: the sheet scrolls back to the top. */
   pageKey?: string | undefined;
   /**
@@ -195,6 +203,7 @@ export function PageSheet({
   busy = false,
   pageKey,
   onExpand,
+  pageHref,
   presentation = "sheet",
   under = "bar",
   turn,
@@ -450,6 +459,20 @@ export function PageSheet({
                 <span ref={setSlot} className="contents" />
               </div>
               <div className="glass-group bar-float">
+                {pageHref && !paged && !receded ? (
+                  <GlyphLink
+                    as="a"
+                    href={pageHref}
+                    target="_blank"
+                    rel="noopener"
+                    variant="glass"
+                    aria-label={UI_COPY.openInNewTab}
+                    title={UI_COPY.openInNewTab}
+                    className="pointer-events-auto"
+                  >
+                    <ArrowOutGlyph />
+                  </GlyphLink>
+                ) : null}
                 {paged || receded ? null : onExpand ? (
                   <PageSheetButton
                     aria-label="Open as a page"

@@ -31,6 +31,7 @@ export const UI_COPY = {
   breadcrumb: "Breadcrumb",
   clearAll: "Clear all",
   newTab: "New tab",
+  openInNewTab: "Open in a new tab",
   tabsOpen: (n: number) => `Tabs, ${n} open`,
   tabCount: (n: number) => `${n} ${n === 1 ? "tab" : "tabs"}`,
   closeOne: (what: string) => `Close ${what}`,

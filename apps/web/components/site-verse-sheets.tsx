@@ -5,7 +5,7 @@ import { site } from "@ws/site";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { readerHref, readerStateFrom, withSettings } from "../lib/reader/href";
+import { overlayPageHref, readerHref, readerStateFrom, withSettings } from "../lib/reader/href";
 import { useReaderLinks } from "../lib/reader/links";
 import {
   closeOverlay,
@@ -42,9 +42,16 @@ const openHistorySheet = () => openOverlay({ kind: "history" });
  * here they are applied to it and their lists opened, as the reader's dock does in the reader.
  */
 export function SiteVerseSheets({
+  bar,
   children,
   dock,
 }: {
+  /**
+   * The navbar and the notices above it, kept live over the sheets as the reader's frame keeps
+   * its own: set inside the page the sheets make inert, the navbar took no click while a sheet
+   * was up, and a press on it fell through to the scrim and only lowered the sheet.
+   */
+  bar?: ReactNode;
   children: ReactNode;
   /**
    * The site's dock, kept out of the page the sheets make inert: while the chat is up it is the
@@ -124,6 +131,7 @@ export function SiteVerseSheets({
     <OverlayContext.Provider
       value={{ stack, open: openOverlay, close: closeOverlay, newTab: navigate }}
     >
+      {bar}
       <div className="flex flex-1 flex-col" onClickCapture={citation} inert={covered}>
         {children}
       </div>
@@ -154,6 +162,7 @@ export function SiteVerseSheets({
                 onClose={closeOverlay}
                 // The chat's Expand opens its own page, the same conversation.
                 onExpand={overlay?.kind === "chat" ? () => router.push(site.chat) : undefined}
+                pageHref={overlay ? overlayPageHref(state, overlay) : undefined}
                 pageKey={overlay ? JSON.stringify(overlay) : undefined}
               >
                 <div onClickCapture={(event) => follow(event, i + 1)}>

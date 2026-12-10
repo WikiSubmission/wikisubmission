@@ -484,6 +484,12 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-09: The app's tint is the accent again, at the root and on the window: the owner
+  reported twice that the app read as the system's white and black with no violet. The tab
+  chosen, a bar's buttons, menus (glyphs and checkmarks alike), alerts and links take it; glass
+  buttons, chips and row glyphs keep the ink they are given by name. This replaces the first ink
+  at the root (2026-12-07), whose cause, a menu's glyphs violet beside white checkmarks, came
+  from screens setting the ink themselves; none does now.
 - 2026-12-08: The community and religion choosers, opened as sheets, stand whole from the first
   frame; their parts enter one after another only as onboarding stages. A stage's title keeps
   its gap (`sm`) over its line; widening it for the thanks after a contribution was put back,

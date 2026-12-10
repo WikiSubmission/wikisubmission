@@ -44,16 +44,15 @@ for a sheet about one thing.
   A card never takes a gloss that darkens from its top edge, which reads as a shadow. Glass that
   moves is animated flat (scale, offset, fade), never with `rotation3DEffect`, which glass draws
   wrongly.
-- The accent by name, never by default: the app's tint is the first ink, so bars, menus, alerts
-  and rows draw in it, as the system's menus set their glyphs, and a row's glyph stands in the
-  first ink beside its words. The window takes the same ink (`windowTint`), since SwiftUI's tint
-  never reaches what UIKit presents (an alert's buttons, the share sheet, a sheet hosted from
-  UIKit), which otherwise fell back to the system's blue. The accent is given only where it means something: a switch
-  (`AccentToggleStyle`, whose label keeps the ink, so a toggle in a menu draws its glyph as the
-  menu's buttons do), a choice's checkmark, a link in prose (`linkInk`; a verse number, a
-  footnote's mark), the one action that leads (the tinted button), and a live state (the verse
-  recited or picked takes the wash; Nearby, Now). A fold's chevron is the third ink; a glyph
-  that only decorates takes an ink, never the accent.
+- The app's tint is the accent, as an Apple app's is its color: the tab chosen, a bar's buttons,
+  a menu's glyphs and its checkmarks alike, an alert's buttons and links draw in it. The window
+  takes the same accent (`windowTint`), since SwiftUI's tint never reaches what UIKit presents
+  (an alert's buttons, the share sheet, a sheet hosted from UIKit), which otherwise fell back to
+  the system's blue. A screen never resets the tint to an ink, which set a menu's glyphs apart
+  from its checkmarks. What is inked by name keeps its ink: a glass button (`glassAction`), a
+  chip, a row's glyph beside its words, a switch's label, a fold's chevron (the third ink), and
+  a glyph that only decorates. The tinted button marks the one action that leads, and a live
+  state takes the wash (the verse recited or picked; Nearby, Now).
 
 ## Acting on content
 

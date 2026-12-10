@@ -45,14 +45,13 @@ struct WikiSubmissionApp: App {
       .environment(session)
       .environment(player)
       .environment(router)
-      // The app's tint is the first ink: bars, menus, alerts and rows take it, as the system's
-      // own menus set their glyphs. The accent is given by name where it means something: a
-      // switch (`AccentToggleStyle`), a choice's checkmark, a link in prose (`linkInk`), the one
-      // action that leads (`tintedAction`, `primaryAction`) and a live state (docs/Rules/ios.md).
-      .tint(WSTokens.Color.ink1)
-      // The same ink for what UIKit presents over the app (alerts, the share sheet), which the
+      // The app's tint is the accent, as an Apple app's is its color: the tab chosen, a bar's
+      // buttons, a menu's glyphs and checkmarks alike, alerts and links take it. A glass button,
+      // a chip and a row's glyph are inked by name where they stand (docs/Rules/ios.md).
+      .tint(WSTokens.Color.accent)
+      // The same accent for what UIKit presents over the app (alerts, the share sheet), which the
       // tint above never reaches.
-      .windowTint(WSTokens.Color.ink1)
+      .windowTint(WSTokens.Color.accent)
       .toggleStyle(AccentToggleStyle())
       .systemPageMargin()
       .task { await session.start() }

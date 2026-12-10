@@ -9,7 +9,7 @@ extension View {
     environment(Session())
       .environment(Player())
       .environment(Router())
-      .tint(WSTokens.Color.ink1)
+      .tint(WSTokens.Color.accent)
       .toggleStyle(AccentToggleStyle())
   }
 }

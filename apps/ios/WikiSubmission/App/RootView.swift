@@ -114,7 +114,7 @@ struct RootView: View {
           .environment(session)
           .environment(player)
           .environment(router)
-          .tint(WSTokens.Color.ink1)
+          .tint(WSTokens.Color.accent)
       }
       .sheet(item: $raised, onDismiss: raiseNotice) { notice in
         NotificationSheet(

@@ -42,6 +42,7 @@ import {
 } from "../../../lib/reader/href";
 import { QuranHead } from "./head";
 import { QuranHero } from "./hero";
+import { LanguagesButton } from "./languages-button";
 import { ShownSuraShelf } from "./shown-sura-shelf";
 
 /** A tile in the chat's row: a question, or New chat. */
@@ -157,7 +158,8 @@ export function Explore({
               appendices={appendices}
             />
             {/* The ways in that need no choosing, under the head row as the app's
-                `QuranHead` sets them: a verse at random, and what the reader keeps. */}
+                `QuranHead` sets them: a verse at random, what the reader keeps, and the
+                languages it is read in. */}
             <div className="flex flex-wrap gap-sm">
               <RandomVerseButton
                 title={DOCUMENTS.random}
@@ -167,6 +169,7 @@ export function Explore({
                 <BookmarkGlyph aria-hidden />
                 {BOOKMARKS}
               </ButtonLink>
+              <LanguagesButton />
             </div>
           </VStack>
           <BookRow

@@ -47,7 +47,7 @@ import {
 } from "../../../lib/reader/overlay";
 import { MAX_SHEETS, quranQuery, type Settings } from "../../../lib/reader/params";
 import { barOf, sheetBarOf, titleOf } from "../../../lib/reader/places";
-import { ShownChapters } from "../../../lib/reader/shown-chapters";
+import { ShownChapters, ShownState } from "../../../lib/reader/shown-chapters";
 import {
   CHAT_KEY,
   chatTab,
@@ -695,9 +695,14 @@ export function ReaderShell({
               inert={open || stack.length > 0}
               onClickCapture={(e) => follow(e, "base")}
             >
-              {/* The front page is drawn once in English; its titles follow the reader's language. */}
+              {/* The front page is drawn once in English; its titles and its languages button
+                  follow the reader's language. */}
               {paged ? null : sectionBar}
-              <ShownChapters.Provider value={page?.chapters ?? null}>{base}</ShownChapters.Provider>
+              <ShownState.Provider value={page?.state ?? null}>
+                <ShownChapters.Provider value={page?.chapters ?? null}>
+                  {base}
+                </ShownChapters.Provider>
+              </ShownState.Provider>
             </div>
             <SheetMenuProvider>
               <PageSheet

@@ -3,18 +3,22 @@
 How a screen of the Android app is decided. The design system (`design-system.md`) holds; this
 says what it means on an Android phone. Short enough to check a screen against before building it.
 
-## Three sources, one job each
+This document was written with the first build, before the owner had seen it. The owner's
+review found that build's look off and set the direction in the first section. The sections
+after it describe the first build and are to be rewritten as its screens are brought in line.
 
-- The iOS app says what a person can do on a phone: which screens there are, what a verse's
-  sheet offers, what a row holds, in what order. `ios.md` is its standard.
+## One product on three platforms
+
+- The iOS app is the model: which screens there are, what each holds and in what order, how it
+  looks and how it is used. `ios.md` is its standard, and a screen here is checked against its
+  iOS counterpart side by side.
 - The site and the feature documents say what a thing means and what it is called: the names,
   the copy, the links, the rules of the data.
-- Android says how a control behaves: Back, the bar, a sheet, selection, sharing, the keyboard,
-  the screen reader. Where Android has a shape for the thing, take it, as the iOS app takes
-  Apple's.
-
-Carry over the concepts and the reading hierarchy. Never carry over a control because iOS draws
-it that way, and never the site's chrome.
+- It is built natively, and Android keeps what the system itself owns: Back, text selection,
+  the share sheet, the keyboard, the screen reader, the system's font size.
+- A difference from the iOS app is a decision, written in the feature's document with its
+  reason. The fewer the better: the aim is that a feature needs no handling of its own on each
+  platform. Never the site's chrome.
 
 ## The system carries navigation
 

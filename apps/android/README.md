@@ -3,7 +3,8 @@
 The native app, in Kotlin and Jetpack Compose, for Android 8 and later. It reads the same
 Supabase backend as the site and the iOS app and takes its design values from the Kotlin tokens
 (`packages/tokens/kotlin`). It is not published; `docs/Features/android-app.md` says what it
-holds and what it lacks, and `docs/Rules/android.md` how a screen is decided.
+holds and what it lacks, and `docs/Rules/android.md` how a screen is decided. `HANDOFF.md`
+beside this file says where the work stands and what is ahead.
 
 ```bash
 pnpm android env          # write the local addresses and build number to env.properties
@@ -74,5 +75,5 @@ text, load a content snapshot into the local stack (`packages/db/README.md`).
 - No script here is named for one of pnpm's own steps (`install`, `prepare`), which every
   `pnpm install` in the repository would then run.
 - The launcher icon is drawn by `pnpm icons` from the mark; do not edit it by hand.
-- The application id, the signing and the manifest's links are the owner's to change
-  (`.github/CODEOWNERS`).
+- The application id is `org.wikisubmission.app`. It, the signing and the manifest's links are
+  the owner's to change (`.github/CODEOWNERS`).

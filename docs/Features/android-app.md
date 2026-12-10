@@ -11,9 +11,12 @@ raises its sheet, Bookmark keeps the verse on the phone, and Bookmarks lists it 
 closed and opened again. The Quran's front lists the suras and opens the same reader, and the
 system's Back returns to where the reader came from.
 
-The iOS app is the reference for what a person can do on a phone, the site and the feature
-documents for what a thing means and is called, and Android for how a control behaves. How a
-screen is decided is `docs/Rules/android.md`.
+It is to hold everything the iOS app holds, sign-in included, with the iOS app's look and
+experience built natively, so that the platforms stay one product and a feature needs no
+handling of its own on each. The iOS app is the model for what a person sees and can do, the
+site and the feature documents for what a thing means and is called, and Android for what the
+system itself owns. How a screen is decided is `docs/Rules/android.md`. What stands today is
+groundwork: the flow works, and its look does not yet match the iOS app.
 
 What it has, against the iOS app:
 
@@ -107,6 +110,13 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
 
 ## Decisions
 
+- 2026-12-10: The owner reviewed the first build on an emulator: the flow works and the look is
+  off. The app is to match the iOS app's look and experience, built natively, and to hold
+  everything the iOS app holds, accounts included. The aim is one product on three platforms,
+  with as little handling particular to one platform as can be. The surfaces, the bar, the
+  front and the sheet as first built are therefore not settled.
+- 2026-12-10: The application id is `org.wikisubmission.app`, settled by the owner. The signing
+  key and the site's `assetlinks.json`, which verifies the links, are still to come.
 - 2026-12-10: The app starts as one reading flow rather than every room at once: a verse link,
   the reader, a verse's sheet, a bookmark kept across a restart, the front and Back. Shared
   pieces (the theme, text by role, the card, a verse's body, the sheet) were built as that flow
@@ -114,7 +124,7 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
 - 2026-12-10: Kotlin and Jetpack Compose with Material 3 components drawn in the tokens' tones,
   the system's navigation on one activity, minimum Android 8. The wallpaper's colors are not
   taken, since the accent is the brand's. A card is its tone inside a hairline with no shadow;
-  the glass of the iOS app has no counterpart, and the look is the owner's to review.
+  this was the first build's choice, which the owner's review above did not accept.
 - 2026-12-10: `packages/tokens` generates Kotlin beside the CSS and the Swift, and the app
   compiles that folder as source, so a value is still chosen once. `pnpm check` holds `Tokens.kt`
   to the manifest and fails on a size or a color written in a Kotlin screen.
@@ -128,9 +138,6 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
   iOS.
 - 2026-12-10: Only screens that exist are shown: no tab bar for one room, no row for a feature
   not built.
-- 2026-12-10: The application id is `org.wikisubmission.app` for development only. It is settled
-  with the signing key before any upload, and the site's `assetlinks.json`, which verifies the
-  links, waits on both.
 - 2026-12-10: No workflow builds the app and no dependency updates are scheduled for it yet,
   since each is a recurring cost to agree first. `pnpm android compile` and `pnpm android unit`
   are the proof in the meantime.

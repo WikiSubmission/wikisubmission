@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.TextButton
@@ -134,8 +135,19 @@ fun ReaderScreen(
   val reached by remember(list, sura) {
     derivedStateOf {
       val verses = (sura as? Load.Ready)?.value?.numbered ?: return@derivedStateOf null
-      val top = list.layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size > barFoot } ?: return@derivedStateOf null
-      verses.getOrNull(top.index - 1)?.number
+      // A row only its last few points of which show under the bar is read already.
+      val slack = with(density) { WSTokens.Space.sm.roundToPx() }
+      val top = list.layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size > barFoot + slack } ?: return@derivedStateOf null
+      when (val key = top.key) {
+        is Int -> key
+        // A paragraph of the book: the verse as far into it as the bar's foot has come.
+        is String -> {
+          val (first, last) = key.removePrefix("p").split("-").map { it.toInt() }
+          val into = ((barFoot - top.offset).toFloat() / top.size).coerceIn(0f, 1f)
+          first + ((last - first) * into).toInt()
+        }
+        else -> verses.firstOrNull()?.number
+      }
     }
   }
   // Whether the cover's head, its name to its facts, still stands below the bar, which stays
@@ -211,12 +223,16 @@ private fun SuraPage(
 ) {
   val verses = text.numbered
   val choices by LocalReaderSettings.current.choices.collectAsStateWithLifecycle()
+  val reading = choices.mode == ReadingMode.Reading
+  val paragraphs = remember(text, reading) { if (reading) Paragraph.gather(text) else emptyList() }
   var picked by rememberSaveable { mutableStateOf<Int?>(null) }
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
   var landed by rememberSaveable { mutableStateOf(false) }
   val top = with(LocalDensity.current) { (bars.calculateTopPadding() + WSTokens.Space.sm).roundToPx() }
   LaunchedEffect(land) {
-    val index = verses.indexOfFirst { it.number == land }
+    // In Reading a verse stands within its paragraph, so the paragraph is landed on.
+    val index =
+      if (reading) paragraphs.indexOfFirst { p -> p.verses.any { it.number == land } } else verses.indexOfFirst { it.number == land }
     // The sura's opening is the list's first item, so a verse stands one after its place, landed
     // at the bar's foot since the page runs up beneath the bar.
     if (!landed && index >= 0) list.scrollToItem(index + 1, -top)
@@ -235,7 +251,7 @@ private fun SuraPage(
         end = bars.calculateEndPadding(direction),
         bottom = bars.calculateBottomPadding() + WSTokens.Space.lg,
       ),
-    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
+    verticalArrangement = Arrangement.spacedBy(if (reading) WSTokens.Space.xs else WSTokens.Space.md),
   ) {
     item(key = "opening") {
       Column {
@@ -243,7 +259,18 @@ private fun SuraPage(
         Opening(text, inset.padding(top = WSTokens.Space.xl))
       }
     }
-    items(verses, key = { it.number }) { verse ->
+    if (reading) {
+      // In the original Arabic the verses run on alone: the subtitles and footnotes, which the
+      // Arabic does not carry, are left out, as the site's Arabic book leaves them.
+      val original = choices.readsOriginal
+      itemsIndexed(paragraphs, key = { _, p -> "p${p.first}-${p.verses.last().number}" }) { index, paragraph ->
+        Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+          if (!original) paragraph.subtitle?.let { BookHeading(it) }
+          BookParagraph(paragraph, choices.primary, original, flush = index == 0, marked = picked, onVerse = { picked = it })
+          if (!original && paragraph.footnotes.isNotEmpty()) BookNotes(paragraph.footnotes, choices.primary, Modifier.padding(top = WSTokens.Space.xs))
+        }
+      }
+    } else items(verses, key = { it.number }) { verse ->
       Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         if (choices.subtitles) text.subtitles[verse.number]?.let { SubtitleLine(it) }
         VerseBody(

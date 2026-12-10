@@ -236,10 +236,24 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks) {
           context.startActivity(Intent.createChooser(send, null))
         }
       }
+      MenuSection(stringResource(R.string.reading_style)) {
+        MenuChoice(stringResource(R.string.reading), R.drawable.reading_style, choices.mode == ReadingMode.Reading, {
+          settings.update { it.copy(mode = ReadingMode.Reading) }
+        })
+        MenuChoice(stringResource(R.string.verses), R.drawable.verses_style, choices.mode == ReadingMode.Verses, {
+          settings.update { it.copy(mode = ReadingMode.Verses) }
+        })
+      }
       MenuSection(stringResource(R.string.translation)) {
-        MenuDisclosure(choices.primary.label, R.drawable.translation, unfolded == "primary", { unfolded = if (unfolded == "primary") null else "primary" }) {
+        val arabic = stringResource(R.string.arabic)
+        MenuDisclosure(if (choices.readsOriginal) arabic else choices.primary.label, R.drawable.translation, unfolded == "primary", { unfolded = if (unfolded == "primary") null else "primary" }) {
+          // Reading may be read in the original Arabic, first, as the site offers it; the
+          // translation stays chosen beneath it.
+          if (choices.mode == ReadingMode.Reading) {
+            MenuChoice(arabic, null, choices.readsOriginal, { settings.update { it.copy(original = true) } }, indent = true)
+          }
           for (t in Translation.entries) {
-            MenuChoice(t.label, null, t == choices.primary, { settings.update { it.reading(t) } }, indent = true)
+            MenuChoice(t.label, null, !choices.readsOriginal && t == choices.primary, { settings.update { it.reading(t) } }, indent = true)
           }
         }
         // The others beside it, each verse carrying them under its own, in Verses only.

@@ -84,4 +84,7 @@
   <string name="footnotes">Footnotes</string>
   <string name="list_and">%1$s and %2$s</string>
   <string name="list_and_serial">%1$s, and %2$s</string>
+  <string name="reading_style">Reading style</string>
+  <string name="reading">Reading</string>
+  <string name="verses">Verses</string>
 </resources>

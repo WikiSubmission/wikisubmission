@@ -19,7 +19,7 @@ import { openCommunitiesSearch } from "../../components/communities/communities-
 import { CommunityTile } from "../../components/communities/community-tile";
 import { FoldTitle } from "../../components/communities/fold-title";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
-import { COMMUNITIES_GROWING } from "../../content/communities";
+import { COMMUNITIES_FULL_LIST, COMMUNITIES_GROWING } from "../../content/communities";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { byNearness, countryNear, homeArea, nearFirst, ownFirst } from "../../lib/communities/near";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
@@ -189,7 +189,10 @@ export function CommunitiesNear({
   );
 }
 
-/** Under the last area: the list grows and more is coming for communities, and the way to add one. */
+/**
+ * Under the last area: the list grows and more is coming for communities, the way to add one, and
+ * the way to every one on the Communities page.
+ */
 function Growing() {
   const [before, link, after] = COMMUNITIES_GROWING;
   return (
@@ -198,7 +201,10 @@ function Growing() {
       <TextLink href={`mailto:${site.contact}`} font="caption">
         {link}
       </TextLink>{" "}
-      {after}
+      {after}{" "}
+      <TextLink href="/communities" font="caption">
+        {COMMUNITIES_FULL_LIST}
+      </TextLink>
     </Text>
   );
 }

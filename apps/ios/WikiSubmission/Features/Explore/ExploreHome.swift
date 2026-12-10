@@ -566,20 +566,32 @@ struct ExploreHome: View {
   }
 
   /// The foot of the communities, under the last region, as the site's home closes them
-  /// (`COMMUNITIES_GROWING`): the list grows, and the address to write to add one, as the link.
+  /// (`COMMUNITIES_GROWING`): the list grows, and the address to write to add one, as the link;
+  /// then View the full list, its arrow a character of the link (`COMMUNITIES_FULL_LIST`), which opens Communities
+  /// here, on Explore's stack, rather than the site.
   private var growing: some View {
     var write = AttributedString(localized: "Write to us")
     write.link = URL(string: "mailto:\(AppConfig.contactEmail)")
+    var full = AttributedString(localized: "View the full list →")
+    full.link = Self.fullList
     let words = AttributedString(localized: "The list grows as more communities join, and more for gathering together is on the way. ")
-      + write + AttributedString(localized: " to add yours.")
+      + write + AttributedString(localized: " to add yours. ") + full
     return Text(words)
       .role(WSTokens.Role.caption)
       .foregroundStyle(WSTokens.Color.ink2)
       .linkInk()
+      .environment(\.openURL, OpenURLAction { url in
+        guard url == Self.fullList else { return .systemAction }
+        router.show(.communities)
+        return .handled
+      })
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
       .pageMargins()
   }
+
+  /// The full list's link in the foot, caught before it leaves the app.
+  private static let fullList = URL(string: "wikisubmission-communities:all")!
 }
 
 /// SubmissionAI's section, on Explore and at the foot of the Quran tab: the way in, Search's card

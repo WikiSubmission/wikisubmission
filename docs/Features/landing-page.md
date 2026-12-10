@@ -53,7 +53,9 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   (`FoldTitle`). Where nothing places them, every area opens. How a person is placed is in
   `docs/Features/communities.md`. A guest's city is kept in the browser (`useHere`), so for a
   guest the page first stands in the areas' own order and then moves. A read that fails leaves
-  the heading. Under the last area, a footnote with Write to us (`COMMUNITIES_GROWING`).
+  the heading. Under the last area, a footnote with Write to us (`COMMUNITIES_GROWING`), closing on View the
+  full list with its arrow, the way to `/communities` (`COMMUNITIES_FULL_LIST`); the app's Explore
+  says the same and opens Communities on its own stack.
   The town drawing sits behind the section's heading.
 - **Music**: its name with a chevron, the way to Music, as the Library's is; then chips choose
   Featured, New (the newest dozen) or Favorites, each offered where it holds a track, over a row

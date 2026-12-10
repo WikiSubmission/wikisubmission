@@ -395,6 +395,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   FA") on both platforms rather than "English and 2 more", which outgrew a phone's row; the
   sheet gathers both translation lists under Translations and ends with a preview of 2:20, the
   owner's choice of verse, as it carries every thing a switch shows.
+- 2026-12-09: At the owner's request, a sura's row in the app holds a menu on a long press
+  (`SuraMenu` in `VerseActions.swift`): Share (its address), Copy (its verses as the reader copies
+  them), Ask and Recite, on the Quran tab's shelf, the book's list and Search. The site's rows
+  keep the browser's own link menu; the site's sura menu stays in the open sura's sheet.
 - 2026-12-09: At the owner's request, on the branch `exp/compact-suras` to inspect: readers found
   the sura posters handsome but too large to find a sura among. A sura, the introduction and an
   appendix are now rows, each its number, a 44 square of its painting and its name (`Row`'s

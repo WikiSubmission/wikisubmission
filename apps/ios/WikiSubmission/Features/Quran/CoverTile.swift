@@ -210,6 +210,7 @@ struct ChapterGrid: View {
         SuraRow(chapter: chapter, thumb: true, verses: false)
       }
       .buttonStyle(.plain)
+      .contextMenu { SuraMenu(chapter: chapter) }
     }
   }
 }

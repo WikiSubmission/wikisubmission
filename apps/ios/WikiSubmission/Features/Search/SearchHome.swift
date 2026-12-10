@@ -578,6 +578,7 @@ struct SearchHome: View {
       } rows: {
         ForEach(suras) { sura in
           Button { open(.sura(sura.chapterNumber)) } label: { SuraRow(chapter: sura) }.buttonStyle(.plain)
+            .contextMenu { SuraMenu(chapter: sura) }
             .arrives()
         }
       }

@@ -156,6 +156,7 @@ struct BookSheet: View {
         rowList(ordered(all).filter { Self.finds(query, number: $0.chapterNumber, names: $0.names) }) { chapter in
           Button { go(.sura(chapter.chapterNumber)) } label: { SuraRow(chapter: chapter, thumb: true) }
             .buttonStyle(.plain)
+            .contextMenu { SuraMenu(chapter: chapter) }
         }
       }
     case .documents:

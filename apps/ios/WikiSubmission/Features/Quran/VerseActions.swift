@@ -140,6 +140,42 @@ extension View {
   }
 }
 
+/// A sura's actions, held on its row wherever one stands (the Quran tab's shelf, the book's list,
+/// Search), as the site's sura rows hold them: Share, the sura's address on the site; Copy, its
+/// verses as the reader would copy them all in the settings chosen (`VerseCopy`); Ask, the chat
+/// about the sura; Recite, from its first verse, where any reciter is known.
+struct SuraMenu: View {
+  let chapter: Chapter
+  @Environment(Router.self) private var router
+  @Environment(Player.self) private var player
+  private let settings = ReaderSettings.shared
+
+  var body: some View {
+    ShareLink(item: AppConfig.siteURL.appending(path: "quran/\(chapter.chapterNumber)"), subject: Text("\(chapter.title), Sura \(chapter.chapterNumber)")) {
+      Label("Share", systemImage: "square.and.arrow.up")
+    }
+    Button("Copy", systemImage: "doc.on.doc") { Task { await copy() } }
+    Button("Ask", systemImage: "sparkles") {
+      router.show(.chat(typing: true, sura: chapter.chapterNumber))
+    }
+    if !Catalog.shared.reciters.isEmpty {
+      Button("Recite", systemImage: "play") { Recitation.play(chapter.chapterNumber, on: player) }
+    }
+  }
+
+  /// The sura read in the reader's languages, then copied whole, felt once it is on the
+  /// pasteboard; a read that fails copies nothing and is felt as a failure.
+  private func copy() async {
+    let reading = settings.mode == .reading
+    guard let sura = try? await QuranAPI.sura(chapter.chapterNumber, in: settings.translations) else {
+      Haptics.play(.failure)
+      return
+    }
+    UIPasteboard.general.string = VerseCopy.text(sura.numbered, in: sura, settings: settings, reading: reading)
+    Haptics.play(.success)
+  }
+}
+
 /// A verse's long press, wherever it stands (docs/Rules/ios.md, Acting on content), in the order
 /// its sheet sets its actions: Copy, Share (the same words), Bookmark, Recite, Text, Ask, then
 /// the way into choosing several and, last, About, the way to its sheet. Each is offered where its caller can

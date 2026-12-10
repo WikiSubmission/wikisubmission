@@ -75,17 +75,18 @@ fun VerseSheet(
   var key by rememberSaveable(stateSaver = KeySaver) { mutableStateOf(start) }
   var tries by remember { mutableIntStateOf(0) }
   var nested by remember { mutableStateOf<VerseKey?>(null) }
-  val translation = Translation.English
+  val choices by LocalReaderSettings.current.choices.collectAsState()
+  val translation = choices.primary
   val chapter = catalog.chapter(key.chapter)
 
-  val verse by produceState<Load<HeldVerse>>(Load.Waiting, key, tries) {
+  val verse by produceState<Load<HeldVerse>>(Load.Waiting, key, tries, translation, choices.besides) {
     value = Load.Waiting
     val here = held?.takeIf { it.numbered.firstOrNull()?.chapter == key.chapter }?.let { HeldVerse.of(it, key.verse) }
     value = here?.let { Load.Ready(it) } ?: Load.of {
-      HeldVerse.of(quran.verse(key, translation), key.verse) ?: throw NoSuchElementException(key.toString())
+      HeldVerse.of(quran.verse(key, translation, choices.besides), key.verse) ?: throw NoSuchElementException(key.toString())
     }
   }
-  val study by produceState(VerseStudy.empty, key) {
+  val study by produceState(VerseStudy.empty, key, translation) {
     value = VerseStudy.empty
     value = VerseStudy.read(quran, key, translation)
   }
@@ -109,11 +110,11 @@ fun VerseSheet(
         ) {
           Actions(here, inSura, bookmarks, onRead = { onRead(key) })
           Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-            here.subtitle?.let { SubtitleLine(it) }
+            if (choices.subtitles) here.subtitle?.let { SubtitleLine(it) }
             SelectionContainer {
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
                 VerseBody(here.verse, Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md))
-                if (here.footnotes.isNotEmpty()) Footnotes(here.verse.key, here.footnotes, Modifier.padding(horizontal = WSTokens.Space.md))
+                if (choices.footnotes && here.footnotes.isNotEmpty()) Footnotes(here.verse.key, here.footnotes, Modifier.padding(horizontal = WSTokens.Space.md))
               }
             }
           }

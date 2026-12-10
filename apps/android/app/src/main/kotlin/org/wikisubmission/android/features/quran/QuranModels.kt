@@ -13,19 +13,30 @@ import kotlinx.serialization.json.jsonPrimitive
  * and after `title_` in `quran_chapters`, as `TRANSLATIONS` in `packages/quran` lists them. The
  * column is a wire value.
  */
-enum class Translation(val column: String) {
-  English("english"),
-  Turkish("turkish"),
-  French("french"),
-  German("german"),
-  Spanish("spanish"),
-  Bahasa("bahasa"),
-  Swedish("swedish"),
-  Russian("russian"),
-  Persian("persian"),
-  Urdu("urdu"),
-  Bengali("bengali"),
-  Tamil("tamil"),
+enum class Translation(val column: String, val label: String, val native: String, val code: String) {
+  English("english", "English", "English", "en"),
+  Turkish("turkish", "Turkish", "Türkçe", "tr"),
+  French("french", "French", "Français", "fr"),
+  German("german", "German", "Deutsch", "de"),
+  Spanish("spanish", "Spanish", "Español", "es"),
+  Bahasa("bahasa", "Bahasa", "Bahasa Indonesia", "id"),
+  Swedish("swedish", "Swedish", "Svenska", "sv"),
+  Russian("russian", "Russian", "Русский", "ru"),
+  Persian("persian", "Persian", "فارسی", "fa"),
+  Urdu("urdu", "Urdu", "اردو", "ur"),
+  Bengali("bengali", "Bengali", "বাংলা", "bn"),
+  Tamil("tamil", "Tamil", "தமிழ்", "ta");
+
+  /** Written right to left, as `Quotation.rightToLeft` on iOS. */
+  val rightToLeft: Boolean get() = this == Persian || this == Urdu
+
+  /** Its two letters, "EN", "FA", where a chip names the language in little room. */
+  val mark: String get() = code.uppercase()
+
+  companion object {
+    /** The translation a stored key names, or null for one this build does not know. */
+    fun of(column: String): Translation? = entries.firstOrNull { it.column == column }
+  }
 }
 
 private fun JsonObject.text(column: String): String? = this[column]?.jsonPrimitive?.contentOrNull
@@ -72,8 +83,18 @@ data class Chapter(
   }
 }
 
-/** A verse as the reader shows it, in one translation, its footnote marks ("±") kept. */
-data class Verse(val chapter: Int, val number: Int, val arabic: String, val text: String) {
+/**
+ * A verse as the reader shows it: its text in the translation read, its footnote marks ("±")
+ * kept, the Arabic, its transliteration, and the other translations read beside it.
+ */
+data class Verse(
+  val chapter: Int,
+  val number: Int,
+  val arabic: String,
+  val text: String,
+  val transliterated: String = "",
+  val others: Map<Translation, String> = emptyMap(),
+) {
   val key: VerseKey get() = VerseKey(chapter, number)
 
   /** The text without its marks, for copying. */
@@ -94,8 +115,17 @@ data class SuraText(
   val numbered: List<Verse> get() = verses.filter { it.number > 0 }
 
   companion object {
-    /** The three reads of a sura put together, as the iOS app's `assemble` does. */
-    fun assemble(verses: JsonArray, subtitles: JsonArray, footnotes: JsonArray, translation: Translation): SuraText {
+    /**
+     * The three reads of a sura put together, as the iOS app's `assemble` does: the subtitles and
+     * footnotes in the translation read, the verses in it and in `also` beside it.
+     */
+    fun assemble(
+      verses: JsonArray,
+      subtitles: JsonArray,
+      footnotes: JsonArray,
+      translation: Translation,
+      also: List<Translation> = emptyList(),
+    ): SuraText {
       val column = translation.column
       val notes = linkedMapOf<Int, MutableList<String>>()
       for (row in footnotes.map { it.jsonObject }) {
@@ -110,6 +140,8 @@ data class SuraText(
               number = row.getValue("verse_number").jsonPrimitive.int,
               arabic = row.text("arabic").orEmpty(),
               text = row.text(column).orEmpty(),
+              transliterated = row.text("transliterated").orEmpty(),
+              others = also.filter { it != translation }.associateWith { row.text(it.column).orEmpty() },
             )
           },
         subtitles =

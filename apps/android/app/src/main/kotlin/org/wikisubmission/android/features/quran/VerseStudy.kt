@@ -17,8 +17,17 @@ data class Word(val arabic: String, val transliterated: String, val gloss: Strin
      * A verse's words from `quran_chapter_words`, which answers a row per verse of parallel arrays
      * in the verse's order, as the iOS app's `WordRow` reads them.
      */
-    fun from(rows: JsonArray): List<Word> {
-      val row = rows.firstOrNull()?.jsonObject ?: return emptyList()
+    fun from(rows: JsonArray): List<Word> = rows.firstOrNull()?.jsonObject?.let(::ofVerse).orEmpty()
+
+    /** A sura's words from the same function, by verse. */
+    fun byVerse(rows: JsonArray): Map<Int, List<Word>> =
+      rows.mapNotNull { element ->
+        val row = element.jsonObject
+        val verse = row["verse_number"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: return@mapNotNull null
+        verse to ofVerse(row)
+      }.toMap()
+
+    private fun ofVerse(row: kotlinx.serialization.json.JsonObject): List<Word> {
       val arabic = row.strings("arabic")
       val sounds = row.strings("transliterated")
       val glosses = row.strings("glosses")

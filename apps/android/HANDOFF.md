@@ -18,7 +18,7 @@ what lasts belongs in `docs/Features/android-app.md` and `docs/Rules/android.md`
   Screenshots before and after were shown to the owner in the session, not kept in the
   repository. The reader's bar, the Quran's front and the reader's cover head followed, each as the iOS
   app's.
-- `pnpm check` passes. The 33 unit tests under `app/src/test/` pass. The flow was walked on an
+- `pnpm check` passes. The 42 unit tests under `app/src/test/` pass. The flow was walked on an
   emulator (Android 14) against the local stack and against the real text.
 - Read first: `apps/android/README.md` (commands, clean checkout, the flow to walk),
   `docs/Features/android-app.md` (what it holds against the iOS app, how it works, the dated
@@ -117,7 +117,7 @@ started.
    roles are guarded paths.
 5. What follows an account on iOS: bookmarks through `set_bookmark` and `remove_bookmark`
    (`docs/Features/bookmarks.md`), history, settings.
-6. The reader's remainder: every language, the settings, Reading mode, the words, recitation,
+6. The reader's remainder: Reading mode, recitation,
    footnote references that open their verses (`docs/Features/quran-reader.md`,
    `docs/Features/reading-modes.md`).
 7. The other rooms in the iOS app's order: Explore, Search, Practices, Music, the Library, the

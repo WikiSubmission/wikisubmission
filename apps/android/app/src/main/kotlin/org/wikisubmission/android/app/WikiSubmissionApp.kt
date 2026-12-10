@@ -5,6 +5,7 @@ import java.io.File
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Rest
 import org.wikisubmission.android.features.quran.Bookmarks
+import org.wikisubmission.android.features.quran.ReaderSettings
 import org.wikisubmission.android.features.quran.RecentReads
 import org.wikisubmission.android.features.quran.Catalog
 import org.wikisubmission.android.features.quran.DayVerses
@@ -28,6 +29,9 @@ class WikiSubmissionApp : Application() {
   lateinit var days: DayVerses
     private set
 
+  lateinit var settings: ReaderSettings
+    private set
+
   override fun onCreate() {
     super.onCreate()
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
@@ -37,5 +41,6 @@ class WikiSubmissionApp : Application() {
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store)
     recent = RecentReads(store)
+    settings = ReaderSettings(store)
   }
 }

@@ -104,7 +104,7 @@ fun QuranHome(
  */
 @Composable
 fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier) {
-  val title = chapter.title(Translation.English)
+  val title = chapter.title(readingIn())
   val label = stringResource(R.string.sura_row, chapter.number, title, chapter.titleTransliterated)
   Row(
     modifier.fillMaxWidth()

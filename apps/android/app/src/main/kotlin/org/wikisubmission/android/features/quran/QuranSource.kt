@@ -19,17 +19,23 @@ interface QuranSource {
   /** Every sura, in the book's order. */
   suspend fun chapters(): List<Chapter>
 
-  /** A sura's verses, subtitles and footnotes in one translation. */
-  suspend fun sura(chapter: Int, translation: Translation): SuraText
+  /**
+   * A sura's verses, subtitles and footnotes in one translation, its verses also in those of
+   * `also`, with their Arabic and transliteration.
+   */
+  suspend fun sura(chapter: Int, translation: Translation, also: List<Translation> = emptyList()): SuraText
 
   /** Single verses from anywhere in the book by key, as the site's `verseTexts` reads them. */
   suspend fun texts(keys: Collection<VerseKey>, translation: Translation): Map<VerseKey, String>
 
   /** One verse with its subtitle and footnotes, held as a sura's reads hold them. */
-  suspend fun verse(key: VerseKey, translation: Translation): SuraText
+  suspend fun verse(key: VerseKey, translation: Translation, also: List<Translation> = emptyList()): SuraText
 
   /** A verse's words, in its order. */
   suspend fun words(key: VerseKey): List<Word>
+
+  /** A sura's words, by verse, each verse's in its order. */
+  suspend fun words(chapter: Int): Map<Int, List<Word>>
 
   /** What SubmissionAI found on each verse that has a note, by key. */
   suspend fun notes(keys: Collection<VerseKey>): Map<VerseKey, VerseNote>
@@ -41,24 +47,34 @@ class NetworkQuran(private val rest: Tables) : QuranSource {
     rest.rows("quran_chapters", "select" to Chapter.columns, "order" to "chapter_number")
       .map { Chapter.from(it.jsonObject) }
 
-  override suspend fun sura(chapter: Int, translation: Translation): SuraText = coroutineScope {
+  override suspend fun sura(chapter: Int, translation: Translation, also: List<Translation>): SuraText = coroutineScope {
     val column = translation.column
+    val texts = verseColumns(translation, also)
     val of = "chapter_number" to "eq.$chapter"
     val order = "order" to "verse_number"
-    val verses = async { rest.rows("quran_verses", "select" to "chapter_number,verse_number,arabic,$column", of, order) }
+    val verses = async { rest.rows("quran_verses", "select" to texts, of, order) }
     val subtitles = async { rest.rows("quran_subtitles", "select" to "verse_number,$column", of, order) }
     val footnotes = async { rest.rows("quran_footnotes", "select" to "verse_number,$column", of, order) }
-    SuraText.assemble(verses.await(), subtitles.await(), footnotes.await(), translation)
+    SuraText.assemble(verses.await(), subtitles.await(), footnotes.await(), translation, also)
   }
 
-  override suspend fun verse(key: VerseKey, translation: Translation): SuraText = coroutineScope {
+  override suspend fun verse(key: VerseKey, translation: Translation, also: List<Translation>): SuraText = coroutineScope {
     val column = translation.column
+    val texts = verseColumns(translation, also)
     val of = arrayOf("chapter_number" to "eq.${key.chapter}", "verse_number" to "eq.${key.verse}")
-    val verses = async { rest.rows("quran_verses", "select" to "chapter_number,verse_number,arabic,$column", *of) }
+    val verses = async { rest.rows("quran_verses", "select" to texts, *of) }
     val subtitles = async { rest.rows("quran_subtitles", "select" to "verse_number,$column", *of) }
     val footnotes = async { rest.rows("quran_footnotes", "select" to "verse_number,$column", *of) }
-    SuraText.assemble(verses.await(), subtitles.await(), footnotes.await(), translation)
+    SuraText.assemble(verses.await(), subtitles.await(), footnotes.await(), translation, also)
   }
+
+  /** The columns a verse is read in: its place, the Arabic and its sound, and each translation. */
+  private fun verseColumns(translation: Translation, also: List<Translation>): String =
+    (listOf("chapter_number", "verse_number", "arabic", "transliterated") + (listOf(translation) + also).distinct().map { it.column })
+      .joinToString(",")
+
+  override suspend fun words(chapter: Int): Map<Int, List<Word>> =
+    Word.byVerse(rest.rows("rpc/quran_chapter_words", "p_chapter" to "$chapter"))
 
   override suspend fun words(key: VerseKey): List<Word> =
     Word.from(rest.rows("rpc/quran_chapter_words", "p_chapter" to "${key.chapter}", "p_only_verse" to "${key.verse}"))

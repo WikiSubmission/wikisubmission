@@ -63,7 +63,7 @@ fun CoverHead(
   modifier: Modifier = Modifier,
 ) {
   val n = chapter.number
-  val name = chapter.title(Translation.English)
+  val name = chapter.title(readingIn())
   val image = rememberCover("sura-$n", COVER_PIXELS)
   var choosing by remember { mutableStateOf(false) }
   val screenHeight = LocalConfiguration.current.screenHeightDp.dp

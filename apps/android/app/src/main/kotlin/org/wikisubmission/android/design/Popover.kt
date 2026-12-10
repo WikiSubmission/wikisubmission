@@ -1,6 +1,11 @@
 package org.wikisubmission.android.design
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import org.wikisubmission.tokens.WSTokens
+
+/** The most of the screen's height a menu takes before it scrolls. */
+private const val MENU_SHARE = 0.72f
 
 /** A menu's width, as the system's own menus stand on iOS. */
 val MenuWidth: Dp = 250.dp // tokens-allow: the system menu's width, as the iOS app's menus take it
@@ -36,6 +44,7 @@ fun Popover(
   width: Dp,
   trailing: Boolean = false,
   below: Dp = WSTokens.Space.hit,
+  scrolls: Boolean = false,
   content: @Composable () -> Unit,
 ) {
   if (!open) return
@@ -50,7 +59,15 @@ fun Popover(
     properties = PopupProperties(focusable = true),
   ) {
     Box(Modifier.padding(room)) {
-      Box(Modifier.width(width).floatingGlass(shape).clip(shape)) { content() }
+      Box(Modifier.width(width).floatingGlass(shape).clip(shape)) {
+        // A menu taller than the room below its button scrolls within it, as the system's do.
+        if (scrolls) {
+          val room = (LocalConfiguration.current.screenHeightDp * MENU_SHARE).dp
+          Column(Modifier.heightIn(max = room).verticalScroll(rememberScrollState())) { content() }
+        } else {
+          content()
+        }
+      }
     }
   }
 }

@@ -40,6 +40,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.BarGlyph
+import org.wikisubmission.android.design.MenuChoice
+import org.wikisubmission.android.design.MenuDisclosure
+import org.wikisubmission.android.design.MenuSection
 import org.wikisubmission.android.design.MenuWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.PopoverHeight
@@ -67,7 +70,7 @@ fun SuraTitle(
 ) {
   var open by remember { mutableStateOf(false) }
   val number = stringResource(R.string.sura_number, chapter)
-  val name = named?.title(Translation.English)
+  val name = named?.title(readingIn())
   val reached = verse?.takeIf { named != null && it in 1..named.verseCount }
   val label =
     when {
@@ -184,7 +187,7 @@ private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit)
       tone = WSTokens.Color.ink3,
       features = TABULAR,
     )
-    RoleText(chapter.title(Translation.English), WSTokens.Role.label, Modifier.weight(1f), maxLines = 1)
+    RoleText(chapter.title(readingIn()), WSTokens.Role.label, Modifier.weight(1f), maxLines = 1)
     if (current) {
       Icon(painterResource(R.drawable.check), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
     }
@@ -193,19 +196,25 @@ private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit)
 
 /**
  * The reader's one menu, as the iOS app's `ReaderMenu`: what is most often done here side by side
- * at its head. On Android it holds what exists yet: keep the sura, and send it. The rest of the
- * iOS menu (Select, Ask, the reading style, the languages, the reciter) comes with what it opens.
+ * at its head, keep the sura and send it; then the translation and the others beside it, and what
+ * each card carries in Verses (the Arabic, its words, the transliteration, the subtitles and the
+ * footnotes), each kept on the phone. A choice keeps the menu open, so several are made in one
+ * visit. Select, Ask, the book and the reciter come with what they open.
  */
 @Composable
 fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks) {
   var open by remember { mutableStateOf(false) }
   val context = LocalContext.current
+  val settings = LocalReaderSettings.current
+  val choices by settings.choices.collectAsStateWithLifecycle()
   val list by bookmarks.list.collectAsStateWithLifecycle()
   val kept = list.any { it.kind == Bookmark.Kind.Chapter && it.ref == chapter.toString() }
-  val subject = named?.let { stringResource(R.string.sura_subject, it.title(Translation.English), chapter) }
+  val subject = named?.let { stringResource(R.string.sura_subject, it.title(choices.primary), chapter) }
+  // Which list stands open in place: the translation read, or the others beside it.
+  var unfolded by remember { mutableStateOf<String?>(null) }
   Box {
     BarGlyph(R.drawable.more_horiz, stringResource(R.string.more)) { open = true }
-    Popover(open, onClose = { open = false }, width = MenuWidth, trailing = true) {
+    Popover(open, onClose = { open = false; unfolded = null }, width = MenuWidth, trailing = true, scrolls = true) {
       Row(
         Modifier.fillMaxWidth().padding(WSTokens.Space.sm),
         horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
@@ -227,9 +236,60 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks) {
           context.startActivity(Intent.createChooser(send, null))
         }
       }
+      MenuSection(stringResource(R.string.translation)) {
+        MenuDisclosure(choices.primary.label, R.drawable.translation, unfolded == "primary", { unfolded = if (unfolded == "primary") null else "primary" }) {
+          for (t in Translation.entries) {
+            MenuChoice(t.label, null, t == choices.primary, { settings.update { it.reading(t) } }, indent = true)
+          }
+        }
+        // The others beside it, each verse carrying them under its own, in Verses only.
+        if (choices.mode == ReadingMode.Verses) {
+          val shown = choices.besides.map { it.label }
+          val name = if (shown.isEmpty()) stringResource(R.string.more_translations) else listed(shown)
+          MenuDisclosure(name, R.drawable.more_translations, unfolded == "besides", { unfolded = if (unfolded == "besides") null else "besides" }) {
+            for (t in Translation.entries.filter { it != choices.primary }) {
+              val other = Additional.Other(t)
+              MenuChoice(t.label, null, other in choices.additional, { settings.update { it.toggling(other) } }, indent = true)
+            }
+          }
+        }
+      }
+      // What each card carries besides the translations, then the subtitles before verses and the
+      // footnotes beneath them. Verses only: Reading is the translation alone.
+      if (choices.mode == ReadingMode.Verses) {
+        MenuSection(stringResource(R.string.with_each_verse)) {
+          MenuChoice(stringResource(R.string.arabic), R.drawable.arabic_glyph, Additional.Arabic in choices.additional, {
+            settings.update { it.toggling(Additional.Arabic) }
+          })
+          // A way of setting the Arabic, so offered only beneath it, as the site's is.
+          if (Additional.Arabic in choices.additional) {
+            MenuChoice(stringResource(R.string.word_by_word), R.drawable.words_glyph, Additional.Words in choices.additional, {
+              settings.update { it.toggling(Additional.Words) }
+            })
+          }
+          MenuChoice(stringResource(R.string.transliteration), R.drawable.transliteration_glyph, Additional.Transliteration in choices.additional, {
+            settings.update { it.toggling(Additional.Transliteration) }
+          })
+          MenuChoice(stringResource(R.string.subtitles), R.drawable.subtitles_glyph, choices.subtitles, {
+            settings.update { it.copy(subtitles = !it.subtitles) }
+          })
+          MenuChoice(stringResource(R.string.footnotes), R.drawable.footnotes_glyph, choices.footnotes, {
+            settings.update { it.copy(footnotes = !it.footnotes) }
+          })
+        }
+      }
     }
   }
 }
+
+/** Names as a list says them: "English", "English and Persian", "English, Persian, and Urdu". */
+@Composable
+private fun listed(names: List<String>): String =
+  when (names.size) {
+    1 -> names[0]
+    2 -> stringResource(R.string.list_and, names[0], names[1])
+    else -> stringResource(R.string.list_and_serial, names.dropLast(1).joinToString(", "), names.last())
+  }
 
 /** One of the actions side by side at a menu's head: its glyph over its name, on the fill. */
 @Composable

@@ -152,14 +152,15 @@ private fun DayVerseCard(
       today == null -> null
       else -> today?.getOrNull()?.key ?: DayVerses.random(chapters, day = Instant.now())
     }
-  val text by produceState<String?>(null, key) {
+  val language = readingIn()
+  val text by produceState<String?>(null, key, language) {
     value = null
-    if (key != null) value = runCatching { quran.texts(listOf(key), Translation.English)[key] }.getOrNull()?.let(Marks::plain)
+    if (key != null) value = runCatching { quran.texts(listOf(key), language)[key] }.getOrNull()?.let(Marks::plain)
   }
   val theme =
     if (drawnKey != null) stringResource(R.string.another_verse)
     else today?.getOrNull()?.theme ?: stringResource(R.string.verse_of_the_day)
-  val citation = key?.let { "${chapters.firstOrNull { c -> c.number == it.chapter }?.title(Translation.English) ?: it.chapter}, $it" }
+  val citation = key?.let { "${chapters.firstOrNull { c -> c.number == it.chapter }?.title(language) ?: it.chapter}, $it" }
 
   Column(
     modifier.glassSurface()
@@ -182,7 +183,9 @@ private fun DayVerseCard(
         if (words != null) {
           // The book's serif at the quote's size, upright: the quote role's slant is for a quote
           // set apart, and a verse stands as the reader sets it.
-          RoleText(Quotation.marks(words), WSTokens.Role.quote, italic = false)
+          Directed(language) {
+            RoleText(Quotation.marks(words, language.rightToLeft), WSTokens.Role.quote, Modifier.fillMaxWidth(), italic = false)
+          }
         } else {
           RedactedText(stringResource(R.string.verse_placeholder), WSTokens.Role.quote)
         }
@@ -209,7 +212,7 @@ private fun ContinueTile(chapters: List<Chapter>, place: VerseKey?, onVerse: (Ve
   val chapter = chapters.firstOrNull { it.number == key.chapter } ?: return
   val n = chapter.number
   val count = chapter.verseCount
-  val title = chapter.title(Translation.English)
+  val title = chapter.title(readingIn())
   val caption = stringResource(if (place == null) R.string.begin else R.string.continue_reading)
   val foot =
     if (place == null) stringResource(R.string.sura_and_verses, n, pluralStringResource(R.plurals.verse_count, count, count))

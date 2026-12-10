@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -53,20 +54,44 @@ import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.StackBar
 import org.wikisubmission.tokens.WSTokens
 
-/** A sura in hand for the reader, kept across a turn of the screen. */
+/**
+ * A sura in hand for the reader, kept across a turn of the screen, in the languages the settings
+ * name; with its words once word by word asks for them.
+ */
 class ReaderModel(private val quran: QuranSource, private val chapter: Int) : ViewModel() {
   private val state = MutableStateFlow<Load<SuraText>>(Load.Waiting)
   val sura: StateFlow<Load<SuraText>> = state
+  private val wordsState = MutableStateFlow<Map<Int, List<Word>>>(emptyMap())
+  val words: StateFlow<Map<Int, List<Word>>> = wordsState
+  private var reads: Pair<Translation, List<Translation>>? = null
+  private var reading: Job? = null
 
-  init {
-    load()
+  /**
+   * Reads the sura in `primary` and `besides`, unless it is in hand in them already. A sura in
+   * hand stays on the page while it is read again in other languages, so the place is kept.
+   */
+  fun read(primary: Translation, besides: List<Translation>, again: Boolean = false) {
+    val wanted = primary to besides
+    if (!again && wanted == reads) return
+    reads = wanted
+    reading?.cancel()
+    reading =
+      viewModelScope.launch {
+        if (state.value !is Load.Ready) state.value = Load.Waiting
+        val next = Load.of { quran.sura(chapter, primary, besides) }
+        // A failed second read leaves the sura that stands.
+        if (next is Load.Ready || state.value !is Load.Ready) state.value = next
+      }
   }
 
-  fun load() {
-    viewModelScope.launch {
-      state.value = Load.Waiting
-      state.value = Load.of { quran.sura(chapter, Translation.English) }
-    }
+  fun retry() {
+    reads?.let { (primary, besides) -> read(primary, besides, again = true) }
+  }
+
+  /** The sura's words, read once. */
+  fun readWords() {
+    if (wordsState.value.isNotEmpty()) return
+    viewModelScope.launch { runCatching { quran.words(chapter) }.onSuccess { wordsState.value = it } }
   }
 }
 
@@ -90,7 +115,11 @@ fun ReaderScreen(
   onVerse: (VerseKey) -> Unit,
 ) {
   val model = viewModel { ReaderModel(quran, chapter) }
+  val choices by LocalReaderSettings.current.choices.collectAsStateWithLifecycle()
+  LaunchedEffect(choices.primary, choices.besides) { model.read(choices.primary, choices.besides) }
+  LaunchedEffect(choices.showsWords) { if (choices.showsWords) model.readWords() }
   val sura by model.sura.collectAsStateWithLifecycle()
+  val words by model.words.collectAsStateWithLifecycle()
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
   // The names arrive apart from the text, so a sura opened from a link reads before it is named.
   LaunchedEffect(Unit) { catalog.load() }
@@ -142,10 +171,11 @@ fun ReaderScreen(
     },
   ) { bars ->
     barFoot = with(density) { bars.calculateTopPadding().roundToPx() }
-    LoadView(sura, retry = model::load, Modifier.padding(top = bars.calculateTopPadding())) { text ->
+    LoadView(sura, retry = model::retry, Modifier.padding(top = bars.calculateTopPadding())) { text ->
       SuraPage(
         text,
         verse,
+        words,
         quran,
         catalog,
         bookmarks,
@@ -167,6 +197,7 @@ fun ReaderScreen(
 private fun SuraPage(
   text: SuraText,
   land: Int?,
+  words: Map<Int, List<Word>>,
   quran: QuranSource,
   catalog: Catalog,
   bookmarks: Bookmarks,
@@ -179,6 +210,7 @@ private fun SuraPage(
   onVerse: (VerseKey) -> Unit,
 ) {
   val verses = text.numbered
+  val choices by LocalReaderSettings.current.choices.collectAsStateWithLifecycle()
   var picked by rememberSaveable { mutableStateOf<Int?>(null) }
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
   var landed by rememberSaveable { mutableStateOf(false) }
@@ -213,16 +245,17 @@ private fun SuraPage(
     }
     items(verses, key = { it.number }) { verse ->
       Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-        text.subtitles[verse.number]?.let { SubtitleLine(it) }
+        if (choices.subtitles) text.subtitles[verse.number]?.let { SubtitleLine(it) }
         VerseBody(
           verse,
           Modifier.fillMaxWidth()
             .glassSurface(tint = if (picked == verse.number) WSTokens.Color.accentWash else null)
             .clickable { picked = verse.number }
             .padding(WSTokens.Space.md),
+          words = words[verse.number].orEmpty(),
         )
         // A note stands under its verse rather than within it, in line with the verse's number.
-        text.footnotes[verse.number]?.let { Footnotes(verse.key, it, Modifier.padding(horizontal = WSTokens.Space.md)) }
+        if (choices.footnotes) text.footnotes[verse.number]?.let { Footnotes(verse.key, it, Modifier.padding(horizontal = WSTokens.Space.md)) }
       }
     }
     item(key = "foot") { Box(inset) { Foot(before, after, onSura) } }
@@ -269,7 +302,7 @@ private fun Foot(before: Chapter?, after: Chapter?, onSura: (Int) -> Unit) {
         Column {}
       } else {
         TextButton(onClick = { onSura(chapter.number) }) {
-          RoleText(chapter.title(Translation.English), WSTokens.Role.labelSm, tone = WSTokens.Color.ink2)
+          RoleText(chapter.title(readingIn()), WSTokens.Role.labelSm, tone = WSTokens.Color.ink2)
         }
       }
     }

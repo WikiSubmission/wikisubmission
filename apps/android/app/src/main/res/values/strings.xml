@@ -75,4 +75,13 @@
   <string name="related_verses">Related verses</string>
   <string name="expanded">Expanded</string>
   <string name="collapsed">Collapsed</string>
+  <string name="translation">Translation</string>
+  <string name="more_translations">More translations</string>
+  <string name="with_each_verse">With each verse</string>
+  <string name="arabic">Arabic</string>
+  <string name="transliteration">Transliteration</string>
+  <string name="subtitles">Subtitles</string>
+  <string name="footnotes">Footnotes</string>
+  <string name="list_and">%1$s and %2$s</string>
+  <string name="list_and_serial">%1$s, and %2$s</string>
 </resources>

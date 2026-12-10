@@ -65,8 +65,9 @@ fun BookmarksScreen(
   LaunchedEffect(Unit) { catalog.load() }
   // The verses' words in one read. One that fails leaves the rows named by their keys alone.
   val keys = kept.mapNotNull { it.verse }
-  val texts by produceState(emptyMap<VerseKey, String>(), keys) {
-    runCatching { quran.texts(keys.filterNot(value::containsKey), Translation.English) }
+  val language = readingIn()
+  val texts by produceState(emptyMap<VerseKey, String>(), keys, language) {
+    runCatching { quran.texts(keys.filterNot(value::containsKey), language) }
       .onSuccess { value = value + it }
   }
   val zone = ZoneId.systemDefault()
@@ -91,7 +92,7 @@ fun BookmarksScreen(
         items(rows, key = { "${it.kind}:${it.ref}" }) { bookmark ->
           BookmarkRow(
             bookmark,
-            name = name(bookmark, named),
+            name = name(bookmark, named, language),
             words = bookmark.verse?.let(texts::get)?.let(Marks::plain),
             zone = zone,
             onOpen = { route(bookmark)?.let(onOpen) },
@@ -112,9 +113,9 @@ private fun route(bookmark: Bookmark): Route? =
   }
 
 /** What a bookmark names: a verse by its key, a sura by its name, anything else by its reference. */
-private fun name(bookmark: Bookmark, named: Map<Int, Chapter>): String =
+private fun name(bookmark: Bookmark, named: Map<Int, Chapter>, language: Translation): String =
   when (bookmark.kind) {
-    Bookmark.Kind.Chapter -> bookmark.ref.toIntOrNull()?.let(named::get)?.title(Translation.English) ?: bookmark.ref
+    Bookmark.Kind.Chapter -> bookmark.ref.toIntOrNull()?.let(named::get)?.title(language) ?: bookmark.ref
     else -> bookmark.ref
   }
 

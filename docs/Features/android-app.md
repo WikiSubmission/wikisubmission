@@ -28,7 +28,7 @@ What it has, against the iOS app:
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, Settings a sheet not built | The same, Settings whole, notices and History in the bars |
 | The Quran's front | The day's verse, where the reader is on its cover, Bookmarks and Random, Chapters as a shelf of rows with their covers | The same, with the Daily reading's card, the languages, the shelves' sheets and order, Recent, the appendices, Explore and Ask |
-| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura | The same, with every language, Reading mode, the words, recitation, and Select, Ask, the reading style and the languages in the menu |
+| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read | The same, with Reading mode, recitation, and Select, Ask, the book and the reciter in the menu |
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet | Recite, Text and Ask; Topics, which wait on Search; a word's glance and its root's sheet |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
@@ -132,10 +132,12 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
 ## What it stores
 
 One JSON file in the app's private files, written by `LocalStore.kt`:
-`{"version": 1, "bookmarks": [...], "recent_reads": [...]}`, each
+`{"version": 1, "bookmarks": [...], "recent_reads": [...], "reader_settings": {...}}`, each
 bookmark `{kind, ref, note, tags, created_at}`, the shape the iOS app's own kept file and the
 site's guest copy keep, and each recent place a key ("2:255"), newest first. Only `verse` and
-`chapter` bookmarks are written today. A key the app does not know is kept as it
+`chapter` bookmarks are written today. The reader's settings are the iOS app's fields under its
+names (`mode`, `primary`, `additional` by id, `original`, `subtitles`, `footnotes`), each read on
+its own so one this build cannot read takes its default. A key the app does not know is kept as it
 was found. A file that cannot be read is treated as empty, and the next bookmark kept writes a
 new one over it. Nothing else is
 stored, and nothing is sent anywhere but the reads above.
@@ -148,6 +150,12 @@ and a verse's words (`quran_chapter_words`), read only. The site's link contract
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
 ## Decisions
+
+- 2026-12-10: The reader's languages and what each verse carries are the iOS app's, in the
+  reader's menu: the translation read, the others beside it, the Arabic, its words, the
+  transliteration, the subtitles and the footnotes. A list of choices opens in place within the
+  menu (`design/Menu.kt`), where iOS opens a submenu. A right to left translation is set from the
+  right in the system's own face, without the iOS app's larger size for Naskh.
 
 - 2026-12-10: A verse's card and sheet are the iOS app's. The sheet leaves out what Android has
   no screen for yet: Recite (no player), Text, Ask (no chat), and Topics, which on iOS search

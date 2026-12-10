@@ -37,6 +37,7 @@ import org.wikisubmission.android.design.LocalFrame
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.features.quran.BookmarksScreen
 import org.wikisubmission.android.features.quran.QuranHome
+import org.wikisubmission.android.features.quran.LocalReaderSettings
 import org.wikisubmission.android.features.quran.ReaderScreen
 import org.wikisubmission.tokens.WSTokens
 
@@ -72,7 +73,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
 
-  CompositionLocalProvider(LocalFrame provides frame) {
+  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings) {
     Box(Modifier.fillMaxSize()) {
       rooms.SaveableStateProvider(room.name) {
         when (room) {

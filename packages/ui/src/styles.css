@@ -1805,6 +1805,9 @@
    * A table inside the group is its rows alone, run to the group's edges: no panel of its own, its
    * cells keeping their inset. It had kept the panel's full width and its side hairlines while
    * pulled out by the group's inset, so it stood a margin to the leading side, cut by the group,
+      /* Under its name, at the name's inset: as the row's last cell it took a cell's smaller one,
+         so the value stood out of line with the name above it. */
+      padding-inline-start: var(--spacing-md);
    * its trailing hairline a stray line short of the edge.
    */
   .disclosure-group > details > .records-panel {

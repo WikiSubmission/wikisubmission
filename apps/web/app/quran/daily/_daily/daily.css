@@ -177,7 +177,8 @@ dialog.study::backdrop {
   flex-direction: column;
   width: 100%;
   max-width: calc(var(--container-reading) + var(--spacing-xl));
-  max-height: 88dvh;
+  /* As tall as the shared sheet: it stops just beneath the navbar (sheet.tsx). */
+  max-height: calc(100dvh - var(--spacing-hit) - var(--spacing-rail-margin));
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background-color: var(--color-page);
   color: var(--color-ink-1);

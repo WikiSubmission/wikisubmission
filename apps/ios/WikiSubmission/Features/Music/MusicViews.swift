@@ -45,18 +45,23 @@ struct TrackRow: View {
   var artist: Artist? = nil
   /// Whether it keeps room at its end for the list's menu.
   var menu = false
+  /// In a shelf's narrower column, as a sura's row stands: the title on up to two lines and no
+  /// length at the end, so the row is its artwork and words with no gap across it.
+  var compact = false
   @Environment(Player.self) private var player
 
   private var live: Bool { player.current?.id == track.id }
 
   var body: some View {
-    HStack(spacing: WSTokens.Space.md) {
+    HStack(spacing: compact ? WSTokens.Space.sm : WSTokens.Space.md) {
       Artwork(url: track.artwork, seed: track.id)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: WSTokens.Space.xs) {
           Text(track.title)
             .role(WSTokens.Role.label)
             .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink1)
+            .lineLimit(compact ? 2 : 1)
+            .fixedSize(horizontal: false, vertical: compact)
           if track.isNew {
             Text("NEW")
               .role(WSTokens.Role.caption, weight: .semibold)
@@ -66,27 +71,28 @@ struct TrackRow: View {
               .fixedSize()
           }
         }
-        Text(line).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
+        Text(line).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(1)
       }
-      .lineLimit(1)
       // The words take the row's room before the spacer does, which would otherwise split what is
       // left with them and cut a title short beside NEW while room stands empty.
       .layoutPriority(1)
-      Spacer(minLength: WSTokens.Space.sm)
-      HStack(spacing: WSTokens.Space.xs) {
-        if let duration = track.duration {
-          Text(NowPlaying.clock(duration))
-            .role(WSTokens.Role.subhead)
-            .monospacedDigit()
-            .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink3)
+      Spacer(minLength: compact ? 0 : WSTokens.Space.sm)
+      if !compact {
+        HStack(spacing: WSTokens.Space.xs) {
+          if let duration = track.duration {
+            Text(NowPlaying.clock(duration))
+              .role(WSTokens.Role.subhead)
+              .monospacedDigit()
+              .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink3)
+          }
+          // Room for the list's menu, which lies over the row rather than in it so its press is
+          // its own and not the row's.
+          if menu { Color.clear.frame(width: WSTokens.Space.hitSm, height: 1) }
         }
-        // Room for the list's menu, which lies over the row rather than in it so its press is
-        // its own and not the row's.
-        if menu { Color.clear.frame(width: WSTokens.Space.hitSm, height: 1) }
+        // Its own width always: with the words taking the row's room first, the length was
+        // squeezed onto a figure a line.
+        .fixedSize()
       }
-      // Its own width always: with the words taking the row's room first, the length was
-      // squeezed onto a figure a line.
-      .fixedSize()
     }
     .padding(.vertical, WSTokens.Space.xs)
     .padding(.horizontal, WSTokens.Space.sm)

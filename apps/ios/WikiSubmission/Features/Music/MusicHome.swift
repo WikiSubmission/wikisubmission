@@ -53,7 +53,7 @@ struct MusicHome: View {
     let artists = music.artists(in: all)
     MusicHead(featured: all.filter(\.featured), tracks: all)
       .pageSection(band: false)
-    MusicSection("Tracks") { TrackShelf(tracks: all) }
+    MusicSection("Tracks", more: { router.show(.tracks) }) { TrackShelf(tracks: all) }
       .pageSection(band: true)
     if !genres.isEmpty {
       MusicSection("Genres") { GenreRows(genres: genres) }

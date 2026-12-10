@@ -152,6 +152,26 @@ struct FavoritesView: View {
 
 #Preview { NavigationStack { FavoritesView() }.previewEnvironment() }
 
+/// Every track, the newest first, as a list with Play and Shuffle: where the Tracks heading on
+/// Music leads, as the site's `/music/tracks`.
+struct TracksView: View {
+  private let music = Music.shared
+
+  var body: some View {
+    LoadState(state: music.tracks, retry: { await music.load(again: true) }) { all in
+      ScrollView {
+        MusicSection("Tracks", aside: { PlayActions(tracks: all) }) { TrackList(tracks: all) }
+          .padding(.vertical, WSTokens.Space.md)
+      }
+      .scrollIndicators(.hidden)
+    }
+    .pageBackground()
+    .navigationTitle("Tracks")
+    .navigationBarTitleDisplayMode(.inline)
+    .task { await music.load() }
+  }
+}
+
 /// Every artist, as a grid of their pictures, each the way to its page.
 struct ArtistsView: View {
   @Environment(Router.self) private var router

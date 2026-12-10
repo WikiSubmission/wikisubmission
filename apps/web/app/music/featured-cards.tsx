@@ -6,9 +6,6 @@ import {
   ButtonLink,
   focusRing,
   HeartGlyph,
-  LinkElement,
-  PauseGlyph,
-  PlayGlyph,
   Rail,
   Shelf,
   ShuffleGlyph,
@@ -16,14 +13,14 @@ import {
 } from "@ws/ui";
 import { DayCover } from "../../components/day-cover";
 import { useMusic } from "../../components/music/music";
-import { creditLine, FAVORITES_HREF, type Playable, trackHref } from "../../lib/music";
+import { creditLine, FAVORITES_HREF, type Playable } from "../../lib/music";
 import type { Track } from "../../lib/music/catalog";
 
 /**
  * The head of a Music page, as the Quran's front opens: the featured tracks as a row of cards that
  * swipes, each its artwork filling the card in the frame the day's card stands in (`DayCover`),
- * Featured in a clear capsule, the title (the way to the track) and who it is by, and Play at its
- * foot, which plays the featured tracks on from it, or pauses the one playing. Beneath, the ways
+ * Featured in a clear capsule, the title and who it is by; the card itself plays the featured
+ * tracks on from it, or pauses the one playing. Beneath, the ways
  * in that need no choosing, in glass: Favorites, on all of Music, and Shuffle, every track in an
  * order of chance. The app's Music tab opens the same (`MusicHead`).
  */
@@ -69,7 +66,11 @@ export function MusicHead({
   );
 }
 
-/** One featured track on its card. */
+/**
+ * One featured track on its card. The card itself is the press, with no Play of its own: it plays
+ * the featured tracks on from this one, or plays and pauses the one already playing, whose
+ * capsule reads Playing while it plays.
+ */
 function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track> }) {
   const music = useMusic();
   const live = music?.current?.id === track.id;
@@ -87,28 +88,24 @@ function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track
       <div className="day-cover-eyebrow">
         <span className="day-cover-pill bar-float">
           <Text as="span" font="caption" weight="semibold" color="primary">
-            Featured
+            {playing ? "Playing" : "Featured"}
           </Text>
         </span>
       </div>
       <Text as="h3" font="title">
-        {/* The title is the card's link; it covers the card, under Play at its foot. */}
-        <LinkElement href={trackHref(track.slug)} className={`day-cover-link ${focusRing}`}>
+        {/* The title is the card's press; it covers the card. */}
+        <button
+          type="button"
+          aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
+          onClick={() => (live ? music?.toggle() : music?.play(track, list))}
+          className={`day-cover-link text-start ${focusRing}`}
+        >
           {track.title}
-        </LinkElement>
+        </button>
       </Text>
       <Text font="subhead" color="secondary">
         {creditLine(track.artists)}
       </Text>
-      <div className="day-cover-actions">
-        <Button
-          variant="primary"
-          onClick={() => (live ? music?.toggle() : music?.play(track, list))}
-        >
-          {playing ? <PauseGlyph aria-hidden /> : <PlayGlyph aria-hidden />}
-          {playing ? "Pause" : "Play"}
-        </Button>
-      </div>
     </DayCover>
   );
 }

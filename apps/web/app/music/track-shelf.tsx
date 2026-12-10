@@ -11,7 +11,8 @@ const ROWS = 4;
 /**
  * Tracks as the Quran's front sets its suras: compact rows, four to a column, filled a column at
  * a time and scrolling sideways, so every track is a few swipes away rather than a long scroll.
- * Each row is its artwork, its title (NEW beside it for a week) and who it is by, and its menu; a
+ * Each row is its artwork, its title on up to two lines (NEW beside it for a week) and who it is
+ * by, and its menu; a
  * press plays it and the list on from it, and a press on the one playing plays or pauses it.
  */
 export function TrackShelf({
@@ -23,7 +24,7 @@ export function TrackShelf({
 }) {
   const music = useMusic();
   return (
-    <Shelf label={label} size="extraLarge" rows={ROWS} flow="column">
+    <Shelf label={label} size="large" rows={ROWS} flow="column">
       {tracks.map((s) => {
         const live = music?.current?.id === s.id;
         return (
@@ -41,6 +42,7 @@ export function TrackShelf({
               ) : null
             }
             live={live}
+            titleLines={2}
             onPlay={() => (live ? music?.toggle() : music?.play(s, tracks))}
             actions={<TrackMenu track={s} />}
           />

@@ -15,10 +15,13 @@ sign in.
 ## Where it lives
 
 - /music: set as the Quran's front is. At its head the featured tracks as a row of cards that
-  swipes, each its artwork in the day card's frame (`DayCover`) with Play at its foot, then
-  Favorites and Shuffle in glass (`MusicHead`). Then Tracks, the newest first, as compact rows four
-  to a column that scroll sideways (`TrackShelf`), as the front sets its suras; Genres the same
-  way; and Artists as a row of pictures.
+  swipes, each its artwork in the day card's frame (`DayCover`), the card itself the press that
+  plays it (or pauses it, its capsule reading Playing), then Favorites and Shuffle in glass
+  (`MusicHead`). Then Tracks, the newest first, as compact rows four to a column on the suras'
+  narrower shelf, each title on up to two lines (`TrackShelf`), its heading the way to every
+  track; Genres the same way; and Artists as a row of pictures.
+- /music/tracks: every track, the newest first, as a list with Play and Shuffle; the app's
+  Tracks page (`TracksView`) is the same.
 - /music/<genre>: the same for one genre, with Shuffle alone beneath its featured cards and no
   Genres.
 - /music/artist/<slug>: the artist's page. /music/track/<slug>: a track's address, all of Music
@@ -211,6 +214,10 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, a featured card has no Play of its own; the card is the
+  press, on both platforms, and its capsule reads Playing while it plays. The tracks' rows stand
+  on the suras' narrower shelf with titles on up to two lines and no length, and the Tracks
+  heading leads to a page of every track (`/music/tracks`, the app's `.tracks` route).
 - 2026-12-09: At the owner's request, Music is set as the Quran's front now is, on both platforms:
   the featured tracks as cards that swipe, Favorites and Shuffle in glass, and the tracks and
   genres as compact rows four to a column, rather than chips over a row of artwork and a long

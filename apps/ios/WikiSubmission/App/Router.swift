@@ -44,6 +44,8 @@ enum Route: Hashable {
   case artists
   /// The listener's favorite tracks.
   case favorites
+  /// Every track, the newest first, as a list (`TracksView`), from the Tracks heading on Music.
+  case tracks
   /// A track by slug, as its link names it: Music, the track in the player from the list, Now
   /// Playing open, as the site's track page does. A track already in the player stays where it is.
   case track(String)
@@ -171,6 +173,7 @@ enum Route: Hashable {
       if parts.count == 1 { self = .front(.music) }
       else if parts[1] == "artist" { self = parts.count >= 3 ? .artist(parts[2]) : .front(.music) }
       else if parts[1] == "favorites" { self = .favorites }
+      else if parts[1] == "tracks" { self = .tracks }
       else if parts[1] == "track" { self = parts.count >= 3 ? .track(parts[2]) : .front(.music) }
       // Any other is a genre's page, as the site names them.
       else { self = .genre(parts[1]) }
@@ -248,6 +251,7 @@ enum Route: Hashable {
     case .artist(let slug): ArtistView(slug: slug)
     case .artists: ArtistsView()
     case .favorites: FavoritesView()
+    case .tracks: TracksView()
     case .genre(let slug): GenreView(slug: slug)
     case .chat(let conversation, let scope, let draft, let typing, let work, let workTitle, let opening, let verse, let sura):
       AssistantHome(conversation: conversation, scope: scope, prefill: draft, typing: typing, work: work.map { AssistantHome.WorkScope(id: $0, title: workTitle ?? "") }, overview: opening, verse: verse, sura: sura)

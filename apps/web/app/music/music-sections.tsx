@@ -1,5 +1,6 @@
 import { ChevronGlyph, HStack, NavLink, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
+import { TRACKS_HREF } from "../../lib/music";
 import type { Artist, Track } from "../../lib/music/catalog";
 import { ArtistShelf } from "./artist-shelf";
 import { MusicHead } from "./featured-cards";
@@ -70,7 +71,13 @@ export function MusicSections({
   return (
     <VStack spacing="xl">
       <MusicHead featured={featured} tracks={tracks} favorites={genres !== undefined} />
-      <MusicSection id="music-tracks" title="Tracks">
+      {/* On all of Music, the heading is the way to every track as a list; a genre's page holds
+          its own tracks whole in the shelf. */}
+      <MusicSection
+        id="music-tracks"
+        title="Tracks"
+        {...(genres !== undefined ? { href: TRACKS_HREF } : {})}
+      >
         <TrackShelf tracks={tracks} label="Tracks" />
       </MusicSection>
       {genres?.length ? (

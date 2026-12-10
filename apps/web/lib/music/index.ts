@@ -61,6 +61,8 @@ export const trackIn = (pathname: string): string | null =>
 export const artistHref = (slug: string) => `${MUSIC_PATH}/artist/${slug}`;
 export const genreHref = (slug: string) => `${MUSIC_PATH}/${slug}`;
 export const FAVORITES_HREF = `${MUSIC_PATH}/favorites`;
+/** Every track, the newest first, as a list (`app/music/tracks`). */
+export const TRACKS_HREF = `${MUSIC_PATH}/tracks`;
 
 /** The link a track is shared by: its address, which opens Music on it in the player. */
 export const trackLink = (origin: string, slug: string) => `${origin}${trackHref(slug)}`;

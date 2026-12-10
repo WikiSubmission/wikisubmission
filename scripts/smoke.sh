@@ -114,6 +114,7 @@ expect 200 /communities/areas/united-states
 expect 404 /communities/areas/atlantis
 expect 200 /communities/sitemap.xml
 expect 200 /music
+expect 200 /music/tracks
 expect 404 /music/nope
 expect 404 /music/artist/nope
 expect 404 /music/track/nope

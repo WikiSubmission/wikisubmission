@@ -53,9 +53,9 @@ struct MusicHead: View {
 
 /// A featured track on its card, as the Quran tab's day card stands (`DailyCard`): its artwork
 /// fills the card, shaded toward its foot (else its tone over its pixels), Featured in a clear
-/// capsule, the title and who it is by, and Play at its foot, which plays the featured tracks on
-/// from it, or pauses the one playing. The card itself opens the track in Now Playing, as the
-/// site's card opens the track's page; held, it offers the track's menu (`TrackMenu`).
+/// capsule (Playing while it plays), the title and who it is by. The card itself is the press,
+/// with no Play of its own: it plays the featured tracks on from it, or plays and pauses the one
+/// already playing, as the site's card does; held, it offers the track's menu (`TrackMenu`).
 struct FeaturedCard: View {
   let track: Track
   let list: [Track]
@@ -66,7 +66,7 @@ struct FeaturedCard: View {
   var body: some View {
     let playing = live && player.isPlaying
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      Text("Featured")
+      Text(playing ? "Playing" : "Featured")
         .role(WSTokens.Role.caption, weight: .semibold)
         .padding(.horizontal, WSTokens.Space.sm)
         .padding(.vertical, WSTokens.Space.xs / 2)
@@ -82,13 +82,6 @@ struct FeaturedCard: View {
           .opacity(0.78)
           .lineLimit(1)
       }
-      Button {
-        if live { player.toggle() } else { Music.play(track, in: list, on: player) }
-      } label: {
-        Label(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill").lineLimit(1)
-      }
-      .primaryAction(size: .large)
-      .padding(.top, WSTokens.Space.xs)
     }
     .foregroundStyle(WSTokens.Color.accentInk)
     .padding(WSTokens.Space.md + WSTokens.Space.xs)
@@ -99,12 +92,13 @@ struct FeaturedCard: View {
     .environment(\.colorScheme, .dark)
     .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
     .onTapGesture {
-      Haptics.play(.open)
-      if !live { Music.play(track, in: list, on: player) }
-      player.showsNowPlaying = true
+      Haptics.play(.press)
+      if live { player.toggle() } else { Music.play(track, in: list, on: player) }
     }
     .contextMenu { TrackMenu(track: track) }
-    .accessibilityElement(children: .contain)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityHint(playing ? "Pauses" : "Plays")
   }
 
   /// The artwork filling the card over its tone, or the tone's pixels where it has none.
@@ -133,11 +127,11 @@ struct TrackShelf: View {
   @Environment(Player.self) private var player
 
   var body: some View {
-    RowShelf(items: tracks, size: .cards) { track in
+    RowShelf(items: tracks, size: .tiles) { track in
       Button {
         if player.current?.id == track.id { player.toggle() } else { Music.play(track, in: tracks, on: player) }
       } label: {
-        TrackRow(track: track)
+        TrackRow(track: track, compact: true)
       }
       .buttonStyle(.plain)
       .contextMenu { TrackMenu(track: track) }

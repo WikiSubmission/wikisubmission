@@ -37,8 +37,8 @@ routes and differences:
   topics (chosen by chips), the languages (raising `LanguagesSheet`), Bookmarks and Random, the
   Recent row from History, Ask
   SubmissionAI with the day's questions (`quran_suggestions`), and under it the day's row
-  compact (`DayRow`): the Daily reading, the day's verse and where the reader is, each shorter
-  and narrower than at the head of the Quran tab. While Chapters shows, the heading ends on the
+  compact (`TodayRow`): the Daily reading, the day's verse and where the reader is, each shorter
+  and narrower than at the head of the Quran tab. While Chapters shows, the chips end on the
   suras' order. Communities shows the person's own
   area first (`Community.byNearness`). The foot (`AboutSection`) is the work's card, which opens the
   site in Safari's sheet over the app (`SafariSheet`), then Donate, Contact, Share and Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.
@@ -489,9 +489,9 @@ Not tried on a device:
 
 - 2026-12-09: At the owner's request, Explore's View all is a small glass button with its
   chevron under the subjects' tiles, as See all ends a row, not a shelf's name over them. The
-  suras' order stands before the list glyph and is glass like it, and Explore's heading carries it
-  while Chapters shows. Under Ask SubmissionAI, the Quran tab's day row stands compact
-  (`DayRow(compact:)`): the Daily reading without Learn and Flashcards, the day's verse at the
+  suras' order stands before the list glyph and is glass like it, and Explore's chips end on it
+  while Chapters shows, as the site's home sets it. Under Ask SubmissionAI, the Quran tab's day row stands compact
+  (`TodayRow(compact:)`): the Daily reading without Learn and Flashcards, the day's verse at the
   body's size in three lines with no redraw, and where the reader is in one line. The site's home
   carries the order at its heading too and the order before the list; it keeps its View all and
   has no day row yet.

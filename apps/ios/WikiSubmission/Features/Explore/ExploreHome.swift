@@ -16,6 +16,7 @@ import WSTokens
 struct ExploreHome: View {
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
+  @Environment(\.pageMargin) private var margin
   private let catalog = Catalog.shared
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// False while the onboarding stands over the rooms: the globe forms and the greeting is typed
@@ -253,22 +254,29 @@ struct ExploreHome: View {
     switch section {
     case .book:
       if let all = catalog.chapters.value {
-        row(
-          "The Final Testament", more: { router.open(.quran, front: true) },
-          // The suras' order at the heading's end while the row shows them, as the Quran tab's
-          // Chapters has it.
-          order: bookShelf == .chapters ? $suraOrder : nil
-        ) {
+        row("The Final Testament", more: { router.open(.quran, front: true) }) {
           VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-            RowChips(
-              choices: [
-                RowChoice(id: BookShelf.chapters, title: String(localized: "Chapters")),
-                RowChoice(id: .documents, title: String(localized: "Appendices")),
-                // Explore, not Topics, which would only repeat its first row's name.
-                RowChoice(id: .topics(.topic), title: String(localized: "Explore")),
-              ],
-              chosen: bookShelf
-            ) { shelf in choose(.book) { bookShelf = shelf } }
+            HStack(spacing: WSTokens.Space.sm) {
+              RowChips(
+                choices: [
+                  RowChoice(id: BookShelf.chapters, title: String(localized: "Chapters")),
+                  RowChoice(id: .documents, title: String(localized: "Appendices")),
+                  // Explore, not Topics, which would only repeat its first row's name.
+                  RowChoice(id: .topics(.topic), title: String(localized: "Explore")),
+                ],
+                chosen: bookShelf
+              ) { shelf in choose(.book) { bookShelf = shelf } }
+              // The suras' order at the chips' trailing end while the row shows them, as the
+              // site's home sets it, glass as a heading's glyphs are.
+              if bookShelf == .chapters {
+                SuraOrderMenu(order: $suraOrder)
+                  .menuStyle(.button)
+                  .labelStyle(.iconOnly)
+                  .glassAction(size: .regular)
+                  .buttonBorderShape(.circle)
+                  .padding(.trailing, margin)
+              }
+            }
             switching(bookShelf, in: .book) {
               switch bookShelf {
               case .chapters:
@@ -305,9 +313,9 @@ struct ExploreHome: View {
             // saying what it is: the way in, the chats, the day's questions.
             AskSection()
               .padding(.top, WSTokens.Space.sm)
-            // The day's row under it, compact (`DayRow`): the Daily reading, the day's verse and
+            // The day's row under it, compact (`TodayRow`): the Daily reading, the day's verse and
             // where the reader is, each shorter than on the Quran tab.
-            DayRow(compact: true)
+            TodayRow(compact: true)
           }
         }
       }
@@ -539,12 +547,11 @@ struct ExploreHome: View {
   /// its own (the Library's shelves).
   private func row<Content: View>(
     _ title: LocalizedStringKey, lede: LocalizedStringKey? = nil, more: (() -> Void)? = nil,
-    search: (() -> Void)? = nil, order: Binding<SuraOrder>? = nil, gap: CGFloat = WSTokens.Space.sm,
-    @ViewBuilder content: () -> Content
+    search: (() -> Void)? = nil, gap: CGFloat = WSTokens.Space.sm, @ViewBuilder content: () -> Content
   ) -> some View {
     VStack(alignment: .leading, spacing: gap) {
       VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-        SectionHeader(title: title, more: more, search: search, order: order)
+        SectionHeader(title: title, more: more, search: search)
         if let lede {
           Text(lede)
             .role(WSTokens.Role.lead)

@@ -92,7 +92,7 @@ struct QuranHome: View {
   }
 }
 
-/// The head of the Quran's front: the day's row (`DayRow`), then the ways in that need no
+/// The head of the Quran's front: the day's row (`TodayRow`), then the ways in that need no
 /// choosing, Bookmarks and Random, and the languages the Quran is read in.
 private struct QuranHead: View {
   @Environment(Router.self) private var router
@@ -102,7 +102,7 @@ private struct QuranHead: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-      DayRow()
+      TodayRow()
       // Three labels outgrow a phone's width, which broke each onto two lines; the row scrolls
       // sideways instead, as the head row above does, each label whole on one line.
       ScrollView(.horizontal) {
@@ -135,7 +135,7 @@ private struct QuranHead: View {
 /// (`DayVerse`); then where the reader is (`ContinueTile`). Whole at the head of the Quran tab;
 /// compact on Explore, under Ask SubmissionAI, each card shorter and narrower so the page keeps
 /// its room and more of the next card shows.
-struct DayRow: View {
+struct TodayRow: View {
   var compact = false
   @Environment(\.pageMargin) private var margin
   @Environment(\.scenePhase) private var scenePhase

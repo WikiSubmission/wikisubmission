@@ -118,16 +118,18 @@ struct FeaturedCard: View {
   }
 }
 
-/// Tracks as the Quran tab sets its suras (`ChapterGrid`): compact rows, four to a column, filled
-/// a column at a time and scrolling sideways, each its artwork, its title and who it is by; a
-/// press plays it and the list on from it, a press on the one playing plays or pauses it, and a
-/// row held offers its menu (`TrackMenu`). The site's `TrackShelf` is the same.
+/// Tracks as the Quran tab sets its appendices (`DocumentRows`): compact rows, four to a column,
+/// filled a column at a time and scrolling a column at a time, the columns wide enough for a
+/// title on one line, so every row is one height and the columns' rows stand level; each its
+/// artwork, its title and who it is by; a press plays it and the list on from it, a press on the
+/// one playing plays or pauses it, and a row held offers its menu (`TrackMenu`). The site's
+/// `TrackShelf` is the same.
 struct TrackShelf: View {
   let tracks: [Track]
   @Environment(Player.self) private var player
 
   var body: some View {
-    RowShelf(items: tracks, size: .tiles) { track in
+    RowShelf(items: tracks, size: .cards) { track in
       Button {
         if player.current?.id == track.id { player.toggle() } else { Music.play(track, in: tracks, on: player) }
       } label: {
@@ -139,19 +141,20 @@ struct TrackShelf: View {
   }
 }
 
-/// Genres as the tracks above them are set: compact rows, four to a column, each a small tile on
-/// its tone, its name and how many tracks it holds, the way to its page.
+/// Genres as the tracks above them are set, in columns as wide: compact rows, four to a column,
+/// each a small tile on its tone inside its rim (`artworkEdge`), its name and how many tracks it
+/// holds, the way to its page.
 struct GenreRows: View {
   let genres: [GenreCount]
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: genres, size: .tiles) { item in
+    RowShelf(items: genres, size: .cards) { item in
       Button { router.show(.genre(item.genre.slug)) } label: {
         HStack(spacing: WSTokens.Space.sm) {
           TileField(tone: ChapterTile.tone(seed: item.genre.id), seed: item.genre.id)
             .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
-            .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous))
+            .artworkEdge(radius: WSTokens.Radius.control)
             .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 2) {
             Text(item.genre.name).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)

@@ -105,6 +105,18 @@ struct GeometryTile<Content: View>: View {
   }
 }
 
+extension View {
+  /// A picture at a row's or a tile's size (a sura's painting, a track's artwork, a genre's tile)
+  /// clipped to its corners, with a hairline rim inside its edge over the picture, as the site's
+  /// `.artwork` and `.artwork-edge` draw it. A dark painting on the dark page and a pale one on the
+  /// white page each keep their edge, and a column of them stand apart rather than run together.
+  func artworkEdge(radius: CGFloat) -> some View {
+    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    return clipShape(shape)
+      .overlay(shape.strokeBorder(WSTokens.Color.cardEdge, lineWidth: WSTokens.hairline))
+  }
+}
+
 /// A tile's ground without its words: its tone, the sheen from the top leading corner and the
 /// pattern over it, covering whatever it fills. A tile's, or a page's head where its cover has not
 /// been made (`CoverHead`).

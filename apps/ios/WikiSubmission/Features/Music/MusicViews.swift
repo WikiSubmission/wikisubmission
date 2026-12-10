@@ -2,14 +2,13 @@ import SwiftUI
 import WSTokens
 
 /// A track's artwork: its cover, else its first artist's picture, else a note on a tile's tone
-/// over its pixels (`TileField`), still at a row's size.
+/// over its pixels (`TileField`), still at a row's size, inside its rim (`artworkEdge`).
 struct Artwork: View {
   let url: URL?
   var size: CGFloat = WSTokens.Space.hit
   var seed: String = ""
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous)
     Color.clear
       .frame(width: size, height: size)
       .background {
@@ -31,7 +30,7 @@ struct Artwork: View {
             .foregroundStyle(WSTokens.Color.accentInk)
         }
       }
-      .clipShape(shape)
+      .artworkEdge(radius: WSTokens.Radius.control)
       .accessibilityHidden(true)
   }
 }
@@ -45,8 +44,8 @@ struct TrackRow: View {
   var artist: Artist? = nil
   /// Whether it keeps room at its end for the list's menu.
   var menu = false
-  /// In a shelf's narrower column, as a sura's row stands: the title on up to two lines and no
-  /// length at the end, so the row is its artwork and words with no gap across it.
+  /// In a shelf's column, as a sura's row stands: the title on one line and no length at the end,
+  /// so every row is its artwork's height and the columns' rows stand level with each other.
   var compact = false
   @Environment(Player.self) private var player
 
@@ -60,8 +59,7 @@ struct TrackRow: View {
           Text(track.title)
             .role(WSTokens.Role.label)
             .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink1)
-            .lineLimit(compact ? 2 : 1)
-            .fixedSize(horizontal: false, vertical: compact)
+            .lineLimit(1)
           if track.isNew {
             Text("NEW")
               .role(WSTokens.Role.caption, weight: .semibold)
@@ -110,7 +108,8 @@ struct TrackRow: View {
   }
 }
 
-/// A track on a shelf: its artwork at the tile's width, its title and who it is by beneath.
+/// A track on a shelf: its artwork at the tile's width inside its rim (`artworkEdge`), its title
+/// and who it is by beneath.
 struct MediaTile: View {
   let track: Track
   @Environment(Player.self) private var player
@@ -137,7 +136,7 @@ struct MediaTile: View {
             Image(systemName: "music.note").font(.largeTitle.weight(.semibold)).foregroundStyle(WSTokens.Color.accentInk)
           }
         }
-        .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+        .artworkEdge(radius: WSTokens.Radius.card)
       Text(track.title).role(WSTokens.Role.label).foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink1)
       Text(track.credit).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
     }

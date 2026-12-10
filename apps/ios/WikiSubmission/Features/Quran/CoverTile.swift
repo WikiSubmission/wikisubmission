@@ -150,8 +150,9 @@ struct Poster: View {
 }
 
 /// A cover at a row's size, as the site's `Row` takes its `artwork`: the painting cropped to its
-/// middle in a 44 square at the control radius, so a list keeps the posters' look at a row's
-/// height. Until it loads, the plain fill; where none has been made, its tile's tone and pattern.
+/// middle in a 44 square at the control radius, inside its rim (`artworkEdge`), so a list keeps
+/// the posters' look at a row's height. Until it loads, the plain fill; where none has been made,
+/// its tile's tone and pattern.
 /// The row names it, so it says nothing to VoiceOver.
 struct CoverThumb: View {
   /// The cover's visual: `sura-2`, `appendix-19`, `introduction`.
@@ -171,7 +172,7 @@ struct CoverThumb: View {
         }
       }
       .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
-      .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous))
+      .artworkEdge(radius: WSTokens.Radius.control)
       .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: image != nil)
       // Three times the square, for the sharpest screen.
       .task(id: visual) { image = await Covers.image(visual, pixels: 160) }
@@ -229,9 +230,9 @@ struct DocumentRows: View {
   }
 }
 
-/// Rows in columns that scroll sideways (`Shelf`), filled a column at a time in the order given,
-/// as the site's `Shelf` with `flow="column"` and Apple Music's lists on a shelf: `rows` to a
-/// column, each column a share of the width by `size`.
+/// Rows in columns that scroll sideways a column at a time (`Shelf` with `paged`), filled a column
+/// at a time in the order given, as the site's `Shelf` with `flow="column"` and Apple Music's lists
+/// on a shelf: `rows` to a column, each column a share of the width by `size`.
 struct RowShelf<Item: Identifiable, Row: View>: View {
   let items: [Item]
   var rows = 4
@@ -242,7 +243,7 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
     let columns = stride(from: 0, to: items.count, by: max(1, rows)).map {
       Array(items[$0..<min($0 + max(1, rows), items.count)])
     }
-    Shelf(size: size) {
+    Shelf(size: size, paged: true) {
       ForEach(columns.indices, id: \.self) { c in
         VStack(alignment: .leading, spacing: 0) {
           ForEach(columns[c]) { item in

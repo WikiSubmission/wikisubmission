@@ -41,11 +41,19 @@ const meta = (html, attr, name) => {
   return content === undefined ? undefined : decode(content);
 };
 
-/** A PNG's size from its header. */
-const pngSize = (bytes) => {
+/** A JPEG's size, from the first frame header among its segments. */
+const jpegSize = (bytes) => {
   const view = new DataView(bytes);
-  const signature = view.getUint32(0) === 0x89504e47;
-  return signature ? { width: view.getUint32(16), height: view.getUint32(20) } : null;
+  if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null;
+  let at = 2;
+  while (at + 9 < view.byteLength && view.getUint8(at) === 0xff) {
+    const marker = view.getUint8(at + 1);
+    // A frame header (baseline, extended or progressive) carries the height, then the width.
+    if (marker >= 0xc0 && marker <= 0xc2)
+      return { width: view.getUint16(at + 7), height: view.getUint16(at + 5) };
+    at += 2 + view.getUint16(at + 2);
+  }
+  return null;
 };
 
 const cards = new Map();
@@ -56,8 +64,8 @@ async function checkCard(page, url) {
       fetch(local(url)).then(async (res) => {
         if (res.status !== 200) return `returns ${res.status}`;
         const type = res.headers.get("content-type") ?? "";
-        if (!type.startsWith("image/png")) return `is ${type}, not image/png`;
-        const size = pngSize(await res.arrayBuffer());
+        if (!type.startsWith("image/jpeg")) return `is ${type}, not image/jpeg`;
+        const size = jpegSize(await res.arrayBuffer());
         if (size?.width !== CARD.width || size?.height !== CARD.height)
           return `is ${size?.width}x${size?.height}, not ${CARD.width}x${CARD.height}`;
         return null;

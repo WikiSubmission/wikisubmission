@@ -17,12 +17,14 @@ import {
   Card,
   type CardContent,
   cardAssets,
+  cardJpeg,
   coverPicture,
   devicesPicture,
   photoPicture,
+  wallPictures,
 } from "../../lib/meta/card";
 import { CARD_AREAS, CARD_PAGES, type CardArea } from "../../lib/meta/card-pages";
-import { CARD_SIZE, type CardSpec, cardPath, parseCard } from "../../lib/meta/card-spec";
+import { CARD_SIZE, CARD_TYPE, type CardSpec, cardPath, parseCard } from "../../lib/meta/card-spec";
 import { creditLine } from "../../lib/music";
 import { artist, track } from "../../lib/music/catalog";
 import { getAppendices, getReading } from "../../lib/quran";
@@ -60,10 +62,13 @@ export async function GET(request: Request) {
       headers: { location: canonical, "cache-control": KEEP.content },
     });
   const { fonts, mark } = await cardAssets();
-  return new ImageResponse(<Card content={content} mark={mark} />, {
-    ...CARD_SIZE,
-    fonts,
-    headers: { "cache-control": spec.kind === "default" ? KEEP.design : KEEP.content },
+  const drawn = new ImageResponse(<Card content={content} mark={mark} />, { ...CARD_SIZE, fonts });
+  const jpeg = await cardJpeg(await drawn.arrayBuffer());
+  return new Response(new Uint8Array(jpeg), {
+    headers: {
+      "content-type": CARD_TYPE,
+      "cache-control": spec.kind === "default" ? KEEP.design : KEEP.content,
+    },
   });
 }
 
@@ -81,9 +86,8 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         devices: await devicesPicture(),
       };
     case "default":
-      // The site's tagline under the globe, the name beside the mark above it, the areas' glyphs
-      // scattered about the globe.
-      return { title: site.tagline, site: true };
+      // The site's tagline before a wall of the book's paintings, the name beside the mark above it.
+      return { title: site.tagline, site: true, wall: await wallPictures() };
     case "page": {
       const page: { title: string; line?: string | undefined; area: CardArea } = CARD_PAGES[spec.p];
       const area = CARD_AREAS[page.area];
@@ -91,6 +95,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         // The area over the page's name, where the name does not say it already ("The Library").
         ...(page.title.includes(area) ? {} : { kicker: area }),
         title: page.title,
+        area: page.area,
         ...(page.line ? { line: page.line } : {}),
         // The Quran's own card shows the book's first painting, the introduction's.
         ...(spec.p === "quran" ? { picture: await coverPicture("introduction") } : {}),
@@ -107,6 +112,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: TOPIC_LABELS[topic.kind],
         title: topic.title,
+        area: "quran",
         ...(facts.length ? { line: facts.join(" · ") } : {}),
       };
     }
@@ -120,6 +126,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: CARD_AREAS.library,
         title: w.title,
+        area: "library",
         line: [w.author || w.publisher, libraryFormat(w.format), w.published_on?.slice(0, 4)]
           .filter(Boolean)
           .join(" · "),
@@ -130,7 +137,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       const { data } = await publicLibrary().rpc("ai_shared_conversation", { p_share: spec.share });
       const asked = data?.find((m) => m.role === "user")?.text ?? data?.[0]?.title;
       if (!asked?.trim()) return null;
-      return { kicker: "Shared chat", title: describe(asked, 140), quote: true };
+      return { kicker: "Shared chat", title: describe(asked, 140), quote: true, area: "ai" };
     }
     case "community": {
       const c = await publishedCommunity(spec.id).catch(() => null);
@@ -138,6 +145,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: "Community",
         title: cityOf(c),
+        area: "communities",
         line: [stateOf(c), countryName(c.country)].filter(Boolean).join(", "),
         // Its own photograph where it has one, filling the card; its words alone otherwise.
         photo: c.image_url ? await photoPicture(c.image_url) : undefined,
@@ -157,6 +165,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: "Communities",
         title: vicinity.title,
+        area: "communities",
         line: vicinityWhere(members),
         photo: photo ? await photoPicture(photo) : undefined,
         badge: "Communities",
@@ -192,6 +201,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: CARD_AREAS.music,
         title: s.title,
+        area: "music",
         line: [creditLine(s.artists), s.released?.slice(0, 4), clock(s.duration)]
           .filter(Boolean)
           .join(" · "),
@@ -203,6 +213,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: CARD_AREAS.music,
         title: a.name,
+        area: "music",
         ...(a.bio ? { line: describe(a.bio, 140) } : {}),
       };
     }

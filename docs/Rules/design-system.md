@@ -55,7 +55,9 @@ A method, not a look. Short enough to check a screen against.
   takes the meridians, and the Quran front page's title band the `canopy` with the fade
   (`docs/Features/backdrops.md`).
 - Tiles: six deep tones (`tile-indigo` to `tile-plum`) belong to the geometry on cards, where a set
-  of things to browse needs telling apart. They carry white words and never mark an action.
+  of things to browse needs telling apart. They carry white words and never mark an action. A link
+  preview card with no picture takes its area's tone across the whole card, one tone to an area
+  (`docs/Features/metadata.md`).
 - Faces: the system sans carries headings, entry names, navigation, body copy, and counts. Compact
   badges may use the smaller `badge` role; ordinary interface text keeps its existing floor.
   Counts use tabular figures. The serif voice remains for the Reading scroll and quoted scripture
@@ -252,7 +254,9 @@ Each of these was corrected more than once; check a screen against them before i
   truncate, and never step the buttons down a size or stack them to make room.
 - A symbol stands bare, in an ink: the second ink, or the accent where it marks the one action.
   Never on a colored square, a tinted tile, a circle or a plate. Tile tones are for content
-  tiles (suras, works), never behind a symbol.
+  tiles (suras, works), never behind a symbol. The one exception is a link preview card with
+  no picture, which is its area's tone with the area's glyph large on it
+  (`docs/Features/metadata.md`).
 - A control or a badge is not pinned to the far edge of a heading's line because the line had
   room; set there it reads as a property of the heading. It takes its own line and real space.
   A data row's own control stays on its row.

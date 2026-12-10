@@ -109,17 +109,26 @@ document, track, artist, apps, page, topic, work, community, vicinity and chat.
 - A topic, a Library work, a track and a community have cards of their own: what it is above
   (Theme, Library, Music), the name, then its facts (a topic's passages, statements and works; a
   work's credit, kind and year; a community's region and country).
-- Every card is drawn in the dark appearance and sets its words large, to read in a feed's small
-  preview: the mark with the site's name beside it at the leading top, then at the leading foot a
-  small line naming the place, the name semibold and tracked tight, and its line under it in the
-  regular weight and the second ink. No card names the domain. A verse keeps the regular weight,
-  as scripture.
+- Every card is in color and sets its words large, to read in a feed's small preview: the mark
+  with the site's name beside it at the leading top, then at the leading foot a small line naming
+  the place, the name semibold and tracked tight, and its line under it in the regular weight. No
+  card names the domain. A verse keeps the regular weight, as scripture.
 - A page with a painted cover (the Quran, a sura, a verse of it, the introduction, an appendix)
-  shows the painting on the trailing side with its number at the foot (`coverPicture`, a JPEG
-  made from the WebP once per process, since Satori draws no WebP). Any other page's card is its
-  words alone across the card, the meridian globe faint behind.
-- A community's photograph fills its card, its words in white over a shade at the foot.
-- The site's own card carries the globe's meridians and the areas' glyphs above its tagline.
+  takes the painting's own light as its ground (the painting far out of focus and dimmed,
+  `castLight`) and shows the painting on the trailing side with its number at the foot
+  (`coverPicture`, JPEGs made from the WebP once per process, since Satori draws no WebP).
+- Any other page's card is its area's tile at the card's size (`AREA_LOOKS` in `card.tsx`): one
+  tile tone across the card with the tile's sheen, and the area's glyph large and bare in white
+  lines at the trailing side. The Quran and Scripture take the indigo and the book, Practices the
+  amber and the sun, Music and Media the rose and the note, the Library the teal and its building,
+  Communities the sage and the people, Nonprofit the plum and the heart, SubmissionAI the plum and
+  the sparkle. A topic's card is the Quran's, a work's the Library's, a track's and an artist's
+  Music's, a shared chat's SubmissionAI's.
+- A community's photograph fills its card, its words in white over a shade at the foot; one
+  without a photograph takes the Communities' tone.
+- The site's own card is a wall of twelve of the book's paintings leaning off the trailing edge
+  (`wallPictures`), its tagline before them.
+- The Apps card keeps the page's black, the meridians and the app's devices.
 - The home page, the private pages and the dashboard keep the default card.
 
 The route parses the spec (a closed set of kinds, integer ids in range, a translation the card
@@ -129,10 +138,12 @@ day with a week of stale-while-revalidate, since its text is corrected in produc
 spelling of a valid card's address is a 301 to the one `cardPath` writes. `CARD_VERSION` in
 `card-spec.ts` is in every address and is bumped when the design changes.
 
-The card is drawn on the page's dark tone with the meridian globe in hairlines (`backdropSvg` from
-`@ws/ui`, `backdrops.md`). The face is Inter in its Latin, Latin Extended and Cyrillic subsets,
-read from `@fontsource/inter`; `outputFileTracingIncludes` in `next.config.ts` carries the files
-into the standalone build.
+The route draws the card with Satori and sends it as a JPEG (`cardJpeg`, `CARD_TYPE`), which a
+page's head names as the picture's type: a card of paintings is close to a megabyte as a PNG and
+about a tenth of that as a JPEG. The Apps card's meridians are `backdropSvg` from `@ws/ui`
+(`backdrops.md`). The face is Inter in its Latin, Latin Extended and Cyrillic subsets, read from
+`@fontsource/inter`; `outputFileTracingIncludes` in `next.config.ts` carries the files into the
+standalone build.
 
 ### Sitemaps
 
@@ -161,4 +172,12 @@ its own, and pages that call `pageMeta` with the new kind.
 
 ## Decisions
 
-None yet.
+- 2026-12-09: the cards are in color. Every card but a painted one was white words on black with
+  the same faint globe, which read as bland and told no area from another. Two directions were
+  drawn (the tone across the card, or the picture bleeding in from the trailing side on black)
+  and the tone was chosen. A pattern picked by a hash of the title was tried on the tone and
+  dropped as random; the plain tone and the globe on the tone were drawn too, and the area's
+  glyph was chosen. A glyph on a tone is the card's own exception to the rule that a symbol
+  stands on no colored ground.
+- 2026-12-09: the cards are JPEGs. The site's own card, a wall of paintings, was 966 KB as a
+  PNG and is about 150 KB as a JPEG; a sura's went from about 540 KB to under 100 KB.

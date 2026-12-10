@@ -36,7 +36,7 @@ export type CardSpec =
  * Changed when the card's design changes. Scrapers keep a card for good, so a new design needs
  * new addresses.
  */
-const CARD_VERSION = "14";
+const CARD_VERSION = "15";
 
 /**
  * The translations a card can be drawn in: those whose script the card's face covers. Satori
@@ -55,6 +55,8 @@ export const CARD_TRANSLATIONS: ReadonlySet<Translation> = new Set([
 
 /** The card's size: what Facebook, X, Slack and LinkedIn all draw without cropping. */
 export const CARD_SIZE = { width: 1200, height: 630 } as const;
+/** The card's type, as the route sends it and a page's head names it. */
+export const CARD_TYPE = "image/jpeg";
 
 const MAX_VERSE = 286;
 /** A track's or an artist's address, as the database holds it. */

@@ -2,7 +2,7 @@ import { site } from "@ws/site";
 import { absolute, breadcrumbJsonLd, ids, organizationJsonLd, webSiteJsonLd } from "@ws/site/meta";
 import type { Metadata } from "next";
 import { DOCUMENTS } from "../../content/quran.ts";
-import { CARD_SIZE, type CardSpec, cardPath } from "./card-spec.ts";
+import { CARD_SIZE, CARD_TYPE, type CardSpec, cardPath } from "./card-spec.ts";
 import { KINDS, type Kind } from "./kinds.ts";
 
 /** A trail of named paths from the top of a section to the page, for breadcrumbs. */
@@ -150,7 +150,7 @@ export const cardImage = (spec: CardSpec, alt: string) => ({
   url: cardPath(spec),
   ...CARD_SIZE,
   alt,
-  type: "image/png",
+  type: CARD_TYPE,
 });
 
 /**

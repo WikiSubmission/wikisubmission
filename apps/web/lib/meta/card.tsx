@@ -4,20 +4,28 @@ import { designTokens } from "@ws/tokens";
 import { BAND, backdropSvg, bandShade, meanLight } from "@ws/ui";
 import sharp from "sharp";
 import { RENDERS, type Sizes, suite } from "../devices";
+import type { CardArea } from "./card-pages";
 import { CARD_SIZE } from "./card-spec";
 import { publicBytes } from "./public-fetch";
 
 /*
- * The link preview's picture, every card set as the site's own in the dark appearance: the page's
- * deepest tone, the meridian globe faint behind, the mark with the site's name beside it at the
- * leading top, and the words large at the leading foot, the name semibold and tracked tight with
- * its line under it in the regular weight and the second ink, read at a glance in a feed's small
- * preview. The site's own card is the globe and the areas' glyphs above its tagline. A page's
- * card names what it is over its title (a topic's kind, the area a page belongs to), the globe
- * behind; a page with a painted cover (the Quran, a sura, a verse of it, an appendix) shows the
- * painting on the trailing side, cut cleanly at a poster's rounded edge, its number at the foot.
- * A page without one is its words alone, across the card. A community with a photograph is the
- * photograph itself, filling the card, its name at the foot in white.
+ * The link preview's picture, every card in color so it stands out in a feed, light or dark: the
+ * mark with the site's name beside it at the leading top, and the words large at the leading foot,
+ * the name semibold and tracked tight with its line under it in the regular weight, read at a
+ * glance in a feed's small preview.
+ *
+ * - A page with a painted cover (the Quran, a sura, a verse of it, an appendix, the introduction)
+ *   takes the painting's own light as its ground, the painting melted out of focus and dimmed, with
+ *   the painting itself on the trailing side, cut cleanly at a poster's rounded edge, its number at
+ *   the foot.
+ * - Any other page is its area's tile at the card's size: the area's tone across the card with the
+ *   tile's sheen, and the area's glyph large and bare at the trailing side (`AREA_LOOKS`). One tone
+ *   and one glyph to an area, so every card of the Library reads as the Library's.
+ * - The site's own card is a wall of the book's paintings leaning off the trailing edge, its
+ *   tagline before them.
+ * - The Apps card is the app's devices over the meridians, on the page's deepest tone.
+ * - A community with a photograph is the photograph itself, filling the card, its name at the foot
+ *   in white.
  *
  * Satori takes inline styles in pixels and cannot reach the system faces, so the sizes are the
  * card's own grid and the face is Inter (the design system's written exception for the card). A
@@ -30,9 +38,8 @@ import { publicBytes } from "./public-fetch";
 const color = (name: keyof typeof designTokens.color) => designTokens.color[name].dark;
 
 /**
- * The areas' glyphs the site's own card scatters, as the site's own icons draw them (24 by 24,
- * stroked): the outlines `@ws/ui`'s glyphs take from Heroicons, the paths of an icon with more
- * than one run together.
+ * The areas' glyphs, as the site's own icons draw them (24 by 24, stroked): the outlines
+ * `@ws/ui`'s glyphs take from Heroicons, the paths of an icon with more than one run together.
  */
 const GLYPHS = {
   book: "M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25",
@@ -45,7 +52,28 @@ const GLYPHS = {
     "M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z",
   music:
     "m9 9 10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 0 1-.99-3.467l2.31-.66A2.25 2.25 0 0 0 9 15.553Z",
+  heart:
+    "M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z",
 } as const;
+
+/**
+ * An area's look on a card with no picture of its own: one of the tile tones and the area's glyph.
+ * Music keeps the rose and the Practices the amber, as the app tints their drawings.
+ */
+const AREA_LOOKS = {
+  quran: { tone: "tile-indigo", glyph: "book" },
+  scripture: { tone: "tile-indigo", glyph: "book" },
+  practices: { tone: "tile-amber", glyph: "sun" },
+  music: { tone: "tile-rose", glyph: "music" },
+  media: { tone: "tile-rose", glyph: "music" },
+  library: { tone: "tile-teal", glyph: "library" },
+  communities: { tone: "tile-sage", glyph: "people" },
+  nonprofit: { tone: "tile-plum", glyph: "heart" },
+  ai: { tone: "tile-plum", glyph: "sparkle" },
+} as const satisfies Record<
+  CardArea,
+  { tone: keyof typeof designTokens.color; glyph: keyof typeof GLYPHS }
+>;
 
 export interface CardContent {
   /**
@@ -56,10 +84,17 @@ export interface CardContent {
   title: string;
   /** A verse, an opening sentence, a summary, or a sura's count ("286 verses"). */
   line?: string;
-  /** The site's own card: its tagline under the globe with the areas' glyphs about it. */
+  /**
+   * The area the page belongs to, whose tone and glyph its card takes when it has no picture of its
+   * own; the Quran's where none is named.
+   */
+  area?: CardArea;
+  /** The site's own card: its tagline before a wall of the book's paintings (`wall`). */
   site?: boolean;
-  /** The page's cover as a picture the card can draw (`coverPicture`), on the trailing side. */
-  picture?: string | undefined;
+  /** The book's paintings the site's own card leans against its trailing edge (`wallPictures`). */
+  wall?: Wall | undefined;
+  /** The page's cover as the card draws it (`coverPicture`): the poster and the light it casts. */
+  picture?: Cover | undefined;
   /** The number on the painting's foot: a sura's, a verse's key, an appendix's. */
   figure?: string | undefined;
   /** The app's devices as the card draws them (`devicesPicture`), on the trailing side, larger. */
@@ -115,33 +150,95 @@ async function load() {
 }
 const SANS = SUBSETS.map((s) => `"Sans ${s}"`).join(", ");
 
-const pictures = new Map<string, Promise<string | undefined>>();
+const jpegUri = (jpeg: Buffer) => `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+const coverFile = (visual: string) =>
+  readFile(
+    join(
+      /*turbopackIgnore: true*/ process.cwd(),
+      `../../packages/ui/assets/covers/cover-${visual}-1200x1600.webp`,
+    ),
+  );
 /**
- * A page's cover (`cover-<visual>-1200x1600.webp`, as `@ws/ui/covers` maps them) as a JPEG the card
+ * A painting melted into light, for a card's ground: the painting across the card, far out of
+ * focus and dimmed, so the card takes the painting's own colors and white words read on them.
+ * Drawn small, since nothing in it is finer than its blur, and stretched by the card.
+ */
+const castLight = (webp: Buffer) =>
+  sharp(webp)
+    .resize(CARD_SIZE.width / 2, CARD_SIZE.height / 2, { fit: "cover" })
+    .blur(55)
+    .modulate({ brightness: 0.46, saturation: 1.15 })
+    .jpeg({ quality: 80 })
+    .toBuffer();
+
+/** A page's cover as the card draws it: the poster, and the light it casts across the card. */
+export type Cover = { src: string; light: string };
+const pictures = new Map<string, Promise<Cover | undefined>>();
+/**
+ * A page's cover (`cover-<visual>-1200x1600.webp`, as `@ws/ui/covers` maps them) as JPEGs the card
  * can draw, for Satori draws no WebP; undefined where none has been made. Read once per process.
  * The files are traced into the build by next.config.ts.
  */
-export function coverPicture(visual: string): Promise<string | undefined> {
+export function coverPicture(visual: string): Promise<Cover | undefined> {
   let kept = pictures.get(visual);
   if (!kept) {
-    kept = readFile(
-      join(
-        /*turbopackIgnore: true*/ process.cwd(),
-        `../../packages/ui/assets/covers/cover-${visual}-1200x1600.webp`,
-      ),
-    )
-      .then((webp) =>
-        sharp(webp)
-          .resize(TILE.width * 2, TILE.height * 2, { fit: "cover" })
-          .jpeg({ quality: 82 })
-          .toBuffer(),
-      )
-      .then((jpeg) => `data:image/jpeg;base64,${jpeg.toString("base64")}`)
+    kept = coverFile(visual)
+      .then(async (webp) => {
+        const [poster, light] = await Promise.all([
+          sharp(webp)
+            .resize(TILE.width * 2, TILE.height * 2, { fit: "cover" })
+            .jpeg({ quality: 82 })
+            .toBuffer(),
+          castLight(webp),
+        ]);
+        return { src: jpegUri(poster), light: jpegUri(light) };
+      })
       .catch(() => undefined);
     pictures.set(visual, kept);
   }
   return kept;
 }
+
+/*
+ * The site's own card's wall: twelve of the book's paintings in four columns, every other column
+ * set lower, the whole leaning and running off the trailing edge. Its ground is the light of its
+ * first painting.
+ */
+const WALL = {
+  suras: [12, 19, 2, 55, 24, 18, 36, 97, 1, 67, 16, 27],
+  columns: 4,
+  tile: { width: 190, height: 254, radius: 22 },
+  gap: 18,
+  /** How far every other column drops. */
+  drop: 70,
+  left: 560,
+  top: -150,
+  lean: -8,
+} as const;
+/** The wall's paintings, in order, and the light behind them. */
+export type Wall = { tiles: string[]; light: string };
+let wall: Promise<Wall | undefined> | null = null;
+/** The wall's paintings as JPEGs the card can draw. Read once per process. */
+export function wallPictures(): Promise<Wall | undefined> {
+  wall ??= (async () => {
+    const files = await Promise.all(WALL.suras.map((n) => coverFile(`sura-${n}`)));
+    const [light, ...tiles] = await Promise.all([
+      castLight(files[0] as Buffer),
+      ...files.map((webp) =>
+        sharp(webp)
+          .resize(WALL.tile.width * 2, WALL.tile.height * 2, { fit: "cover" })
+          .jpeg({ quality: 82 })
+          .toBuffer(),
+      ),
+    ]);
+    return { tiles: tiles.map(jpegUri), light: jpegUri(light) };
+  })().catch(() => {
+    wall = null;
+    return undefined;
+  });
+  return wall;
+}
+
 /**
  * A place's photograph as the card draws it, with how light it is where the mark stands at its head
  * and where its words stand at its foot, which set how deep its shade is there.
@@ -205,7 +302,7 @@ export function photoPicture(address: string): Promise<Photo | undefined> {
       ]);
       const { width, height } = small.info;
       return {
-        src: `data:image/jpeg;base64,${jpeg.toString("base64")}`,
+        src: jpegUri(jpeg),
         head: lightUnder(small.data, width, height, MARK),
         foot: lightUnder(small.data, width, height, WORDS),
       };
@@ -301,6 +398,17 @@ function pictureSize(src: string) {
   return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
 }
 
+/**
+ * A drawn card as the JPEG the route sends. Satori draws a PNG, and a card of paintings is close to
+ * a megabyte as one, past what some chat apps will fetch for a preview; as a JPEG it is a fraction
+ * of that. Every card goes the same way, so a page's head names one type. The color is kept at
+ * full resolution, so the words' edges stay clean on a tone.
+ */
+export const cardJpeg = (png: ArrayBuffer) =>
+  sharp(Buffer.from(png))
+    .jpeg({ quality: 90, chromaSubsampling: "4:4:4", mozjpeg: true })
+    .toBuffer();
+
 export const cardAssets = () => {
   assets ??= load().catch((error: unknown) => {
     assets = null;
@@ -359,113 +467,127 @@ function Backdrop() {
   );
 }
 
+/** A layer over the whole card. */
+const COVER = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+
+/** The words of a card on a colored ground: white, the lines about the name a step softer. */
+const SOFT = { line: 0.88, kicker: 0.8 } as const;
+
 /**
- * The site's card's globe: the meridians' crown drawn smaller than the card and set toward its
- * trailing top, fading out before the words at the leading foot, so the upper part of the card is
- * the globe and the areas' glyphs about it.
+ * What a card says, at the leading foot: what it is above, small, then its name, then its line.
+ * On the page's black the lines about the name take the second and third inks; on a colored
+ * ground (`onColor`) they are the name's white, a step softer.
  */
-const GLOBE_FRAMES = {
-  /** The site's own card: toward the trailing top, the glyphs about it. */
-  site: { width: 920, height: 483, left: 400, top: -8 },
-  /** A painted page's card: behind its painting, the lines showing about its top and leading edges. */
-  page: { width: 1100, height: 578, left: 250, top: -20 },
-} as const;
-function Globe({ place }: { place: keyof typeof GLOBE_FRAMES }) {
-  const frame = GLOBE_FRAMES[place];
+function Words({ content, onColor }: { content: CardContent; onColor: boolean }) {
+  const { kicker, title, line: text, quote = false } = content;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {kicker ? (
+        <div
+          style={{
+            fontSize: KICKER,
+            fontWeight: 400,
+            marginBottom: 2,
+            ...(onColor ? { opacity: SOFT.kicker } : { color: color("ink-3") }),
+          }}
+        >
+          {kicker}
+        </div>
+      ) : null}
+      <div
+        style={{
+          display: "block",
+          fontSize: titleSize(title, quote),
+          fontWeight: quote ? 400 : 600,
+          letterSpacing: quote ? "0" : TIGHT,
+          lineHeight: quote ? 1.4 : 1.05,
+          lineClamp: quote ? 7 : 3,
+        }}
+      >
+        {title}
+      </div>
+      {text ? (
+        <div
+          style={{
+            display: "block",
+            fontSize: LINE,
+            fontWeight: 400,
+            lineHeight: 1.35,
+            lineClamp: 3,
+            ...(onColor ? { opacity: SOFT.line } : { color: color("ink-2") }),
+          }}
+        >
+          {text}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The mark at the leading top and the words at the leading foot, as every card sets them. */
+function Column({
+  content,
+  mark,
+  onColor,
+  width,
+}: {
+  content: CardContent;
+  mark: string;
+  onColor: boolean;
+  /** How wide the words may run, where a figure stands beside them; the room left otherwise. */
+  width?: number;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        ...(width ? { width } : { flex: 1 }),
+      }}
+    >
+      <Brand mark={mark} ink={onColor ? WHITE : color("ink-1")} />
+      <Words content={content} onColor={onColor} />
+    </div>
+  );
+}
+
+/** A card's own frame: the whole card, padded to its edge, its words in white. */
+const frame = (ground: string) =>
+  ({
+    width: "100%",
+    height: "100%",
+    display: "flex",
+    position: "relative",
+    padding: EDGE,
+    backgroundColor: ground,
+    color: WHITE,
+    fontFamily: SANS,
+  }) as const;
+
+/** A black ramp over the card at a strength, to seat white words on a colored ground. */
+function Shade({ ramp, strength }: { ramp: string; strength: number }) {
+  return <div style={{ ...COVER, opacity: strength, backgroundImage: ramp }} />;
+}
+
+/** A picture across the whole card, behind everything. */
+function Ground({ src }: { src: string }) {
   return (
     // biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image
     <img
-      src={svgUri(backdropSvg("meridians", line, frame.width, frame.height))}
-      width={frame.width}
-      height={frame.height}
+      src={src}
+      width={CARD_SIZE.width}
+      height={CARD_SIZE.height}
       alt=""
-      style={{ position: "absolute", top: frame.top, left: frame.left, opacity: 0.6 }}
+      style={{ position: "absolute", top: 0, left: 0 }}
     />
   );
 }
 
 /**
- * The site's own card: the upper part the globe and the areas' glyphs about it (`Globe`,
- * `Scatter`); the mark and the name at the leading top; at the leading foot the tagline large,
- * semibold and tracked tight. No domain: the name is the site's.
- */
-function Hero({ content, mark }: { content: CardContent; mark: string }) {
-  return (
-    <div
-      style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}
-    >
-      <Brand mark={mark} ink={color("ink-1")} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ fontSize: 80, fontWeight: 600, letterSpacing: TIGHT, lineHeight: 1.05 }}>
-          {content.title}
-        </div>
-        {content.line ? (
-          <div style={{ fontSize: LINE, fontWeight: 400, lineHeight: 1.35, color: color("ink-2") }}>
-            {content.line}
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Where the site's card scatters the areas' glyphs, across its upper part about the globe and
- * clear of the words at its foot, each turned a little, in Satori's pixels from inside the card's
- * edge (`EDGE`).
- */
-const SCATTER = [
-  { left: 156, top: 96, turn: -8 },
-  { left: 520, top: -20, turn: 6 },
-  { left: 366, top: 196, turn: -6 },
-  { left: 646, top: 66, turn: 8 },
-  { left: 946, top: 176, turn: -10 },
-  { left: 776, top: 246, turn: 6 },
-] as const;
-const SCATTER_SIZE = 52;
-
-/**
- * The areas' glyphs about the site's card, quiet in the third ink, stroked as the site's icons
- * are: the Quran, the Practices, Music, the Library, the communities and SubmissionAI.
- */
-function Scatter() {
-  const glyphs = ["book", "sun", "music", "library", "people", "sparkle"] as const;
-  return (
-    <>
-      {glyphs.map((glyph, i) => {
-        const at = SCATTER[i] ?? SCATTER[0];
-        return (
-          // biome-ignore lint/a11y/noSvgWithoutTitle: drawn into a picture by Satori; the card's words name the site
-          <svg
-            key={glyph}
-            width={SCATTER_SIZE}
-            height={SCATTER_SIZE}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke={color("ink-3")}
-            strokeOpacity={0.55}
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{
-              position: "absolute",
-              left: at.left,
-              top: at.top,
-              transform: `rotate(${at.turn}deg)`,
-            }}
-          >
-            <path d={GLYPHS[glyph]} />
-          </svg>
-        );
-      })}
-    </>
-  );
-}
-
-/**
  * A painted page's poster (the Quran, a sura, a verse of it, an appendix, the introduction): the
- * painting stops at its rounded edge, as the site's posters do, rather than fading into the page;
- * its number, where it has one, large in white at the trailing foot over a short shade.
+ * painting stops at its rounded edge, as the site's posters do, with no rim about it; its number,
+ * where it has one, large in white at the trailing foot over a short shade.
  */
 function Painting({ src, figure = "" }: { src: string; figure?: string | undefined }) {
   const size = TILE;
@@ -522,91 +644,157 @@ function Painting({ src, figure = "" }: { src: string; figure?: string | undefin
   );
 }
 
-function Page({ content, mark }: { content: CardContent; mark: string }) {
-  const { kicker, title, line: text, picture, figure, devices, quote = false } = content;
+/**
+ * A painted page's card: the painting's light across the card, deeper toward the words, and the
+ * painting itself on the trailing side.
+ */
+function PaintedCard({
+  content,
+  mark,
+  picture,
+}: {
+  content: CardContent;
+  mark: string;
+  picture: Cover;
+}) {
   return (
-    <div style={{ display: "flex", flex: 1, gap: EDGE }}>
-      {/* The words at the leading foot, quiet, and the mark small at the leading top, as every
-          card sets them. */}
+    <div style={{ ...frame(color("page")), gap: EDGE }}>
+      <Ground src={picture.light} />
+      <Shade ramp="linear-gradient(to right, black, transparent 80%)" strength={0.42} />
+      <Column content={content} mark={mark} onColor />
+      <Painting src={picture.src} figure={content.figure} />
+    </div>
+  );
+}
+
+/** The glyph on an area's card: large, bare, in white lines, at the trailing side. */
+const GLYPH = { size: 400, left: 736, top: 115, stroke: 0.7, strength: 0.62 } as const;
+/** How wide an area's card's words run, clear of its glyph. */
+const BESIDE_GLYPH = 660;
+
+/**
+ * A page with no picture of its own: its area's tile at the card's size. The tone across the
+ * card, the tile's sheen from the leading top (`.geometry-fill`), a shade under the words so the
+ * line beneath the name keeps its contrast on the lighter tones, and the area's glyph.
+ */
+function AreaCard({ content, mark }: { content: CardContent; mark: string }) {
+  const look = AREA_LOOKS[content.area ?? "quran"];
+  return (
+    <div style={frame(color(look.tone))}>
+      <div
+        style={{
+          ...COVER,
+          backgroundImage: `linear-gradient(160deg, ${WHITE}2e, transparent 60%)`, // tokens-allow: the tile's sheen, an 18% white as hex alpha, since Satori has no color-mix
+        }}
+      />
+      <Shade ramp="linear-gradient(to top right, black, transparent 55%)" strength={0.34} />
+      {/* biome-ignore lint/a11y/noSvgWithoutTitle: drawn into a picture by Satori; the card's words name the page */}
+      <svg
+        width={GLYPH.size}
+        height={GLYPH.size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={WHITE}
+        strokeOpacity={GLYPH.strength}
+        strokeWidth={GLYPH.stroke}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ position: "absolute", left: GLYPH.left, top: GLYPH.top }}
+      >
+        <path d={GLYPHS[look.glyph]} />
+      </svg>
+      <Column content={content} mark={mark} onColor width={BESIDE_GLYPH} />
+    </div>
+  );
+}
+
+/** How wide the site's own card's tagline runs, before its wall. */
+const BESIDE_WALL = 620;
+
+/**
+ * The site's own card: the wall of the book's paintings leaning off the trailing edge, fading
+ * into the page toward the leading side, where the mark and the name stand at the top and the
+ * tagline large at the foot. No domain: the name is the site's.
+ */
+function SiteCard({ content, mark }: { content: CardContent; mark: string }) {
+  const { tile, gap, columns, drop } = WALL;
+  const tiles = content.wall?.tiles ?? [];
+  const rows = Math.ceil(tiles.length / columns);
+  return (
+    <div style={frame(color("page"))}>
+      {content.wall ? <Ground src={content.wall.light} /> : null}
+      <div
+        style={{
+          display: "flex",
+          position: "absolute",
+          left: WALL.left,
+          top: WALL.top,
+          width: columns * (tile.width + gap),
+          height: rows * (tile.height + gap) + drop,
+          transform: `rotate(${WALL.lean}deg)`,
+        }}
+      >
+        {tiles.map((src, i) => {
+          const column = i % columns;
+          return (
+            // biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image
+            <img
+              key={WALL.suras[i]}
+              src={src}
+              width={tile.width}
+              height={tile.height}
+              alt=""
+              style={{
+                position: "absolute",
+                left: column * (tile.width + gap),
+                top: Math.floor(i / columns) * (tile.height + gap) + (column % 2 ? drop : 0),
+                borderRadius: tile.radius,
+              }}
+            />
+          );
+        })}
+      </div>
+      <div
+        style={{
+          ...COVER,
+          backgroundImage: `linear-gradient(to right, ${color("page")} 0%, ${color("page")} 30%, transparent 80%)`,
+        }}
+      />
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          flex: 1,
           justifyContent: "space-between",
+          width: BESIDE_WALL,
         }}
       >
         <Brand mark={mark} ink={color("ink-1")} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {kicker ? (
-            <div
-              style={{ fontSize: KICKER, fontWeight: 400, color: color("ink-3"), marginBottom: 2 }}
-            >
-              {kicker}
-            </div>
-          ) : null}
-          <div
-            style={{
-              display: "block",
-              fontSize: titleSize(title, quote),
-              fontWeight: quote ? 400 : 600,
-              letterSpacing: quote ? "0" : TIGHT,
-              lineHeight: quote ? 1.4 : 1.05,
-              lineClamp: quote ? 7 : 3,
-            }}
-          >
-            {title}
-          </div>
-          {text ? (
-            <div
-              style={{
-                display: "block",
-                fontSize: LINE,
-                fontWeight: 400,
-                lineHeight: 1.35,
-                color: color("ink-2"),
-                lineClamp: 3,
-              }}
-            >
-              {text}
-            </div>
-          ) : null}
+        <div style={{ fontSize: 80, fontWeight: 600, letterSpacing: TIGHT, lineHeight: 1.05 }}>
+          {content.title}
         </div>
       </div>
-      {devices ? (
-        <div style={{ width: CARD_SIZE.width - DEVICES.left - EDGE }} />
-      ) : picture ? (
-        <Painting src={picture} figure={figure} />
-      ) : null}
+    </div>
+  );
+}
+
+/** The Apps card: the devices over the meridians on the page's deepest tone, its words beside them. */
+function DevicesCard({ content, mark, src }: { content: CardContent; mark: string; src: string }) {
+  return (
+    <div style={{ ...frame(color("page")), color: color("ink-1") }}>
+      <Backdrop />
+      <Devices src={src} />
+      <Column content={content} mark={mark} onColor={false} width={DEVICES.left - EDGE * 2} />
     </div>
   );
 }
 
 export function Card({ content, mark }: { content: CardContent; mark: string }) {
   if (content.photo) return <PhotoCard content={content} mark={mark} photo={content.photo} />;
-  return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        position: "relative",
-        padding: EDGE,
-        backgroundColor: color("page"),
-        color: color("ink-1"),
-        fontFamily: SANS,
-      }}
-    >
-      {content.devices ? <Backdrop /> : <Globe place={content.picture ? "page" : "site"} />}
-      {content.devices ? <Devices src={content.devices} /> : null}
-      {content.site ? <Scatter /> : null}
-      {content.site ? (
-        <Hero content={content} mark={mark} />
-      ) : (
-        <Page content={content} mark={mark} />
-      )}
-    </div>
-  );
+  if (content.site) return <SiteCard content={content} mark={mark} />;
+  if (content.devices) return <DevicesCard content={content} mark={mark} src={content.devices} />;
+  if (content.picture)
+    return <PaintedCard content={content} mark={mark} picture={content.picture} />;
+  return <AreaCard content={content} mark={mark} />;
 }
 
 /**

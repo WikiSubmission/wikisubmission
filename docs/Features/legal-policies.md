@@ -94,6 +94,8 @@ be monitored; updating the text does not provision mail or automate deletion req
 
 ## Decisions
 
+- 2026-12-09: the repository is public, so `site.repositoryPublic` is true: a policy's updated
+  date links to its file's history on GitHub, and `llms.txt` names the source.
 - 2026-12-08: the privacy policy's Contact persons paragraph says a contact is listed by the
   name given for them, which can be given short; it had promised a first name and last initial,
   which the database made. A contact's name is theirs to give and to change, so the page shows

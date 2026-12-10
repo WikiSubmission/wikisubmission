@@ -83,7 +83,7 @@ export const site = {
    * Whether the repository is public. While it is private, nothing links into it: a page shows
    * a document's date without its history, and llms.txt names no source.
    */
-  repositoryPublic: false,
+  repositoryPublic: true,
   /**
    * The production bucket the site's stored graphics are in, by path. A page links a kept picture
    * here from every environment, a local one included.

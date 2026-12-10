@@ -1,4 +1,4 @@
-import { Page, PageHeader } from "@ws/ui";
+import { HStack, Page, PageHeader, Pill, Text, VStack } from "@ws/ui";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 import { homedGroup } from "../../lib/site-groups";
@@ -19,14 +19,23 @@ export const metadata = pageMeta(meta);
 
 /**
  * Scripture's own page, the navbar's group's press: each book the group holds as it stands on the
- * home page, its heading the way to it, its shelves beneath, rather than a door of its own. The
- * Quran alone for now (`BookShelves`); the Bible joins it as its own shelves when it is built.
+ * home page, its heading the way to it, its shelves beneath, rather than a door of its own: the
+ * Quran (`BookShelves`), then the Old and New Testament named and marked Coming soon, no link
+ * until it is built, when its own shelves take the heading's place.
  */
 export default function Scripture() {
   return (
     <Page header={<PageHeader title={group.label} />} backdrop="meridians">
       <JsonLd page={meta} />
-      <BookShelves font="title" onward />
+      <VStack spacing="xl">
+        <BookShelves font="title" onward />
+        <HStack spacing="sm" alignment="center">
+          <Text as="h2" font="title">
+            Old & New Testament
+          </Text>
+          <Pill>Coming soon</Pill>
+        </HStack>
+      </VStack>
     </Page>
   );
 }

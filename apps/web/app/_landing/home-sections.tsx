@@ -1,9 +1,16 @@
 import { site } from "@ws/site";
 import {
   ArrowGlyph,
+  BACKDROP_HOST,
+  Backdrop,
+  type BackdropKind,
   BookmarkGlyph,
   ButtonLink,
+  CardLink,
+  CardTitle,
   ChevronGlyph,
+  cn,
+  HStack,
   NavLink,
   Rail,
   Section,
@@ -23,7 +30,7 @@ import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
 import { BOOKMARKS } from "../../content/bookmarks";
 import { LIBRARY_LEDE } from "../../content/library";
-import { BOOK_SHORT, READ_BOOK } from "../../content/quran";
+import { BOOK_SHORT } from "../../content/quran";
 import { libraryFront } from "../../lib/library/front";
 import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
 import { tracks } from "../../lib/music/catalog";
@@ -52,18 +59,32 @@ interface Placed {
  */
 type HeadingFont = "hero" | "title";
 
+/** The book's short name inside a sentence: "Open the Final Testament". */
+const BOOK_LOWER = BOOK_SHORT.replace(/^The /, "the ");
+
 /**
- * The way on to a section's own front, closing it, as the Library's section ends on Open the
- * Library: on a group's page (Scripture, Media), where the section stands for its whole.
+ * The way on to a section's own front, closing it on a group's page (Scripture, Media), where the
+ * section stands for its whole: one card across the column on its room's animated backdrop
+ * (`canopy` for the Quran, `echo` for Music), "Open" and the section's name at the title's size,
+ * and the arrow at its trailing end. No line beneath: the name says it.
  */
-function Onward({ href, children }: { href: string; children: ReactNode }) {
+function Onward({
+  href,
+  title,
+  backdrop,
+}: {
+  href: string;
+  title: string;
+  backdrop: BackdropKind;
+}) {
   return (
-    <div>
-      <ButtonLink href={href} variant="glass" size="large">
-        {children}
-        <ArrowGlyph />
-      </ButtonLink>
-    </div>
+    <CardLink href={href} className={cn(BACKDROP_HOST, "p-lg")}>
+      <Backdrop kind={backdrop} place="band" />
+      <HStack spacing="md" className="relative justify-between">
+        <CardTitle font="title">Open {title}</CardTitle>
+        <ArrowGlyph color="secondary" className="size-icon-lg shrink-0" aria-hidden />
+      </HStack>
+    </CardLink>
   );
 }
 
@@ -219,7 +240,7 @@ export async function BookShelves({
         />
       </VStack>
       {ask ? <AskSection /> : null}
-      {onward ? <Onward href={indexHref(plainState)}>{READ_BOOK}</Onward> : null}
+      {onward ? <Onward href={indexHref(plainState)} title={BOOK_LOWER} backdrop="canopy" /> : null}
     </VStack>
   );
 }
@@ -288,7 +309,7 @@ export function MusicShelf({
         font={font}
       />
       <MusicChoice tracks={list} />
-      {onward ? <Onward href={site.music}>Open Music</Onward> : null}
+      {onward ? <Onward href={site.music} title="Music" backdrop="echo" /> : null}
     </VStack>
   );
 }

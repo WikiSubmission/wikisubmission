@@ -30,10 +30,13 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 ## How it works
 
-- Scripture and Media show a live link's own section; a planned one (the Bible, the Archive) joins
-  as its own shelves when it is live. Each section closes on the way to its front, a glass button
-  with its arrow (`Onward`: Read the Final Testament, Open Music), as the home page's Library ends
-  on Open the Library. With no tracks published, Media says so (`EmptyState`).
+- Scripture and Media show a live link's own section. Each closes on the way to its front, one
+  card across the column on its room's animated backdrop (`Onward`, a `CardLink` over `canopy` for
+  the Quran and `echo` for Music): Open and the section's name at the title's size, and the arrow
+  at its end, with no line beneath. Scripture then names the Old & New Testament with a Coming
+  soon pill and no link (the site map's Bible is planned, and a planned link is shown nowhere);
+  its own shelves take that place when it is built. The Archive joins Media when it is live. With
+  no tracks published, Media says so (`EmptyState`).
 - On Nonprofit, a live link is a `TileLink` door on its tone with the pixels drifting behind its words
   (`TileField`), the tones taken in order so
   neighbors differ: the name in `title`, its description beneath, and an optional line at the foot. A
@@ -60,3 +63,6 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 - 2026-12-09: At the owner's request, Scripture and Media show what they hold as the home page
   does, in place of one card each in a filled tone that repeated the page's lede and read off
   brand. The pages keep their title and drop their lede, since the section's heading names it.
+- 2026-12-09: At the owner's request, each section on Scripture and Media closes on a card on its
+  room's backdrop, Open and its name, after a glass button read too small and a card with a line
+  of counts read off brand; and Scripture names the Old & New Testament as Coming soon.

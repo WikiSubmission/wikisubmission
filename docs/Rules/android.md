@@ -63,6 +63,8 @@ is rewritten as its screens are.
   stroke and lift, and nothing else takes a shadow.
 - A row that acts takes `rowPress` (`design/Press.kt`), so its highlight is rounded; never a bare
   `clickable` on a row.
+- A sheet takes `Sheet` (`design/Sheet.kt`) at the heights the iOS app gives the same sheet
+  (`Detents`), never the height of what it holds.
 - Both appearances follow the system. Check a screen in each.
 
 ## Before a reading screen is settled

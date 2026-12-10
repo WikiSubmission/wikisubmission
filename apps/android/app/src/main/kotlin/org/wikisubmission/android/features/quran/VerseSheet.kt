@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,6 +41,7 @@ import org.wikisubmission.android.design.Fold
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.tokens.WSTokens
 
@@ -62,7 +61,6 @@ data class HeldVerse(val verse: Verse, val subtitle: String?, val footnotes: Lis
  * this one, and its topics. `held` is the sura beneath, whose verses open at once; a verse of
  * another sura is read. `inSura` is that sura, which needs no way back to itself.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VerseSheet(
   start: VerseKey,
@@ -92,7 +90,7 @@ fun VerseSheet(
     value = VerseStudy.read(quran, key, translation)
   }
 
-  ModalBottomSheet(onDismissRequest = onClose) {
+  Sheet(onDismiss = onClose) {
     Column(Modifier.fillMaxWidth()) {
       SheetBar(
         title = key.toString(),

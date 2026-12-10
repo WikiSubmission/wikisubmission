@@ -120,7 +120,8 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   sheet takes every sheet down. The verse opens at once from the sura beneath; the rest is read
   as the sheet stands (`VerseStudy.kt`), and a part that fails is left out. Copy and Share give
   the same words the iOS app does: the subtitle, the verse with its key, the Arabic and the
-  footnotes. The verse in the sheet is selectable.
+  footnotes. The verse in the sheet is selectable. It opens at half the screen whatever the
+  verse's length and pulls up to the whole, as the iOS app's medium and large heights.
 - **Bookmarks.** A toggle writes the phone's kept file (`LocalStore.kt`) at once and whole, through a temporary file, and
   the list reads the kept verses' text in one read. Rows are grouped by when they were kept, as
   the site's history is (`byWhen`). See `docs/Features/bookmarks.md`.

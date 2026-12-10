@@ -135,8 +135,8 @@ private struct QuranHead: View {
         }
         .glassAction(size: .small)
         .accessibilityLabel("Random verse")
-        // The languages read, by their letters, raising their choices (`LanguagesSheet`).
-        Button(ReaderSettings.shared.languagesMark, systemImage: "globe") { choosingLanguages = true }
+        // The languages read, by name, raising their choices (`LanguagesSheet`).
+        Button(ReaderSettings.shared.languagesShort, systemImage: "globe") { choosingLanguages = true }
           .glassAction(size: .small)
           .accessibilityLabel("Languages, \(ReaderSettings.shared.languagesLabel)")
       }

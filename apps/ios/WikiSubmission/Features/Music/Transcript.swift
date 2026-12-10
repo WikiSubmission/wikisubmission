@@ -39,7 +39,9 @@ struct TranscriptCue: Identifiable, Hashable, Sendable {
 
 /// A recording's transcript in Now Playing, as Music shows a song's lyrics while it is sung, and
 /// a recitation's verses the same way: the line being said in the first ink, the rest held back,
-/// the view following the line a third of the way down. A tap on a line plays from there (the
+/// the view following the line with its top a third of the way down, or higher where a long verse
+/// would run into the fade at the foot, never under the fade at the head, so a verse is read from
+/// its start (`anchor(for:)`), as the site's transcript follows. A tap on a line plays from there (the
 /// recording from its second, the recitation from that verse). Moving the words by hand stops
 /// them following for a few seconds, so a line further on can be found and tapped.
 struct TranscriptView: View {
@@ -51,10 +53,29 @@ struct TranscriptView: View {
   let choose: (TranscriptCue) -> Void
   /// When the transcript was last moved by hand.
   @State private var touched = Date.distantPast
+  /// The transcript's height, and each line's as it is laid out, to place a line by its top.
+  @State private var height: CGFloat = 0
+  @State private var heights: [Int: CGFloat] = [:]
 
   /// How long a hand on the transcript keeps it from following.
   private static let rest: TimeInterval = 4
-  private static let anchor = UnitPoint(x: 0.5, y: 0.3)
+  /// Where a line's top stands, a third of the way down, and the fades at the head and foot (the
+  /// mask's own stops), which a line's top keeps clear of.
+  private static let third: CGFloat = 0.3
+  private static let head: CGFloat = 0.08
+  private static let foot: CGFloat = 0.1
+
+  /// The anchor that sets a line's top where it belongs. A scroll anchor matches the same point
+  /// of the line and of the view, so one a third down set a long verse's third, not its top, a
+  /// third down, its first lines above the view. With the line's top wanted at `top` from the
+  /// view's, the point is `top / (view - line)`. A line not yet laid out keeps a third.
+  private func anchor(for id: Int) -> UnitPoint {
+    guard let line = heights[id], height > 0 else { return UnitPoint(x: 0.5, y: Self.third) }
+    let room = height - line
+    guard room != 0 else { return .top }
+    let top = max(height * Self.head, min(height * Self.third, height * (1 - Self.foot) - line))
+    return UnitPoint(x: 0.5, y: top / room)
+  }
   /// The gap from one verse with its recited line to the next, wider than the step inside a verse;
   /// a recording's lines, one each, keep the closer gap.
   private var lines: CGFloat { cues.first?.bodyTranslation != nil ? WSTokens.Space.lg : WSTokens.Space.md }
@@ -98,6 +119,7 @@ struct TranscriptView: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[cue.id] = $0 }
             .id(cue.id)
             .accessibilityLabel(cue.recited.map { "\(cue.body)\n\($0)" } ?? cue.body)
             .accessibilityHint(hint(cue))
@@ -107,22 +129,23 @@ struct TranscriptView: View {
         .animation(.easeOut(duration: WSTokens.Motion.settle), value: current)
       }
       .scrollIndicators(.hidden)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
       .simultaneousGesture(DragGesture(minimumDistance: WSTokens.Space.xs).onChanged { _ in touched = .now })
       .mask(
         LinearGradient(
           stops: [
-            .init(color: .clear, location: 0), .init(color: .black, location: 0.08),
-            .init(color: .black, location: 0.9), .init(color: .clear, location: 1),
+            .init(color: .clear, location: 0), .init(color: .black, location: Self.head),
+            .init(color: .black, location: 1 - Self.foot), .init(color: .clear, location: 1),
           ],
           startPoint: .top, endPoint: .bottom
         )
       )
       .onAppear {
-        if let current { proxy.scrollTo(cues[current].id, anchor: Self.anchor) }
+        if let current { proxy.scrollTo(cues[current].id, anchor: anchor(for: cues[current].id)) }
       }
       .onChange(of: current) { _, now in
         guard let now, Date.now.timeIntervalSince(touched) > Self.rest else { return }
-        withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.page)) { proxy.scrollTo(cues[now].id, anchor: Self.anchor) }
+        withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.page)) { proxy.scrollTo(cues[now].id, anchor: anchor(for: cues[now].id)) }
       }
     }
   }

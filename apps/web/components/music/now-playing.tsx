@@ -338,8 +338,9 @@ const HELD_MS = 4000;
 
 /**
  * A recording's transcript, as the app shows it while it plays and as a song's lyrics stand: the
- * line being said in the first ink, the rest held back, the view following the line a third of
- * the way down. A press on a line plays from there. Moving the words by hand stops them following
+ * line being said in the first ink, the rest held back, the view following the line with its top
+ * a third of the way down, or higher where a long line would run past the foot, never above the
+ * view's top, so a line is read from its start. A press on a line plays from there. Moving the words by hand stops them following
  * for a few seconds, so a line further on can be found and pressed. Drawn again only as the line
  * changes.
  */
@@ -362,8 +363,9 @@ const Transcript = memo(function Transcript({
     const line = el?.querySelector<HTMLElement>(`[data-cue="${current}"]`);
     if (!el || !line || Date.now() - touched.current < HELD_MS) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const room = el.clientHeight;
     el.scrollTo({
-      top: line.offsetTop - el.clientHeight * 0.3,
+      top: line.offsetTop - Math.max(0, Math.min(room * 0.3, room - line.offsetHeight)),
       behavior: still || !placed.current ? "auto" : "smooth",
     });
     placed.current = true;

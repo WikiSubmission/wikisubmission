@@ -265,7 +265,9 @@ in its own room.
 - A hosted recording plays from the moment a citation names (`?t=`), sought once the file is
   ready. A video shows in Now Playing (`VideoStage`), goes full screen on its side, and moves into
   picture in picture when the app is left. Its transcript reads the timed `library_text_parts`
-  from the network.
+  from the network. A transcript, a recording's or a recitation's verses (`TranscriptView`), follows the
+  lit line with its top a third of the way down, raised for a long verse so it reads from its
+  start and never under the fade, as the site's does.
 
 ### Library
 

@@ -386,7 +386,7 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
-- 2026-12-09: An experiment on the branch `exp/quran-subnav`, at the owner's request: every
+- 2026-12-09: At the owner's request, tried on a branch and approved the same day: every
   route over the front page is a page pushed under the navbar, its bar the navbar's second row,
   rather than a sheet. The site only; the app already pushes its pages on a navigation stack.
   Left out on purpose: the sheet's Expand to full screen, and a tab's x in the bar. On review

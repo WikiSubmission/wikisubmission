@@ -163,7 +163,7 @@ reports the sheet's place.
 
 ## Decisions
 
-- 2026-12-09: An experiment on the branch `exp/quran-subnav`, at the owner's request: the first
+- 2026-12-09: At the owner's request, tried on a branch and approved the same day: the first
   level can present as a page pushed under the navbar, and the Quran's work asks for it. It keeps
   what the sheet was made for (the front page stays beneath with its scroll) while turning back
   part of "Chapter pages as full pages" in `docs/Rules/tried-and-retired.md`. A sheet remains the

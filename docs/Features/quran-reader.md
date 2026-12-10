@@ -391,6 +391,11 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, while the Basmalah is recited (verse 0), ﷽ and its line
+  fade into the accent and back on a slow breath (`breathe`, 1.8s each way), on the site from
+  the player's `data-recited` mark and in the app from the player's current item; under reduced
+  motion they hold the accent still. A verse recited keeps its wash; the Basmalah has no card to
+  wash, so its words carry the mark.
 - 2026-12-09: At the owner's request, the languages button names them by their two letters ("EN ·
   FA") on both platforms rather than "English and 2 more", which outgrew a phone's row; the
   sheet gathers both translation lists under Translations and ends with a preview of 2:20, the

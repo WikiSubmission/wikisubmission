@@ -9,6 +9,7 @@ export const BASMALAH = "﷽";
  * face, then its translation as an epigraph is set, in the voice in small caps with their capitals
  * whole, in the secondary ink, held in from the sides. It opens the sura rather than being one of
  * its verses, so it is never numbered. `words` sets it word by word between the two, in Words.
+ * While it is recited the player marks it (`data-recited`), and both breathe in the accent.
  */
 export function Basmalah({
   text,

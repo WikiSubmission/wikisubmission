@@ -739,15 +739,20 @@ private struct TitleItem: ToolbarContent {
 /// How the sura opens, the same in every mode: its cover at the head (`CoverHead`), its name the
 /// door to every sura, its transliteration and its facts beneath. Then the Basmalah where the sura
 /// has one, centered and set apart by space, never numbered: its subtitle, ﷽, and its translation
-/// beneath as an epigraph, whole in every mode (never word by word).
+/// beneath as an epigraph, whole in every mode (never word by word). While it is recited (verse 0),
+/// both breathe in the accent (`breathing`), as a verse recited takes the wash.
 private struct Opening: View {
   let chapter: Chapter
   let text: SuraText
   let space: HeroSpace
   @Binding var heroUp: Bool
   @Environment(Router.self) private var router
+  @Environment(Player.self) private var player
   private let settings = ReaderSettings.shared
   @ScaledMetric(relativeTo: .title) private var basmalahSize = WSTokens.Role.title.size
+
+  /// Whether the Basmalah is being recited: the recitation's verse 0 of this sura.
+  private var recited: Bool { player.current?.id == "\(chapter.chapterNumber):0" }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -765,7 +770,7 @@ private struct Opening: View {
           // and never touches the words under it.
           Text("\u{FDFD}")
             .font(Font.system(size: basmalahSize))
-            .foregroundStyle(WSTokens.Color.ink1)
+            .breathing(recited, ink: WSTokens.Color.ink1)
             .padding(.bottom, WSTokens.Space.sm)
             .accessibilityHidden(true)
           // The Basmalah stands whole in every mode, Words included: it opens the sura rather than
@@ -776,7 +781,7 @@ private struct Opening: View {
           Text(Marks.plain(basmalah.text(settings.primary)))
             .font(Font(Book.small(caps: true, capitals: true)))
             .tracking(WSTokens.Role.subhead.size * 0.06)
-            .foregroundStyle(WSTokens.Color.ink2)
+            .breathing(recited, ink: WSTokens.Color.ink2)
             .multilineTextAlignment(.center)
             .padding(.horizontal, WSTokens.Space.lg)
         }
@@ -1085,6 +1090,33 @@ private extension View {
         .offset(y: -WSTokens.Space.lg)
         .id(LandingMark.id(place))
         .accessibilityHidden(true)
+    }
+  }
+}
+
+extension View {
+  /// A line set in `ink` that, while `on` (the line being recited), fades into the accent and back
+  /// on a slow breath (`Motion.breathe`), as the site's Basmalah does; under Reduce Motion it holds
+  /// the accent still.
+  func breathing(_ on: Bool, ink: Color) -> some View { modifier(Breathing(on: on, ink: ink)) }
+}
+
+private struct Breathing: ViewModifier {
+  let on: Bool
+  let ink: Color
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    if on, !reduceMotion {
+      content.phaseAnimator([false, true]) { view, lit in
+        view.foregroundStyle(lit ? WSTokens.Color.accent : ink)
+      } animation: { _ in
+        .easeInOut(duration: WSTokens.Motion.breathe)
+      }
+    } else {
+      content
+        .foregroundStyle(on ? WSTokens.Color.accent : ink)
+        .animation(.easeOut(duration: WSTokens.Motion.settle), value: on)
     }
   }
 }

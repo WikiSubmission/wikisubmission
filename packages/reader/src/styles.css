@@ -1194,6 +1194,27 @@
     letter-spacing: 0.06em;
     text-wrap: balance;
   }
+  /*
+   * While the Basmalah is recited (verse 0, which the player marks `data-recited`), ﷽ and its line
+   * fade into the accent and back on a slow breath, as the app's do; under reduced motion they
+   * hold the accent still.
+   */
+  .basmalah[data-recited] > .text-arabic,
+  .basmalah[data-recited] > .basmalah-line {
+    animation: ws-breathe var(--duration-breathe) var(--ease-turn) infinite alternate;
+  }
+  @keyframes ws-breathe {
+    to {
+      color: var(--color-accent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .basmalah[data-recited] > .text-arabic,
+    .basmalah[data-recited] > .basmalah-line {
+      animation: none;
+      color: var(--color-accent);
+    }
+  }
   /* The Basmalah stands apart from the text it opens: ﷽ draws low in its line, so a section's gap. */
   .book-opening {
     margin-block: var(--spacing-sm) var(--spacing-lg);

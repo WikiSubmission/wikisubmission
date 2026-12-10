@@ -32,9 +32,9 @@ function meta(slug: string, s: Found | null): PageMeta {
   return {
     kind: "track",
     title: `${s.title} by ${by}`,
-    description: clamp(
-      `${s.title}, a track by ${by} shared on WikiSubmission: hear it free, with its words and why it may be shared.`,
-      `${s.title}, a track by ${by}, free to hear on WikiSubmission.`,
+    description: `${s.title}, a track by ${by}, free to hear on WikiSubmission.`.slice(
+      0,
+      DESCRIPTION.max,
     ),
     path: trackHref(s.slug),
     ...(s.released ? { published: s.released } : {}),
@@ -55,10 +55,6 @@ function meta(slug: string, s: Found | null): PageMeta {
     },
   };
 }
-
-/** The longer description where it fits a search result, else the shorter one. */
-const clamp = (long: string, short: string) =>
-  long.length <= DESCRIPTION.max ? long : short.slice(0, DESCRIPTION.max);
 
 export async function generateMetadata({ params }: Props) {
   const slug = (await params).slug;

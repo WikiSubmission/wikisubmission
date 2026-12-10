@@ -42,7 +42,7 @@ function meta(
     description:
       a.bio.length >= DESCRIPTION.min && a.bio.length <= DESCRIPTION.max
         ? a.bio
-        : `Tracks by ${a.name}, shared on WikiSubmission and free to hear, with their bio and the artists they work with.`.slice(
+        : `Tracks by ${a.name}, an artist of the Submission community, free to hear on WikiSubmission.`.slice(
             0,
             DESCRIPTION.max,
           ),

@@ -15,7 +15,7 @@ type Props = { params: Promise<{ genre: string }> };
 const describe = (name: string) => ({
   kind: "page" as const,
   title: `${name} music`,
-  description: `${name} tracks shared by the Submission community, free to hear: the featured, each artist and every track, the newest first.`,
+  description: `${name} tracks shared by the Submission community, free to hear on WikiSubmission.`,
 });
 
 export async function generateMetadata({ params }: Props) {

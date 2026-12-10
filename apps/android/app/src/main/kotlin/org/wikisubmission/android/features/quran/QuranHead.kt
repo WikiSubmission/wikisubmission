@@ -182,7 +182,7 @@ private fun DayVerseCard(
         if (words != null) {
           // The book's serif at the quote's size, upright: the quote role's slant is for a quote
           // set apart, and a verse stands as the reader sets it.
-          RoleText("“$words”", WSTokens.Role.quote, italic = false)
+          RoleText(Quotation.marks(words), WSTokens.Role.quote, italic = false)
         } else {
           RedactedText(stringResource(R.string.verse_placeholder), WSTokens.Role.quote)
         }

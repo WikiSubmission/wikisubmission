@@ -7,6 +7,11 @@ import type { DayVerseCard, DayVerseWords } from "../../../lib/quran";
 import { type ChapterSummary, plainState, verseHref } from "../../../lib/reader/href";
 import { useShownChapters } from "../../../lib/reader/shown-chapters";
 
+/** Words in quotation marks, unless they open on a mark of their own (a verse that begins as speech). */
+function quoted(text: string): string {
+  return text.startsWith("“") || text.startsWith('"') ? text : `“${text}”`;
+}
+
 /** Any verse of the book, each as likely as any other, so a long sura is found as often as it holds verses. */
 function pickVerse(chapters: ChapterSummary[]): { chapter: number; verse: number } {
   const total = chapters.reduce((n, c) => n + c.verses, 0);
@@ -98,7 +103,7 @@ export function DayVerse({
           the row stands. */}
       <NavLink href={href} className="flex flex-1 flex-col items-start gap-xs rounded-control">
         <Text as="span" font="quote">
-          {`“${shown.text}”`}
+          {quoted(shown.text)}
         </Text>
         <Text as="span" font="subhead" color="secondary" className="mt-auto">
           {shown.title}, {shown.chapter}:{shown.verse}

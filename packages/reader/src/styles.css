@@ -383,21 +383,147 @@
   /* The page beneath recedes a little while a sheet is up, from the middle of what is on screen. */
   .reader-base {
     transform-origin: 50% var(--recede-y, 50vh);
-    transition: transform var(--duration-page) var(--ease-settle);
+    transition:
+      transform var(--duration-page) var(--ease-settle),
+      opacity var(--duration-page) var(--ease-settle),
+      visibility 0s;
   }
   .reader-base[data-receded="true"] {
     transform: scale(0.97);
+  }
+  /*
+   * A page pushed under the navbar (`presentation="page"`): the same element holding the same
+   * page through the same slots, set as a page of its own rather than a sheet over one. It takes
+   * the window beneath the navbar with no edge, corner or scrim, on the page's own tone. Its bar
+   * is the navbar's second row, in the bars' glass over a hairline, its rows held to the navbar's
+   * column, standing where the base's own second row stood. Its page keeps the column a sheet
+   * gives it, centered, so a page reads the same in either.
+   *
+   * It comes in as a navigation stack pushes a page: the page from the trailing side while the
+   * base steps back toward the leading one and fades, the bar fading in over the base's, and it
+   * leaves the way it came. On a phone the page crosses the whole screen, as a pushed page does
+   * there; on a desk it crosses a short way and fades, since a window's width is a long way to
+   * throw a page. A page open on first paint (a shared link) is simply there. The base keeps its
+   * scroll beneath and is hidden once covered, so nothing of it shows around the page when the
+   * page steps back under a sheet raised over it.
+   */
+  .page-sheet[data-presentation="page"] {
+    top: calc(var(--spacing-hit) + var(--notice-offset, 0rem));
+    inset-inline: 0;
+    width: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    transform-origin: center;
+    transition:
+      scale var(--duration-page) var(--ease-settle),
+      visibility 0s;
+  }
+  .page-sheet[data-presentation="page"][data-open="false"] {
+    transition: visibility 0s var(--duration-settle);
+  }
+  .page-sheet[data-presentation="page"][data-receded="true"] {
+    scale: 0.97;
+  }
+  .page-sheet[data-presentation="page"] .page-sheet-main {
+    background-color: var(--color-page);
+    transition:
+      transform var(--duration-page) var(--ease-settle),
+      opacity var(--duration-page) var(--ease-settle);
+  }
+  .page-sheet[data-presentation="page"][data-open="false"] .page-sheet-main {
+    transform: translateX(var(--spacing-xl));
+    opacity: 0;
+    transition-duration: var(--duration-settle);
+  }
+  .page-sheet[data-presentation="page"] .page-sheet-bar {
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  .page-sheet[data-presentation="page"][data-open="false"] .page-sheet-bar {
+    opacity: 0;
+  }
+  .page-sheet[data-presentation="page"] .page-sheet-bar::before {
+    border-bottom: var(--spacing-hairline) solid var(--color-hairline-1);
+  }
+  .page-sheet[data-presentation="page"] :is(.page-sheet-bar-main, .page-sheet-subbar) {
+    width: 100%;
+    max-width: calc(var(--container-max-width) + var(--spacing-page-margin) * 2);
+    margin-inline: auto;
+    padding-inline: var(--spacing-page-margin);
+  }
+  .page-sheet[data-presentation="page"] .page-sheet-bar-main {
+    min-height: var(--spacing-hit);
+    padding-block: var(--spacing-xs);
+  }
+  .page-sheet[data-presentation="page"] .page-sheet-content {
+    align-self: center;
+    width: 100%;
+    max-width: calc(var(--container-narrow) + var(--spacing-md) * 2);
+  }
+  .reader-base[data-covered="true"] {
+    transform: translateX(calc(-1 * var(--spacing-xl)));
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      transform var(--duration-page) var(--ease-settle),
+      opacity var(--duration-page) var(--ease-settle),
+      visibility 0s var(--duration-page);
+  }
+  @variant max-md {
+    .page-sheet[data-presentation="page"][data-open="false"] .page-sheet-main {
+      transform: translateX(100%);
+      opacity: 1;
+    }
+    .reader-base[data-covered="true"] {
+      transform: translateX(-30%);
+    }
+  }
+  @variant md {
+    .page-sheet[data-presentation="page"] :is(.page-sheet-bar-main, .page-sheet-subbar) {
+      max-width: calc(var(--container-max-width) + var(--spacing-desk-margin) * 2);
+      padding-inline: var(--spacing-desk-margin);
+    }
+  }
+  @variant lg {
+    .page-sheet[data-presentation="page"] .page-sheet-content {
+      max-width: calc(var(--container-wide) + var(--spacing-md) * 2);
+    }
+  }
+  /*
+   * A page taking another's place in the open sheet (`turn`) comes in from the side it is on, as
+   * a step of a stepper turns (`step-in-ahead`, `step-in-back` in @ws/ui): a short way and a
+   * fade. It fills nothing once it has run, so the page is no layer of its own at rest.
+   */
+  .page-sheet-content[data-turn="ahead"] {
+    animation: step-in-ahead var(--duration-page) var(--ease-settle);
+  }
+  .page-sheet-content[data-turn="back"] {
+    animation: step-in-back var(--duration-page) var(--ease-settle);
   }
   @media (prefers-reduced-motion: reduce) {
     .page-sheet,
     .page-sheet[data-open="false"],
     .page-sheet-scrim,
     .page-sheet-content,
-    .reader-base {
+    .page-sheet[data-presentation="page"] .page-sheet-main,
+    .page-sheet[data-presentation="page"] .page-sheet-bar,
+    .reader-base,
+    .reader-base[data-covered="true"] {
       transition: none;
     }
-    .reader-base[data-receded="true"] {
+    .reader-base[data-receded="true"],
+    .reader-base[data-covered="true"],
+    .page-sheet[data-presentation="page"][data-open="false"] .page-sheet-main {
       transform: none;
+    }
+    .page-sheet[data-presentation="page"][data-receded="true"] {
+      scale: none;
+    }
+    .page-sheet-content[data-turn] {
+      animation: none;
     }
   }
 

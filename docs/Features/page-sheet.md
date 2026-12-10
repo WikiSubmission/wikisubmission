@@ -17,6 +17,11 @@ then the lower button, a chevron). It is the reader's way of opening anything, a
 A sheet's page set as a page of its own (`PageSheetFrame`, the chat at `/chat`) keeps its bar pinned
 under the navbar, fading into the page with the bars' soft blur beneath it.
 
+The same sheet can present its page as a page pushed under the navbar instead
+(`presentation="page"`, the Quran's routes): the window beneath the navbar with no edge, corner or
+scrim, the bar as the navbar's second row with a back control at its leading end. See Pushed as a
+page, below.
+
 ## Where it lives
 
 - `packages/reader/src/page-sheet.tsx`: `PageSheet`; `PageSheetButton` (a corner glyph button,
@@ -119,6 +124,32 @@ under the navbar, fading into the page with the bars' soft blur beneath it.
 - The route entrance moves a page with a transform, which would carry a fixed sheet with it, so
   an entrance containing a sheet fades instead.
 
+### Pushed as a page
+
+`presentation="page"` on the first level sets the sheet as a page of the section rather than a
+sheet over its front page. It is the same element with the same slots (`PageSheetTitle`,
+`PageSheetActions`, `PageSheetRow`, `PageSheetProgress`, `--page-sheet-bar`, `data-sheet-body`),
+so a page does not know which it is in, and a section moves between the two by one prop.
+
+- It takes the window beneath the navbar, on the page's tone, and scrolls on its own; the page
+  beneath keeps its scroll and is hidden once covered. Its page keeps the column a sheet gives
+  it (`narrow`, `wide` on a large display), centered.
+- Its bar is the navbar's second row: the bars' glass over a hairline, its rows held to the
+  navbar's column. The leading end holds `back`, the round chevron named for where it goes; then
+  the page's name, its controls, and its second row, as in a sheet. There is no size button, no
+  lower button and no x: `back` is the way out.
+- It comes in as a navigation stack pushes a page. On a phone the page crosses the screen from
+  the trailing side while the base steps toward the leading one and fades; on a desk it crosses a
+  short way and fades. The bar fades in where the base's own second row stood. It leaves the way
+  it came. Open on first paint (a shared link), it is simply there. Reduce Motion swaps them.
+- `turn` (`ahead` or `back`) brings a page that takes another's place in from that side, once
+  `settled` says it has arrived, with the stepper's `step-in-ahead` and `step-in-back`.
+- No pull lowers it and Escape leaves it be: the browser's own swipe back is its gesture.
+- The levels over it are sheets still. Under one it steps back as the base does, and the sheet
+  over it has no back button, as one over a front page has none.
+- A band (`panel-surface`) and a line tile inside it keep their page tones, not the inset tone a
+  sheet's white asks of them.
+
 ## What it stores
 
 Nothing.
@@ -130,4 +161,8 @@ reports the sheet's place.
 
 ## Decisions
 
-None yet.
+- 2026-12-09: An experiment on the branch `exp/quran-subnav`, at the owner's request: the first
+  level can present as a page pushed under the navbar, and the Quran's work asks for it. It keeps
+  what the sheet was made for (the front page stays beneath with its scroll) while turning back
+  part of "Chapter pages as full pages" in `docs/Rules/tried-and-retired.md`. A sheet remains the
+  default, and the dashboard and the site's citations are unchanged.

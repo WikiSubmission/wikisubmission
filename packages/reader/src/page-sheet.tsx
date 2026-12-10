@@ -124,9 +124,9 @@ interface PageSheetProps {
   /**
    * A page pushed inside the sheet over another, as a navigation stack does: a round back button
    * at the bar's leading end, before the title, named for the page it returns to. The lower button
-   * still lowers the whole sheet.
+   * still lowers the whole sheet. Set as a page (`presentation`), it is the way out.
    */
-  back?: { label: string; onBack: () => void } | undefined;
+  back?: { label?: string | undefined; onBack: () => void } | undefined;
   /** A navigation is in flight: the page fades and the tracing star sits at the center. */
   busy?: boolean;
   /**
@@ -136,6 +136,21 @@ interface PageSheetProps {
   onExpand?: (() => void) | undefined;
   /** Changes when the page inside changes: the sheet scrolls back to the top. */
   pageKey?: string | undefined;
+  /**
+   * How the first level presents its page. `sheet` rises over the page beneath. `page` pushes it
+   * in under the navbar as a page of its own: the window beneath the navbar with no edge, corner
+   * or scrim, its bar the navbar's second row, with `back` the one way out (no size or lower
+   * buttons, no pull, and Escape leaves it be). A level over another is always a sheet.
+   */
+  presentation?: "sheet" | "page";
+  /**
+   * With a page taking another's place inside the open sheet: the side the new one comes in
+   * from, the trailing one (`ahead`) or the leading (`back`), once it has arrived (`settled`).
+   * Leave it out and pages change in place.
+   */
+  turn?: "ahead" | "back" | undefined;
+  /** False while `pageKey` names a page that has not arrived yet, so the turn waits for it. */
+  settled?: boolean;
   children: ReactNode;
 }
 
@@ -152,6 +167,10 @@ interface PageSheetProps {
  * choice holds while the sheet comes and goes; a sheet whose page has an address of its own
  * (`onExpand`, the chat) opens that page instead. The sheet is one persistent element, so pages
  * change inside it without it moving.
+ *
+ * `presentation="page"` sets the same element, with the same bar and the same slots, as a page
+ * pushed under the navbar rather than a sheet over one, so a section can move between the two
+ * without its pages knowing.
  */
 export function PageSheet({
   open,
@@ -171,8 +190,13 @@ export function PageSheet({
   busy = false,
   pageKey,
   onExpand,
+  presentation = "sheet",
+  turn,
+  settled = true,
   children,
 }: PageSheetProps) {
+  // Only the first level is ever a page; what rises over it is a sheet.
+  const paged = presentation === "page" && level === 0;
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -202,6 +226,29 @@ export function PageSheet({
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
   }, [pageKey]);
+
+  // A page that takes another's place in the open sheet comes in from the side it is on, once it
+  // has arrived. The page a sheet opens on does not: the sheet's own entrance carries it.
+  const turned = useRef({ key: pageKey, open });
+  useLayoutEffect(() => {
+    const last = turned.current;
+    if (!open) {
+      last.open = false;
+      return;
+    }
+    if (!settled || (last.key === pageKey && last.open)) return;
+    const changed = last.open && last.key !== pageKey;
+    turned.current = { key: pageKey, open: true };
+    const el = body.current?.querySelector<HTMLElement>(
+      ":scope > .page-sheet-content:not([hidden])",
+    );
+    if (!el) return;
+    el.removeAttribute("data-turn");
+    if (!changed || !turn) return;
+    // Read back so the attribute going and coming is two styles, and the animation runs again.
+    void el.offsetWidth;
+    el.setAttribute("data-turn", turn);
+  }, [open, pageKey, settled, turn]);
 
   // The bar floats over the page, so the page keeps room beneath it as tall as the bar is: the
   // body's top padding, where a verse scrolled to lands, and where a pinned title sticks. Written
@@ -238,9 +285,10 @@ export function PageSheet({
     return holdOpen();
   }, [open]);
 
-  // Escape lowers the sheet, unless a modal dialog or the dock's field has it first.
+  // Escape lowers the sheet, unless a modal dialog or the dock's field has it first. A page is
+  // not left by Escape.
   useEffect(() => {
-    if (!open) return;
+    if (!open || paged) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (document.querySelector("dialog:modal, [data-dock][data-open='true']")) return;
@@ -252,13 +300,14 @@ export function PageSheet({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, receded]);
+  }, [open, receded, paged]);
 
-  // A pull down lowers the sheet on touch: from the bar, or from anywhere once the page is at its top.
+  // A pull down lowers the sheet on touch: from the bar, or from anywhere once the page is at its
+  // top. A page has no pull: the browser's own swipe back is its gesture.
   useEffect(() => {
     const el = panel.current;
     const scroller = body.current;
-    if (!open || !el || !scroller) return;
+    if (!open || paged || !el || !scroller) return;
     let startY = 0;
     let startT = 0;
     let dy = 0;
@@ -310,22 +359,26 @@ export function PageSheet({
       el.removeEventListener("touchend", onEnd);
       el.removeEventListener("touchcancel", onEnd);
     };
-  }, [open]);
+  }, [open, paged]);
 
   return (
     <>
-      <div
-        aria-hidden
-        className="page-sheet-scrim"
-        data-open={open}
-        data-level={level}
-        onClick={() => onClose()}
-      />
+      {paged ? null : (
+        <div
+          aria-hidden
+          className="page-sheet-scrim"
+          data-open={open}
+          data-level={level}
+          onClick={() => onClose()}
+        />
+      )}
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: a dialog or a region, and both take a name */}
       <div
         ref={panel}
         // A dialog, not a modal one: the navbar and the dock stay live outside it by design, and
         // the sheets beneath it are inert, so what a screen reader is told matches what works.
-        role="dialog"
+        // Set as a page it is a region of the page, named for what it holds.
+        role={paged ? "region" : "dialog"}
         aria-label={label}
         aria-hidden={!open}
         // A closed sheet and one beneath another are out of reach for the keyboard and assistive
@@ -338,16 +391,18 @@ export function PageSheet({
         data-busy={busy}
         data-level={level}
         data-receded={receded}
-        // A sheet that expands to a page of its own never grows in place.
-        data-expanded={expanded && !onExpand}
+        data-presentation={paged ? "page" : "sheet"}
+        // A sheet that expands to a page of its own never grows in place, and a page has no size.
+        data-expanded={expanded && !onExpand && !paged}
         style={{ "--page-sheet-drag": `${drag}px`, "--page-sheet-depth": depth } as CSSProperties}
       >
         <div ref={bar} className="page-sheet-bar">
           <div className="page-sheet-bar-main">
             {back ? (
               <PageSheetButton
-                aria-label={UI_COPY.backTo(back.label)}
-                title={back.label}
+                // Named for where it goes, or plainly where that page's name is not known.
+                aria-label={back.label ? UI_COPY.backTo(back.label) : UI_COPY.back}
+                title={back.label ?? UI_COPY.back}
                 className="-ms-xs"
                 onClick={() => back.onBack()}
               >
@@ -382,7 +437,7 @@ export function PageSheet({
               <span ref={setSlot} className="contents" />
             </div>
             <div className="glass-group bar-float">
-              {receded ? null : onExpand ? (
+              {paged || receded ? null : onExpand ? (
                 <PageSheetButton
                   aria-label="Open as a page"
                   title="Open as a page"
@@ -401,10 +456,12 @@ export function PageSheet({
                   <ExpandGlyph collapse={expanded} />
                 </PageSheetButton>
               )}
-              <PageSheetButton aria-label={closeLabel} onClick={() => onClose()}>
-                {closeGlyph === "x" ? <CloseGlyph /> : <ChevronGlyph direction="down" />}
-              </PageSheetButton>
-              {onDismiss ? (
+              {paged ? null : (
+                <PageSheetButton aria-label={closeLabel} onClick={() => onClose()}>
+                  {closeGlyph === "x" ? <CloseGlyph /> : <ChevronGlyph direction="down" />}
+                </PageSheetButton>
+              )}
+              {onDismiss && !paged ? (
                 <PageSheetButton aria-label={UI_COPY.close} onClick={() => onDismiss()}>
                   <CloseGlyph />
                 </PageSheetButton>

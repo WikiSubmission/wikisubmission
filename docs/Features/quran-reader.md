@@ -16,7 +16,7 @@ Routes, all under `apps/web/app/quran/`:
 
 | Route | Holds |
 | --- | --- |
-| `/quran` | The front page, the base every other route rises over. |
+| `/quran` | The front page, the base every other route is pushed over. |
 | `/quran/[chapter]` | A sura (`?verse=` lands on a verse). The old site's `/quran/2/255` is answered by `app/quran/[chapter]/[verse]/route.ts`. |
 | `/quran/chapters` | Every sura as posters, or rows with `?view=list`, found by number or either name (`chapters/sura-grid.tsx`). |
 | `/quran/search` | Results (`?q=`, `&c=`, `&n=`); see `search.md`. |
@@ -66,9 +66,27 @@ fails on one that does.
 ### The frame
 
 - The front page is the base: the layout draws it, so it never leaves. Every other route renders
-  in one page sheet over it (`page-sheet.md`). The sheet is open whenever the address is not
-  `/quran`: a shared link opens straight into it, the back button lowers it, forward raises it
-  again, and a refresh keeps it. The front page keeps its scroll position underneath.
+  in one page sheet over it (`page-sheet.md`), which the Quran presents as a page pushed under
+  the navbar (`presentation: "page"` on the work; `"sheet"` raises it as a sheet again). It is
+  open whenever the address is not `/quran`: a shared link opens straight into it, the back
+  button leaves it, forward brings it back, and a refresh keeps it. The front page keeps its
+  scroll position underneath.
+- The pushed page's bar is the navbar's second row, standing where the scripture bar stands on
+  the front page: Back, the page's name, its menu and controls, and its own row beneath. Back
+  goes where the reader came from when that is another page of the work, and is named for it
+  ("Back to Suras" on a sura opened from the grid); otherwise it goes to the front page ("Back
+  to Quran"). The browser's own list of entries says which (`lib/history-entries.ts`, the
+  Navigation API), so the frame keeps no trail: entries of the open page in another state (a
+  sheet raised over it, a verse landed on) are stepped over, and Back moves through history as
+  the browser's button would, never adding an entry where one already stands. A browser without
+  the API goes to the front page. A page's name is known once it has been seen on this visit;
+  before that the control says Back.
+- A page that takes another's place comes in from its side (`lib/reader/way.ts`): a later sura
+  or appendix from the trailing side and an earlier one from the leading, whichever way it was
+  reached; otherwise by whether the reader went back or on. A page gone back or forward to is
+  found where it was left, for this visit.
+- The sheets raised over a page (a verse, a root, the chat, Bookmarks, History) are sheets
+  still, and the page steps back beneath them.
 - No reader route has content of its own in the page, so the frame resets the scroll itself when
   the reader is entered from elsewhere on the site, and leaves back, forward and a refresh to the
   browser's restoration.
@@ -83,9 +101,9 @@ fails on one that does.
   sheet, or copies the link and says so in a toast where a browser has none. Book opens the
   whole Quran as a PDF in the edition that matches the reader's translation and its Arabic,
   which the row names (`quran-data.md`, The PDF editions).
-- Lowering the sheet keeps its page as a tab (`lib/reader/tabs.ts`): the chevron (Minimize),
-  Escape, the scrim and a pull all do it; the back button does not. The x (Close) lowers the
-  sheet and lets the page go. A tab is the page's address, without the `verse` or `block` that
+- Leaving a page for the front page with the bar's Back keeps it as a tab (`lib/reader/tabs.ts`);
+  the browser's back button does not, and the tray's x lets a tab go. Raised as a sheet instead,
+  the chevron (Minimize), Escape, the scrim and a pull keep it, and the x (Close) lets it go. A tab is the page's address, without the `verse` or `block` that
   landed on it or a chat's first message, and its scroll. Two tabs never hold one page
   (languages aside), a tab followed elsewhere in the sheet is the same tab, and past twelve the
   oldest goes. The tray that lists them is the dock's (`dock.md`), on wider screens only.
@@ -366,6 +384,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-09: An experiment on the branch `exp/quran-subnav`, at the owner's request: every
+  route over the front page is a page pushed under the navbar, its bar the navbar's second row,
+  rather than a sheet. The site only; the app already pushes its pages on a navigation stack.
+  Left out on purpose: the sheet's Expand to full screen, and a tab's x in the bar.
 - 2026-12-06: Book joins a sura's menu, on the site and in the app, opening the PDF edition
   the reader's choices name. It stands in the menu rather than among the languages, which a
   sura keeps in its row as a list and a set of switches with no place for a file.

@@ -31,6 +31,12 @@ export interface Work {
   readerHref: (state: ReaderState) => string;
   /** A verse in its chapter, landing there. */
   verseHref: (state: Settings, chapter: number, verse: number) => string;
+  /**
+   * How a route of the work stands over its front page: `page` pushes it in under the navbar as
+   * a page of its own, the navbar's second row its bar and its way back; `sheet` raises it as a
+   * sheet over the front page. The sheets raised over a page (`overlays`) are sheets either way.
+   */
+  presentation: "page" | "sheet";
   /** The sheets the work raises; an address naming another kind opens none for it. */
   overlays: ReadonlySet<Overlay["kind"]>;
   /** What its parts are called, as the bars, the dock and the tray name them. */
@@ -63,6 +69,7 @@ export const quranWork: Work = {
   routeOf,
   readerHref,
   verseHref,
+  presentation: "page",
   overlays: new Set(["verse", "root", "sura", "document", "chat", "bookmarks", "history"]),
   labels: {
     chapter: "Sura",

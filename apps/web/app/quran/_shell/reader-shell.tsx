@@ -24,11 +24,13 @@ import { useHistoryOpener } from "../../../components/history/history";
 import { SheetMenu, SheetMenuProvider } from "../../../components/reader/sheet-menu";
 import { VerseSelection } from "../../../components/reader/verse-selection";
 import { releaseUnaskedSubject } from "../../../lib/ai/chat-session";
+import { entryIndex, previousPage } from "../../../lib/history-entries";
 import {
   type AppendixSummary,
   type ChapterSummary,
   type Place,
   plainState,
+  type ReaderRoute,
   type ReaderState,
   withStack,
 } from "../../../lib/reader/href";
@@ -55,7 +57,8 @@ import {
   tabId,
   tabKey,
 } from "../../../lib/reader/tabs";
-import { WORKS, type WorkId } from "../../../lib/reader/work";
+import { type Way, wayOf } from "../../../lib/reader/way";
+import { inWork, WORKS, type WorkId } from "../../../lib/reader/work";
 import { useArrivalScroll } from "./arrival";
 import { ReaderDock, type TrayRow } from "./dock";
 
@@ -112,6 +115,14 @@ const callOff = (timer: { current: number | null }) => {
  * the address changes, so the page never vanishes mid-motion. Any link to the reader, in the base
  * or the sheet, is taken over the same way, with the languages on the page, so every way in stays
  * in the sheet. The dock sits above both and says where the sheet is.
+ *
+ * A work whose `presentation` is `page` sets that one sheet as a page pushed under the navbar
+ * instead (`PageSheet`'s `presentation`): the same element and the same pages, with the bar as
+ * the navbar's second row and a back control in place of the lower buttons. Back goes where the
+ * reader came from when that is another page of the work, as the browser's own list of entries
+ * says (`lib/history-entries.ts`), and otherwise to the front page, kept as a tab as a lowered
+ * sheet is. A page taking another's place comes in from its side (`lib/reader/way.ts`), and a
+ * page gone back to is found where it was left.
  */
 export function ReaderShell({
   work: workId,
@@ -155,7 +166,8 @@ export function ReaderShell({
   );
   const [activeId, setActiveId] = useState<string | null>(null);
   // A tab being opened: the scroll to put back once its page has arrived.
-  const restore = useRef<{ key: string; scroll: number } | null>(null);
+  // Or a page gone back or forward to (`returned`), which a fresh visit to that page forgets.
+  const restore = useRef<{ key: string; scroll: number; returned?: boolean } | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   // The address change a lowering waits on, until the sheet has gone.
   const lowerTimer = useRef<number | null>(null);
@@ -165,6 +177,19 @@ export function ReaderShell({
   const raising = useRef<string | null>(null);
   const raised = useRef<{ href: string; base: string; length: number } | null>(null);
   const atBase = pathname === work.base;
+  // The first level as a page pushed under the navbar, rather than a sheet over the front page.
+  const paged = work.presentation === "page";
+  // Where Back goes when it is not the front page: the page the reader came from, by how many
+  // entries back it is, with its name where this visit has seen it.
+  const [cameFrom, setCameFrom] = useState<{ steps: number; label?: string } | null>(null);
+  // The side the page in the sheet came in from, over the one before it.
+  const [way, setWay] = useState<Way>("ahead");
+  const arrived = useRef<{ route: ReaderRoute | null; index: number | null }>({
+    route: null,
+    index: null,
+  });
+  // What each page seen on this visit is called, and how far down it was left, by its tab key.
+  const seen = useRef(new Map<string, { label?: string; scroll: number }>());
   const open = opening || (!atBase && !lowering);
   // The sheet is up but its page has not arrived: raised from the front page and still loading, or
   // at a new address whose page is still streaming. The dock and the bar wait visibly meanwhile.
@@ -192,6 +217,7 @@ export function ReaderShell({
     currentId,
     tabs,
     chatOpen,
+    cameFrom,
   });
   latest.current = {
     atBase,
@@ -202,6 +228,7 @@ export function ReaderShell({
     currentId,
     tabs,
     chatOpen,
+    cameFrom,
   };
 
   useEffect(() => setMounted(true), []);
@@ -245,14 +272,68 @@ export function ReaderShell({
   }, [pathname, work]);
 
   // The reader moving through history themselves leaves no entry known to be over the front page.
+  // A page gone back or forward to is found where it was left, as a page of the browser's is.
   useEffect(() => {
     const forget = () => {
       raising.current = null;
       raised.current = null;
+      if (!paged) return;
+      // A sheet lowering over the page is a step through history too, and leaves the page be.
+      const key = tabKey(here());
+      if (key === latest.current.hereKey) return;
+      const left = seen.current.get(key)?.scroll;
+      restore.current = left ? { key, scroll: left, returned: true } : null;
     };
     window.addEventListener("popstate", forget);
     return () => window.removeEventListener("popstate", forget);
-  }, []);
+  }, [paged]);
+
+  // A page arriving: which side it comes in from, over the page before it.
+  useEffect(() => {
+    const route = work.routeOf(pathname);
+    const index = entryIndex();
+    const last = arrived.current;
+    setWay(
+      wayOf(last.route, route, last.index !== null && index !== null ? index < last.index : null),
+    );
+    arrived.current = { route, index };
+  }, [pathname, work]);
+
+  // Where Back goes: the page the reader came from, when it is another page of the work. The
+  // entries of this page in another state (a sheet raised over it, a verse landed on) are
+  // stepped over, so Back always leaves the page. With no such entry it is the front page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the address is the trigger
+  useEffect(() => {
+    if (!paged || atBase) return setCameFrom(null);
+    const key = tabKey(here());
+    const before = previousPage(
+      (url) => url.origin === window.location.origin && tabKey(url.pathname + url.search) === key,
+    );
+    const route =
+      before && before.url.origin === window.location.origin && inWork(work, before.url.pathname)
+        ? work.routeOf(before.url.pathname)
+        : null;
+    if (!before || !route || route.kind === "index") return setCameFrom(null);
+    const label = seen.current.get(tabKey(before.url.pathname + before.url.search))?.label;
+    setCameFrom({ steps: before.steps, ...(label ? { label } : {}) });
+  }, [paged, atBase, pathname, search, work]);
+
+  // The page in the sheet is remembered as it is read: its name, for a Back that returns to it,
+  // and how far down the reader is.
+  useEffect(() => {
+    if (!paged || !hereKey || !page) return;
+    const label = barOf(work, page.place).title;
+    const entry = seen.current.get(hereKey) ?? { scroll: 0 };
+    seen.current.set(hereKey, { ...entry, ...(label ? { label } : {}) });
+    const body = sheetRef.current?.closest<HTMLElement>("[data-sheet-body]");
+    if (!body) return;
+    const note = () => {
+      const kept = seen.current.get(hereKey);
+      if (kept) kept.scroll = body.scrollTop;
+    };
+    body.addEventListener("scroll", note, { passive: true });
+    return () => body.removeEventListener("scroll", note);
+  }, [paged, hereKey, page, work]);
 
   useEffect(() => () => callOff(lowerTimer), []);
 
@@ -312,7 +393,19 @@ export function ReaderShell({
           lowerTimer.current = null;
           const target = to ?? front(latest.current.state);
           const over = raised.current;
-          if (
+          // Set as a page, the browser's own list says whether the page was come to from that
+          // address, however the reader has moved since, and how far back it is.
+          const key = tabKey(here());
+          const before = paged
+            ? previousPage(
+                (url) =>
+                  url.origin === window.location.origin &&
+                  tabKey(url.pathname + url.search) === key,
+              )
+            : null;
+          if (before && `${before.url.pathname}${before.url.search}` === target)
+            window.history.go(-before.steps);
+          else if (
             over &&
             over.base === target &&
             over.href === here() &&
@@ -324,7 +417,7 @@ export function ReaderShell({
         reduce ? 0 : LOWER_MS,
       );
     },
-    [push, front],
+    [push, front, paged],
   );
 
   /** The page in the sheet as a tab: where it is and how far down, under its own id if it has one. */
@@ -349,6 +442,17 @@ export function ReaderShell({
     lower();
   }, [snapshot, lower]);
 
+  /**
+   * The bar's Back, where the sheet is set as a page: to the page the reader came from, back
+   * over the entries between as the browser's own button would go, or else to the front page,
+   * the page left kept as a tab.
+   */
+  const back = useCallback(() => {
+    const from = latest.current.cameFrom;
+    if (from) window.history.go(-from.steps);
+    else minimize();
+  }, [minimize]);
+
   const go = useCallback<Navigate>(
     (href) => {
       const url = new URL(href, window.location.origin);
@@ -363,6 +467,8 @@ export function ReaderShell({
         callOff(lowerTimer);
         setLowering(false);
       }
+      // A page followed to afresh starts at its top, wherever it was left when last gone back to.
+      if (restore.current?.returned) restore.current = null;
       // Raised from the front page with nothing lowering: the entry this makes stands over it.
       raising.current = latest.current.atBase ? here() : null;
       raised.current = null;
@@ -547,7 +653,9 @@ export function ReaderShell({
             <div
               ref={baseRef}
               className="reader-base flex flex-1 flex-col"
-              data-receded={open || stack.length > 0}
+              // Under a sheet the base steps back; under a page pushed over it, it is gone.
+              data-receded={(open && !paged) || (!open && stack.length > 0)}
+              data-covered={open && paged}
               inert={open || stack.length > 0}
               onClickCapture={(e) => follow(e, "base")}
             >
@@ -560,6 +668,13 @@ export function ReaderShell({
                 onClose={minimize}
                 closeLabel="Minimize"
                 onDismiss={() => closeTab(currentId ?? HERE)}
+                presentation={work.presentation}
+                // There while the page comes and goes too, so the bar's name never shifts under it.
+                back={
+                  paged ? { label: cameFrom ? cameFrom.label : work.name, onBack: back } : undefined
+                }
+                turn={paged ? way : undefined}
+                settled={!arriving}
                 label={title}
                 title={bar.title}
                 caption={bar.caption}
@@ -585,7 +700,9 @@ export function ReaderShell({
               const below = i > 0 ? stack[i - 1] : undefined;
               const beneath = below
                 ? (sheetBarOf(work, below, page ?? {}).title ?? null)
-                : open
+                : // A page pushed under the navbar is not a sheet to go back to: the sheet over it
+                  // closes to it, as one over the front page does.
+                  open && !paged
                   ? title
                   : null;
               return (
@@ -595,7 +712,7 @@ export function ReaderShell({
                     level={i + 1}
                     open={Boolean(o)}
                     receded={i < stack.length - 1}
-                    depth={i + (open ? 1 : 0)}
+                    depth={i + (open && !paged ? 1 : 0)}
                     onClose={closeOverlay}
                     back={
                       o && beneath && o.kind !== "chat"

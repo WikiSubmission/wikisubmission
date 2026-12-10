@@ -708,13 +708,15 @@
  * inset tone instead, a step darker, as a grouped list does inside a sheet on iOS. In dark the
  * inset is the card's own tone, a step above the panel.
  */
-  /* A panel band inside a sheet would be the sheet's own white, so it takes the inset tone too. */
-  :is(.page-sheet, .sheet-surface) .panel-surface {
+  /* A panel band inside a sheet would be the sheet's own white, so it takes the inset tone too.
+     A page sheet set as a page (`data-presentation="page"`) stands on the page's tone, where a
+     band and a line tile are what they are on any page. */
+  :is(.page-sheet:not([data-presentation="page"]), .sheet-surface) .panel-surface {
     background-color: var(--color-inset);
     background-image: none;
     box-shadow: none;
   }
-  :is(.page-sheet, .panel-surface, .sheet-surface) .tile-line {
+  :is(.page-sheet:not([data-presentation="page"]), .panel-surface, .sheet-surface) .tile-line {
     background-color: var(--color-inset);
     background-image: none;
     box-shadow: none;

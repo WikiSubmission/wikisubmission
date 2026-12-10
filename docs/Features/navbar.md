@@ -5,7 +5,9 @@ The one bar at the top of every page. Update this file in the same change that m
 ## What it is
 
 The mark and wordmark, the site map's groups, then the
-chat, search, the theme toggle, and the account. Its second row, on the Quran, is the scripture bar.
+chat, search, the theme toggle, and the account. Its second row, on the Quran, is the scripture bar
+on the front page and the open page's own bar on every other route (`page-sheet.md`, Pushed as a
+page).
 
 ## Where it lives
 

@@ -23,7 +23,7 @@ export function SheetTitlePicker({
 }: {
   /** The place: "Sura 2". */
   title: string;
-  /** The name and the place reached: "The Heifer · 40/286". */
+  /** The name and the place reached: "The Heifer · 40/286"; empty for none, the ring then by the name. */
   caption: string;
   /** How far through, 0 to 1. */
   progress: number;
@@ -51,6 +51,11 @@ export function SheetTitlePicker({
     return () => cancelAnimationFrame(frame);
   }, [open]);
   const close = () => setOpen(false);
+  // With no line beneath the name (the introduction, named by its place alone), the ring follows
+  // the name, rather than standing alone on an empty line set in by the line's gap.
+  const ring = (
+    <DockProgress progress={progress} label={progressLabel} className="sheet-title-ring" />
+  );
   return (
     <PageSheetTitle>
       <span ref={anchor} className="flex min-w-0">
@@ -68,17 +73,20 @@ export function SheetTitlePicker({
             <Text as="span" font="label" color="primary" className="truncate">
               {title}
             </Text>
+            {caption ? null : ring}
             <ChevronGlyph direction="down" color="tertiary" aria-hidden />
           </span>
-          <Text
-            as="span"
-            font="caption"
-            color="tertiary"
-            className="flex min-w-0 items-center gap-xs tabular-nums"
-          >
-            <span className="truncate">{caption}</span>
-            <DockProgress progress={progress} label={progressLabel} className="sheet-title-ring" />
-          </Text>
+          {caption ? (
+            <Text
+              as="span"
+              font="caption"
+              color="tertiary"
+              className="flex min-w-0 items-center gap-xs tabular-nums"
+            >
+              <span className="truncate">{caption}</span>
+              {ring}
+            </Text>
+          ) : null}
         </button>
       </span>
       <Menu anchor={anchor} open={open} onClose={close} wide aria-label={menuLabel}>

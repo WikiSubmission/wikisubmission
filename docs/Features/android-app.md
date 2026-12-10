@@ -28,7 +28,7 @@ What it has, against the iOS app:
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, Settings a sheet not built | The same, Settings whole, notices and History in the bars |
 | The Quran's front | The day's verse, where the reader is on its cover, Bookmarks and Random, Chapters as a shelf of rows with their covers | The same, with the Daily reading's card, the languages, the shelves' sheets and order, Recent, the appendices, Explore and Ask |
-| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it | The same, with recitation, the drop initial, and Select, Ask, the book and the reciter in the menu |
+| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet | The same, with recitation, the appendices and the introduction a footnote cites opened in the app, the drop initial, and Select, Ask, the book and the reciter in the menu |
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet | Recite, Text and Ask; Topics, which wait on Search; a word's glance and its root's sheet |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
@@ -150,6 +150,11 @@ and a verse's words (`quran_chapter_words`), read only. The site's link contract
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
 ## Decisions
+
+- 2026-12-10: A footnote's references are read as the iOS app's `NoteReference` reads them
+  (`NoteReference.kt`): a verse opens its sheet, over the reader or over the sheet it stands in.
+  The appendices and the introduction are not on Android yet, so a reference to one opens the
+  site's page until they are.
 
 - 2026-12-10: Reading sets the sura as the iOS app's book (`Book.kt`): paragraphs gathered by the
   site's rules, justified and hyphenated in the voice, numbers raised in the accent, a section's

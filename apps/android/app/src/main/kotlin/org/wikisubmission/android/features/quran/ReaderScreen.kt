@@ -142,11 +142,12 @@ fun ReaderScreen(
         is Int -> key
         // A paragraph of the book: the verse as far into it as the bar's foot has come.
         is String -> {
-          val (first, last) = key.removePrefix("p").split("-").map { it.toInt() }
+          // The opening and the foot carry names of their own, not a paragraph's verses.
+          val (first, last) = paragraphSpan(key) ?: return@derivedStateOf null
           val into = ((barFoot - top.offset).toFloat() / top.size).coerceIn(0f, 1f)
           first + ((last - first) * into).toInt()
         }
-        else -> verses.firstOrNull()?.number
+        else -> null
       }
     }
   }
@@ -226,6 +227,8 @@ private fun SuraPage(
   val reading = choices.mode == ReadingMode.Reading
   val paragraphs = remember(text, reading) { if (reading) Paragraph.gather(text) else emptyList() }
   var picked by rememberSaveable { mutableStateOf<Int?>(null) }
+  // A verse of another sura a footnote cites, whose sheet opens over the reader.
+  var cited by remember { mutableStateOf<VerseKey?>(null) }
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
   var landed by rememberSaveable { mutableStateOf(false) }
   val top = with(LocalDensity.current) { (bars.calculateTopPadding() + WSTokens.Space.sm).roundToPx() }
@@ -243,6 +246,7 @@ private fun SuraPage(
   val direction = LocalLayoutDirection.current
   // The cover runs to the screen's edges and up under the bar; what follows keeps the page's margin.
   val inset = Modifier.padding(horizontal = margin)
+  Citations(onVerse = { key -> if (key.chapter == verses.firstOrNull()?.chapter) picked = key.verse else cited = key }) {
   LazyColumn(
     state = list,
     contentPadding =
@@ -286,6 +290,10 @@ private fun SuraPage(
       }
     }
     item(key = "foot") { Box(inset) { Foot(before, after, onSura) } }
+  }
+  }
+  cited?.let { key ->
+    VerseSheet(key, held = null, inSura = verses.firstOrNull()?.chapter, quran, catalog, bookmarks, onRead = onVerse, onClose = { cited = null })
   }
 
   verses.firstOrNull { it.number == picked }?.let { verse ->
@@ -334,4 +342,13 @@ private fun Foot(before: Chapter?, after: Chapter?, onSura: (Int) -> Unit) {
       }
     }
   }
+}
+
+/** The first and last verse a paragraph's row key ("p25-29") names, or null for another row. */
+private fun paragraphSpan(key: String): Pair<Int, Int>? {
+  val parts = key.removePrefix("p").split("-")
+  if (!key.startsWith("p") || parts.size != 2) return null
+  val first = parts[0].toIntOrNull() ?: return null
+  val last = parts[1].toIntOrNull() ?: return null
+  return first to last
 }

@@ -18,6 +18,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -41,15 +44,26 @@ fun marked(text: String): AnnotatedString {
   }
 }
 
-/** A footnote as the site sets it: the mark and the key it opens on in the accent ("*2:4"). */
+/**
+ * A footnote as the site sets it: the mark and the key it opens on in the accent ("*2:4"), and
+ * the verses, appendices and introduction it names links in the accent where `LocalCitations`
+ * opens them.
+ */
 @Composable
 fun footnoteText(key: VerseKey, note: String): AnnotatedString {
   val accent = SpanStyle(color = WSTokens.Color.accent.color)
+  val open = LocalCitations.current
   return buildAnnotatedString {
     for ((index, part) in Marks.paragraphs(key, note).withIndex()) {
       if (index > 0) append("\n")
       part.first?.let { withStyle(accent) { append("*$it") } }
-      append(part.second)
+      for (piece in NoteReference.cut(part.second, key.chapter)) {
+        if (open == null || piece is NoteReference.Plain) {
+          append(piece.text)
+        } else {
+          withLink(LinkAnnotation.Clickable(piece.text, TextLinkStyles(accent)) { open(piece) }) { append(piece.text) }
+        }
+      }
     }
   }
 }

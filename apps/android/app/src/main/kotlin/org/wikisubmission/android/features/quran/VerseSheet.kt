@@ -100,6 +100,8 @@ fun VerseSheet(
         previous = if (key.verse > 1) ({ key = VerseKey(key.chapter, key.verse - 1) }) else null,
         next = if (key.verse < (chapter?.verseCount ?: key.verse)) ({ key = VerseKey(key.chapter, key.verse + 1) }) else null,
       )
+      // A verse a footnote cites opens over this one, as a related verse does.
+      Citations(onVerse = { nested = it }) {
       LoadView(verse, retry = { tries++ }) { here ->
         Column(
           Modifier.fillMaxWidth()
@@ -136,6 +138,7 @@ fun VerseSheet(
             }
           }
         }
+      }
       }
     }
   }

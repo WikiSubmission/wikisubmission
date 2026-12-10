@@ -1,14 +1,14 @@
 import SwiftUI
 import WSTokens
 
-/// What was looked at, searched and asked lately, every kind together, on Search's home and under
-/// the suras on the Quran's front: its name the way to all of History, as a shelf's name leads to
+/// What was looked at, searched and asked lately, every kind together, on Search's home, under
+/// the suras on the Quran's front and closing the book's section on Explore: its name the way to all of History, as a shelf's name leads to
 /// the shelf, over the latest few, each once, as a row of low cards that swipes, each what it is
 /// from its top, up to two lines, and its glyph at the foot's trailing end. A sura opens at the
 /// verses read, a verse by its key, an appendix or a Library work where the reader left it, a
 /// search runs again, and a chat with SubmissionAI is picked up where it was left. Nothing while
-/// History is empty; paused, the chats alone, which the pause does not keep. Explore sets the way
-/// to History as a pill in the book's row (`BookRow`). A visit's or a search's card held offers to
+/// History is empty; paused, the chats alone, which the pause does not keep. Explore also sets the
+/// way to History as a pill in the book's row (`BookRow`). A visit's or a search's card held offers to
 /// forget it, as a swipe on History's row does; a chat is deleted from History, which asks first.
 struct RecentShelf: View {
   /// How a card's screen is opened: at once, or by Search once its field has closed.
@@ -158,7 +158,7 @@ struct ShelfCard: View {
 
 /// The book's ways in on Explore, one row of small glass pills, as the site's home sets it: the
 /// ways (`ways`: Bookmarks, Random), then History, the way to all of it, while there is any. What
-/// was read, searched and asked lately stands on Search and the Quran's front (`RecentShelf`), not
+/// was read, searched and asked lately stands at the end of the book's section (`RecentShelf`), not
 /// after History here.
 /// Where the row runs past the screen it scrolls from the page's margin and fades out at its
 /// trailing edge, as a row of choices does, rather than cut there.

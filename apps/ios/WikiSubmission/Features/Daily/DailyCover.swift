@@ -240,8 +240,8 @@ struct DailyCard: View {
     return [String(localized: "Sura \(chapter)"), day.range].compactMap { $0 }.joined(separator: " · ")
   }
 
-  /// Both at the large size, one height, labels short enough to stand whole side by side on the
-  /// narrowest phone.
+  /// Both at the large size, one height, side by side and each label whole: the row keeps its own
+  /// width, and the row of cards gives the card the room (`TodayRow`) rather than cut a label.
   private var actions: some View {
     HStack(spacing: WSTokens.Space.sm) {
       if day.hasStudy {
@@ -253,6 +253,7 @@ struct DailyCard: View {
           .mediaAction(size: .large)
       }
     }
+    .fixedSize(horizontal: true, vertical: false)
   }
 }
 

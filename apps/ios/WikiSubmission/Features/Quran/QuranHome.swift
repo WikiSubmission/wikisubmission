@@ -133,11 +133,15 @@ private struct QuranHead: View {
 /// The day's row that swipes, as the site's: the Daily reading, its painting, title and passage,
 /// opening its screen (`DailyCard`), where a day is written for today; the day's verse
 /// (`DayVerse`); then where the reader is (`ContinueTile`). Whole at the head of the Quran tab;
-/// compact on Explore, under Ask SubmissionAI: the same cards, a little narrower and lower. The row
-/// stands the height of its tallest card and at least 280 points, 240 compact, as the site's
-/// `day-row` holds it, so a short verse or a day with no card never leaves it too low.
+/// compact on Explore, under Ask SubmissionAI: the same cards, a little lower, as the site's. The
+/// row stands the height of its tallest card and at least 280 points, 240 compact, as the site's
+/// `day-row` holds it, so a short verse or a day with no card never leaves it too low. The Daily
+/// reading's card stands wider than the others where its Learn and Flashcards need the room
+/// (`WideEnough`), so neither label is ever cut short.
 struct TodayRow: View {
   var compact = false
+  /// The width a card takes, read from the day's verse, which always stands.
+  @State private var cardWidth: CGFloat = 0
   @Environment(\.pageMargin) private var margin
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -151,15 +155,17 @@ struct TodayRow: View {
     // the row swipes; they stand one height, the tallest's. It runs to the screen's edges.
     ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: WSTokens.Space.sm) {
-        if let today {
-          DailyCard(day: today)
-            .frame(minHeight: height)
-            .containerRelativeFrame(.horizontal) { length, _ in width(length) }
-            .transition(.opacity)
+        if let today, cardWidth > 0 {
+          WideEnough(width: cardWidth) {
+            DailyCard(day: today)
+              .frame(minHeight: height)
+          }
+          .transition(.opacity)
         }
         DayVerse()
           .frame(minHeight: height)
           .containerRelativeFrame(.horizontal) { length, _ in width(length) }
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
         ContinueTile()
           .frame(minHeight: height)
           .containerRelativeFrame(.horizontal) { length, _ in width(length) }
@@ -198,13 +204,31 @@ struct TodayRow: View {
     }
   }
 
-  /// A card's width: the page's less a little, a little less again on the compact row.
+  /// A card's width: the page's less a little, so the next card shows at the edge. The compact
+  /// row keeps it: narrower, the Daily reading's two buttons were cut short.
   private func width(_ length: CGFloat) -> CGFloat {
-    length - WSTokens.Space.lg * (compact ? 2 : 1)
+    length - WSTokens.Space.lg
   }
 
   /// The row's least height: 280 points, 240 on the compact row.
   private var height: CGFloat { WSTokens.Space.xl * (compact ? 6 : 7) }
+}
+
+/// A card at a row's width, or wider where what it holds needs more: its content is offered the
+/// width and the card stands as wide as it comes back, never narrower. A row's card whose buttons
+/// stand whole beside each other (`DailyCard`) grows to hold them rather than cutting a label.
+private struct WideEnough: Layout {
+  let width: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let card = subviews.first else { return .zero }
+    let size = card.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+    return CGSize(width: max(width, size.width), height: size.height)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+  }
 }
 
 /// Where the reader is, as Apple Books holds up the book being read, from History: the latest

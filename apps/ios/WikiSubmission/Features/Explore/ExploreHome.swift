@@ -18,6 +18,7 @@ struct ExploreHome: View {
   @Environment(Router.self) private var router
   @Environment(\.pageMargin) private var margin
   private let catalog = Catalog.shared
+  private let history = History.shared
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// False while the onboarding stands over the rooms: the globe forms and the greeting is typed
   /// only once the page can be seen.
@@ -43,7 +44,7 @@ struct ExploreHome: View {
   @State private var searchingCommunities = false
   @State private var foundCommunity: String?
   /// The region whose every community stands in the See all sheet, with them.
-  @State private var seeingAll: CommunitiesHome.CountryAll?
+  @State private var seeingAll: CommunitiesHome.Directory?
   /// The Library's search, from the search glyph at its heading, and the work chosen in it.
   @State private var searchingLibrary = false
   @State private var foundWork: String?
@@ -62,7 +63,8 @@ struct ExploreHome: View {
   enum Section: CaseIterable {
     /// The Final Testament: every sura, or the introduction and the appendices, chosen as the
     /// Quran tab chooses them, then the rest of the book with no heading of its own, then
-    /// SubmissionAI folded in: its card, the account's chats and the questions of the day.
+    /// SubmissionAI folded in: its card, the account's chats and the questions of the day; then
+    /// the day's row, and Recent last.
     case book
     /// Communities: the person's own area with its cards, the rest by name, or the groups online;
     /// short since the other areas stand as their names, so it comes before the Library again.
@@ -190,17 +192,14 @@ struct ExploreHome: View {
         searchingCommunities = false
       }
     }
-    // A region's every community as a list, the one picked opened here once it has lowered.
+    // Every community as a list, on the region asked for, the one picked opened here once it
+    // has lowered.
     .sheet(item: $seeingAll, onDismiss: {
       guard let id = foundCommunity else { return }
       foundCommunity = nil
       router.show(.community(id))
     }) { all in
-      CountryList(
-        title: all.title, communities: all.items,
-        near: Set(LocalStore.shared.contents.place.map { Community.near(all.items, to: $0) }?.map(\.id) ?? []),
-        own: session.profile?.communityID
-      ) { id in
+      CommunitySearch(communities: communities, focus: all.focus, own: session.profile?.communityID) { id in
         foundCommunity = id
         seeingAll = nil
       }
@@ -291,7 +290,7 @@ struct ExploreHome: View {
             }
             // The languages, the bookmarks and a verse at random, one row (`BookRow`), in the Quran
             // tab's order, as the site sets it, a step closer under the row it follows; what was
-            // read lately stands on Search.
+            // read lately closes the section (`RecentShelf`).
             BookRow {
               Button(ReaderSettings.shared.languagesMark, systemImage: "globe") { choosingLanguages = true }
                 .glassAction(size: .small)
@@ -309,9 +308,14 @@ struct ExploreHome: View {
             // saying what it is: the way in, the chats, the day's questions.
             AskSection()
               .padding(.top, WSTokens.Space.sm)
-            // The day's row under it (`TodayRow`): the Quran tab's own cards, a little narrower
-            // and lower.
+            // The day's row under it (`TodayRow`): the Quran tab's own cards, a little lower.
             TodayRow(compact: true)
+            // What was looked at, searched and asked lately, as Search and the Quran tab hold it,
+            // closing the section; nothing while History is empty, so no gap stands for it.
+            if !RecentShelf.latest(history).isEmpty {
+              RecentShelf(search: { router.show(.search($0)) }, more: { router.show(.history()) })
+                .padding(.top, WSTokens.Space.sm)
+            }
           }
         }
       }
@@ -426,9 +430,9 @@ struct ExploreHome: View {
                           }
                         }
                         if Community.listed(region.items).count > CommunitiesHome.long {
-                          // See all under a long row, as Communities ends one (`CountryList`).
+                          // See all under a long row, as Communities ends one (`CommunitySearch`).
                           Button {
-                            seeingAll = CommunitiesHome.CountryAll(title: region.title, items: region.items)
+                            seeingAll = CommunitiesHome.Directory(focus: Community.areaID(of: region.items))
                           } label: {
                             HStack(spacing: WSTokens.Space.xs) {
                               Text("See all")

@@ -8,10 +8,10 @@ import {
   NavLink,
   Option,
   OptionGroup,
-  OptionHeading,
   OptionList,
   OptionSwitch,
   Sheet,
+  Text,
 } from "@ws/ui";
 import { useEffect, useRef, useState } from "react";
 import { type Place, type ReaderState, readerHref, withSettings } from "../../lib/reader/href";
@@ -233,7 +233,11 @@ export function SettingsSheet({
               settings' panel. */}
             {reading ? null : (
               <section className="mt-md">
-                <OptionHeading alignment="leading">Preview</OptionHeading>
+                {/* A heading of its own, stronger than the groups' captions: the verse is the
+                    sheet's second part, not one more group of switches. */}
+                <Text as="h3" font="heading" className="mb-sm">
+                  Preview
+                </Text>
                 <LanguagesPreview state={state} />
               </section>
             )}

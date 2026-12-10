@@ -74,6 +74,12 @@ reviews its own diff before it asks for approval and lists what it found and fix
   for the owner's review even on an open path, with pictures before and after.
 - **iOS.** A cloud session runs Linux and cannot compile Swift. A pull request that touches
   `apps/ios` says so, and lands only after a green run of the `ios` workflow on its branch.
+- **Android.** No workflow builds the Android app yet. A pull request that touches
+  `apps/android` says whether `pnpm android compile` and `pnpm android unit` ran and where, and
+  one that changes a screen there shows it on an emulator.
+- **Three platforms.** A change to what a screen shows or does says, for the site, the iOS app
+  and the Android app, what changed, what was checked and why a difference is meant. The
+  description's own section asks for it.
 - **Schema.** A migration is applied to production before its pull request merges, since the
   site's build reads the database. Only the owner can do that, so only the owner merges one.
 

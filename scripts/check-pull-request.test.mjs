@@ -15,6 +15,12 @@ const filled = `## What changes
 
 The Library's search finds a work by its translator's name.
 
+## Web, iOS, Android
+
+- Web: the Library's search reads the translator's name. Searched for three translators.
+- iOS: the same search through the same function. Not opened.
+- Android: does not have the Library yet.
+
 ## Pictures
 
 None, the results look as they did.
@@ -38,7 +44,7 @@ By opening this pull request you agree to the contribution terms in \`CONTRIBUTI
 test("the template's own sections are read by heading", () => {
   assert.deepEqual(
     [...sections(template).keys()],
-    ["What changes", "Pictures", "Checked", "Not checked", "Asked by"],
+    ["What changes", "Web, iOS, Android", "Pictures", "Checked", "Not checked", "Asked by"],
   );
 });
 
@@ -48,7 +54,7 @@ test("a written description passes", () => {
 
 test("the template opened and left as it is fails on every written section", () => {
   const problems = bodyProblems(template, template);
-  assert.equal(problems.length, 4);
+  assert.equal(problems.length, 5);
   assert.ok(problems.every((p) => /is written, not left/.test(p)));
   assert.ok(!problems.some((p) => p.includes('"Checked"')));
 });
@@ -61,7 +67,7 @@ test("an empty or missing section is named", () => {
   assert.deepEqual(bodyProblems(filled.replace("## Pictures", "## Photos"), template), [
     'the description has its "Pictures" section',
   ]);
-  assert.equal(bodyProblems("", template).length, 5);
+  assert.equal(bodyProblems("", template).length, 6);
 });
 
 test("a comment alone does not count as writing", () => {

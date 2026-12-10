@@ -144,11 +144,15 @@ struct EmptyState<Action: View>: View {
 /// Every switch in the app: the system's own, on in the accent's violet, since a switch's on
 /// state is a live one. Set once at the root, which sheets inherit, because the app's tint is the
 /// first ink, and a switch left to that fills the color of its own knob in dark. It restyles
-/// nothing else: a toggle in a menu stays the checked row the menu draws. A switch that warns
-/// sets `.toggleStyle(.switch)` and its own tint.
+/// nothing else: a toggle in a menu stays the checked row the menu draws. The label keeps the
+/// first ink, since a menu draws a toggle's glyph in the toggle's tint, which put violet glyphs
+/// beside the menu's buttons. The inner toggle is the system's own style, so this one is not
+/// applied to itself again. A switch that warns sets `.toggleStyle(.switch)` and its own tint.
 struct AccentToggleStyle: ToggleStyle {
   func makeBody(configuration: Configuration) -> some View {
-    Toggle(configuration).tint(WSTokens.Color.tinted)
+    Toggle(isOn: configuration.$isOn) { configuration.label.tint(WSTokens.Color.ink1) }
+      .toggleStyle(.automatic)
+      .tint(WSTokens.Color.tinted)
   }
 }
 

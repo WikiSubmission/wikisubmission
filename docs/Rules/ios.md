@@ -47,7 +47,8 @@ for a sheet about one thing.
 - The accent by name, never by default: the app's tint is the first ink, so bars, menus, alerts
   and rows draw in it, as the system's menus set their glyphs, and a row's glyph stands in the
   first ink beside its words. The accent is given only where it means something: a switch
-  (`AccentToggleStyle`), a choice's checkmark, a link in prose (`linkInk`; a verse number, a
+  (`AccentToggleStyle`, whose label keeps the ink, so a toggle in a menu draws its glyph as the
+  menu's buttons do), a choice's checkmark, a link in prose (`linkInk`; a verse number, a
   footnote's mark), the one action that leads (the tinted button), and a live state (the verse
   recited or picked takes the wash; Nearby, Now). A fold's chevron is the third ink; a glyph
   that only decorates takes an ink, never the accent.

@@ -6,6 +6,7 @@ import {
   EditGlyph,
   FieldDialog,
   GlyphButton,
+  Grid,
   HStack,
   Input,
   Option,
@@ -211,7 +212,9 @@ export function TimeFields({
           </div>
         </HStack>
       ) : (
-        <HStack spacing="sm" wrap>
+        // Two equal columns, start and end, as a form sets a range: a time field's own width
+        // (Safari's is wide) never pushes one over the other.
+        <Grid cols={2} base={2} spacing="sm" alignment="bottom">
           <Labeled id={`${id}-starts`} label="Starts">
             <Input
               id={`${id}-starts`}
@@ -224,16 +227,18 @@ export function TimeFields({
           </Labeled>
           {/* A time field cannot be emptied once set (Safari's Reset puts back what it opened on),
               so the end has its own clear beside it, back to no end. */}
-          <HStack spacing="xs" alignment="bottom">
-            <Labeled id={`${id}-ends`} label="Ends">
-              <Input
-                id={`${id}-ends`}
-                type="time"
-                value={t.ends}
-                disabled={disabled}
-                onChange={(e) => set({ ends: e.target.value })}
-              />
-            </Labeled>
+          <HStack spacing="xs" alignment="bottom" className="min-w-0">
+            <div className="min-w-0 flex-1">
+              <Labeled id={`${id}-ends`} label="Ends">
+                <Input
+                  id={`${id}-ends`}
+                  type="time"
+                  value={t.ends}
+                  disabled={disabled}
+                  onChange={(e) => set({ ends: e.target.value })}
+                />
+              </Labeled>
+            </div>
             {/* Level with the field it clears, beside the name above it. */}
             <div className="flex h-hit items-center">
               <ClearButton
@@ -243,7 +248,7 @@ export function TimeFields({
               />
             </div>
           </HStack>
-        </HStack>
+        </Grid>
       )}
     </VStack>
   );

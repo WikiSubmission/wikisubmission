@@ -27,7 +27,7 @@ What it has, against the iOS app:
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, Settings a sheet not built | The same, Settings whole, notices and History in the bars |
 | The Quran's front | The suras as rows, Search and Bookmarks in the bar | Cards, shelves, the Daily reading, topics, the documents |
-| The reader | Verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after | The same, with every language, Reading mode, the words, recitation, the title's list of suras |
+| The reader | Verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura | The same, with every language, Reading mode, the words, recitation, the cover at its head, and Select, Ask, the reading style and the languages in the menu |
 | A verse's sheet | The verse, Copy, Share, Bookmark | The study: the words, roots, notes, SubmissionAI |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
@@ -86,7 +86,8 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
 - **Surfaces.** Every fill, rim and lift is drawn in `design/Surfaces.kt`, as the iOS app draws
   them in `Glass.swift`: a card is the site's `card-surface` (the frost on the page, the sheen,
   the rim, the hairline and the card's lift), and what floats (the tab bar, a bar's buttons) is
-  the glass tone near opaque with its stroke and lift. The bars are `design/Bars.kt`.
+  the glass tone on the page's with its stroke and lift. The bars are `design/Bars.kt`, a
+  popover or menu `design/Popover.kt`, the reader's title and menu `ReaderChrome.kt`.
 - **Links.** The manifest claims `https` links on `wikisubmission.org`, `www.` and `web.` for
   `/quran`, `/quran/chapters`, `/quran/bookmarks` and a sura's number. `Route.kt` reads an
   address into a place: `/quran/2?verse=255`, the old `/quran/2/255`, `#2:255` and
@@ -120,6 +121,13 @@ The Quran's four tables, read only. The site's link contract
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
 ## Decisions
+
+- 2026-12-10: The reader's bar is the iOS app's: "Sura 2" with a chevron over the name and the
+  verse at the top of the page ("The Heifer · 255/286"), which opens every sura in a popover,
+  those read lately first (`RecentReads`, kept on the phone as on iOS, eight at most), and one
+  More menu. The menu holds Bookmark and Share alone, since Select, Ask, the reading style, the
+  languages and the reciter open screens Android lacks. A popover and the floating glass lay the
+  page's tone under the glass so nothing shows through, since nothing on Android blurs beneath.
 
 - 2026-12-10: The frame and the card were brought to the iOS app's first, on the owner's choice.
   The five tabs stand as the iOS 26 bar does, a capsule of glass with Search on a circle of its

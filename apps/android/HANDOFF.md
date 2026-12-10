@@ -48,7 +48,7 @@ evidence for the review above, not a list of fixes; the owner has not confirmed 
 | The app's frame | Done: five tabs floating, the room's title and avatar on one row | Five tabs (Explore, Quran, Practices, Music, Search), Settings from the avatar on every bar (`apps/ios/WikiSubmission/App/RootView.swift`) |
 | The Quran's front | A plain list of suras, Search and Bookmarks glyphs in the bar (`QuranHome.kt`) | Cards and shelves: the day's row, the suras, the documents, topics, Bookmarks and Random |
 | A verse in the reader | Done: the site's card surface, washed while picked (`glassSurface`) | A card of glass, tinted with the wash while picked or recited (`apps/ios/WikiSubmission/Design/Glass.swift`, `apps/ios/WikiSubmission/Features/Quran/VerseViews.swift`) |
-| The reader's bar | "Sura 2" over the name, Back as round glass; no list of suras, no menu yet | The same title, which opens every sura on a tap, and one menu holding the reader's options (`apps/ios/WikiSubmission/Features/Quran/ReaderView.swift`) |
+| The reader's bar | Done: the title with the verse reached opens every sura, recent first; More holds Bookmark and Share | The same title, which opens every sura on a tap, and one menu holding the reader's options (`apps/ios/WikiSubmission/Features/Quran/ReaderView.swift`) |
 | A verse's sheet | Material's bottom sheet with three chips and the verse (`VerseSheet.kt`) | A study with detents: the words, roots, notes, SubmissionAI (`apps/ios/WikiSubmission/Features/Quran/VerseSheet.swift`) |
 | Bookmarks | Verses by period, a ribbon to remove (`BookmarksScreen.kt`) | Every kind, notes, tags and a filter (`apps/ios/WikiSubmission/Features/Quran/BookmarksView.swift`) |
 | Motion and touch | Material's defaults | The iOS app's arrival motion and haptics |
@@ -105,8 +105,8 @@ Roughly in the order the pieces depend on each other. Each is a request of its o
 started.
 
 1. The look and experience of what exists, brought to the iOS app's: the frame and the card are
-   done; the reader's bar (its list of suras and its menu), the Quran's front and the sheet are
-   next. Show the owner pictures before and after each.
+   done, and so is the reader's bar; the Quran's front, the reader's cover head and the sheet
+   are next. Show the owner pictures before and after each.
 2. Settings behind the avatar, and the bars' notices and History, as each comes to exist.
 3. The offline packs (`docs/Features/offline.md`): the contract is written for both apps, and
    `QuranSource` is where the `quran` pack takes the network's place.

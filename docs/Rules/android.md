@@ -31,7 +31,9 @@ is rewritten as its screens are.
 - A room's bar is its title large at the leading end and the avatar at the trailing end, which
   opens Settings, the room's buttons in one capsule of glass between (`RoomBar`). A pushed
   screen's bar has Back as a round glass button and its name beside it (`StackBar`). The
-  content does not repeat the name.
+  content does not repeat the name. A name that leads to its siblings (a sura's) opens them in
+  a popover where it stands; a screen's options are one More menu. A popover is solid glass,
+  since nothing on Android blurs what passes beneath.
 - A study is a modal bottom sheet. Back closes it before it moves the stack.
 - A room with no screen yet keeps its tab and says in one line that it is not on Android yet.
   Inside a room, only what exists is shown: no row and no link to a screen not built.

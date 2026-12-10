@@ -1,0 +1,232 @@
+package org.wikisubmission.android.features.quran
+
+import android.content.Intent
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.flow.StateFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.AppConfig
+import org.wikisubmission.android.design.BarGlyph
+import org.wikisubmission.android.design.MenuWidth
+import org.wikisubmission.android.design.Popover
+import org.wikisubmission.android.design.PopoverHeight
+import org.wikisubmission.android.design.PopoverWidth
+import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.TABULAR
+import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.tokens.color
+
+/**
+ * The sura's name and number at the bar's leading end, as the iOS app's `SuraTitle`: "Sura 2"
+ * with a chevron, and beneath it the name with the verse the reader has reached ("The Heifer ·
+ * 255/286"). A tap opens every sura where it stands (`ChoiceList`), those read lately first; one
+ * picked takes this one's place.
+ */
+@Composable
+fun SuraTitle(
+  chapter: Int,
+  named: Chapter?,
+  verse: Int?,
+  chapters: List<Chapter>,
+  recent: StateFlow<List<VerseKey>>,
+  onSura: (Int) -> Unit,
+) {
+  var open by remember { mutableStateOf(false) }
+  val number = stringResource(R.string.sura_number, chapter)
+  val name = named?.title(Translation.English)
+  val reached = verse?.takeIf { named != null && it in 1..named.verseCount }
+  val label =
+    when {
+      name == null -> stringResource(R.string.choose_sura_unnamed, number)
+      reached == null -> stringResource(R.string.choose_sura, number, name)
+      else -> stringResource(R.string.choose_sura_at, number, name, reached, named!!.verseCount)
+    }
+  Box {
+    Column(
+      Modifier.clip(RoundedCornerShape(WSTokens.Radius.control))
+        .clickable(onClickLabel = label, role = Role.Button) { open = true }
+        .semantics(mergeDescendants = true) { heading() },
+    ) {
+      Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2), verticalAlignment = Alignment.CenterVertically) {
+        RoleText(number, WSTokens.Role.label, maxLines = 1)
+        Icon(painterResource(R.drawable.expand_more), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
+      }
+      if (name != null) {
+        RoleText(
+          if (reached != null) "$name · $reached/${named.verseCount}" else name,
+          WSTokens.Role.caption,
+          tone = WSTokens.Color.ink3,
+          maxLines = 1,
+          features = TABULAR,
+        )
+      }
+    }
+    val recentKeys by recent.collectAsStateWithLifecycle()
+    val byNumber = chapters.associateBy { it.number }
+    Popover(open, onClose = { open = false }, width = PopoverWidth) {
+      ChoiceList(
+        choices = chapters,
+        recent = recentKeys.mapNotNull { byNumber[it.chapter] },
+        current = chapter,
+      ) {
+        open = false
+        if (it != chapter) onSura(it)
+      }
+    }
+  }
+}
+
+/**
+ * Every sura as a menu of chapters lists them, in a short scrolling list over the page, opened
+ * at the one open with those around it: the number in the third ink, the name, and a check on
+ * the one open. Where some were read lately, they stand first under Recent, the whole book under
+ * Every sura beneath them.
+ */
+@Composable
+private fun ChoiceList(choices: List<Chapter>, recent: List<Chapter>, current: Int, choose: (Int) -> Unit) {
+  val headed = recent.isNotEmpty()
+  // The whole book's rows stand after the recent ones and the two headings, so the one open is
+  // found among its neighbors, a few rows down from the top.
+  val at = choices.indexOfFirst { it.number == current }.coerceAtLeast(0) + if (headed) recent.size + 2 else 0
+  val list = rememberLazyListState(initialFirstVisibleItemIndex = (at - CONTEXT_ROWS).coerceAtLeast(0))
+  LazyColumn(Modifier.heightIn(max = PopoverHeight), state = list) {
+    if (headed) {
+      item(key = "recent-head") { ChoiceHeading(stringResource(R.string.recent)) }
+      items(recent, key = { "recent-${it.number}" }) { ChoiceRow(it, it.number == current, choose) }
+      item(key = "every-head") { ChoiceHeading(stringResource(R.string.every_sura)) }
+    }
+    items(choices, key = { it.number }) { ChoiceRow(it, it.number == current, choose) }
+  }
+}
+
+/** How many rows stand above the one open, so it opens with its neighbors before it. */
+private const val CONTEXT_ROWS = 4
+
+@Composable
+private fun ChoiceHeading(text: String) {
+  RoleText(
+    text,
+    WSTokens.Role.labelSm,
+    Modifier.fillMaxWidth()
+      .padding(horizontal = WSTokens.Space.md)
+      .padding(top = WSTokens.Space.sm, bottom = WSTokens.Space.xs)
+      .semantics { heading() },
+    tone = WSTokens.Color.ink3,
+    weight = FontWeight.SemiBold,
+  )
+}
+
+@Composable
+private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit) {
+  Row(
+    Modifier.fillMaxWidth()
+      .clickable(role = Role.Button) { choose(chapter.number) }
+      .semantics { selected = current }
+      .heightIn(min = WSTokens.Space.hit)
+      .padding(horizontal = WSTokens.Space.md),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    RoleText(
+      chapter.number.toString(),
+      WSTokens.Role.subhead,
+      Modifier.widthIn(min = WSTokens.Space.lg),
+      tone = WSTokens.Color.ink3,
+      features = TABULAR,
+    )
+    RoleText(chapter.title(Translation.English), WSTokens.Role.label, Modifier.weight(1f), maxLines = 1)
+    if (current) {
+      Icon(painterResource(R.drawable.check), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+    }
+  }
+}
+
+/**
+ * The reader's one menu, as the iOS app's `ReaderMenu`: what is most often done here side by side
+ * at its head. On Android it holds what exists yet: keep the sura, and send it. The rest of the
+ * iOS menu (Select, Ask, the reading style, the languages, the reciter) comes with what it opens.
+ */
+@Composable
+fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks) {
+  var open by remember { mutableStateOf(false) }
+  val context = LocalContext.current
+  val list by bookmarks.list.collectAsStateWithLifecycle()
+  val kept = list.any { it.kind == Bookmark.Kind.Chapter && it.ref == chapter.toString() }
+  val subject = named?.let { stringResource(R.string.sura_subject, it.title(Translation.English), chapter) }
+  Box {
+    BarGlyph(R.drawable.more_horiz, stringResource(R.string.more)) { open = true }
+    Popover(open, onClose = { open = false }, width = MenuWidth, trailing = true) {
+      Row(
+        Modifier.fillMaxWidth().padding(WSTokens.Space.sm),
+        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+      ) {
+        MenuCell(
+          if (kept) R.string.bookmarked else R.string.bookmark_add,
+          if (kept) R.drawable.bookmark else R.drawable.bookmark_outline,
+          Modifier.weight(1f),
+        ) {
+          bookmarks.toggle(Bookmark.Kind.Chapter, chapter.toString())
+        }
+        MenuCell(R.string.share, R.drawable.share, Modifier.weight(1f)) {
+          open = false
+          val send =
+            Intent(Intent.ACTION_SEND)
+              .setType("text/plain")
+              .putExtra(Intent.EXTRA_TEXT, "${AppConfig.siteUrl.trimEnd('/')}/quran/$chapter")
+              .apply { if (subject != null) putExtra(Intent.EXTRA_SUBJECT, subject) }
+          context.startActivity(Intent.createChooser(send, null))
+        }
+      }
+    }
+  }
+}
+
+/** One of the actions side by side at a menu's head: its glyph over its name, on the fill. */
+@Composable
+private fun MenuCell(label: Int, @DrawableRes glyph: Int, modifier: Modifier, onClick: () -> Unit) {
+  val name = stringResource(label)
+  Column(
+    modifier.clip(RoundedCornerShape(WSTokens.Radius.control))
+      .background(WSTokens.Color.fill.color)
+      .clickable(role = Role.Button, onClick = onClick)
+      .padding(vertical = WSTokens.Space.sm, horizontal = WSTokens.Space.xs),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+  ) {
+    Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+    RoleText(name, WSTokens.Role.caption, weight = FontWeight.Medium, align = TextAlign.Center, maxLines = 1)
+  }
+}

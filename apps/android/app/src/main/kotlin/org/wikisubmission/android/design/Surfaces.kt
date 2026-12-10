@@ -76,13 +76,15 @@ fun Modifier.glassSurface(radius: Dp = WSTokens.Radius.card, tint: Tone? = null)
 private const val SHEEN_REACH = 0.45f
 
 /**
- * Floating glass: what sits over the page and moves with it, as the tab bar and the bars'
- * buttons. The glass tone, near opaque since nothing here blurs what passes beneath, as the iOS
- * app draws its glass before iOS 26, with the glass's stroke and its lift.
+ * Floating glass: what sits over the page and moves with it, as the tab bar, the bars' buttons
+ * and a popover. The glass tone laid on the page's, so it stands solid: nothing here blurs what
+ * passes beneath, and the glass alone let the words beneath show through it. With the glass's
+ * stroke and its lift, as the iOS app draws its glass before iOS 26.
  */
 @Composable
 fun Modifier.floatingGlass(shape: Shape): Modifier {
   val c = WSTokens.Color
+  val page = c.page.color
   val fill = c.glass.color
   return dropShadow(
       shape,
@@ -94,6 +96,7 @@ fun Modifier.floatingGlass(shape: Shape): Modifier {
     )
     .drawBehind {
       val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
+      drawPath(outline, page)
       drawPath(outline, fill)
     }
     .border(WSTokens.hairline / 2, c.glassStroke.color, shape)

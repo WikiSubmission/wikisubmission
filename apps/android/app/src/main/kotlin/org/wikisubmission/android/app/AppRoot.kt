@@ -125,6 +125,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, onShown: () -> Un
         quran = app.quran,
         catalog = app.catalog,
         bookmarks = app.bookmarks,
+        recent = app.recent,
         onBack = { nav.popBackStack() },
         onSura = { nav.show(Route.Sura(it)) },
       )

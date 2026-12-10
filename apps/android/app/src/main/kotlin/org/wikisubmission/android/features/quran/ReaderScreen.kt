@@ -11,10 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,7 +30,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,8 +68,10 @@ class ReaderModel(private val quran: QuranSource, private val chapter: Int) : Vi
 
 /**
  * The reader: a sura verse by verse, its Arabic beneath each. The bar names the place, the sura
- * over its name ("Sura 2" over "The Heifer"), and the content does not repeat it. A tap on
- * a verse washes it and opens its sheet. `verse` is the one to land on.
+ * over its name and the verse reached, and opens every sura (`SuraTitle`); its menu keeps and
+ * sends the sura (`ReaderMenu`). The content does not repeat the name. A tap on a verse washes
+ * it and opens its sheet. `verse` is the one to land on. The place read is kept among the
+ * recent reads when the reader leaves it or the app goes to the background, as on iOS.
  */
 @Composable
 fun ReaderScreen(
@@ -70,6 +80,7 @@ fun ReaderScreen(
   quran: QuranSource,
   catalog: Catalog,
   bookmarks: Bookmarks,
+  recent: RecentReads,
   onBack: () -> Unit,
   onSura: (Int) -> Unit,
 ) {
@@ -78,24 +89,41 @@ fun ReaderScreen(
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
   // The names arrive apart from the text, so a sura opened from a link reads before it is named.
   LaunchedEffect(Unit) { catalog.load() }
-  val named = (chapters as? Load.Ready)?.value.orEmpty().associateBy { it.number }
+  val all = (chapters as? Load.Ready)?.value.orEmpty()
+  val named = all.associateBy { it.number }
+  val list = rememberLazyListState()
+  // The verse at the top of the page, under the bar: the sura's opening is the list's first item.
+  val reached by remember(list, sura) {
+    derivedStateOf {
+      val verses = (sura as? Load.Ready)?.value?.numbered ?: return@derivedStateOf null
+      val top = list.layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size > 0 } ?: return@derivedStateOf null
+      verses.getOrNull(top.index - 1)?.number
+    }
+  }
+  val keep by rememberUpdatedState {
+    if (sura is Load.Ready) recent.add(VerseKey(chapter, reached ?: 1))
+  }
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  DisposableEffect(lifecycle) {
+    val watch = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) keep() }
+    lifecycle.addObserver(watch)
+    onDispose {
+      lifecycle.removeObserver(watch)
+      keep()
+    }
+  }
 
   RoomScaffold(
     bar = {
       StackBar(
         onBack,
-        title = {
-          // "Sura 2", then its name, as the site and the iOS app name a sura in the reader's bar.
-          Column {
-            RoleText(stringResource(R.string.sura_number, chapter), WSTokens.Role.label, maxLines = 1)
-            named[chapter]?.let { RoleText(it.title(Translation.English), WSTokens.Role.caption, tone = WSTokens.Color.ink3, maxLines = 1) }
-          }
-        },
+        title = { SuraTitle(chapter, named[chapter], reached, all, recent.all, onSura) },
+        actions = { ReaderMenu(chapter, named[chapter], bookmarks) },
       )
     },
   ) { bars ->
     LoadView(sura, retry = model::load) { text ->
-      SuraPage(text, verse, bookmarks, bars, before = named[chapter - 1], after = named[chapter + 1], onSura = onSura)
+      SuraPage(text, verse, bookmarks, list, bars, before = named[chapter - 1], after = named[chapter + 1], onSura = onSura)
     }
   }
 }
@@ -105,13 +133,13 @@ private fun SuraPage(
   text: SuraText,
   land: Int?,
   bookmarks: Bookmarks,
+  list: LazyListState,
   bars: PaddingValues,
   before: Chapter?,
   after: Chapter?,
   onSura: (Int) -> Unit,
 ) {
   val verses = text.numbered
-  val list = rememberLazyListState()
   var picked by rememberSaveable { mutableStateOf<Int?>(null) }
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
   var landed by rememberSaveable { mutableStateOf(false) }

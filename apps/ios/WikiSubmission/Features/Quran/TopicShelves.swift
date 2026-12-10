@@ -40,7 +40,9 @@ enum SubjectKind: String, CaseIterable, Hashable, Identifiable {
 /// of chance, and a chip for each kind that has any after All, which is chosen first; a kind's
 /// chip narrows the row to its own. Each tile opens its topic's page (`TopicView`). With `browse`,
 /// All topics beneath, every topic in a list found by name (`TopicsView`). Explore's book row holds
-/// it under its Explore chip; the Quran tab and Search hold the grid instead (`ExploreGrid`).
+/// it under its Explore chip, without `browse`: View all, every subject as cards in their sheet,
+/// over four dozen tiles of every kind in three rows, with no kinds to choose. The Quran tab and
+/// Search hold the grid instead (`ExploreGrid`).
 /// Until the topics come it stands as its placeholder, its names in place and quiet blank tiles
 /// in the rows, which the topics simply replace, with no motion, so nothing beneath it moves; it
 /// folds away if they never come.
@@ -52,9 +54,13 @@ struct TopicShelves: View {
   @State private var loading = true
   /// The kind the row narrows to; nil for all of them.
   @State private var kind: SubjectKind?
+  /// Every subject as cards in a sheet, from View all on Explore's book row.
+  @State private var sheet: BookSheet.Opening?
 
   /// How many a row holds of a kind; the rest are in its sheet.
   private static let count = 24
+  /// How many Explore's book row holds, three rows of sixteen, every kind mixed.
+  private static let wall = 48
 
   var body: some View {
     let ready = !topics.isEmpty
@@ -92,20 +98,20 @@ struct TopicShelves: View {
         if ready, kinds.count > 1 { RowChips(choices: choices, chosen: kind, choose: choose) }
         row(ready: ready, rows: 1)
       } else {
-        // Explore's book row: the kinds, and at the row's end the search, which opens every subject
-        // in its list with its field (`TopicsView`), as the communities' row ends on its own; then
-        // the tiles in three rows that swipe as one.
-        HStack(spacing: WSTokens.Space.sm) {
-          if ready, kinds.count > 1 { Segmented(choices: choices, chosen: kind, choose: choose) }
-          Spacer(minLength: 0)
-          Button("Search topics", systemImage: "magnifyingglass") { router.show(.topics()) }
-            .labelStyle(.iconOnly)
-            .glassAction(size: .regular)
-            .buttonBorderShape(.circle)
-            .disabled(!ready)
+        // Explore's book row: View all, every subject as cards in their sheet (`BookSheet`), with
+        // no filter or search of its own; then the tiles, every kind mixed, in three rows that
+        // swipe as one.
+        Button { sheet = .init(shelf: .subjects) } label: {
+          HStack(spacing: WSTokens.Space.xs) {
+            Text("View all")
+            Image(systemName: "chevron.right").imageScale(.small)
+          }
         }
+        .glassAction(size: .regular)
+        .disabled(!ready)
         .pageMargins()
         row(ready: ready, rows: 3)
+          .sheet(item: $sheet) { BookSheet(shelf: $0.shelf, listed: $0.listed).environment(router) }
       }
       if browse {
         Button("All topics", systemImage: "list.bullet") { router.show(.topics()) }
@@ -124,7 +130,7 @@ struct TopicShelves: View {
   /// the rows swipe together as one.
   private func row(ready: Bool, rows: Int) -> some View {
     let rows = max(1, rows)
-    let shown = Array((kind.map { $0.of(topics) } ?? topics).prefix(Self.count))
+    let shown = Array((kind.map { $0.of(topics) } ?? topics).prefix(browse ? Self.count : Self.wall))
     let items = Array(shown.enumerated())
     let columns = stride(from: 0, to: items.count, by: rows).map { start in
       Array(items[start..<min(start + rows, items.count)])

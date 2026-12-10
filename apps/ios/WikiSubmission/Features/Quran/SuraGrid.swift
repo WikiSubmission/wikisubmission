@@ -73,13 +73,11 @@ struct BookSheet: View {
   var listed = false
   @Environment(Router.self) private var router
   @Environment(\.dismiss) private var dismiss
-  @State private var order: Order = .standard
+  @AppStorage(Preferences.Key.suraOrder) private var order: SuraOrder = .standard
   @State private var query = ""
   /// Every subject, read for the rows of Explore's list.
   @State private var subjects: Loadable<[LibraryAPI.Topic]> = .idle
   private let catalog = Catalog.shared
-
-  enum Order: Hashable { case standard, revelation }
 
   var body: some View {
     NavigationStack {
@@ -98,14 +96,7 @@ struct BookSheet: View {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
         if shelf == .chapters {
           ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-              Picker("Order", selection: $order) {
-                Text("Standard order").tag(Order.standard)
-                Text("Revelation order").tag(Order.revelation)
-              }
-            } label: {
-              Label("Order", systemImage: "arrow.up.arrow.down")
-            }
+            SuraOrderMenu(order: $order)
           }
         }
         if case .topics(let kind) = shelf {
@@ -153,7 +144,7 @@ struct BookSheet: View {
     switch shelf {
     case .chapters:
       LoadState(state: catalog.chapters, retry: catalog.load) { all in
-        rowList(ordered(all).filter { Self.finds(query, number: $0.chapterNumber, names: $0.names) }) { chapter in
+        rowList(order.ordered(all).filter { Self.finds(query, number: $0.chapterNumber, names: $0.names) }) { chapter in
           Button { go(.sura(chapter.chapterNumber)) } label: { SuraRow(chapter: chapter, thumb: true) }
             .buttonStyle(.plain)
             .contextMenu { SuraMenu(chapter: chapter) }
@@ -226,9 +217,34 @@ struct BookSheet: View {
     router.show(route)
   }
 
-  /// The suras in the order chosen; in revelation order, any without one last, in the book's.
-  private func ordered(_ chapters: [Chapter]) -> [Chapter] {
-    guard order == .revelation else { return chapters }
+}
+
+/// The order the suras stand in, on the Quran tab and in their sheet alike, kept on the phone: the
+/// book's, or as they were revealed.
+enum SuraOrder: String {
+  case standard, revelation
+
+  /// The suras in this order; in revelation order, any without one last, in the book's.
+  func ordered(_ chapters: [Chapter]) -> [Chapter] {
+    guard self == .revelation else { return chapters }
     return chapters.sorted { ($0.revelationOrder ?? .max, $0.chapterNumber) < ($1.revelationOrder ?? .max, $1.chapterNumber) }
+  }
+}
+
+/// The suras' order as a menu: the arrows that say it sorts, the book's order or as revealed. At
+/// the trailing end of the Chapters heading (`SectionHeader`) and of the suras' sheet.
+struct SuraOrderMenu: View {
+  @Binding var order: SuraOrder
+
+  var body: some View {
+    Menu {
+      Picker("Order", selection: $order) {
+        Text("Standard Order").tag(SuraOrder.standard)
+        Text("Revelation Order").tag(SuraOrder.revelation)
+      }
+    } label: {
+      Label("Order", systemImage: "arrow.up.arrow.down")
+    }
+    .accessibilityValue(order == .standard ? "Standard" : "Revelation")
   }
 }

@@ -274,7 +274,10 @@ order (`_explore/explore.tsx`):
 4. Chapters, Appendices and Explore, each a heading over a shelf that scrolls sideways. The
    heading's title opens the whole set in its sheet; a list glyph at its trailing end
    (`data-find`) opens the same set as a list with its field taking the caret
-   (`lib/reader/find.ts`). Explore's subjects are the Library's topics, themes and figures
+   (`lib/reader/find.ts`). After the Chapters' list glyph, at the very trailing end, a menu sets
+   the suras in Standard or Revelation order (`components/reader/sura-order.tsx`), kept in the
+   browser under `ws.quran.order`; the home page's Chapters row follows it, as the app's Quran
+   tab, Explore and the suras' sheet share theirs. Explore's subjects are the Library's topics, themes and figures
    (`components/subject-choice.tsx`): four dozen at random on every visit, with chips that narrow
    them to a kind. Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
    kind of history with the latest chats, as on Search (`history.md`).
@@ -391,6 +394,11 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-09: At the owner's request, the Chapters heading ends on a menu that sets the suras in
+  Standard or Revelation order, on both platforms, after the list glyph. One choice serves every
+  place the suras stand as a shelf (the app keeps it under `ws.quran.order` in UserDefaults, the
+  site the same key in the browser), and the app's suras' sheet reads the same choice rather than
+  starting on the book's order each time.
 - 2026-12-09: At the owner's request, while the Basmalah is recited (verse 0), ﷽ and its line
   fade into the accent and back on a slow breath (`breathe`, 1.8s each way), on the site from
   the player's `data-recited` mark and in the app from the player's current item; under reduced

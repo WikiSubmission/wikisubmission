@@ -14,11 +14,13 @@ struct SectionHeader: View {
   /// The section's whole as a list, a glyph at the trailing end of the title, where `more` opens
   /// it as cards.
   var list: (() -> Void)?
+  /// The suras' order, a menu at the very trailing end, after the list (`SuraOrderMenu`).
+  var order: Binding<SuraOrder>?
 
   var body: some View {
     HStack(spacing: WSTokens.Space.sm) {
       heading
-      if search != nil || list != nil {
+      if trails {
         Spacer(minLength: WSTokens.Space.sm)
       }
       if let list {
@@ -33,10 +35,19 @@ struct SectionHeader: View {
           .glassAction(size: .regular)
           .buttonBorderShape(.circle)
       }
+      if let order {
+        SuraOrderMenu(order: order)
+          .labelStyle(.iconOnly)
+          .glassAction(size: .regular)
+          .buttonBorderShape(.circle)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .pageMargins()
   }
+
+  /// Whether a glyph stands at the trailing end.
+  private var trails: Bool { search != nil || list != nil || order != nil }
 
   private var heading: some View {
     Group {
@@ -53,7 +64,7 @@ struct SectionHeader: View {
     }
     .foregroundStyle(WSTokens.Color.ink1)
     .accessibilityAddTraits(.isHeader)
-    .frame(maxWidth: search == nil && list == nil ? .infinity : nil, alignment: .leading)
+    .frame(maxWidth: trails ? nil : .infinity, alignment: .leading)
     .layoutPriority(1)
   }
 }

@@ -26,6 +26,8 @@ import type { ReactNode } from "react";
 import { DocumentShelf, SubjectExplore, subjectKinds } from "../../../components/book-shelves";
 import { LanguagesButton } from "../../../components/reader/languages-button";
 import { RandomVerseButton } from "../../../components/reader/random-verse";
+import { ShownSuraShelf } from "../../../components/reader/shown-sura-shelf";
+import { SuraOrderButton } from "../../../components/reader/sura-order";
 import { QuranRecent } from "../../../components/recent-row";
 import { ASSISTANT, MESSAGE_PROMPT } from "../../../content/assistant";
 import { BOOKMARKS } from "../../../content/bookmarks";
@@ -44,7 +46,6 @@ import {
 } from "../../../lib/reader/href";
 import { QuranHead } from "./head";
 import { QuranHero } from "./hero";
-import { ShownSuraShelf } from "./shown-sura-shelf";
 
 /** A tile in the chat's row: a question, or New chat. */
 interface Tile {
@@ -95,7 +96,8 @@ export function Explore({
 }: {
   /** The day the suggestions were read for: UTC's, as the page was rendered. */
   day: string;
-  chapters: ChapterSummary[];
+  /** With each one's place in revelation, so the shelf can stand as revealed. */
+  chapters: (ChapterSummary & { revelationOrder?: number | null })[];
   appendices: ReadonlyArray<{ number: number; title: string }>;
   suggestions: Omit<Suggestion, "generatedAt">[];
   /** The Library's topics with how many positions readers may see under each, most first. */
@@ -180,6 +182,7 @@ export function Explore({
             href={chaptersHref(plainState)}
             list="Suras as a list"
             listHref={withView(chaptersHref(plainState), "list")}
+            trailing={<SuraOrderButton />}
           >
             <ShownSuraShelf chapters={chapters} />
           </BookRow>
@@ -228,7 +231,7 @@ export function Explore({
  * A row of the book, headed as the app heads it: the title, which where the row has a whole set
  * (`href`) is the way to it with a chevron after it; at the trailing end, a round glass list glyph
  * that opens the same set as a list with its field taking the caret (`data-find`,
- * `lib/reader/find.ts`). Then its shelf, and close under it any buttons beside it. The heading is
+ * `lib/reader/find.ts`), and after it any control of the row's own (`trailing`: the suras' order). Then its shelf, and close under it any buttons beside it. The heading is
  * an anchor that lands clear of the bars.
  */
 function BookRow({
@@ -237,6 +240,7 @@ function BookRow({
   href,
   list,
   listHref,
+  trailing,
   actions,
   children,
 }: {
@@ -248,6 +252,8 @@ function BookRow({
   list?: string;
   /** The whole set as a list. */
   listHref?: string;
+  /** A control after the list glyph, at the very trailing end: the suras' order. */
+  trailing?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -271,10 +277,15 @@ function BookRow({
               title
             )}
           </Text>
-          {list && listHref ? (
-            <GlyphLink href={listHref} variant="glass" aria-label={list} data-find="">
-              <ListGlyph aria-hidden />
-            </GlyphLink>
+          {(list && listHref) || trailing ? (
+            <HStack spacing="sm">
+              {list && listHref ? (
+                <GlyphLink href={listHref} variant="glass" aria-label={list} data-find="">
+                  <ListGlyph aria-hidden />
+                </GlyphLink>
+              ) : null}
+              {trailing}
+            </HStack>
           ) : null}
         </HStack>
         <VStack>

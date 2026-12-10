@@ -22,6 +22,7 @@ struct ExploreHome: View {
   /// only once the page can be seen.
   @Environment(\.roomsShown) private var roomsShown
   private let suggestions = Suggestions.shared
+  @AppStorage(Preferences.Key.suraOrder) private var suraOrder: SuraOrder = .standard
   /// The Library's shelves with a row of works each, read as the page opens.
   @State private var library: LibraryCatalog?
   @State private var communities: [Community] = []
@@ -266,7 +267,8 @@ struct ExploreHome: View {
             switching(bookShelf, in: .book) {
               switch bookShelf {
               case .chapters:
-                ChapterGrid(chapters: all)
+                // In the order chosen on the Quran tab (`SuraOrderMenu`).
+                ChapterGrid(chapters: suraOrder.ordered(all))
               case .documents:
                 LoadState(state: catalog.documents, retry: catalog.loadDocuments) { documents in
                   DocumentRows(documents: documents)
@@ -566,7 +568,7 @@ struct ExploreHome: View {
 
 /// SubmissionAI's section, on Explore and at the foot of the Quran tab: the way in, Search's card
 /// for it (`WayCard`), which says what the section is, so no heading stands over it; then the
-/// day's questions close beneath it as the site's home sets them, a wall of chips that drifts,
+/// day's questions close beneath it as the site's home sets them, one row of chips that drifts,
 /// faded at both ends, a question waiting in the field for the reader to send or change. The
 /// account's chats stand in Recent (`RecentShelf`), and the way to them all on Search (`ChatsPill`).
 struct AskSection: View {
@@ -582,7 +584,8 @@ struct AskSection: View {
       lead
       if !questions.isEmpty {
         // Outlined, things to try, under the way in on the glass.
-        Bricks(items: questions, weight: \.count, pick: { router.show(.chat(draft: $0)) }, chip: { question in
+        // One row that loops rather than a wall of three, so the section stays light.
+        Bricks(items: questions, rows: 1, weight: \.count, pick: { router.show(.chat(draft: $0)) }, chip: { question in
           // The sparkle before each, as the way in has it: a question for SubmissionAI.
           HStack(spacing: WSTokens.Space.xs) {
             Image(systemName: "sparkles").imageScale(.small)

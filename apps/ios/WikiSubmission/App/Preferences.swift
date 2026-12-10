@@ -21,6 +21,8 @@ enum Preferences {
     /// read, for Settings offline (`WhatsNewStore`).
     static let whatsNewSeen = "ws.whatsNew.seen"
     static let whatsNewEditions = "ws.whatsNew.editions"
+    /// The suras' order on the Quran tab and in their sheet: the book's or as revealed (`SuraOrder`).
+    static let suraOrder = "ws.quran.order"
     /// The reader's mode, languages, reciter and repeat, as JSON (`ReaderSettings`).
     static let readerSettings = "ws.reader.settings"
     /// The searches made on this phone, the latest first (`RecentSearches`).

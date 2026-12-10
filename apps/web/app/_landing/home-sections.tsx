@@ -13,15 +13,11 @@ import {
 } from "@ws/ui";
 import type { ReactNode } from "react";
 import { AskExamples, AskPrompt } from "../../components/ask-prompt";
-import {
-  DocumentShelf,
-  SubjectShelves,
-  SuraShelf,
-  subjectKinds,
-} from "../../components/book-shelves";
+import { DocumentShelf, SubjectShelves, subjectKinds } from "../../components/book-shelves";
 import { WorkCard } from "../../components/library/work-card";
 import { LanguagesButton } from "../../components/reader/languages-button";
 import { RandomVerseButton } from "../../components/reader/random-verse";
+import { ShownSuraShelf } from "../../components/reader/shown-sura-shelf";
 import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
 import { BOOKMARKS } from "../../content/bookmarks";
@@ -32,7 +28,14 @@ import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
 import { tracks } from "../../lib/music/catalog";
 import { getAppendices, getChapters, getChatOpenings } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
-import { bookmarksHref, DOCUMENTS, indexHref, plainState } from "../../lib/reader/href";
+import {
+  bookmarksHref,
+  DOCUMENTS,
+  indexHref,
+  plainState,
+  topicsHref,
+  withView,
+} from "../../lib/reader/href";
 import { MusicChoice } from "./music-choice";
 import { RAIL } from "./pill-rail";
 import { RecentlyRead } from "./recently-read";
@@ -136,7 +139,8 @@ export async function BookSection({ treatment, ask = false }: Placed & { ask?: b
               {
                 id: "chapters",
                 label: "Chapters",
-                row: withActions(<SuraShelf chapters={chapters} />),
+                // In the order chosen at the Quran front's Chapters heading.
+                row: withActions(<ShownSuraShelf chapters={chapters} />),
               },
               {
                 id: "appendices",
@@ -150,7 +154,21 @@ export async function BookSection({ treatment, ask = false }: Placed & { ask?: b
                       // Explore, since its first row is the Library's topics.
                       id: "explore",
                       label: "Explore",
-                      row: withActions(<SubjectShelves kinds={kinds} />),
+                      row: withActions(
+                        <VStack spacing="md">
+                          {/* Every subject as cards, as the app's View all opens their sheet. */}
+                          <div>
+                            <ButtonLink
+                              variant="glass"
+                              href={withView(topicsHref(plainState), "grid")}
+                            >
+                              View all
+                              <ChevronGlyph aria-hidden />
+                            </ButtonLink>
+                          </div>
+                          <SubjectShelves kinds={kinds} />
+                        </VStack>,
+                      ),
                     },
                   ]
                 : []),

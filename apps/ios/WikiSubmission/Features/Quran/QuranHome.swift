@@ -18,6 +18,7 @@ struct QuranHome: View {
   /// The shelf opened whole in a sheet from its row's heading, as cards, or as rows from the list
   /// button at its end. One value, so the sheet never reads the way it was opened a step late.
   @State private var sheet: BookSheet.Opening?
+  @AppStorage(Preferences.Key.suraOrder) private var order: SuraOrder = .standard
   private let catalog = Catalog.shared
   private let history = History.shared
 
@@ -41,8 +42,8 @@ struct QuranHome: View {
           // Recent under the suras, in their band, so the rows keep alternating; it draws nothing
           // while History is empty.
           VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-            shelf(.chapters) {
-              ChapterGrid(chapters: all)
+            shelf(.chapters, order: $order) {
+              ChapterGrid(chapters: order.ordered(all))
             }
             if !RecentShelf.latest(history).isEmpty {
               RecentShelf(search: { router.show(.search($0)) }, more: { router.show(.history()) })
@@ -75,13 +76,16 @@ struct QuranHome: View {
   }
 
   /// A shelf's row under its heading, the heading the way to the whole shelf as cards and the
-  /// list button at its end the way to it as rows.
-  private func shelf<Content: View>(_ shelf: BookShelf, @ViewBuilder content: () -> Content) -> some View {
+  /// list button at its end the way to it as rows; the suras' order, where given, after it.
+  private func shelf<Content: View>(
+    _ shelf: BookShelf, order: Binding<SuraOrder>? = nil, @ViewBuilder content: () -> Content
+  ) -> some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       SectionHeader(
         title: LocalizedStringKey(shelf.title),
         more: { sheet = .init(shelf: shelf) },
-        list: { sheet = .init(shelf: shelf, listed: true) }
+        list: { sheet = .init(shelf: shelf, listed: true) },
+        order: order
       )
       content()
     }

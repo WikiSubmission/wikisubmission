@@ -41,7 +41,7 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   `apps/web/components/history/facts.ts`. A Library work is left out. Nothing while History is
   empty or paused. History is read again as the page opens.
 - **SubmissionAI**: its name, one line, the composer (`AskPrompt`) that raises the chat over the
-  home page, and the day's questions (`getChatOpenings`) as a wall of chips (`Bricks`), each
+  home page, and the day's questions (`getChatOpenings`) as one looping row of chips (`Bricks`), each
   starting a conversation. Shown only where the site has an AI service.
 - **Communities**: the name with a chevron, the way to `/communities`; Physical and Online as
   the communities page's own switch where there are groups online; and a search button that

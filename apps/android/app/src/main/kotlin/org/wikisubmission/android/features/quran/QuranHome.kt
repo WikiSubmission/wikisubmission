@@ -3,87 +3,134 @@ package org.wikisubmission.android.features.quran
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.BarGlyph
+import org.wikisubmission.android.design.CoverThumb
 import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.LocalFrame
+import org.wikisubmission.android.design.PageSection
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.RoomBar
 import org.wikisubmission.android.design.RoomScaffold
+import org.wikisubmission.android.design.RowShelf
+import org.wikisubmission.android.design.SectionHeader
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.tokens.WSTokens
 
-/** The Quran's front: every sura as a row, and the ways to Search and Bookmarks in the bar. */
+/**
+ * The Quran's front, as the iOS app's `QuranHome` opens: the head (the day's verse, where the
+ * reader is, Bookmarks and Random) on the page, then Chapters on the band, every sura a row with
+ * its cover, four to a column that swipes. The appendices, Explore and Ask follow on iOS and wait
+ * here for their screens; Search stands beside the avatar.
+ */
 @Composable
-fun QuranHome(catalog: Catalog, onOpen: (Chapter) -> Unit, onBookmarks: () -> Unit) {
+fun QuranHome(
+  catalog: Catalog,
+  quran: QuranSource,
+  days: DayVerses,
+  recent: RecentReads,
+  onOpen: (Chapter) -> Unit,
+  onVerse: (VerseKey) -> Unit,
+  onBookmarks: () -> Unit,
+) {
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
+  val places by recent.all.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
   val frame = LocalFrame.current
   LaunchedEffect(Unit) { catalog.load() }
 
   RoomScaffold(
     bar = {
-      // Search beside the avatar, as the iOS app's Quran carries it. Bookmarks stands here until
-      // the front holds its card, where the iOS app keeps it.
       RoomBar(stringResource(R.string.quran)) {
         BarGlyph(R.drawable.search, stringResource(R.string.search), frame.openSearch)
-        BarGlyph(R.drawable.bookmark_outline, stringResource(R.string.bookmarks), onBookmarks)
       }
     },
   ) { bars ->
     LoadView(chapters, retry = { scope.launch { catalog.load() } }) { list ->
-      LazyColumn(contentPadding = bars) {
-        items(list, key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }) }
+      // The sections run to the screen's edges, each row keeping the page's margin inside it.
+      val direction = LocalLayoutDirection.current
+      LazyColumn(
+        contentPadding =
+          PaddingValues(
+            start = bars.calculateStartPadding(direction),
+            top = bars.calculateTopPadding(),
+            end = bars.calculateEndPadding(direction),
+            bottom = bars.calculateBottomPadding() + WSTokens.Space.xl,
+          ),
+      ) {
+        item(key = "head") {
+          PageSection(band = false) { QuranHead(list, quran, days, places, onVerse, onBookmarks) }
+        }
+        item(key = "chapters") {
+          PageSection(band = true) {
+            Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+              SectionHeader(stringResource(R.string.chapters))
+              RowShelf(list, key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }) }
+            }
+          }
+        }
       }
     }
   }
 }
 
 /**
- * A sura as a row: its number in the third ink, its name, and beneath it the name as it is said
- * with how many verses it has. One row for a screen reader, which says it whole.
+ * A sura as a row, as the iOS app's `SuraRow` with its thumb: its number in the third ink, its
+ * cover, its name, and beneath it the name as it is said, each on one line. One element for a
+ * screen reader, which says it whole.
  */
 @Composable
 fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  val title = chapter.title(Translation.English)
+  val label = stringResource(R.string.sura_row, chapter.number, title, chapter.titleTransliterated)
   Row(
     modifier.fillMaxWidth()
       .clickable(onClick = onClick)
-      .padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.sm),
-    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
+      .clearAndSetSemantics {
+        contentDescription = label
+        role = Role.Button
+        onClick { onClick(); true }
+      },
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     RoleText(
       chapter.number.toString(),
       WSTokens.Role.subhead,
-      Modifier.widthIn(min = WSTokens.Space.hitSm),
+      Modifier.widthIn(min = WSTokens.Space.lg),
       tone = WSTokens.Color.ink3,
       features = TABULAR,
     )
-    Column {
-      RoleText(chapter.title(Translation.English), WSTokens.Role.label)
-      val verses = pluralStringResource(R.plurals.verse_count, chapter.verseCount, chapter.verseCount)
-      // A sura with no name as it is said shows its verses alone, with nothing before them.
-      RoleText(
-        listOf(chapter.titleTransliterated, verses).filter { it.isNotBlank() }.joinToString(", "),
-        WSTokens.Role.subhead,
-        tone = WSTokens.Color.ink3,
-      )
+    CoverThumb("sura-${chapter.number}")
+    Column(Modifier.weight(1f)) {
+      RoleText(title, WSTokens.Role.label, maxLines = 1)
+      // A sura with no name as it is said shows its verses in its place.
+      val under =
+        chapter.titleTransliterated.ifBlank { pluralStringResource(R.plurals.verse_count, chapter.verseCount, chapter.verseCount) }
+      RoleText(under, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
     }
   }
 }

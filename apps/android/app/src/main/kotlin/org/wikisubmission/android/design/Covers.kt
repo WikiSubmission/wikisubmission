@@ -1,0 +1,88 @@
+package org.wikisubmission.android.design
+
+import android.content.res.AssetManager
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.tokens.color
+
+/**
+ * The painted covers (docs/Design/COVERS.md), the web's own files in `packages/ui/assets/covers`,
+ * bundled as the app's assets as the iOS app bundles them. Each is decoded at about the size it
+ * is shown at, away from the main thread, and kept, so a shelf of 114 stays light.
+ */
+object Covers {
+  private val kept = LruCache<String, ImageBitmap>(KEPT)
+
+  private fun file(visual: String) = "cover-$visual-1200x1600.webp"
+
+  /** The cover for a visual, such as `sura-2`, at least `pixels` on its long side, or null where none is bundled. */
+  suspend fun image(assets: AssetManager, visual: String, pixels: Int): ImageBitmap? {
+    val key = "$visual-$pixels"
+    kept.get(key)?.let { return it }
+    val image =
+      withContext(Dispatchers.IO) {
+        runCatching {
+          val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+          assets.open(file(visual)).use { BitmapFactory.decodeStream(it, null, bounds) }
+          var sample = 1
+          while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= pixels) sample *= 2
+          val options = BitmapFactory.Options().apply { inSampleSize = sample }
+          assets.open(file(visual)).use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
+        }.getOrNull()
+      }
+    if (image != null) kept.put(key, image)
+    return image
+  }
+
+  /** How many decoded covers are kept at once: a shelf's worth of thumbs and the cards. */
+  private const val KEPT = 160
+}
+
+/** A cover as it loads: null until it has, or where none is bundled. */
+@Composable
+fun rememberCover(visual: String, pixels: Int): ImageBitmap? {
+  val assets = LocalContext.current.assets
+  val image by produceState<ImageBitmap?>(null, visual, pixels) { value = Covers.image(assets, visual, pixels) }
+  return image
+}
+
+/**
+ * A cover at a row's size, as the iOS app's `CoverThumb`: the painting cropped to its middle in a
+ * square a hit wide at the control radius, inside its rim; the plain fill until it loads. The row
+ * names it, so it says nothing to a screen reader.
+ */
+@Composable
+fun CoverThumb(visual: String, modifier: Modifier = Modifier) {
+  val shape = RoundedCornerShape(WSTokens.Radius.control)
+  // Three times the square, for the sharpest screen.
+  val image = rememberCover(visual, THUMB_PIXELS)
+  Box(
+    modifier.size(WSTokens.Space.hit)
+      .clip(shape)
+      .background(WSTokens.Color.fill.color)
+      .border(WSTokens.hairline, WSTokens.Color.cardEdge.color, shape),
+  ) {
+    if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+  }
+}
+
+private const val THUMB_PIXELS = 160

@@ -60,6 +60,8 @@ android {
       // The Quran face the site sets scripture in, from the web app's fonts, with its license,
       // which the SIL Open Font License asks to travel with the font.
       assets.directories += "../../web/app/fonts"
+      // The painted covers the site and the iOS app draw, from their one folder in packages/ui.
+      assets.directories += "../../../packages/ui/assets/covers"
     }
   }
 

@@ -1,0 +1,135 @@
+package org.wikisubmission.android.design
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import kotlin.math.ceil
+import org.wikisubmission.tokens.Tone
+import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.tokens.color
+
+/**
+ * A section of a room's front, as the iOS app's `pageSection`: a step of space above and below,
+ * on the band where `band` asks, so the sections alternate between the band and the page.
+ */
+@Composable
+fun PageSection(band: Boolean, content: @Composable () -> Unit) {
+  Box(
+    Modifier.fillMaxWidth()
+      .then(if (band) Modifier.background(WSTokens.Color.band.color) else Modifier)
+      .padding(vertical = WSTokens.Space.lg),
+  ) {
+    content()
+  }
+}
+
+/** A section's heading over its row, in the title role at the page's margin, as the iOS app's `SectionHeader`. */
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier) {
+  RoleText(
+    title,
+    WSTokens.Role.title,
+    modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin).semantics { heading() },
+  )
+}
+
+/**
+ * Rows in columns that scroll sideways a column at a time, filled a column at a time in the order
+ * given, as the iOS app's `RowShelf` and Apple Music's lists on a shelf: `rows` to a column, a
+ * column one and two thirds to a phone, so the next one's edge invites the swipe.
+ */
+@Composable
+fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, row: @Composable (T) -> Unit) {
+  val columns = items.chunked(rows.coerceAtLeast(1))
+  val list = rememberLazyListState()
+  val margin = WSTokens.Space.pageMargin
+  val gap = WSTokens.Space.sm
+  BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val width = columnWidth(maxWidth - margin * 2, gap)
+    LazyRow(
+      state = list,
+      contentPadding = PaddingValues(horizontal = margin),
+      horizontalArrangement = Arrangement.spacedBy(gap),
+      flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
+    ) {
+      items(columns.size, key = { key(columns[it].first()) }) { c ->
+        Column(Modifier.width(width)) {
+          for (item in columns[c]) Box(Modifier.padding(vertical = WSTokens.Space.xs)) { row(item) }
+        }
+      }
+    }
+  }
+}
+
+/** A tile's share of a phone's width, one and two thirds, as the site's `shelf-lg` holds it. */
+private const val TILES_SHARE = 1.65f
+
+private fun columnWidth(width: Dp, gap: Dp): Dp = (width - gap * (ceil(TILES_SHARE) - 1)) / TILES_SHARE
+
+/**
+ * An action that floats, small: glass without the accent, its glyph before its label, set
+ * semibold as the system's own buttons are, as the iOS app's `glassAction(size: .small)`. A label
+ * alone or a glyph alone where the other is null.
+ */
+@Composable
+fun GlassAction(label: String?, @DrawableRes glyph: Int?, onClick: () -> Unit, modifier: Modifier = Modifier, description: String? = label) {
+  Row(
+    modifier.heightIn(min = WSTokens.Space.hitSm)
+      .clip(CircleShape)
+      .floatingGlass(CircleShape)
+      .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+      .padding(horizontal = if (label == null) WSTokens.Space.xs else WSTokens.Space.controlXSm),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    if (glyph != null) {
+      Icon(
+        painterResource(glyph),
+        contentDescription = if (label == null) description else null,
+        Modifier.size(WSTokens.Icon.sm),
+        tint = WSTokens.Color.ink1.color,
+      )
+    }
+    if (label != null) RoleText(label, WSTokens.Role.labelSm, weight = FontWeight.SemiBold, maxLines = 1)
+  }
+}
+
+/** How far through, as the system's linear progress: a capsule track and its fill in one ink. */
+@Composable
+fun ProgressLine(fraction: Float, tone: Tone, modifier: Modifier = Modifier) {
+  val ink = tone.color
+  Box(modifier.fillMaxWidth().height(WSTokens.hairline * 4).clip(CircleShape).background(ink.copy(alpha = TRACK))) {
+    Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(WSTokens.hairline * 4).clip(CircleShape).background(ink))
+  }
+}
+
+/** The track under a progress line: its ink held back, as the system's track is. */
+private const val TRACK = 0.3f

@@ -115,7 +115,15 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, onShown: () -> Un
 
   NavHost(nav, startDestination = QuranFront) {
     composable<QuranFront> {
-      QuranHome(app.catalog, onOpen = { nav.show(Route.Sura(it.number)) }, onBookmarks = { nav.show(Route.Bookmarks) })
+      QuranHome(
+        app.catalog,
+        app.quran,
+        app.days,
+        app.recent,
+        onOpen = { nav.show(Route.Sura(it.number)) },
+        onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
+        onBookmarks = { nav.show(Route.Bookmarks) },
+      )
     }
     composable<Reader> { entry ->
       val reader = entry.toRoute<Reader>()

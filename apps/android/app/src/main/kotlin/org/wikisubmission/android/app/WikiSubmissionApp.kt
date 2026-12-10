@@ -7,6 +7,7 @@ import org.wikisubmission.android.backend.Rest
 import org.wikisubmission.android.features.quran.Bookmarks
 import org.wikisubmission.android.features.quran.RecentReads
 import org.wikisubmission.android.features.quran.Catalog
+import org.wikisubmission.android.features.quran.DayVerses
 import org.wikisubmission.android.features.quran.NetworkQuran
 import org.wikisubmission.android.features.quran.QuranSource
 
@@ -24,9 +25,14 @@ class WikiSubmissionApp : Application() {
   lateinit var recent: RecentReads
     private set
 
+  lateinit var days: DayVerses
+    private set
+
   override fun onCreate() {
     super.onCreate()
-    quran = NetworkQuran(Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey))
+    val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
+    quran = NetworkQuran(rest)
+    days = DayVerses(rest)
     catalog = Catalog(quran)
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store)

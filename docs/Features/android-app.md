@@ -8,7 +8,8 @@ file in the same change that makes it stale.
 A Kotlin and Jetpack Compose app for Android 8 and later. It is not published. It holds one
 reading flow, whole: a verse link opens the sura at the verse with no account, a tap on a verse
 raises its sheet, Bookmark keeps the verse on the phone, and Bookmarks lists it after the app is
-closed and opened again. The Quran's front lists the suras and opens the same reader, and the
+closed and opened again. The Quran's front opens as the iOS app's does, the day's verse and the
+sura being read on its cover, then every sura on a shelf, and opens the same reader; the
 system's Back returns to where the reader came from. The rooms stand behind the iOS app's tab
 bar, Explore first; the Quran is the one room built, and the others show that they are not on
 Android yet.
@@ -26,7 +27,7 @@ What it has, against the iOS app:
 | | Android | iOS |
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, Settings a sheet not built | The same, Settings whole, notices and History in the bars |
-| The Quran's front | The suras as rows, Search and Bookmarks in the bar | Cards, shelves, the Daily reading, topics, the documents |
+| The Quran's front | The day's verse, where the reader is on its cover, Bookmarks and Random, Chapters as a shelf of rows with their covers | The same, with the Daily reading's card, the languages, the shelves' sheets and order, Recent, the appendices, Explore and Ask |
 | The reader | Verses in English with the Arabic, subtitles, footnotes, the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura | The same, with every language, Reading mode, the words, recitation, the cover at its head, and Select, Ask, the reading style and the languages in the menu |
 | A verse's sheet | The verse, Copy, Share, Bookmark | The study: the words, roots, notes, SubmissionAI |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
@@ -83,6 +84,13 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   the reader and Bookmarks on one stack with the front at its foot. A sura opened over a sura
   takes its place as a new entry, so it reads its own text and lands on its own verse. A link
   opens the Quran room and takes its place on that stack.
+- **The Quran's front.** The head stands on the page, Chapters on the band, as the iOS app
+  alternates them. The day's verse is the row the nightly run wrote for today's date in UTC
+  (`DayVerses.kt`, `quran_days`), and where none can be read, one drawn for the day from the
+  whole book, the same all day, as the iOS app draws it; Another draws one at random for as long
+  as the front stands. Continue is the first of the places the reader kept (`RecentReads`), or
+  Sura 1 to begin. The covers are the site's own files in `packages/ui/assets/covers`, bundled
+  as assets and decoded at the size shown (`design/Covers.kt`).
 - **Surfaces.** Every fill, rim and lift is drawn in `design/Surfaces.kt`, as the iOS app draws
   them in `Glass.swift`: a card is the site's `card-surface` (the frost on the page, the sheen,
   the rim, the hairline and the card's lift), and what floats (the tab bar, a bar's buttons) is
@@ -107,20 +115,30 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
 ## What it stores
 
 One JSON file in the app's private files, written by `LocalStore.kt`:
-`{"version": 1, "bookmarks": [...]}`, each
+`{"version": 1, "bookmarks": [...], "recent_reads": [...]}`, each
 bookmark `{kind, ref, note, tags, created_at}`, the shape the iOS app's own kept file and the
-site's guest copy keep. Only `verse` is written today. A key the app does not know is kept as it
+site's guest copy keep, and each recent place a key ("2:255"), newest first. Only `verse` and
+`chapter` bookmarks are written today. A key the app does not know is kept as it
 was found. A file that cannot be read is treated as empty, and the next bookmark kept writes a
 new one over it. Nothing else is
 stored, and nothing is sent anywhere but the reads above.
 
 ## What it touches
 
-The Quran's four tables, read only. The site's link contract
+The Quran's four tables and the day's verse (`quran_days`), read only. The site's link contract
 (`packages/site/src/app-links.json`), which a unit test holds the manifest and `Route.kt` to.
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
 ## Decisions
+
+- 2026-12-10: The Quran's front is the iOS app's, as far as Android has screens for: the day's
+  verse on glass and the Continue card on its cover in a row that swipes, Bookmarks and Random
+  beneath, then Chapters, four rows to a column with each sura's cover, a column at a time.
+  Bookmarks moved out of the bar into the head, where the iOS app keeps it. The Daily reading's
+  card, the languages, the shelf's sheets and order, Recent, the appendices, Explore and Ask wait
+  for their screens, and the Continue card reads the reader's kept place until History exists.
+  The Backdrop behind the head is not drawn yet. The covers are bundled, about 16 MB, as the
+  iOS app bundles them.
 
 - 2026-12-10: The reader's bar is the iOS app's: "Sura 2" with a chevron over the name and the
   verse at the top of the page ("The Heifer · 255/286"), which opens every sura in a popover,

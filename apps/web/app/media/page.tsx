@@ -19,15 +19,15 @@ const meta: PageMeta = {
 export const metadata = pageMeta(meta);
 
 /**
- * Media's own page, the navbar's group's press: what the group holds as a heading alone, the way
- * to its front with its chevron (`ShelfName`). Music alone for now; the Archive joins it as a
+ * Media's own page, the navbar's group's press: what the group holds as a heading alone, a step
+ * below the title, the way to its front with its chevron (`ShelfName`). Music alone for now; the Archive joins it as a
  * heading of its own when it is live.
  */
 export default function Media() {
   return (
     <Page header={<PageHeader title={group.label} />} backdrop="echo">
       <JsonLd page={meta} />
-      <ShelfName href={site.music} title="Music" font="title" level="h2" />
+      <ShelfName href={site.music} title="Music" font="heading" level="h2" />
     </Page>
   );
 }

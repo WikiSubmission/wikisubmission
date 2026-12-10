@@ -18,7 +18,7 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 - `packages/site/src/index.ts`: `home` on a `SiteGroup`, the group's page. A test holds it to a
   path of its own that no other group and none of its links share.
 - `apps/web/components/shelf-name.tsx`: `ShelfName`, a heading with its chevron, the way to a
-  front, at the title's size on Scripture and Media.
+  front, at the heading's size on Scripture and Media, a step below the page's title.
 - `apps/web/components/group-directory.tsx`: `GroupDirectory`, Nonprofit's cards.
 - `apps/web/app/scripture/page.tsx`, `apps/web/app/media/page.tsx` and
   `apps/web/app/nonprofit/page.tsx`: the pages.
@@ -29,7 +29,8 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 ## How it works
 
-- Scripture and Media list a live link as its heading (`ShelfName`), at the title's size, its
+- Scripture and Media list a live link as its heading (`ShelfName`), at the heading's size, a
+  step below the page's title so the two never read as one list, its
   chevron at the middle of its small letters (`heading-chevron`), a press opening its front; hover eases it
   to the second ink. Scripture then names the Old & New Testament in the third ink, with no link
   and a Coming soon pill at the same middle (`heading-mark`): the site map's Bible is planned,
@@ -58,6 +59,9 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 
 ## Decisions
 
+- 2026-12-10: At the owner's request, Scripture's title stands on the flourish, the drawing
+  the Quran's front opens on, and its books, with Media's, drop to the heading's size, since at
+  the title's size they read as more of the same header.
 - 2026-12-09: At the owner's request, Scripture and Media show what they hold as the home page
   does, in place of one card each in a filled tone that repeated the page's lede and read off
   brand. The pages keep their title and drop their lede, since the section's heading names it.

@@ -13,6 +13,7 @@ import org.wikisubmission.android.features.quran.RecentReads
 import org.wikisubmission.android.features.quran.SuraOrdering
 import org.wikisubmission.android.features.quran.Catalog
 import org.wikisubmission.android.features.quran.DocumentReads
+import org.wikisubmission.android.features.daily.DailyReads
 import org.wikisubmission.android.features.quran.DayVerses
 import org.wikisubmission.android.features.quran.TableQuran
 import org.wikisubmission.android.features.quran.QuranSource
@@ -54,6 +55,7 @@ class WikiSubmissionApp : Application() {
     private set
 
   lateinit var days: DayVerses
+  lateinit var daily: DailyReads
     private set
 
   lateinit var settings: ReaderSettings
@@ -118,6 +120,7 @@ class WikiSubmissionApp : Application() {
     val tables = PackedTables(content, packs, rest)
     quran = TableQuran(tables)
     days = DayVerses(rest)
+    daily = DailyReads(rest)
     catalog = Catalog(quran, DocumentReads(tables))
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)

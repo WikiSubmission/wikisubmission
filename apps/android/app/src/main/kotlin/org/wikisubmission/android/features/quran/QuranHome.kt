@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.features.daily.DailyReads
+
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.GlassAction
 import androidx.compose.runtime.setValue
@@ -57,6 +59,8 @@ fun QuranHome(
   catalog: Catalog,
   quran: QuranSource,
   days: DayVerses,
+  daily: DailyReads,
+  bookmarks: Bookmarks,
   recent: RecentReads,
   onOpen: (Chapter) -> Unit,
   onVerse: (VerseKey) -> Unit,
@@ -100,7 +104,7 @@ fun QuranHome(
           ),
       ) {
         item(key = "head") {
-          PageSection(band = false) { QuranHead(list, quran, days, places, onVerse, onBookmarks) }
+          PageSection(band = false) { QuranHead(list, quran, catalog, days, daily, bookmarks, places, onVerse, onBookmarks) }
         }
         item(key = "chapters") {
           PageSection(band = true) {

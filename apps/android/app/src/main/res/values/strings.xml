@@ -272,4 +272,13 @@
   <string name="none">None</string>
   <string name="continue_on">Continue</string>
   <string name="not_saved">Not saved. Try again.</string>
+  <string name="learn">Learn</string>
+  <string name="passage">Passage</string>
+  <string name="topic">Topic</string>
+  <string name="range_to">to</string>
+  <string name="open_daily_reading">Open Daily reading</string>
+  <string name="read_on">Read on</string>
+  <string name="sura_named">Sura %1$d, %2$s</string>
+  <string name="days_passage_in_reader">The day\'s passage, in the reader</string>
+  <string name="days_sura_in_reader">The day\'s sura, in the reader</string>
 </resources>

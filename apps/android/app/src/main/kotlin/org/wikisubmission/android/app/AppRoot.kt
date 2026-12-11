@@ -213,6 +213,8 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
         app.catalog,
         app.quran,
         app.days,
+        app.daily,
+        app.bookmarks,
         app.recent,
         onOpen = { nav.show(Route.Sura(it.number)) },
         onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },

@@ -1,5 +1,10 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.features.daily.DailyCard
+import org.wikisubmission.android.features.daily.DailyReads
+import org.wikisubmission.android.features.daily.QuranDay
+import org.wikisubmission.android.features.daily.StudySheet
+
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.Crossfade
@@ -70,21 +75,26 @@ import org.wikisubmission.tokens.color
 /**
  * The head of the Quran's front, as the iOS app's `QuranHead`: the day's row (the day's verse,
  * then where the reader is), then the languages read, which raise their choices, and the ways in
- * that need no choosing, Bookmarks and Random. The Daily reading's card waits for its screen.
+ * that need no choosing, Bookmarks and Random.
  */
 @Composable
 fun QuranHead(
   chapters: List<Chapter>,
   quran: QuranSource,
+  catalog: Catalog,
   days: DayVerses,
+  daily: DailyReads,
+  bookmarks: Bookmarks,
   places: List<VerseKey>,
   onVerse: (VerseKey) -> Unit,
   onBookmarks: () -> Unit,
 ) {
+  var studying by remember { mutableStateOf<QuranDay?>(null) }
+  studying?.let { day -> StudySheet(day, quran, catalog, bookmarks, onVerse, onClose = { studying = null }) }
   var choosingLanguages by remember { mutableStateOf(false) }
   if (choosingLanguages) LanguagesSheet(quran) { choosingLanguages = false }
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-    TodayRow(chapters, quran, days, places, onVerse)
+    TodayRow(chapters, quran, days, daily, places, onVerse, onLearn = { studying = it })
     // The labels stand whole on one line, the row scrolling sideways where they outgrow it.
     Row(
       Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
@@ -107,7 +117,7 @@ fun QuranHead(
 }
 
 /**
- * The day's row that swipes: each card the page's width less a step, so the next one's edge says
+ * The day's row that swipes, the Daily reading's card first where a day is written for today: each card the page's width less a step, so the next one's edge says
  * the row swipes, the two the height of the taller and at least the row's least height.
  */
 @Composable
@@ -115,9 +125,13 @@ private fun TodayRow(
   chapters: List<Chapter>,
   quran: QuranSource,
   days: DayVerses,
+  daily: DailyReads,
   places: List<VerseKey>,
   onVerse: (VerseKey) -> Unit,
+  onLearn: (QuranDay) -> Unit,
 ) {
+  // Read each time the row is composed anew; a read that fails or finds no day leaves no card.
+  val today by produceState<QuranDay?>(null, daily) { value = runCatching { daily.day(DailyReads.today()) }.getOrNull() }
   val margin = WSTokens.Space.pageMargin
   BoxWithConstraints(Modifier.fillMaxWidth()) {
     val width = maxWidth - margin * 2 - WSTokens.Space.lg
@@ -128,6 +142,10 @@ private fun TodayRow(
       horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     ) {
       val card = Modifier.width(width).heightIn(min = ROW_HEIGHT).fillMaxHeight()
+      today?.let { day ->
+        // The others' width, the title wrapping in it: Learn alone always stands whole there.
+        DailyCard(day, onLearn = { onLearn(day) }, onPassage = { day.from?.let(onVerse) }, card)
+      }
       DayVerseCard(chapters, quran, days, onVerse, card)
       ContinueTile(chapters, places.firstOrNull(), onVerse, card)
     }

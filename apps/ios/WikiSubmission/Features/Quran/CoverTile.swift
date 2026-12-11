@@ -299,11 +299,9 @@ struct Choice: Identifiable {
 }
 
 /// A name as the door to its siblings: a tap opens them all as a short list where it stands
-/// (`ChoiceList`), those read lately first where there are any, and one picked takes this one's
-/// place.
+/// (`ChoiceList`), and one picked takes this one's place.
 struct Chooser<Label: View>: View {
   let choices: [Choice]
-  var recent: [Choice] = []
   let current: String
   let choose: (String) -> Void
   @ViewBuilder var label: Label
@@ -313,7 +311,7 @@ struct Chooser<Label: View>: View {
     Button { open = true } label: { label.contentShape(Rectangle()) }
       .buttonStyle(.plain)
       .popover(isPresented: $open) {
-        ChoiceList(choices: choices, recent: recent, current: current) { id in
+        ChoiceList(choices: choices, current: current) { id in
           open = false
           if id != current { choose(id) }
         }
@@ -323,23 +321,16 @@ struct Chooser<Label: View>: View {
 
 /// Every choice as a menu of chapters lists them, in a short scrolling list over the page, opened
 /// at the one open with those around it: the number in the third ink, the name, and a check on the
-/// one open. Where some were read lately (`RecentReads`), they stand first under Recent, the
-/// whole book under Every sura beneath them.
+/// one open.
 struct ChoiceList: View {
   let choices: [Choice]
-  var recent: [Choice] = []
   let current: String
   let choose: (String) -> Void
 
   var body: some View {
     ScrollViewReader { proxy in
       List {
-        if !recent.isEmpty {
-          Section("Recent") { ForEach(recent) { row($0, id: "recent-\($0.id)") } }
-          Section("Every sura") { ForEach(choices) { row($0, id: $0.id) } }
-        } else {
-          ForEach(choices) { row($0, id: $0.id) }
-        }
+        ForEach(choices) { row($0) }
       }
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
@@ -349,9 +340,8 @@ struct ChoiceList: View {
     .presentationCompactAdaptation(.popover)
   }
 
-  /// One choice's row. The recent rows carry ids of their own, so the scroll to the one open
-  /// lands in the whole book, where its neighbors are.
-  private func row(_ choice: Choice, id: String) -> some View {
+  /// One choice's row.
+  private func row(_ choice: Choice) -> some View {
     Button { choose(choice.id) } label: {
       HStack(spacing: WSTokens.Space.sm) {
         Text(choice.number)
@@ -370,7 +360,7 @@ struct ChoiceList: View {
     .buttonStyle(.plain)
     .listRowBackground(Color.clear)
     .accessibilityAddTraits(choice.id == current ? .isSelected : [])
-    .id(id)
+    .id(choice.id)
   }
 }
 
@@ -397,8 +387,6 @@ struct CoverHead: View {
   var subtitle: String?
   var facts: String = ""
   var choices: [Choice] = []
-  /// Those read lately, first in the list the name opens.
-  var recent: [Choice] = []
   var current = ""
   var choose: (String) -> Void = { _ in }
   /// Whether the tile stands in for a painting not yet made. Without (a document), such a page
@@ -430,7 +418,7 @@ struct CoverHead: View {
       } else {
         // The name is still the way to another sura, but bare: the chevron is the bar's, on the
         // small name that stands there once this one has scrolled under it (`SuraTitle`).
-        Chooser(choices: choices, recent: recent, current: current, choose: choose) { title }
+        Chooser(choices: choices, current: current, choose: choose) { title }
           .accessibilityLabel("\(name). Choose another")
           .accessibilityAddTraits(.isHeader)
       }
@@ -536,12 +524,5 @@ extension Chapter {
   /// Every sura, to choose one from where a sura's name stands.
   @MainActor static var choices: [Choice] {
     (Catalog.shared.chapters.value ?? []).map { Choice(id: "\($0.chapterNumber)", number: "\($0.chapterNumber)", name: $0.title) }
-  }
-
-  /// The suras read lately, the latest first, to head that list (`RecentReads`).
-  @MainActor static var recentChoices: [Choice] {
-    RecentReads.all.compactMap { place in
-      Catalog.shared.chapter(place.chapter).map { Choice(id: "\($0.chapterNumber)", number: "\($0.chapterNumber)", name: $0.title) }
-    }
   }
 }

@@ -157,7 +157,7 @@ struct SuraTitle: View {
   @Environment(Router.self) private var router
 
   var body: some View {
-    Chooser(choices: Chapter.choices, recent: Chapter.recentChoices, current: "\(chapter.chapterNumber)", choose: { id in
+    Chooser(choices: Chapter.choices, current: "\(chapter.chapterNumber)", choose: { id in
       if let n = Int(id) { router.replaceTop(with: .sura(n)) }
     }) {
       VStack(alignment: .leading, spacing: 0) {

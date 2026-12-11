@@ -781,7 +781,7 @@ private struct Opening: View {
       CoverHead(
         visual: "sura-\(chapter.chapterNumber)", tone: ChapterTile.tone(chapter.chapterNumber), space: space, up: $heroUp,
         name: chapter.title, subtitle: chapter.titleTransliterated, facts: chapter.facts,
-        choices: Chapter.choices, recent: Chapter.recentChoices, current: "\(chapter.chapterNumber)",
+        choices: Chapter.choices, current: "\(chapter.chapterNumber)",
         choose: { id in if let n = Int(id) { router.replaceTop(with: .sura(n)) } }
       )
       if let basmalah = text.basmalah {

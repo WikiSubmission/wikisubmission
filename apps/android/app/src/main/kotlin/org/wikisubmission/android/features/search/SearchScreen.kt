@@ -199,7 +199,7 @@ fun SearchScreen(
 /** The bar's room above and the tab bar's below, which the lists keep inside their own padding. */
 private val LocalBars = compositionLocalOf { PaddingValues() }
 
-/** The list's room under the field, a page's margin on each side and the tab bar's below. */
+/** The list's room: the bar's above, a page's margin on each side and the tab bar's below; a section's title brings its own space. */
 private val listPadding: PaddingValues
   @Composable
   get() {
@@ -207,7 +207,7 @@ private val listPadding: PaddingValues
     return PaddingValues(
       start = WSTokens.Space.pageMargin,
       end = WSTokens.Space.pageMargin,
-      top = bars.calculateTopPadding() + WSTokens.Space.xs,
+      top = bars.calculateTopPadding(),
       bottom = bars.calculateBottomPadding() + WSTokens.Space.xl,
     )
   }
@@ -394,7 +394,8 @@ private fun segmentLabel(segment: Segment): String =
 @Composable
 private fun Filters(found: List<Segment>, chosen: Segment, choose: (Segment) -> Unit, order: Order?, setOrder: (Order) -> Unit) {
   Row(
-    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs),
+    // Space above only: the bar's own margin closes the row beneath.
+    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = WSTokens.Space.pageMargin, end = WSTokens.Space.pageMargin, top = WSTokens.Space.xs),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
     verticalAlignment = Alignment.CenterVertically,
   ) {

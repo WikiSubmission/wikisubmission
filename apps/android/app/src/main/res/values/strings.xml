@@ -378,4 +378,28 @@
   <string name="select_all">Select All</string>
   <string name="deselect_all">Deselect All</string>
   <string name="text">Text</string>
+  <string name="details">Details</string>
+  <string name="no_root">No root</string>
+  <string name="root">Root</string>
+  <string name="meanings">Meanings</string>
+  <string name="every_form">Every form %1$s</string>
+  <string name="form_choice">%1$s %2$s %3$s</string>
+  <plurals name="root_words">
+    <item quantity="one">word</item>
+    <item quantity="other">words</item>
+  </plurals>
+  <plurals name="root_verses">
+    <item quantity="one">verse</item>
+    <item quantity="other">verses</item>
+  </plurals>
+  <plurals name="root_forms">
+    <item quantity="one">form</item>
+    <item quantity="other">forms</item>
+  </plurals>
+  <string name="verses_with">%1$s with %2$s, %3$s</string>
+  <string name="show_more">Show %1$d more</string>
+  <string name="word_in_basmalah">The Basmalah of Sura %1$d, word %2$d</string>
+  <string name="word_in_verse">Verse %1$s, word %2$d</string>
+  <string name="root_not_found">No word in the numbered verses has this root.</string>
+  <string name="root_verses_failed">These verses could not be read just now.</string>
 </resources>

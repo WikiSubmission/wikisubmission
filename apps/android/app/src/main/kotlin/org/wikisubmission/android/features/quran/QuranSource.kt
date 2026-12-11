@@ -58,7 +58,16 @@ interface QuranSource {
 
   /** What SubmissionAI found on each verse that has a note, by key. */
   suspend fun notes(keys: Collection<VerseKey>): Map<VerseKey, VerseNote>
+
+  /** A root's senses and forms; null when no word has it. No pack carries the roots. */
+  suspend fun root(root: String): RootStudy? = null
+
+  /** The numbered verses using a root in book order, a page from `skip`, `form` narrowing to one of its forms. */
+  suspend fun rootVerses(root: String, form: String?, translation: Translation, skip: Int): List<RootVerse> = emptyList()
 }
+
+/** The Quran's reads where a view deep in a page needs one, as a word's root does. */
+val LocalQuran = androidx.compose.runtime.staticCompositionLocalOf<QuranSource?> { null }
 
 /**
  * The Quran from the tables, the reads the site and the iOS app make: through PostgREST, or the
@@ -141,6 +150,21 @@ class TableQuran(private val rest: Tables) : QuranSource {
 
   override suspend fun words(key: VerseKey): List<Word> =
     Word.from(rest.rows("rpc/quran_chapter_words", "p_chapter" to "${key.chapter}", "p_only_verse" to "${key.verse}"))
+
+  override suspend fun root(root: String): RootStudy? =
+    RootStudy.of(root, rest.rows("rpc/quran_root", "p_root" to root).map { it.jsonObject })
+
+  override suspend fun rootVerses(root: String, form: String?, translation: Translation, skip: Int): List<RootVerse> {
+    val query =
+      listOfNotNull(
+        "p_root" to root,
+        form?.let { "p_form" to it },
+        "p_translation" to translation.column,
+        "p_skip" to "$skip",
+        "p_max_rows" to "$ROOT_PAGE",
+      )
+    return rest.rows("rpc/quran_root_verses", *query.toTypedArray()).mapNotNull { RootVerse.from(it.jsonObject) }
+  }
 
   override suspend fun notes(keys: Collection<VerseKey>): Map<VerseKey, VerseNote> {
     if (keys.isEmpty()) return emptyMap()

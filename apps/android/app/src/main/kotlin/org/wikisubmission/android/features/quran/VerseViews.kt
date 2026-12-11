@@ -1,5 +1,21 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.foundation.layout.Box
+import org.wikisubmission.android.design.GlassAction
+import org.wikisubmission.android.design.MenuWidth
+import org.wikisubmission.android.design.Popover
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
 import org.wikisubmission.android.R
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.painterResource
@@ -138,8 +154,16 @@ fun VerseBody(
   words: List<Word> = emptyList(),
   keyed: Boolean = true,
   chosen: Boolean? = null,
+  /** Words to mark in the text: in a root's sheet, the root's glosses. */
+  highlight: List<String> = emptyList(),
+  /** A study of the words: the text and the verse's words beneath it whatever the reader shows, the words at `markedWords` washed. */
+  study: Boolean = false,
+  markedWords: Set<Int> = emptySet(),
 ) {
   val choices by LocalReaderSettings.current.choices.collectAsState()
+  // The gloss of the word whose glance is open, marked in the text above it.
+  var glanced by remember { mutableStateOf<String?>(null) }
+  val marks = highlight + glossTerms(glanced)
   // A key reads left to right whatever the translation's direction.
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
@@ -150,14 +174,15 @@ fun VerseBody(
         }
       }
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-        Directed(choices.primary) { RoleText(marked(text), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
-        if (!compact && choices.mode == ReadingMode.Verses) {
+        Directed(choices.primary) { RoleText(highlighted(marked(text), marks), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
+        if (study && words.isNotEmpty()) WordsGrid(words, verse.key, markedWords) { glanced = it }
+        if (!study && !compact && choices.mode == ReadingMode.Verses) {
           for (language in choices.additional) {
             when (language) {
               // Set in the Arabic's place.
               Additional.Words -> Unit
               Additional.Arabic ->
-                if (choices.showsWords && words.isNotEmpty()) WordsGrid(words)
+                if (choices.showsWords && words.isNotEmpty()) WordsGrid(words, verse.key) { glanced = it }
                 else if (verse.arabic.isNotBlank()) ArabicText(verse.arabic)
               // A reading aid to the Arabic rather than a text of its own: light, in the second ink.
               Additional.Transliteration ->
@@ -181,6 +206,27 @@ fun VerseBody(
 }
 
 /**
+ * Words marked in a text, in the accent on its wash, wherever they stand and whatever their case,
+ * as the iOS app's `highlighted`.
+ */
+@Composable
+fun highlighted(text: AnnotatedString, words: List<String>): AnnotatedString {
+  if (words.none(String::isNotEmpty)) return text
+  val mark = SpanStyle(color = WSTokens.Color.accent.color, background = WSTokens.Color.accentWash.color)
+  return AnnotatedString.Builder(text).apply {
+    for (word in words.filter(String::isNotEmpty)) {
+      var from = 0
+      while (true) {
+        val at = text.text.indexOf(word, from, ignoreCase = true)
+        if (at < 0) break
+        addStyle(mark, at, at + word.length)
+        from = at + word.length
+      }
+    }
+  }.toAnnotatedString()
+}
+
+/**
  * A translation's text set in its own direction and face: Persian and Urdu from the right, in the
  * system's Naskh a step over the role's size (`LocalNaskh`), as the iOS app's `directed` and
  * `translationFace` set them.
@@ -194,11 +240,25 @@ fun Directed(translation: Translation, content: @Composable () -> Unit) {
 /**
  * A verse's words, as the iOS app's `WordsRow`: a regular grid filled right to left as the verse
  * reads, each word over its transliteration and its meaning against its cell's right edge, as many
- * columns as fit at the narrowest, the last row filling from the right.
+ * columns as fit at the narrowest, the last row filling from the right. A word tapped shows its
+ * root at a glance, and Details there opens the root's own sheet (`RootSheet`); `onGlance` is told
+ * the gloss of the word glanced at, and null as the glance closes, so the verse can mark it.
  */
 @Composable
-fun WordsGrid(words: List<Word>, modifier: Modifier = Modifier) {
+fun WordsGrid(
+  words: List<Word>,
+  key: VerseKey? = null,
+  marked: Set<Int> = emptySet(),
+  modifier: Modifier = Modifier,
+  onGlance: (String?) -> Unit = {},
+) {
   val gap = WSTokens.Space.sm
+  var glance by remember { mutableStateOf<Word?>(null) }
+  var studying by remember { mutableStateOf<Word?>(null) }
+  val glanceAt = { word: Word? ->
+    glance = word
+    onGlance(word?.gloss)
+  }
   BoxWithConstraints(modifier.fillMaxWidth()) {
     val narrowest = WSTokens.Space.hit + WSTokens.Space.lg
     val columns = maxOf(2, ((maxWidth + gap) / (narrowest + gap)).toInt())
@@ -210,10 +270,9 @@ fun WordsGrid(words: List<Word>, modifier: Modifier = Modifier) {
               // The row runs right to left for the words' order; each cell's own lines left to right,
               // so the English keeps its punctuation where it belongs, set against the right edge.
               CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                  RoleText(word.arabic, WSTokens.Role.arabic, maxLines = 1, align = TextAlign.End)
-                  RoleText(word.transliterated, WSTokens.Role.caption, tone = WSTokens.Color.ink3, maxLines = 1, align = TextAlign.End)
-                  word.gloss?.let { RoleText(it, WSTokens.Role.caption, tone = WSTokens.Color.ink2, align = TextAlign.End) }
+                WordCell(word, washed = word.index in marked || glance == word, Modifier.weight(1f), open = glance == word, onTap = { glanceAt(word) }, onClose = { glanceAt(null) }) {
+                  glanceAt(null)
+                  studying = word
                 }
               }
             }
@@ -221,6 +280,63 @@ fun WordsGrid(words: List<Word>, modifier: Modifier = Modifier) {
           }
         }
       }
+    }
+  }
+  studying?.let { word -> word.root?.let { RootSheet(it, word, key, onClose = { studying = null }) } }
+}
+
+/**
+ * One word of the grid: its Arabic over its transliteration and gloss against the right edge, on
+ * the wash while the sheet is about it or its glance is open, the glance opening beneath it.
+ */
+@Composable
+private fun WordCell(word: Word, washed: Boolean, modifier: Modifier, open: Boolean, onTap: () -> Unit, onClose: () -> Unit, onDetails: () -> Unit) {
+  val wash = WSTokens.Color.accentWash.color
+  var height by remember { mutableStateOf(0) }
+  Box(modifier.onSizeChanged { height = it.height }) {
+    Column(
+      Modifier.fillMaxWidth()
+        .drawBehind {
+          if (washed) {
+            val out = (WSTokens.Space.xs / 2).toPx()
+            drawRoundRect(wash, Offset(-out, -out), Size(size.width + out * 2, size.height + out * 2), CornerRadius(WSTokens.Radius.control.toPx()))
+          }
+        }
+        .clickable(onClickLabel = word.gloss ?: word.transliterated, role = Role.Button, onClick = onTap),
+      horizontalAlignment = Alignment.End,
+    ) {
+      RoleText(word.arabic, WSTokens.Role.arabic, maxLines = 1, align = TextAlign.End)
+      RoleText(word.transliterated, WSTokens.Role.caption, tone = WSTokens.Color.ink3, maxLines = 1, align = TextAlign.End)
+      word.gloss?.let { RoleText(it, WSTokens.Role.caption, tone = WSTokens.Color.ink2, align = TextAlign.End) }
+    }
+    val below = with(LocalDensity.current) { height.toDp() }
+    Popover(open, onClose, width = MenuWidth, trailing = true, below = below) { RootGlance(word, onDetails) }
+  }
+}
+
+/**
+ * A word's root, on a tap, as the iOS app's `RootGlance`: the root's letters over their gist,
+ * centered as the word stands over its gloss, and Details for the root's own sheet; or that it has
+ * none.
+ */
+@Composable
+private fun RootGlance(word: Word, onDetails: () -> Unit) {
+  Column(
+    Modifier.fillMaxWidth().padding(WSTokens.Space.md),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+  ) {
+    val root = word.root
+    if (root == null) {
+      RoleText(stringResource(R.string.no_root), WSTokens.Role.subhead, tone = WSTokens.Color.ink2)
+      return@Column
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+      RoleText(root.filterNot(Char::isWhitespace).toList().joinToString(" "), WSTokens.Role.heading, align = TextAlign.Center)
+    }
+    word.gist?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, align = TextAlign.Center) }
+    if (LocalQuran.current != null) {
+      GlassAction(stringResource(R.string.details), null, onDetails, Modifier.padding(top = WSTokens.Space.xs))
     }
   }
 }

@@ -1,5 +1,6 @@
 package org.wikisubmission.android.app
 
+import org.wikisubmission.android.features.quran.LocalQuran
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import org.wikisubmission.android.features.topics.TopicsScreen
@@ -158,7 +159,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
 
-  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places, LocalVisits provides app.visits) {
+  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places, LocalVisits provides app.visits, LocalQuran provides app.quran) {
     // Any touch says the reader is still with the page, for the reading history counts.
     Box(Modifier.fillMaxSize().countsReading(app.visits)) {
       key(fresh) {

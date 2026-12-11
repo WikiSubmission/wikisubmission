@@ -30,7 +30,7 @@ What it has, against the iOS app:
 | The Quran's front | The Daily reading's card (opening the Daily reading, Learn the day's study, Flashcards its deck), the day's verse, where the reader is on its cover, the languages read (raising their sheet: the translation, more translations, what each verse carries, and a preview of 2:20), Bookmarks and Random, Chapters as a shelf of rows with their covers in the book's order or as revealed, Recent beneath them, Appendices the same in wider columns; each heading opens its shelf whole in a sheet, found by number or name; Explore, two dozen subjects drawn on toned tiles, shuffled, and every subject found by name and kind | The same, with Ask |
 | The introduction and appendices | Each on its cover, its title opening every document, "Appendix 19 · 12 min read"; headings, prose with its citations aside, display lines, lists with their dot leaders, quotes, notes between rules, tables ruled and scrolled where wide, figures (inverted in dark), dividers; the document before and after at its foot; the bar keeps an appendix, shares it and opens the printed PDF; a link lands on a block; the list of every document | The same, with Overview in the menu and Ask |
 | The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet, and the appendices and the introduction it names open in the app; Listen in the bar, the verse recited washed and followed, on into the next sura, and once the page is taken elsewhere by hand, the way back to it at the foot; the sura's first paragraph with its initial dropped, the opening lines in small caps; Select in the menu, verses chosen by a tap with the tab bar stepping aside, then copied, shared or read as text; the sura before and after at the foot as glass steps | The same, with Ask and the book in the menu, and Ask among the chosen verses' actions |
-| A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Recite, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet; Topics, each running its search | Text and Ask; a word's glance and its root's sheet |
+| A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Recite, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet; Topics, each running its search; a word's glance and its root's sheet | Text and Ask |
 | Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader or the document within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress, the reciters a glyph away left of play; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses, suras and appendices, kept on the phone and, signed in, on the account, by period; a note and tags on each, written from the row's menu, the note under its rule and the tags as chips; found by words, note or tag, and narrowed by kind and tag | Every kind; selecting several to remove; the sheet raised on a bookmark just added |
@@ -139,7 +139,10 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
 - **A verse's sheet.** As the iOS app's `VerseSheet`: the bar names the verse and its sura and
   steps through the sura; the actions wrap in a row, Read in Sura where the sura is not beneath;
   then the verse as the reader's card sets it, its subtitle above and its footnotes under it; then
-  Word by word, folded, the words in a grid read right to left; then Related verses, each a
+  Word by word, folded, the words in a grid read right to left, a word tapped showing its root
+  at a glance with its gloss marked in the English above, Details opening the root's sheet
+  (`RootSheet.kt`: the root over its senses and figures, the word it came from, the meanings,
+  then its verses a page at a time under its forms pinned as chips); then Related verses, each a
   compact card opening its own sheet over this one, its gist beneath. Going to a sura from a
   sheet takes every sheet down. The verse opens at once from the sura beneath; the rest is read
   as the sheet stands (`VerseStudy.kt`), and a part that fails is left out. Copy and Share give
@@ -244,6 +247,9 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-11: A word's glance and its root's sheet are the iOS app's. The root's reads go to the
+  network alone; iOS keeps a root studied once for reading offline, which waits here. The root
+  sheet closes when the screen is recreated, as a turn or an appearance change does.
 - 2026-12-11: The mini player holds the reciters, a glyph left of play opening the list the
   reader's menu and Now Playing hold, on all three platforms, as Sarim asked; the list opens
   upward from the foot (`Popover`'s `above`).
@@ -402,7 +408,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 - 2026-12-10: A verse's card and sheet are the iOS app's. The sheet leaves out what Android has
   no screen for yet: Recite (no player), Text, Ask (no chat), and Topics, which on iOS search
-  for the topic and wait on Search here; a word opens no glance or root's sheet. A row's press
+  for the topic and wait on Search here. A row's press
   reaches half of `xs` past its ends, inside the shelf's gap, so it never meets the next column.
 
 - 2026-12-10: The reader opens on the sura's cover as the iOS app's does, the name over its foot

@@ -81,6 +81,8 @@ fun VerseSheet(
   var key by rememberSaveable(stateSaver = KeySaver) { mutableStateOf(start) }
   var tries by remember { mutableIntStateOf(0) }
   var nested by remember { mutableStateOf<VerseKey?>(null) }
+  // The gloss of the word whose glance is open beneath, marked in the verse's English above.
+  var glanced by remember { mutableStateOf<String?>(null) }
   val choices by LocalReaderSettings.current.choices.collectAsState()
   val translation = choices.primary
   val chapter = catalog.chapter(key.chapter)
@@ -126,14 +128,14 @@ fun VerseSheet(
             SelectionContainer {
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
                 // The bar names the verse, so its text takes the card's whole width.
-                VerseBody(here.verse, Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md), keyed = false)
+                VerseBody(here.verse, Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md), keyed = false, highlight = glossTerms(glanced))
                 if (choices.footnotes && here.footnotes.isNotEmpty()) Footnotes(here.verse.key, here.footnotes, Modifier.padding(horizontal = WSTokens.Space.md))
               }
             }
           }
           if (study.words.isNotEmpty()) {
             // Folded until asked for: the verse stands above it, and the words are a long read.
-            Fold(stringResource(R.string.word_by_word), opensFolded = true) { WordsGrid(study.words) }
+            Fold(stringResource(R.string.word_by_word), opensFolded = true) { WordsGrid(study.words, key) { glanced = it } }
           }
           val related = study.note?.related.orEmpty()
           if (related.isNotEmpty()) {
@@ -177,7 +179,10 @@ fun VerseSheet(
       onClose = { nested = null },
     )
   }
-  LaunchedEffect(key) { nested = null }
+  LaunchedEffect(key) {
+    nested = null
+    glanced = null
+  }
 }
 
 /** The sheet's verse kept across a turn of the screen as its key's text. */

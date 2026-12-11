@@ -10,8 +10,18 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** A word of a verse, as the words function gives it: the Arabic, its sound and its meaning. */
-data class Word(val arabic: String, val transliterated: String, val gloss: String?) {
+/**
+ * A word of a verse, as the words function gives it: where it stands (from 1), the Arabic, its
+ * sound and its meaning, and its root with the root's first senses as a glance, where it has one.
+ */
+data class Word(
+  val arabic: String,
+  val transliterated: String,
+  val gloss: String?,
+  val index: Int = 0,
+  val root: String? = null,
+  val gist: String? = null,
+) {
   companion object {
     /**
      * A verse's words from `quran_chapter_words`, which answers a row per verse of parallel arrays
@@ -27,16 +37,26 @@ data class Word(val arabic: String, val transliterated: String, val gloss: Strin
         verse to ofVerse(row)
       }.toMap()
 
-    private fun ofVerse(row: kotlinx.serialization.json.JsonObject): List<Word> {
-      val arabic = row.strings("arabic")
-      val sounds = row.strings("transliterated")
-      val glosses = row.strings("glosses")
-      return arabic.mapIndexedNotNull { index, word ->
+    private fun ofVerse(row: kotlinx.serialization.json.JsonObject): List<Word> =
+      parallel(row.strings("arabic"), row.strings("transliterated"), row.strings("glosses"), row.strings("roots"), row.strings("root_gists"))
+
+    /**
+     * Words from parallel arrays in the verse's order, each kept at its place: a root's verses send
+     * them as a sura's words do. A root's dash or blank is none.
+     */
+    fun parallel(arabic: List<String?>, sounds: List<String?>, glosses: List<String?>, roots: List<String?>, gists: List<String?>): List<Word> =
+      arabic.mapIndexedNotNull { index, word ->
         word?.takeIf { it.isNotBlank() }?.let {
-          Word(it, sounds.getOrNull(index).orEmpty(), glosses.getOrNull(index)?.takeIf(String::isNotBlank))
+          Word(
+            it,
+            sounds.getOrNull(index).orEmpty(),
+            glosses.getOrNull(index)?.takeIf(String::isNotBlank),
+            index = index + 1,
+            root = roots.getOrNull(index)?.trim()?.takeIf { root -> root.isNotEmpty() && root != "-" },
+            gist = gists.getOrNull(index)?.trim()?.takeIf(String::isNotEmpty),
+          )
         }
       }
-    }
   }
 }
 
@@ -90,7 +110,7 @@ data class VerseStudy(
 }
 
 /** A Postgres array as PostgREST answers it, its nulls kept in place so parallel arrays line up. */
-private fun kotlinx.serialization.json.JsonObject.strings(column: String): List<String?> {
+internal fun kotlinx.serialization.json.JsonObject.strings(column: String): List<String?> {
   val value: JsonElement = this[column] ?: return emptyList()
   if (value is JsonNull) return emptyList()
   return value.jsonArray.map { (it as? JsonNull)?.let { null } ?: it.jsonPrimitive.contentOrNull }

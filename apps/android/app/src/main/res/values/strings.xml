@@ -77,6 +77,13 @@
   <string name="collapsed">Collapsed</string>
   <string name="translation">Translation</string>
   <string name="more_translations">More translations</string>
+  <string name="languages">Languages</string>
+  <string name="languages_label">Languages, %1$s</string>
+  <string name="translations">Translations</string>
+  <string name="preview">Preview</string>
+  <string name="the_original">The original</string>
+  <string name="word_by_word_detail">Each Arabic word over its meaning</string>
+  <string name="verse_unreadable">The verse could not be read.</string>
   <string name="with_each_verse">With each verse</string>
   <string name="arabic">Arabic</string>
   <string name="transliteration">Transliteration</string>

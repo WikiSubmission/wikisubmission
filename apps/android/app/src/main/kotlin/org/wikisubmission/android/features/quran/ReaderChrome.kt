@@ -353,7 +353,7 @@ fun ListenButton(chapter: Int, inView: () -> Int?) {
 
 /** Names as a list says them: "English", "English and Persian", "English, Persian, and Urdu". */
 @Composable
-private fun listed(names: List<String>): String =
+fun listed(names: List<String>): String =
   when (names.size) {
     1 -> names[0]
     2 -> stringResource(R.string.list_and, names[0], names[1])

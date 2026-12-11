@@ -1,5 +1,8 @@
 package org.wikisubmission.android.design
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,5 +133,37 @@ fun ChoiceRow(label: String, chosen: Boolean, onClick: () -> Unit, detail: Strin
       if (!detail.isNullOrEmpty()) RoleText(detail, WSTokens.Role.caption, tone = WSTokens.Color.ink3, maxLines = 1)
     }
     if (chosen) Icon(painterResource(R.drawable.check), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.accent.color)
+  }
+}
+
+/**
+ * A switch in a grouped section, as the iOS app's `Toggle` in a list: its name, a line beneath
+ * where there is one, and the switch at the end in the accent while on. The whole row turns it.
+ */
+@Composable
+fun SwitchRow(label: String, on: Boolean, detail: String? = null, onToggle: () -> Unit) {
+  Row(
+    Modifier.fillMaxWidth()
+      .toggleable(value = on, role = Role.Switch, onValueChange = { onToggle() })
+      .heightIn(min = WSTokens.Space.hit)
+      .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(Modifier.weight(1f)) {
+      RoleText(label, WSTokens.Role.body)
+      if (!detail.isNullOrEmpty()) RoleText(detail, WSTokens.Role.caption, tone = WSTokens.Color.ink3)
+    }
+    Switch(
+      checked = on,
+      onCheckedChange = null,
+      colors =
+        SwitchDefaults.colors(
+          checkedTrackColor = WSTokens.Color.accent.color,
+          checkedBorderColor = WSTokens.Color.accent.color,
+          uncheckedTrackColor = WSTokens.Color.fill.color,
+          uncheckedBorderColor = WSTokens.Color.fill.color,
+        ),
+    )
   }
 }

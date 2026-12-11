@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -67,8 +69,8 @@ import org.wikisubmission.tokens.color
 
 /**
  * The head of the Quran's front, as the iOS app's `QuranHead`: the day's row (the day's verse,
- * then where the reader is), then the ways in that need no choosing, Bookmarks and Random. The
- * Daily reading's card and the languages wait for their screens.
+ * then where the reader is), then the languages read, which raise their choices, and the ways in
+ * that need no choosing, Bookmarks and Random. The Daily reading's card waits for its screen.
  */
 @Composable
 fun QuranHead(
@@ -79,6 +81,8 @@ fun QuranHead(
   onVerse: (VerseKey) -> Unit,
   onBookmarks: () -> Unit,
 ) {
+  var choosingLanguages by remember { mutableStateOf(false) }
+  if (choosingLanguages) LanguagesSheet(quran) { choosingLanguages = false }
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     TodayRow(chapters, quran, days, places, onVerse)
     // The labels stand whole on one line, the row scrolling sideways where they outgrow it.
@@ -86,6 +90,11 @@ fun QuranHead(
       Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
       horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     ) {
+      // The languages read first, by their marks, raising their choices (`LanguagesSheet`).
+      val choices by LocalReaderSettings.current.choices.collectAsState()
+      val names = (listOf(if (choices.readsOriginal) stringResource(R.string.arabic) else choices.primary.label) + choices.besides.map { it.label })
+      val marks = (listOf(if (choices.readsOriginal) "AR" else choices.primary.mark) + choices.besides.map { it.mark }).joinToString(" · ")
+      GlassAction(marks, R.drawable.website_glyph, { choosingLanguages = true }, description = stringResource(R.string.languages_label, listed(names)))
       GlassAction(stringResource(R.string.bookmarks), R.drawable.bookmark_outline, onBookmarks)
       GlassAction(
         stringResource(R.string.random),

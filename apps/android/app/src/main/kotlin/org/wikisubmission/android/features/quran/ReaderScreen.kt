@@ -1,5 +1,13 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.foundation.Canvas
+import android.graphics.Typeface
+import android.graphics.Rect
+import android.graphics.Paint
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import org.wikisubmission.tokens.style
@@ -8,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.text.rememberTextMeasurer
 import org.wikisubmission.android.features.history.ReadingVisit
 import org.wikisubmission.android.features.history.Reach
 import org.wikisubmission.android.features.history.HistoryKind
@@ -404,8 +411,8 @@ private fun Opening(text: SuraText, modifier: Modifier = Modifier) {
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     text.subtitles[0]?.let { SubtitleLine(it) }
-    // Its strokes fall well below its line, so it keeps room beneath them.
-    BasmalahGlyph(Modifier.padding(bottom = WSTokens.Space.sm).clearAndSetSemantics {})
+    // Measured by its ink, so the space about it is the column's alone.
+    BasmalahGlyph(Modifier.clearAndSetSemantics {})
     Text(
       smallCaps(basmalah.plain, capitals = true),
       Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.lg).semantics { contentDescription = basmalah.plain },
@@ -416,19 +423,31 @@ private fun Opening(text: SuraText, modifier: Modifier = Modifier) {
 }
 
 /**
- * The Basmalah as one glyph in the system's Arabic, as the iOS app sets it. Each system draws it
- * its own way, Android's stacked and far narrower than Apple's line, so it is set to the width
- * Apple's draws it at the title's size. The Quran face's is a thin line the width of a page.
+ * The Basmalah as one glyph, one flowing line as Apple's system Arabic draws it: Android's system
+ * Arabic stacks it, so it is drawn in the Quran face, set to the width Apple's draws it at the
+ * title's size. The face keeps tall room above and below every line for its marks, which here
+ * stood as a wide gap, so the glyph is measured by its ink and takes only that room.
  */
 @Composable
 private fun BasmalahGlyph(modifier: Modifier = Modifier) {
-  val style = WSTokens.Role.title.style()
-  val measurer = rememberTextMeasurer()
+  val context = LocalContext.current
   val density = LocalDensity.current
-  val drawn = remember(style, density) { measurer.measure(BASMALAH, style).size.width.toFloat() }
-  val wanted = with(density) { style.fontSize.toPx() } * BASMALAH_EMS
-  val size = if (drawn > 0f) style.fontSize * (wanted / drawn) else style.fontSize
-  Text(BASMALAH, modifier, color = WSTokens.Color.ink1.color, style = style.copy(fontSize = size, lineHeight = TextUnit.Unspecified))
+  val ink = WSTokens.Color.ink1.color
+  val width = with(density) { WSTokens.Role.title.style().fontSize.toPx() } * BASMALAH_EMS
+  val paint =
+    remember(context, width) {
+      Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.createFromAsset(context.assets, "AmiriQuran-Regular.ttf")
+        textSize = 100f
+        val bounds = Rect().also { getTextBounds(BASMALAH, 0, BASMALAH.length, it) }
+        if (bounds.width() > 0) textSize *= width / bounds.width()
+      }
+    }
+  val bounds = remember(paint) { Rect().also { paint.getTextBounds(BASMALAH, 0, BASMALAH.length, it) } }
+  Canvas(modifier.size(with(density) { bounds.width().toDp() }, with(density) { bounds.height().toDp() })) {
+    paint.color = ink.toArgb()
+    drawContext.canvas.nativeCanvas.drawText(BASMALAH, -bounds.left.toFloat(), -bounds.top.toFloat(), paint)
+  }
 }
 
 /** The Basmalah as one glyph. */

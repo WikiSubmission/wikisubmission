@@ -156,7 +156,8 @@ private fun <T> Rows(found: List<T>, query: String, key: (T) -> Any, row: @Compo
     }
     return
   }
-  LazyColumn(contentPadding = PaddingValues(horizontal = WSTokens.Space.xs, vertical = WSTokens.Space.sm)) {
+  // At the field's margin, so the numbers line up under it and never meet the sheet's edge.
+  LazyColumn(contentPadding = PaddingValues(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.sm)) {
     items(found, key = key) { item -> Column(Modifier.padding(vertical = WSTokens.Space.xs)) { row(item) } }
   }
 }

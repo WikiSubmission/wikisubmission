@@ -243,12 +243,12 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
-- 2026-12-11: The sura's opening is the iOS app's: the Basmalah glyph in the system's Arabic,
-  set to the width Apple's draws it, and its translation in the book's serif in small caps.
-  Android's serif has no small capitals, so they are built from capitals at a smaller size
-  (`smallCaps` in `Book.kt`), which the book's headings share. Android's system Arabic draws the
-  glyph stacked where Apple's runs as one line; the Quran face's own glyph, a thin line, read
-  further from it, so the system's stays.
+- 2026-12-11: The sura's opening is the iOS app's: the Basmalah glyph set to the width Apple's
+  draws it, and its translation in the book's serif in small caps. Android's serif has no small
+  capitals, so they are built from capitals at a smaller size (`smallCaps` in `Book.kt`), which
+  the book's headings share. Android's system Arabic stacks the glyph where Apple's runs as one
+  line, so it is drawn in the Quran face, one line as Apple's, measured by its ink, since the
+  face's tall line box stood as a wide gap. Sarim chose the line over the stacked glyph.
 
 - 2026-12-11: History is the iOS app's (`docs/Features/history.md`): the same rules, the same
   functions and tables, a guest's kept in a file of its own (`history.json`) and sent up at a

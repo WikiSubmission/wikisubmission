@@ -3,6 +3,10 @@ package org.wikisubmission.android.features.account
 import androidx.compose.runtime.staticCompositionLocalOf
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.json.JsonArray
+import org.wikisubmission.android.features.quran.Bookmark
+import org.wikisubmission.android.features.quran.BookmarkAccount
+import org.wikisubmission.android.features.quran.Bookmarks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -74,8 +78,9 @@ class AccountDeletionRefused(message: String) : IOException(message)
 /**
  * Who is signed in, as the iOS app's `Session`: the account Auth holds and its profile, read when
  * the app starts with a session and at each sign-in; the name changed through `set_member`; sign
- * out on this phone; and deletion through the site, as the iOS app deletes. What an account keeps
- * beyond its profile (bookmarks, the city, history) is not synced on Android yet.
+ * out on this phone; and deletion through the site, as the iOS app deletes. The bookmarks follow
+ * the account (`Bookmarks`): made one with the phone's at a sign-in and at each launch, cleared at
+ * a sign-out. The city and history are not synced on Android yet.
  */
 class Account(
   private val auth: Auth,
@@ -84,6 +89,7 @@ class Account(
   private val siteUrl: String,
   private val words: (Int) -> String,
   private val scope: CoroutineScope,
+  private val bookmarks: Bookmarks,
   private val http: OkHttpClient = OkHttpClient(),
 ) {
   val user: StateFlow<AuthUser?> = auth.session.map { it?.user }.stateIn(scope, SharingStarted.Eagerly, auth.session.value?.user)
@@ -99,6 +105,8 @@ class Account(
         runCatching { auth.refreshUser() }
         loadProfile()
       }
+      val on = BookmarksOnAccount().also(bookmarks::attach)
+      scope.launch { runCatching { bookmarks.sync(on) } }
     }
   }
 
@@ -111,7 +119,11 @@ class Account(
   /** The browser's return: the session taken, then the profile read; a refusal said. */
   suspend fun complete(query: Map<String, String>) {
     try {
-      if (auth.complete(query) != null) loadProfile()
+      if (auth.complete(query) != null) {
+        val on = BookmarksOnAccount().also(bookmarks::attach)
+        scope.launch { runCatching { bookmarks.signedIn(on) } }
+        loadProfile()
+      }
     } catch (refused: AuthException) {
       error.value = refused.message
     } catch (offline: IOException) {
@@ -144,8 +156,58 @@ class Account(
 
   /** Signs out on this phone; the site and other devices stay signed in. */
   suspend fun signOut() {
+    if (auth.session.value != null) bookmarks.clear()
     auth.signOut()
     held.value = null
+  }
+
+  /**
+   * The bookmarks on the account signed in now. Each call carries the token of its moment, and
+   * one signed in as someone else since writes nothing.
+   */
+  private inner class BookmarksOnAccount : BookmarkAccount {
+    private val id = auth.session.value?.user?.id
+
+    private suspend fun signed(): Rest {
+      val token = auth.accessToken()
+      if (token == null || id == null || auth.session.value?.user?.id != id) throw IOException("signed out")
+      return rest.signed(token)
+    }
+
+    override suspend fun keep(bookmark: Bookmark) {
+      signed().perform(
+        "set_bookmark",
+        buildJsonObject {
+          put("p_kind", bookmark.kind.wire)
+          put("p_ref", bookmark.ref)
+          put("p_created_at", bookmark.createdAt)
+          if (bookmark.note.isNotEmpty()) put("p_note", bookmark.note)
+          if (bookmark.tags.isNotEmpty()) put("p_tags", JsonArray(bookmark.tags.map(::JsonPrimitive)))
+        },
+      )
+    }
+
+    override suspend fun remove(kind: Bookmark.Kind, ref: String) {
+      signed().perform(
+        "remove_bookmark",
+        buildJsonObject {
+          put("p_kind", kind.wire)
+          put("p_ref", ref)
+        },
+      )
+    }
+
+    override suspend fun page(from: Int, size: Int): List<Bookmark> =
+      signed()
+        .rows(
+          "bookmarks",
+          "select" to "kind,ref,note,tags,created_at",
+          "user_id" to "eq.$id",
+          "order" to "created_at.desc,kind,ref",
+          "offset" to "$from",
+          "limit" to "$size",
+        )
+        .mapNotNull { Bookmark.fromRow(it.jsonObject) }
   }
 
   /**

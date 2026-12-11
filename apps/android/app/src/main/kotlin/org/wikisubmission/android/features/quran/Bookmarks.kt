@@ -1,12 +1,22 @@
 package org.wikisubmission.android.features.quran
 
 import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.time.OffsetDateTime
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import org.wikisubmission.android.app.LocalStore
@@ -26,18 +36,18 @@ data class Bookmark(
   @SerialName("created_at") val createdAt: String,
 ) {
   @Serializable
-  enum class Kind {
+  enum class Kind(val wire: String) {
     /** `ref` is a verse key, "2:255". */
-    @SerialName("verse") Verse,
+    @SerialName("verse") Verse("verse"),
 
     /** `ref` is a sura's number, "36". */
-    @SerialName("chapter") Chapter,
+    @SerialName("chapter") Chapter("chapter"),
 
     /** `ref` is an appendix's number, "19". */
-    @SerialName("appendix") Appendix,
+    @SerialName("appendix") Appendix("appendix"),
 
     /** `ref` is a Library work's slug. */
-    @SerialName("work") Work,
+    @SerialName("work") Work("work"),
   }
 
   /** When it was kept, or null where the time does not read. */
@@ -47,6 +57,19 @@ data class Bookmark(
   val verse: VerseKey? get() = if (kind == Kind.Verse) VerseKey.parse(ref) else null
 
   companion object {
+    /**
+     * A row of the account's `bookmarks`, its time made the instant the phone keeps; null where
+     * its kind is one this build does not know.
+     */
+    fun fromRow(row: JsonObject): Bookmark? {
+      fun text(name: String) = (row[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+      val kind = Kind.entries.firstOrNull { it.wire == text("kind") } ?: return null
+      val ref = text("ref") ?: return null
+      val at = text("created_at")?.let { runCatching { OffsetDateTime.parse(it.replace(' ', 'T')).toInstant().toString() }.getOrNull() } ?: return null
+      val tags = (row["tags"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty()
+      return Bookmark(kind, ref, text("note").orEmpty(), tags, at)
+    }
+
     private val number = Regex("^[1-9][0-9]{0,2}$")
     private val slug = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
 
@@ -68,13 +91,45 @@ data class Bookmark(
 }
 
 /**
- * The bookmarks a reader keeps, the latest first. A guest's stay on the device; an account's will
- * go through `set_bookmark` and `remove_bookmark` once the app signs in, each keeping the time it
- * was kept.
+ * Where the account keeps its bookmarks, as `Account` reaches them while someone is signed in:
+ * `set_bookmark`, `remove_bookmark` and the account's rows of `bookmarks`, newest first. A write
+ * that fails throws.
  */
-class Bookmarks(private val store: LocalStore, private val now: () -> Instant = Instant::now) {
+interface BookmarkAccount {
+  /** Keeps it on the account with the time it was kept, its note and tags only where it has them. */
+  suspend fun keep(bookmark: Bookmark)
+
+  suspend fun remove(kind: Bookmark.Kind, ref: String)
+
+  /** A page of the account's rows, newest first. */
+  suspend fun page(from: Int, size: Int): List<Bookmark>
+}
+
+/**
+ * The bookmarks a reader keeps, the latest first, as the iOS app's `Bookmarks`: kept on the
+ * phone, and while signed in (`account`) the account's, each change sent at once and in order. A
+ * change the account has not taken (sent with no connection, or cut short) is pending, kept on the
+ * phone and sent at the next `sync`, at a launch or a sign-in, so nothing made here is lost and
+ * nothing removed on the site comes back. At a sign-in the phone's own go up first, each with the
+ * time it was kept (`signedIn`), as the site's guest copy does; signing out clears the phone's,
+ * since they were the account's (`clear`).
+ */
+class Bookmarks(
+  private val store: LocalStore,
+  private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+  private val now: () -> Instant = Instant::now,
+) {
   private val state = MutableStateFlow(read())
   val list: StateFlow<List<Bookmark>> = state
+
+  /** The account the changes go to, or null while no one is signed in. */
+  @Volatile private var account: BookmarkAccount? = null
+
+  /** One write at a time, so one bookmark's add and a quick removal land in the order they were made. */
+  private val writes = Mutex()
+
+  /** Each bookmark's latest change, so an older write landing settles nothing newer. */
+  private val revisions = mutableMapOf<Pair<Bookmark.Kind, String>, Int>()
 
   fun isKept(kind: Bookmark.Kind, ref: String): Boolean = state.value.any { it.kind == kind && it.ref == ref }
 
@@ -85,17 +140,132 @@ class Bookmarks(private val store: LocalStore, private val now: () -> Instant = 
       return false
     }
     if (!Bookmark.isValid(kind, ref)) return false
-    write(listOf(Bookmark(kind, ref, createdAt = now().toString())) + state.value)
+    val bookmark = Bookmark(kind, ref, createdAt = now().toString())
+    write(listOf(bookmark) + state.value)
+    account?.let { to ->
+      pend(Change.Add, kind, ref)
+      send(to, Change.Add, kind, ref) { to.keep(bookmark) }
+    }
     return true
   }
 
   fun remove(kind: Bookmark.Kind, ref: String) {
     write(state.value.filterNot { it.kind == kind && it.ref == ref })
+    account?.let { to ->
+      pend(Change.Remove, kind, ref)
+      send(to, Change.Remove, kind, ref) { to.remove(kind, ref) }
+    }
+  }
+
+  /** Changes from here on go to this account, before the first sync has run. */
+  fun attach(to: BookmarkAccount) {
+    account = to
+  }
+
+  /**
+   * A sign-in: the phone's bookmarks, a guest's until now, are marked to go up, then the lists
+   * are made one (`sync`).
+   */
+  suspend fun signedIn(to: BookmarkAccount): Int {
+    attach(to)
+    for (bookmark in state.value) pend(Change.Add, bookmark.kind, bookmark.ref)
+    return sync(to)
+  }
+
+  /**
+   * The account's bookmarks and the phone's as one list, as the iOS app's `sync`: what is pending
+   * goes up first, then the account's list stands, with a removal it has not taken left out and an
+   * add it has not taken kept for the next time. Returns how many there are. A read that fails
+   * leaves the phone's list as it was, and throws.
+   */
+  suspend fun sync(to: BookmarkAccount): Int {
+    attach(to)
+    for (change in pending()) {
+      if (account !== to) return state.value.size
+      val key = change.kind to change.ref
+      when (change.change) {
+        Change.Add -> {
+          val bookmark = state.value.firstOrNull { it.kind == change.kind && it.ref == change.ref }
+          if (bookmark == null) settle(change) else send(to, Change.Add, change.kind, change.ref, retry = true) { to.keep(bookmark) }.join()
+        }
+        Change.Remove -> send(to, Change.Remove, key.first, key.second, retry = true) { to.remove(key.first, key.second) }.join()
+      }
+    }
+    val rows = mutableListOf<Bookmark>()
+    while (true) {
+      val page = to.page(rows.size, PAGE)
+      rows += page
+      if (page.size < PAGE) break
+    }
+    if (account !== to) return state.value.size
+    val still = pending()
+    val removed = still.filter { it.change == Change.Remove }.map { it.kind to it.ref }.toSet()
+    val added = still.filter { it.change == Change.Add }.map { it.kind to it.ref }.toSet()
+    val merged = rows.filter { Bookmark.isValid(it.kind, it.ref) && it.at != null && (it.kind to it.ref) !in removed }.toMutableList()
+    // Read again: one kept while the account was read is on the phone, and stays only while its
+    // add is pending, so a removal on the site stands.
+    for (bookmark in state.value) {
+      if (merged.none { it.kind == bookmark.kind && it.ref == bookmark.ref } && (bookmark.kind to bookmark.ref) in added) merged += bookmark
+    }
+    val seen = mutableSetOf<Pair<Bookmark.Kind, String>>()
+    write(merged.filter { seen.add(it.kind to it.ref) }.sortedByDescending { it.at })
+    return state.value.size
+  }
+
+  /** Signed out: the phone's bookmarks go, with what was pending; they were the account's. */
+  fun clear() {
+    account = null
+    store.forget(PENDING)
+    write(emptyList())
   }
 
   private fun write(list: List<Bookmark>) {
     store.keep(KEY, json.encodeToJsonElement(list))
     state.value = list
+  }
+
+  // What the account has not taken yet.
+
+  @Serializable
+  enum class Change {
+    @SerialName("add") Add,
+    @SerialName("remove") Remove,
+  }
+
+  @Serializable
+  data class Pending(val change: Change, val kind: Bookmark.Kind, val ref: String)
+
+  fun pending(): List<Pending> =
+    (store.record(PENDING) as? JsonArray)?.mapNotNull { runCatching { json.decodeFromJsonElement<Pending>(it) }.getOrNull() }.orEmpty()
+
+  /** Marks a change as waiting for the account; the opposite change waiting for it is dropped. */
+  private fun pend(change: Change, kind: Bookmark.Kind, ref: String) =
+    synchronized(this) {
+      val kept = pending().filterNot { it.kind == kind && it.ref == ref } + Pending(change, kind, ref)
+      store.keep(PENDING, json.encodeToJsonElement(kept))
+    }
+
+  private fun settle(change: Pending) =
+    synchronized(this) {
+      val left = pending().filterNot { it == change }
+      if (left.isEmpty()) store.forget(PENDING) else store.keep(PENDING, json.encodeToJsonElement(left))
+    }
+
+  /**
+   * Sends a change after every earlier one, and settles it when it went through, the account is
+   * still the one it went to, and it is still the bookmark's latest. A sync's `retry` makes no new
+   * revision of a change already waiting.
+   */
+  private fun send(to: BookmarkAccount, change: Change, kind: Bookmark.Kind, ref: String, retry: Boolean = false, request: suspend () -> Unit): Job {
+    val key = kind to ref
+    val revision = synchronized(this) { (revisions[key] ?: 0).let { if (retry) it else it + 1 }.also { revisions[key] = it } }
+    return scope.launch {
+      writes.withLock {
+        if (account !== to) return@withLock
+        val went = runCatching { request() }.isSuccess
+        if (went && account === to && synchronized(this@Bookmarks) { revisions[key] == revision }) settle(Pending(change, kind, ref))
+      }
+    }
   }
 
   /**
@@ -114,6 +284,13 @@ class Bookmarks(private val store: LocalStore, private val now: () -> Instant = 
   companion object {
     /** The record's key in the local store, as the iOS app's file names it. */
     const val KEY = "bookmarks"
+
+    /** The changes the account has not taken, apart from the list, as the iOS app keeps them apart. */
+    const val PENDING = "bookmarks_pending"
+
+    /** Rows a read asks for at once, as the iOS app reads them. */
+    const val PAGE = 1000
+
     private val json = Json {
       ignoreUnknownKeys = true
       encodeDefaults = true

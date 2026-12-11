@@ -18,7 +18,7 @@ what lasts belongs in `docs/Features/android-app.md` and `docs/Rules/android.md`
   Screenshots before and after were shown to the owner in the session, not kept in the
   repository. The reader's bar, the Quran's front and the reader's cover head followed, each as the iOS
   app's.
-- `pnpm check` passes. The 72 unit tests under `app/src/test/` pass. The flow was walked on an
+- `pnpm check` passes. The 78 unit tests under `app/src/test/` pass. The flow was walked on an
   emulator (Android 14) against the local stack and against the real text.
 - Read first: `apps/android/README.md` (commands, clean checkout, the flow to walk),
   `docs/Features/android-app.md` (what it holds against the iOS app, how it works, the dated
@@ -115,8 +115,8 @@ started.
 4. Accounts: sign-in with Apple and Google, the session, the avatar, the name, Sign out and
    Delete account are built (`docs/Features/android-app.md`, Decisions). Left: religion and
    community with the onboarding that asks them, the picture's editor and Permissions.
-5. What follows an account on iOS: bookmarks through `set_bookmark` and `remove_bookmark`
-   (`docs/Features/bookmarks.md`), history, settings.
+5. What follows an account on iOS: the bookmarks are done (`docs/Features/bookmarks.md`);
+   history, the city and settings are left, and a sync when the connection comes back.
 6. The reader's remainder: Reading's drop initial, what recitation leaves out
    (`docs/Features/android-app.md`, Decisions),
    the appendices and introduction a footnote opens (`docs/Features/quran-reader.md`,

@@ -32,12 +32,12 @@ What it has, against the iOS app:
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Recite, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet | Text and Ask; Topics, which wait on Search; a word's glance and its root's sheet |
 | Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
-| Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
+| Bookmarks | Verses and suras, kept on the phone and, signed in, on the account, by period | Every kind, notes and tags |
 | Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Member since) or the ways in; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with religion, community, the picture's editor, Permissions, Notices, the city, notifications, SubmissionAI, offline, Open in App Store and Write a review |
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name changed, Sign out and Delete account | The same, Apple's sheet native; onboarding asks religion and community; what follows an account (bookmarks, history, the city, settings) |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
-Not there yet: the account's bookmarks and what else follows an account, the offline packs,
+Not there yet: the rest of what follows an account (history, the city, settings), the offline packs,
 SubmissionAI, the Daily reading, Practices, Music, the Library, the communities, notifications,
 widgets, and the parts of Settings those hold.
 
@@ -148,7 +148,13 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   every room again at Explore; the bookmarks stay, as a guest's do on iOS.
 - **Bookmarks.** A toggle writes the phone's kept file (`LocalStore.kt`) at once and whole, through a temporary file, and
   the list reads the kept verses' text in one read. Rows are grouped by when they were kept, as
-  the site's history is (`byWhen`). See `docs/Features/bookmarks.md`.
+  the site's history is (`byWhen`). Signed in, they are the account's, as the iOS app's are:
+  each change goes to `set_bookmark` or `remove_bookmark` at once, one write at a time so a quick
+  keep and let go land in order, and one that did not go through is pending
+  (`bookmarks_pending`) until the next sync, at a launch or a sign-in. A sign-in sends the phone's
+  own up first, each with the time it was kept, then reads the account's rows and keeps them,
+  with what is still pending laid over them; signing out clears the phone's. See
+  `docs/Features/bookmarks.md`.
 - **Accessibility.** A verse's card is one element read number first, a subtitle and a period's
   name are headings, and every glyph that acts has words. Text is in sp and follows the system's
   font size.
@@ -179,7 +185,8 @@ names (`mode`, `primary`, `additional` by id, `original`, `subtitles`, `footnote
 `repeats`), each read on
 its own so one this build cannot read takes its default. A key the app does not know is kept as it
 was found. A file that cannot be read is treated as empty, and the next bookmark kept writes a
-new one over it. Nothing else is
+new one over it. Beside them, `bookmarks_pending` lists the changes the account has not taken,
+each `{change, kind, ref}`. Nothing else is
 stored there. A signed-in session (its tokens and the user Auth reported) and a sign-in's PKCE
 verifier are kept apart, in `no_backup/vault`, each sealed with AES-GCM under a key the Android
 Keystore holds (`backend/KeystoreVault.kt`), so neither leaves the phone in a backup. Reset and
@@ -192,7 +199,7 @@ The Quran's four tables, the day's verse (`quran_days`), the verses' notes (`qur
 a verse's words (`quran_chapter_words`), the reciters (`quran_reciters`) and their files in the
 public `quran-audio` bucket, and the word search (`search_quran`, `search_quran_documents`, which a search sends its words to), read only. Signed in: Supabase Auth
 (`authorize`, `token`, `user`, `logout`), the person's own `profiles` row, `set_member` for the
-name, and the site's `/api/account/delete`. The site's link contract
+name, the account's `bookmarks` with `set_bookmark` and `remove_bookmark`, and the site's `/api/account/delete`. The site's link contract
 (`packages/site/src/app-links.json`), which a unit test holds the manifest and `Route.kt` to.
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
@@ -208,7 +215,7 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
   server change was needed. Deleting an account sends no Apple code, so the site does not revoke
   Apple's grant (it answers `apple: "none"`); the person can remove it in their Apple settings.
 - 2026-12-10: Left out of accounts for now: religion and community, onboarding and arrival, the
-  picture's editor, Permissions, the account's bookmarks, history, city and settings, and
+  picture's editor, Permissions, history, city and settings, and
   reporting the app's version to `member_app_versions`. Passkeys stay on the site, as for iOS.
 - 2026-12-10: Settings holds About, Support us and Reset app; the account, Notices, the city,
   notifications, SubmissionAI and offline join it with their features. Open in the store and

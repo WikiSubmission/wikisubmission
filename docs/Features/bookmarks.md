@@ -66,9 +66,10 @@ the account.
 - In the app: `apps/ios/WikiSubmission/Features/Quran/BookmarksView.swift` (the list and its
   filter), `apps/ios/WikiSubmission/Features/Quran/BookmarkEditor.swift`, and
   `LocalStore.Bookmark.tidy`, the same rule again.
-- In the Android app: `Bookmarks.kt` (the kept list and its file), `BookmarksScreen.kt` (the
-  list by period) and the toggle in `VerseSheet.kt`. Verses only, on the phone only, with no
-  notes, tags or filter yet (`docs/Features/android-app.md`).
+- In the Android app: `Bookmarks.kt` (the kept list and its file, and the account's copy as the
+  iOS app's `Bookmarks` keeps it, through `BookmarkAccount` in `Account.kt`),
+  `BookmarksScreen.kt` (the list by period) and the toggles in `VerseSheet.kt` and the reader's
+  bar. Verses and suras, with no notes, tags or filter yet (`docs/Features/android-app.md`).
 - `apps/web/components/bookmarks/bookmarks.tsx`: `BookmarksProvider` (mounted once in the root
   layout, under `ViewerProvider`), `useBookmarks`, and `useBookmarksOpener`, through which the
   reader's frame (`apps/web/app/quran/_shell/reader-shell.tsx`) and the site's sheets
@@ -155,9 +156,10 @@ A malformed reference, an unknown kind or tags past the limits are a check viola
 
 The browser's copy, under `ws.bookmarks.guest`, is a JSON array of `{kind, ref, note, tags, created_at}`
 (`created_at` an ISO time; a copy without tags reads as untagged), the shape the iOS app keeps too.
-The Android app keeps the same records under `bookmarks` in its kept file (`LocalStore.kt`), so when it gains
-sign-in its merge up is the one above: each through `set_bookmark` with its `p_created_at`. It
-drops, as it reads, a record the table would refuse and a second copy of one.
+The Android app keeps the same records under `bookmarks` in its kept file (`LocalStore.kt`), and
+the changes the account has not taken under `bookmarks_pending`. At a sign-in its merge up is the
+one above: each through `set_bookmark` with its `p_created_at`. It drops, as it reads, a record
+the table would refuse and a second copy of one.
 
 ## What it touches
 
@@ -167,6 +169,10 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 (`docs/Features/ios-app.md`).
 
 ## Decisions
+
+- 2026-12-10: the Android app keeps the account's bookmarks as the iOS app does: pending changes
+  sent at a launch and a sign-in, the phone's cleared at a sign-out. A sign-in sends every one on
+  the phone up, as the site's guest copy goes, since the phone holds only a guest's then.
 
 - 2026-12-06: the app's list is plain, as History's, not grouped: grouped, its rounded panels
   scrolled up under the search field and showed through it as a dark slab.

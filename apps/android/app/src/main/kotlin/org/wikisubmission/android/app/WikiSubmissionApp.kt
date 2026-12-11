@@ -61,8 +61,8 @@ class WikiSubmissionApp : Application() {
 
   /**
    * Back to a fresh install's, as the iOS app's Reset: the account signs out, what plays stops, and the reader's
-   * settings, the suras read lately and the searches go. The bookmarks stay, as a guest's do on
-   * iOS.
+   * settings, the suras read lately and the searches go. A guest's bookmarks stay, as on iOS; an
+   * account's leave with the sign-out.
    */
   fun reset() {
     scope.launch { account.signOut() }
@@ -82,7 +82,7 @@ class WikiSubmissionApp : Application() {
     days = DayVerses(rest)
     catalog = Catalog(quran)
     val store = LocalStore(File(filesDir, "local.json"))
-    bookmarks = Bookmarks(store)
+    bookmarks = Bookmarks(store, scope)
     recent = RecentReads(store)
     settings = ReaderSettings(store)
     searches = RecentSearches(store)
@@ -90,7 +90,7 @@ class WikiSubmissionApp : Application() {
     player.inFront = { started > 0 }
     recitation = Recitation(this, player, catalog, settings)
     val auth = Auth(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey, KeystoreVault(File(noBackupFilesDir, "vault")))
-    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope)
+    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks)
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {

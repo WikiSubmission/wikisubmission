@@ -22,8 +22,8 @@ const SURA_PATH = /^\/quran\/(\d{1,3})$/;
  * which holds the reciter too, and Repeat. It belongs to the frame, not a page, so it stays wherever the reader goes
  * while something plays: over a sura, and on the front page once the sheet is lowered. When
  * playing goes on into the next sura while the reader is on the sura that ended, the page goes on
- * with it. Once the reader scrolls away from the verse playing, a quiet glass button floats above
- * the player to go back to it, and to follow it again; where the verse is not on the page, it
+ * with it. Once the reader has scrolled the page away, past a nudge, and the verse playing is out
+ * of view, a quiet glass button floats above the player to go back to it, and to follow it again; where the verse is not on the page, it
  * opens the sura at the verse. On a sura's page while the verse playing is in another sura, the
  * same button stands with that verse and an arrow on, and opens the reader there. Neither shows
  * while verses are chosen (`data-choosing`).
@@ -65,7 +65,7 @@ export function RecitationRow() {
         {/* The frame's, as the player is, so it stays over a raised sheet; it floats above the
             player rather than taking a row of its own, so nothing beneath it moves. */}
         <div data-dock-player="" className="relative w-full">
-          {recitation.following && !elsewhere ? null : (
+          {!recitation.away && !elsewhere ? null : (
             <Button
               variant="glass"
               size="small"

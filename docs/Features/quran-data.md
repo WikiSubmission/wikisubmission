@@ -157,8 +157,12 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     every mode. When playing starts, the page glides to the verse, later whenever it is out of
     view, and again when the page comes back from out of sight (a hidden page runs no frames, so
     it misses verses). The system's media controls pause and step it.
-  - Scrolled away from the verse playing, a glass button above the mini player ("Back to 2:3";
-    the app's `JumpToLive`, "2:3" with an arrow up or down) takes the page back to it. On a sura
+  - The reader's own scroll past a nudge (twice the `xl` space, 80 points) lets the page go: it
+    stays where they took it as each verse starts, the verse in view or not, until the way back
+    or a new recitation takes it up again. A smaller scroll, and the page's own glide, change
+    nothing. While let go and the verse playing is out of view, a glass button above the mini
+    player ("Back to 2:3"; the app's `JumpToLive`, "2:3" with an arrow up or down) takes the
+    page back to it and follows again. On a sura
     while the verse playing is in another, the same button stands with that verse and an arrow
     on ("1:3"), named "Go to verse 1:3", and opens the reader there. Neither shows while verses
     are chosen.
@@ -260,6 +264,16 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
+- 2026-12-11: A deliberate scroll while a recitation plays lets the page go for good, on the
+  site and in the app (Android on `feat/android`): the next verse starting no longer moves it,
+  and the way back shows while the verse is out of view. Before, the page took the verse up
+  again whenever it was in view (the app on a row coming whole into sight or the next verse
+  being on the screen, the site whenever any of the verse was in view once a scroll rested),
+  so the verse after that glided the page back under the reader; and the app let go on any
+  touch. A scroll under twice `xl` (80 points) is a nudge and counts for nothing; the app
+  measures it from where the finger took the page (`onScrollTaken`), the site from where the
+  scroller stood before the wheel, touch or key. A new recitation takes the page up again; in
+  the app so does a step to a verse that is not the next, which the site leaves let go.
 - 2026-12-11: Play all or a sura in Browse all opens the reader at the verse the recitation
   starts with, on the site, in the app and on Android, so the page follows it rather than
   staying on the sura where the gap was met; the full player, if up, stays up. The app hands

@@ -347,6 +347,9 @@ export function BookmarkList({
           </Text>
           <Table
             label={group.title}
+            // The period's heading names the card, as History's does; a head on every card
+            // repeated it.
+            head={false}
             columns={[
               { key: "title", header: "Bookmark", kind: "primary", size: "grow", wrap: true },
               { key: "kept", header: "Kept", kind: "mono", wide: true },

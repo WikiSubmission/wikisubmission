@@ -6,8 +6,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Address
 import android.location.Geocoder
+import android.location.LocationManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -45,6 +47,9 @@ class Places(private val context: Context, private val zones: suspend () -> Zone
   @SuppressLint("MissingPermission")
   suspend fun locate(): Found {
     if (!allowed) return Found.Missed(Problem.Off)
+    // Location turned off for the phone never brings a fix: say so now rather than after the wait.
+    val manager = context.getSystemService(LocationManager::class.java)
+    if (manager != null && !LocationManagerCompat.isLocationEnabled(manager)) return Found.Missed(Problem.Off)
     val request =
       CurrentLocationRequest.Builder()
         .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)

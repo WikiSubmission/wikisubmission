@@ -26,6 +26,12 @@ class RecentSearches(private val store: LocalStore) {
 
   fun clear() = keep(emptyList())
 
+  /** None, as on a fresh install. */
+  fun reset() {
+    store.forget(KEY)
+    state.value = emptyList()
+  }
+
   private fun keep(list: List<String>) {
     if (list == state.value) return
     store.keep(KEY, JsonArray(list.map(::JsonPrimitive)))

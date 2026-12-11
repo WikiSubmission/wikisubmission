@@ -133,6 +133,12 @@ class ReaderSettings(private val store: LocalStore) {
     store.keep(KEY, write(next))
   }
 
+  /** The defaults, as on a fresh install. */
+  fun reset() {
+    store.forget(KEY)
+    state.value = ReaderChoices()
+  }
+
   private fun read(): ReaderChoices {
     val kept = store.record(KEY) as? JsonObject ?: return ReaderChoices()
     fun text(name: String) = runCatching { kept[name]?.jsonPrimitive?.contentOrNull }.getOrNull()

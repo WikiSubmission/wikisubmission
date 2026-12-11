@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -21,8 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -32,15 +28,15 @@ import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import org.wikisubmission.android.R
-import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.Frame
 import org.wikisubmission.android.design.LocalFrame
-import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.features.quran.BookmarksScreen
 import org.wikisubmission.android.features.quran.QuranHome
 import org.wikisubmission.android.features.quran.LocalReaderSettings
 import org.wikisubmission.android.features.quran.ReaderScreen
 import org.wikisubmission.android.features.search.SearchScreen
+import org.wikisubmission.android.features.settings.SettingsSheet
+import androidx.compose.runtime.key
 import org.wikisubmission.android.features.quran.LocalRecitation
 import org.wikisubmission.android.features.player.MiniPlayer
 import org.wikisubmission.android.features.player.MiniPlayerHeight
@@ -68,7 +64,6 @@ import org.wikisubmission.tokens.WSTokens
  * from any other room's front to Explore, then out of the app. `links` are the places opened from
  * outside, each shown in the Quran room over where it stood.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   var room by rememberSaveable { mutableStateOf(Room.Explore) }
@@ -86,6 +81,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   // Counted each time the room in view is chosen again, which takes it back to its start, as
   // the system's tab bar does on iOS.
   var again by remember { mutableIntStateOf(0) }
+  // Counted at each Reset, which builds every room afresh.
+  var fresh by remember { mutableIntStateOf(0) }
   val now by app.player.now.collectAsStateWithLifecycle()
   val playing = now.current != null
   var nowPlaying by rememberSaveable { mutableStateOf(false) }
@@ -106,11 +103,13 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
 
   CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation) {
     Box(Modifier.fillMaxSize()) {
-      rooms.SaveableStateProvider(room.name) {
-        when (room) {
-          Room.Quran -> QuranRoom(app, pending, again, onShown = { pending = null })
-          Room.Search -> SearchRoom(app, again)
-          else -> UnbuiltRoom(room)
+      key(fresh) {
+        rooms.SaveableStateProvider(room.name) {
+          when (room) {
+            Room.Quran -> QuranRoom(app, pending, again, onShown = { pending = null })
+            Room.Search -> SearchRoom(app, again)
+            else -> UnbuiltRoom(room)
+          }
         }
       }
       Column(Modifier.align(Alignment.BottomCenter)) {
@@ -141,17 +140,18 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   }
 
   if (settings) {
-    ModalBottomSheet(onDismissRequest = { settings = false }) { SettingsPlaceholder() }
-  }
-}
-
-/** Settings as the Android app has it yet: its name, and one line saying it is not built. */
-@Composable
-private fun SettingsPlaceholder() {
-  val name = stringResource(R.string.settings)
-  Column(Modifier.fillMaxWidth().padding(WSTokens.Space.pageMargin)) {
-    RoleText(name, WSTokens.Role.heading, Modifier.semantics { heading() })
-    EmptyState(stringResource(R.string.room_not_built, name), Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.lg))
+    SettingsSheet(
+      onReset = {
+        // As the iOS app's Reset: the sheet goes, and every room starts again from its front.
+        settings = false
+        nowPlaying = false
+        app.reset()
+        Room.entries.forEach { rooms.removeState(it.name) }
+        fresh++
+        room = Room.Explore
+      },
+      onClose = { settings = false },
+    )
   }
 }
 

@@ -1,0 +1,102 @@
+package org.wikisubmission.android.design
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import org.wikisubmission.android.R
+import org.wikisubmission.tokens.LocalDarkAppearance
+import org.wikisubmission.tokens.Tone
+import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.tokens.color
+
+/**
+ * The ground a grouped list stands on, as the iOS app's `groupedBackground`: the band's tone in
+ * the light, the page's in the dark, so the panel's rows stand out from it in both.
+ */
+val groundOfGroups: Color
+  @Composable get() = (if (LocalDarkAppearance.current) WSTokens.Color.page else WSTokens.Color.band).color
+
+/**
+ * A section of a grouped list, as the iOS app's inset grouped `Section`: its name above in the
+ * third ink, its rows together on the panel's tone with a hairline between them, and a line
+ * beneath where there is one.
+ */
+@Composable
+fun GroupedSection(header: String? = null, footer: String? = null, rows: List<@Composable () -> Unit>) {
+  Column(Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+    if (header != null) {
+      RoleText(header, WSTokens.Role.subhead, Modifier.padding(horizontal = WSTokens.Space.md).semantics { heading() }, tone = WSTokens.Color.ink3)
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(WSTokens.Radius.card)).background(WSTokens.Color.panel.color)) {
+      rows.forEachIndexed { index, row ->
+        if (index > 0) HorizontalDivider(Modifier.padding(start = WSTokens.Space.md), thickness = WSTokens.hairline, color = WSTokens.Color.hairline1.color)
+        row()
+      }
+    }
+    if (footer != null) {
+      RoleText(footer, WSTokens.Role.subhead, Modifier.padding(horizontal = WSTokens.Space.md), tone = WSTokens.Color.ink3)
+    }
+  }
+}
+
+/**
+ * A row of a grouped list, as the iOS app's `SettingRow`: its glyph in the accent, its name, its
+ * value in the third ink, and a chevron, or an arrow where it leaves the app; with no action, the
+ * row only says its value. A way out (`tone`) sets its glyph and name in that ink, with no mark,
+ * and so does a row that acts in place (`marked` off), as a share does.
+ */
+@Composable
+fun GroupedRow(
+  label: String,
+  @DrawableRes glyph: Int? = null,
+  value: String = "",
+  leaves: Boolean = false,
+  tone: Tone? = null,
+  marked: Boolean = true,
+  onClick: (() -> Unit)? = null,
+) {
+  Row(
+    Modifier.fillMaxWidth()
+      .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+      .heightIn(min = WSTokens.Space.hit)
+      .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    if (glyph != null) {
+      Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = (tone ?: WSTokens.Color.accent).color)
+    }
+    RoleText(label, WSTokens.Role.body, Modifier.weight(1f), tone = tone ?: WSTokens.Color.ink1, maxLines = 1)
+    if (value.isNotEmpty()) RoleText(value, WSTokens.Role.body, tone = WSTokens.Color.ink3, maxLines = 1)
+    if (onClick != null && tone == null && marked) {
+      Box(Modifier.size(WSTokens.Icon.sm), contentAlignment = Alignment.Center) {
+        Icon(
+          painterResource(if (leaves) R.drawable.leaves_glyph else R.drawable.chevron_forward),
+          contentDescription = null,
+          Modifier.size(WSTokens.Icon.sm),
+          tint = WSTokens.Color.ink3.color,
+        )
+      }
+    }
+  }
+}

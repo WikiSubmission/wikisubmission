@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.BarGlyph
+import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.Fold
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
@@ -94,7 +95,7 @@ fun VerseSheet(
 
   Sheet(onDismiss = onClose) {
     Column(Modifier.fillMaxWidth()) {
-      SheetBar(
+      VerseBar(
         title = key.toString(),
         subtitle = chapter?.title(translation).orEmpty(),
         onClose = onClose,
@@ -165,29 +166,21 @@ fun VerseSheet(
 private val KeySaver = Saver<VerseKey, String>(save = { it.toString() }, restore = VerseKey::parse)
 
 /**
- * The sheet's bar, as the iOS app's inline title: Close at the leading end, the verse's key over
- * its sura's name, and the steps to the verses either side within the sura at the trailing end,
- * so a step never leaves the sura the bar names.
+ * The sheet's bar: Close at the leading end, the verse's key over its sura's name, and the steps to
+ * the verses either side within the sura at the trailing end, so a step never leaves the sura the
+ * bar names.
  */
 @Composable
-private fun SheetBar(title: String, subtitle: String, onClose: () -> Unit, previous: (() -> Unit)?, next: (() -> Unit)?) {
-  // Each end as wide as the wider, the steps' two glyphs, so the title stands at the sheet's middle
-  // rather than in the room left between one glyph and two.
-  val side = Modifier.width(WSTokens.Space.hit * 2)
-  Row(
-    Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.xs),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Row(side) { BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose) }
-    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-      RoleText(title, WSTokens.Role.label, Modifier.semantics { heading() }, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
-      if (subtitle.isNotEmpty()) RoleText(subtitle, WSTokens.Role.caption, tone = WSTokens.Color.ink2, align = TextAlign.Center, maxLines = 1)
-    }
-    Row(side, horizontalArrangement = Arrangement.End) {
+private fun VerseBar(title: String, subtitle: String, onClose: () -> Unit, previous: (() -> Unit)?, next: (() -> Unit)?) {
+  SheetBar(
+    title,
+    subtitle,
+    leading = { BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose) },
+    trailing = {
       BarGlyph(R.drawable.chevron_up, stringResource(R.string.previous_verse), enabled = previous != null, onClick = previous ?: {})
       BarGlyph(R.drawable.chevron_down, stringResource(R.string.next_verse), enabled = next != null, onClick = next ?: {})
-    }
-  }
+    },
+  )
 }
 
 /**

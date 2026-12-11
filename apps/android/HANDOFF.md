@@ -13,12 +13,12 @@ what lasts belongs in `docs/Features/android-app.md` and `docs/Rules/android.md`
   and the Quran's front opens the same reader with Back returning to where it came from.
 - Since the review, on the owner's choice of "the frame, then the surfaces": the five tabs stand
   as the iOS 26 bar does, each room's bar has its title, Search and the avatar, the rooms not
-  built and Settings say they are not on Android yet, and a verse's card is the site's
+  built say they are not on Android yet, and a verse's card is the site's
   `card-surface` with its lift (`design/Surfaces.kt`, `design/Bars.kt`, `app/Rooms.kt`).
   Screenshots before and after were shown to the owner in the session, not kept in the
   repository. The reader's bar, the Quran's front and the reader's cover head followed, each as the iOS
   app's.
-- `pnpm check` passes. The 64 unit tests under `app/src/test/` pass. The flow was walked on an
+- `pnpm check` passes. The 65 unit tests under `app/src/test/` pass. The flow was walked on an
   emulator (Android 14) against the local stack and against the real text.
 - Read first: `apps/android/README.md` (commands, clean checkout, the flow to walk),
   `docs/Features/android-app.md` (what it holds against the iOS app, how it works, the dated
@@ -108,7 +108,8 @@ started.
 1. The look and experience of what exists, brought to the iOS app's: the frame and the card are
    done, and so are the reader's bar, the Quran's front, the reader's cover head and a verse's
    card and sheet; the sheet's Text, Ask and Topics wait on their screens. Show the owner pictures before and after each.
-2. Settings behind the avatar, and the bars' notices and History, as each comes to exist.
+2. The rest of Settings, and the bars' notices and History, as each comes to exist: About,
+   Support us and Reset app are built.
 3. The offline packs (`docs/Features/offline.md`): the contract is written for both apps, and
    `QuranSource` is where the `quran` pack takes the network's place.
 4. Accounts. The iOS app signs in with Apple and Google, and passkeys stay on the site

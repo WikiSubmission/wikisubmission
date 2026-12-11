@@ -46,6 +46,18 @@ class WikiSubmissionApp : Application() {
   lateinit var recitation: Recitation
     private set
 
+  /**
+   * Back to a fresh install's, as the iOS app's Reset: what plays stops, and the reader's
+   * settings, the suras read lately and the searches go. The bookmarks stay, as a guest's do on
+   * iOS.
+   */
+  fun reset() {
+    player.stop()
+    settings.reset()
+    recent.reset()
+    searches.reset()
+  }
+
   /** Activities started and not stopped: none means the app is out of sight. */
   private var started = 0
 

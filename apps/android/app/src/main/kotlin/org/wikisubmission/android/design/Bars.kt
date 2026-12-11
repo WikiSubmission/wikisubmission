@@ -3,6 +3,11 @@ package org.wikisubmission.android.design
 import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,10 +77,12 @@ fun RoomScaffold(bar: @Composable () -> Unit, content: @Composable (PaddingValue
  * A room's bar, as the iOS app's rooms set theirs: the room's title large at the leading end and
  * the person's avatar at the trailing end on the same row, which opens Settings, the room's own
  * buttons in one capsule of glass before it. Explore has no title; its opening is its heading.
+ * What stands under the title as part of the bar (`below`), as Search's field, takes the bar's
+ * ground, and the fade falls beneath it.
  */
 @Composable
-fun RoomBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null) {
-  BarRow {
+fun RoomBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null, below: (@Composable () -> Unit)? = null) {
+  BarRow(below = below) {
     Box(Modifier.weight(1f)) {
       if (!title.isNullOrEmpty()) {
         RoleText(title, WSTokens.Role.title, Modifier.semantics { heading() }, maxLines = 1)
@@ -138,10 +145,10 @@ private fun StatusBarsOnDark(dark: Boolean) {
  * space, as the iOS app's bar lets the scroll's edge soften under it.
  */
 @Composable
-private fun BarRow(ground: Boolean = true, content: @Composable RowScope.() -> Unit) {
+private fun BarRow(ground: Boolean = true, below: (@Composable () -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
   val page = WSTokens.Color.page.color
   val fade = WSTokens.Space.md
-  Row(
+  Column(
     Modifier.fillMaxWidth()
       .drawBehind {
         if (!ground) return@drawBehind
@@ -153,11 +160,16 @@ private fun BarRow(ground: Boolean = true, content: @Composable RowScope.() -> U
         )
       }
       .statusBarsPadding()
-      .padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs),
-    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-    verticalAlignment = Alignment.CenterVertically,
-    content = content,
-  )
+      .then(if (below != null) Modifier.padding(bottom = WSTokens.Space.sm) else Modifier),
+  ) {
+    Row(
+      Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs),
+      horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+      verticalAlignment = Alignment.CenterVertically,
+      content = content,
+    )
+    below?.invoke()
+  }
 }
 
 /** A bar's buttons together in one capsule of glass, as the system groups them on iOS 26. */
@@ -201,5 +213,45 @@ private fun SettingsButton() {
     contentAlignment = Alignment.Center,
   ) {
     Icon(painterResource(R.drawable.person), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+  }
+}
+
+/**
+ * A sheet's bar, as the iOS app's inline title: what closes or steps at either end, and the title,
+ * with a line beneath it where there is one, at the sheet's middle. Each end is as wide as two
+ * glyphs, so the title stands centered whatever either end holds.
+ */
+@Composable
+fun SheetBar(
+  title: String,
+  subtitle: String? = null,
+  leading: @Composable RowScope.() -> Unit = {},
+  trailing: @Composable RowScope.() -> Unit = {},
+) {
+  val side = Modifier.width(WSTokens.Space.hit * 2)
+  Row(
+    Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Row(side, verticalAlignment = Alignment.CenterVertically, content = leading)
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+      RoleText(title, WSTokens.Role.label, Modifier.semantics { heading() }, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
+      if (!subtitle.isNullOrEmpty()) RoleText(subtitle, WSTokens.Role.caption, tone = WSTokens.Color.ink2, align = TextAlign.Center, maxLines = 1)
+    }
+    Row(side, horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = trailing)
+  }
+}
+
+/** A word in a bar that acts, as a sheet's Done: the first ink, semibold, a hit tall. */
+@Composable
+fun BarWord(label: String, onClick: () -> Unit) {
+  Box(
+    Modifier.height(WSTokens.Space.hit)
+      .clip(CircleShape)
+      .clickable(role = Role.Button, onClick = onClick)
+      .padding(horizontal = WSTokens.Space.sm),
+    contentAlignment = Alignment.Center,
+  ) {
+    RoleText(label, WSTokens.Role.label, weight = FontWeight.SemiBold, maxLines = 1)
   }
 }

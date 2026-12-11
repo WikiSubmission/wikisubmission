@@ -142,8 +142,10 @@ fun SearchScreen(
   val typing = field.isNotBlank() && field.trim() != searched
   val passages = searched?.let { SearchQuery.passages(it) }
 
-  RoomScaffold(bar = { RoomBar(stringResource(R.string.search)) }) { padding ->
-    Column(Modifier.fillMaxSize().padding(padding)) {
+  // The field belongs to the bar, as the iOS app's searchable field does, so the bar's fade falls
+  // below it rather than over it.
+  val bar: @Composable () -> Unit = {
+    RoomBar(stringResource(R.string.search)) {
       SearchField(
         field,
         onValue = {
@@ -152,8 +154,12 @@ fun SearchScreen(
         },
         prompt = stringResource(R.string.search_prompt),
         onSubmit = { submit(field) },
-        modifier = Modifier.padding(horizontal = WSTokens.Space.pageMargin).padding(bottom = WSTokens.Space.sm),
+        modifier = Modifier.padding(horizontal = WSTokens.Space.pageMargin),
       )
+    }
+  }
+  RoomScaffold(bar = bar) { padding ->
+    Column(Modifier.fillMaxSize().padding(padding)) {
       when {
         typing -> Suggestions(Suggestion.list(field, chapters), catalog, translation, ::take)
         searched == null -> Before(recents, recent, ::submit)

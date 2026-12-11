@@ -25,6 +25,12 @@ class RecentReads(private val store: LocalStore) {
     state.value = list
   }
 
+  /** None, as on a fresh install. */
+  fun reset() {
+    store.forget(KEY)
+    state.value = emptyList()
+  }
+
   private fun read(): List<VerseKey> =
     (store.record(KEY) as? JsonArray).orEmpty().mapNotNull { element ->
       runCatching { element.jsonPrimitive.contentOrNull }.getOrNull()?.let(VerseKey::parse)

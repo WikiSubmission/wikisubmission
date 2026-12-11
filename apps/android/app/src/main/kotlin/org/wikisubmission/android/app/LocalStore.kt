@@ -36,6 +36,16 @@ class LocalStore(private val file: File) {
     Files.move(beside.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
   }
 
+  /** Lets records go, as a reset does: the file is written without them. */
+  @Synchronized
+  fun forget(vararg keys: String) {
+    contents = JsonObject(contents - keys.toSet())
+    file.parentFile?.mkdirs()
+    val beside = File(file.path + ".new")
+    beside.writeText(contents.toString())
+    Files.move(beside.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+  }
+
   /** The file as it stands; none yet, or one that does not read, is an empty store. */
   private fun read(): JsonObject =
     try {

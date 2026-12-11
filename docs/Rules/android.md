@@ -64,7 +64,10 @@ is rewritten as its screens are.
 - A row that acts takes `rowPress` (`design/Press.kt`), so its highlight is rounded; never a bare
   `clickable` on a row.
 - A sheet takes `Sheet` (`design/Sheet.kt`) at the heights the iOS app gives the same sheet
-  (`Detents`), never the height of what it holds.
+  (`Detents`), never the height of what it holds, and its bar `SheetBar` (`design/Bars.kt`), so
+  its title stands at the middle whatever either end holds.
+- A grouped list, as the iOS app's inset grouped `List`, takes `GroupedSection` and `GroupedRow`
+  (`design/Grouped.kt`) on `groundOfGroups`.
 - A chevron is one of the app's four (`chevron_up`, `chevron_down`, `chevron_forward`,
   `chevron_back` in `res/drawable`), drawn as the system's are on iOS and as wide as the close
   glyph, so a step in a bar, a row's disclosure and a fold's title read the same size; never a

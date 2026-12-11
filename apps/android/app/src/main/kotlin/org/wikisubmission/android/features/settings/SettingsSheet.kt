@@ -1,0 +1,131 @@
+package org.wikisubmission.android.features.settings
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import org.wikisubmission.android.BuildConfig
+import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.AppConfig
+import org.wikisubmission.android.design.BarWord
+import org.wikisubmission.android.design.Detents
+import org.wikisubmission.android.design.GroupedRow
+import org.wikisubmission.android.design.GroupedSection
+import org.wikisubmission.android.design.Sheet
+import org.wikisubmission.android.design.SheetBar
+import org.wikisubmission.android.design.groundOfGroups
+import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.tokens.color
+
+/**
+ * Settings, a sheet from the avatar at the top of every room, as the iOS app's `SettingsView`,
+ * holding what Android has of it: About (the version; Contact, a letter to us with the app's
+ * version in it; the privacy policy, the terms and the website, each leaving the app); Support us
+ * (Share the app, Donate); then Reset app, apart, in the danger ink. The account, the city,
+ * notifications, SubmissionAI and offline join it as each comes to Android.
+ */
+@Composable
+fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
+  val context = LocalContext.current
+  var confirmsReset by rememberSaveable { mutableStateOf(false) }
+  val site = AppConfig.siteUrl.trimEnd('/')
+  Sheet(onDismiss = onClose, detents = Detents.Large, ground = groundOfGroups) {
+    SheetBar(stringResource(R.string.settings), trailing = { BarWord(stringResource(R.string.done), onClose) })
+    Column(
+      Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding(),
+      verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
+    ) {
+      Spacer(Modifier.size(WSTokens.Space.xs))
+      GroupedSection(
+        header = stringResource(R.string.about),
+        rows =
+          listOf(
+            { GroupedRow(stringResource(R.string.version), R.drawable.info_glyph, value = version) },
+            { GroupedRow(stringResource(R.string.contact), R.drawable.mail_glyph, leaves = true) { context.open(supportLetter(context)) } },
+            { GroupedRow(stringResource(R.string.privacy_policy), R.drawable.privacy_glyph, leaves = true) { context.open(Uri.parse("$site/legal/privacy")) } },
+            { GroupedRow(stringResource(R.string.terms), R.drawable.terms_glyph, leaves = true) { context.open(Uri.parse("$site/legal/terms")) } },
+            { GroupedRow(stringResource(R.string.visit_site), R.drawable.website_glyph, leaves = true) { context.open(Uri.parse(site)) } },
+          ),
+      )
+      GroupedSection(
+        header = stringResource(R.string.support_us),
+        rows =
+          listOf(
+            { GroupedRow(stringResource(R.string.share_app), R.drawable.share, marked = false) { context.shareApp(site) } },
+            { GroupedRow(stringResource(R.string.donate), R.drawable.donate_glyph, leaves = true) { context.open(Uri.parse("$site/donate")) } },
+          ),
+      )
+      GroupedSection(rows = listOf({ GroupedRow(stringResource(R.string.reset_app), R.drawable.reset_glyph, tone = WSTokens.Color.danger) { confirmsReset = true } }))
+      Spacer(Modifier.size(WSTokens.Space.lg))
+    }
+  }
+  if (confirmsReset) {
+    AlertDialog(
+      onDismissRequest = { confirmsReset = false },
+      title = { Text(stringResource(R.string.reset_app_question)) },
+      text = { Text(stringResource(R.string.reset_app_explained)) },
+      confirmButton = {
+        TextButton(onClick = {
+          confirmsReset = false
+          onReset()
+        }) { Text(stringResource(R.string.reset), color = WSTokens.Color.danger.color) }
+      },
+      dismissButton = { TextButton(onClick = { confirmsReset = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+  }
+}
+
+/** The version as the iOS app shows its own: the name, then the build in parentheses. */
+private val version: String
+  get() = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+
+/**
+ * A letter to us about the app, its version and the phone's system already in it, so help starts
+ * from what is running, as the iOS app's `supportLetter`.
+ */
+private fun supportLetter(context: Context): Uri {
+  val subject = Uri.encode(context.getString(R.string.help_with_app))
+  val body = Uri.encode("\n\n${context.getString(R.string.version)} $version, Android ${Build.VERSION.RELEASE}")
+  return Uri.parse("mailto:$CONTACT_EMAIL?subject=$subject&body=$body")
+}
+
+/** An address in whatever the phone opens it with; nothing happens where nothing can. */
+private fun Context.open(uri: Uri) {
+  try {
+    startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+  } catch (none: ActivityNotFoundException) {
+    // No app takes this kind of address; the row stays where it was.
+  }
+}
+
+/**
+ * The app shared as the site with its tagline: Android has no store listing yet, and the site
+ * leads to the apps there are.
+ */
+private fun Context.shareApp(site: String) {
+  val text = "WikiSubmission: ${getString(R.string.tagline)} $site"
+  val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "WikiSubmission").putExtra(Intent.EXTRA_TEXT, text)
+  startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+private const val CONTACT_EMAIL = "contact@wikisubmission.org"

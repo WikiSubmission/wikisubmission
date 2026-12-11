@@ -128,4 +128,21 @@
   <string name="its_basmalah">its Basmalah</string>
   <string name="position">Position</string>
   <string name="position_of">%1$s of %2$s</string>
+  <string name="done">Done</string>
+  <string name="cancel">Cancel</string>
+  <string name="about">About</string>
+  <string name="version">Version</string>
+  <string name="contact">Contact</string>
+  <string name="privacy_policy">Privacy policy</string>
+  <string name="terms">Terms</string>
+  <string name="visit_site">Visit wikisubmission.org</string>
+  <string name="support_us">Support us</string>
+  <string name="share_app">Share the app</string>
+  <string name="donate">Donate</string>
+  <string name="reset_app">Reset app</string>
+  <string name="reset_app_question">Reset the app?</string>
+  <string name="reset_app_explained">This phone\'s settings and history are cleared.</string>
+  <string name="reset">Reset</string>
+  <string name="help_with_app">Help with the app</string>
+  <string name="tagline">Scripture, prayer, and reflection.</string>
 </resources>

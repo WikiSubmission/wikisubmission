@@ -19,6 +19,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Where the phone is, and what places are called, as the iOS app's `Locator` and its geocoder: one
@@ -128,17 +129,20 @@ class Places(private val context: Context, private val zones: suspend () -> Zone
   private fun label(a: Address): String? = PracticePlace.name(a.locality, a.subAdminArea, a.adminArea, a.countryName, a.countryCode)
 
   // Asking whether a geocoder is present is itself a call to another process, which can stall,
-  // so all of it, that question included, stays off the main thread.
+  // so all of it, that question included, stays off the main thread. The service behind it can
+  // also never answer (an emulator's often does not), so an answer not in by `NAMING` is none.
   private suspend fun geocode(ask: (Geocoder, (List<Address>?) -> Unit) -> Unit): List<Address>? =
     withContext(Dispatchers.IO) {
       if (!Geocoder.isPresent()) throw Unavailable()
       val geocoder = Geocoder(context, Locale.getDefault())
-      suspendCancellableCoroutine { going ->
-        var answered = false
-        ask(geocoder) { addresses ->
-          if (!answered) {
-            answered = true
-            going.resume(addresses)
+      withTimeoutOrNull(NAMING) {
+        suspendCancellableCoroutine { going ->
+          var answered = false
+          ask(geocoder) { addresses ->
+            if (!answered) {
+              answered = true
+              going.resume(addresses)
+            }
           }
         }
       }
@@ -153,6 +157,7 @@ class Places(private val context: Context, private val zones: suspend () -> Zone
   private companion object {
     const val FRESH = 120_000L
     const val PATIENCE = 15_000L
+    const val NAMING = 8_000L
   }
 }
 

@@ -12,6 +12,7 @@ export {
   DockHost,
   DockLoading,
   DockMark,
+  DockMiniControl,
   DockMiniPlayer,
   DockOptions,
   DockProgress,

@@ -14,11 +14,7 @@ import {
   HStack,
   LyricsGlyph,
   MediaStage,
-  Menu,
   Meter,
-  Option,
-  OptionHeading,
-  OptionList,
   PlayButton,
   PlayerToggle,
   RepeatGlyph,
@@ -29,13 +25,14 @@ import {
 } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { byLanguage, languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
-import { readerStateFrom, verseHref, withSettings } from "../../lib/reader/href";
+import { useEffect, useRef, useState } from "react";
+import { languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
+import { readerStateFrom, verseHref } from "../../lib/reader/href";
 import { useAddressSearch } from "../../lib/reader/overlay";
 import { quranQuery } from "../../lib/reader/params";
 import { useNoteVerse } from "../history/history";
 import { useRecitation } from "./recitation";
+import { ReciterMenu } from "./reciter-menu";
 
 /**
  * A sura's verses as the player shows them: in the reader's translation, with the Arabic beneath
@@ -95,8 +92,6 @@ export function RecitationSheet({ open, onClose }: { open: boolean; onClose: () 
   const noteVerse = useNoteVerse();
   const router = useRouter();
   const [verses, setVerses] = useState(true);
-  const [choosing, setChoosing] = useState(false);
-  const anchor = useRef<HTMLSpanElement>(null);
   const current = recitation?.current;
   const reciter = recitation?.reciter;
   const [text, setText] = useState<SuraText | null>(null);
@@ -121,26 +116,6 @@ export function RecitationSheet({ open, onClose }: { open: boolean; onClose: () 
       live = false;
     };
   }, [open, chapter, primary, arabic, also]);
-
-  // A voice chosen in a language the reader does not show turns it on in the reader's settings, as
-  // the app does: a Persian reciter brings the Persian in beneath the verses, an Arabic one the
-  // Arabic. Only on the reader's own pages, whose address holds its settings.
-  const chooseReciter = (id: string, language: string) => {
-    recitation?.choose(id);
-    if (!window.location.pathname.startsWith("/quran")) return;
-    const next =
-      language === "arabic"
-        ? languages.arabic
-          ? null
-          : { ...languages, arabic: true }
-        : isTranslation(language) && language !== primary && !languages.also.includes(language)
-          ? { ...languages, also: [...languages.also, language] }
-          : null;
-    if (next)
-      router.replace(withSettings(`${window.location.pathname}${window.location.search}`, next), {
-        scroll: false,
-      });
-  };
 
   if (!recitation || !current || !reciter) return null;
   const key = `${current.chapter}:${current.verse}`;
@@ -220,27 +195,28 @@ export function RecitationSheet({ open, onClose }: { open: boolean; onClose: () 
           <PlayerToggle label="Verses" pressed={verses} onClick={() => setVerses((v) => !v)}>
             <LyricsGlyph />
           </PlayerToggle>
-          {/* The button takes no ref; the menu hangs from the span around it. */}
-          <span ref={anchor} className="inline-flex min-w-0">
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={choosing}
-              aria-label={`Reciter: ${reciter.name}. Change the recitation`}
-              onClick={() => setChoosing((c) => !c)}
-              className={cn(
-                "flex h-hit min-w-0 items-center gap-xs rounded-pill px-sm hover:opacity-80",
-                focusRing,
-              )}
-            >
-              <DockMark label={languageLabel(reciter.language)}>
-                {languageMark(reciter.language)}
-              </DockMark>
-              <Text as="span" font="label-sm" className="truncate">
-                {shortName(reciter)}
-              </Text>
-            </button>
-          </span>
+          <ReciterMenu>
+            {({ open: choosing, toggle }) => (
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={choosing}
+                aria-label={`Reciter: ${reciter.name}. Change the recitation`}
+                onClick={toggle}
+                className={cn(
+                  "flex h-hit min-w-0 items-center gap-xs rounded-pill px-sm hover:opacity-80",
+                  focusRing,
+                )}
+              >
+                <DockMark label={languageLabel(reciter.language)}>
+                  {languageMark(reciter.language)}
+                </DockMark>
+                <Text as="span" font="label-sm" className="truncate">
+                  {shortName(reciter)}
+                </Text>
+              </button>
+            )}
+          </ReciterMenu>
           <PlayerToggle
             label="Repeat the sura"
             pressed={recitation.repeat}
@@ -253,36 +229,6 @@ export function RecitationSheet({ open, onClose }: { open: boolean; onClose: () 
           </GlyphButton>
         </HStack>
       </VStack>
-      <Menu
-        anchor={anchor}
-        open={choosing}
-        onClose={() => setChoosing(false)}
-        aria-label="Recitations"
-      >
-        <OptionList role="group" aria-label="Recitations">
-          {/* Each language once, in the order it first comes, its voices beneath in theirs, as
-              the app's menu gathers them (`ReciterChoices`). */}
-          {byLanguage(recitation.reciters).map(([language, voices]) => (
-            <Fragment key={language}>
-              <OptionHeading>{languageLabel(language)}</OptionHeading>
-              {voices.map((r) => (
-                <Option
-                  key={r.id}
-                  title={shortName(r)}
-                  subtitle={
-                    r.in_progress ? "In progress" : shortName(r) === r.name ? undefined : r.name
-                  }
-                  selected={r.id === reciter.id}
-                  onClick={() => {
-                    chooseReciter(r.id, r.language);
-                    setChoosing(false);
-                  }}
-                />
-              ))}
-            </Fragment>
-          ))}
-        </OptionList>
-      </Menu>
     </Sheet>
   );
 }

@@ -1,0 +1,94 @@
+"use client";
+
+import { isTranslation } from "@ws/quran";
+import { Menu, Option, OptionHeading, OptionList } from "@ws/ui";
+import { useRouter } from "next/navigation";
+import { Fragment, type ReactNode, useRef, useState } from "react";
+import { byLanguage, languageLabel, shortName } from "../../lib/quran/recitations";
+import { readerStateFrom, withSettings } from "../../lib/reader/href";
+import { useAddressSearch } from "../../lib/reader/overlay";
+import { quranQuery } from "../../lib/reader/params";
+import { useRecitation } from "./recitation";
+
+/**
+ * Every recitation by language, hung from whatever control opens it: the full player's reciter
+ * button and the mini player's glyph. Each language once, in the order it first comes, its voices
+ * beneath in theirs, as the app's menu gathers them (`ReciterChoices`). A voice chosen takes up the
+ * verse playing from its start (`useRecitation`), and in a language the reader does not show it
+ * turns that language on in the reader's settings, as the app does: a Persian reciter brings the
+ * Persian in beneath the verses, an Arabic one the Arabic. Only on the reader's own pages, whose
+ * address holds its settings.
+ */
+export function ReciterMenu({
+  side,
+  children,
+}: {
+  /** Where the menu hangs: above a control at the foot of the screen. */
+  side?: "above" | "below";
+  /** The control, told whether the menu is open and how to open or close it. */
+  children: (menu: { open: boolean; toggle: () => void }) => ReactNode;
+}) {
+  const recitation = useRecitation();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLSpanElement>(null);
+  const languages = readerStateFrom(quranQuery(new URLSearchParams(useAddressSearch())));
+  const reciter = recitation?.reciter;
+  if (!recitation || !reciter) return null;
+
+  const choose = (id: string, language: string) => {
+    recitation.choose(id);
+    if (!window.location.pathname.startsWith("/quran")) return;
+    const { primary } = languages;
+    const next =
+      language === "arabic"
+        ? languages.arabic
+          ? null
+          : { ...languages, arabic: true }
+        : isTranslation(language) && language !== primary && !languages.also.includes(language)
+          ? { ...languages, also: [...languages.also, language] }
+          : null;
+    if (next)
+      router.replace(withSettings(`${window.location.pathname}${window.location.search}`, next), {
+        scroll: false,
+      });
+  };
+
+  return (
+    <>
+      {/* A button takes no ref; the menu hangs from the span around it. */}
+      <span ref={anchor} className="inline-flex min-w-0">
+        {children({ open, toggle: () => setOpen((o) => !o) })}
+      </span>
+      <Menu
+        anchor={anchor}
+        open={open}
+        onClose={() => setOpen(false)}
+        aria-label="Recitations"
+        {...(side ? { side } : {})}
+      >
+        <OptionList role="group" aria-label="Recitations">
+          {byLanguage(recitation.reciters).map(([language, voices]) => (
+            <Fragment key={language}>
+              <OptionHeading>{languageLabel(language)}</OptionHeading>
+              {voices.map((r) => (
+                <Option
+                  key={r.id}
+                  title={shortName(r)}
+                  subtitle={
+                    r.in_progress ? "In progress" : shortName(r) === r.name ? undefined : r.name
+                  }
+                  selected={r.id === reciter.id}
+                  onClick={() => {
+                    choose(r.id, r.language);
+                    setOpen(false);
+                  }}
+                />
+              ))}
+            </Fragment>
+          ))}
+        </OptionList>
+      </Menu>
+    </>
+  );
+}

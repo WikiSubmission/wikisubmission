@@ -856,6 +856,35 @@ export function FloatingBar({
 }
 
 /**
+ * One of the mini player's glyph controls (`DockMiniPlayer`): a round target in the first ink, the
+ * second on hover, its glyph alone with its label for the name. Given to a control a caller sets
+ * among them (`choice`), so it is drawn as its neighbors are.
+ */
+export function DockMiniControl({
+  label,
+  className,
+  children,
+  type = "button",
+  ...rest
+}: Omit<ComponentProps<"button">, "aria-label" | "title"> & { label: string }) {
+  return (
+    <button
+      type={type}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "flex size-hit-sm shrink-0 items-center justify-center rounded-pill text-ink-1 hover:text-ink-2",
+        focusRing,
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
  * Music's mini player, above the dock, as Apple Music sets one over its tab bar, or beside the
  * dock's capsule drawn in to a round button where it is all the accessory holds (`Dock` `yields`),
  * as the app's tab bar shrinks beside its own: one capsule of the dock's floating glass holding
@@ -864,13 +893,14 @@ export function FloatingBar({
  * the track goes, in the first ink. With `onStop`, a small x on a gray dot floats over its top trailing
  * corner, as the system marks a thing that can be put away, and ends the music. A recitation takes it
  * too: a verse for the track, the reciter for who it is by, their language's letters boxed before
- * the name (`mark`).
+ * the name (`mark`), and its reciter menu before the steps (`choice`), as the app's bar holds it.
  */
 export function DockMiniPlayer({
   artwork,
   title,
   subtitle,
   mark,
+  choice,
   paused,
   loading,
   progress,
@@ -888,6 +918,9 @@ export function DockMiniPlayer({
   subtitle: string;
   /** Boxed before the subtitle: a reciter's language (`DockMark`). */
   mark?: ReactNode;
+  /** A control of what plays, before the steps and play, drawn as they are (`DockMiniControl`): a
+   * recitation's reciter menu. */
+  choice?: ReactNode;
   paused: boolean;
   /** The file is still coming or seeking: the play glyph turns into the tracing star. */
   loading?: boolean | undefined;
@@ -908,21 +941,6 @@ export function DockMiniPlayer({
   // In a dock's accessory, it says it is there, so the dock can give it the capsule's row.
   const holdPlayer = useContext(AccessoryPlayerContext);
   useEffect(() => holdPlayer?.(), [holdPlayer]);
-  const control = (label: string, act: () => void, glyph: ReactNode, className?: string) => (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={act}
-      className={cn(
-        "flex size-hit-sm shrink-0 items-center justify-center rounded-pill text-ink-1 hover:text-ink-2",
-        focusRing,
-        className,
-      )}
-    >
-      {glyph}
-    </button>
-  );
   return (
     // biome-ignore lint/a11y/useSemanticElements: a player's controls, not a form
     <div
@@ -951,13 +969,16 @@ export function DockMiniPlayer({
             </span>
           </span>
         </button>
-        {control(previousLabel, onPrevious, <BackwardGlyph />, "max-md:hidden")}
-        {control(
-          paused ? UI_COPY.play : UI_COPY.pause,
-          onToggle,
-          loading ? <ThinkingStar announce={false} /> : paused ? <PlayGlyph /> : <PauseGlyph />,
-        )}
-        {control(nextLabel, onNext, <ForwardGlyph />)}
+        {choice}
+        <DockMiniControl label={previousLabel} onClick={onPrevious} className="max-md:hidden">
+          <BackwardGlyph />
+        </DockMiniControl>
+        <DockMiniControl label={paused ? UI_COPY.play : UI_COPY.pause} onClick={onToggle}>
+          {loading ? <ThinkingStar announce={false} /> : paused ? <PlayGlyph /> : <PauseGlyph />}
+        </DockMiniControl>
+        <DockMiniControl label={nextLabel} onClick={onNext}>
+          <ForwardGlyph />
+        </DockMiniControl>
         <span aria-hidden className="absolute inset-x-0 bottom-0 h-hairline bg-fill">
           <span
             className="block h-full bg-ink-1"

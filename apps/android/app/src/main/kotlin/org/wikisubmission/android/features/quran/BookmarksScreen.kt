@@ -92,7 +92,7 @@ fun BookmarksScreen(
         items(rows, key = { "${it.kind}:${it.ref}" }) { bookmark ->
           BookmarkRow(
             bookmark,
-            name = name(bookmark, named, language),
+            name = if (bookmark.kind == Bookmark.Kind.Appendix) stringResource(R.string.appendix_number, bookmark.ref.toIntOrNull() ?: 0) else name(bookmark, named, language),
             words = bookmark.verse?.let(texts::get)?.let(Marks::plain),
             zone = zone,
             onOpen = { route(bookmark)?.let(onOpen) },
@@ -109,7 +109,8 @@ private fun route(bookmark: Bookmark): Route? =
   when (bookmark.kind) {
     Bookmark.Kind.Verse -> bookmark.verse?.let { Route.Sura(it.chapter, it.verse) }
     Bookmark.Kind.Chapter -> bookmark.ref.toIntOrNull()?.let { Route.Sura(it) }
-    Bookmark.Kind.Appendix, Bookmark.Kind.Work -> null
+    Bookmark.Kind.Appendix -> bookmark.ref.toIntOrNull()?.let { Route.Document(it) }
+    Bookmark.Kind.Work -> null
   }
 
 /** What a bookmark names: a verse by its key, a sura by its name, anything else by its reference. */

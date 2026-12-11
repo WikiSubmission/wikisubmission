@@ -101,6 +101,16 @@
   <string name="word_alone">The word alone</string>
   <string name="best_matches">Best matches</string>
   <string name="appendices">Appendices</string>
+  <string name="choose_another_document">%1$s. Choose another</string>
+  <string name="minutes_read">%1$d min read</string>
+  <string name="previous">Previous</string>
+  <string name="next">Next</string>
+  <string name="previous_document">Previous, %1$s, %2$s</string>
+  <string name="next_document">Next, %1$s, %2$s</string>
+  <string name="open_pdf">Open the PDF</string>
+  <string name="remove_bookmark">Remove bookmark</string>
+  <string name="document_unloadable">The text could not be loaded just now.</string>
+  <string name="document_subject">%1$s, %2$s</string>
   <string name="relevance">Relevance</string>
   <string name="verse_order">Verse order</string>
   <string name="footnote">Footnote</string>

@@ -51,6 +51,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.wikisubmission.android.features.quran.LocalOpen
+import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Load
@@ -113,7 +115,15 @@ fun SearchScreen(
   var searched by rememberSaveable { mutableStateOf<String?>(null) }
   var tries by remember { mutableIntStateOf(0) }
   val site = AppConfig.siteUrl.trimEnd('/')
-  fun openSite(path: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$site/$path")))
+  val route = LocalOpen.current
+  // A document opens on Search's own stack, landing on the passage a hit found.
+  fun openDocument(appendix: Int?, block: Int? = null) {
+    focus.clearFocus()
+    route?.invoke(Route.Document(appendix, block)) ?: run {
+      val path = (appendix?.let { "quran/appendices/$it" } ?: "quran/introduction") + (block?.let { "?block=$it" } ?: "")
+      context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$site/$path")))
+    }
+  }
 
   fun submit(query: String) {
     val q = query.trim()
@@ -124,7 +134,7 @@ fun SearchScreen(
     when (val outright = SearchQuery.destination(q)) {
       is Suggestion.Verse -> onVerse(outright.key)
       is Suggestion.Sura -> onSura(outright.number)
-      is Suggestion.Appendix -> openSite("quran/appendices/${outright.number}")
+      is Suggestion.Appendix -> openDocument(outright.number)
       else -> searched = q
     }
   }
@@ -134,8 +144,8 @@ fun SearchScreen(
       is Suggestion.Verse -> { focus.clearFocus(); onVerse(suggestion.key) }
       is Suggestion.Sura -> { focus.clearFocus(); onSura(suggestion.number) }
       is Suggestion.Passage -> submit(suggestion.ref.label)
-      is Suggestion.Appendix -> openSite("quran/appendices/${suggestion.number}")
-      Suggestion.Introduction -> openSite("quran/introduction")
+      is Suggestion.Appendix -> openDocument(suggestion.number)
+      Suggestion.Introduction -> openDocument(null)
       is Suggestion.Search -> submit(suggestion.query)
       is Suggestion.Word -> submit("\"${suggestion.word}\"")
     }
@@ -188,7 +198,7 @@ fun SearchScreen(
           passages != null -> Passages(passages, quran, translation, catalog, onVerse)
           else ->
             LoadView(load, retry = { tries++ }, Modifier.padding(padding).padding(horizontal = WSTokens.Space.pageMargin)) { found ->
-              Found(found, chosen ?: Segment.Best, order, searched.orEmpty(), translation, onVerse, onSura, ::openSite)
+              Found(found, chosen ?: Segment.Best, order, searched.orEmpty(), translation, onVerse, onSura, ::openDocument)
             }
         }
       }
@@ -341,7 +351,7 @@ private fun Found(
   translation: Translation,
   onVerse: (VerseKey) -> Unit,
   onSura: (Int) -> Unit,
-  openSite: (String) -> Unit,
+  openDocument: (Int?, Int?) -> Unit,
 ) {
   if (results.isEmpty) {
     Box(Modifier.padding(LocalBars.current)) { EmptyState(stringResource(R.string.found_nothing, query)) }
@@ -356,7 +366,7 @@ private fun Found(
           val documents = if (order == Order.Verses) results.documents.sortedWith(compareBy({ it.appendix ?: 0 }, { it.block })) else results.documents
           items(documents, key = { "d${it.appendix}-${it.block}" }) { hit ->
             DocumentCard(hit, results.words) {
-              openSite(hit.appendix?.let { "quran/appendices/$it?block=${hit.block}" } ?: "quran/introduction?block=${hit.block}")
+              openDocument(hit.appendix, hit.block)
             }
           }
         }

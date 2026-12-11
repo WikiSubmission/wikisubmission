@@ -27,15 +27,16 @@ What it has, against the iOS app:
 | | Android | iOS |
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, which opens Settings | The same, notices and History in the bars |
-| The Quran's front | The day's verse, where the reader is on its cover, Bookmarks and Random, Chapters as a shelf of rows with their covers | The same, with the Daily reading's card, the languages, the shelves' sheets and order, Recent, the appendices, Explore and Ask |
-| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet; Listen in the bar, the verse recited washed and followed, on into the next sura | The same, with the way back to the verse recited, the appendices and the introduction a footnote cites opened in the app, the drop initial, and Select, Ask and the book in the menu |
+| The Quran's front | The day's verse, where the reader is on its cover, Bookmarks and Random, Chapters as a shelf of rows with their covers, Appendices the same in wider columns | The same, with the Daily reading's card, the languages, the shelves' sheets and order, Recent, Explore and Ask |
+| The introduction and appendices | Each on its cover, its title opening every document, "Appendix 19 · 12 min read"; headings, prose with its citations aside, display lines, lists with their dot leaders, quotes, notes between rules, tables ruled and scrolled where wide, figures (inverted in dark), dividers; the document before and after at its foot; the bar keeps an appendix, shares it and opens the printed PDF; a link lands on a block; the list of every document | The same, with Overview in the menu and Ask |
+| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet, and the appendices and the introduction it names open in the app; Listen in the bar, the verse recited washed and followed, on into the next sura | The same, with the way back to the verse recited, the drop initial, and Select, Ask and the book in the menu |
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Recite, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet | Text and Ask; Topics, which wait on Search; a word's glance and its root's sheet |
-| Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
+| Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader or the document within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
-| Bookmarks | Verses and suras, kept on the phone and, signed in, on the account, by period | Every kind, notes and tags |
+| Bookmarks | Verses, suras and appendices, kept on the phone and, signed in, on the account, by period | Every kind, notes and tags |
 | Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Practices, the city; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with the picture's editor, Permissions, Notices, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account; the first launch's onboarding (the welcome, the religion and community for an account, the city, Ready) | The same, Apple's sheet native, the onboarding's backdrop, the earlier app's step, notifications, SubmissionAI and the arrival; what follows an account (bookmarks, history, settings) |
-| Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
+| Links | A sura, a verse, the front, the list of suras, Bookmarks, the introduction and appendices (with `?block=`) | Every route |
 
 Not there yet: the rest of what follows an account (history, settings), the packs other than the Quran's,
 SubmissionAI, the Daily reading, Practices, Music, the Library, the communities, notifications,
@@ -53,7 +54,7 @@ project is committed.
 | `app/src/main/kotlin/org/wikisubmission/android/app/` | The application and what it holds (`WikiSubmissionApp.kt`), the activity (`MainActivity.kt`), the stack of screens (`AppRoot.kt`), every link read into a place (`Route.kt`), what the phone keeps (`LocalStore.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/backend/` | The build's addresses (`AppConfig.kt`), the reads of the tables (`Rest.kt`), a read's three states (`Load.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/design/` | The theme from the tokens (`Theme.kt`), text by role (`RoleText.kt`), the waiting and failed states (`LoadView.kt`) |
-| `app/src/main/kotlin/org/wikisubmission/android/features/quran/` | Verse keys, the models, where the Quran is read from (`QuranSource.kt`), the front, the reader, a verse's parts (`VerseViews.kt`), its sheet, Bookmarks |
+| `app/src/main/kotlin/org/wikisubmission/android/features/quran/` | Verse keys, the models, where the Quran is read from (`QuranSource.kt`), the front, the reader, a verse's parts (`VerseViews.kt`), its sheet, Bookmarks, the introduction and appendices (`DocumentScreen.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/player/` | The player over Media3 (`Player.kt`), the service the system's controls reach (`PlaybackService.kt`), the mini player (`MiniPlayer.kt`), Now Playing (`NowPlaying.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/settings/` | Settings, the sheet from the avatar (`SettingsSheet.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/search/` | The query read as the site reads it (`SearchQuery.kt`), the word search's sets (`SearchResults.kt`), the recent searches (`RecentSearches.kt`), the room (`SearchScreen.kt`) |
@@ -235,6 +236,14 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-10: The introduction and appendices are the iOS app's `DocumentView`, read from the
+  `quran` pack where it is held (`Documents.kt`, `DocumentScreen.kt`, `DocBlockView.kt`). The
+  cover head is one primitive for a sura and a document (`CoverHead`). A document opened from
+  another takes its place on the stack, so Back returns to where reading began. A list's dot
+  leader starts at the end of the entry's last line, measured by the text's own layout. A table
+  wider than the measure keeps each column's longest word and wraps a table of words; one of
+  short figures keeps its width and scrolls sideways, as the site's does. Left for later: the
+  Overview in the menu and Ask, which wait on the chat.
 - 2026-12-10: The city's map is Google's (Maps SDK through maps-compose), the counterpart of
   Apple's on iOS. Its key is optional: `ANDROID_MAPS_KEY` in `.env` (`PROD_ANDROID_MAPS_KEY` for a
   release) reaches the manifest, and a build without one leaves the map out, keeping a city typed
@@ -306,13 +315,11 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   the iOS app's is in Scripture with AI off. The ranked search, the overview and Ask SubmissionAI
   go through the ai service under the iOS app's AI consent, and come with SubmissionAI. The
   recent searches are kept on the phone (`recent_searches`) until History is built. A result in
-  the introduction or an appendix opens the site's page at its block until the documents are on
-  Android.
+  the introduction or an appendix opens it on Search's stack at its block.
 
 - 2026-12-10: A footnote's references are read as the iOS app's `NoteReference` reads them
-  (`NoteReference.kt`): a verse opens its sheet, over the reader or over the sheet it stands in.
-  The appendices and the introduction are not on Android yet, so a reference to one opens the
-  site's page until they are.
+  (`NoteReference.kt`): a verse opens its sheet, over the reader or over the sheet it stands in,
+  and an appendix or the introduction opens on the room's stack (`LocalOpen`).
 
 - 2026-12-10: Reading sets the sura as the iOS app's book (`Book.kt`): paragraphs gathered by the
   site's rules, justified and hyphenated in the voice, numbers raised in the accent, a section's
@@ -340,7 +347,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   verse on glass and the Continue card on its cover in a row that swipes, Bookmarks and Random
   beneath, then Chapters, four rows to a column with each sura's cover, a column at a time.
   Bookmarks moved out of the bar into the head, where the iOS app keeps it. The Daily reading's
-  card, the languages, the shelf's sheets and order, Recent, the appendices, Explore and Ask wait
+  card, the languages, the shelf's sheets and order, Recent, Explore and Ask wait
   for their screens, and the Continue card reads the reader's kept place until History exists.
   The Backdrop behind the head is not drawn yet. The covers are bundled, about 16 MB, as the
   iOS app bundles them.

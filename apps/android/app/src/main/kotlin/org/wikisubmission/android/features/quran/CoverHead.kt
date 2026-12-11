@@ -43,6 +43,7 @@ import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.rememberCover
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.tokens.LocalDarkAppearance
+import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
@@ -63,8 +64,35 @@ fun CoverHead(
   modifier: Modifier = Modifier,
 ) {
   val n = chapter.number
-  val name = chapter.title(readingIn())
-  val image = rememberCover("sura-$n", COVER_PIXELS)
+  CoverHead(
+    visual = "sura-$n",
+    tone = ChapterTone.tone(n),
+    name = chapter.title(readingIn()),
+    subtitle = chapter.titleTransliterated.takeIf { it.isNotBlank() },
+    facts = facts(chapter),
+    label = stringResource(R.string.choose_another, chapter.title(readingIn())),
+    modifier = modifier,
+  ) { open, close -> SuraChooser(open, onClose = close, n, chapters, recent, onSura) }
+}
+
+/**
+ * A cover's head for any visual (`sura-2`, `appendix-19`, `introduction`), as the iOS app's
+ * `CoverHead`: the painting, the name over its foot as the door `chooser` opens, a line beneath
+ * in the second ink, and the facts in the third.
+ */
+@Composable
+fun CoverHead(
+  visual: String,
+  tone: Tone,
+  name: String,
+  subtitle: String?,
+  facts: String,
+  /** What the name says it opens, read aloud: "The Heifer. Choose another sura". */
+  label: String,
+  modifier: Modifier = Modifier,
+  chooser: @Composable (open: Boolean, close: () -> Unit) -> Unit,
+) {
+  val image = rememberCover(visual, COVER_PIXELS)
   var choosing by remember { mutableStateOf(false) }
   val screenHeight = LocalConfiguration.current.screenHeightDp.dp
   CompositionLocalProvider(LocalDarkAppearance provides true) {
@@ -76,7 +104,7 @@ fun CoverHead(
           .height(height)
           // The fade wraps the tone too, so the tone standing in fades the same way.
           .fadedFoot()
-          .background(ChapterTone.tone(n).color),
+          .background(tone.color),
       ) {
         if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
       }
@@ -86,7 +114,6 @@ fun CoverHead(
       ) {
         // The painting's room, less the last of it, which the name stands over.
         Spacer(Modifier.height(height - WSTokens.Space.xl))
-        val label = stringResource(R.string.choose_another, name)
         Box(
           Modifier.rowPress { choosing = true }
             .semantics {
@@ -97,12 +124,10 @@ fun CoverHead(
             },
         ) {
           RoleText(name, WSTokens.Role.title)
-          SuraChooser(choosing, onClose = { choosing = false }, n, chapters, recent, onSura)
+          chooser(choosing) { choosing = false }
         }
-        if (chapter.titleTransliterated.isNotBlank()) {
-          RoleText(chapter.titleTransliterated, WSTokens.Role.lead, tone = WSTokens.Color.ink2)
-        }
-        RoleText(facts(chapter), WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
+        subtitle?.let { RoleText(it, WSTokens.Role.lead, tone = WSTokens.Color.ink2) }
+        if (facts.isNotEmpty()) RoleText(facts, WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
       }
     }
   }

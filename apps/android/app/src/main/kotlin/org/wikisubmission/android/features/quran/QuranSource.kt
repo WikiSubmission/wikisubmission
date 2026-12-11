@@ -163,7 +163,21 @@ class TableQuran(private val rest: Tables) : QuranSource {
 }
 
 /** The suras' names, read once and shared by every row and the reader, as the iOS app's `Catalog`. */
-class Catalog(private val source: QuranSource) {
+class Catalog(private val source: QuranSource, val reads: DocumentReads? = null) {
+  private val documentsState = MutableStateFlow<Load<List<BookDocument>>>(Load.Waiting)
+  /** The introduction and every appendix, in the book's order, as the iOS app's `catalog.documents`. */
+  val documents: StateFlow<Load<List<BookDocument>>> = documentsState
+
+  /** Reads the documents unless they are in hand; a failed read is tried again. */
+  suspend fun loadDocuments() {
+    val reads = reads ?: return
+    if (documentsState.value is Load.Ready) return
+    documentsState.value = Load.Waiting
+    documentsState.value = Load.of { reads.documents() }
+  }
+
+  fun document(key: String): BookDocument? = (documentsState.value as? Load.Ready)?.value?.firstOrNull { it.key == key }
+
   private val state = MutableStateFlow<Load<List<Chapter>>>(Load.Waiting)
   val chapters: StateFlow<Load<List<Chapter>>> = state
 

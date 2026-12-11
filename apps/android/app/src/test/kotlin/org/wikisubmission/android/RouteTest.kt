@@ -74,6 +74,17 @@ class RouteTest {
     assertNull(Route.of("/quran/topics"))
   }
 
+  @Test fun opensTheIntroductionAndAppendices() {
+    assertEquals(Route.Document(null), Route.of("/quran/introduction"))
+    assertEquals(Route.Document(null, 12), Route.of("/quran/introduction?block=12"))
+    assertEquals(Route.Appendices, Route.of("/quran/appendices"))
+    assertEquals(Route.Document(19), Route.of("/quran/appendices/19"))
+    assertEquals(Route.Document(1, 8), Route.of("/quran/appendices/1?block=8"))
+    // An appendix the book does not have is no screen.
+    assertNull(Route.of("/quran/appendices/39"))
+    assertNull(Route.of("/quran/appendices/zero"))
+  }
+
   @Test fun readsOnlyTheSitesOwnLinks() {
     assertEquals(Route.Sura(2, 255), Route.of(URI("https://wikisubmission.org/quran/2?verse=255"), null))
     assertEquals(Route.Sura(36), Route.of(URI("https://www.wikisubmission.org/quran/36"), null))
@@ -95,7 +106,7 @@ class RouteTest {
     val opens = paths("opens")
     for (path in opens.filter(::claims)) assertNotNull("$path is claimed, so it opens", Route.of(path))
     // What this build opens of the list: the Quran's front (a link to the chat's sheet over it
-    // among them, until the chat is built), its suras and Bookmarks.
+    // among them, until the chat is built), its suras, Bookmarks, the introduction and appendices.
     assertEquals(
       listOf(
         "/quran",
@@ -106,7 +117,10 @@ class RouteTest {
         "/quran/2?verse=255",
         "/quran/2?open=verse:2:255",
         "/quran/114",
+        "/quran/introduction",
         "/quran/bookmarks",
+        "/quran/appendices",
+        "/quran/appendices/1",
       ),
       opens.filter { Route.of(it) != null },
     )

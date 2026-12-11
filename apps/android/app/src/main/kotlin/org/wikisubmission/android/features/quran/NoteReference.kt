@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.backend.AppConfig
 
 /**
@@ -116,22 +117,30 @@ sealed interface NoteReference {
   }
 }
 
+/** Where a link inside a screen opens a place in the app: on the room's own stack. None opens the site. */
+val LocalOpen = staticCompositionLocalOf<((Route) -> Unit)?> { null }
+
 /** What a footnote's reference opens where it stands; none leaves the references plain. */
 val LocalCitations = staticCompositionLocalOf<((NoteReference) -> Unit)?> { null }
 
 /**
- * The footnotes within open a verse they cite with `onVerse`, as Verses and the sheet do on iOS.
- * The appendices and the introduction are not on Android yet, so they open on the site.
+ * The footnotes within open a verse they cite with `onVerse`, as Verses and the sheet do on iOS,
+ * and the appendices and the introduction they name on the room's stack (`LocalOpen`).
  */
 @Composable
 fun Citations(onVerse: (VerseKey) -> Unit, content: @Composable () -> Unit) {
   val context = LocalContext.current
   val site = AppConfig.siteUrl.trimEnd('/')
+  val route = LocalOpen.current
+  fun document(appendix: Int?) {
+    route?.invoke(Route.Document(appendix))
+      ?: context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(appendix?.let { "$site/quran/appendices/$it" } ?: "$site/quran/introduction")))
+  }
   val open: (NoteReference) -> Unit = { reference ->
     when (reference) {
       is NoteReference.Cited -> onVerse(reference.key)
-      is NoteReference.Appendix -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$site/quran/appendices/${reference.number}")))
-      is NoteReference.Introduction -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$site/quran/introduction")))
+      is NoteReference.Appendix -> document(reference.number)
+      is NoteReference.Introduction -> document(null)
       is NoteReference.Plain -> Unit
     }
   }

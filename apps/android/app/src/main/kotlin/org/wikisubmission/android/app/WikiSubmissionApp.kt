@@ -11,6 +11,7 @@ import org.wikisubmission.android.features.quran.Bookmarks
 import org.wikisubmission.android.features.quran.ReaderSettings
 import org.wikisubmission.android.features.quran.RecentReads
 import org.wikisubmission.android.features.quran.Catalog
+import org.wikisubmission.android.features.quran.DocumentReads
 import org.wikisubmission.android.features.quran.DayVerses
 import org.wikisubmission.android.features.quran.TableQuran
 import org.wikisubmission.android.features.quran.QuranSource
@@ -111,9 +112,10 @@ class WikiSubmissionApp : Application() {
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
     val content = ContentStore.at(this)
     packs = Packs(content, AppConfig.siteUrl)
-    quran = TableQuran(PackedTables(content, packs, rest))
+    val tables = PackedTables(content, packs, rest)
+    quran = TableQuran(tables)
     days = DayVerses(rest)
-    catalog = Catalog(quran)
+    catalog = Catalog(quran, DocumentReads(tables))
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)
     recent = RecentReads(store)

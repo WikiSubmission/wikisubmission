@@ -2,6 +2,7 @@ package org.wikisubmission.android.app
 
 import java.net.URI
 import java.net.URLDecoder
+import org.wikisubmission.android.features.quran.NoteReference
 import org.wikisubmission.android.features.quran.VerseKey
 
 /**
@@ -17,6 +18,12 @@ sealed interface Route {
   data class Sura(val chapter: Int, val verse: Int? = null) : Route
 
   data object Bookmarks : Route
+
+  /** The introduction and every appendix, as the site's `quran/appendices`. */
+  data object Appendices : Route
+
+  /** The introduction (`appendix` null) or an appendix, landing on a block where one is named. */
+  data class Document(val appendix: Int?, val block: Int? = null) : Route
 
   companion object {
     /** The site's hosts: the bare domain, `www.`, and `web.`, its first host. */
@@ -50,6 +57,11 @@ sealed interface Route {
       return when {
         parts[1] == "chapters" -> Quran
         parts[1] == "bookmarks" -> Bookmarks
+        // The site's `?block=` lands on a passage a search found.
+        parts[1] == "introduction" && parts.size == 2 -> Document(null, value("block")?.toIntOrNull())
+        parts[1] == "appendices" && parts.size == 2 -> Appendices
+        parts[1] == "appendices" && parts.size == 3 ->
+          parts[2].toIntOrNull()?.takeIf { it in 1..NoteReference.APPENDIX_COUNT }?.let { Document(it, value("block")?.toIntOrNull()) }
         sura != null && sura in 1..114 -> {
           // The old site's `/quran/2/255`, the site's `?verse=`, then a fragment.
           val verse = parts.getOrNull(2)?.toIntOrNull() ?: value("verse")?.toIntOrNull() ?: fragment?.toIntOrNull()

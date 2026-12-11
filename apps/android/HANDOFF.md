@@ -120,10 +120,8 @@ started.
 5. What follows an account on iOS: the bookmarks are done (`docs/Features/bookmarks.md`);
    so is the city (Practices in Settings, with Google's map once `ANDROID_MAPS_KEY` is set);
    history and settings are left.
-6. The reader's remainder: Reading's drop initial, what recitation leaves out
-   (`docs/Features/android-app.md`, Decisions),
-   the appendices and introduction a footnote opens (`docs/Features/quran-reader.md`,
-   `docs/Features/reading-modes.md`).
+6. The reader's remainder: Reading's drop initial and what recitation leaves out
+   (`docs/Features/android-app.md`, Decisions). The introduction and appendices are done.
 7. The other rooms in the iOS app's order: Explore, Search's ranked search with SubmissionAI, Practices, Music, the Library, the
    communities, SubmissionAI, the Daily reading, notices and What's New.
 8. Notifications, which need a push service the backend does not send through yet

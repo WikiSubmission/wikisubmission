@@ -65,16 +65,17 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
 /**
  * Rows in columns that scroll sideways a column at a time, filled a column at a time in the order
  * given, as the iOS app's `RowShelf` and Apple Music's lists on a shelf: `rows` to a column, a
- * column one and two thirds to a phone, so the next one's edge invites the swipe.
+ * column one and two thirds to a phone, so the next one's edge invites the swipe; `wide` columns,
+ * for longer titles, nearly the phone's width with a card's gap between them (`ShelfSize.cards`).
  */
 @Composable
-fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, row: @Composable (T) -> Unit) {
+fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean = false, row: @Composable (T) -> Unit) {
   val columns = items.chunked(rows.coerceAtLeast(1))
   val list = rememberLazyListState()
   val margin = WSTokens.Space.pageMargin
-  val gap = WSTokens.Space.sm
+  val gap = if (wide) WSTokens.Space.md else WSTokens.Space.sm
   BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val width = columnWidth(maxWidth - margin * 2, gap)
+    val width = columnWidth(maxWidth - margin * 2, gap, if (wide) CARDS_SHARE else TILES_SHARE)
     LazyRow(
       state = list,
       contentPadding = PaddingValues(horizontal = margin),
@@ -93,7 +94,10 @@ fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, row: @Composabl
 /** A tile's share of a phone's width, one and two thirds, as the site's `shelf-lg` holds it. */
 private const val TILES_SHARE = 1.65f
 
-private fun columnWidth(width: Dp, gap: Dp): Dp = (width - gap * (ceil(TILES_SHARE) - 1)) / TILES_SHARE
+/** A wide card's share of a phone's width, as the site's `shelf-xl` holds it. */
+private const val CARDS_SHARE = 1.12f
+
+private fun columnWidth(width: Dp, gap: Dp, share: Float): Dp = (width - gap * (ceil(share) - 1)) / share
 
 /**
  * An action that floats: glass without the accent, its glyph before its label, set semibold as

@@ -44,10 +44,12 @@ fun RoleText(
   maxLines: Int = Int.MAX_VALUE,
   features: String? = null,
   tracking: TextUnit = TextUnit.Unspecified,
+  onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
   val style = role.style()
   Text(
     text = text,
+    onTextLayout = onTextLayout,
     modifier = modifier,
     color = tone.color,
     style =

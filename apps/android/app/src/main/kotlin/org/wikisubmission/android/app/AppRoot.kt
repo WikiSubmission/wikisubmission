@@ -37,7 +37,11 @@ import kotlinx.serialization.Serializable
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.Frame
 import org.wikisubmission.android.design.LocalFrame
+import org.wikisubmission.android.features.quran.AppendicesScreen
+import org.wikisubmission.android.features.quran.BookDocument
 import org.wikisubmission.android.features.quran.BookmarksScreen
+import org.wikisubmission.android.features.quran.DocumentScreen
+import org.wikisubmission.android.features.quran.LocalOpen
 import org.wikisubmission.android.features.quran.QuranHome
 import org.wikisubmission.android.features.quran.LocalReaderSettings
 import org.wikisubmission.android.features.quran.ReaderScreen
@@ -62,6 +66,11 @@ import org.wikisubmission.tokens.WSTokens
 @Serializable private data class Reader(val chapter: Int, val verse: Int = 0)
 
 @Serializable private data object BookmarkList
+
+@Serializable private data object AppendixList
+
+/** A document by its key (`appendix-19`, `introduction`), landing on `block` where it is not -1. */
+@Serializable private data class Doc(val key: String, val block: Int = -1)
 
 /** Search's own screens, so a result opens the reader in Search and Back comes back to it. */
 @Serializable private data object SearchFront
@@ -197,6 +206,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
     }
   }
 
+  ProvideOpen(nav) {
   NavHost(nav, startDestination = QuranFront) {
     composable<QuranFront> {
       QuranHome(
@@ -207,6 +217,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
         onOpen = { nav.show(Route.Sura(it.number)) },
         onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
         onBookmarks = { nav.show(Route.Bookmarks) },
+        onDocument = { nav.show(documentRoute(it)) },
       )
     }
     composable<Reader> { entry ->
@@ -226,8 +237,36 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
     composable<BookmarkList> {
       BookmarksScreen(app.bookmarks, app.quran, app.catalog, onBack = { nav.popBackStack() }, onOpen = nav::show)
     }
+    composable<AppendixList> {
+      AppendicesScreen(app.catalog, onBack = { nav.popBackStack() }, onDocument = { nav.show(documentRoute(it)) })
+    }
+    documents(app, nav)
+  }
   }
 }
+
+/** The document screen on a room's stack: one opened from another takes its place. */
+private fun androidx.navigation.NavGraphBuilder.documents(app: WikiSubmissionApp, nav: NavController) {
+  composable<Doc> { entry ->
+    val doc = entry.toRoute<Doc>()
+    DocumentScreen(
+      key = doc.key,
+      block = doc.block.takeIf { it >= 0 },
+      catalog = app.catalog,
+      bookmarks = app.bookmarks,
+      onBack = { nav.popBackStack() },
+      onDocument = { nav.show(documentRoute(it)) },
+    )
+  }
+}
+
+/** The route a document's key names. */
+private fun documentRoute(key: String): Route = Route.Document(BookDocument.appendixOf(key))
+
+/** Where a link inside a screen opens: on this room's own stack. */
+@Composable
+private fun ProvideOpen(nav: NavController, content: @Composable () -> Unit) =
+  CompositionLocalProvider(LocalOpen provides { route: Route -> nav.show(route) }, content = content)
 
 /**
  * The Search room: the search at its foot and the reader over it, as the iOS app opens a result
@@ -237,6 +276,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
 private fun SearchRoom(app: WikiSubmissionApp, again: Int) {
   val nav = rememberNavController()
   ToStartAgain(again) { nav.popBackStack(SearchFront, inclusive = false) }
+  ProvideOpen(nav) {
   NavHost(nav, startDestination = SearchFront) {
     composable<SearchFront> {
       SearchScreen(
@@ -261,6 +301,8 @@ private fun SearchRoom(app: WikiSubmissionApp, again: Int) {
         onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
       )
     }
+    documents(app, nav)
+  }
   }
 }
 
@@ -278,6 +320,11 @@ private fun NavController.show(route: Route) {
       navigate(Reader(route.chapter, route.verse ?: 0)) { if (overSura) popUpTo<Reader> { inclusive = true } }
     }
     Route.Bookmarks -> navigate(BookmarkList) { launchSingleTop = true }
+    Route.Appendices -> navigate(AppendixList) { launchSingleTop = true }
+    is Route.Document -> {
+      val overDocument = currentDestination?.hasRoute<Doc>() == true
+      navigate(Doc(BookDocument.key(route.appendix), route.block ?: -1)) { if (overDocument) popUpTo<Doc> { inclusive = true } }
+    }
   }
 }
 

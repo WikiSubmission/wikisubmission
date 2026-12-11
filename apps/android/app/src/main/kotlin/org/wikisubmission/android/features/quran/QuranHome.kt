@@ -43,8 +43,9 @@ import org.wikisubmission.tokens.WSTokens
 /**
  * The Quran's front, as the iOS app's `QuranHome` opens: the head (the day's verse, where the
  * reader is, Bookmarks and Random) on the page, then Chapters on the band, every sura a row with
- * its cover, four to a column that swipes. The appendices, Explore and Ask follow on iOS and wait
- * here for their screens; Search stands beside the avatar.
+ * its cover, four to a column that swipes; then Appendices on the page, the introduction and the
+ * appendices as rows in the same way, in wider columns for their titles. Explore and Ask follow on
+ * iOS and wait here for their screens; Search stands beside the avatar.
  */
 @Composable
 fun QuranHome(
@@ -55,12 +56,17 @@ fun QuranHome(
   onOpen: (Chapter) -> Unit,
   onVerse: (VerseKey) -> Unit,
   onBookmarks: () -> Unit,
+  onDocument: (String) -> Unit,
 ) {
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
   val places by recent.all.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
   val frame = LocalFrame.current
-  LaunchedEffect(Unit) { catalog.load() }
+  val documents by catalog.documents.collectAsStateWithLifecycle()
+  LaunchedEffect(Unit) {
+    catalog.load()
+    catalog.loadDocuments()
+  }
 
   RoomScaffold(
     bar = {
@@ -89,6 +95,16 @@ fun QuranHome(
             Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
               SectionHeader(stringResource(R.string.chapters))
               RowShelf(list, key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }) }
+            }
+          }
+        }
+        item(key = "documents") {
+          PageSection(band = false) {
+            Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+              SectionHeader(stringResource(R.string.appendices))
+              LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { all ->
+                RowShelf(all, key = { it.key }, wide = true) { document -> DocumentRow(document, onClick = { onDocument(document.key) }) }
+              }
             }
           }
         }
@@ -131,6 +147,35 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
       val under =
         chapter.titleTransliterated.ifBlank { pluralStringResource(R.plurals.verse_count, chapter.verseCount, chapter.verseCount) }
       RoleText(under, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+    }
+  }
+}
+
+/**
+ * The introduction or an appendix as a row, as the iOS app's `BookDocumentRow` with its thumb: its
+ * number in the third ink, its cover, its title, and "Appendix 19" beneath. One element for a
+ * screen reader.
+ */
+@Composable
+fun DocumentRow(document: BookDocument, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  val name = name(document)
+  Row(
+    modifier.fillMaxWidth()
+      .rowPress(onClick = onClick)
+      .clearAndSetSemantics {
+        contentDescription = "${document.title}, $name"
+        role = Role.Button
+        onClick { onClick(); true }
+      },
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    RoleText(document.appendixNumber?.toString().orEmpty(), WSTokens.Role.subhead, Modifier.widthIn(min = WSTokens.Space.lg), tone = WSTokens.Color.ink3, features = TABULAR)
+    CoverThumb(document.key)
+    Column(Modifier.weight(1f)) {
+      // Whole, as iOS sets it: the columns are wide for the longer titles.
+      RoleText(document.title, WSTokens.Role.label)
+      RoleText(name, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
     }
   }
 }

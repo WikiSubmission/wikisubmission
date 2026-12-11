@@ -49,6 +49,9 @@
         <data android:path="/quran" />
         <data android:path="/quran/chapters" />
         <data android:path="/quran/bookmarks" />
+        <data android:path="/quran/introduction" />
+        <data android:path="/quran/appendices" />
+        <data android:pathPattern="/quran/appendices/.*" />
         <data android:pathPattern="/quran/." />
         <data android:pathPattern="/quran/.." />
         <data android:pathPattern="/quran/..." />

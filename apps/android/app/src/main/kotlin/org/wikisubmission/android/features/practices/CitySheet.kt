@@ -199,6 +199,34 @@ fun CitySheet(onClose: () -> Unit) {
 }
 
 /**
+ * A city looked up by name and handed back, as the iOS app's `CitySearch`: the city step's way to
+ * type a city, which its map then shows under the pin.
+ */
+@Composable
+fun CitySearch(onClose: () -> Unit, chosen: (PracticePlace) -> Unit) {
+  var query by rememberSaveable { mutableStateOf("") }
+  val focus = LocalFocusManager.current
+  Sheet(onDismiss = onClose, detents = Detents.Large) {
+    SheetBar(stringResource(R.string.map_enter_city), leading = { BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose) })
+    SearchField(
+      query,
+      onValue = { query = it },
+      prompt = stringResource(R.string.city_prompt),
+      onSubmit = { focus.clearFocus() },
+      modifier = Modifier.padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs),
+    )
+    if (query.isNotBlank()) {
+      Matches(LocalPlaces.current, query, Modifier.weight(1f)) {
+        chosen(it)
+        onClose()
+      }
+    } else {
+      Spacer(Modifier.weight(1f))
+    }
+  }
+}
+
+/**
  * Before anything is typed: the map in the sheet's room, framed on the kept city with its address
  * beneath, to set a place by moving it under its pin; where the build has no map, the kept city
  * named, with its address.

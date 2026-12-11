@@ -29,6 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.wikisubmission.android.features.onboarding.Onboarding
 import org.wikisubmission.android.features.practices.City
 import org.wikisubmission.android.features.practices.Follower
 import org.wikisubmission.android.features.practices.Places
@@ -43,6 +44,7 @@ class WikiSubmissionApp : Application() {
     private set
 
   lateinit var bookmarks: Bookmarks
+  lateinit var onboarding: Onboarding
     private set
 
   lateinit var recent: RecentReads
@@ -118,6 +120,7 @@ class WikiSubmissionApp : Application() {
     settings = ReaderSettings(store)
     searches = RecentSearches(store)
     city = City(store)
+    onboarding = Onboarding(store)
     places = Places(this, ::zones)
     player = Player(this)
     player.inFront = { started > 0 }

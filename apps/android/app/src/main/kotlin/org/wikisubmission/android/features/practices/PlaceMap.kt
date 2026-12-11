@@ -71,7 +71,10 @@ fun PlaceMap(
   /** The kept city where it follows the phone: while the pin rests on it, the bar says so. */
   located: PracticePlace? = null,
   search: (() -> Unit)? = null,
-  pick: (PracticePlace) -> Unit,
+  /** Told of the place under the pin as it is named, and of none while the map moves or names nothing. */
+  reads: (PracticePlace?) -> Unit = {},
+  /** Set in the bar keeps the place named; without it the screen around the map keeps it, as the city step's Continue does. */
+  pick: ((PracticePlace) -> Unit)? = null,
 ) {
   val start = shown ?: initial
   val camera = rememberCameraPositionState {
@@ -82,6 +85,7 @@ fun PlaceMap(
   var steering by remember { mutableStateOf(shown) }
   var tries by remember { mutableIntStateOf(0) }
   val allowed = places.allowed
+  LaunchedEffect(reading) { reads((reading as? Reading.Named)?.place) }
 
   LaunchedEffect(shown) {
     val place = shown ?: return@LaunchedEffect
@@ -167,7 +171,7 @@ private fun Pin(lifted: Boolean, modifier: Modifier) {
 
 /** What lies under the pin, and Set where it can be kept, on glass at the map's foot. */
 @Composable
-private fun Bar(reading: Reading, located: PracticePlace?, search: (() -> Unit)?, retry: () -> Unit, pick: (PracticePlace) -> Unit, modifier: Modifier) {
+private fun Bar(reading: Reading, located: PracticePlace?, search: (() -> Unit)?, retry: () -> Unit, pick: ((PracticePlace) -> Unit)?, modifier: Modifier) {
   Row(
     modifier.fillMaxWidth().glassSurface().padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.sm),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
@@ -210,7 +214,7 @@ private fun Bar(reading: Reading, located: PracticePlace?, search: (() -> Unit)?
         RoleText(reading.place.label, WSTokens.Role.subhead, Modifier.weight(1f), maxLines = 1)
         if (here) {
           Icon(painterResource(R.drawable.done_glyph), stringResource(R.string.device_location), Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.success.color)
-        } else {
+        } else if (pick != null) {
           GlassAction(stringResource(R.string.set), null, onClick = { pick(reading.place) })
         }
       }

@@ -188,6 +188,25 @@
   <string name="not_now">Not now</string>
   <string name="skip">Skip</string>
   <string name="your_location">Your location</string>
+  <string name="app_name_words">WikiSubmission</string>
+  <string name="welcome_lead">Sign in, and what you keep follows you.</string>
+  <string name="welcome_rest">Or come in as a guest.</string>
+  <string name="continue_as_guest">Continue as guest</string>
+  <string name="agreement">By continuing, you agree to our %1$s and %2$s.</string>
+  <string name="terms_of_service">Terms of Service</string>
+  <string name="privacy_policy_words">Privacy Policy</string>
+  <string name="city_step_lead">Prayer times and fasting are timed for it. It stays on this phone, and with your account when you sign in.</string>
+  <string name="city_step_off">Location is off for WikiSubmission. Choose a city instead.</string>
+  <string name="city_step_unfound">Your location was not found. Choose a city instead.</string>
+  <string name="ready">Ready</string>
+  <string name="account">Account</string>
+  <string name="ready_guest">Guest. Sign in from Settings any time.</string>
+  <string name="not_given">Not given</string>
+  <string name="not_set">Not set</string>
+  <plurals name="bookmarks_kept">
+    <item quantity="one">%1$d kept</item>
+    <item quantity="other">%1$d kept</item>
+  </plurals>
   <string name="your_city">Your city</string>
   <string name="city">City</string>
   <string name="city_prompt">City</string>

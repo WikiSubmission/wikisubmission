@@ -86,6 +86,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
     }
   }
   val arriving by app.account.arriving.collectAsStateWithLifecycle()
+  val onboarded by app.onboarding.done.collectAsStateWithLifecycle()
   // A sign-in from Settings comes back to the gate, not to the sheet it began in.
   LaunchedEffect(arriving) { if (arriving) settings = false }
   val rooms = rememberSaveableStateHolder()
@@ -129,12 +130,19 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
         TabBar(room, onRoom = { if (it == room) again++ else room = it })
       }
       // The gate stands over the rooms and their bars until the person goes on, then fades away.
+      // A first launch's onboarding, or the account's stages after a sign-in made in the app.
       AnimatedVisibility(
-        arriving,
+        !onboarded || arriving,
         enter = fadeIn(tween(WSTokens.Motion.Duration.form, easing = WSTokens.Motion.Curve.settle)),
         exit = fadeOut(tween(WSTokens.Motion.Duration.form, easing = WSTokens.Motion.Curve.settle)),
       ) {
-        Gate(finish = app.account::finishArrival)
+        Gate(
+          firstRun = !onboarded,
+          finish = {
+            app.onboarding.finish()
+            app.account.finishArrival()
+          },
+        )
       }
     }
     if (nowPlaying) {

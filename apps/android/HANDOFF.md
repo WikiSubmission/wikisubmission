@@ -115,8 +115,8 @@ started.
    its last answer (`Kept` on iOS) is not built. The profile is kept, sealed in the vault.
 4. Accounts: sign-in with Apple and Google, the session, the avatar, the name, Sign out and
    Delete account are built, and religion and community, from Settings and asked after a
-   sign-in (`docs/Features/android-app.md`, Decisions). Left: the first launch's onboarding and
-   the arrival, the picture's editor and Permissions.
+   sign-in, and the first launch's onboarding (`docs/Features/android-app.md`, Decisions). Left:
+   the arrival, the onboarding's backdrop, the picture's editor and Permissions.
 5. What follows an account on iOS: the bookmarks are done (`docs/Features/bookmarks.md`);
    so is the city (Practices in Settings, with Google's map once `ANDROID_MAPS_KEY` is set);
    history and settings are left.

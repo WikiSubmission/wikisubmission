@@ -34,7 +34,7 @@ What it has, against the iOS app:
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses and suras, kept on the phone and, signed in, on the account, by period | Every kind, notes and tags |
 | Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Practices, the city; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with the picture's editor, Permissions, Notices, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
-| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account | The same, Apple's sheet native; the first launch's onboarding and the arrival; what follows an account (bookmarks, history, settings) |
+| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account; the first launch's onboarding (the welcome, the religion and community for an account, the city, Ready) | The same, Apple's sheet native, the onboarding's backdrop, the earlier app's step, notifications, SubmissionAI and the arrival; what follows an account (bookmarks, history, settings) |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
 Not there yet: the rest of what follows an account (history, settings), the packs other than the Quran's,
@@ -212,7 +212,8 @@ its own so one this build cannot read takes its default. A key the app does not 
 was found. A file that cannot be read is treated as empty, and the next bookmark kept writes a
 new one over it. Beside them, `bookmarks_pending` lists the changes the account has not taken,
 each `{change, kind, ref}`; `place` is the city (`{label, latitude, longitude, time_zone}`), with
-`follows_location`, `located_at` and `place_pending`, under the iOS app's names. Nothing else is
+`follows_location`, `located_at` and `place_pending`, under the iOS app's names. `onboarded` says the
+first launch's onboarding was gone through. Nothing else is
 stored there. A signed-in session (its tokens and the user Auth reported) and a sign-in's PKCE
 verifier are kept apart, in `no_backup/vault`, each sealed with AES-GCM under a key the Android
 Keystore holds (`backend/KeystoreVault.kt`), so neither leaves the phone in a backup. The
@@ -273,10 +274,15 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   with no Android counterpart yet. The steps' rows stand on a solid card with a hairline rim, as
   iOS's `solidSurface`, so they keep apart from a white page. An account that has given its
   religion goes back to where it was, with no arrival screen, since the arrival shows a sync of
-  what Android does not keep yet. Back passes over the step in view, as Not now and Skip do. The
-  first launch's onboarding (the welcome, the city, notifications, SubmissionAI and Ready) is not
-  built.
-- 2026-12-10: Left out of accounts for now: the first launch's onboarding and the arrival, the
+  what Android does not keep yet. Back passes over the step in view, as Not now and Skip do.
+- 2026-12-10: The first launch's onboarding is the iOS app's gate (`features/onboarding/`): the
+  welcome with the typed line and the ways in, then for an account the religion, the city, a
+  Submitter's community and Ready, as one sequence over the page. Its steps for the earlier app,
+  notifications and SubmissionAI wait for those features, and Ready leaves their rows out until
+  then. Without Google's map the city step offers Choose a city, kept at once, where the map
+  would stand. `onboarded` in the kept file marks it done, and Reset leaves it, as iOS leaves
+  `ws.onboarded`.
+- 2026-12-10: Left out of accounts for now: the arrival, the
   picture's editor, Permissions, history, city and settings, and
   reporting the app's version to `member_app_versions`. Passkeys stay on the site, as for iOS.
 - 2026-12-10: Settings holds About, Support us and Reset app; the account, Notices, the city,

@@ -1,6 +1,6 @@
 # History
 
-What a person has read and searched, on the site and in the iOS app alike, kept so they can find
+What a person has read and searched, on the site and in the iOS and Android apps alike, kept so they can find
 their way back. Update this file in the same change that makes it stale.
 
 ## What it is
@@ -106,6 +106,10 @@ list's first row (`RowChips`), scrolling sideways on a phone.
   the verse sheet, the introduction and appendices, a work and a long work's page) and
   `ReadingHistoryView.swift` (`Route.history`, `/quran/history`); Search's recent searches are
   `History`'s (`BeforeSearch`). `apps/ios/WikiSubmissionTests/HistoryTests.swift` proves the rules.
+- In the Android app, `apps/android/app/src/main/kotlin/org/wikisubmission/android/features/history/`,
+  the iOS app's parts by the same names: `History.kt`, `VisitTracker.kt` (`ReadingVisit` on the
+  reader, the verse sheet and the documents), `Recent.kt` and `HistoryScreen.kt`;
+  `apps/android/app/src/test/kotlin/org/wikisubmission/android/HistoryTest.kt` proves the rules.
 - On the site, `apps/web/lib/history/index.ts` (the rules and the guest copy's reader, with its
   tests beside it), `apps/web/components/history/history.tsx` (`HistoryProvider`, mounted once in
   the root layout beside Bookmarks: the counting clock, the sends, the merge up at sign-in, and
@@ -123,7 +127,7 @@ list's first row (`RowChips`), scrolling sideways on a phone.
 
 - `reading_history`: one row a visit, under the id its client made: the kind and reference (as a
   bookmark's are, and `introduction`), its first and last moments, active seconds, `progress`
-  (0 to 1), `reached` and `began` (where it began, a sura's lowest verse seen), whether it was listened to, and which client counted it. An account
+  (0 to 1), `reached` and `began` (where it began, a sura's lowest verse seen), whether it was listened to, and which client counted it (`web`, `ios` or `android`). An account
   keeps its latest 50,000.
 - `search_history`: one row a search: its words, its scope (a search scope's id as both clients
   name it, `scripture` for the Quran or a Library section's, `communities` for the communities'
@@ -145,6 +149,8 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
+- 2026-12-11: The Android app keeps history as the iOS app does, under its own `client`,
+  `android` (`20261211150000_history_client_android.sql` widens both tables' check).
 - 2026-12-10: At the owner's request, Recent also closes the book's section on the app's Explore
   and the site's home (`RecentShelf`, `QuranRecent`), after the day's row, hidden while there is
   nothing recent.

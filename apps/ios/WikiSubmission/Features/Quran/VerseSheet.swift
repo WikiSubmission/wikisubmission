@@ -149,7 +149,9 @@ struct VerseSheet: View {
       if settings.subtitles, let subtitle = study.subtitle { SubtitleLine(text: subtitle) }
       VerseRow(
         verse: study.verse, footnotes: settings.footnotes ? study.footnotes : [],
-        live: false, picked: false, about: {}, highlight: glossTerms(glanced)
+        live: false, picked: false, about: {}, highlight: glossTerms(glanced),
+        // The bar names the verse, so its text takes the card's whole width.
+        keyed: false
       )
       // A footnote's references: a verse opens its own sheet over this one; an appendix or the
       // introduction takes the sheets down and opens where they were, as Read in Sura does.

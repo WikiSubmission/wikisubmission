@@ -489,6 +489,9 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-10: A verse's sheet sets its card without the key column (`VerseRow`'s `keyed`), so the
+  verse takes the card's whole width; the sheet's bar names the verse. Android does the same.
+
 - 2026-12-10: At the owner's request, New Chat is left out of the chat's bar until something
   is said, rather than standing dimmed, as the site's bar already had it.
 - 2026-12-10: At the owner's request, every artwork at a row's or a tile's size (a sura's

@@ -147,6 +147,9 @@ struct VerseRow: View {
   /// The key and the primary translation alone, whatever else the settings turn on: no other
   /// languages, Arabic, transliteration or footnotes, for verses set side by side to compare.
   var compact = false
+  /// False leaves the key out where something else names the verse, as a verse's sheet's bar
+  /// does, so the text takes the card's whole width.
+  var keyed = true
   /// A finger on the text, washing the card before the tap is told from a scroll.
   @State private var pressing = false
   /// The gloss of the word whose glance is open, marked in the English beneath.
@@ -196,6 +199,8 @@ struct VerseRow: View {
           key
           content
         }
+      } else if !keyed {
+        content
       } else {
         HStack(alignment: .top, spacing: WSTokens.Space.sm) {
           VStack(alignment: .leading, spacing: WSTokens.Space.sm) {

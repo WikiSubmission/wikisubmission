@@ -415,4 +415,9 @@
     <item quantity="one">Delete this bookmark?</item>
     <item quantity="other">Delete %1$d bookmarks?</item>
   </plurals>
+  <string name="book">Book</string>
+  <string name="with_arabic">%1$s with Arabic</string>
+  <string name="book_not_ready">This edition is not ready yet.</string>
+  <string name="book_failed">The book could not be fetched just now.</string>
+  <string name="fetched_of">%1$s of %2$s</string>
 </resources>

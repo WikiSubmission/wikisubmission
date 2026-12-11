@@ -40,6 +40,7 @@ import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.MenuChoice
+import org.wikisubmission.android.design.MenuRow
 import org.wikisubmission.android.design.MenuDisclosure
 import org.wikisubmission.android.design.MenuSection
 import org.wikisubmission.android.design.MenuWidth
@@ -167,7 +168,8 @@ private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit)
  * at its head, keep the sura and send it; then the translation and the others beside it, and what
  * each card carries in Verses (the Arabic, its words, the transliteration, the subtitles and the
  * footnotes), each kept on the phone. A choice keeps the menu open, so several are made in one
- * visit. Select, Ask, the book and the reciter come with what they open.
+ * visit. The whole Quran as a book (`EditionSheet`) in the edition those choices name, then who
+ * recites. Select and Ask come with what they open.
  */
 @Composable
 fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: () -> Unit) {
@@ -180,12 +182,15 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
   val subject = named?.let { stringResource(R.string.sura_subject, it.title(choices.primary), chapter) }
   // Which list stands open in place: the translation read, or the others beside it.
   var unfolded by remember { mutableStateOf<String?>(null) }
+  // The edition raised as a book over the reader, once Book is chosen.
+  var book by remember { mutableStateOf<BookEdition?>(null) }
   Box {
     BarGlyph(R.drawable.more_horiz, stringResource(R.string.more)) { open = true }
     Popover(open, onClose = { open = false; unfolded = null }, width = MenuWidth, trailing = true, scrolls = true) {
+      // The cells' room goes to their names, which stand whole ("Bookmarked"), never cut short.
       Row(
-        Modifier.fillMaxWidth().padding(WSTokens.Space.sm),
-        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+        Modifier.fillMaxWidth().padding(WSTokens.Space.xs),
+        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
       ) {
         MenuCell(
           if (kept) R.string.bookmarked else R.string.bookmark_add,
@@ -265,6 +270,17 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
           })
         }
       }
+      // The whole Quran as a PDF, in the edition the choices above name, which is the row's own
+      // name as a translation's row is. It closes the menu, since the book rises over the reader.
+      val edition = choices.book
+      val editionLabel = if (edition.arabic) stringResource(R.string.with_arabic, edition.language.label) else edition.language.label
+      MenuSection(stringResource(R.string.book)) {
+        MenuRow(editionLabel, R.drawable.book_outline, {
+          open = false
+          unfolded = null
+          book = edition
+        })
+      }
       // Who recites, as a list of the voices under their languages, the one chosen named on the
       // row; a new voice restarts the verse being recited.
       val recitation = LocalRecitation.current
@@ -283,6 +299,10 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
         }
       }
     }
+  }
+  book?.let { edition ->
+    val label = if (edition.arabic) stringResource(R.string.with_arabic, edition.language.label) else edition.language.label
+    EditionSheet(edition, label, onClose = { book = null })
   }
 }
 
@@ -349,7 +369,7 @@ private fun MenuCell(label: Int, @DrawableRes glyph: Int, modifier: Modifier, on
     modifier.clip(RoundedCornerShape(WSTokens.Radius.control))
       .background(WSTokens.Color.fill.color)
       .clickable(role = Role.Button, onClick = onClick)
-      .padding(vertical = WSTokens.Space.sm, horizontal = WSTokens.Space.xs),
+      .padding(vertical = WSTokens.Space.sm),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
   ) {

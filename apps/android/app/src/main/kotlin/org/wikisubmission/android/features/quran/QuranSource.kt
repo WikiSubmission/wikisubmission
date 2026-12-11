@@ -62,6 +62,9 @@ interface QuranSource {
   /** Each sura a published recitation has any verse of, with the verses it has, in order (`quran_recorded`). */
   suspend fun recorded(reciter: String): List<Recorded> = emptyList()
 
+  /** The current build of a book edition (its file's hash), or null where none is built. */
+  suspend fun editionBuild(key: String): String? = null
+
   /** A root's senses and forms; null when no word has it. No pack carries the roots. */
   suspend fun root(root: String): RootStudy? = null
 
@@ -153,6 +156,10 @@ class TableQuran(private val rest: Tables) : QuranSource {
 
   override suspend fun words(key: VerseKey): List<Word> =
     Word.from(rest.rows("rpc/quran_chapter_words", "p_chapter" to "${key.chapter}", "p_only_verse" to "${key.verse}"))
+
+  override suspend fun editionBuild(key: String): String? =
+    rest.rows("quran_editions", "select" to "file_hash", "key" to "eq.$key", "limit" to "1")
+      .firstOrNull()?.jsonObject?.get("file_hash")?.jsonPrimitive?.contentOrNull
 
   override suspend fun recorded(reciter: String): List<Recorded> =
     rest.rows("rpc/quran_recorded", "p_reciter" to reciter).mapNotNull { Recorded.from(it.jsonObject) }

@@ -410,4 +410,9 @@
   <string name="recites_from_verse">Recites from verse %1$d</string>
   <string name="in_progress">In progress</string>
   <string name="go_to_verse">Go to verse %1$s</string>
+  <string name="delete_count">Delete (%1$d)</string>
+  <plurals name="delete_bookmarks">
+    <item quantity="one">Delete this bookmark?</item>
+    <item quantity="other">Delete %1$d bookmarks?</item>
+  </plurals>
 </resources>

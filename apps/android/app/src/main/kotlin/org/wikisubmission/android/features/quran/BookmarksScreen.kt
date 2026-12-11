@@ -1,5 +1,20 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.design.GlassAction
+import org.wikisubmission.android.design.BarWord
+import org.wikisubmission.android.design.LocalFrame
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.compose.BackHandler
 import org.wikisubmission.android.design.SearchField
 import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.Popover
@@ -73,7 +88,9 @@ import org.wikisubmission.tokens.color
  * landing on it), its ribbon removes it, and held, it offers its note and tags
  * (`BookmarkEditor`) or Delete, as the iOS app's context menu. The field finds a bookmark by its
  * name, a verse's words, its note or its tags; the bar's filter narrows the list to one kind and,
- * once any bookmark is filed under a tag, to one tag, as the iOS app's `BookmarksView`.
+ * once any bookmark is filed under a tag, to one tag, as the iOS app's `BookmarksView`. Its More
+ * selects some or all of those shown; while selecting, a row's mark chooses it, and the foot
+ * chooses all or none and deletes those chosen once asked, the tab bar stepping aside.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -100,6 +117,23 @@ fun BookmarksScreen(
   var tag by rememberSaveable { mutableStateOf<String?>(null) }
   var filtering by remember { mutableStateOf(false) }
   var editing by remember { mutableStateOf<Bookmark?>(null) }
+  var more by remember { mutableStateOf(false) }
+  var selecting by rememberSaveable { mutableStateOf(false) }
+  var selected by rememberSaveable { mutableStateOf(listOf<String>()) }
+  var confirming by remember { mutableStateOf(false) }
+  val endSelecting = {
+    selecting = false
+    selected = emptyList()
+  }
+  // Nothing left to select ends selecting.
+  LaunchedEffect(kept.isEmpty()) { if (kept.isEmpty()) endSelecting() }
+  // The tab bar steps aside while choosing, as in the reader, so the foot's actions stand clear.
+  val frame = LocalFrame.current
+  DisposableEffect(selecting) {
+    frame.hideBars(selecting)
+    onDispose { frame.hideBars(false) }
+  }
+  BackHandler(enabled = selecting) { endSelecting() }
   val tags = Bookmark.tags(kept)
   val appendixName = stringResource(R.string.appendix_number, 0).substringBefore('0')
   val title = { bookmark: Bookmark ->
@@ -109,6 +143,8 @@ fun BookmarksScreen(
   val shown = filter.shown(query) { listOf(title(it), it.verse?.let(texts::get)?.let(Marks::plain).orEmpty()) }
   val zone = ZoneId.systemDefault()
   val groups = byWhen(shown, LocalDate.now(zone), zone) { it.at ?: Instant.EPOCH }
+  // Those chosen among those shown, so a filter or a find narrowing the list narrows the choice.
+  val chosen = shown.filter { it.id in selected }
 
   RoomScaffold(
     bar = {
@@ -116,6 +152,10 @@ fun BookmarksScreen(
         onBack,
         title = { RoleText(stringResource(R.string.bookmarks), WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1) },
         actions = {
+          if (selecting) {
+            BarWord(stringResource(R.string.done), endSelecting)
+            return@StackBar
+          }
           if (kept.isNotEmpty()) {
             Box {
               BarGlyph(if (filter.kind == null && filter.tag == null) R.drawable.filter_glyph else R.drawable.filter_on_glyph, stringResource(R.string.filter)) { filtering = true }
@@ -136,6 +176,22 @@ fun BookmarksScreen(
                 }
               }
             }
+            Box {
+              BarGlyph(R.drawable.more_horiz, stringResource(R.string.more)) { more = true }
+              Popover(more, onClose = { more = false }, width = PopoverWidth, trailing = true) {
+                Column {
+                  MenuRow(stringResource(R.string.select), R.drawable.unchosen_glyph, {
+                    more = false
+                    selecting = true
+                  })
+                  MenuRow(stringResource(R.string.select_all), R.drawable.chosen_glyph, {
+                    more = false
+                    selected = shown.map { it.id }
+                    selecting = true
+                  })
+                }
+              }
+            }
           }
         },
       )
@@ -147,7 +203,10 @@ fun BookmarksScreen(
       }
       return@RoomScaffold
     }
-    LazyColumn(contentPadding = bars) {
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(
+      contentPadding = if (selecting) PaddingValues(top = bars.calculateTopPadding(), bottom = WSTokens.Space.hitLg + WSTokens.Space.xl) else bars,
+    ) {
       item(key = "find") {
         SearchField(query, { query = it }, stringResource(R.string.find_bookmarks), onSubmit = {}, Modifier.padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs))
       }
@@ -165,6 +224,8 @@ fun BookmarksScreen(
             words = bookmark.verse?.let(texts::get)?.let(Marks::plain),
             zone = zone,
             chosen = filter.tag,
+            choosing = if (selecting) bookmark.id in selected else null,
+            onChoose = { on -> selected = if (on) selected + bookmark.id else selected - bookmark.id },
             onOpen = { route(bookmark)?.let(onOpen) },
             onEdit = { editing = bookmark },
             onRemove = { bookmarks.remove(bookmark.kind, bookmark.ref) },
@@ -172,6 +233,30 @@ fun BookmarksScreen(
         }
       }
     }
+    if (selecting) {
+      DeleteBar(
+        whole = shown.isNotEmpty() && chosen.size == shown.size,
+        count = chosen.size,
+        onWhole = { all -> selected = if (all) shown.map { it.id } else emptyList() },
+        onDelete = { confirming = true },
+        modifier = Modifier.align(Alignment.BottomCenter),
+      )
+    }
+    }
+  }
+  if (confirming) {
+    AlertDialog(
+      onDismissRequest = { confirming = false },
+      title = { Text(pluralStringResource(R.plurals.delete_bookmarks, chosen.size, chosen.size)) },
+      confirmButton = {
+        TextButton(onClick = {
+          confirming = false
+          for (bookmark in chosen) bookmarks.remove(bookmark.kind, bookmark.ref)
+          endSelecting()
+        }) { Text(stringResource(R.string.delete), color = WSTokens.Color.danger.color) }
+      },
+      dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+    )
   }
   editing?.let { bookmark ->
     BookmarkEditor(bookmark, tags.map { it.first }, bookmarks, onClose = { editing = null })
@@ -247,6 +332,8 @@ private fun BookmarkRow(
   words: String?,
   zone: ZoneId,
   chosen: String?,
+  choosing: Boolean?,
+  onChoose: (Boolean) -> Unit,
   onOpen: () -> Unit,
   onEdit: () -> Unit,
   onRemove: () -> Unit,
@@ -256,12 +343,20 @@ private fun BookmarkRow(
   Box {
   Row(
     Modifier.fillMaxWidth()
-      .rowPress(bleeds = false, onLongClick = { asking = true }, onClick = onOpen)
+      .then(
+        // While selecting, the row is the mark's: a press chooses it or lets it go, as Mail's.
+        if (choosing != null) {
+          Modifier.toggleable(choosing, role = Role.Checkbox, onValueChange = onChoose)
+        } else {
+          Modifier.rowPress(bleeds = false, onLongClick = { asking = true }, onClick = onOpen)
+        },
+      )
       .padding(start = WSTokens.Space.pageMargin, end = WSTokens.Space.xs)
       .padding(vertical = WSTokens.Space.sm),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
+    if (choosing != null) SelectionMark(choosing)
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
       RoleText(name, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, weight = FontWeight.SemiBold, features = TABULAR)
       if (!words.isNullOrBlank()) RoleText(words, WSTokens.Role.body, maxLines = 3)
@@ -296,12 +391,14 @@ private fun BookmarkRow(
         RoleText(day.format(it.atZone(zone)), WSTokens.Role.caption, tone = WSTokens.Color.ink3)
       }
     }
-    IconButton(onClick = onRemove) {
-      Icon(
-        painterResource(R.drawable.bookmark),
-        contentDescription = stringResource(R.string.bookmark_remove),
-        tint = WSTokens.Color.ink1.color,
-      )
+    if (choosing == null) {
+      IconButton(onClick = onRemove) {
+        Icon(
+          painterResource(R.drawable.bookmark),
+          contentDescription = stringResource(R.string.bookmark_remove),
+          tint = WSTokens.Color.ink1.color,
+        )
+      }
     }
   }
   Popover(asking, onClose = { asking = false }, width = PopoverWidth, below = WSTokens.Space.xl) {
@@ -316,6 +413,30 @@ private fun BookmarkRow(
       })
     }
   }
+  }
+}
+
+/**
+ * The foot while selecting, as the iOS app's bottom bar: all of those shown chosen or let go at
+ * its leading end, and Delete with how many at its trailing end, in the danger ink.
+ */
+@Composable
+private fun DeleteBar(whole: Boolean, count: Int, onWhole: (Boolean) -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+  Row(
+    modifier.fillMaxWidth()
+      .windowInsetsPadding(WindowInsets.navigationBars)
+      .padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    GlassAction(stringResource(if (whole) R.string.deselect_all else R.string.select_all), null, { onWhole(!whole) })
+    Box(Modifier.weight(1f))
+    GlassAction(
+      if (count == 0) stringResource(R.string.delete) else stringResource(R.string.delete_count, count),
+      R.drawable.trash_glyph,
+      onDelete,
+      tone = WSTokens.Color.danger,
+      enabled = count > 0,
+    )
   }
 }
 

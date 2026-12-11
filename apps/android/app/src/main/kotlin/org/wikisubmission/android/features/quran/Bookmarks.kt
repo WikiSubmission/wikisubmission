@@ -53,6 +53,9 @@ data class Bookmark(
   /** When it was kept, or null where the time does not read. */
   val at: Instant? get() = runCatching { Instant.parse(createdAt) }.getOrNull()
 
+  /** What it is among the rest: its kind and what it keeps, which one bookmark alone holds. */
+  val id: String get() = "${kind.wire}:$ref"
+
   /** The verse it keeps, where it keeps one. */
   val verse: VerseKey? get() = if (kind == Kind.Verse) VerseKey.parse(ref) else null
 

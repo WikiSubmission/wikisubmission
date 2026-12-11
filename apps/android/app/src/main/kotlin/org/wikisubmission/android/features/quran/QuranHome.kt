@@ -1,5 +1,10 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.design.GlassAction
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,7 +62,13 @@ fun QuranHome(
   onVerse: (VerseKey) -> Unit,
   onBookmarks: () -> Unit,
   onDocument: (String) -> Unit,
+  ordering: SuraOrdering,
 ) {
+  val order by ordering.order.collectAsStateWithLifecycle()
+  var sheet by rememberSaveable { mutableStateOf<BookShelf?>(null) }
+  sheet?.let { shelf ->
+    BookSheet(shelf, catalog, ordering, onClose = { sheet = null }, onSura = { n -> list(catalog).firstOrNull { it.number == n }?.let(onOpen) }, onDocument = onDocument)
+  }
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
   val places by recent.all.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
@@ -94,15 +105,20 @@ fun QuranHome(
         item(key = "chapters") {
           PageSection(band = true) {
             Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-              SectionHeader(stringResource(R.string.chapters))
-              RowShelf(list, key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }) }
+              SectionHeader(stringResource(R.string.chapters), more = { sheet = BookShelf.Chapters }) {
+                SuraOrderButton(order, ordering::set, glass = true)
+                GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
+              }
+              RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }) }
             }
           }
         }
         item(key = "documents") {
           PageSection(band = false) {
             Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-              SectionHeader(stringResource(R.string.appendices))
+              SectionHeader(stringResource(R.string.appendices), more = { sheet = BookShelf.Documents }) {
+                GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Documents }, description = stringResource(R.string.list))
+              }
               LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { all ->
                 RowShelf(all, key = { it.key }, wide = true) { document -> DocumentRow(document, onClick = { onDocument(document.key) }) }
               }
@@ -180,3 +196,6 @@ fun DocumentRow(document: BookDocument, onClick: () -> Unit, modifier: Modifier 
     }
   }
 }
+
+/** The suras in hand, for a sura chosen in the sheet. */
+private fun list(catalog: Catalog): List<Chapter> = (catalog.chapters.value as? Load.Ready)?.value.orEmpty()

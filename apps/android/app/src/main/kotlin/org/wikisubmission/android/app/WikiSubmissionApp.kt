@@ -10,6 +10,7 @@ import org.wikisubmission.android.backend.Rest
 import org.wikisubmission.android.features.quran.Bookmarks
 import org.wikisubmission.android.features.quran.ReaderSettings
 import org.wikisubmission.android.features.quran.RecentReads
+import org.wikisubmission.android.features.quran.SuraOrdering
 import org.wikisubmission.android.features.quran.Catalog
 import org.wikisubmission.android.features.quran.DocumentReads
 import org.wikisubmission.android.features.quran.DayVerses
@@ -49,6 +50,7 @@ class WikiSubmissionApp : Application() {
     private set
 
   lateinit var recent: RecentReads
+  lateinit var ordering: SuraOrdering
     private set
 
   lateinit var days: DayVerses
@@ -100,6 +102,7 @@ class WikiSubmissionApp : Application() {
     player.stop()
     settings.reset()
     recent.reset()
+    ordering.reset()
     searches.reset()
     city.reset()
   }
@@ -119,6 +122,7 @@ class WikiSubmissionApp : Application() {
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)
     recent = RecentReads(store)
+    ordering = SuraOrdering(store)
     settings = ReaderSettings(store)
     searches = RecentSearches(store)
     city = City(store)

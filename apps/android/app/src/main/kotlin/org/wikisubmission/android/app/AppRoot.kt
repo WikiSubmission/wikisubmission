@@ -218,6 +218,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
         onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
         onBookmarks = { nav.show(Route.Bookmarks) },
         onDocument = { nav.show(documentRoute(it)) },
+        ordering = app.ordering,
       )
     }
     composable<Reader> { entry ->

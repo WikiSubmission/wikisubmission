@@ -1,6 +1,11 @@
 package org.wikisubmission.android.design
 
 import androidx.annotation.DrawableRes
+import org.wikisubmission.android.R
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
@@ -52,14 +57,41 @@ fun PageSection(band: Boolean, content: @Composable () -> Unit) {
   }
 }
 
-/** A section's heading over its row, in the title role at the page's margin, as the iOS app's `SectionHeader`. */
+/**
+ * A section's heading over its row, in the title role at the page's margin, as the iOS app's
+ * `SectionHeader`: where the whole of the section is elsewhere (`more`), the heading leads there,
+ * a chevron after it; at the trailing end, what else the section offers (`trailing`), such as its
+ * order and its list, each a round glass button.
+ */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier) {
-  RoleText(
-    title,
-    WSTokens.Role.title,
-    modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin).semantics { heading() },
-  )
+fun SectionHeader(
+  title: String,
+  modifier: Modifier = Modifier,
+  more: (() -> Unit)? = null,
+  trailing: (@Composable RowScope.() -> Unit)? = null,
+) {
+  Row(
+    modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    val showsAll = stringResource(R.string.shows_all)
+    Row(
+      (if (more != null) Modifier.rowPress(bleeds = false, onClick = more).semantics { onClick(showsAll) { more(); true } } else Modifier)
+        .semantics(mergeDescendants = true) { heading() },
+      horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      RoleText(title, WSTokens.Role.title, maxLines = 1)
+      if (more != null) {
+        Icon(painterResource(R.drawable.chevron_forward), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink3.color)
+      }
+    }
+    if (trailing != null) {
+      Spacer(Modifier.weight(1f))
+      trailing()
+    }
+  }
 }
 
 /**

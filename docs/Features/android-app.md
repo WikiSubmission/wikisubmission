@@ -27,7 +27,7 @@ What it has, against the iOS app:
 | | Android | iOS |
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, which opens Settings | The same, notices and History in the bars |
-| The Quran's front | The day's verse, where the reader is on its cover, the languages read (raising their sheet: the translation, more translations, what each verse carries, and a preview of 2:20), Bookmarks and Random, Chapters as a shelf of rows with their covers, Appendices the same in wider columns | The same, with the Daily reading's card, the shelves' sheets and order, Recent, Explore and Ask |
+| The Quran's front | The day's verse, where the reader is on its cover, the languages read (raising their sheet: the translation, more translations, what each verse carries, and a preview of 2:20), Bookmarks and Random, Chapters as a shelf of rows with their covers in the book's order or as revealed, Appendices the same in wider columns; each heading opens its shelf whole in a sheet, found by number or name | The same, with the Daily reading's card, Recent, Explore and Ask |
 | The introduction and appendices | Each on its cover, its title opening every document, "Appendix 19 · 12 min read"; headings, prose with its citations aside, display lines, lists with their dot leaders, quotes, notes between rules, tables ruled and scrolled where wide, figures (inverted in dark), dividers; the document before and after at its foot; the bar keeps an appendix, shares it and opens the printed PDF; a link lands on a block; the list of every document | The same, with Overview in the menu and Ask |
 | The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet, and the appendices and the introduction it names open in the app; Listen in the bar, the verse recited washed and followed, on into the next sura | The same, with the way back to the verse recited, the drop initial, and Select, Ask and the book in the menu |
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Recite, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet | Text and Ask; Topics, which wait on Search; a word's glance and its root's sheet |
@@ -205,8 +205,8 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
 One JSON file in the app's private files, written by `LocalStore.kt`:
 `{"version": 1, "bookmarks": [...], "recent_reads": [...], "reader_settings": {...}, "recent_searches": [...]}`, each
 bookmark `{kind, ref, note, tags, created_at}`, the shape the iOS app's own kept file and the
-site's guest copy keep, and each recent place a key ("2:255"), newest first. Only `verse` and
-`chapter` bookmarks are written today. The reader's settings are the iOS app's fields under its
+site's guest copy keep, and each recent place a key ("2:255"), newest first. Only `verse`, `chapter` and
+`appendix` bookmarks are written today. The reader's settings are the iOS app's fields under its
 names (`mode`, `primary`, `additional` by id, `original`, `subtitles`, `footnotes`, `reciter`,
 `repeats`), each read on
 its own so one this build cannot read takes its default. A key the app does not know is kept as it
@@ -214,7 +214,8 @@ was found. A file that cannot be read is treated as empty, and the next bookmark
 new one over it. Beside them, `bookmarks_pending` lists the changes the account has not taken,
 each `{change, kind, ref}`; `place` is the city (`{label, latitude, longitude, time_zone}`), with
 `follows_location`, `located_at` and `place_pending`, under the iOS app's names. `onboarded` says the
-first launch's onboarding was gone through. Nothing else is
+first launch's onboarding was gone through, and `sura_order` is the suras' order on the front
+(`standard` or `revelation`, as the iOS app keeps `ws.quran.order`). Nothing else is
 stored there. A signed-in session (its tokens and the user Auth reported) and a sign-in's PKCE
 verifier are kept apart, in `no_backup/vault`, each sealed with AES-GCM under a key the Android
 Keystore holds (`backend/KeystoreVault.kt`), so neither leaves the phone in a backup. The
@@ -358,7 +359,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   verse on glass and the Continue card on its cover in a row that swipes, Bookmarks and Random
   beneath, then Chapters, four rows to a column with each sura's cover, a column at a time.
   Bookmarks moved out of the bar into the head, where the iOS app keeps it. The Daily reading's
-  card, the shelf's sheets and order, Recent, Explore and Ask wait
+  card, Recent, Explore and Ask wait
   for their screens, and the Continue card reads the reader's kept place until History exists.
   The Backdrop behind the head is not drawn yet. The covers are bundled, about 16 MB, as the
   iOS app bundles them.

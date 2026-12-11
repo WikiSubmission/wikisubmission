@@ -108,6 +108,14 @@
   <string name="word_alone">The word alone</string>
   <string name="best_matches">Best matches</string>
   <string name="appendices">Appendices</string>
+  <string name="number_or_name">Number or name</string>
+  <string name="number_or_title">Number or title</string>
+  <string name="no_results_for">No results for “%1$s”</string>
+  <string name="list">List</string>
+  <string name="shows_all">Shows all</string>
+  <string name="sura_order_label">Order, %1$s</string>
+  <string name="order_standard">Standard</string>
+  <string name="order_revelation">Revelation</string>
   <string name="choose_another_document">%1$s. Choose another</string>
   <string name="minutes_read">%1$d min read</string>
   <string name="previous">Previous</string>

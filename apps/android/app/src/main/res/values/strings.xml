@@ -356,4 +356,19 @@
   <string name="part_number">Part %1$d</string>
   <string name="moment_hours">%1$dh %2$dm %3$ds</string>
   <string name="moment_minutes">%1$dm %2$ds</string>
+  <string name="suras">Suras</string>
+  <string name="library">Library</string>
+  <string name="filter">Filter</string>
+  <string name="show">Show</string>
+  <string name="tag">Tag</string>
+  <string name="all_tags">All Tags</string>
+  <string name="delete">Delete</string>
+  <string name="note">Note</string>
+  <string name="tags">Tags</string>
+  <string name="new_tag">New Tag</string>
+  <string name="note_and_tags">Note and Tags</string>
+  <string name="edit_note_and_tags">Edit Note and Tags</string>
+  <string name="add_note_or_tags">Add Note or Tags</string>
+  <string name="find_bookmarks">Verses, notes and tags</string>
+  <string name="bookmarks_none_here">No bookmarks here.</string>
 </resources>

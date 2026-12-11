@@ -1,5 +1,12 @@
 package org.wikisubmission.android.design
 
+import org.wikisubmission.tokens.style
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Switch
@@ -166,4 +173,41 @@ fun SwitchRow(label: String, on: Boolean, detail: String? = null, onToggle: () -
         ),
     )
   }
+}
+
+/**
+ * A field as a row of a grouped list, as a `TextField` stands in an iOS `Form`: the words typed in
+ * the body role on the row's own ground, its name in the third ink until something is typed. A
+ * note runs to several lines (`lines`), growing as it is written; a single line acts on Done.
+ */
+@Composable
+fun FieldRow(
+  value: String,
+  onValue: (String) -> Unit,
+  prompt: String,
+  modifier: Modifier = Modifier,
+  lines: IntRange = 1..1,
+  enabled: Boolean = true,
+  onDone: (() -> Unit)? = null,
+) {
+  val single = lines.last == 1
+  BasicTextField(
+    value,
+    onValue,
+    modifier.fillMaxWidth().heightIn(min = WSTokens.Space.hit),
+    enabled = enabled,
+    singleLine = single,
+    minLines = lines.first,
+    maxLines = lines.last,
+    textStyle = WSTokens.Role.body.style().copy(color = (if (enabled) WSTokens.Color.ink1 else WSTokens.Color.ink3).color),
+    cursorBrush = SolidColor(WSTokens.Color.accent.color),
+    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = if (single) ImeAction.Done else ImeAction.Default),
+    keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+    decorationBox = { field ->
+      Box(Modifier.padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.sm), contentAlignment = Alignment.CenterStart) {
+        if (value.isEmpty()) RoleText(prompt, WSTokens.Role.body, tone = WSTokens.Color.ink3)
+        field()
+      }
+    },
+  )
 }

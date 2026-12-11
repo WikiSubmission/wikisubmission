@@ -392,15 +392,15 @@ class Account(
       return rest.signed(token)
     }
 
-    override suspend fun keep(bookmark: Bookmark) {
+    override suspend fun keep(bookmark: Bookmark, exact: Boolean) {
       signed().perform(
         "set_bookmark",
         buildJsonObject {
           put("p_kind", bookmark.kind.wire)
           put("p_ref", bookmark.ref)
           put("p_created_at", bookmark.createdAt)
-          if (bookmark.note.isNotEmpty()) put("p_note", bookmark.note)
-          if (bookmark.tags.isNotEmpty()) put("p_tags", JsonArray(bookmark.tags.map(::JsonPrimitive)))
+          if (exact || bookmark.note.isNotEmpty()) put("p_note", bookmark.note)
+          if (exact || bookmark.tags.isNotEmpty()) put("p_tags", JsonArray(bookmark.tags.map(::JsonPrimitive)))
         },
       )
     }

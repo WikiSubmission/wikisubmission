@@ -31,8 +31,13 @@ class AccountBookmarksTest {
     val calls = mutableListOf<String>()
     var reachable = true
 
-    override suspend fun keep(bookmark: Bookmark) {
+    override suspend fun keep(bookmark: Bookmark, exact: Boolean) {
       if (!reachable) throw IOException("offline")
+      if (exact) {
+        calls += "edit ${bookmark.ref} ${bookmark.note} ${bookmark.tags}"
+        rows.replaceAll { if (it.kind == bookmark.kind && it.ref == bookmark.ref) it.copy(note = bookmark.note, tags = bookmark.tags) else it }
+        return
+      }
       calls += "set ${bookmark.ref} ${bookmark.createdAt}"
       if (rows.none { it.kind == bookmark.kind && it.ref == bookmark.ref }) rows += bookmark
     }
@@ -82,6 +87,48 @@ class AccountBookmarksTest {
     later.sync(table)
     assertEquals(listOf("3:7"), table.rows.map { it.ref })
     assertEquals(emptyList<Bookmarks.Pending>(), later.pending())
+  }
+
+  @Test fun anEditGoesAsItIsAndWaitsOffline() = runTest {
+    val table = Table()
+    val bookmarks = launch()
+    bookmarks.signedIn(table)
+    bookmarks.toggle(Bookmark.Kind.Verse, "2:255")
+    advanceUntilIdle()
+    bookmarks.edit(Bookmark.Kind.Verse, "2:255", "  The Throne  ", listOf(" light ", "Light", "dawn"))
+    advanceUntilIdle()
+    assertEquals("edit 2:255 The Throne [light, dawn]", table.calls.last())
+    assertEquals(listOf("light", "dawn"), bookmarks.list.value.single().tags)
+
+    // Emptied offline, it waits, and goes up as it is, nothing kept, at the next sync.
+    table.reachable = false
+    bookmarks.edit(Bookmark.Kind.Verse, "2:255", "", emptyList())
+    advanceUntilIdle()
+    assertEquals(listOf(Bookmarks.Pending(Bookmarks.Change.Edit, Bookmark.Kind.Verse, "2:255")), bookmarks.pending())
+    table.reachable = true
+    bookmarks.sync(table)
+    assertEquals("edit 2:255  []", table.calls.last())
+    assertEquals(emptyList<Bookmarks.Pending>(), bookmarks.pending())
+  }
+
+  @Test fun aRemovalDropsAnEditWaiting() = runTest {
+    val table = Table()
+    val bookmarks = launch()
+    bookmarks.signedIn(table)
+    table.reachable = false
+    bookmarks.toggle(Bookmark.Kind.Verse, "4:1")
+    bookmarks.edit(Bookmark.Kind.Verse, "4:1", "kin", emptyList())
+    advanceUntilIdle()
+    assertEquals(setOf(Bookmarks.Change.Add, Bookmarks.Change.Edit), bookmarks.pending().map { it.change }.toSet())
+    bookmarks.remove(Bookmark.Kind.Verse, "4:1")
+    assertEquals(listOf(Bookmarks.Pending(Bookmarks.Change.Remove, Bookmark.Kind.Verse, "4:1")), bookmarks.pending())
+  }
+
+  @Test fun tagsAreTidiedAsTheTableKeepsThem() {
+    assertEquals(listOf("a b", "C"), Bookmark.tidy(listOf("  a   b ", "", "c".uppercase(), "A B", "c")))
+    assertEquals(Bookmark.TAG_LIMIT, Bookmark.tidy((1..20).map { "t$it" }).size)
+    assertEquals(Bookmark.TAG_LENGTH, Bookmark.tidy(listOf("x".repeat(60))).single().length)
+    assertEquals(listOf("dawn" to 2, "Light" to 1), Bookmark.tags(listOf(verse("1:1", "2026-12-09T08:00:00Z").copy(tags = listOf("Light", "dawn")), verse("1:2", "2026-12-09T08:00:00Z").copy(tags = listOf("dawn")))))
   }
 
   @Test fun aRemovalOnTheSiteStands() = runTest {

@@ -70,6 +70,34 @@ data class Bookmark(
       return Bookmark(kind, ref, text("note").orEmpty(), tags, at)
     }
 
+    /** The longest note, the most tags and the longest tag the table holds, as its checks have them. */
+    const val NOTE_LIMIT = 2000
+    const val TAG_LIMIT = 10
+    const val TAG_LENGTH = 40
+
+    /**
+     * Tags as typed, made into ones the table holds, as `set_bookmark` tidies them (`tidyTags` on
+     * the site, `tidy` on iOS): each single spaced and trimmed, the empty ones and a second
+     * spelling (by case) dropped, in the order given, each cut to the longest a tag is, counted in
+     * code points as the database counts, and the list to the most.
+     */
+    fun tidy(tags: List<String>): List<String> {
+      val kept = mutableListOf<String>()
+      for (raw in tags) {
+        val spaced = raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+        val cut = spaced.codePointCount(0, spaced.length).let { n -> if (n > TAG_LENGTH) spaced.substring(0, spaced.offsetByCodePoints(0, TAG_LENGTH)) else spaced }.trim()
+        if (cut.isNotEmpty() && kept.none { it.equals(cut, ignoreCase = true) }) kept += cut
+      }
+      return kept.take(TAG_LIMIT)
+    }
+
+    /** A note as the table keeps it: trimmed and cut to the longest it holds. */
+    fun tidyNote(note: String): String = note.trim().let { if (it.length > NOTE_LIMIT) it.take(NOTE_LIMIT).trim() else it }
+
+    /** Every tag in use with how many bookmarks are filed under it, A to Z. */
+    fun tags(of: List<Bookmark>): List<Pair<String, Int>> =
+      of.flatMap { it.tags }.groupingBy { it }.eachCount().toList().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.first })
+
     private val number = Regex("^[1-9][0-9]{0,2}$")
     private val slug = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
 
@@ -96,8 +124,11 @@ data class Bookmark(
  * that fails throws.
  */
 interface BookmarkAccount {
-  /** Keeps it on the account with the time it was kept, its note and tags only where it has them. */
-  suspend fun keep(bookmark: Bookmark)
+  /**
+   * Keeps it on the account with the time it was kept, its note and tags only where it has them;
+   * `exact`, as an edit, its note and tags as they are, none included.
+   */
+  suspend fun keep(bookmark: Bookmark, exact: Boolean = false)
 
   suspend fun remove(kind: Bookmark.Kind, ref: String)
 
@@ -128,8 +159,8 @@ class Bookmarks(
   /** One write at a time, so one bookmark's add and a quick removal land in the order they were made. */
   private val writes = Mutex()
 
-  /** Each bookmark's latest change, so an older write landing settles nothing newer. */
-  private val revisions = mutableMapOf<Pair<Bookmark.Kind, String>, Int>()
+  /** Each bookmark's latest change of each kind, so an older write landing settles nothing newer. */
+  private val revisions = mutableMapOf<Pending, Int>()
 
   fun isKept(kind: Bookmark.Kind, ref: String): Boolean = state.value.any { it.kind == kind && it.ref == ref }
 
@@ -154,6 +185,22 @@ class Bookmarks(
     account?.let { to ->
       pend(Change.Remove, kind, ref)
       send(to, Change.Remove, kind, ref) { to.remove(kind, ref) }
+    }
+  }
+
+  /**
+   * Changes one's note and tags, tidied as the table keeps them. Signed in it goes through at
+   * once, and is pending until the account takes it; a guest's add is pending already and
+   * carries them up.
+   */
+  fun edit(kind: Bookmark.Kind, ref: String, note: String, tags: List<String>) {
+    val current = state.value.firstOrNull { it.kind == kind && it.ref == ref } ?: return
+    val edited = current.copy(note = Bookmark.tidyNote(note), tags = Bookmark.tidy(tags))
+    if (edited == current) return
+    write(state.value.map { if (it.kind == kind && it.ref == ref) edited else it })
+    account?.let { to ->
+      pend(Change.Edit, kind, ref)
+      send(to, Change.Edit, kind, ref) { to.keep(edited, exact = true) }
     }
   }
 
@@ -187,6 +234,10 @@ class Bookmarks(
         Change.Add -> {
           val bookmark = state.value.firstOrNull { it.kind == change.kind && it.ref == change.ref }
           if (bookmark == null) settle(change) else send(to, Change.Add, change.kind, change.ref, retry = true) { to.keep(bookmark) }.join()
+        }
+        Change.Edit -> {
+          val bookmark = state.value.firstOrNull { it.kind == change.kind && it.ref == change.ref }
+          if (bookmark == null) settle(change) else send(to, Change.Edit, change.kind, change.ref, retry = true) { to.keep(bookmark, exact = true) }.join()
         }
         Change.Remove -> send(to, Change.Remove, key.first, key.second, retry = true) { to.remove(key.first, key.second) }.join()
       }
@@ -230,6 +281,9 @@ class Bookmarks(
   enum class Change {
     @SerialName("add") Add,
     @SerialName("remove") Remove,
+
+    /** A note or tags changed, sent as they are, none included. */
+    @SerialName("edit") Edit,
   }
 
   @Serializable
@@ -238,10 +292,14 @@ class Bookmarks(
   fun pending(): List<Pending> =
     (store.record(PENDING) as? JsonArray)?.mapNotNull { runCatching { json.decodeFromJsonElement<Pending>(it) }.getOrNull() }.orEmpty()
 
-  /** Marks a change as waiting for the account; the opposite change waiting for it is dropped. */
+  /**
+   * Marks a change as waiting for the account; the opposite change waiting is dropped, and a
+   * removal drops an edit too, as the iOS app's `pend`.
+   */
   private fun pend(change: Change, kind: Bookmark.Kind, ref: String) =
     synchronized(this) {
-      val kept = pending().filterNot { it.kind == kind && it.ref == ref } + Pending(change, kind, ref)
+      val undone = if (change == Change.Remove) setOf(Change.Add, Change.Edit, Change.Remove) else setOf(Change.Remove, change)
+      val kept = pending().filterNot { it.kind == kind && it.ref == ref && it.change in undone } + Pending(change, kind, ref)
       store.keep(PENDING, json.encodeToJsonElement(kept))
     }
 
@@ -257,7 +315,7 @@ class Bookmarks(
    * revision of a change already waiting.
    */
   private fun send(to: BookmarkAccount, change: Change, kind: Bookmark.Kind, ref: String, retry: Boolean = false, request: suspend () -> Unit): Job {
-    val key = kind to ref
+    val key = Pending(change, kind, ref)
     val revision = synchronized(this) { (revisions[key] ?: 0).let { if (retry) it else it + 1 }.also { revisions[key] = it } }
     return scope.launch {
       writes.withLock {

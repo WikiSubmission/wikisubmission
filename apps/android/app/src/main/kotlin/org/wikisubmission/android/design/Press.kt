@@ -1,6 +1,7 @@
 package org.wikisubmission.android.design
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
@@ -22,13 +23,19 @@ private val BLEED = WSTokens.Space.xs / 2
  * would run past the container's edge. Every row that opens or chooses something takes it, so none
  * is left square.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun Modifier.rowPress(
   onClickLabel: String? = null,
   role: Role? = Role.Button,
   bleeds: Boolean = true,
+  onLongClick: (() -> Unit)? = null,
   onClick: () -> Unit,
 ): Modifier {
-  val pressed = Modifier.clip(RoundedCornerShape(WSTokens.Radius.control)).clickable(onClickLabel = onClickLabel, role = role, onClick = onClick)
+  val shape = Modifier.clip(RoundedCornerShape(WSTokens.Radius.control))
+  // Held, a row opens its menu, where the iOS app's opens its context menu.
+  val pressed =
+    if (onLongClick == null) shape.clickable(onClickLabel = onClickLabel, role = role, onClick = onClick)
+    else shape.combinedClickable(onClickLabel = onClickLabel, role = role, onLongClick = onLongClick, onClick = onClick)
   if (!bleeds) return this.then(pressed)
   return this
     // Measured wider by the bleed on each side and reported at the row's own width, so the

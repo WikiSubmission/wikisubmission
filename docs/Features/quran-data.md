@@ -125,7 +125,7 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     sheet of every sura with any verse recorded and how many (`quran_recorded`, which answers
     for a published recitation alone, each verse once, the opening as verse 0 where the sura has
     one), with Play all and a row a sura, each playing only the
-    recorded verses from there on through every recorded sura after it. The reciter menu says In progress. Clearing the flag requires every verse before it can stay
+    recorded verses from there on through every recorded sura after it. The reciter menu marks it with a compact In progress pill beside the name. Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
   - `pnpm db quran:audio <dir>` uploads a directory of folders with the service role, twelve at
@@ -253,6 +253,12 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
+- 2026-12-11: A reciter still being recorded is marked in every reciter menu by its name and a
+  compact In progress pill, not the words after the name, on the site, in the app and on
+  Android; screen readers still hear "Tina, in progress". The site sets an outlined `Pill`
+  beside the name, since the menu's rows sit on the fill. The app's menus are native and set only
+  text and an image, so `ReciterChoices` draws `TagPill` as the item's image, which the system
+  sets at the row's trailing end.
 - 2026-12-11: The mini player carries the reciter menu, an icon button just before play or
   pause, on the site, in the app and on Android, so a listener changes the voice without opening
   the player; the verse playing starts again in the new voice, as from the full player. The app

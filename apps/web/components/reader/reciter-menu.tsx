@@ -1,7 +1,7 @@
 "use client";
 
 import { isTranslation } from "@ws/quran";
-import { Menu, Option, OptionHeading, OptionList } from "@ws/ui";
+import { Menu, Option, OptionHeading, OptionList, Pill } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { Fragment, type ReactNode, useRef, useState } from "react";
 import { byLanguage, languageLabel, shortName } from "../../lib/quran/recitations";
@@ -74,10 +74,22 @@ export function ReciterMenu({
               {voices.map((r) => (
                 <Option
                   key={r.id}
-                  title={shortName(r)}
-                  subtitle={
-                    r.in_progress ? "In progress" : shortName(r) === r.name ? undefined : r.name
+                  title={
+                    r.in_progress ? (
+                      // The name and a compact pill on one line, as the app's menu sets them; a
+                      // screen reader hears "Tina, in progress".
+                      <span className="inline-flex flex-wrap items-center gap-xs">
+                        {shortName(r)}
+                        <span className="sr-only">, </span>
+                        <Pill size="small" tone="outline">
+                          In progress
+                        </Pill>
+                      </span>
+                    ) : (
+                      shortName(r)
+                    )
                   }
+                  subtitle={shortName(r) === r.name ? undefined : r.name}
                   selected={r.id === reciter.id}
                   onClick={() => {
                     choose(r.id, r.language);

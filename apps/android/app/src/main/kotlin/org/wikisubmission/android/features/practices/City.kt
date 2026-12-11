@@ -29,6 +29,9 @@ data class PracticePlace(
   val longitude: Double,
   @SerialName("time_zone") val timeZone: String,
 ) {
+  /** The city alone, without what follows it ("Tehran" of "Tehran, Tehran Province"), as the iOS app's `names`. */
+  val city: String get() = label.substringBefore(", ").trim().ifEmpty { label }
+
   /** Meters to another place, along the Earth's surface. */
   fun distanceTo(other: PracticePlace): Double = meters(latitude, longitude, other.latitude, other.longitude)
 

@@ -51,7 +51,7 @@ fun CitySection() {
         {
           val kept = place
           if (kept != null) {
-            GroupedRow(stringResource(R.string.city), R.drawable.place_glyph, value = kept.label) { choosing = true }
+            GroupedRow(stringResource(R.string.city), R.drawable.place_glyph, value = kept.city) { choosing = true }
           } else {
             Column(
               Modifier.fillMaxWidth().padding(WSTokens.Space.md),

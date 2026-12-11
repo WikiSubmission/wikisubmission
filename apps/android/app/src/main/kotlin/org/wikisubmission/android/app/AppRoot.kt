@@ -416,6 +416,9 @@ private fun SearchRoom(app: WikiSubmissionApp, again: Int, asked: String?, onAsk
         onAsked = onAsked,
         onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
         onSura = { nav.show(Route.Sura(it)) },
+        topics = app.topics,
+        onTopic = { nav.show(Route.Topic(it)) },
+        onTopics = { nav.show(Route.Topics) },
       )
     }
     composable<Reader> { entry ->

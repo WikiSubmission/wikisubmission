@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.search
 
+import org.wikisubmission.android.features.topics.ExploreGrid
+import org.wikisubmission.android.features.topics.TopicReads
 import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.history.SearchEntry
 import android.content.Intent
@@ -106,6 +108,9 @@ fun SearchScreen(
   onAsked: () -> Unit,
   onVerse: (VerseKey) -> Unit,
   onSura: (Int) -> Unit,
+  topics: TopicReads,
+  onTopic: (String) -> Unit,
+  onTopics: () -> Unit,
 ) {
   val context = LocalContext.current
   val focus = LocalFocusManager.current
@@ -210,7 +215,7 @@ fun SearchScreen(
       Column(Modifier.fillMaxSize()) {
         when {
           typing -> Suggestions(Suggestion.list(field, chapters), catalog, translation, ::take)
-          searched == null -> Before(recents, history, ::submit)
+          searched == null -> Before(recents, history, ::submit) { ExploreGrid(topics, onTopic, onAll = onTopics) }
           passages != null -> Passages(passages, quran, translation, catalog, onVerse)
           else ->
             LoadView(load, retry = { tries++ }, Modifier.padding(padding).padding(horizontal = WSTokens.Space.pageMargin)) { found ->
@@ -238,13 +243,21 @@ private val listPadding: PaddingValues
     )
   }
 
-/** Under the idle field: the searches made lately, each with its way out, then a few to try. */
+/**
+ * Under the idle field, as the iOS app's `BeforeSearch`: the searches made lately, each with its
+ * way out; then what the book teaches by subject (`explore`, the Quran tab's grid, running to the
+ * screen's edges as it does there); then a few to try.
+ */
 @Composable
-private fun Before(recents: List<SearchEntry>, history: History, run: (String) -> Unit) {
-  LazyColumn(contentPadding = listPadding) {
+private fun Before(recents: List<SearchEntry>, history: History, run: (String) -> Unit, explore: @Composable () -> Unit) {
+  val margin = WSTokens.Space.pageMargin
+  // The grid keeps its own margins, so the list's are each row's.
+  val padding = listPadding
+  val inset = Modifier.padding(horizontal = margin)
+  LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())) {
     if (recents.isNotEmpty()) {
       item(key = "recent") {
-        SectionTitle(stringResource(R.string.recent)) {
+        SectionTitle(stringResource(R.string.recent), modifier = inset) {
           RoleText(
             stringResource(R.string.clear),
             WSTokens.Role.labelSm,
@@ -254,15 +267,19 @@ private fun Before(recents: List<SearchEntry>, history: History, run: (String) -
         }
       }
       items(recents, key = { "r${it.id}" }) { entry ->
-        Line(R.drawable.recent_glyph, entry.query, null, onClick = { run(entry.query) }) {
-          IconButton(onClick = { history.forget(entry) }) {
-            Icon(painterResource(R.drawable.close), stringResource(R.string.remove_recent, entry.query), Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
+        Box(inset) {
+          Line(R.drawable.recent_glyph, entry.query, null, onClick = { run(entry.query) }) {
+            IconButton(onClick = { history.forget(entry) }) {
+              Icon(painterResource(R.drawable.close), stringResource(R.string.remove_recent, entry.query), Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
+            }
           }
         }
       }
     }
-    item(key = "try") { SectionTitle(stringResource(R.string.try_examples)) }
-    items(SearchQuery.examples, key = { "t$it" }) { q -> Line(R.drawable.search, q, null, onClick = { run(q) }) }
+    // A section's room between each, as the iOS app's search home keeps it.
+    item(key = "explore") { Box(Modifier.padding(vertical = WSTokens.Space.lg)) { explore() } }
+    item(key = "try") { SectionTitle(stringResource(R.string.try_examples), modifier = inset) }
+    items(SearchQuery.examples, key = { "t$it" }) { q -> Box(inset) { Line(R.drawable.search, q, null, onClick = { run(q) }) } }
   }
 }
 

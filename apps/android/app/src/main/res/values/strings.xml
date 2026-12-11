@@ -420,4 +420,39 @@
   <string name="book_not_ready">This edition is not ready yet.</string>
   <string name="book_failed">The book could not be fetched just now.</string>
   <string name="fetched_of">%1$s of %2$s</string>
+  <!-- Music -->
+  <string name="tracks">Tracks</string>
+  <string name="genres">Genres</string>
+  <string name="artists">Artists</string>
+  <string name="favorites">Favorites</string>
+  <string name="featured">Featured</string>
+  <string name="playing">Playing</string>
+  <string name="new_badge">NEW</string>
+  <string name="play_next">Play Next</string>
+  <string name="favorite">Favorite</string>
+  <string name="remove_favorite">Remove from favorites</string>
+  <string name="go_to_artist">Go to %1$s</string>
+  <string name="more_for">More for %1$s</string>
+  <string name="no_favorites">No favorites yet. A track held offers Favorite.</string>
+  <string name="favorites_sign_in">Signing in keeps your favorites on every device.</string>
+  <string name="nothing_published">Nothing is published yet.</string>
+  <string name="no_such_artist">No such artist.</string>
+  <string name="no_such_genre">No such genre.</string>
+  <string name="collaborators">Collaborators</string>
+  <string name="tracks_and_artists">Tracks and artists</string>
+  <string name="track_by">%1$s by %2$s</string>
+  <string name="with_artists">with %1$s</string>
+  <string name="lyrics">Lyrics</string>
+  <string name="playing_next">Playing Next</string>
+  <string name="shuffle_on">Shuffle on</string>
+  <string name="repeat_off">Repeat</string>
+  <string name="repeat_all">Repeating all</string>
+  <string name="repeat_one">Repeating one</string>
+  <string name="nothing_next">Nothing after this track.</string>
+  <string name="track_before">Track before</string>
+  <string name="track_after">Track after</string>
+  <plurals name="track_count">
+    <item quantity="one">%d track</item>
+    <item quantity="other">%d tracks</item>
+  </plurals>
 </resources>

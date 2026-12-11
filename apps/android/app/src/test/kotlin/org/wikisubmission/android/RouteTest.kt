@@ -28,7 +28,9 @@ class RouteTest {
     (0 until data.length).map { data.item(it) as org.w3c.dom.Element }.flatMap { element ->
       val path = element.getAttributeNS(android, "path")
       val pattern = element.getAttributeNS(android, "pathPattern")
+      val advanced = element.getAttributeNS(android, "pathAdvancedPattern")
       listOfNotNull(
+        advanced.takeIf { it.isNotEmpty() }?.let(::Regex),
         path.takeIf { it.isNotEmpty() }?.let { Regex(Regex.escape(it)) },
         // Android's simple pattern: a period is any one character, a star repeats the one before.
         pattern.takeIf { it.isNotEmpty() }?.let { p ->
@@ -41,6 +43,19 @@ class RouteTest {
   private fun claims(address: String): Boolean {
     val path = address.substringBefore('#').substringBefore('?')
     return claimed.any { it.matches(path) }
+  }
+
+  @Test fun opensMusic() {
+    assertEquals(Route.Music, Route.of("/music"))
+    assertEquals(Route.Track("a-track"), Route.of("/music/track/a-track"))
+    assertEquals(Route.Artist("an-artist"), Route.of("/music/artist/an-artist"))
+    assertEquals(Route.Favorites, Route.of("/music/favorites"))
+    assertEquals(Route.Tracks, Route.of("/music/tracks"))
+    assertEquals(Route.Genre("a-genre"), Route.of("/music/a-genre"))
+    assertNull(Route.of("/music/sitemap.xml"))
+    assertTrue(claims("/music/track/a-track"))
+    assertTrue(claims("/music/a-genre"))
+    assertTrue(!claims("/music/sitemap.xml"))
   }
 
   @Test fun readsASura() {
@@ -125,7 +140,7 @@ class RouteTest {
     val opens = paths("opens")
     for (path in opens.filter(::claims)) assertNotNull("$path is claimed, so it opens", Route.of(path))
     // What this build opens of the list: the Quran's front (a link to the chat's sheet over it
-    // among them, until the chat is built), its suras, Bookmarks, History, the introduction and appendices, a topic.
+    // among them, until the chat is built), its suras, Bookmarks, History, the introduction and appendices, a topic, and Music's pages.
     assertEquals(
       listOf(
         "/quran",
@@ -142,6 +157,11 @@ class RouteTest {
         "/quran/appendices",
         "/quran/appendices/1",
         "/quran/topics/a-topic",
+        "/music",
+        "/music/favorites",
+        "/music/artist/an-artist",
+        "/music/track/a-track",
+        "/music/a-genre",
       ),
       opens.filter { Route.of(it) != null },
     )

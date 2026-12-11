@@ -85,7 +85,7 @@ class Recitation(private val context: Context, val player: Player, private val c
     val opens = catalog.chapter(chapter)?.opensWithBasmalah == true
     val start = if (from == 1 && opens) 0 else items.indexOfFirst { it.id == "$chapter:$from" }.coerceAtLeast(0)
     sura = chapter
-    player.play(items, start, ::following)
+    player.play(items, start, then = ::following)
   }
 
   /**

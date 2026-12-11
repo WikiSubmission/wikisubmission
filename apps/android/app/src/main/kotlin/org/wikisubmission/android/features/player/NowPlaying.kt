@@ -53,6 +53,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import org.wikisubmission.android.features.music.Favorites
+import org.wikisubmission.android.features.music.MusicCatalog
 import org.wikisubmission.android.design.MenuWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.RoleText
@@ -76,7 +83,13 @@ import org.wikisubmission.tokens.color
  * app's does; closed, they stay closed while the sheet stands.
  */
 @Composable
-fun NowPlaying(catalog: Catalog, onReader: (VerseKey) -> Unit, onClose: () -> Unit) {
+fun NowPlaying(
+  catalog: Catalog,
+  onReader: (VerseKey) -> Unit,
+  onClose: () -> Unit,
+  music: MusicCatalog? = null,
+  favorites: Favorites? = null,
+) {
   val recitation = LocalRecitation.current
   val player = recitation.player
   val now by player.now.collectAsStateWithLifecycle()
@@ -89,6 +102,18 @@ fun NowPlaying(catalog: Catalog, onReader: (VerseKey) -> Unit, onClose: () -> Un
     return
   }
   val key = item.verse
+  // A track of Music's: its heart, its lyrics, what plays next, shuffle and repeat.
+  val track = if (key == null) music?.track(item.id) else null
+  var panel by rememberSaveable { mutableStateOf<TrackPanel?>(null) }
+  var lyricsOpened by rememberSaveable { mutableStateOf(false) }
+  // A track with lyrics opens on them, once a sheet, as the iOS app's does.
+  LaunchedEffect(track?.id) {
+    if (track?.hasLyrics == true && !lyricsOpened) {
+      lyricsOpened = true
+      panel = TrackPanel.Lyrics
+    }
+    if (panel == TrackPanel.Lyrics && track?.hasLyrics != true) panel = null
+  }
   val sura = key?.let { catalog.chapter(it.chapter)?.title(readingIn()) } ?: item.subtitle
   val rest by animateFloatAsState(if (now.playing) 1f else PAUSED_SCALE, label = "artwork")
   // The sura's verses in the reader's translation, and beneath each the language recited where it
@@ -134,18 +159,37 @@ fun NowPlaying(catalog: Catalog, onReader: (VerseKey) -> Unit, onClose: () -> Un
           val at = now.queue.indexOfFirst { it.verse == VerseKey(key.chapter, verse.number) }
           if (at >= 0) player.jump(at) else recitation.play(key.chapter, maxOf(1, verse.number))
         }
+      } else if (track != null && panel != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md), verticalAlignment = Alignment.CenterVertically) {
+          Artwork(item, WSTokens.Space.hitLg)
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
+            RoleText(item.title, WSTokens.Role.label, maxLines = 1)
+            RoleText(item.subtitle, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 1)
+          }
+          favorites?.let { Heart(it, track.id) }
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+          when (panel) {
+            TrackPanel.Lyrics -> RoleText(track.lyrics.trim(), WSTokens.Role.lead)
+            TrackPanel.Queue -> Upcoming(now, player)
+            null -> Unit
+          }
+        }
       } else {
         Artwork(item, WSTokens.Figure.hero, Modifier.align(Alignment.CenterHorizontally).scale(rest))
-        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
-          RoleText(item.title, WSTokens.Role.heading, weight = FontWeight.SemiBold, maxLines = 1)
-          RoleText(sura, WSTokens.Role.body, tone = WSTokens.Color.ink2, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
+            RoleText(item.title, WSTokens.Role.heading, weight = FontWeight.SemiBold, maxLines = 1)
+            RoleText(sura, WSTokens.Role.body, tone = WSTokens.Color.ink2, maxLines = 1)
+          }
+          if (track != null) favorites?.let { Heart(it, track.id) }
         }
       }
       Scrubber(clock.first, clock.second, player::seek)
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        Glyph(R.drawable.previous_glyph, stringResource(R.string.verse_before), WSTokens.Space.hitLg, player::back, mark = WSTokens.Space.lg)
+        Glyph(R.drawable.previous_glyph, stringResource(if (key == null) R.string.track_before else R.string.verse_before), WSTokens.Space.hitLg, player::back, mark = WSTokens.Space.lg)
         PlayPause(now.playing, now.loading, WSTokens.Space.hitLg, player::toggle, glyph = WSTokens.Space.xl)
-        Glyph(R.drawable.next_glyph, stringResource(R.string.verse_after), WSTokens.Space.hitLg, player::forward, mark = WSTokens.Space.lg)
+        Glyph(R.drawable.next_glyph, stringResource(if (key == null) R.string.track_after else R.string.verse_after), WSTokens.Space.hitLg, player::forward, mark = WSTokens.Space.lg)
       }
       if (key != null) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -164,7 +208,87 @@ fun NowPlaying(catalog: Catalog, onReader: (VerseKey) -> Unit, onClose: () -> Un
           }
         }
       }
+      if (track != null) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+          if (track.hasLyrics) {
+            FootGlyph(R.drawable.quote_glyph, stringResource(R.string.lyrics), on = panel == TrackPanel.Lyrics) {
+              panel = if (panel == TrackPanel.Lyrics) null else TrackPanel.Lyrics
+            }
+          }
+          FootGlyph(R.drawable.shuffle_glyph, stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle), on = now.shuffle) {
+            player.setShuffle(!now.shuffle)
+          }
+          FootGlyph(
+            if (now.repeats == Repeat.One) R.drawable.repeat_one_glyph else R.drawable.repeat_glyph,
+            stringResource(
+              when (now.repeats) {
+                Repeat.Off -> R.string.repeat_off
+                Repeat.All -> R.string.repeat_all
+                Repeat.One -> R.string.repeat_one
+              },
+            ),
+            on = now.repeats != Repeat.Off,
+          ) { player.cycleRepeat() }
+          FootGlyph(R.drawable.list_glyph, stringResource(R.string.playing_next), on = panel == TrackPanel.Queue) {
+            panel = if (panel == TrackPanel.Queue) null else TrackPanel.Queue
+          }
+        }
+      }
       Spacer(Modifier.size(WSTokens.Space.md))
+    }
+  }
+}
+
+/** What takes the artwork's place for a track: its lyrics, or what plays next. */
+private enum class TrackPanel { Lyrics, Queue }
+
+/** The heart beside a track's title: a favorite, or not yet. */
+@Composable
+private fun Heart(favorites: Favorites, track: String) {
+  val kept by favorites.list.collectAsStateWithLifecycle()
+  val on = track in kept
+  val haptics = LocalHapticFeedback.current
+  Box(
+    Modifier.size(WSTokens.Space.hit).clip(CircleShape)
+      .semantics { selected = on }
+      .clickable(onClickLabel = stringResource(if (on) R.string.remove_favorite else R.string.favorite), role = Role.Button) {
+        haptics.performHapticFeedback(if (on) HapticFeedbackType.SegmentTick else HapticFeedbackType.Confirm)
+        favorites.set(track, !on)
+      },
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      painterResource(if (on) R.drawable.favorite else R.drawable.favorite_outline),
+      contentDescription = stringResource(if (on) R.string.remove_favorite else R.string.favorite),
+      Modifier.size(WSTokens.Icon.md),
+      tint = (if (on) WSTokens.Color.ink1 else WSTokens.Color.ink2).color,
+    )
+  }
+}
+
+/** The tracks after the one playing, each a press that plays it. */
+@Composable
+private fun Upcoming(now: PlayState, player: Player) {
+  val next = now.upcoming
+  if (next.isEmpty()) {
+    RoleText(stringResource(R.string.nothing_next), WSTokens.Role.body, tone = WSTokens.Color.ink2)
+    return
+  }
+  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+    RoleText(stringResource(R.string.playing_next), WSTokens.Role.label, Modifier.padding(bottom = WSTokens.Space.xs), weight = FontWeight.SemiBold)
+    next.forEachIndexed { offset, upcoming ->
+      Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(WSTokens.Radius.control)).clickable(role = Role.Button) { player.jump(now.index + 1 + offset) }
+          .padding(vertical = WSTokens.Space.xs),
+        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Artwork(upcoming, WSTokens.Space.hit)
+        Column(Modifier.weight(1f)) {
+          RoleText(upcoming.title, WSTokens.Role.label, maxLines = 1)
+          RoleText(upcoming.subtitle, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 1)
+        }
+      }
     }
   }
 }

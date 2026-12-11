@@ -43,14 +43,25 @@ data class PlayItem(
   val verse: VerseKey? get() = VerseKey.parse(id)
 }
 
-/** What plays, for the controls: the list, the place in it, and whether it plays or waits. */
+/** Music's repeat, as the iOS app's `Player.Repeat`: off, the list round again, or the one track. */
+enum class Repeat { Off, All, One }
+
+/**
+ * What plays, for the controls: the list, the place in it, whether it plays or waits, and music's
+ * shuffle and repeat.
+ */
 data class PlayState(
   val queue: List<PlayItem> = emptyList(),
   val index: Int = 0,
   val playing: Boolean = false,
   val loading: Boolean = false,
+  val shuffle: Boolean = false,
+  val repeats: Repeat = Repeat.Off,
 ) {
   val current: PlayItem? get() = queue.getOrNull(index)
+
+  /** The items after the one playing, as the list holds them. */
+  val upcoming: List<PlayItem> get() = if (index + 1 < queue.size) queue.drop(index + 1) else emptyList()
 }
 
 /**
@@ -84,6 +95,10 @@ class Player(private val context: Context) {
   var inFront: () -> Boolean = { true }
 
   private var items: List<PlayItem> = emptyList()
+  /** The list in its own order, which shuffle off brings back. */
+  private var base: List<PlayItem> = emptyList()
+  private var shuffle = false
+  private var repeats = Repeat.Off
   /** What follows the list's end; null where nothing does. */
   private var next: (() -> List<PlayItem>?)? = null
   /** Where the sura put after the list begins, once it has been: the list before it is let go there. */
@@ -103,7 +118,8 @@ class Player(private val context: Context) {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
           if (playbackState == Engine.STATE_READY) misses = 0
-          if (playbackState == Engine.STATE_ENDED) stop()
+          // Music ends where it is, paused at the last track, as on iOS; a recitation lets go.
+          if (playbackState == Engine.STATE_ENDED) if (next == null && items.firstOrNull()?.verse == null) ended() else stop()
         }
 
         override fun onPlayerError(error: PlaybackException) = failed()
@@ -111,21 +127,91 @@ class Player(private val context: Context) {
     )
   }
 
-  /** Plays `list` from `start`, each item after the one before, then whatever `then` gives. */
-  fun play(list: List<PlayItem>, start: Int = 0, then: (() -> List<PlayItem>?)? = null) {
+  /**
+   * Plays `list` from `start`, each item after the one before, then whatever `then` gives.
+   * `shuffle` sets shuffle for the list (a recitation never shuffles); null keeps it as it is.
+   */
+  fun play(list: List<PlayItem>, start: Int = 0, shuffle: Boolean? = null, then: (() -> List<PlayItem>?)? = null) {
     if (list.isEmpty()) return
     connect()
-    items = list
+    val from = start.coerceIn(list.indices)
+    shuffle?.let { this.shuffle = it }
+    if (then != null) this.shuffle = false
+    base = list
+    val order = if (this.shuffle) shuffled(list, list[from]) else list
+    items = order
     next = then
     following = null
     misses = 0
-    engine.setMediaItems(list.map(::media), start.coerceIn(list.indices), 0)
+    applyRepeat()
+    engine.setMediaItems(order.map(::media), if (this.shuffle) 0 else from, 0)
     engine.prepare()
     engine.play()
     moved()
   }
 
   fun toggle() = if (engine.playWhenReady) pause() else resume()
+
+  /** Shuffle on puts the rest of the list in an order of chance; off brings its own order back. What plays plays on. */
+  fun setShuffle(on: Boolean) {
+    shuffle = on
+    val playing = items.getOrNull(engine.currentMediaItemIndex) ?: return publish()
+    if (next != null) return publish()
+    arrange(if (on) shuffled(base, playing) else base, playing)
+  }
+
+  /** Off, the list, the one track, round again. */
+  fun cycleRepeat() {
+    repeats = when (repeats) {
+      Repeat.Off -> Repeat.All
+      Repeat.All -> Repeat.One
+      Repeat.One -> Repeat.Off
+    }
+    applyRepeat()
+    publish()
+  }
+
+  /**
+   * Sets a track to play after the one playing, as Music's Play Next does, taking it from wherever
+   * it stood. With nothing playing, or a recitation, which runs on to its next sura, it plays now.
+   */
+  fun playNext(item: PlayItem) {
+    val playing = items.getOrNull(engine.currentMediaItemIndex)
+    if (playing == null || next != null || playing.verse != null) return play(listOf(item))
+    if (playing.id == item.id) return
+    val order = items.filterNot { it.id == item.id }.toMutableList()
+    order.add(order.indexOfFirst { it.id == playing.id } + 1, item)
+    val own = base.filterNot { it.id == item.id }.toMutableList()
+    own.add((own.indexOfFirst { it.id == playing.id } + 1).coerceIn(0, own.size), item)
+    base = own
+    arrange(order, playing)
+  }
+
+  /** The list in a new order around the item playing, which plays on without a break. */
+  private fun arrange(order: List<PlayItem>, playing: PlayItem) {
+    val at = engine.currentMediaItemIndex
+    if (at + 1 < engine.mediaItemCount) engine.removeMediaItems(at + 1, engine.mediaItemCount)
+    if (at > 0) engine.removeMediaItems(0, at)
+    val there = order.indexOfFirst { it.id == playing.id }.coerceAtLeast(0)
+    engine.addMediaItems(0, order.take(there).map(::media))
+    engine.addMediaItems(order.drop(there + 1).map(::media))
+    items = order
+    publish()
+  }
+
+  /** Music's repeat in the engine's terms; a recitation's own repeat is its next sura. */
+  private fun applyRepeat() {
+    engine.repeatMode =
+      if (next != null) {
+        Engine.REPEAT_MODE_OFF
+      } else {
+        when (repeats) {
+          Repeat.Off -> Engine.REPEAT_MODE_OFF
+          Repeat.All -> Engine.REPEAT_MODE_ALL
+          Repeat.One -> Engine.REPEAT_MODE_ONE
+        }
+      }
+  }
 
   /** Plays the item at `index` of the list from its start. */
   fun jump(index: Int) {
@@ -170,11 +256,18 @@ class Player(private val context: Context) {
     tick()
   }
 
+  private fun ended() {
+    engine.pause()
+    engine.seekTo(engine.currentMediaItemIndex, 0)
+    publish()
+  }
+
   /** Ends what plays and lets the list go, the mini player with it. */
   fun stop() {
     engine.stop()
     engine.clearMediaItems()
     items = emptyList()
+    base = emptyList()
     next = null
     following = null
     state.value = PlayState()
@@ -232,7 +325,7 @@ class Player(private val context: Context) {
         state.value = state.value.copy(loading = true)
       }
     }
-    state.value = PlayState(items, engine.currentMediaItemIndex.coerceAtLeast(0), playing, buffering && state.value.loading)
+    state.value = PlayState(items, engine.currentMediaItemIndex.coerceAtLeast(0), playing, buffering && state.value.loading, shuffle, repeats)
     tick()
     if (playing && ticking?.isActive != true) {
       ticking = scope.launch {
@@ -273,6 +366,9 @@ class Player(private val context: Context) {
           .build(),
       )
       .build()
+
+  /** A list in a new order of chance, the item playing first. */
+  private fun shuffled(list: List<PlayItem>, first: PlayItem): List<PlayItem> = listOf(first) + list.filterNot { it.id == first.id }.shuffled()
 
   private companion object {
     const val RESTART_AFTER_MS = 3_000L

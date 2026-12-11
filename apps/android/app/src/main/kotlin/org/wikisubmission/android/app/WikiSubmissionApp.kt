@@ -42,6 +42,8 @@ import org.wikisubmission.android.features.practices.City
 import org.wikisubmission.android.features.practices.Follower
 import org.wikisubmission.android.features.practices.Places
 import org.wikisubmission.android.features.practices.Zones
+import org.wikisubmission.android.features.music.Favorites
+import org.wikisubmission.android.features.music.MusicCatalog
 
 /** The app's one of each thing every screen shares, made as the process starts. */
 class WikiSubmissionApp : Application() {
@@ -80,6 +82,12 @@ class WikiSubmissionApp : Application() {
     private set
 
   lateinit var account: Account
+    private set
+
+  lateinit var music: MusicCatalog
+    private set
+
+  lateinit var favorites: Favorites
     private set
 
   val connection = Connection()
@@ -134,6 +142,8 @@ class WikiSubmissionApp : Application() {
     catalog = Catalog(quran, DocumentReads(tables))
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)
+    music = MusicCatalog(rest, AppConfig.supabaseUrl, File(cacheDir, "music.json"))
+    favorites = Favorites(store, scope)
     recent = RecentReads(store)
     ordering = SuraOrdering(store)
     settings = ReaderSettings(store)
@@ -160,7 +170,7 @@ class WikiSubmissionApp : Application() {
     scope.launch { packs.refresh() }
     scope.launch { connection.returned.collect { packs.refresh(now = true) } }
     scope.launch { packs.changed.collect { if (it == "quran") catalog.refresh() } }
-    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history)
+    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history, favorites = favorites)
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {

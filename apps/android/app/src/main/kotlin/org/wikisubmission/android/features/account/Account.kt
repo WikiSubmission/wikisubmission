@@ -15,6 +15,8 @@ import kotlinx.serialization.json.JsonArray
 import org.wikisubmission.android.features.quran.Bookmark
 import org.wikisubmission.android.features.quran.BookmarkAccount
 import org.wikisubmission.android.features.quran.Bookmarks
+import org.wikisubmission.android.features.music.FavoriteAccount
+import org.wikisubmission.android.features.music.Favorites
 import org.wikisubmission.android.backend.Connection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,6 +141,8 @@ class Account(
   private val follower: Follower? = null,
   /** History, the account's while signed in (`History`). */
   private val history: History? = null,
+  /** The music favorites, the account's while signed in (`Favorites`). */
+  private val favorites: Favorites? = null,
 ) {
   /** Whether the last sync of what the account keeps fell short, so a returning connection tries again. */
   @Volatile private var missed = false
@@ -174,6 +178,7 @@ class Account(
       val on = BookmarksOnAccount().also(bookmarks::attach)
       scope.launch { missed = runCatching { bookmarks.sync(on) }.isFailure }
       history?.let { kept -> scope.launch { kept.signedIn(HistoryOnAccount()) } }
+      favorites?.let { kept -> scope.launch { if (runCatching { kept.sync(FavoritesOnAccount().also(kept::attach)) }.isFailure) missed = true } }
       scope.launch { if (runCatching { syncPlace(signingIn = false) }.isFailure) missed = true }
     }
   }
@@ -190,9 +195,10 @@ class Account(
     if (auth.session.value == null) return
     // What history could not send waits on the phone and goes with the next refresh.
     history?.let { kept -> scope.launch { kept.refresh() } }
-    if (!missed && fresh && bookmarks.pending().isEmpty() && city?.pending != true) return
+    if (!missed && fresh && bookmarks.pending().isEmpty() && favorites?.pending().isNullOrEmpty() && city?.pending != true) return
     if (!fresh) loadProfile()
     missed = runCatching { bookmarks.sync(BookmarksOnAccount().also(bookmarks::attach)) }.isFailure
+    favorites?.let { kept -> if (runCatching { kept.sync(FavoritesOnAccount().also(kept::attach)) }.isFailure) missed = true }
     if (runCatching { syncPlace(signingIn = false) }.isFailure) missed = true
   }
 
@@ -209,6 +215,7 @@ class Account(
         val on = BookmarksOnAccount().also(bookmarks::attach)
         scope.launch { missed = runCatching { bookmarks.signedIn(on) }.isFailure }
         history?.let { kept -> scope.launch { kept.signedIn(HistoryOnAccount()) } }
+        favorites?.let { kept -> scope.launch { if (runCatching { kept.signedIn(FavoritesOnAccount()) }.isFailure) missed = true } }
         // A guest's city has nowhere to wait on Android; from here the account's holds, as on the site.
         city?.pending = false
         scope.launch { if (runCatching { syncPlace(signingIn = true) }.isFailure) missed = true }
@@ -368,7 +375,10 @@ class Account(
 
   /** Signs out on this phone; the site and other devices stay signed in. */
   suspend fun signOut() {
-    if (auth.session.value != null) bookmarks.clear()
+    if (auth.session.value != null) {
+      bookmarks.clear()
+      favorites?.clear()
+    }
     history?.signedOut()
     auth.signOut()
     held.value = null
@@ -426,6 +436,31 @@ class Account(
           "limit" to "$size",
         )
         .mapNotNull { Bookmark.fromRow(it.jsonObject) }
+  }
+
+  /** The favorites on the account signed in now, as the iOS app writes them. */
+  private inner class FavoritesOnAccount : FavoriteAccount {
+    private val id = auth.session.value?.user?.id
+
+    private suspend fun signed(): Rest {
+      val token = auth.accessToken()
+      if (token == null || id == null || auth.session.value?.user?.id != id) throw IOException("signed out")
+      return rest.signed(token)
+    }
+
+    override suspend fun set(track: String, on: Boolean) {
+      signed().perform(
+        "set_music_favorite",
+        buildJsonObject {
+          put("p_track", track)
+          put("p_on", on)
+        },
+      )
+    }
+
+    override suspend fun tracks(): List<String> =
+      signed().rows("music_favorites", "select" to "track_id", "user_id" to "eq.$id", "order" to "created_at.desc")
+        .mapNotNull { it.jsonObject["track_id"]?.jsonPrimitive?.contentOrNull }
   }
 
   /**

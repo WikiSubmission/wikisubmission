@@ -38,6 +38,23 @@ sealed interface Route {
   /** The introduction (`appendix` null) or an appendix, landing on a block where one is named. */
   data class Document(val appendix: Int?, val block: Int? = null) : Route
 
+  /** Music's front. */
+  data object Music : Route
+
+  /** A track, played from every track with Now Playing open, as the site's track page. */
+  data class Track(val slug: String) : Route
+
+  data class Artist(val slug: String) : Route
+
+  data class Genre(val slug: String) : Route
+
+  data object Tracks : Route
+
+  data object Favorites : Route
+
+  /** Whether it is one of Music's, which opens in the Music room. */
+  val inMusic: Boolean get() = this is Music || this is Track || this is Artist || this is Genre || this is Tracks || this is Favorites
+
   companion object {
     /** The site's hosts: the bare domain, `www.`, and `web.`, its first host. */
     val hosts = setOf("wikisubmission.org", "www.wikisubmission.org", "web.wikisubmission.org")
@@ -57,6 +74,7 @@ sealed interface Route {
       fun value(name: String) = values.firstOrNull { it.first == name }?.second
       // A file the site serves (a sitemap, a download) is never a screen.
       if (parts.lastOrNull()?.contains('.') == true) return null
+      if (parts.firstOrNull() == "music") return music(parts)
       if (parts.firstOrNull() != "quran") return null
 
       // The site's sheets over the reader: a verse's own lands on the verse. The chat's has no
@@ -103,6 +121,17 @@ sealed interface Route {
       }
       return if (path.isEmpty() || path == "/") null else of(path)
     }
+
+    /** Music's pages as the site names them; any other is a genre's, as the iOS app's router reads them. */
+    private fun music(parts: List<String>): Route =
+      when {
+        parts.size == 1 -> Music
+        parts[1] == "artist" -> parts.getOrNull(2)?.let(::Artist) ?: Music
+        parts[1] == "track" -> parts.getOrNull(2)?.let(::Track) ?: Music
+        parts[1] == "favorites" -> Favorites
+        parts[1] == "tracks" -> Tracks
+        else -> Genre(parts[1])
+      }
 
     /** A verse's sheet as the site names it in `open`: `verse:2:255`. */
     private fun verseSheet(value: String): Sura? {

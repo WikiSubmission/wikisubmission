@@ -1,0 +1,27 @@
+package org.wikisubmission.android
+
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.wikisubmission.android.features.music.Track
+
+class MusicTest {
+  private fun track(released: String?) = Track("id", "slug", "Title", released, false, null, null, null, "", null, emptyList())
+
+  @Test fun `credits read as the site writes them`() {
+    assertEquals("Yusuf", Track.creditLine(listOf("Yusuf")))
+    assertEquals("Yusuf & Sami", Track.creditLine(listOf("Yusuf", "Sami")))
+    assertEquals("Yusuf, Sami & Zain", Track.creditLine(listOf("Yusuf", "Sami", "Zain")))
+  }
+
+  @Test fun `a track is new for a week from its release`() {
+    val today = LocalDate.parse("2026-12-11")
+    assertTrue(track("2026-12-11").isNew(today))
+    assertTrue(track("2026-12-04").isNew(today))
+    assertFalse(track("2026-12-03").isNew(today))
+    assertFalse(track("2026-12-12").isNew(today))
+    assertFalse(track(null).isNew(today))
+  }
+}

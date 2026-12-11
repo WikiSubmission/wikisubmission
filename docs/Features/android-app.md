@@ -38,6 +38,7 @@ What it has, against the iOS app:
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account; the first launch's onboarding (the welcome, the religion and community for an account, the city, Ready) | The same, Apple's sheet native, the onboarding's backdrop, the earlier app's step, notifications, SubmissionAI and the arrival; what follows an account (bookmarks, history, settings) |
 | History | What was read, listened to and searched, the phone's for a guest and the account's when signed in, by period with each period folding, filtered (All, Reading, Listening, Searches) and found within; a row opens where the reader left it or runs its search again, a swipe forgets it, the menu pauses or forgets the last hour, today or everything | The same, with the questions asked of SubmissionAI and the Library's works on their own screens |
 | A topic's page | Its title folding into the bar, Overview (the account or the Library's entry, then its passages, a verse opening its sheet), Library (each work's statements with their quotes numbered beneath, each ending in its place), Works, the last two narrowed by kind of work | The same, a work opening on its own screen |
+| Music | Its own room: the featured tracks as cards (Featured or Playing, a note where there is no artwork), Favorites and Shuffle; Tracks six to a column, Genres, Artists; the field finding tracks and artists; Tracks, Artists, an artist (Featured, Tracks, About, Collaborators), a genre, Favorites (on the phone and the account); a track held or its row's menu offering Play Next, Favorite, each artist and Share; Now Playing with the heart, Lyrics, shuffle, repeat and Playing Next | The same, with AirPlay, the lyrics turned off staying off, and the pixel field where a track has no artwork |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks, History, the introduction and appendices (with `?block=`), the Daily reading on a day, a topic | Every route |
 
 Not there yet: the rest of what follows an account (settings), the packs other than the Quran's,
@@ -57,6 +58,7 @@ project is committed.
 | `app/src/main/kotlin/org/wikisubmission/android/backend/` | The build's addresses (`AppConfig.kt`), the reads of the tables (`Rest.kt`), a read's three states (`Load.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/design/` | The theme from the tokens (`Theme.kt`), text by role (`RoleText.kt`), the waiting and failed states (`LoadView.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/quran/` | Verse keys, the models, where the Quran is read from (`QuranSource.kt`), the front, the reader, a verse's parts (`VerseViews.kt`), its sheet, Bookmarks, the introduction and appendices (`DocumentScreen.kt`) |
+| `app/src/main/kotlin/org/wikisubmission/android/features/music/` | The catalog and its tones (`Music.kt`), the favorites (`Favorites.kt`), the rows, shelves and cards (`MusicViews.kt`), the screens (`MusicScreens.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/player/` | The player over Media3 (`Player.kt`), the service the system's controls reach (`PlaybackService.kt`), the mini player (`MiniPlayer.kt`), Now Playing (`NowPlaying.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/settings/` | Settings, the sheet from the avatar (`SettingsSheet.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/search/` | The query read as the site reads it (`SearchQuery.kt`), the word search's sets (`SearchResults.kt`), the room (`SearchScreen.kt`), whose recent searches are History's |
@@ -247,6 +249,15 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-11: Music is the iOS app's room, read from the same tables (`music_tracks` with its
+  genre and credits, `music_favorites` through `set_music_favorite`), the last catalog kept in a
+  file so the lists open with no connection. The player gains shuffle, repeat and Play Next as
+  iOS's has them; music ends paused at its last track. Left out for now: the pixel field iOS
+  draws where a track has no artwork (Android shows the tone with its sheen and a note), lyrics
+  that stay off once turned off (they open on each new sheet), and a kept place in the player
+  across launches. A genre's link is claimed with `pathAdvancedPattern`, which Android 12 and
+  later read; earlier versions leave a genre's link to the browser. Tracks holds six to a column
+  and the featured cards stand half of `xs` apart, on all three platforms, as Sarim asked.
 - 2026-12-11: The menu's Book is the iOS app's `EditionSheet`: the edition fetched to the cache
   once per build (`quran_editions`' hash), then its pages drawn by the system's PDF renderer at
   the sheet's width, and Share hands on the file through a `FileProvider`. Left out for now: a
@@ -259,8 +270,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 - 2026-12-11: A scroll by hand past twice the `xl` space lets the page go while a recitation
   plays, as on iOS and the site; a nudge does not. Let go, the page stays as verses start, the
   verse coming into sight included, and the way back stands while it is out of sight; the way
-  back or a new recitation takes the page up again. The site's and the app's Music changes (plain
-  featured cards with a note, eight tracks a column) wait for Android's Music tab.
+  back or a new recitation takes the page up again.
 - 2026-12-11: Browse All and Now Playing's Verses are the iOS app's. Playing from Browse All also
   opens the reader at the sura it starts in, and a voice still being recorded carries an In
   progress pill (`TagPill`) rather than words after its name, on all three platforms, as Sarim

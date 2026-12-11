@@ -61,6 +61,13 @@
         <data android:pathPattern="/quran/." />
         <data android:pathPattern="/quran/.." />
         <data android:pathPattern="/quran/..." />
+        <data android:path="/music" />
+        <data android:path="/music/tracks" />
+        <data android:path="/music/favorites" />
+        <data android:pathPattern="/music/track/.*" />
+        <data android:pathPattern="/music/artist/.*" />
+        <!-- A genre's page, by its slug alone: the sitemap beside them stays the site's. -->
+        <data android:pathAdvancedPattern="/music/[a-z0-9-]+" />
       </intent-filter>
 
       <!--

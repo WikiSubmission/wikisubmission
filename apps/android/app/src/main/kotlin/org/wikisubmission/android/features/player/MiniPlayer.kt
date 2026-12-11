@@ -144,6 +144,9 @@ fun Artwork(item: PlayItem, size: Dp, modifier: Modifier = Modifier) {
   ) {
     if (image != null) {
       Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    } else if (chapter == null) {
+      // A track: its artwork, else its tone and a note, as Music's rows show it.
+      org.wikisubmission.android.features.music.MediaArt(item.artwork, item.id, Modifier.fillMaxSize(), note = size * 0.4f)
     } else {
       Icon(painterResource(R.drawable.waveform_glyph), contentDescription = null, Modifier.size(size / 2), tint = WSTokens.Color.accentInk.color)
     }

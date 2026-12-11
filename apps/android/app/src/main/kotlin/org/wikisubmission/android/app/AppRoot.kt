@@ -50,6 +50,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.features.music.ArtistScreen
+import org.wikisubmission.android.features.music.ArtistsScreen
+import org.wikisubmission.android.features.music.FavoritesScreen
+import org.wikisubmission.android.features.music.GenreScreen
+import org.wikisubmission.android.features.music.LocalMusic
+import org.wikisubmission.android.features.music.MusicHome
+import org.wikisubmission.android.features.music.MusicPlace
+import org.wikisubmission.android.features.music.TracksScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import org.wikisubmission.android.R
@@ -104,6 +113,19 @@ import org.wikisubmission.tokens.WSTokens
 /** Search's own screens, so a result opens the reader in Search and Back comes back to it. */
 @Serializable private data object SearchFront
 
+/** Music's own screens. */
+@Serializable private data object MusicFront
+
+@Serializable private data object TrackList
+
+@Serializable private data object ArtistList
+
+@Serializable private data object FavoriteList
+
+@Serializable private data class ArtistPage(val slug: String)
+
+@Serializable private data class GenrePage(val slug: String)
+
 /**
  * The app's frame, as the iOS app's root: the rooms behind a floating tab bar, Explore first, each
  * room keeping its own stack while another is in view. Back steps through the room's stack, then
@@ -118,11 +140,18 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   var pending by remember { mutableStateOf<Route?>(null) }
   // A search run again from Recent or History waits here until Search's room takes it.
   var asked by remember { mutableStateOf<String?>(null) }
+  // A link to one of Music's pages waits the same way for the Music room.
+  var pendingMusic by remember { mutableStateOf<Route?>(null) }
   LaunchedEffect(links) {
     links.collect {
       settings = false
-      room = Room.Quran
-      pending = it
+      if (it.inMusic) {
+        room = Room.Music
+        pendingMusic = it
+      } else {
+        room = Room.Quran
+        pending = it
+      }
     }
   }
   val arriving by app.account.arriving.collectAsStateWithLifecycle()
@@ -170,6 +199,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
           when (room) {
             Room.Quran -> QuranRoom(app, pending, again, onShown = { pending = null })
             Room.Search -> SearchRoom(app, again, asked, onAsked = { asked = null })
+            Room.Music -> MusicRoom(app, pendingMusic, again, onShown = { pendingMusic = null }, onNowPlaying = { nowPlaying = true })
             else -> UnbuiltRoom(room)
           }
         }
@@ -210,6 +240,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
           pending = Route.Sura(key.chapter, key.verse.coerceAtLeast(1))
         },
         onClose = { nowPlaying = false },
+        music = app.music,
+        favorites = app.favorites,
       )
     }
     unrecorded?.let { item ->
@@ -470,6 +502,66 @@ private fun NavController.show(route: Route) {
     is Route.Document -> {
       val overDocument = currentDestination?.hasRoute<Doc>() == true
       navigate(Doc(BookDocument.key(route.appendix), route.block ?: -1)) { if (overDocument) popUpTo<Doc> { inclusive = true } }
+    }
+    // Music's pages open in the Music room, never over the reader.
+    else -> Unit
+  }
+}
+
+/**
+ * The Music room, as the iOS app's: Music's front, and Tracks, Artists, an artist, a genre and
+ * Favorites over it. A link to a track plays it from every track with Now Playing open, as the
+ * site's track page; one already in the player stays where it is.
+ */
+@Composable
+private fun MusicRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onShown: () -> Unit, onNowPlaying: () -> Unit) {
+  val nav = rememberNavController()
+  ToStartAgain(again) { nav.popBackStack(MusicFront, inclusive = false) }
+  val place =
+    remember(nav) {
+      MusicPlace(
+        app.music,
+        app.favorites,
+        app.player,
+        AppConfig.siteUrl,
+        signedIn = { app.account.user.value != null },
+        onArtist = { slug ->
+          val over = nav.currentDestination?.hasRoute<ArtistPage>() == true
+          nav.navigate(ArtistPage(slug)) { if (over) popUpTo<ArtistPage> { inclusive = true } }
+        },
+        onGenre = { nav.navigate(GenrePage(it)) },
+        onTracks = { nav.navigate(TrackList) { launchSingleTop = true } },
+        onArtists = { nav.navigate(ArtistList) { launchSingleTop = true } },
+        onFavorites = { nav.navigate(FavoriteList) { launchSingleTop = true } },
+      )
+    }
+  LaunchedEffect(pending) {
+    val route = pending ?: return@LaunchedEffect
+    onShown()
+    when (route) {
+      Route.Music -> nav.popBackStack(MusicFront, inclusive = false)
+      Route.Tracks -> place.onTracks()
+      Route.Favorites -> place.onFavorites()
+      is Route.Artist -> place.onArtist(route.slug)
+      is Route.Genre -> place.onGenre(route.slug)
+      is Route.Track -> {
+        app.music.load()
+        val all = (app.music.tracks.value as? Load.Ready)?.value ?: return@LaunchedEffect
+        val track = all.firstOrNull { it.slug == route.slug } ?: return@LaunchedEffect
+        if (app.player.now.value.current?.id != track.id) place.play(track, all)
+        if (app.player.now.value.current?.id == track.id) onNowPlaying()
+      }
+      else -> Unit
+    }
+  }
+  CompositionLocalProvider(LocalMusic provides place) {
+    NavHost(nav, startDestination = MusicFront) {
+      composable<MusicFront> { MusicHome() }
+      composable<TrackList> { TracksScreen(onBack = { nav.popBackStack() }) }
+      composable<ArtistList> { ArtistsScreen(onBack = { nav.popBackStack() }) }
+      composable<FavoriteList> { FavoritesScreen(onBack = { nav.popBackStack() }) }
+      composable<ArtistPage> { ArtistScreen(it.toRoute<ArtistPage>().slug, onBack = { nav.popBackStack() }) }
+      composable<GenrePage> { GenreScreen(it.toRoute<GenrePage>().slug, onBack = { nav.popBackStack() }) }
     }
   }
 }

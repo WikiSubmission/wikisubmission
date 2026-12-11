@@ -66,6 +66,8 @@ is rewritten as its screens are.
 - A sheet takes `Sheet` (`design/Sheet.kt`) at the heights the iOS app gives the same sheet
   (`Detents`), never the height of what it holds, and its bar `SheetBar` (`design/Bars.kt`), so
   its title stands at the middle whatever either end holds.
+- What stays still under a room's title, as Search's field and its results' chips, stands in the
+  bar's `below` slot (`RoomBar`), so the bar's fade falls beneath it and never over it.
 - A grouped list, as the iOS app's inset grouped `List`, takes `GroupedSection` and `GroupedRow`
   (`design/Grouped.kt`) on `groundOfGroups`.
 - A person is drawn by `Avatar` (`features/account/Avatar.kt`), wherever they show; a picture from

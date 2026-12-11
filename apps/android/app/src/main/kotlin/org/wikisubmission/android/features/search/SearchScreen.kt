@@ -142,20 +142,37 @@ fun SearchScreen(
   val typing = field.isNotBlank() && field.trim() != searched
   val passages = searched?.let { SearchQuery.passages(it) }
 
-  // The field belongs to the bar, as the iOS app's searchable field does, so the bar's fade falls
-  // below it rather than over it.
+  // The results are read here, above the bar and the list, since the bar holds their chips.
+  val showsResults = !typing && searched != null && passages == null
+  val load by produceState<Load<SearchResults>>(Load.Waiting, searched, translation, tries, showsResults) {
+    value = Load.Waiting
+    if (showsResults) value = Load.of { SearchResults.search(quran, searched.orEmpty(), translation, chapters) }
+  }
+  val results = (load as? Load.Ready)?.value?.takeIf { showsResults && !it.isEmpty }
+  var picked by rememberSaveable(searched) { mutableStateOf<Segment?>(null) }
+  var order by rememberSaveable { mutableStateOf(Order.Relevance) }
+  val chosen = results?.let { found -> picked?.takeIf { it in found.found } ?: found.found.first() }
+
+  // The field belongs to the bar, as the iOS app's searchable field does, and so do the results'
+  // chips, as its scope bar does, so the bar's fade falls below them rather than over them.
   val bar: @Composable () -> Unit = {
     RoomBar(stringResource(R.string.search)) {
-      SearchField(
-        field,
-        onValue = {
-          field = it
-          if (it.isBlank()) searched = null
-        },
-        prompt = stringResource(R.string.search_prompt),
-        onSubmit = { submit(field) },
-        modifier = Modifier.padding(horizontal = WSTokens.Space.pageMargin),
-      )
+      Column {
+        SearchField(
+          field,
+          onValue = {
+            field = it
+            if (it.isBlank()) searched = null
+          },
+          prompt = stringResource(R.string.search_prompt),
+          onSubmit = { submit(field) },
+          modifier = Modifier.padding(horizontal = WSTokens.Space.pageMargin),
+        )
+        // One set alone needs no row to choose it.
+        if (results != null && chosen != null && (results.found.size > 1 || chosen != Segment.Best)) {
+          Filters(results.found, chosen, { picked = it }, order.takeIf { chosen != Segment.Best }, { order = it })
+        }
+      }
     }
   }
   RoomScaffold(bar = bar) { padding ->
@@ -164,15 +181,10 @@ fun SearchScreen(
         typing -> Suggestions(Suggestion.list(field, chapters), catalog, translation, ::take)
         searched == null -> Before(recents, recent, ::submit)
         passages != null -> Passages(passages, quran, translation, catalog, onVerse)
-        else -> {
-          val load by produceState<Load<SearchResults>>(Load.Waiting, searched, translation, tries) {
-            value = Load.Waiting
-            value = Load.of { SearchResults.search(quran, searched.orEmpty(), translation, chapters) }
+        else ->
+          LoadView(load, retry = { tries++ }, Modifier.padding(horizontal = WSTokens.Space.pageMargin)) { found ->
+            Found(found, chosen ?: Segment.Best, order, searched.orEmpty(), translation, onVerse, onSura, ::openSite)
           }
-          LoadView(load, retry = { tries++ }, Modifier.padding(horizontal = WSTokens.Space.pageMargin)) { results ->
-            Found(results, searched.orEmpty(), translation, onVerse, onSura, ::openSite)
-          }
-        }
       }
     }
   }
@@ -305,6 +317,8 @@ private fun Passages(refs: List<SearchQuery.Reference>, quran: QuranSource, tran
 @Composable
 private fun Found(
   results: SearchResults,
+  chosen: Segment,
+  order: Order,
   query: String,
   translation: Translation,
   onVerse: (VerseKey) -> Unit,
@@ -315,14 +329,7 @@ private fun Found(
     EmptyState(stringResource(R.string.found_nothing, query))
     return
   }
-  var chosen by rememberSaveable(query) { mutableStateOf(results.found.first()) }
-  if (chosen !in results.found) chosen = results.found.first()
-  var order by rememberSaveable { mutableStateOf(Order.Relevance) }
   Column(Modifier.fillMaxSize()) {
-    // One set alone needs no row to choose it.
-    if (results.found.size > 1 || chosen != Segment.Best) {
-      Filters(results.found, chosen, { chosen = it }, order.takeIf { chosen != Segment.Best }, { order = it })
-    }
     LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
       item(key = "title-$chosen") { SectionTitle(segmentLabel(chosen), results.count(chosen)) }
       when (chosen) {
@@ -365,7 +372,7 @@ private fun segmentLabel(segment: Segment): String =
     }
   )
 
-/** The sets as one row of chips under the field, sideways when they run past the screen, the order at its end. */
+/** The sets as one row of chips in the bar under the field, sideways when they run past the screen, the order at its end. */
 @Composable
 private fun Filters(found: List<Segment>, chosen: Segment, choose: (Segment) -> Unit, order: Order?, setOrder: (Order) -> Unit) {
   Row(

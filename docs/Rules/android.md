@@ -67,7 +67,8 @@ is rewritten as its screens are.
   (`Detents`), never the height of what it holds, and its bar `SheetBar` (`design/Bars.kt`), so
   its title stands at the middle whatever either end holds.
 - What stays still under a room's title, as Search's field and its results' chips, stands in the
-  bar's `below` slot (`RoomBar`), so the bar's fade falls beneath it and never over it.
+  bar's `below` slot (`RoomBar`), on the bar's ground. The bar ends in a clean edge, with no fade
+  beneath it, and lists scroll under it.
 - A grouped list, as the iOS app's inset grouped `List`, takes `GroupedSection` and `GroupedRow`
   (`design/Grouped.kt`) on `groundOfGroups`.
 - A person is drawn by `Avatar` (`features/account/Avatar.kt`), wherever they show; a picture from

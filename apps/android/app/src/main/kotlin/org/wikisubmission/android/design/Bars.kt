@@ -37,9 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -82,7 +79,7 @@ fun RoomScaffold(bar: @Composable () -> Unit, content: @Composable (PaddingValue
  * the person's avatar at the trailing end on the same row, which opens Settings, the room's own
  * buttons in one capsule of glass before it. Explore has no title; its opening is its heading.
  * What stands under the title as part of the bar (`below`), as Search's field, takes the bar's
- * ground, and the fade falls beneath it.
+ * ground.
  */
 @Composable
 fun RoomBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null, below: (@Composable () -> Unit)? = null) {
@@ -145,24 +142,15 @@ private fun StatusBarsOnDark(dark: Boolean) {
 }
 
 /**
- * The bar's row on the page's own ground, fading into the content beneath it over a step of
- * space, as the iOS app's bar lets the scroll's edge soften under it.
+ * The bar's row on the page's own ground, which ends in a clean edge: a fade beneath it read as a
+ * shadow over the content passing under it.
  */
 @Composable
 private fun BarRow(ground: Boolean = true, below: (@Composable () -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
   val page = WSTokens.Color.page.color
-  val fade = WSTokens.Space.md
   Column(
     Modifier.fillMaxWidth()
-      .drawBehind {
-        if (!ground) return@drawBehind
-        drawRect(page)
-        drawRect(
-          Brush.verticalGradient(listOf(page, Color.Transparent), startY = size.height, endY = size.height + fade.toPx()),
-          topLeft = Offset(0f, size.height),
-          size = Size(size.width, fade.toPx()),
-        )
-      }
+      .drawBehind { if (ground) drawRect(page) }
       .statusBarsPadding()
       .then(if (below != null) Modifier.padding(bottom = WSTokens.Space.sm) else Modifier),
   ) {

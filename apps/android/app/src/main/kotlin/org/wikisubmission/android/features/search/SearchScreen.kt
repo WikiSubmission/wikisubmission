@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -154,7 +156,7 @@ fun SearchScreen(
   val chosen = results?.let { found -> picked?.takeIf { it in found.found } ?: found.found.first() }
 
   // The field belongs to the bar, as the iOS app's searchable field does, and so do the results'
-  // chips, as its scope bar does, so the bar's fade falls below them rather than over them.
+  // chips, as its scope bar does, so they stand on the bar's ground and the list passes under them.
   val bar: @Composable () -> Unit = {
     RoomBar(stringResource(R.string.search)) {
       Column {
@@ -175,24 +177,40 @@ fun SearchScreen(
       }
     }
   }
+  // The lists take the bar's height as their own padding and scroll beneath it, as Bookmarks'
+  // does, rather than being cut off at its edge.
   RoomScaffold(bar = bar) { padding ->
-    Column(Modifier.fillMaxSize().padding(padding)) {
-      when {
-        typing -> Suggestions(Suggestion.list(field, chapters), catalog, translation, ::take)
-        searched == null -> Before(recents, recent, ::submit)
-        passages != null -> Passages(passages, quran, translation, catalog, onVerse)
-        else ->
-          LoadView(load, retry = { tries++ }, Modifier.padding(horizontal = WSTokens.Space.pageMargin)) { found ->
-            Found(found, chosen ?: Segment.Best, order, searched.orEmpty(), translation, onVerse, onSura, ::openSite)
-          }
+    CompositionLocalProvider(LocalBars provides padding) {
+      Column(Modifier.fillMaxSize()) {
+        when {
+          typing -> Suggestions(Suggestion.list(field, chapters), catalog, translation, ::take)
+          searched == null -> Before(recents, recent, ::submit)
+          passages != null -> Passages(passages, quran, translation, catalog, onVerse)
+          else ->
+            LoadView(load, retry = { tries++ }, Modifier.padding(padding).padding(horizontal = WSTokens.Space.pageMargin)) { found ->
+              Found(found, chosen ?: Segment.Best, order, searched.orEmpty(), translation, onVerse, onSura, ::openSite)
+            }
+        }
       }
     }
   }
 }
 
+/** The bar's room above and the tab bar's below, which the lists keep inside their own padding. */
+private val LocalBars = compositionLocalOf { PaddingValues() }
+
 /** The list's room under the field, a page's margin on each side and the tab bar's below. */
-private val listPadding =
-  PaddingValues(start = WSTokens.Space.pageMargin, end = WSTokens.Space.pageMargin, top = WSTokens.Space.xs, bottom = WSTokens.Space.xl)
+private val listPadding: PaddingValues
+  @Composable
+  get() {
+    val bars = LocalBars.current
+    return PaddingValues(
+      start = WSTokens.Space.pageMargin,
+      end = WSTokens.Space.pageMargin,
+      top = bars.calculateTopPadding() + WSTokens.Space.xs,
+      bottom = bars.calculateBottomPadding() + WSTokens.Space.xl,
+    )
+  }
 
 /** A section's title in the label role, the set's count after it in the third ink where it has one. */
 @Composable
@@ -293,7 +311,7 @@ private fun Passages(refs: List<SearchQuery.Reference>, quran: QuranSource, tran
     value = Load.Waiting
     value = Load.of { refs.map { ref -> ref to quran.passage(ref.chapter, ref.first, minOf(ref.last, VerseKey.count(ref.chapter)), translation) } }
   }
-  LoadView(load, retry = { tries++ }, Modifier.padding(horizontal = WSTokens.Space.pageMargin)) { passages ->
+  LoadView(load, retry = { tries++ }, Modifier.padding(LocalBars.current).padding(horizontal = WSTokens.Space.pageMargin)) { passages ->
     LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
       for ((ref, verses) in passages) {
         item(key = "h${ref.label}") {
@@ -326,7 +344,7 @@ private fun Found(
   openSite: (String) -> Unit,
 ) {
   if (results.isEmpty) {
-    EmptyState(stringResource(R.string.found_nothing, query))
+    Box(Modifier.padding(LocalBars.current)) { EmptyState(stringResource(R.string.found_nothing, query)) }
     return
   }
   Column(Modifier.fillMaxSize()) {

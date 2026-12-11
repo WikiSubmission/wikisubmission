@@ -98,8 +98,9 @@ fun ArabicText(text: String, modifier: Modifier = Modifier) {
  * it the text in the translation read, then beneath it what the reader's settings turn on, in the
  * order chosen: the Arabic (as its words, each over its meaning, where word by word is on and the
  * words are read), its transliteration, and the other translations. `compact` is the key and the
- * translation alone, for verses set side by side to compare. One implementation, on the reader's
- * card and in the verse's sheet.
+ * translation alone, for verses set side by side to compare. `keyed` false leaves the key out
+ * where something else names the verse, as the sheet's bar does, so the text takes the card's
+ * whole width. One implementation, on the reader's card and in the verse's sheet.
  */
 @Composable
 fun VerseBody(
@@ -108,20 +109,23 @@ fun VerseBody(
   compact: Boolean = false,
   text: String = verse.text,
   words: List<Word> = emptyList(),
+  keyed: Boolean = true,
 ) {
   val choices by LocalReaderSettings.current.choices.collectAsState()
   // A key reads left to right whatever the translation's direction.
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-      RoleText(
-        verse.key.toString(),
-        WSTokens.Role.subhead,
-        Modifier.width(WSTokens.Space.hit + WSTokens.Space.sm),
-        tone = WSTokens.Color.ink3,
-        weight = FontWeight.SemiBold,
-        features = TABULAR,
-        maxLines = 1,
-      )
+      if (keyed) {
+        RoleText(
+          verse.key.toString(),
+          WSTokens.Role.subhead,
+          Modifier.width(WSTokens.Space.hit + WSTokens.Space.sm),
+          tone = WSTokens.Color.ink3,
+          weight = FontWeight.SemiBold,
+          features = TABULAR,
+          maxLines = 1,
+        )
+      }
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         Directed(choices.primary) { RoleText(marked(text), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
         if (!compact && choices.mode == ReadingMode.Verses) {

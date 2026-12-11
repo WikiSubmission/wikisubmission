@@ -115,7 +115,8 @@ fun VerseSheet(
             if (choices.subtitles) here.subtitle?.let { SubtitleLine(it) }
             SelectionContainer {
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-                VerseBody(here.verse, Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md))
+                // The bar names the verse, so its text takes the card's whole width.
+                VerseBody(here.verse, Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md), keyed = false)
                 if (choices.footnotes && here.footnotes.isNotEmpty()) Footnotes(here.verse.key, here.footnotes, Modifier.padding(horizontal = WSTokens.Space.md))
               }
             }

@@ -153,6 +153,10 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
 
 ## Decisions
 
+- 2026-12-10: In a verse's sheet the card leaves the key out, so the verse takes the card's whole
+  width and sits centered in it; the sheet's bar already names the verse. The iOS app's sheet
+  still sets the key in its column beside the text (`VerseSheet.swift`), as asked of Android only.
+
 - 2026-12-10: Search is the Quran's word search (`search_quran`, `search_quran_documents`), as
   the iOS app's is in Scripture with AI off. The ranked search, the overview and Ask SubmissionAI
   go through the ai service under the iOS app's AI consent, and come with SubmissionAI. The

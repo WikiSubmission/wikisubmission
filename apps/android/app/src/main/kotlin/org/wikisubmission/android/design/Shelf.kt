@@ -95,30 +95,38 @@ private const val TILES_SHARE = 1.65f
 private fun columnWidth(width: Dp, gap: Dp): Dp = (width - gap * (ceil(TILES_SHARE) - 1)) / TILES_SHARE
 
 /**
- * An action that floats, small: glass without the accent, its glyph before its label, set
- * semibold as the system's own buttons are, as the iOS app's `glassAction(size: .small)`. A label
+ * An action that floats: glass without the accent, its glyph before its label, set semibold as
+ * the system's own buttons are, as the iOS app's `glassAction`, small by default; `large` stands a
+ * large hit tall across the width given it, its label at the lead role, as a sign-in's. A label
  * alone or a glyph alone where the other is null.
  */
 @Composable
-fun GlassAction(label: String?, @DrawableRes glyph: Int?, onClick: () -> Unit, modifier: Modifier = Modifier, description: String? = label) {
+fun GlassAction(
+  label: String?,
+  @DrawableRes glyph: Int?,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  description: String? = label,
+  large: Boolean = false,
+) {
   Row(
-    modifier.heightIn(min = WSTokens.Space.hitSm)
+    modifier.heightIn(min = if (large) WSTokens.Space.hitLg else WSTokens.Space.hitSm)
       .clip(CircleShape)
       .floatingGlass(CircleShape)
       .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
       .padding(horizontal = if (label == null) WSTokens.Space.xs else WSTokens.Space.controlXSm),
-    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+    horizontalArrangement = Arrangement.spacedBy(if (large) WSTokens.Space.sm else WSTokens.Space.xs, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (glyph != null) {
       Icon(
         painterResource(glyph),
         contentDescription = if (label == null) description else null,
-        Modifier.size(WSTokens.Icon.sm),
+        Modifier.size(if (large) WSTokens.Icon.md else WSTokens.Icon.sm),
         tint = WSTokens.Color.ink1.color,
       )
     }
-    if (label != null) RoleText(label, WSTokens.Role.labelSm, weight = FontWeight.SemiBold, maxLines = 1)
+    if (label != null) RoleText(label, if (large) WSTokens.Role.lead else WSTokens.Role.labelSm, weight = FontWeight.SemiBold, maxLines = 1)
   }
 }
 

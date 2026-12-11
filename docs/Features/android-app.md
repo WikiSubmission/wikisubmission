@@ -33,11 +33,11 @@ What it has, against the iOS app:
 | Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
-| Settings | About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate) and Reset app | The same, with the account, Notices, the city, notifications, SubmissionAI, offline, Open in App Store, Write a review, Sign out and Delete account |
+| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Member since) or the ways in; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with religion, community, the picture's editor, Permissions, Notices, the city, notifications, SubmissionAI, offline, Open in App Store and Write a review |
+| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name changed, Sign out and Delete account | The same, Apple's sheet native; onboarding asks religion and community; what follows an account (bookmarks, history, the city, settings) |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
-Not there yet: accounts and sign-in, the account's bookmarks, the offline packs, the languages
-and the reader's settings, Reading mode, footnote references that open their verses, search,
+Not there yet: the account's bookmarks and what else follows an account, the offline packs,
 SubmissionAI, the Daily reading, Practices, Music, the Library, the communities, notifications,
 widgets, and the parts of Settings those hold.
 
@@ -153,6 +153,21 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   name are headings, and every glyph that acts has words. Text is in sp and follows the system's
   font size.
 
+- **Accounts.** `backend/Auth.kt` talks to Supabase Auth over OkHttp, as `Rest.kt` talks to
+  PostgREST. A way in opens `/auth/v1/authorize` for the provider in a Custom Tab with a PKCE
+  challenge, its verifier kept in the vault in case the app is ended meanwhile; Auth sends the
+  browser back to `org.wikisubmission://auth-callback?code=`, the iOS app's own address, which
+  `MainActivity` (`singleTask`, so the return reaches the activity that sent it) hands to
+  `Account.complete`, and the code and verifier are traded for a session. A request's token is
+  renewed a minute before it runs out; a refused renewal signs out, a network failure keeps the
+  old token. `features/account/Account.kt` reads the profile (`profiles`), changes the name
+  through `set_member`, signs out on this phone alone (`logout?scope=local`), and deletes the
+  account through the site's `/api/account/delete` with the session's token, then clears the
+  phone as Reset does. `Avatar.kt` draws the picture (the one chosen in `avatars`, else the
+  provider's) or the monogram in the tone the name picks, as the site and the iOS app pick it.
+  Settings' account sections are `features/settings/AccountSettings.kt`; the ways in,
+  `features/account/SignIn.kt`.
+
 ## What it stores
 
 One JSON file in the app's private files, written by `LocalStore.kt`:
@@ -165,18 +180,36 @@ names (`mode`, `primary`, `additional` by id, `original`, `subtitles`, `footnote
 its own so one this build cannot read takes its default. A key the app does not know is kept as it
 was found. A file that cannot be read is treated as empty, and the next bookmark kept writes a
 new one over it. Nothing else is
-stored, and nothing is sent anywhere but the reads above.
+stored there. A signed-in session (its tokens and the user Auth reported) and a sign-in's PKCE
+verifier are kept apart, in `no_backup/vault`, each sealed with AES-GCM under a key the Android
+Keystore holds (`backend/KeystoreVault.kt`), so neither leaves the phone in a backup. Reset and
+Sign out remove the session. Nothing is sent anywhere but the reads above and the account's
+calls below.
 
 ## What it touches
 
 The Quran's four tables, the day's verse (`quran_days`), the verses' notes (`quran_verse_notes`),
 a verse's words (`quran_chapter_words`), the reciters (`quran_reciters`) and their files in the
-public `quran-audio` bucket, and the word search (`search_quran`, `search_quran_documents`, which a search sends its words to), read only. The site's link contract
+public `quran-audio` bucket, and the word search (`search_quran`, `search_quran_documents`, which a search sends its words to), read only. Signed in: Supabase Auth
+(`authorize`, `token`, `user`, `logout`), the person's own `profiles` row, `set_member` for the
+name, and the site's `/api/account/delete`. The site's link contract
 (`packages/site/src/app-links.json`), which a unit test holds the manifest and `Route.kt` to.
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
 ## Decisions
 
+- 2026-12-10: Accounts reach Supabase Auth over OkHttp rather than through supabase-kt, as the
+  reads reach PostgREST: four endpoints, no second client library with its own HTTP stack and
+  session store, and the session sealed by the Keystore rather than in plain preferences.
+- 2026-12-10: Apple and Google both sign in through Auth's web flow in a Custom Tab, returning to
+  `org.wikisubmission://auth-callback`, which production's allow list already holds for the iOS
+  app's Google sign-in. Android has no native Apple sheet, and a native Google sign-in would need
+  an Android OAuth client and the signing key's fingerprint, which wait on the release key. So no
+  server change was needed. Deleting an account sends no Apple code, so the site does not revoke
+  Apple's grant (it answers `apple: "none"`); the person can remove it in their Apple settings.
+- 2026-12-10: Left out of accounts for now: religion and community, onboarding and arrival, the
+  picture's editor, Permissions, the account's bookmarks, history, city and settings, and
+  reporting the app's version to `member_app_versions`. Passkeys stay on the site, as for iOS.
 - 2026-12-10: Settings holds About, Support us and Reset app; the account, Notices, the city,
   notifications, SubmissionAI and offline join it with their features. Open in the store and
   Write a review wait for a store listing. Share the app shares the site with the tagline, since

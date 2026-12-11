@@ -1,0 +1,180 @@
+package org.wikisubmission.android.features.account
+
+import androidx.compose.runtime.staticCompositionLocalOf
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.Auth
+import org.wikisubmission.android.backend.AuthException
+import org.wikisubmission.android.backend.AuthUser
+import org.wikisubmission.android.backend.Rest
+
+/** The ways in, as the iOS app and the site offer them. */
+enum class Provider(val id: String) {
+  Apple("apple"),
+  Google("google"),
+}
+
+/** The roles in rank order, lowest first, as `app_role` holds them and the iOS app's `Profile.Role`. */
+enum class Role {
+  Member,
+  Contributor,
+  Developer,
+  Admin,
+  Board;
+
+  val title: String get() = name
+
+  companion object {
+    fun of(stored: String?): Role = entries.firstOrNull { it.name.equals(stored, ignoreCase = true) } ?: Member
+  }
+}
+
+/** The account's row in `profiles`, the fields the app shows. */
+data class Profile(
+  val displayName: String?,
+  val email: String?,
+  val avatarUrl: String?,
+  val avatarPath: String?,
+  val role: Role,
+  val createdAt: String?,
+) {
+  companion object {
+    const val COLUMNS = "display_name,email,avatar_url,avatar_path,role,created_at"
+
+    fun from(row: JsonObject): Profile {
+      fun text(name: String) = row[name]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }?.takeIf { it.isNotEmpty() }
+      return Profile(text("display_name"), text("email"), text("avatar_url"), text("avatar_path"), Role.of(text("role")), text("created_at"))
+    }
+  }
+}
+
+/** The site would not delete the account, in its own words. */
+class AccountDeletionRefused(message: String) : IOException(message)
+
+/**
+ * Who is signed in, as the iOS app's `Session`: the account Auth holds and its profile, read when
+ * the app starts with a session and at each sign-in; the name changed through `set_member`; sign
+ * out on this phone; and deletion through the site, as the iOS app deletes. What an account keeps
+ * beyond its profile (bookmarks, the city, history) is not synced on Android yet.
+ */
+class Account(
+  private val auth: Auth,
+  private val rest: Rest,
+  private val supabaseUrl: String,
+  private val siteUrl: String,
+  private val words: (Int) -> String,
+  private val scope: CoroutineScope,
+  private val http: OkHttpClient = OkHttpClient(),
+) {
+  val user: StateFlow<AuthUser?> = auth.session.map { it?.user }.stateIn(scope, SharingStarted.Eagerly, auth.session.value?.user)
+  private val held = MutableStateFlow<Profile?>(null)
+  val profile: StateFlow<Profile?> = held
+
+  /** What went wrong at the last sign-in, said under the buttons until the next. */
+  val error = MutableStateFlow<String?>(null)
+
+  init {
+    if (auth.session.value != null) {
+      scope.launch {
+        runCatching { auth.refreshUser() }
+        loadProfile()
+      }
+    }
+  }
+
+  /** The provider's page through Auth, to open in the browser. */
+  fun signInAddress(provider: Provider): String {
+    error.value = null
+    return auth.authorizeUrl(provider.id)
+  }
+
+  /** The browser's return: the session taken, then the profile read; a refusal said. */
+  suspend fun complete(query: Map<String, String>) {
+    try {
+      if (auth.complete(query) != null) loadProfile()
+    } catch (refused: AuthException) {
+      error.value = refused.message
+    } catch (offline: IOException) {
+      error.value = words(R.string.server_unreachable)
+    }
+  }
+
+  /** The profile row, read as the account. A read that fails leaves what was there. */
+  suspend fun loadProfile() {
+    val id = auth.session.value?.user?.id ?: return
+    val token = auth.accessToken() ?: return
+    runCatching {
+      rest.signed(token).rows("profiles", "select" to Profile.COLUMNS, "id" to "eq.$id", "limit" to "1").firstOrNull()?.jsonObject?.let(Profile::from)
+    }.getOrNull()?.let { held.value = it }
+  }
+
+  /** The name as the site keeps it, through `set_member`'s patch, then the profile read again. */
+  suspend fun setDisplayName(name: String) {
+    val id = auth.session.value?.user?.id ?: return
+    val token = auth.accessToken() ?: return
+    rest.signed(token).perform(
+      "set_member",
+      buildJsonObject {
+        put("p_target", id)
+        put("p_patch", buildJsonObject { put("display_name", name) })
+      },
+    )
+    loadProfile()
+  }
+
+  /** Signs out on this phone; the site and other devices stay signed in. */
+  suspend fun signOut() {
+    auth.signOut()
+    held.value = null
+  }
+
+  /**
+   * Deletes the account through the site's `/api/account/delete`, as the iOS app does, then signs
+   * out. Android has no Apple authorization code to send, so the site leaves an Apple link for the
+   * person to remove in their Apple ID's settings.
+   */
+  suspend fun deleteAccount() {
+    val token = auth.accessToken() ?: return
+    val refusal =
+      withContext(Dispatchers.IO) {
+        val request =
+          Request.Builder().url("${siteUrl.trimEnd('/')}/api/account/delete")
+            .header("Authorization", "Bearer $token")
+            .post("{}".toRequestBody("application/json".toMediaType()))
+            .build()
+        http.newCall(request).execute().use { response ->
+          if (response.code == 200) null
+          else runCatching { (kotlinx.serialization.json.Json.parseToJsonElement(response.body.string()).jsonObject["error"] as? JsonPrimitive)?.content }.getOrNull() ?: words(R.string.try_again_sentence)
+        }
+      }
+    if (refusal != null) throw AccountDeletionRefused(refusal)
+    signOut()
+  }
+
+  /** The picture's address: the one chosen, kept in `avatars`, else the provider's. */
+  fun pictureUrl(profile: Profile?): String? =
+    profile?.avatarPath?.let { "${supabaseUrl.trimEnd('/')}/storage/v1/object/public/avatars/$it" } ?: profile?.avatarUrl
+
+}
+
+val LocalAccount = staticCompositionLocalOf<Account> { error("No account provided") }

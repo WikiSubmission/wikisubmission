@@ -36,6 +36,7 @@ import org.wikisubmission.android.features.quran.LocalReaderSettings
 import org.wikisubmission.android.features.quran.ReaderScreen
 import org.wikisubmission.android.features.search.SearchScreen
 import org.wikisubmission.android.features.settings.SettingsSheet
+import org.wikisubmission.android.features.account.LocalAccount
 import androidx.compose.runtime.key
 import org.wikisubmission.android.features.quran.LocalRecitation
 import org.wikisubmission.android.features.player.MiniPlayer
@@ -101,7 +102,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
 
-  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation) {
+  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account) {
     Box(Modifier.fillMaxSize()) {
       key(fresh) {
         rooms.SaveableStateProvider(room.name) {
@@ -137,21 +138,21 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
         confirmButton = { TextButton(onClick = { unrecorded = null }) { Text(stringResource(R.string.ok)) } },
       )
     }
-  }
 
-  if (settings) {
-    SettingsSheet(
-      onReset = {
-        // As the iOS app's Reset: the sheet goes, and every room starts again from its front.
-        settings = false
-        nowPlaying = false
-        app.reset()
-        Room.entries.forEach { rooms.removeState(it.name) }
-        fresh++
-        room = Room.Explore
-      },
-      onClose = { settings = false },
-    )
+    if (settings) {
+      SettingsSheet(
+        onReset = {
+          // As the iOS app's Reset: the sheet goes, and every room starts again from its front.
+          settings = false
+          nowPlaying = false
+          app.reset()
+          Room.entries.forEach { rooms.removeState(it.name) }
+          fresh++
+          room = Room.Explore
+        },
+        onClose = { settings = false },
+      )
+    }
   }
 }
 

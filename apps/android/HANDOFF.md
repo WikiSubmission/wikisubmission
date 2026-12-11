@@ -18,7 +18,7 @@ what lasts belongs in `docs/Features/android-app.md` and `docs/Rules/android.md`
   Screenshots before and after were shown to the owner in the session, not kept in the
   repository. The reader's bar, the Quran's front and the reader's cover head followed, each as the iOS
   app's.
-- `pnpm check` passes. The 65 unit tests under `app/src/test/` pass. The flow was walked on an
+- `pnpm check` passes. The 72 unit tests under `app/src/test/` pass. The flow was walked on an
   emulator (Android 14) against the local stack and against the real text.
 - Read first: `apps/android/README.md` (commands, clean checkout, the flow to walk),
   `docs/Features/android-app.md` (what it holds against the iOS app, how it works, the dated
@@ -109,13 +109,12 @@ started.
    done, and so are the reader's bar, the Quran's front, the reader's cover head and a verse's
    card and sheet; the sheet's Text, Ask and Topics wait on their screens. Show the owner pictures before and after each.
 2. The rest of Settings, and the bars' notices and History, as each comes to exist: About,
-   Support us and Reset app are built.
+   Support us, Reset app and the account's sections are built.
 3. The offline packs (`docs/Features/offline.md`): the contract is written for both apps, and
    `QuranSource` is where the `quran` pack takes the network's place.
-4. Accounts. The iOS app signs in with Apple and Google, and passkeys stay on the site
-   (`docs/Features/accounts.md`). How Apple's sign-in is offered on Android is not decided, and
-   neither is the Supabase client library; reads go straight to PostgREST today. Sign-in and
-   roles are guarded paths.
+4. Accounts: sign-in with Apple and Google, the session, the avatar, the name, Sign out and
+   Delete account are built (`docs/Features/android-app.md`, Decisions). Left: religion and
+   community with the onboarding that asks them, the picture's editor and Permissions.
 5. What follows an account on iOS: bookmarks through `set_bookmark` and `remove_bookmark`
    (`docs/Features/bookmarks.md`), history, settings.
 6. The reader's remainder: Reading's drop initial, what recitation leaves out
@@ -136,8 +135,7 @@ Decided by the owner: the application id is `org.wikisubmission.app`; the app is
 everything the iOS app holds, accounts included; it matches the iOS app's look and experience,
 built natively.
 
-Open, and the owner's: which parts of the look are off and in what order to take them; how
-Apple's sign-in works on Android; whether a workflow builds the app on each push (none does, and
+Open, and the owner's: which parts of the look are off and in what order to take them; whether a workflow builds the app on each push (none does, and
 each is a recurring cost to say first); the signing key and who holds it; the minimum Android
 version (8 today).
 
@@ -149,6 +147,10 @@ version (8 today).
 - The first `pnpm android launch` on the owner's emulator failed once and passed when run again;
   the error was not captured. The machine had under 2 GB of disk free at the time.
 - Nothing on the site or in the iOS app was changed, so no Swift was compiled or needed.
+- Accounts were walked against a local stand-in for Auth, since the local stack was down: the
+  Custom Tab opened, and the browser's return was handed to the app by hand, as the emulator's
+  Chrome stood at its first-run screen. Sign-in against a real Auth, with Apple and Google's own
+  pages, is not proved.
 
 ## Working notes
 

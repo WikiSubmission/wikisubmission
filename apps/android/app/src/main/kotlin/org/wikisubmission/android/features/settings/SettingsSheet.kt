@@ -25,6 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.wikisubmission.android.BuildConfig
+import org.wikisubmission.android.features.account.AccountDeletionRefused
+import org.wikisubmission.android.features.account.LocalAccount
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.IOException
+import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.BarWord
@@ -39,15 +46,25 @@ import org.wikisubmission.tokens.color
 
 /**
  * Settings, a sheet from the avatar at the top of every room, as the iOS app's `SettingsView`,
- * holding what Android has of it: About (the version; Contact, a letter to us with the app's
- * version in it; the privacy policy, the terms and the website, each leaving the app); Support us
- * (Share the app, Donate); then Reset app, apart, in the danger ink. The account, the city,
- * notifications, SubmissionAI and offline join it as each comes to Android.
+ * holding what Android has of it: the account, or the ways in (`AccountSections`); About (the
+ * version; Contact, a letter to us with the app's version in it; the privacy policy, the terms
+ * and the website, each leaving the app); Support us (Share the app, Donate); then the ways out in
+ * the danger ink: Sign out while signed in, and apart, Reset app and, while signed in, Delete
+ * account, each confirmed first. The city, notifications, SubmissionAI and offline join it as each
+ * comes to Android. `onReset` clears the phone, after a reset or a deleted account.
  */
 @Composable
 fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
   val context = LocalContext.current
+  val account = LocalAccount.current
+  val user by account.user.collectAsStateWithLifecycle()
+  val scope = rememberCoroutineScope()
   var confirmsReset by rememberSaveable { mutableStateOf(false) }
+  var confirmsSignOut by rememberSaveable { mutableStateOf(false) }
+  var confirmsDelete by rememberSaveable { mutableStateOf(false) }
+  var deleting by remember { mutableStateOf(false) }
+  var deleteError by remember { mutableStateOf<String?>(null) }
+  val tryAgain = stringResource(R.string.try_again_sentence)
   val site = AppConfig.siteUrl.trimEnd('/')
   Sheet(onDismiss = onClose, detents = Detents.Large, ground = groundOfGroups) {
     SheetBar(stringResource(R.string.settings), trailing = { BarWord(stringResource(R.string.done), onClose) })
@@ -56,6 +73,7 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
     ) {
       Spacer(Modifier.size(WSTokens.Space.xs))
+      AccountSections()
       GroupedSection(
         header = stringResource(R.string.about),
         rows =
@@ -75,7 +93,16 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
             { GroupedRow(stringResource(R.string.donate), R.drawable.donate_glyph, leaves = true) { context.open(Uri.parse("$site/donate")) } },
           ),
       )
-      GroupedSection(rows = listOf({ GroupedRow(stringResource(R.string.reset_app), R.drawable.reset_glyph, tone = WSTokens.Color.danger) { confirmsReset = true } }))
+      if (user != null) {
+        GroupedSection(rows = listOf({ GroupedRow(stringResource(R.string.sign_out), R.drawable.sign_out_glyph, tone = WSTokens.Color.danger) { confirmsSignOut = true } }))
+      }
+      GroupedSection(
+        rows =
+          listOfNotNull(
+            { GroupedRow(stringResource(R.string.reset_app), R.drawable.reset_glyph, tone = WSTokens.Color.danger) { confirmsReset = true } },
+            if (user != null) ({ GroupedRow(stringResource(R.string.delete_account), R.drawable.delete_account_glyph, tone = WSTokens.Color.danger) { if (!deleting) confirmsDelete = true } }) else null,
+          ),
+      )
       Spacer(Modifier.size(WSTokens.Space.lg))
     }
   }
@@ -93,6 +120,52 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
       dismissButton = { TextButton(onClick = { confirmsReset = false }) { Text(stringResource(R.string.cancel)) } },
     )
   }
+  if (confirmsSignOut) {
+    Confirm(R.string.sign_out_question, R.string.sign_out_explained, R.string.sign_out, onDismiss = { confirmsSignOut = false }) {
+      scope.launch { account.signOut() }
+    }
+  }
+  if (confirmsDelete) {
+    Confirm(R.string.delete_account_question, R.string.delete_account_explained, R.string.delete_account, onDismiss = { confirmsDelete = false }) {
+      deleting = true
+      scope.launch {
+        try {
+          account.deleteAccount()
+          onReset()
+        } catch (refused: AccountDeletionRefused) {
+          deleteError = refused.message
+        } catch (failed: IOException) {
+          deleteError = tryAgain
+        }
+        deleting = false
+      }
+    }
+  }
+  deleteError?.let { message ->
+    AlertDialog(
+      onDismissRequest = { deleteError = null },
+      title = { Text(stringResource(R.string.account_not_deleted)) },
+      text = { Text(message) },
+      confirmButton = { TextButton(onClick = { deleteError = null }) { Text(stringResource(R.string.ok)) } },
+    )
+  }
+}
+
+/** A way out asked first, as the iOS app's confirmation: what happens, then the action in the danger ink or Cancel. */
+@Composable
+private fun Confirm(question: Int, explained: Int, action: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(question)) },
+    text = { Text(stringResource(explained)) },
+    confirmButton = {
+      TextButton(onClick = {
+        onDismiss()
+        onConfirm()
+      }) { Text(stringResource(action), color = WSTokens.Color.danger.color) }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+  )
 }
 
 /** The version as the iOS app shows its own: the name, then the build in parentheses. */

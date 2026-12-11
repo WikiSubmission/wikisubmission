@@ -108,6 +108,7 @@ dependencies {
   implementation(libs.okhttp)
   implementation(libs.media3.exoplayer)
   implementation(libs.media3.session)
+  implementation(libs.browser)
 
   testImplementation(libs.junit)
   testImplementation(libs.coroutines.test)

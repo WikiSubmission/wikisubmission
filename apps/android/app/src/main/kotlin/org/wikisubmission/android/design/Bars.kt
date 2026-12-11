@@ -3,6 +3,10 @@ package org.wikisubmission.android.design
 import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.wikisubmission.android.features.account.LocalAccount
+import org.wikisubmission.android.features.account.Avatar
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.height
@@ -198,13 +202,15 @@ fun BarGlyph(@DrawableRes glyph: Int, label: String, enabled: Boolean = true, on
 }
 
 /**
- * Settings, from the person: the person's glyph on a round fill while no one is signed in, one
- * size in every room and bare of the bar's glass, so it stands in the same place on each tab.
+ * Settings, from the person: their avatar, or the person's glyph on the same round fill when no
+ * one is signed in, one size in every room and bare of the bar's glass, so it stands in the same
+ * place on each tab and reads as theirs.
  */
 @Composable
 private fun SettingsButton() {
   val frame = LocalFrame.current
   val label = stringResource(R.string.settings)
+  val user by LocalAccount.current.user.collectAsStateWithLifecycle()
   Box(
     Modifier.size(WSTokens.Space.hit)
       .clip(CircleShape)
@@ -212,7 +218,11 @@ private fun SettingsButton() {
       .clickable(onClickLabel = label, role = Role.Button, onClick = frame.openSettings),
     contentAlignment = Alignment.Center,
   ) {
-    Icon(painterResource(R.drawable.person), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+    if (user != null) {
+      Avatar(WSTokens.Space.hit, ringed = false)
+    } else {
+      Icon(painterResource(R.drawable.person), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+    }
   }
 }
 
@@ -242,16 +252,19 @@ fun SheetBar(
   }
 }
 
-/** A word in a bar that acts, as a sheet's Done: the first ink, semibold, a hit tall. */
+/**
+ * A word in a bar that acts, as a sheet's Done: the first ink, semibold, a hit tall; in the third
+ * while it cannot act (`enabled`), as Save before anything changed.
+ */
 @Composable
-fun BarWord(label: String, onClick: () -> Unit) {
+fun BarWord(label: String, onClick: () -> Unit, enabled: Boolean = true) {
   Box(
     Modifier.height(WSTokens.Space.hit)
       .clip(CircleShape)
-      .clickable(role = Role.Button, onClick = onClick)
+      .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
       .padding(horizontal = WSTokens.Space.sm),
     contentAlignment = Alignment.Center,
   ) {
-    RoleText(label, WSTokens.Role.label, weight = FontWeight.SemiBold, maxLines = 1)
+    RoleText(label, WSTokens.Role.label, tone = if (enabled) WSTokens.Color.ink1 else WSTokens.Color.ink3, weight = FontWeight.SemiBold, maxLines = 1)
   }
 }

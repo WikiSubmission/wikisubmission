@@ -16,6 +16,13 @@ import org.wikisubmission.android.features.quran.NetworkQuran
 import org.wikisubmission.android.features.quran.QuranSource
 import org.wikisubmission.android.features.quran.Recitation
 import org.wikisubmission.android.features.player.Player
+import org.wikisubmission.android.features.account.Account
+import org.wikisubmission.android.backend.Auth
+import org.wikisubmission.android.backend.KeystoreVault
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** The app's one of each thing every screen shares, made as the process starts. */
 class WikiSubmissionApp : Application() {
@@ -46,12 +53,19 @@ class WikiSubmissionApp : Application() {
   lateinit var recitation: Recitation
     private set
 
+  lateinit var account: Account
+    private set
+
+  /** The app's own work that outlives a screen: a sign-in's return, a reset's sign-out. */
+  val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
   /**
-   * Back to a fresh install's, as the iOS app's Reset: what plays stops, and the reader's
+   * Back to a fresh install's, as the iOS app's Reset: the account signs out, what plays stops, and the reader's
    * settings, the suras read lately and the searches go. The bookmarks stay, as a guest's do on
    * iOS.
    */
   fun reset() {
+    scope.launch { account.signOut() }
     player.stop()
     settings.reset()
     recent.reset()
@@ -75,6 +89,8 @@ class WikiSubmissionApp : Application() {
     player = Player(this)
     player.inFront = { started > 0 }
     recitation = Recitation(this, player, catalog, settings)
+    val auth = Auth(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey, KeystoreVault(File(noBackupFilesDir, "vault")))
+    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope)
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {

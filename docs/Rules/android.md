@@ -68,6 +68,10 @@ is rewritten as its screens are.
   its title stands at the middle whatever either end holds.
 - A grouped list, as the iOS app's inset grouped `List`, takes `GroupedSection` and `GroupedRow`
   (`design/Grouped.kt`) on `groundOfGroups`.
+- A person is drawn by `Avatar` (`features/account/Avatar.kt`), wherever they show; a picture from
+  the network loads through `rememberRemoteImage` (`design/RemoteImage.kt`).
+- A floating action without the accent is `GlassAction` (`design/Shelf.kt`), `large` for one that
+  spans its row, as a sign-in's.
 - A chevron is one of the app's four (`chevron_up`, `chevron_down`, `chevron_forward`,
   `chevron_back` in `res/drawable`), drawn as the system's are on iOS and as wide as the close
   glyph, so a step in a bar, a row's disclosure and a fold's title read the same size; never a

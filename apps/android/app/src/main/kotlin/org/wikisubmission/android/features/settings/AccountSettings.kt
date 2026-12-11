@@ -1,0 +1,194 @@
+package org.wikisubmission.android.features.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
+import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.AuthUser
+import org.wikisubmission.android.design.BarWord
+import org.wikisubmission.android.design.Detents
+import org.wikisubmission.android.design.GroupedRow
+import org.wikisubmission.android.design.GroupedSection
+import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.Sheet
+import org.wikisubmission.android.design.SheetBar
+import org.wikisubmission.android.design.groundOfGroups
+import org.wikisubmission.android.features.account.Avatar
+import org.wikisubmission.android.features.account.LocalAccount
+import org.wikisubmission.android.features.account.Profile
+import org.wikisubmission.android.features.account.Role
+import org.wikisubmission.android.features.account.SignInButtons
+import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.tokens.color
+import org.wikisubmission.tokens.style
+
+/**
+ * The account's sections of Settings, as the iOS app's: signed in, who it is (their picture, their
+ * name, the address with the provider it signs in with, a role above member beneath at the
+ * trailing end), then Name, with since when beneath; signed out, the two ways in on the page's
+ * ground. Religion, community, the picture and Permissions are not on Android yet.
+ */
+@Composable
+fun AccountSections() {
+  val account = LocalAccount.current
+  val user by account.user.collectAsStateWithLifecycle()
+  val profile by account.profile.collectAsStateWithLifecycle()
+  var naming by rememberSaveable { mutableStateOf(false) }
+  val signedIn = user
+  if (signedIn == null) {
+    SignInButtons(Modifier.padding(horizontal = WSTokens.Space.md))
+    return
+  }
+  val role = profile?.role ?: Role.Member
+  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+      GroupedSection(rows = listOf({ Who(signedIn, profile) }))
+      if (role > Role.Member) RoleSeal(role)
+    }
+    GroupedSection(
+      footer = since(profile?.createdAt ?: signedIn.createdAt)?.let { stringResource(R.string.member_since, it) },
+      rows = listOf({ GroupedRow(stringResource(R.string.name), value = profile?.displayName.orEmpty()) { naming = true } }),
+    )
+  }
+  if (naming) NameSheet(profile?.displayName.orEmpty(), onClose = { naming = false })
+}
+
+/** Who is signed in: the picture, the name, and the address with the provider's mark before it. */
+@Composable
+private fun Who(user: AuthUser, profile: Profile?) {
+  Row(
+    Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.sm),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Avatar(WSTokens.Space.hitLg)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
+      RoleText(profile?.displayName ?: stringResource(R.string.signed_in), WSTokens.Role.heading, maxLines = 1)
+      Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+        val mark =
+          when (user.provider) {
+            "apple" -> R.drawable.apple_mark
+            "google" -> R.drawable.google_mark
+            else -> null
+          }
+        if (mark != null) Icon(painterResource(mark), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
+        RoleText(shownAddress(profile?.email ?: user.email.orEmpty()), WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+      }
+    }
+  }
+}
+
+/** A role above member under the card at its trailing end, the seal in the green of a thing confirmed. */
+@Composable
+private fun RoleSeal(role: Role) {
+  Row(
+    Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.md * 2),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs, Alignment.End),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(painterResource(R.drawable.verified_glyph), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.success.color)
+    RoleText(role.title, WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
+  }
+}
+
+/**
+ * The name as the site asks for it, as the iOS app's `NameSheet`: one field, Cancel and Save, Save
+ * only for a name that differs and is not blank.
+ */
+@Composable
+private fun NameSheet(current: String, onClose: () -> Unit) {
+  val account = LocalAccount.current
+  val scope = rememberCoroutineScope()
+  var name by rememberSaveable { mutableStateOf(current) }
+  var saving by remember { mutableStateOf(false) }
+  val focus = remember { FocusRequester() }
+  val trimmed = name.trim()
+  val savable = !saving && trimmed.isNotEmpty() && trimmed != current
+  val save = {
+    if (savable) {
+      saving = true
+      scope.launch {
+        runCatching { account.setDisplayName(trimmed) }
+        saving = false
+        onClose()
+      }
+    }
+  }
+  val label = stringResource(R.string.name)
+  // The whole screen, so the field stands above the keyboard, as the iOS app's sheet rises over it.
+  Sheet(onDismiss = onClose, detents = Detents.Large, ground = groundOfGroups) {
+    SheetBar(
+      label,
+      leading = { BarWord(stringResource(R.string.cancel), onClose) },
+      trailing = { BarWord(stringResource(R.string.save), { save() }, enabled = savable) },
+    )
+    Spacer(Modifier.size(WSTokens.Space.sm))
+    BasicTextField(
+      name,
+      { name = it },
+      Modifier.padding(horizontal = WSTokens.Space.md)
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(WSTokens.Radius.card))
+        .background(WSTokens.Color.panel.color)
+        .heightIn(min = WSTokens.Space.hit)
+        .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.sm)
+        .focusRequester(focus)
+        .clearAndSetSemantics { contentDescription = label },
+      singleLine = true,
+      textStyle = WSTokens.Role.body.style().copy(color = WSTokens.Color.ink1.color),
+      cursorBrush = SolidColor(WSTokens.Color.accent.color),
+      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+      keyboardActions = KeyboardActions(onDone = { save() }),
+    )
+  }
+  LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+/** When the account began, as a date written out ("December 10, 2026"). */
+private fun since(stamp: String?): String? =
+  stamp?.let { runCatching { OffsetDateTime.parse(it.replace(' ', 'T')).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)) }.getOrNull() }
+
+/**
+ * An address Apple's Hide My Email relays, shown by its first few letters, since the relay's
+ * random name and domain say nothing; any other as it is. As the iOS app's `AccountAddress`.
+ */
+fun shownAddress(address: String): String =
+  if (address.lowercase().endsWith("@privaterelay.appleid.com")) address.substringBefore('@').take(RELAY_SHOWN) + "***" else address
+
+private const val RELAY_SHOWN = 4

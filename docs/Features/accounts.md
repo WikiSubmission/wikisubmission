@@ -107,6 +107,11 @@ Signed in with, Since, and Passkeys: each with its name, when it was added and l
 swipe to remove one, and Add a passkey, which runs the system's own ceremony through the
 Supabase SDK for `wikisubmission.org`. Adding one has not yet been proved on a device.
 
+The Android app signs in with Apple and Google through Auth's web flow in a Custom Tab, returning
+to the same `org.wikisubmission://auth-callback` as the iOS app's Google sign-in, and shows the
+name, the address and the role; religion, community and passkeys are not there
+(`docs/Features/android-app.md`).
+
 ## What it stores
 
 - `profiles`: id (the Auth user), email, display_name, avatar_url, role, created_at, updated_at,

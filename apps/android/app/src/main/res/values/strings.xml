@@ -141,8 +141,23 @@
   <string name="donate">Donate</string>
   <string name="reset_app">Reset app</string>
   <string name="reset_app_question">Reset the app?</string>
-  <string name="reset_app_explained">This phone\'s settings and history are cleared.</string>
+  <string name="reset_app_explained">You are signed out, and this phone\'s settings and history are cleared.</string>
   <string name="reset">Reset</string>
   <string name="help_with_app">Help with the app</string>
   <string name="tagline">Scripture, prayer, and reflection.</string>
+  <string name="continue_with_apple">Continue with Apple</string>
+  <string name="continue_with_google">Continue with Google</string>
+  <string name="server_unreachable">Could not reach the server. Try again.</string>
+  <string name="try_again_sentence">Try again.</string>
+  <string name="name">Name</string>
+  <string name="save">Save</string>
+  <string name="signed_in">Signed in</string>
+  <string name="member_since">Member since %1$s</string>
+  <string name="sign_out">Sign out</string>
+  <string name="sign_out_question">Sign out on this device?</string>
+  <string name="sign_out_explained">You stay signed in on the site and your other devices.</string>
+  <string name="delete_account">Delete account</string>
+  <string name="delete_account_question">Delete your account?</string>
+  <string name="delete_account_explained">Your account and everything kept with it are removed, in the app and on the site. This cannot be undone.</string>
+  <string name="account_not_deleted">Account not deleted</string>
 </resources>

@@ -27,14 +27,35 @@ interface Tables {
 
 /**
  * The tables as the public reads them, through PostgREST with the anon key, as `Backend.reader`
- * does on iOS. A guest's reads need nothing more; an account's session and its writes arrive with
- * sign-in.
+ * does on iOS; `signed` reads and writes as the account whose token it carries, which the rows'
+ * policies then answer to.
  */
 class Rest(
   private val base: String,
   private val key: String,
   private val http: OkHttpClient = OkHttpClient(),
+  private val token: String = key,
 ) : Tables {
+  /** The same reads as the account whose access token this is. */
+  fun signed(token: String): Rest = Rest(base, key, http, token)
+
+  /** A database function run for what it does, its answer, if any, set aside. */
+  suspend fun perform(function: String, arguments: JsonObject) {
+    withContext(Dispatchers.IO) {
+      http.newCall(post("$base/rest/v1/rpc/$function", arguments)).execute().use { response ->
+        if (!response.isSuccessful) throw RestException(response.code, response.body.string())
+      }
+    }
+  }
+
+  private fun post(url: String, body: JsonObject): Request =
+    Request.Builder().url(url)
+      .header("apikey", key)
+      .header("Authorization", "Bearer $token")
+      .header("Accept", "application/json")
+      .post(body.toString().toRequestBody("application/json".toMediaType()))
+      .build()
+
   override suspend fun rows(table: String, vararg query: Pair<String, String>): JsonArray =
     withContext(Dispatchers.IO) {
       val url =
@@ -44,7 +65,7 @@ class Rest(
       val request =
         Request.Builder().url(url)
           .header("apikey", key)
-          .header("Authorization", "Bearer $key")
+          .header("Authorization", "Bearer $token")
           .header("Accept", "application/json")
           .build()
       http.newCall(request).execute().use { response ->
@@ -56,14 +77,7 @@ class Rest(
 
   override suspend fun call(function: String, arguments: JsonObject): JsonArray =
     withContext(Dispatchers.IO) {
-      val request =
-        Request.Builder().url("$base/rest/v1/rpc/$function")
-          .header("apikey", key)
-          .header("Authorization", "Bearer $key")
-          .header("Accept", "application/json")
-          .post(arguments.toString().toRequestBody("application/json".toMediaType()))
-          .build()
-      http.newCall(request).execute().use { response ->
+      http.newCall(post("$base/rest/v1/rpc/$function", arguments)).execute().use { response ->
         val body = response.body.string()
         if (!response.isSuccessful) throw RestException(response.code, body)
         Json.parseToJsonElement(body).jsonArray

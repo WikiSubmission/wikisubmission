@@ -1,5 +1,15 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -97,6 +107,13 @@ private const val VERSE = "verse"
  * is the sura's first or reads from the right; each verse's number small, raised and in the accent
  * before it, its footnote marks raised in the accent; the verse picked washed. `original` sets the
  * Arabic, from the right in the Quran face at the Arabic's size. A tap on a verse names it.
+ *
+ * A paragraph that `opens` the sura or a section sets its first line in the face's small caps, as
+ * print does and the iOS app's `BookText`, found by setting it in them and reading where its first
+ * line ends. One that `drops` its initial (`drops`) sets its first letter two lines deep beside
+ * them, leaving the first verse's number out, as print does; Compose flows no text around a shape,
+ * so those two lines are set narrowed, drawn beside the initial, and the rest runs on beneath at
+ * the full width.
  */
 @Composable
 fun BookParagraph(
@@ -107,47 +124,149 @@ fun BookParagraph(
   marked: Int?,
   onVerse: (Int) -> Unit,
   modifier: Modifier = Modifier,
+  opens: Boolean = false,
+  drops: Boolean = false,
 ) {
   val accent = WSTokens.Color.accent.color
   val wash = WSTokens.Color.accentHighlight.color
+  val ink = WSTokens.Color.ink1.color
   val rightToLeft = original || translation.rightToLeft
-  val text = remember(paragraph, original, marked, accent, wash) { setParagraph(paragraph, original, marked, accent, wash) }
+  val dropping = drops && !rightToLeft
+  val text = remember(paragraph, original, marked, accent, wash, dropping) { setParagraph(paragraph, original, marked, accent, wash, dropping) }
   val base = if (original) WSTokens.Role.arabic.style().copy(fontFamily = LocalQuranFace.current) else WSTokens.Role.reading.style()
   val style =
     base.copy(
+      color = ink,
       textAlign = TextAlign.Justify,
       hyphens = Hyphens.Auto,
       lineBreak = LineBreak.Paragraph,
       // A right to left script keeps its first line at the edge: the indent read as a slip.
-      textIndent = if (flush || rightToLeft) null else TextIndent(firstLine = TextUnit(1.5f, TextUnitType.Em)),
+      textIndent = if (flush || rightToLeft || dropping) null else TextIndent(firstLine = TextUnit(1.5f, TextUnitType.Em)),
     )
-  var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+  val measurer = rememberTextMeasurer()
+  val density = LocalDensity.current
   CompositionLocalProvider(LocalLayoutDirection provides if (rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-    Text(
-      text,
-      modifier.fillMaxWidth().pointerInput(text) {
-        detectTapGestures { at ->
-          val offset = layout?.getOffsetForPosition(at) ?: return@detectTapGestures
-          text.getStringAnnotations(VERSE, offset, offset).firstOrNull()?.item?.toIntOrNull()?.let(onVerse)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+      val width = constraints.maxWidth
+      val line = with(density) { style.lineHeight.toPx() }
+      val initial = paragraph.verses.first().text.firstOrNull()?.takeIf { dropping }
+      val initialLayout = initial?.let {
+        measurer.measure(
+          it.toString(),
+          style.copy(fontSize = with(density) { (line * INITIAL_LINES).toSp() }, lineHeight = with(density) { (line * INITIAL_LINES).toSp() }, textIndent = null, textAlign = TextAlign.Start, hyphens = Hyphens.None),
+        )
+      }
+      // Beside the initial the first lines are set narrower by its width and a little air.
+      val gutter = initialLayout?.let { it.size.width + (line * INITIAL_AIR).toInt() } ?: 0
+      val narrow = (width - gutter).coerceAtLeast(1)
+      val set = remember(text, narrow, opens, rightToLeft, style) {
+        var shown = text
+        if (opens && !rightToLeft && text.isNotEmpty()) {
+          val first = measurer.measure(capped(text, text.length), style, constraints = Constraints(maxWidth = narrow)).getLineEnd(0)
+          shown = capped(text, first)
         }
-      },
-      color = WSTokens.Color.ink1.color,
-      style = style,
-      onTextLayout = { layout = it },
-    )
+        shown to measurer.measure(shown, style, constraints = Constraints(maxWidth = narrow))
+      }
+      val (shown, layout) = set
+      if (initialLayout == null) {
+        Text(
+          shown,
+          Modifier.fillMaxWidth().pointerInput(shown) {
+            detectTapGestures { at -> verseAt(shown, layout.getOffsetForPosition(at))?.let(onVerse) }
+          },
+          style = style,
+        )
+        return@BoxWithConstraints
+      }
+      // The two lines beside the initial, drawn from the narrow setting, where the second is not
+      // the paragraph's last and so is justified as the lines after it are.
+      val beside = minOf(INITIAL_LINES_HELD, layout.lineCount)
+      val split = layout.getLineEnd(beside - 1)
+      // The two lines alone are drawn: what the narrow setting runs on with is set again beneath.
+      val lines = layout.getLineBottom(beside - 1)
+      // The initial, short of two lines, stands within them; the lines' own height keeps the spacing.
+      val top = lines
+      val rest = shown.subSequence(split, shown.length)
+      val first = paragraph.verses.first().number
+      Column(Modifier.fillMaxWidth()) {
+        Canvas(
+          Modifier.fillMaxWidth().height(with(density) { top.toDp() }).pointerInput(shown) {
+            detectTapGestures { at ->
+              // The initial stands for the first verse.
+              if (at.x < gutter) onVerse(first) else verseAt(shown, layout.getOffsetForPosition(Offset(at.x - gutter, at.y)))?.let(onVerse)
+            }
+          }.clearAndSetSemantics { contentDescription = "$initial" + shown.text.substring(0, split) },
+        ) {
+          drawText(initialLayout, topLeft = Offset(0f, -line * INITIAL_RISE))
+          clipRect(top = 0f, bottom = lines) { drawText(layout, topLeft = Offset(gutter.toFloat(), 0f)) }
+        }
+        if (rest.isNotBlank()) {
+          // The rest at the full width, its first character the next line's, so no space leads it.
+          val trimmed = rest.text.indexOfFirst { !it.isWhitespace() }.coerceAtLeast(0)
+          val after = rest.subSequence(trimmed, rest.length)
+          var restLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+          Text(
+            after,
+            Modifier.fillMaxWidth().pointerInput(after) {
+              detectTapGestures { at -> restLayout?.let { verseAt(after, it.getOffsetForPosition(at)) }?.let(onVerse) }
+            },
+            style = style.copy(textIndent = null),
+            onTextLayout = { restLayout = it },
+          )
+        }
+      }
+    }
   }
 }
 
-private fun setParagraph(paragraph: Paragraph, original: Boolean, marked: Int?, accent: Color, wash: Color): AnnotatedString =
+/** The verse a place in the paragraph's text belongs to, by its tag. */
+private fun verseAt(text: AnnotatedString, offset: Int): Int? = text.getStringAnnotations(VERSE, offset, offset).firstOrNull()?.item?.toIntOrNull()
+
+/** The text with its body set in the face's small caps up to `end`, as print sets an opening line. */
+private fun capped(text: AnnotatedString, end: Int): AnnotatedString =
+  buildAnnotatedString {
+    append(text)
+    addStyle(SpanStyle(fontFeatureSettings = "smcp"), 0, end.coerceAtMost(text.length))
+  }
+
+/**
+ * Whether a paragraph's opening letter drops two lines, as the site's `splitInitial` and the iOS
+ * app's `Book.drops` decide: the sura's first paragraph, 45 words or more, in a Latin, Greek or
+ * Cyrillic script, opening on a letter.
+ */
+fun drops(paragraph: Paragraph, translation: Translation): Boolean {
+  if (translation !in INITIAL_SCRIPTS) return false
+  if (paragraph.verses.firstOrNull()?.text?.firstOrNull()?.isLetter() != true) return false
+  return paragraph.verses.sumOf { verse -> verse.text.split(' ').count { it.isNotEmpty() } } >= INITIAL_WORDS
+}
+
+private val INITIAL_SCRIPTS = setOf(
+  Translation.English, Translation.Turkish, Translation.French, Translation.German,
+  Translation.Spanish, Translation.Bahasa, Translation.Swedish, Translation.Russian,
+)
+private const val INITIAL_WORDS = 45
+
+/** The initial two lines deep, its box just short of them, a little air beside it and raised a touch, as the iOS app sets it. */
+private const val INITIAL_LINES = 1.9f
+private const val INITIAL_LINES_HELD = 2
+private const val INITIAL_AIR = 0.12f
+private const val INITIAL_RISE = 0.12f
+
+private fun setParagraph(paragraph: Paragraph, original: Boolean, marked: Int?, accent: Color, wash: Color, dropping: Boolean): AnnotatedString =
   buildAnnotatedString {
     val raised = BaselineShift(RAISE)
     for ((index, verse) in paragraph.verses.withIndex()) {
       if (index > 0) append(" ")
       val start = length
-      withStyle(SpanStyle(fontSize = TextUnit(NUMBER_SIZE, TextUnitType.Em), color = accent, baselineShift = raised)) {
-        append("${verse.number} ")
+      var body = if (original) verse.arabic else verse.text
+      // The opening verse with its initial dropped leaves its number out, as print does.
+      if (dropping && index == 0) {
+        body = body.drop(1)
+      } else {
+        withStyle(SpanStyle(fontSize = TextUnit(NUMBER_SIZE, TextUnitType.Em), color = accent, baselineShift = raised)) {
+          append("${verse.number} ")
+        }
       }
-      val body = if (original) verse.arabic else verse.text
       for ((part, piece) in body.split(Marks.MARK).withIndex()) {
         if (part > 0) withStyle(SpanStyle(fontSize = TextUnit(MARK_SIZE, TextUnitType.Em), color = accent, baselineShift = raised)) { append("*") }
         append(piece)

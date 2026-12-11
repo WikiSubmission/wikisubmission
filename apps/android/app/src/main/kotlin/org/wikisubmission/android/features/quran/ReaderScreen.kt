@@ -352,7 +352,16 @@ private fun SuraPage(
       itemsIndexed(paragraphs, key = { _, p -> "p${p.first}-${p.verses.last().number}" }) { index, paragraph ->
         Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
           if (!original) paragraph.subtitle?.let { BookHeading(it) }
-          BookParagraph(paragraph, choices.primary, original, flush = index == 0, marked = picked ?: live, onVerse = { picked = it })
+          BookParagraph(
+            paragraph,
+            choices.primary,
+            original,
+            flush = index == 0,
+            marked = picked ?: live,
+            onVerse = { picked = it },
+            opens = index == 0 || paragraph.subtitle != null,
+            drops = !original && index == 0 && drops(paragraph, choices.primary),
+          )
           if (!original && paragraph.footnotes.isNotEmpty()) BookNotes(paragraph.footnotes, choices.primary, Modifier.padding(top = WSTokens.Space.xs))
         }
       }

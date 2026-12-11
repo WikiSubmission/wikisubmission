@@ -132,7 +132,7 @@ fun SeeAll(onClick: () -> Unit) {
 fun RegionHeader(title: String, open: Boolean, role: org.wikisubmission.tokens.TextRole = WSTokens.Role.title, toggle: () -> Unit) {
   val state = stringResource(if (open) R.string.expanded else R.string.collapsed)
   Row(
-    Modifier.fillMaxWidth().rowPress(onClick = toggle).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs).clearAndSetSemantics {
+    Modifier.fillMaxWidth().rowPress(onClick = toggle).padding(horizontal = WSTokens.Space.pageMargin).clearAndSetSemantics {
       heading()
       contentDescription = title
       stateDescription = state
@@ -471,10 +471,11 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
           val starts = home == id
           val open = if (id in turned) !starts else starts
           val named = !Community.isCountryArea(items, ref.areas)
-          Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+          // The gap under the title goes with the cards, so a folded region keeps none.
+          Column {
             RegionHeader(title, open, WSTokens.Role.heading) { turned = if (id in turned) turned - id else turned + id }
             AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
-              Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+              Column(Modifier.padding(top = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
                 PlaceShelf(items, ref, near, own, named, onOpen)
                 if (Community.listed(items, ref.vicinities).size > Community.LONG) {
                   SeeAll {

@@ -97,7 +97,7 @@ fun readableSlug(slug: String): String {
 /**
  * Where the reader left it, as the site's row opens it (`packages/site/src/resume-places.json`):
  * a sura at the verse reached (at its start once read through), a verse in its sura, a document
- * at the block it was left in. A work has no screen here: null, and it opens on the site.
+ * at the block it was left in; a work at the page of its PDF or the moment of its recording.
  */
 fun Visit.route(verses: Int?): Route? =
   when (kind) {
@@ -105,10 +105,10 @@ fun Visit.route(verses: Int?): Route? =
     HistoryKind.Verse -> (VerseKey.parse(ref) ?: VerseKey(1, 1)).let { Route.Sura(it.chapter, it.verse) }
     HistoryKind.Appendix -> Route.Document(ref.toIntOrNull() ?: 1, if (isFinished(null)) null else place("block"))
     HistoryKind.Introduction -> Route.Document(null, if (isFinished(null)) null else place("block"))
-    HistoryKind.Work -> null
+    HistoryKind.Work -> Route.Work(ref, place("page"), place("t"))
   }
 
-/** A work's page on the site, where Android has no Library yet. */
+/** A work's page on the site. */
 fun Visit.sitePath(): String = "/library/work/$ref" + (place("page")?.let { "?page=$it" } ?: place("t")?.let { "?t=$it" } ?: "")
 
 @get:DrawableRes

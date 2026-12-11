@@ -61,6 +61,14 @@
         <data android:pathPattern="/quran/." />
         <data android:pathPattern="/quran/.." />
         <data android:pathPattern="/quran/..." />
+        <data android:path="/library" />
+        <!--
+          A section and a work. A filter cannot leave out a path as the association file does, so
+          a series, shaped as a work's captions are (/library/captions/<work>), is not claimed:
+          a link to one from outside opens the site, and the app opens it from within.
+        -->
+        <data android:pathAdvancedPattern="/library/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/work/[a-z0-9-]+" />
         <data android:path="/music" />
         <data android:path="/music/tracks" />
         <data android:path="/music/favorites" />

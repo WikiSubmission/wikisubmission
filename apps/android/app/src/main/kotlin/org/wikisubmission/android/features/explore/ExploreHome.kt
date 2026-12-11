@@ -55,6 +55,10 @@ import java.time.LocalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
+import org.wikisubmission.android.features.library.WorkShelf
+import org.wikisubmission.android.features.library.LibrarySearch
+import org.wikisubmission.android.features.library.LibraryCatalog
+import org.wikisubmission.android.features.library.LibraryReads
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.Backdrop
 import org.wikisubmission.android.design.BarGlyph
@@ -116,6 +120,9 @@ class ExploreWays(
   val onTopic: (String) -> Unit,
   val onTopics: () -> Unit,
   val onQuran: () -> Unit,
+  val onLibrary: () -> Unit,
+  val onShelf: (String, String?) -> Unit,
+  val onWork: (String) -> Unit,
 )
 
 /** Which of the book the Final Testament's row holds, as the iOS app's `BookShelf` there. */
@@ -127,8 +134,8 @@ private enum class BookChoice(val title: Int) { Chapters(R.string.chapters), Doc
  * letter, then its sections, which come in together as the typing begins. It plays once a launch;
  * coming back, the page is simply there. The Final Testament holds the suras, the introduction and
  * the appendices, or the subjects, then the book's row, the day's row and Recent; the foot is the
- * work's own card. SubmissionAI, Communities and the Library, which Explore holds on iOS, wait for
- * their rooms on Android.
+ * work's own card. The Library follows the book; SubmissionAI and Communities, which Explore holds
+ * on iOS, wait for their rooms on Android.
  */
 @Composable
 fun ExploreHome(
@@ -141,6 +148,7 @@ fun ExploreHome(
   history: History,
   topics: TopicReads,
   ordering: SuraOrdering,
+  library: LibraryReads,
   ways: ExploreWays,
 ) {
   val frame = LocalFrame.current
@@ -206,6 +214,7 @@ fun ExploreHome(
           }
         }
       }
+      item(key = "library") { LibrarySection(library, ways) }
       item(key = "about") { PageSection(band = false) { AboutSection() } }
     }
   }
@@ -313,6 +322,48 @@ private fun SubjectWall(topics: TopicReads, ways: ExploreWays) {
       GlassAction(stringResource(R.string.view_all), R.drawable.chevron_forward, ways.onTopics)
     }
   }
+}
+
+/**
+ * The Library, as the iOS app's Explore sets it on the band: its heading leading to the Library,
+ * with its search, and a line on what it holds; then each visible shelf's works in a row of its
+ * own, named by the shelf, but scripture's, which the book's row above holds.
+ */
+@Composable
+private fun LibrarySection(library: LibraryReads, ways: ExploreWays) {
+  var shelves by remember { mutableStateOf(LibraryShelves.kept) }
+  var searching by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) {
+    runCatching { library.catalog() }.getOrNull()?.let {
+      LibraryShelves.kept = it
+      shelves = it
+    }
+  }
+  val catalog = shelves ?: return
+  val rows = catalog.shelves(front = true).filter { it.first.shelf.slug != "scripture" }
+  if (rows.isEmpty()) return
+  PageSection(band = true) {
+    Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
+      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+        SectionHeader(stringResource(R.string.library), more = ways.onLibrary, trailing = {
+          GlassAction(null, R.drawable.search, { searching = true }, description = stringResource(R.string.lib_search))
+        })
+        RoleText(stringResource(R.string.library_lede), WSTokens.Role.lead, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2)
+      }
+      for ((section, shelf, works) in rows) {
+        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+          SectionHeader(shelf.title, more = { ways.onShelf(section.shelf.slug, if (shelf.id == section.shelf.id) null else shelf.slug) }, role = WSTokens.Role.heading)
+          WorkShelf(works, catalog.extras) { ways.onWork(it.slug) }
+        }
+      }
+    }
+  }
+  if (searching) LibrarySearch(library, onClose = { searching = false }, onWork = { searching = false; ways.onWork(it) })
+}
+
+/** The Library's rows once read, so coming back to Explore finds them as they were. */
+private object LibraryShelves {
+  var kept: LibraryCatalog? = null
 }
 
 /** The subjects drawn for the wall once a launch, so coming back from a topic finds it as it was. */

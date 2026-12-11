@@ -1,6 +1,10 @@
 package org.wikisubmission.android.design
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import org.wikisubmission.android.R
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.res.stringResource
@@ -40,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import kotlin.math.ceil
+import org.wikisubmission.tokens.TextRole
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -70,6 +75,8 @@ fun SectionHeader(
   title: String,
   modifier: Modifier = Modifier,
   more: (() -> Unit)? = null,
+  /** A shelf's name under a section's heading stands a step lower, in the heading role. */
+  role: TextRole = WSTokens.Role.title,
   trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
   Row(
@@ -84,7 +91,7 @@ fun SectionHeader(
       horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      RoleText(title, WSTokens.Role.title, maxLines = 1)
+      RoleText(title, role, maxLines = 1)
       if (more != null) {
         Icon(painterResource(R.drawable.chevron_forward), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink3.color)
       }
@@ -121,6 +128,26 @@ fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean =
           for (item in columns[c]) Box(Modifier.padding(vertical = WSTokens.Space.xs)) { row(item) }
         }
       }
+    }
+  }
+}
+
+/**
+ * Cards in a row that scrolls sideways, each the width a share of the phone gives it (`wide` for
+ * cards nearly the width, else tiles), every card the row's tallest, as the iOS app's `Shelf` with
+ * `even`. For a short row, a dozen at most: it is laid out whole.
+ */
+@Composable
+fun <T> CardShelf(items: List<T>, wide: Boolean, card: @Composable (T, Modifier) -> Unit) {
+  val margin = WSTokens.Space.pageMargin
+  val gap = if (wide) WSTokens.Space.md else WSTokens.Space.sm
+  BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val width = columnWidth(maxWidth - margin * 2, gap, if (wide) CARDS_SHARE else TILES_SHARE)
+    Row(
+      Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(IntrinsicSize.Max).padding(horizontal = margin, vertical = WSTokens.Space.xs),
+      horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+      for (item in items) card(item, Modifier.width(width).fillMaxHeight())
     }
   }
 }

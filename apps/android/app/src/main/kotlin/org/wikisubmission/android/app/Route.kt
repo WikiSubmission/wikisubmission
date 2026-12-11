@@ -38,6 +38,12 @@ sealed interface Route {
   /** The introduction (`appendix` null) or an appendix, landing on a block where one is named. */
   data class Document(val appendix: Int?, val block: Int? = null) : Route
 
+  /** The Library, or a section of it, on a series where one is named. */
+  data class Library(val section: String? = null, val series: String? = null) : Route
+
+  /** A work of the Library, at a page of its PDF, a moment of its recording or a part of its text. */
+  data class Work(val slug: String, val page: Int? = null, val at: Int? = null, val part: Int? = null) : Route
+
   /** Music's front. */
   data object Music : Route
 
@@ -75,6 +81,15 @@ sealed interface Route {
       // A file the site serves (a sitemap, a download) is never a screen.
       if (parts.lastOrNull()?.contains('.') == true) return null
       if (parts.firstOrNull() == "music") return music(parts)
+      if (parts.firstOrNull() == "library") {
+        return when {
+          parts.size >= 3 && parts[1] == "work" ->
+            Work(parts[2], value("page")?.toIntOrNull(), value("t")?.toIntOrNull(), (value("part") ?: value("at"))?.toIntOrNull())
+          // A work's file and its captions are downloads, not sections.
+          parts.size >= 2 && parts[1] in setOf("file", "captions") -> null
+          else -> Library(parts.getOrNull(1), parts.getOrNull(2))
+        }
+      }
       if (parts.firstOrNull() != "quran") return null
 
       // The site's sheets over the reader: a verse's own lands on the verse. The chat's has no

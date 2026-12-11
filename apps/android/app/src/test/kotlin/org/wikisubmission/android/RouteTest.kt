@@ -58,6 +58,20 @@ class RouteTest {
     assertTrue(!claims("/music/sitemap.xml"))
   }
 
+  @Test fun opensTheLibrary() {
+    assertEquals(Route.Library(), Route.of("/library"))
+    assertEquals(Route.Library("talks"), Route.of("/library/talks"))
+    assertEquals(Route.Library("talks", "a-series"), Route.of("/library/talks/a-series"))
+    assertEquals(Route.Work("a-book", page = 4), Route.of("/library/work/a-book?page=4"))
+    assertEquals(Route.Work("a-talk", at = 90), Route.of("/library/work/a-talk?t=90"))
+    assertEquals(Route.Work("a-post", part = 12), Route.of("/library/work/a-post?part=12"))
+    assertEquals(Route.Work("a-book", part = 40), Route.of("/library/work/a-book?at=40"))
+    assertNull(Route.of("/library/file/an-id/a-name.pdf"))
+    assertTrue(claims("/library/work/a-book"))
+    assertTrue(!claims("/library/file/an-id/a-name.pdf"))
+    assertTrue(!claims("/library/captions/a-work"))
+  }
+
   @Test fun readsASura() {
     assertEquals(Route.Sura(2), Route.of("/quran/2"))
     assertEquals(Route.Sura(114), Route.of("/quran/114/"))
@@ -140,7 +154,7 @@ class RouteTest {
     val opens = paths("opens")
     for (path in opens.filter(::claims)) assertNotNull("$path is claimed, so it opens", Route.of(path))
     // What this build opens of the list: the Quran's front (a link to the chat's sheet over it
-    // among them, until the chat is built), its suras, Bookmarks, History, the introduction and appendices, a topic, and Music's pages.
+    // among them, until the chat is built), its suras, Bookmarks, History, the introduction and appendices, a topic, the Library's pages and Music's.
     assertEquals(
       listOf(
         "/quran",
@@ -157,6 +171,12 @@ class RouteTest {
         "/quran/appendices",
         "/quran/appendices/1",
         "/quran/topics/a-topic",
+        "/library",
+        "/library/talks",
+        "/library/talks/a-series",
+        "/library/work/quran-the-final-testament",
+        "/library/work/a-post?part=12",
+        "/library/work/a-book?at=40",
         "/music",
         "/music/favorites",
         "/music/artist/an-artist",

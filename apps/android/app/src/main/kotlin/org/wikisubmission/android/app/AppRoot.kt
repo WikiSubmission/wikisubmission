@@ -1,5 +1,11 @@
 package org.wikisubmission.android.app
 
+import androidx.navigation.NavGraphBuilder
+import androidx.compose.runtime.staticCompositionLocalOf
+import org.wikisubmission.android.features.library.WorkPageScreen
+import org.wikisubmission.android.features.library.WorkScreen
+import org.wikisubmission.android.features.library.LibrarySectionScreen
+import org.wikisubmission.android.features.library.LibraryHome
 import org.wikisubmission.android.features.explore.ExploreWays
 import org.wikisubmission.android.features.explore.ExploreHome
 import org.wikisubmission.android.features.quran.RecordedSheet
@@ -114,6 +120,12 @@ import org.wikisubmission.tokens.WSTokens
 
 @Serializable private data object TopicList
 
+@Serializable private data class LibraryPage(val section: String = "", val series: String = "")
+
+@Serializable private data class WorkPage(val slug: String, val page: Int = -1, val at: Int = -1, val part: Int = -1)
+
+@Serializable private data class WorkPartPage(val slug: String, val position: Int)
+
 /** Search's own screens, so a result opens the reader in Search and Back comes back to it. */
 @Serializable private data object SearchFront
 
@@ -195,7 +207,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
 
-  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places, LocalVisits provides app.visits, LocalQuran provides app.quran) {
+  CompositionLocalProvider(LocalNowPlaying provides { nowPlaying = true }, LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places, LocalVisits provides app.visits, LocalQuran provides app.quran) {
     // Any touch says the reader is still with the page, for the reading history counts.
     Box(Modifier.fillMaxSize().countsReading(app.visits)) {
       key(fresh) {
@@ -364,6 +376,7 @@ private fun ExploreRoom(app: WikiSubmissionApp, again: Int, onQuran: () -> Unit)
         app.history,
         app.topics,
         app.ordering,
+        app.library,
         ExploreWays(
           onSura = { nav.show(Route.Sura(it)) },
           onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
@@ -376,6 +389,9 @@ private fun ExploreRoom(app: WikiSubmissionApp, again: Int, onQuran: () -> Unit)
           onTopic = { nav.show(Route.Topic(it)) },
           onTopics = { nav.show(Route.Topics) },
           onQuran = onQuran,
+          onLibrary = { nav.show(Route.Library()) },
+          onShelf = { section, series -> nav.show(Route.Library(section, series)) },
+          onWork = { nav.show(Route.Work(it)) },
         ),
       )
     }
@@ -473,10 +489,44 @@ private fun androidx.navigation.NavGraphBuilder.topics(app: WikiSubmissionApp, n
       app.bookmarks,
       onBack = { nav.popBackStack() },
       onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
-      onSite = { path -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.siteUrl.trimEnd('/') + path))) },
+      onSite = { path -> Route.of(path)?.let { nav.show(it) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.siteUrl.trimEnd('/') + path))) },
     )
   }
+  library(app, nav)
 }
+
+/** The Library's screens on a room's stack: its front, a section, a work and a page of a long work. */
+private fun NavGraphBuilder.library(app: WikiSubmissionApp, nav: NavController) {
+  composable<LibraryPage> { entry ->
+    val page = entry.toRoute<LibraryPage>()
+    val onWork: (String) -> Unit = { nav.show(Route.Work(it)) }
+    if (page.section.isEmpty()) {
+      LibraryHome(app.library, onBack = { nav.popBackStack() }, onSection = { section, series -> nav.show(Route.Library(section, series)) }, onWork = onWork)
+    } else {
+      LibrarySectionScreen(app.library, page.section, page.series.ifEmpty { null }, onBack = { nav.popBackStack() }, onWork = onWork)
+    }
+  }
+  composable<WorkPage> { entry ->
+    val page = entry.toRoute<WorkPage>()
+    val nowPlaying = LocalNowPlaying.current
+    WorkScreen(
+      app.library, app.player, app.bookmarks, page.slug,
+      page = page.page.takeIf { it > 0 }, at = page.at.takeIf { it >= 0 }, part = page.part.takeIf { it >= 0 },
+      onBack = { nav.popBackStack() },
+      onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
+      onNowPlaying = nowPlaying,
+      onSection = { section, series -> nav.show(Route.Library(section, series)) },
+      onPage = { nav.navigate(WorkPartPage(page.slug, it.position)) },
+    )
+  }
+  composable<WorkPartPage> { entry ->
+    val page = entry.toRoute<WorkPartPage>()
+    WorkPageScreen(app.library, page.slug, page.position, onBack = { nav.popBackStack() }, onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) })
+  }
+}
+
+/** Opens Now Playing over every room, as the mini player does. */
+private val LocalNowPlaying = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** The route a document's key names. */
 private fun documentRoute(key: String): Route = Route.Document(BookDocument.appendixOf(key))
@@ -558,6 +608,8 @@ private fun NavController.show(route: Route) {
       navigate(TopicPage(route.slug)) { if (overTopic) popUpTo<TopicPage> { inclusive = true } }
     }
     Route.Topics -> navigate(TopicList) { launchSingleTop = true }
+    is Route.Library -> navigate(LibraryPage(route.section.orEmpty(), route.series.orEmpty()))
+    is Route.Work -> navigate(WorkPage(route.slug, route.page ?: -1, route.at ?: -1, route.part ?: -1))
     is Route.Document -> {
       val overDocument = currentDestination?.hasRoute<Doc>() == true
       navigate(Doc(BookDocument.key(route.appendix), route.block ?: -1)) { if (overDocument) popUpTo<Doc> { inclusive = true } }

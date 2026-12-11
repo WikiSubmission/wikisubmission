@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The files the app hands to another to share: the book editions it keeps. -->
+<!-- The files the app hands to another to share: the book editions and the Library's PDFs it keeps. -->
 <paths>
   <cache-path name="book" path="library/book/" />
+  <cache-path name="works" path="library/works/" />
 </paths>

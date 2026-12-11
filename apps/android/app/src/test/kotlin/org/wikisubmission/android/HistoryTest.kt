@@ -79,7 +79,10 @@ class HistoryTest {
     assertEquals(Route.Sura(2, null), sura.copy(progress = 1.0, reached = "286").route(286))
     assertEquals(Route.Sura(2, 255), visit(HistoryKind.Verse, "2:255").route(null))
     assertEquals(Route.Document(19, 12), visit(HistoryKind.Appendix, "19").copy(reached = "block:12").route(null))
-    assertNull(visit(HistoryKind.Work, "the-computer-speaks-e23e4f5a6b").route(null))
+    val work = visit(HistoryKind.Work, "the-computer-speaks-e23e4f5a6b")
+    assertEquals(Route.Work(work.ref), work.route(null))
+    assertEquals(Route.Work(work.ref, page = 7), work.copy(reached = "page:7").route(null))
+    assertEquals(Route.Work(work.ref, at = 95), work.copy(reached = "t:95").route(null))
     assertEquals("The computer speaks", readableSlug("the-computer-speaks-e23e4f5a6b"))
   }
 

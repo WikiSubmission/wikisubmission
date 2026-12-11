@@ -59,6 +59,9 @@ interface QuranSource {
   /** What SubmissionAI found on each verse that has a note, by key. */
   suspend fun notes(keys: Collection<VerseKey>): Map<VerseKey, VerseNote>
 
+  /** Each sura a published recitation has any verse of, with the verses it has, in order (`quran_recorded`). */
+  suspend fun recorded(reciter: String): List<Recorded> = emptyList()
+
   /** A root's senses and forms; null when no word has it. No pack carries the roots. */
   suspend fun root(root: String): RootStudy? = null
 
@@ -150,6 +153,9 @@ class TableQuran(private val rest: Tables) : QuranSource {
 
   override suspend fun words(key: VerseKey): List<Word> =
     Word.from(rest.rows("rpc/quran_chapter_words", "p_chapter" to "${key.chapter}", "p_only_verse" to "${key.verse}"))
+
+  override suspend fun recorded(reciter: String): List<Recorded> =
+    rest.rows("rpc/quran_recorded", "p_reciter" to reciter).mapNotNull { Recorded.from(it.jsonObject) }
 
   override suspend fun root(root: String): RootStudy? =
     RootStudy.of(root, rest.rows("rpc/quran_root", "p_root" to root).map { it.jsonObject })

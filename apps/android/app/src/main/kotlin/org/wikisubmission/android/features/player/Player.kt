@@ -127,6 +127,13 @@ class Player(private val context: Context) {
 
   fun toggle() = if (engine.playWhenReady) pause() else resume()
 
+  /** Plays the item at `index` of the list from its start. */
+  fun jump(index: Int) {
+    if (index !in items.indices) return
+    engine.seekTo(index, 0)
+    resume()
+  }
+
   fun pause() {
     engine.pause()
     publish()

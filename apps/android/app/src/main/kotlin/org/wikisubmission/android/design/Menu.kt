@@ -1,5 +1,7 @@
 package org.wikisubmission.android.design
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -49,9 +51,12 @@ fun MenuSection(title: String?, content: @Composable () -> Unit) {
   }
 }
 
-/** A choice in a menu, on or off: its glyph, its name, and the check while it is on. */
+/**
+ * A choice in a menu, on or off: its glyph, its name with its `tag` as a pill beside it where it has
+ * one (heard as `heard`), and the check while it is on.
+ */
 @Composable
-fun MenuChoice(label: String, @DrawableRes glyph: Int?, on: Boolean, onClick: () -> Unit, indent: Boolean = false) {
+fun MenuChoice(label: String, @DrawableRes glyph: Int?, on: Boolean, onClick: () -> Unit, indent: Boolean = false, tag: String? = null, heard: String? = null) {
   MenuRow(
     label,
     glyph,
@@ -59,6 +64,8 @@ fun MenuChoice(label: String, @DrawableRes glyph: Int?, on: Boolean, onClick: ()
     Modifier.semantics { toggleableState = ToggleableState(on) },
     role = Role.Checkbox,
     indent = indent,
+    tag = tag,
+    heard = heard,
   ) {
     if (on) Icon(painterResource(R.drawable.check), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.accent.color)
   }
@@ -88,6 +95,8 @@ fun MenuRow(
   modifier: Modifier = Modifier,
   role: Role = Role.Button,
   indent: Boolean = false,
+  tag: String? = null,
+  heard: String? = null,
   trailing: @Composable () -> Unit = {},
 ) {
   Row(
@@ -100,7 +109,18 @@ fun MenuRow(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
-    RoleText(label, WSTokens.Role.body, Modifier.weight(1f))
+    if (tag == null) {
+      RoleText(label, WSTokens.Role.body, Modifier.weight(1f))
+    } else {
+      Row(
+        Modifier.weight(1f).clearAndSetSemantics { contentDescription = heard ?: "$label, $tag" },
+        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        RoleText(label, WSTokens.Role.body, Modifier.weight(1f, fill = false), maxLines = 1)
+        TagPill(tag)
+      }
+    }
     trailing()
   }
 }

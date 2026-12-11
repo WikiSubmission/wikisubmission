@@ -320,7 +320,7 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
 
 /**
  * The voices under their languages, each language's name over its voices, the one chosen
- * checked, a voice still being recorded saying so, as the iOS app's `ReciterChoices`.
+ * checked, a voice still being recorded marked by a pill, as the iOS app's `ReciterChoices`.
  */
 @Composable
 fun ReciterChoices(voices: List<Reciter>, chosen: String, choose: (Reciter) -> Unit) {
@@ -333,8 +333,16 @@ fun ReciterChoices(voices: List<Reciter>, chosen: String, choose: (Reciter) -> U
       tone = WSTokens.Color.ink3,
     )
     for (voice in group) {
-      val label = if (voice.inProgress) stringResource(R.string.reciter_in_progress, voice.shown) else voice.shown
-      MenuChoice(label, null, voice.id == chosen, { if (voice.id != chosen) choose(voice) }, indent = true)
+      // A voice still being recorded carries a compact pill rather than words after its name.
+      MenuChoice(
+        voice.shown,
+        null,
+        voice.id == chosen,
+        { if (voice.id != chosen) choose(voice) },
+        indent = true,
+        tag = if (voice.inProgress) stringResource(R.string.in_progress) else null,
+        heard = if (voice.inProgress) stringResource(R.string.reciter_in_progress, voice.shown) else null,
+      )
     }
   }
 }

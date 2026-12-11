@@ -1,5 +1,12 @@
 package org.wikisubmission.android.features.player
 
+import org.wikisubmission.android.features.quran.Translation
+import org.wikisubmission.android.features.quran.Marks
+import org.wikisubmission.android.features.quran.LocalQuran
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -63,8 +70,10 @@ import org.wikisubmission.tokens.color
 /**
  * What plays, as the iOS app's Now Playing holds a recitation: the sura's cover large, easing back
  * while paused; the verse over its sura's name; a scrubber with the time gone and left; back, play
- * or pause, and on as bare glyphs; and at the foot who recites, Repeat the sura (lit while on) and
- * Open in reader.
+ * or pause, and on as bare glyphs; and at the foot Verses, who recites, Repeat the sura (lit while
+ * on) and Open in reader. Verses takes the artwork's place with the sura's verses lit verse by verse
+ * as the recitation moves, where a song's lyrics stand, and the sheet opens on them, as the iOS
+ * app's does; closed, they stay closed while the sheet stands.
  */
 @Composable
 fun NowPlaying(catalog: Catalog, onReader: (VerseKey) -> Unit, onClose: () -> Unit) {
@@ -82,15 +91,55 @@ fun NowPlaying(catalog: Catalog, onReader: (VerseKey) -> Unit, onClose: () -> Un
   val key = item.verse
   val sura = key?.let { catalog.chapter(it.chapter)?.title(readingIn()) } ?: item.subtitle
   val rest by animateFloatAsState(if (now.playing) 1f else PAUSED_SCALE, label = "artwork")
+  // The sura's verses in the reader's translation, and beneath each the language recited where it
+  // is another, read as the sura starts.
+  val quran = LocalQuran.current
+  val translation = choices.primary
+  val recitedIn = recitation.reciter(choices.reciter)?.language?.takeIf { it != translation.column }
+  val verses by produceState(emptyList<RecitedVerse>(), key?.chapter, translation, recitedIn) {
+    value = emptyList()
+    val chapter = key?.chapter ?: return@produceState
+    val second = recitedIn?.let(Translation::of)
+    val text = runCatching { quran?.sura(chapter, translation, listOfNotNull(second)) }.getOrNull() ?: return@produceState
+    value =
+      text.verses.map { verse ->
+        val line = if (recitedIn == "arabic") verse.arabic else second?.let { Marks.plain(verse.others[it].orEmpty()) }
+        RecitedVerse(verse.number, verse.plain, line?.takeIf(String::isNotBlank), recitedIn == "arabic", second)
+      }
+  }
+  var showing by rememberSaveable { mutableStateOf(false) }
+  var opened by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(verses.isNotEmpty()) {
+    if (verses.isNotEmpty() && !opened) {
+      opened = true
+      showing = true
+    }
+  }
+  val open = showing && key != null && verses.isNotEmpty()
   Sheet(onDismiss = onClose, detents = Detents.Large) {
     Column(
-      Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.sheetMargin),
+      Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = WSTokens.Space.sheetMargin),
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
     ) {
-      Artwork(item, WSTokens.Figure.hero, Modifier.align(Alignment.CenterHorizontally).scale(rest))
-      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
-        RoleText(item.title, WSTokens.Role.heading, weight = FontWeight.SemiBold, maxLines = 1)
-        RoleText(sura, WSTokens.Role.body, tone = WSTokens.Color.ink2, maxLines = 1)
+      if (open && key != null) {
+        // The artwork small beside the title, as the stage steps aside for the verses.
+        Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md), verticalAlignment = Alignment.CenterVertically) {
+          Artwork(item, WSTokens.Space.hitLg)
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
+            RoleText(item.title, WSTokens.Role.label, maxLines = 1)
+            RoleText(sura, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 1)
+          }
+        }
+        RecitedVerses(verses, verses.indexOfFirst { it.number == key.verse }.takeIf { it >= 0 }, translation, Modifier.weight(1f)) { verse ->
+          val at = now.queue.indexOfFirst { it.verse == VerseKey(key.chapter, verse.number) }
+          if (at >= 0) player.jump(at) else recitation.play(key.chapter, maxOf(1, verse.number))
+        }
+      } else {
+        Artwork(item, WSTokens.Figure.hero, Modifier.align(Alignment.CenterHorizontally).scale(rest))
+        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
+          RoleText(item.title, WSTokens.Role.heading, weight = FontWeight.SemiBold, maxLines = 1)
+          RoleText(sura, WSTokens.Role.body, tone = WSTokens.Color.ink2, maxLines = 1)
+        }
       }
       Scrubber(clock.first, clock.second, player::seek)
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -100,6 +149,8 @@ fun NowPlaying(catalog: Catalog, onReader: (VerseKey) -> Unit, onClose: () -> Un
       }
       if (key != null) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+          // The sura's verses take the place a song's lyrics take, lit verse by verse.
+          FootGlyph(R.drawable.quote_glyph, stringResource(R.string.verses), on = open) { showing = !open }
           ReciterButton(choices.reciter) { voice ->
             settings.update { it.copy(reciter = voice.id).showingLanguageOf(voice) }
             recitation.restart()

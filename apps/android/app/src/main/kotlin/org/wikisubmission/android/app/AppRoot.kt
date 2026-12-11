@@ -1,5 +1,6 @@
 package org.wikisubmission.android.app
 
+import org.wikisubmission.android.features.quran.RecordedSheet
 import org.wikisubmission.android.features.quran.LocalQuran
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
@@ -142,6 +143,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   // A verse with no file yet, reached in front: the recitation stands paused there, and says so.
   var unrecorded by remember { mutableStateOf<PlayItem?>(null) }
   LaunchedEffect(app.player) { app.player.unrecorded.collect { unrecorded = it } }
+  // Every verse the reciter has, raised from that notice to play together.
+  var browsing by remember { mutableStateOf(false) }
   // The content leaves room for the mini player too while something plays.
   val frame =
     remember(playing) {
@@ -215,7 +218,25 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
         onDismissRequest = { unrecorded = null },
         title = { Text(stringResource(R.string.not_recorded)) },
         text = { Text(stringResource(R.string.not_recorded_verse, item.subtitle, verse)) },
+        // Every verse the reciter has, to play together: a recitation in progress is vast and its
+        // gaps are many, so one verse on at a time walks into the next gap.
         confirmButton = { TextButton(onClick = { unrecorded = null }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = {
+          TextButton(onClick = {
+            unrecorded = null
+            browsing = true
+          }) { Text(stringResource(R.string.browse_all)) }
+        },
+      )
+    }
+    if (browsing) {
+      RecordedSheet(
+        app.catalog,
+        onRead = { chapter ->
+          room = Room.Quran
+          pending = Route.Sura(chapter, 1)
+        },
+        onClose = { browsing = false },
       )
     }
 

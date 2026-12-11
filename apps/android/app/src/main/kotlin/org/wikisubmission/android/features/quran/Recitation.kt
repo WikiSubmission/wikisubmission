@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.quran
 
+import kotlinx.serialization.json.intOrNull
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.serialization.json.JsonObject
@@ -40,6 +41,23 @@ data class Reciter(val id: String, val name: String, val shortName: String?, val
 }
 
 /**
+ * What a recitation has recorded of one sura, as the iOS app's `Recitation.Recorded`: the verses
+ * with a file, the Basmalah as verse 0.
+ */
+data class Recorded(val chapter: Int, val verses: List<Int>) {
+  /** The numbered verses among them, which a count of the sura's verses is set against. */
+  val numbered: Int get() = verses.count { it > 0 }
+
+  companion object {
+    fun from(row: JsonObject): Recorded? {
+      val chapter = row["chapter_number"]?.jsonPrimitive?.intOrNull ?: return null
+      val verses = (row["verses"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { it.jsonPrimitive.intOrNull }.orEmpty()
+      return Recorded(chapter, verses)
+    }
+  }
+}
+
+/**
  * A sura recited verse by verse, as the iOS app's `Recitation` and the site's reader recite it:
  * the Basmalah, verse 0, first where the sura opens with one, then every verse; at its end the
  * next sura, or the same again when the reader has it repeat, and after the last sura nothing.
@@ -70,6 +88,23 @@ class Recitation(private val context: Context, val player: Player, private val c
     player.play(items, start, ::following)
   }
 
+  /**
+   * Plays only the verses recorded, from sura `chapter` (the first recorded where null) on through
+   * every recorded sura after it, so a recitation in progress is heard without its gaps, as the
+   * iOS app's `playRecorded`.
+   */
+  fun playRecorded(suras: List<Recorded>, from: Int? = null) {
+    val start = from?.let { c -> suras.indexOfFirst { it.chapter == c } }?.takeIf { it >= 0 } ?: 0
+    val first = suras.getOrNull(start) ?: return
+    val rest = ArrayDeque(suras.drop(start + 1))
+    sura = first.chapter
+    player.play(items(first.chapter, first.verses), 0) {
+      val next = rest.removeFirstOrNull() ?: return@play null
+      sura = next.chapter
+      items(next.chapter, next.verses)
+    }
+  }
+
   /** What follows a sura's end: the one after it, or the same again while it repeats. */
   private fun following(): List<PlayItem>? {
     val next = if (settings.choices.value.repeats) sura else sura + 1
@@ -78,14 +113,15 @@ class Recitation(private val context: Context, val player: Player, private val c
     return items(next)
   }
 
-  /** A sura's verses as the player's items, each named and filed as the iOS app's are. */
-  fun items(chapter: Int): List<PlayItem> {
+  /** A sura's verses as the player's items, each named and filed as the iOS app's are, or only those named in `only`. */
+  fun items(chapter: Int, only: List<Int>? = null): List<PlayItem> {
     val named = catalog.chapter(chapter) ?: return emptyList()
     val id = settings.choices.value.reciter
     val reciter = catalog.reciter(id)
     val first = if (named.opensWithBasmalah) 0 else 1
     val base = AppConfig.supabaseUrl.trimEnd('/')
-    return (first..named.verseCount).map { verse ->
+    val verses = (first..named.verseCount).let { all -> only?.filter { it in all } ?: all.toList() }
+    return verses.map { verse ->
       val key = VerseKey(chapter, verse)
       PlayItem(
         id = key.toString(),

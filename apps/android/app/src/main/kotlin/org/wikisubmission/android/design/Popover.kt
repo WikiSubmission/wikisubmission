@@ -35,7 +35,8 @@ val PopoverHeight: Dp = 420.dp // tokens-allow: some ten rows, as the iOS app's 
  * What opens where it was asked for, over the page, as a popover or a menu opens on iOS: glass
  * with the sheet's corners, beneath the thing that opened it, at its leading or trailing edge.
  * A tap outside or Back closes it. Shown only while `open`; the caller places it inside the
- * thing it opens from.
+ * thing it opens from, `below` its height. Opened from the foot of the screen it stands `above`
+ * the thing instead, as the system's menus open upward there.
  */
 @Composable
 fun Popover(
@@ -45,15 +46,23 @@ fun Popover(
   trailing: Boolean = false,
   below: Dp = WSTokens.Space.hit,
   scrolls: Boolean = false,
+  above: Boolean = false,
   content: @Composable () -> Unit,
 ) {
   if (!open) return
   val shape = RoundedCornerShape(WSTokens.Radius.sheet)
   // The glass's lift needs room in the popup's own window, or the window cuts it off.
   val room = WSTokens.Space.md
-  val shift = with(LocalDensity.current) { IntOffset((if (trailing) room else -room).roundToPx(), (below - room + WSTokens.Space.xs).roundToPx()) }
+  val rise = if (above) room - WSTokens.Space.xs - below else below - room + WSTokens.Space.xs
+  val shift = with(LocalDensity.current) { IntOffset((if (trailing) room else -room).roundToPx(), rise.roundToPx()) }
   Popup(
-    alignment = if (trailing) Alignment.TopEnd else Alignment.TopStart,
+    alignment =
+      when {
+        above && trailing -> Alignment.BottomEnd
+        above -> Alignment.BottomStart
+        trailing -> Alignment.TopEnd
+        else -> Alignment.TopStart
+      },
     offset = shift,
     onDismissRequest = onClose,
     properties = PopupProperties(focusable = true),

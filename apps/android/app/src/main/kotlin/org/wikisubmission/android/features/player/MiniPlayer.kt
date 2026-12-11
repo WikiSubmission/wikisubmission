@@ -1,5 +1,11 @@
 package org.wikisubmission.android.features.player
 
+import org.wikisubmission.android.features.quran.ReciterChoices
+import org.wikisubmission.android.design.MenuWidth
+import org.wikisubmission.android.design.Popover
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,8 +93,34 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
         }
       }
     }
+    // Who recites, chosen where it plays without opening the player, left of play.
+    if (item.verse != null) MiniReciter()
     PlayPause(now.playing, now.loading, WSTokens.Space.hitSm, player::toggle)
     Glyph(R.drawable.close, stringResource(R.string.close), WSTokens.Space.hitSm, player::stop)
+  }
+}
+
+/**
+ * Who recites, as a glyph that opens the voices under their languages, the list the reader's menu
+ * and Now Playing hold; a new voice restarts the verse being recited. The list opens upward, the
+ * bar standing at the foot.
+ */
+@Composable
+private fun MiniReciter() {
+  val recitation = LocalRecitation.current
+  val settings = org.wikisubmission.android.features.quran.LocalReaderSettings.current
+  val voices by recitation.reciters.collectAsStateWithLifecycle()
+  if (voices.isEmpty()) return
+  var open by remember { mutableStateOf(false) }
+  Box {
+    Glyph(R.drawable.reciter_glyph, stringResource(R.string.reciter), WSTokens.Space.hitSm, { open = true })
+    Popover(open, onClose = { open = false }, width = MenuWidth, trailing = true, below = WSTokens.Space.hitSm, scrolls = true, above = true) {
+      ReciterChoices(voices, LocalReaderSettingsReciter()) { voice ->
+        open = false
+        settings.update { it.copy(reciter = voice.id).showingLanguageOf(voice) }
+        recitation.restart()
+      }
+    }
   }
 }
 

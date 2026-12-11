@@ -107,4 +107,25 @@
   <string name="subtitle">Subtitle</string>
   <string name="found_nothing">Found nothing in the Quran for “%1$s”</string>
   <string name="open_in_sura">Open in sura: %1$s</string>
+  <string name="listen">Listen</string>
+  <string name="pause">Pause</string>
+  <string name="play">Play</string>
+  <string name="recite">Recite</string>
+  <string name="recitation">Recitation</string>
+  <string name="reciter">Reciter</string>
+  <string name="reciter_in">%1$s, %2$s</string>
+  <string name="reciter_in_progress">%1$s, in progress</string>
+  <string name="repeat_sura">Repeat the sura</string>
+  <string name="repeating_sura">Repeating the sura</string>
+  <string name="open_in_reader">Open in reader</string>
+  <string name="verse_before">The verse before</string>
+  <string name="verse_after">The verse after</string>
+  <string name="open_player">%1$s, %2$s. Open the player</string>
+  <string name="loading_pause">Loading. Pause</string>
+  <string name="not_recorded">Not recorded yet</string>
+  <string name="not_recorded_verse">%1$s has not recorded %2$s yet.</string>
+  <string name="ok">OK</string>
+  <string name="its_basmalah">its Basmalah</string>
+  <string name="position">Position</string>
+  <string name="position_of">%1$s of %2$s</string>
 </resources>

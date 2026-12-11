@@ -1,6 +1,8 @@
 package org.wikisubmission.android.app
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import java.io.File
 import org.wikisubmission.android.features.search.RecentSearches
 import org.wikisubmission.android.backend.AppConfig
@@ -12,6 +14,8 @@ import org.wikisubmission.android.features.quran.Catalog
 import org.wikisubmission.android.features.quran.DayVerses
 import org.wikisubmission.android.features.quran.NetworkQuran
 import org.wikisubmission.android.features.quran.QuranSource
+import org.wikisubmission.android.features.quran.Recitation
+import org.wikisubmission.android.features.player.Player
 
 /** The app's one of each thing every screen shares, made as the process starts. */
 class WikiSubmissionApp : Application() {
@@ -36,6 +40,15 @@ class WikiSubmissionApp : Application() {
   lateinit var searches: RecentSearches
     private set
 
+  lateinit var player: Player
+    private set
+
+  lateinit var recitation: Recitation
+    private set
+
+  /** Activities started and not stopped: none means the app is out of sight. */
+  private var started = 0
+
   override fun onCreate() {
     super.onCreate()
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
@@ -47,5 +60,29 @@ class WikiSubmissionApp : Application() {
     recent = RecentReads(store)
     settings = ReaderSettings(store)
     searches = RecentSearches(store)
+    player = Player(this)
+    player.inFront = { started > 0 }
+    recitation = Recitation(this, player, catalog, settings)
+    registerActivityLifecycleCallbacks(
+      object : ActivityLifecycleCallbacks {
+        override fun onActivityStarted(activity: Activity) {
+          started++
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+          started--
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+        override fun onActivityResumed(activity: Activity) = Unit
+
+        override fun onActivityPaused(activity: Activity) = Unit
+
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+        override fun onActivityDestroyed(activity: Activity) = Unit
+      },
+    )
   }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -110,7 +111,7 @@ fun VerseSheet(
             .padding(top = WSTokens.Space.md, bottom = WSTokens.Space.lg),
           verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
         ) {
-          Actions(here, inSura, bookmarks, onRead = { onRead(key) })
+          Actions(here, inSura, bookmarks, onRead = { onRead(key) }, onClose = onClose)
           Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
             if (choices.subtitles) here.subtitle?.let { SubtitleLine(it) }
             SelectionContainer {
@@ -170,17 +171,22 @@ private val KeySaver = Saver<VerseKey, String>(save = { it.toString() }, restore
  */
 @Composable
 private fun SheetBar(title: String, subtitle: String, onClose: () -> Unit, previous: (() -> Unit)?, next: (() -> Unit)?) {
+  // Each end as wide as the wider, the steps' two glyphs, so the title stands at the sheet's middle
+  // rather than in the room left between one glyph and two.
+  val side = Modifier.width(WSTokens.Space.hit * 2)
   Row(
     Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.xs),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose)
+    Row(side) { BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose) }
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
       RoleText(title, WSTokens.Role.label, Modifier.semantics { heading() }, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
       if (subtitle.isNotEmpty()) RoleText(subtitle, WSTokens.Role.caption, tone = WSTokens.Color.ink2, align = TextAlign.Center, maxLines = 1)
     }
-    BarGlyph(R.drawable.chevron_up, stringResource(R.string.previous_verse), enabled = previous != null, onClick = previous ?: {})
-    BarGlyph(R.drawable.chevron_down, stringResource(R.string.next_verse), enabled = next != null, onClick = next ?: {})
+    Row(side, horizontalArrangement = Arrangement.End) {
+      BarGlyph(R.drawable.chevron_up, stringResource(R.string.previous_verse), enabled = previous != null, onClick = previous ?: {})
+      BarGlyph(R.drawable.chevron_down, stringResource(R.string.next_verse), enabled = next != null, onClick = next ?: {})
+    }
   }
 }
 
@@ -190,7 +196,9 @@ private fun SheetBar(title: String, subtitle: String, onClose: () -> Unit, previ
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead: () -> Unit) {
+private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead: () -> Unit, onClose: () -> Unit) {
+  val recitation = LocalRecitation.current
+  val voices by recitation.reciters.collectAsState()
   val context = LocalContext.current
   val key = here.verse.key
   val kept by bookmarks.list.collectAsState()
@@ -215,6 +223,14 @@ private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead:
       if (bookmarked) R.drawable.bookmark else R.drawable.bookmark_outline,
       { bookmarks.toggle(Bookmark.Kind.Verse, key.toString()) },
     )
+    // Over its own sura the reader is already there and follows the recitation; from anywhere
+    // else the sura opens at the verse, as on iOS.
+    if (voices.isNotEmpty()) {
+      GlassAction(stringResource(R.string.recite), R.drawable.play_glyph, {
+        if (inSura == key.chapter) onClose() else onRead()
+        recitation.play(key.chapter, key.verse)
+      })
+    }
   }
 }
 

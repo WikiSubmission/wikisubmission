@@ -41,6 +41,15 @@ import org.wikisubmission.android.features.quran.QuranHome
 import org.wikisubmission.android.features.quran.LocalReaderSettings
 import org.wikisubmission.android.features.quran.ReaderScreen
 import org.wikisubmission.android.features.search.SearchScreen
+import org.wikisubmission.android.features.quran.LocalRecitation
+import org.wikisubmission.android.features.player.MiniPlayer
+import org.wikisubmission.android.features.player.MiniPlayerHeight
+import org.wikisubmission.android.features.player.NowPlaying
+import org.wikisubmission.android.features.player.PlayItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.tokens.WSTokens
 
 /** The Quran room's screens as the system's navigation keeps them on its stack. A verse of 0 is none. */
@@ -77,11 +86,25 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   // Counted each time the room in view is chosen again, which takes it back to its start, as
   // the system's tab bar does on iOS.
   var again by remember { mutableIntStateOf(0) }
-  val frame = remember { Frame(openSettings = { settings = true }, openSearch = { room = Room.Search }, tabBarSpace = TabBarSpace) }
+  val now by app.player.now.collectAsStateWithLifecycle()
+  val playing = now.current != null
+  var nowPlaying by rememberSaveable { mutableStateOf(false) }
+  // A verse with no file yet, reached in front: the recitation stands paused there, and says so.
+  var unrecorded by remember { mutableStateOf<PlayItem?>(null) }
+  LaunchedEffect(app.player) { app.player.unrecorded.collect { unrecorded = it } }
+  // The content leaves room for the mini player too while something plays.
+  val frame =
+    remember(playing) {
+      Frame(
+        openSettings = { settings = true },
+        openSearch = { room = Room.Search },
+        tabBarSpace = if (playing) TabBarSpace + MiniPlayerHeight else TabBarSpace,
+      )
+    }
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
 
-  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings) {
+  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation) {
     Box(Modifier.fillMaxSize()) {
       rooms.SaveableStateProvider(room.name) {
         when (room) {
@@ -90,7 +113,30 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
           else -> UnbuiltRoom(room)
         }
       }
-      TabBar(room, onRoom = { if (it == room) again++ else room = it }, Modifier.align(Alignment.BottomCenter))
+      Column(Modifier.align(Alignment.BottomCenter)) {
+        // What plays floats over the tab bar, as the iOS 26 bar's accessory does.
+        MiniPlayer(onOpen = { nowPlaying = true }, Modifier.padding(horizontal = WSTokens.Space.pageMargin).padding(bottom = WSTokens.Space.xs))
+        TabBar(room, onRoom = { if (it == room) again++ else room = it })
+      }
+    }
+    if (nowPlaying) {
+      NowPlaying(
+        app.catalog,
+        onReader = { key ->
+          room = Room.Quran
+          pending = Route.Sura(key.chapter, key.verse.coerceAtLeast(1))
+        },
+        onClose = { nowPlaying = false },
+      )
+    }
+    unrecorded?.let { item ->
+      val verse = item.verse?.let { if (it.verse == 0) stringResource(R.string.its_basmalah) else it.toString() } ?: item.title
+      AlertDialog(
+        onDismissRequest = { unrecorded = null },
+        title = { Text(stringResource(R.string.not_recorded)) },
+        text = { Text(stringResource(R.string.not_recorded_verse, item.subtitle, verse)) },
+        confirmButton = { TextButton(onClick = { unrecorded = null }) { Text(stringResource(R.string.ok)) } },
+      )
     }
   }
 

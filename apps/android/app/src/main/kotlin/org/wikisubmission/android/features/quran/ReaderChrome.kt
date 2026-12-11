@@ -292,7 +292,62 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks) {
           })
         }
       }
+      // Who recites, as a list of the voices under their languages, the one chosen named on the
+      // row; a new voice restarts the verse being recited.
+      val recitation = LocalRecitation.current
+      val voices by recitation.reciters.collectAsStateWithLifecycle()
+      if (voices.isNotEmpty()) {
+        MenuSection(stringResource(R.string.recitation)) {
+          val arabic = stringResource(R.string.arabic)
+          val chosen = voices.firstOrNull { it.id == choices.reciter }
+          val name = chosen?.let { stringResource(R.string.reciter_in, it.shown, it.languageLabel(arabic)) } ?: stringResource(R.string.reciter)
+          MenuDisclosure(name, R.drawable.reciter_glyph, unfolded == "reciter", { unfolded = if (unfolded == "reciter") null else "reciter" }) {
+            ReciterChoices(voices, choices.reciter) { voice ->
+              settings.update { it.copy(reciter = voice.id).showingLanguageOf(voice) }
+              recitation.restart()
+            }
+          }
+        }
+      }
     }
+  }
+}
+
+/**
+ * The voices under their languages, each language's name over its voices, the one chosen
+ * checked, a voice still being recorded saying so, as the iOS app's `ReciterChoices`.
+ */
+@Composable
+fun ReciterChoices(voices: List<Reciter>, chosen: String, choose: (Reciter) -> Unit) {
+  val arabic = stringResource(R.string.arabic)
+  for ((_, group) in voices.groupBy { it.language }) {
+    RoleText(
+      group.first().languageLabel(arabic),
+      WSTokens.Role.caption,
+      Modifier.padding(start = WSTokens.Space.md, end = WSTokens.Space.md, top = WSTokens.Space.sm).semantics { heading() },
+      tone = WSTokens.Color.ink3,
+    )
+    for (voice in group) {
+      val label = if (voice.inProgress) stringResource(R.string.reciter_in_progress, voice.shown) else voice.shown
+      MenuChoice(label, null, voice.id == chosen, { if (voice.id != chosen) choose(voice) }, indent = true)
+    }
+  }
+}
+
+/**
+ * Listen, at the bar's trailing end where any voice is known: the recitation from the verse in
+ * view, or a pause where this sura plays already, as the iOS app's reader has it.
+ */
+@Composable
+fun ListenButton(chapter: Int, inView: () -> Int?) {
+  val recitation = LocalRecitation.current
+  val voices by recitation.reciters.collectAsStateWithLifecycle()
+  if (voices.isEmpty()) return
+  val now by recitation.player.now.collectAsStateWithLifecycle()
+  val here = now.current?.verse?.chapter == chapter
+  val playing = here && now.playing
+  BarGlyph(if (playing) R.drawable.pause_glyph else R.drawable.play_glyph, stringResource(if (playing) R.string.pause else R.string.listen)) {
+    if (here) recitation.player.toggle() else recitation.play(chapter, maxOf(1, inView() ?: 1))
   }
 }
 

@@ -1,0 +1,112 @@
+package org.wikisubmission.android.features.quran
+
+import android.content.Context
+import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.AppConfig
+import org.wikisubmission.android.features.player.PlayItem
+import org.wikisubmission.android.features.player.Player
+
+/**
+ * A voice the Quran is recited in, as the iOS app's `Reciter` (`quran_reciters`): its name, the
+ * shorter one shown where there is one, the language it recites in ("arabic" or a translation's
+ * column), and whether it is still being recorded, some verses with no file yet.
+ */
+data class Reciter(val id: String, val name: String, val shortName: String?, val language: String, val inProgress: Boolean) {
+  val shown: String get() = shortName?.takeIf { it.isNotEmpty() } ?: name
+
+  /** The language's name ("Arabic", "English"), as the player names it. */
+  fun languageLabel(arabic: String): String =
+    if (language == "arabic") arabic else Translation.of(language)?.label ?: language.replaceFirstChar { it.uppercase() }
+
+  companion object {
+    const val COLUMNS = "id,name,short_name,language,in_progress"
+
+    fun from(row: JsonObject): Reciter {
+      fun text(name: String) = row[name]?.jsonPrimitive?.contentOrNull
+      return Reciter(
+        id = text("id").orEmpty(),
+        name = text("name").orEmpty(),
+        shortName = text("short_name"),
+        language = text("language").orEmpty(),
+        inProgress = row["in_progress"]?.jsonPrimitive?.booleanOrNull == true,
+      )
+    }
+  }
+}
+
+/**
+ * A sura recited verse by verse, as the iOS app's `Recitation` and the site's reader recite it:
+ * the Basmalah, verse 0, first where the sura opens with one, then every verse; at its end the
+ * next sura, or the same again when the reader has it repeat, and after the last sura nothing.
+ */
+class Recitation(private val context: Context, val player: Player, private val catalog: Catalog, private val settings: ReaderSettings) {
+  /** The sura being recited, which the next is counted from. */
+  private var sura = 1
+
+  /** The voices published, none until read; recitation is offered only once there are some. */
+  val reciters get() = catalog.reciters
+
+  fun reciter(id: String): Reciter? = catalog.reciter(id)
+
+  suspend fun loadReciters() = catalog.loadReciters()
+
+  /** A new voice restarts the verse being recited in it, as the site's and the iOS app's do. */
+  fun restart() {
+    val key = player.now.value.current?.verse ?: return
+    play(key.chapter, maxOf(1, key.verse))
+  }
+
+  /** Plays sura `chapter` from `verse` in the reciter chosen; verse 1 starts at the Basmalah where there is one. */
+  fun play(chapter: Int, from: Int = 1) {
+    val items = items(chapter)
+    val opens = catalog.chapter(chapter)?.opensWithBasmalah == true
+    val start = if (from == 1 && opens) 0 else items.indexOfFirst { it.id == "$chapter:$from" }.coerceAtLeast(0)
+    sura = chapter
+    player.play(items, start, ::following)
+  }
+
+  /** What follows a sura's end: the one after it, or the same again while it repeats. */
+  private fun following(): List<PlayItem>? {
+    val next = if (settings.choices.value.repeats) sura else sura + 1
+    if (next > LAST_SURA) return null
+    sura = next
+    return items(next)
+  }
+
+  /** A sura's verses as the player's items, each named and filed as the iOS app's are. */
+  fun items(chapter: Int): List<PlayItem> {
+    val named = catalog.chapter(chapter) ?: return emptyList()
+    val id = settings.choices.value.reciter
+    val reciter = catalog.reciter(id)
+    val first = if (named.opensWithBasmalah) 0 else 1
+    val base = AppConfig.supabaseUrl.trimEnd('/')
+    return (first..named.verseCount).map { verse ->
+      val key = VerseKey(chapter, verse)
+      PlayItem(
+        id = key.toString(),
+        title = context.getString(R.string.verse_named, key.toString()),
+        subtitle = reciter?.shown.orEmpty(),
+        uri = "$base/storage/v1/object/public/quran-audio/$id/$chapter-$verse.mp3",
+        album = context.getString(R.string.sura_number, chapter),
+        // The sura's cover is every one of its verses' artwork, as an album's is its tracks'.
+        artwork = "asset:///cover-sura-$chapter-1200x1600.webp",
+        skipsWhenMissing = reciter?.inProgress == true,
+      )
+    }
+  }
+
+  private companion object {
+    const val LAST_SURA = 114
+  }
+}
+
+/** The recitation and its player, which the reader, a verse's sheet and the frame's mini player share. */
+val LocalRecitation = staticCompositionLocalOf<Recitation> { error("No recitation provided") }
+
+/** The voice the iOS app and the site recite in until one is chosen. */
+const val DEFAULT_RECITER = "english-callum"

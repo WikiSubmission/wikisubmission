@@ -23,6 +23,9 @@ interface QuranSource {
   /** Every sura, in the book's order. */
   suspend fun chapters(): List<Chapter>
 
+  /** The voices published, in the order the site lists them. */
+  suspend fun reciters(): List<Reciter>
+
   /**
    * A sura's verses, subtitles and footnotes in one translation, its verses also in those of
    * `also`, with their Arabic and transliteration.
@@ -62,6 +65,10 @@ class NetworkQuran(private val rest: Tables) : QuranSource {
   override suspend fun chapters(): List<Chapter> =
     rest.rows("quran_chapters", "select" to Chapter.columns, "order" to "chapter_number")
       .map { Chapter.from(it.jsonObject) }
+
+  override suspend fun reciters(): List<Reciter> =
+    rest.rows("quran_reciters", "select" to Reciter.COLUMNS, "published" to "eq.true", "order" to "position,name")
+      .map { Reciter.from(it.jsonObject) }
 
   override suspend fun sura(chapter: Int, translation: Translation, also: List<Translation>): SuraText = coroutineScope {
     val column = translation.column
@@ -165,4 +172,16 @@ class Catalog(private val source: QuranSource) {
   }
 
   fun chapter(number: Int): Chapter? = (state.value as? Load.Ready)?.value?.firstOrNull { it.number == number }
+
+  private val voices = MutableStateFlow<List<Reciter>>(emptyList())
+  /** The voices published, none until read; recitation is offered only once there are some. */
+  val reciters: StateFlow<List<Reciter>> = voices
+
+  /** Reads the voices unless they are in hand; a failed read leaves none, tried again next time. */
+  suspend fun loadReciters() {
+    if (voices.value.isNotEmpty()) return
+    voices.value = runCatching { source.reciters() }.getOrDefault(emptyList())
+  }
+
+  fun reciter(id: String): Reciter? = voices.value.firstOrNull { it.id == id }
 }

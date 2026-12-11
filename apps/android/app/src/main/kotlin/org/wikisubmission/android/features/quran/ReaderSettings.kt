@@ -58,7 +58,8 @@ enum class ReadingMode(val id: String) {
 /**
  * The reader's choices, as the iOS app's `ReaderSettings` holds them: the mode (Verses), the
  * translation read (English), the languages beneath it in Verses in the order chosen (the Arabic),
- * Reading in the original Arabic, and the subtitles and footnotes (both on).
+ * Reading in the original Arabic, the subtitles and footnotes (both on), who recites, and whether
+ * a sura recited starts again at its end rather than going on to the next.
  */
 data class ReaderChoices(
   val mode: ReadingMode = ReadingMode.Verses,
@@ -67,6 +68,8 @@ data class ReaderChoices(
   val original: Boolean = false,
   val subtitles: Boolean = true,
   val footnotes: Boolean = true,
+  val reciter: String = DEFAULT_RECITER,
+  val repeats: Boolean = false,
 ) {
   /** The other translations shown beside the one read, in Verses. */
   val besides: List<Translation>
@@ -84,6 +87,19 @@ data class ReaderChoices(
   /** `language` turned on, at the end, or off. */
   fun toggling(language: Additional): ReaderChoices =
     copy(additional = withArabic(if (language in additional) additional - language else additional + language))
+
+  /**
+   * The language a voice recites in turned on beneath the verses, where the reader does not show
+   * it already, as on iOS: a Persian reciter brings the Persian in, an Arabic one the Arabic, so
+   * the words heard stand beside the reader's own. The reader's own language needs nothing.
+   */
+  fun showingLanguageOf(reciter: Reciter?): ReaderChoices {
+    val language = reciter?.language ?: return this
+    val wanted =
+      if (language == "arabic") Additional.Arabic
+      else Translation.of(language)?.takeIf { it != primary }?.let(Additional::Other) ?: return this
+    return if (wanted in additional) this else copy(additional = additional + wanted)
+  }
 
   /** Another translation read; it leaves the languages beside it, where it stood among them. */
   fun reading(translation: Translation): ReaderChoices =
@@ -131,6 +147,8 @@ class ReaderSettings(private val store: LocalStore) {
       original = flag("original") ?: defaults.original,
       subtitles = flag("subtitles") ?: defaults.subtitles,
       footnotes = flag("footnotes") ?: defaults.footnotes,
+      reciter = text("reciter")?.takeIf { it.isNotEmpty() } ?: defaults.reciter,
+      repeats = flag("repeats") ?: defaults.repeats,
     )
   }
 
@@ -143,6 +161,8 @@ class ReaderSettings(private val store: LocalStore) {
         "original" to JsonPrimitive(choices.original),
         "subtitles" to JsonPrimitive(choices.subtitles),
         "footnotes" to JsonPrimitive(choices.footnotes),
+        "reciter" to JsonPrimitive(choices.reciter),
+        "repeats" to JsonPrimitive(choices.repeats),
       ),
     )
 

@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -123,7 +124,10 @@ fun ReaderScreen(
   val words by model.words.collectAsStateWithLifecycle()
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
   // The names arrive apart from the text, so a sura opened from a link reads before it is named.
-  LaunchedEffect(Unit) { catalog.load() }
+  LaunchedEffect(Unit) {
+    catalog.load()
+    catalog.loadReciters()
+  }
   val all = (chapters as? Load.Ready)?.value.orEmpty()
   val named = all.associateBy { it.number }
   val list = rememberLazyListState()
@@ -160,6 +164,10 @@ fun ReaderScreen(
       head.index == 0 && head.offset + headHeight.value > barFoot
     }
   }
+  // A recitation that runs on into the next sura takes the reader with it, as on iOS.
+  val reciting by LocalRecitation.current.player.now.collectAsStateWithLifecycle()
+  val recitedSura = reciting.current?.verse?.chapter
+  LaunchedEffect(recitedSura) { if (recitedSura == chapter + 1) onSura(recitedSura) }
   val keep by rememberUpdatedState {
     if (sura is Load.Ready) recent.add(VerseKey(chapter, reached ?: 1))
   }
@@ -178,7 +186,10 @@ fun ReaderScreen(
       StackBar(
         onBack,
         title = { SuraTitle(chapter, named[chapter], reached, all, recent.all, onSura) },
-        actions = { ReaderMenu(chapter, named[chapter], bookmarks) },
+        actions = {
+          ListenButton(chapter) { reached }
+          ReaderMenu(chapter, named[chapter], bookmarks)
+        },
         overCover = overCover,
       )
     },
@@ -242,6 +253,42 @@ private fun SuraPage(
     landed = true
   }
 
+  // The verse recited, where it is this sura's (its Basmalah verse 0): washed as it is reached and
+  // held under the bar verse after verse, until the page is moved by hand. A recitation begun
+  // again takes the page up once more.
+  val now by LocalRecitation.current.player.now.collectAsStateWithLifecycle()
+  val chapter = verses.firstOrNull()?.chapter
+  val live = now.current?.verse?.takeIf { it.chapter == chapter }?.verse
+  var follow by remember { mutableStateOf(true) }
+  LaunchedEffect(list) {
+    list.interactionSource.interactions.collect { if (it is DragInteraction.Start) follow = false }
+  }
+  LaunchedEffect(live == null) { if (live == null) follow = true }
+  var heard by remember { mutableStateOf<Int?>(null) }
+  LaunchedEffect(live) {
+    val was = heard
+    heard = live
+    val at = live ?: return@LaunchedEffect
+    val index =
+      when {
+        at == 0 -> -1
+        reading -> paragraphs.indexOfFirst { p -> p.verses.any { it.number == at } }
+        else -> verses.indexOfFirst { it.number == at }
+      }
+    val row = index + 1
+    val shown = list.layoutInfo.visibleItemsInfo.any { it.index == row }
+    // Let go, the page stays where it was taken; the verse coming back into sight takes it up again.
+    if (!follow) {
+      if (shown) follow = true
+      return@LaunchedEffect
+    }
+    // The first verse of a recitation begun on the screen leaves the page where it is, so Listen
+    // never pulls the opening away; a verse in the paragraph already followed leaves it too.
+    if (was == null && shown) return@LaunchedEffect
+    if (reading && was != null && paragraphs.getOrNull(index)?.verses?.any { it.number == was } == true) return@LaunchedEffect
+    list.animateScrollToItem(row, if (index < 0) 0 else -top)
+  }
+
   val margin = WSTokens.Space.pageMargin
   val direction = LocalLayoutDirection.current
   // The cover runs to the screen's edges and up under the bar; what follows keeps the page's margin.
@@ -270,7 +317,7 @@ private fun SuraPage(
       itemsIndexed(paragraphs, key = { _, p -> "p${p.first}-${p.verses.last().number}" }) { index, paragraph ->
         Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
           if (!original) paragraph.subtitle?.let { BookHeading(it) }
-          BookParagraph(paragraph, choices.primary, original, flush = index == 0, marked = picked, onVerse = { picked = it })
+          BookParagraph(paragraph, choices.primary, original, flush = index == 0, marked = picked ?: live, onVerse = { picked = it })
           if (!original && paragraph.footnotes.isNotEmpty()) BookNotes(paragraph.footnotes, choices.primary, Modifier.padding(top = WSTokens.Space.xs))
         }
       }
@@ -280,7 +327,7 @@ private fun SuraPage(
         VerseBody(
           verse,
           Modifier.fillMaxWidth()
-            .glassSurface(tint = if (picked == verse.number) WSTokens.Color.accentWash else null)
+            .glassSurface(tint = if (picked == verse.number || live == verse.number) WSTokens.Color.accentWash else null)
             .clickable { picked = verse.number }
             .padding(WSTokens.Space.md),
           words = words[verse.number].orEmpty(),

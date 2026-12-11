@@ -1,5 +1,7 @@
 package org.wikisubmission.android.app
 
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import org.wikisubmission.android.features.topics.TopicsScreen
 import org.wikisubmission.android.features.topics.TopicScreen
 import android.content.Context
@@ -134,6 +136,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   val now by app.player.now.collectAsStateWithLifecycle()
   val playing = now.current != null
   var nowPlaying by rememberSaveable { mutableStateOf(false) }
+  // A screen choosing verses has the tab bar and what plays step aside.
+  var barsHidden by remember { mutableStateOf(false) }
   // A verse with no file yet, reached in front: the recitation stands paused there, and says so.
   var unrecorded by remember { mutableStateOf<PlayItem?>(null) }
   LaunchedEffect(app.player) { app.player.unrecorded.collect { unrecorded = it } }
@@ -148,6 +152,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
           asked = it
           room = Room.Search
         },
+        hideBars = { barsHidden = it },
       )
     }
 
@@ -165,10 +170,17 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
           }
         }
       }
-      Column(Modifier.align(Alignment.BottomCenter)) {
-        // What plays floats over the tab bar, as the iOS 26 bar's accessory does.
-        MiniPlayer(onOpen = { nowPlaying = true }, Modifier.padding(horizontal = WSTokens.Space.pageMargin).padding(bottom = WSTokens.Space.xs))
-        TabBar(room, onRoom = { if (it == room) again++ else room = it })
+      AnimatedVisibility(
+        !barsHidden,
+        Modifier.align(Alignment.BottomCenter),
+        enter = fadeIn() + slideInVertically { it },
+        exit = fadeOut() + slideOutVertically { it },
+      ) {
+        Column {
+          // What plays floats over the tab bar, as the iOS 26 bar's accessory does.
+          MiniPlayer(onOpen = { nowPlaying = true }, Modifier.padding(horizontal = WSTokens.Space.pageMargin).padding(bottom = WSTokens.Space.xs))
+          TabBar(room, onRoom = { if (it == room) again++ else room = it })
+        }
       }
       // The gate stands over the rooms and their bars until the person goes on, then fades away.
       // A first launch's onboarding, or the account's stages after a sign-in made in the app.

@@ -202,7 +202,7 @@ private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit)
  * visit. Select, Ask, the book and the reciter come with what they open.
  */
 @Composable
-fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks) {
+fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: () -> Unit) {
   var open by remember { mutableStateOf(false) }
   val context = LocalContext.current
   val settings = LocalReaderSettings.current
@@ -234,6 +234,11 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks) {
               .putExtra(Intent.EXTRA_TEXT, "${AppConfig.siteUrl.trimEnd('/')}/quran/$chapter")
               .apply { if (subject != null) putExtra(Intent.EXTRA_SUBJECT, subject) }
           context.startActivity(Intent.createChooser(send, null))
+        }
+        // Several verses to act on at once.
+        MenuCell(R.string.select, R.drawable.select_glyph, Modifier.weight(1f)) {
+          open = false
+          onSelect()
         }
       }
       MenuSection(stringResource(R.string.reading_style)) {

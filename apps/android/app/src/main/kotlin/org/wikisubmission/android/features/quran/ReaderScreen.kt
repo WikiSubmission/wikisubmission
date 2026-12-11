@@ -1,5 +1,24 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.ui.semantics.heading
+import org.wikisubmission.android.design.LocalFrame
+import org.wikisubmission.android.design.BarWord
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.activity.compose.BackHandler
+import android.content.Intent
+import android.content.ClipboardManager
+import android.content.ClipData
+import org.wikisubmission.android.design.TABULAR
+import org.wikisubmission.android.design.floatingGlass
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import org.wikisubmission.android.design.GlassAction
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,7 +62,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -225,17 +243,49 @@ fun ReaderScreen(
     }
   }
 
+  // Whether verses are being chosen, and those chosen: a tap chooses rather than opens, and the
+  // bar at the foot acts on them together, as the iOS app's Select.
+  var selecting by rememberSaveable { mutableStateOf(false) }
+  var chosen by rememberSaveable { mutableStateOf(listOf<Int>()) }
+  val endSelecting = {
+    selecting = false
+    chosen = emptyList()
+  }
+  // The tab bar steps aside while choosing, as Photos' and Mail's do, so the actions stand clear.
+  val frame = LocalFrame.current
+  DisposableEffect(selecting) {
+    frame.hideBars(selecting)
+    onDispose { frame.hideBars(false) }
+  }
+  BackHandler(enabled = selecting) { endSelecting() }
+
   RoomScaffold(
     bar = {
-      StackBar(
-        onBack,
-        title = { SuraTitle(chapter, named[chapter], reached, all, recent.all, onSura) },
-        actions = {
-          ListenButton(chapter) { reached }
-          ReaderMenu(chapter, named[chapter], bookmarks)
-        },
-        overCover = overCover,
-      )
+      if (selecting) {
+        StackBar(
+          onBack,
+          title = {
+            RoleText(
+              if (chosen.isEmpty()) stringResource(R.string.select_verses) else stringResource(R.string.selected_count, chosen.size),
+              WSTokens.Role.label,
+              Modifier.semantics { heading() },
+              features = TABULAR,
+              maxLines = 1,
+            )
+          },
+          actions = { BarWord(stringResource(R.string.done), endSelecting) },
+        )
+      } else {
+        StackBar(
+          onBack,
+          title = { SuraTitle(chapter, named[chapter], reached, all, recent.all, onSura) },
+          actions = {
+            ListenButton(chapter) { reached }
+            ReaderMenu(chapter, named[chapter], bookmarks, onSelect = { selecting = true })
+          },
+          overCover = overCover,
+        )
+      }
     },
   ) { bars ->
     barFoot = with(density) { bars.calculateTopPadding().roundToPx() }
@@ -256,6 +306,8 @@ fun ReaderScreen(
         after = named[chapter + 1],
         onSura = onSura,
         onVerse = onVerse,
+        chosen = chosen.takeIf { selecting }?.toSet(),
+        onChoose = { chosen = it.sorted() },
       )
     }
   }
@@ -276,12 +328,17 @@ private fun SuraPage(
   after: Chapter?,
   onSura: (Int) -> Unit,
   onVerse: (VerseKey) -> Unit,
+  chosen: Set<Int>?,
+  onChoose: (Set<Int>) -> Unit,
 ) {
   val verses = text.numbered
+  var picked by rememberSaveable { mutableStateOf<Int?>(null) }
+  // A tap while choosing chooses the verse or lets it go; otherwise it opens its sheet.
+  val tap = { number: Int -> if (chosen != null) onChoose(if (number in chosen) chosen - number else chosen + number) else picked = number }
+  var shownText by remember { mutableStateOf<Pair<String, String>?>(null) }
   val choices by LocalReaderSettings.current.choices.collectAsStateWithLifecycle()
   val reading = choices.mode == ReadingMode.Reading
   val paragraphs = remember(text, reading) { if (reading) Paragraph.gather(text) else emptyList() }
-  var picked by rememberSaveable { mutableStateOf<Int?>(null) }
   // A verse of another sura a footnote cites, whose sheet opens over the reader.
   var cited by remember { mutableStateOf<VerseKey?>(null) }
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
@@ -398,8 +455,8 @@ private fun SuraPage(
             choices.primary,
             original,
             flush = index == 0,
-            marked = picked ?: live,
-            onVerse = { picked = it },
+            marked = (chosen ?: setOfNotNull(picked)) + setOfNotNull(live),
+            onVerse = tap,
             opens = index == 0 || paragraph.subtitle != null,
             drops = !original && index == 0 && drops(paragraph, choices.primary),
           )
@@ -412,10 +469,11 @@ private fun SuraPage(
         VerseBody(
           verse,
           Modifier.fillMaxWidth()
-            .glassSurface(tint = if (picked == verse.number || live == verse.number) WSTokens.Color.accentWash else null)
-            .clickable { picked = verse.number }
+            .glassSurface(tint = if ((chosen?.contains(verse.number) ?: (picked == verse.number)) || live == verse.number) WSTokens.Color.accentWash else null)
+            .clickable { tap(verse.number) }
             .padding(WSTokens.Space.md),
           words = words[verse.number].orEmpty(),
+          chosen = chosen?.contains(verse.number),
         )
         // A note stands under its verse rather than within it, in line with the verse's number.
         if (choices.footnotes) text.footnotes[verse.number]?.let { Footnotes(verse.key, it, Modifier.padding(horizontal = WSTokens.Space.md)) }
@@ -424,7 +482,7 @@ private fun SuraPage(
     item(key = "foot") { Box(inset) { Foot(before, after, onSura) } }
   }
   // The way back to the verse recited, while the page has been taken elsewhere by hand.
-  val back = live?.takeIf { away != null }
+  val back = live?.takeIf { away != null && chosen == null }
   AnimatedVisibility(
     back != null,
     Modifier.align(Alignment.BottomCenter).padding(bottom = bars.calculateBottomPadding() + WSTokens.Space.sm),
@@ -443,8 +501,19 @@ private fun SuraPage(
       description = stringResource(R.string.back_to_verse, key),
     )
   }
+  if (chosen != null) {
+    SelectionBar(
+      verses,
+      chosen,
+      onChoose,
+      words = { VerseCopy.text(verses.filter { it.number in chosen }, text, choices, reading) },
+      onText = { shownText = it },
+      Modifier.align(Alignment.BottomCenter),
+    )
   }
   }
+  }
+  shownText?.let { (title, words) -> TextSheet(title, words, onClose = { shownText = null }) }
   cited?.let { key ->
     VerseSheet(key, held = null, inSura = verses.firstOrNull()?.chapter, quran, catalog, bookmarks, onRead = onVerse, onClose = { cited = null })
   }
@@ -460,6 +529,48 @@ private fun SuraPage(
       onRead = onVerse,
       onClose = { picked = null },
     )
+  }
+}
+
+/**
+ * The foot while choosing verses, as the iOS app's selection bar: the whole sura chosen or let go,
+ * then what is done with the verses chosen, copy, share (the same words) and read them as plain
+ * text. Ask waits for the chat.
+ */
+@Composable
+private fun SelectionBar(
+  verses: List<Verse>,
+  chosen: Set<Int>,
+  onChoose: (Set<Int>) -> Unit,
+  words: () -> String,
+  onText: (Pair<String, String>) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val context = LocalContext.current
+  var copied by remember(chosen) { mutableStateOf(false) }
+  val whole = verses.isNotEmpty() && chosen.size == verses.size
+  val some = chosen.isNotEmpty()
+  Row(
+    modifier.fillMaxWidth()
+      .windowInsetsPadding(WindowInsets.navigationBars)
+      .padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.sm),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    GlassAction(stringResource(if (whole) R.string.deselect_all else R.string.select_all), null, {
+      onChoose(if (whole) emptySet() else verses.map { it.number }.toSet())
+    })
+    Box(Modifier.weight(1f))
+    val keys = verses.filter { it.number in chosen }.map { it.key }
+    GlassAction(null, if (copied) R.drawable.check else R.drawable.content_copy, {
+      context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(VerseCopy.label(keys), words()))
+      copied = true
+    }, description = stringResource(if (copied) R.string.copied else R.string.copy), enabled = some)
+    GlassAction(null, R.drawable.share, {
+      val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, words())
+      context.startActivity(Intent.createChooser(send, null))
+    }, description = stringResource(R.string.share), enabled = some)
+    GlassAction(null, R.drawable.text_glyph, { onText(VerseCopy.label(keys) to words()) }, description = stringResource(R.string.text), enabled = some)
   }
 }
 
@@ -539,16 +650,48 @@ private const val EPIGRAPH_TRACKING = 0.06f
 /** What follows the content: the sura before at the leading end, the sura after at the trailing. */
 @Composable
 private fun Foot(before: Chapter?, after: Chapter?, onSura: (Int) -> Unit) {
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-    for (chapter in listOf(before, after)) {
-      if (chapter == null) {
-        Column {}
-      } else {
-        TextButton(onClick = { onSura(chapter.number) }) {
-          RoleText(chapter.title(readingIn()), WSTokens.Role.labelSm, tone = WSTokens.Color.ink2)
-        }
+  if (before == null && after == null) return
+  Row(Modifier.fillMaxWidth().padding(top = WSTokens.Space.lg), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+    for ((chapter, back) in listOf(before to true, after to false)) {
+      Box(Modifier.weight(1f), contentAlignment = if (back) Alignment.CenterStart else Alignment.CenterEnd) {
+        if (chapter != null) SuraStep(chapter, back) { onSura(chapter.number) }
       }
     }
+  }
+}
+
+/**
+ * A step to the sura before or after, as the iOS app's `SuraSteps`: a quiet glass button at its own
+ * end, up to half the row, the chevron on the side it leads, "Sura 78" small above the sura's
+ * name, the name whole rather than cut short where it fits.
+ */
+@Composable
+private fun SuraStep(chapter: Chapter, back: Boolean, onClick: () -> Unit) {
+  val number = stringResource(R.string.sura_number, chapter.number)
+  val title = chapter.title(readingIn())
+  val chevron = @Composable {
+    Icon(
+      painterResource(if (back) R.drawable.chevron_back else R.drawable.chevron_forward),
+      contentDescription = null,
+      Modifier.size(WSTokens.Icon.sm),
+      tint = WSTokens.Color.ink1.color,
+    )
+  }
+  Row(
+    Modifier.heightIn(min = WSTokens.Space.hit)
+      .clip(CircleShape)
+      .floatingGlass(CircleShape)
+      .clickable(onClickLabel = "$number, $title", role = Role.Button, onClick = onClick)
+      .padding(horizontal = WSTokens.Space.controlXSm, vertical = WSTokens.Space.xs / 2),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    if (back) chevron()
+    Column(Modifier.weight(1f, fill = false), horizontalAlignment = if (back) Alignment.Start else Alignment.End) {
+      RoleText(number, WSTokens.Role.caption, tone = WSTokens.Color.ink3, features = TABULAR)
+      RoleText(title, WSTokens.Role.labelSm, weight = FontWeight.SemiBold, maxLines = 1)
+    }
+    if (!back) chevron()
   }
 }
 

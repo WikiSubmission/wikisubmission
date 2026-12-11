@@ -1,5 +1,9 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.R
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import org.wikisubmission.tokens.LocalNaskh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -133,21 +137,17 @@ fun VerseBody(
   text: String = verse.text,
   words: List<Word> = emptyList(),
   keyed: Boolean = true,
+  chosen: Boolean? = null,
 ) {
   val choices by LocalReaderSettings.current.choices.collectAsState()
   // A key reads left to right whatever the translation's direction.
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
       if (keyed) {
-        RoleText(
-          verse.key.toString(),
-          WSTokens.Role.subhead,
-          Modifier.width(WSTokens.Space.hit + WSTokens.Space.sm),
-          tone = WSTokens.Color.ink3,
-          weight = FontWeight.SemiBold,
-          features = TABULAR,
-          maxLines = 1,
-        )
+        Column(Modifier.width(WSTokens.Space.hit + WSTokens.Space.sm), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+          RoleText(verse.key.toString(), WSTokens.Role.subhead, tone = WSTokens.Color.ink3, weight = FontWeight.SemiBold, features = TABULAR, maxLines = 1)
+          if (chosen != null) SelectionMark(chosen)
+        }
       }
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         Directed(choices.primary) { RoleText(marked(text), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
@@ -233,4 +233,18 @@ fun Footnotes(key: VerseKey, notes: List<String>, modifier: Modifier = Modifier)
       RoleText(footnoteText(key, note), WSTokens.Role.caption, tone = WSTokens.Color.ink2, italic = true)
     }
   }
+}
+
+/**
+ * Whether a verse is among those chosen, as the system's lists mark a row while selecting and the
+ * iOS app's `SelectionMark`: the filled check in the accent, or the empty ring.
+ */
+@Composable
+fun SelectionMark(chosen: Boolean) {
+  Icon(
+    painterResource(if (chosen) R.drawable.chosen_glyph else R.drawable.unchosen_glyph),
+    contentDescription = null,
+    Modifier.size(WSTokens.Icon.lg),
+    tint = (if (chosen) WSTokens.Color.accent else WSTokens.Color.ink3).color,
+  )
 }

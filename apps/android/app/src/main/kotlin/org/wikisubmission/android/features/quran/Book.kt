@@ -121,7 +121,7 @@ fun BookParagraph(
   translation: Translation,
   original: Boolean,
   flush: Boolean,
-  marked: Int?,
+  marked: Set<Int>,
   onVerse: (Int) -> Unit,
   modifier: Modifier = Modifier,
   opens: Boolean = false,
@@ -252,7 +252,7 @@ private const val INITIAL_LINES_HELD = 2
 private const val INITIAL_AIR = 0.12f
 private const val INITIAL_RISE = 0.12f
 
-private fun setParagraph(paragraph: Paragraph, original: Boolean, marked: Int?, accent: Color, wash: Color, dropping: Boolean): AnnotatedString =
+private fun setParagraph(paragraph: Paragraph, original: Boolean, marked: Set<Int>, accent: Color, wash: Color, dropping: Boolean): AnnotatedString =
   buildAnnotatedString {
     val raised = BaselineShift(RAISE)
     for ((index, verse) in paragraph.verses.withIndex()) {
@@ -272,7 +272,7 @@ private fun setParagraph(paragraph: Paragraph, original: Boolean, marked: Int?, 
         append(piece)
       }
       addStringAnnotation(VERSE, verse.number.toString(), start, length)
-      if (verse.number == marked) addStyle(SpanStyle(background = wash), start, length)
+      if (verse.number in marked) addStyle(SpanStyle(background = wash), start, length)
     }
   }
 

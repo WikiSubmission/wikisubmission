@@ -84,6 +84,10 @@ final class Player {
   private(set) var duration: Double = 0
   /// Whether the Now Playing sheet is up, which the mini player raises.
   var showsNowPlaying = false
+  /// A verse the reader is asked to open, where a recitation started away from the reader begins
+  /// (Browse All, `RecordedSheet`). The app's root takes it to the router and clears it, since the
+  /// sheet and the player stand outside the rooms.
+  var opening: VerseKey?
 
   /// The player that plays the current item. A crossfade swaps it with `spare`, which plays the
   /// song fading out, so the two change places at every fade.

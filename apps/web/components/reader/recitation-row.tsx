@@ -1,13 +1,13 @@
 "use client";
 
 import { DockAccessory, DockMark, DockMiniControl, DockMiniPlayer } from "@ws/reader";
-import { Artwork, Button, ReciterGlyph } from "@ws/ui";
+import { ArrowGlyph, Artwork, Button, ReciterGlyph } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { usePathname, useRouter } from "next/navigation";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
-import { backToRecited } from "../../content/quran";
+import { backToRecited, goToRecited } from "../../content/quran";
 import { languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
-import { useRecitation, useRecitationProgress } from "./recitation";
+import { suraAt, useRecitation, useRecitationProgress } from "./recitation";
 import { RecitationSheet } from "./recitation-sheet";
 import { ReciterMenu } from "./reciter-menu";
 
@@ -24,7 +24,9 @@ const SURA_PATH = /^\/quran\/(\d{1,3})$/;
  * playing goes on into the next sura while the reader is on the sura that ended, the page goes on
  * with it. Once the reader scrolls away from the verse playing, a quiet glass button floats above
  * the player to go back to it, and to follow it again; where the verse is not on the page, it
- * opens the sura at the verse.
+ * opens the sura at the verse. On a sura's page while the verse playing is in another sura, the
+ * same button stands with that verse and an arrow on, and opens the reader there. Neither shows
+ * while verses are chosen (`data-choosing`).
  */
 export function RecitationRow() {
   const recitation = useRecitation();
@@ -51,12 +53,11 @@ export function RecitationRow() {
   if (!recitation?.reciter || !current) return null;
   const reciter = recitation.reciter;
   const key = `${current.chapter}:${current.verse}`;
+  const shown = SURA_PATH.exec(path);
+  const elsewhere = shown !== null && Number(shown[1]) !== current.chapter;
   const back = () => {
-    if (recitation.rejoin()) return;
-    const query = new URLSearchParams(window.location.search);
-    for (const k of ["open", "ask"]) query.delete(k);
-    query.set("verse", String(current.verse));
-    router.push(`/quran/${current.chapter}?${query}`);
+    if (!elsewhere && recitation.rejoin()) return;
+    router.push(suraAt(current));
   };
   return (
     <>
@@ -64,14 +65,23 @@ export function RecitationRow() {
         {/* The frame's, as the player is, so it stays over a raised sheet; it floats above the
             player rather than taking a row of its own, so nothing beneath it moves. */}
         <div data-dock-player="" className="relative w-full">
-          {recitation.following ? null : (
+          {recitation.following && !elsewhere ? null : (
             <Button
               variant="glass"
               size="small"
               onClick={back}
-              className="enter absolute inset-x-0 bottom-full mx-auto mb-sm w-fit"
+              aria-label={elsewhere ? goToRecited(key) : undefined}
+              // Steps aside while verses are chosen, wherever the selection's bar stands.
+              className="enter absolute inset-x-0 bottom-full mx-auto mb-sm w-fit tabular-nums [:root:has([data-choosing])_&]:hidden"
             >
-              {backToRecited(key)}
+              {elsewhere ? (
+                <>
+                  <ArrowGlyph aria-hidden />
+                  {key}
+                </>
+              ) : (
+                backToRecited(key)
+              )}
             </Button>
           )}
           <Gliding

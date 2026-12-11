@@ -241,9 +241,14 @@ struct ReaderView: View {
             router.replaceSura(chapter.chapterNumber, with: .sura(key.chapter))
           }
         }
-        // The way back to the verse recited, while the page has been taken elsewhere by hand.
+        // The way back to the verse recited, while the page has been taken elsewhere by hand, or
+        // the way to it while it is recited in another sura, which opens the reader there.
         .overlay(alignment: .bottom) {
-          JumpToLive(follow: follow, verse: player.current.flatMap { VerseKey($0.id) }.flatMap { $0.chapter == chapter.chapterNumber ? $0 : nil }) { key in
+          JumpToLive(follow: follow, verse: player.current.flatMap { VerseKey($0.id) }, sura: chapter.chapterNumber, hidden: selecting) { key in
+            guard key.chapter == chapter.chapterNumber else {
+              router.read(key)
+              return
+            }
             follow.take()
             following?.cancel()
             following = Task { @MainActor in
@@ -994,25 +999,41 @@ extension View {
 
 /// The way back to the verse recited, while the reader has taken the page elsewhere: a small glass
 /// capsule at the page's foot, above the bars, with the verse and which way it lies. Gone once the
-/// page follows again.
+/// page follows again. With the verse recited in another sura, the same capsule stands with that
+/// verse and an arrow forward, and opens the reader there. Never while verses are chosen.
 private struct JumpToLive: View {
   let follow: Follow
+  /// The verse recited, in whatever sura.
   let verse: VerseKey?
+  /// The sura on the page.
+  let sura: Int
+  let hidden: Bool
   let jump: (VerseKey) -> Void
+
+  /// The arrow the capsule shows, none while it is gone.
+  private var arrow: String? {
+    guard !hidden, let verse else { return nil }
+    if verse.chapter != sura { return "arrow.forward" }
+    return follow.away.map { $0 == .below ? "arrow.down" : "arrow.up" }
+  }
 
   var body: some View {
     Group {
-      if let side = follow.away, let verse {
+      if let arrow, let verse {
         Button { jump(verse) } label: {
-          Label(verse.description, systemImage: side == .below ? "arrow.down" : "arrow.up")
+          Label(verse.description, systemImage: arrow)
             .monospacedDigit()
         }
         .glassAction(size: .small)
-        .accessibilityLabel("Back to verse \(verse.description)")
+        .accessibilityLabel(
+          verse.chapter == sura
+            ? String(localized: "Back to verse \(verse.description)")
+            : String(localized: "Go to verse \(verse.description)")
+        )
         .transition(.scale(scale: 0.8).combined(with: .opacity))
       }
     }
-    .animation(.easeOut(duration: WSTokens.Motion.fast), value: follow.away)
+    .animation(.easeOut(duration: WSTokens.Motion.fast), value: arrow)
   }
 }
 

@@ -6,7 +6,9 @@ import WSTokens
 /// the alert that a verse is not recorded yet: Play All, then each sura with how many of its
 /// verses are in. A tap plays the recorded verses from that sura on, through every recorded sura
 /// after it, so the reader hears what there is without walking into each gap (`playRecorded`).
-/// The site's reader offers the same (`RecordedSheet` in `components/reader`).
+/// The reader opens where it starts, at that verse, so the page follows the recitation from
+/// there; Now Playing, if up, stays up. The site's reader offers the same (`RecordedSheet` in
+/// `components/reader`).
 struct RecordedSheet: View {
   let reciter: String
   /// Plays from a sura, the first recorded where nil, lowering the sheet.
@@ -82,7 +84,7 @@ struct RecordedSheet: View {
       reciter: ReaderSettings.shared.reciter,
       play: { suras, chapter in
         host?.dismiss(animated: true)
-        Recitation.playRecorded(suras, from: chapter, on: player)
+        player.opening = Recitation.playRecorded(suras, from: chapter, on: player)
       },
       close: { host?.dismiss(animated: true) }
     )

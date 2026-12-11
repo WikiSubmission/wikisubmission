@@ -2,6 +2,7 @@
 
 import { useToast } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   type ReactNode,
@@ -37,6 +38,17 @@ const SETTLED_MS = 150;
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
 type Place = { chapter: number; verse: number };
+
+/**
+ * A sura's page at a verse, which it lands on, keeping the reader's query but a verse or chat
+ * raised over it. A sura's opening (verse 0, the Basmalah) lands at its first verse.
+ */
+export function suraAt({ chapter, verse }: Place) {
+  const query = new URLSearchParams(window.location.search);
+  for (const k of ["open", "ask"]) query.delete(k);
+  query.set("verse", String(Math.max(1, verse)));
+  return `/quran/${chapter}?${query}`;
+}
 
 /** What a verse scrolls in, the sheet's body it is drawn in or the window, and the part in view. */
 function viewOf(el: HTMLElement) {
@@ -81,9 +93,10 @@ export interface RecitationValue {
   /**
    * Recite only the verses a recitation in progress has, from a sura on (the first where none
    * is named) through every recorded sura after it, passing over its gaps. `suras` maps each
-   * recorded sura to its verses, in order. Playing from a verse (`play`) ends it.
+   * recorded sura to its verses, in order. Playing from a verse (`play`) ends it. Returns the
+   * verse it starts at, null where there is none.
    */
-  playRecorded: (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => void;
+  playRecorded: (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => Place | null;
   toggle: () => void;
   /** The verse before or after. */
   step: (by: 1 | -1) => void;
@@ -180,6 +193,7 @@ export function RecitationProvider({
   const only = useRef<ReadonlyMap<number, readonly number[]> | null>(null);
   const [browsing, setBrowsing] = useState(false);
   const { toast, show } = useToast();
+  const router = useRouter();
   // Set when playing starts from a press, so the page glides to that verse whatever is in view.
   const started = useRef(false);
   const [following, setFollowing] = useState(true);
@@ -315,10 +329,12 @@ export function RecitationProvider({
     (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => {
       const from = chapter ?? suras.keys().next().value;
       const verse = from === undefined ? undefined : suras.get(from)?.[0];
-      if (from === undefined || verse === undefined) return;
+      if (from === undefined || verse === undefined) return null;
       only.current = suras;
       started.current = true;
-      load({ chapter: from, verse });
+      const place = { chapter: from, verse };
+      load(place);
+      return place;
     },
     [load],
   );
@@ -548,7 +564,10 @@ export function RecitationProvider({
           titles={titles}
           onPlay={(suras, chapter) => {
             setBrowsing(false);
-            playRecorded(suras, chapter);
+            // The reader goes where the recitation starts, so the page follows it from there; the
+            // full player, if up, stays up.
+            const from = playRecorded(suras, chapter);
+            if (from) router.push(suraAt(from));
           }}
         />
       ) : null}

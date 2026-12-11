@@ -13,7 +13,8 @@ type Suras = ReadonlyMap<number, readonly number[]>;
  * the note that a verse is not recorded yet: Play all, then each sura with how many of its verses
  * are in. A press plays the recorded verses from that sura on, through every recorded sura after
  * it, so the reader hears what there is without walking into each gap. Read as it opens, so a
- * verse added since is there. The app offers the same (`RecordedSheet.swift`).
+ * verse added since is there. The reader opens where it starts, at that verse, so the page
+ * follows the recitation from there. The app offers the same (`RecordedSheet.swift`).
  */
 export function RecordedSheet({
   open,

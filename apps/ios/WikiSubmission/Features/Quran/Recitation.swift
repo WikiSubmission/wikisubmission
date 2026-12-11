@@ -49,10 +49,12 @@ enum Recitation {
   }
 
   /// Plays only the verses recorded, from sura `chapter` (the first recorded where nil) on through
-  /// every recorded sura after it, so a recitation in progress is heard without its gaps.
-  static func playRecorded(_ suras: [Recorded], from chapter: Int? = nil, on player: Player) {
+  /// every recorded sura after it, so a recitation in progress is heard without its gaps. Returns
+  /// the verse it starts at, its sura's opening where that is the Basmalah, for the reader to open.
+  @discardableResult
+  static func playRecorded(_ suras: [Recorded], from chapter: Int? = nil, on player: Player) -> VerseKey? {
     let start = chapter.flatMap { c in suras.firstIndex { $0.chapterNumber == c } } ?? 0
-    guard suras.indices.contains(start) else { return }
+    guard suras.indices.contains(start) else { return nil }
     var rest = Array(suras[(start + 1)...])
     let first = suras[start]
     sura = first.chapterNumber
@@ -62,6 +64,7 @@ enum Recitation {
       sura = next.chapterNumber
       return items(for: next.chapterNumber, only: next.verses)
     })
+    return VerseKey(chapter: first.chapterNumber, verse: max(1, first.verses.first ?? 1))
   }
 
   /// A sura's verses as the player's items, or only those named in `only`.

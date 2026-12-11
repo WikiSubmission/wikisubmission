@@ -15,7 +15,9 @@ import org.wikisubmission.android.features.quran.ReaderChoices
 import org.wikisubmission.android.features.quran.ReaderSettings
 import org.wikisubmission.android.features.quran.RecentReads
 import org.wikisubmission.android.features.quran.VerseKey
-import org.wikisubmission.android.features.search.RecentSearches
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.wikisubmission.android.features.history.History
 
 /** Reset clears what the iOS app's Reset clears, on the phone and in what is shown, and keeps the bookmarks. */
 class ResetTest {
@@ -33,21 +35,21 @@ class ResetTest {
     val bookmarks = Bookmarks(store)
     val settings = ReaderSettings(store)
     val recent = RecentReads(store)
-    val searches = RecentSearches(store)
+    val history = History(LocalStore(File(folder.root, "history.json")), CoroutineScope(Dispatchers.Unconfined))
     bookmarks.toggle(Bookmark.Kind.Verse, "2:255")
     settings.update { it.copy(repeats = true, footnotes = false) }
     recent.add(VerseKey(2, 255))
-    searches.add("mercy")
+    history.recordSearch("mercy")
 
     settings.reset()
     recent.reset()
-    searches.reset()
+    history.signedOut()
 
     assertEquals(ReaderChoices(), settings.choices.value)
-    assertTrue(recent.all.value.isEmpty() && searches.all.value.isEmpty())
+    assertTrue(recent.all.value.isEmpty() && history.searches.value.isEmpty())
     val again = LocalStore(file)
     assertEquals(ReaderChoices(), ReaderSettings(again).choices.value)
-    assertTrue(RecentReads(again).all.value.isEmpty() && RecentSearches(again).all.value.isEmpty())
+    assertTrue(RecentReads(again).all.value.isEmpty() && History(LocalStore(File(folder.root, "history.json")), CoroutineScope(Dispatchers.Unconfined)).searches.value.isEmpty())
     assertEquals(listOf("2:255"), Bookmarks(again).list.value.map { it.ref })
     val kept = file.readText()
     assertFalse(kept.contains("reader_settings") || kept.contains("recent_reads") || kept.contains("recent_searches"))

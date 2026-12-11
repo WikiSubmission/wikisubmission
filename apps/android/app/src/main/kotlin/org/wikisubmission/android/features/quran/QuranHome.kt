@@ -43,6 +43,9 @@ import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.design.RoomBar
 import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.RowShelf
+import org.wikisubmission.android.features.history.History
+import org.wikisubmission.android.features.history.RecentShelf
+import org.wikisubmission.android.features.history.Visit
 import org.wikisubmission.android.design.SectionHeader
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.tokens.WSTokens
@@ -68,6 +71,10 @@ fun QuranHome(
   onDocument: (String) -> Unit,
   ordering: SuraOrdering,
   onDaily: () -> Unit,
+  history: History,
+  onVisit: (Visit) -> Unit,
+  onSearch: (String) -> Unit,
+  onHistory: () -> Unit,
 ) {
   val order by ordering.order.collectAsStateWithLifecycle()
   var sheet by rememberSaveable { mutableStateOf<BookShelf?>(null) }
@@ -107,14 +114,19 @@ fun QuranHome(
         item(key = "head") {
           PageSection(band = false) { QuranHead(list, quran, catalog, days, daily, bookmarks, places, onVerse, onBookmarks, onDaily) }
         }
+        // Recent under the suras, in their band, so the rows keep alternating; it draws nothing
+        // while History is empty.
         item(key = "chapters") {
           PageSection(band = true) {
-            Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-              SectionHeader(stringResource(R.string.chapters), more = { sheet = BookShelf.Chapters }) {
-                SuraOrderButton(order, ordering::set, glass = true)
-                GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
+            Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
+              Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+                SectionHeader(stringResource(R.string.chapters), more = { sheet = BookShelf.Chapters }) {
+                  SuraOrderButton(order, ordering::set, glass = true)
+                  GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
+                }
+                RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }) }
               }
-              RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }) }
+              RecentShelf(history, catalog, onVisit, onSearch, onHistory)
             }
           }
         }

@@ -12,7 +12,7 @@ import org.wikisubmission.android.app.LocalStore
 import org.wikisubmission.android.features.quran.Chapter
 import org.wikisubmission.android.features.quran.Translation
 import org.wikisubmission.android.features.quran.VerseKey
-import org.wikisubmission.android.features.search.RecentSearches
+import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.search.SearchQuery
 import org.wikisubmission.android.features.search.SearchQuery.Reference
 import org.wikisubmission.android.features.search.SearchResults
@@ -85,14 +85,18 @@ class SearchQueryTest {
   }
 
   @Test
-  fun `recent searches keep the latest once, eight at most`() {
-    val file = File(folder.root, "local.json")
-    val recent = RecentSearches(LocalStore(file))
-    for (q in (1..9).map { "q$it" }) recent.add(q)
-    recent.add("Q3")
-    assertEquals(listOf("Q3", "q9", "q8", "q7", "q6", "q5", "q4", "q2"), RecentSearches(LocalStore(file)).all.value)
-    recent.remove("q9")
-    recent.clear()
-    assertEquals(emptyList<String>(), RecentSearches(LocalStore(file)).all.value)
+  fun `a search is kept in history once within two minutes, from two letters`() {
+    var clock = java.time.Instant.parse("2026-12-11T08:00:00Z")
+    val file = File(folder.root, "history.json")
+    val history = History(LocalStore(file), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)) { clock }
+    history.recordSearch("m")
+    history.recordSearch("mercy")
+    history.recordSearch("Mercy")
+    clock = clock.plusSeconds(180)
+    history.recordSearch("mercy")
+    assertEquals(listOf("mercy", "mercy"), History(LocalStore(file), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)).searches.value.map { it.query })
+    history.forget(History.Part.Searches)
+    assertEquals(emptyList<String>(), history.searches.value.map { it.query })
   }
+
 }

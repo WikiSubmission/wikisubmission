@@ -1,8 +1,14 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Month
 import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+import org.wikisubmission.android.R
 
 /** The period a row falls in by when, as the site's `byWhen` and the iOS app name them. */
 sealed interface When {
@@ -40,3 +46,16 @@ fun <T> byWhen(list: List<T>, today: LocalDate, zone: ZoneId, at: (T) -> Instant
   }
   return groups
 }
+
+/** A period's name, as a list's header says it: today, yesterday, the last week or month, a month. */
+@Composable
+fun When.title(): String =
+  when (this) {
+    When.Today -> stringResource(R.string.when_today)
+    When.Yesterday -> stringResource(R.string.when_yesterday)
+    When.Week -> stringResource(R.string.when_week)
+    When.Month -> stringResource(R.string.when_month)
+    is When.MonthOf ->
+      Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()) +
+        if (thisYear) "" else " $year"
+  }

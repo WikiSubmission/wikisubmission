@@ -122,16 +122,7 @@ private fun name(bookmark: Bookmark, named: Map<Int, Chapter>, language: Transla
 
 @Composable
 private fun PeriodName(period: When) {
-  val name =
-    when (period) {
-      When.Today -> stringResource(R.string.when_today)
-      When.Yesterday -> stringResource(R.string.when_yesterday)
-      When.Week -> stringResource(R.string.when_week)
-      When.Month -> stringResource(R.string.when_month)
-      is When.MonthOf ->
-        Month.of(period.month).getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()) +
-          if (period.thisYear) "" else " ${period.year}"
-    }
+  val name = period.title()
   RoleText(
     name,
     WSTokens.Role.labelSm,

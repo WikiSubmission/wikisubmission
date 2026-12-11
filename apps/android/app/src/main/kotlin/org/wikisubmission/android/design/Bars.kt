@@ -56,7 +56,8 @@ import org.wikisubmission.tokens.color
  * The room a screen stands in can open Settings and Search from its bar, as every room's bar
  * does in the iOS app. The frame provides both.
  */
-class Frame(val openSettings: () -> Unit, val openSearch: () -> Unit, val tabBarSpace: Dp)
+/** What every screen may ask of the frame: Settings, Search, a search run again, and the tab bar's room. */
+class Frame(val openSettings: () -> Unit, val openSearch: () -> Unit, val tabBarSpace: Dp, val runSearch: (String) -> Unit = {})
 
 val LocalFrame = compositionLocalOf { Frame(openSettings = {}, openSearch = {}, tabBarSpace = WSTokens.Space.hitLg) }
 

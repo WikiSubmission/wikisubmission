@@ -93,6 +93,11 @@ class RouteTest {
     assertNull(Route.of(URI("https://wikisubmission.org/"), null))
   }
 
+  @Test fun opensHistory() {
+    assertEquals(Route.History(), Route.of("/quran/history"))
+    assertEquals(Route.History(searches = true), Route.of("/quran/history?view=searches"))
+  }
+
   @Test fun opensTheDailyReading() {
     assertEquals(Route.Daily(), Route.of("/quran/daily"))
     assertEquals(Route.Daily("2026-12-11"), Route.of("/quran/daily/2026-12-11"))
@@ -114,7 +119,7 @@ class RouteTest {
     val opens = paths("opens")
     for (path in opens.filter(::claims)) assertNotNull("$path is claimed, so it opens", Route.of(path))
     // What this build opens of the list: the Quran's front (a link to the chat's sheet over it
-    // among them, until the chat is built), its suras, Bookmarks, the introduction and appendices.
+    // among them, until the chat is built), its suras, Bookmarks, History, the introduction and appendices.
     assertEquals(
       listOf(
         "/quran",
@@ -127,6 +132,7 @@ class RouteTest {
         "/quran/114",
         "/quran/introduction",
         "/quran/bookmarks",
+        "/quran/history",
         "/quran/appendices",
         "/quran/appendices/1",
       ),

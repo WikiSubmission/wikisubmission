@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.search
 
+import org.wikisubmission.android.features.history.History
+import org.wikisubmission.android.features.history.SearchEntry
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.DrawableRes
@@ -98,7 +100,9 @@ private enum class Order { Relevance, Verses }
 fun SearchScreen(
   quran: QuranSource,
   catalog: Catalog,
-  recent: RecentSearches,
+  history: History,
+  ask: String?,
+  onAsked: () -> Unit,
   onVerse: (VerseKey) -> Unit,
   onSura: (Int) -> Unit,
 ) {
@@ -109,7 +113,10 @@ fun SearchScreen(
   val chapters = (catalog.chapters.collectAsStateWithLifecycle().value as? Load.Ready)?.value.orEmpty()
   // The suras' names, which a query names a sura by, read here when Search opens first.
   LaunchedEffect(catalog) { catalog.load() }
-  val recents by recent.all.collectAsStateWithLifecycle()
+  val runs by history.searches.collectAsStateWithLifecycle()
+  val paused by history.paused.collectAsStateWithLifecycle()
+  // The latest searches, each once, as they stand under the idle field; none while paused.
+  val recents = if (paused) emptyList() else runs.distinctBy { it.query.lowercase() }.take(RECENT_SHOWN)
 
   var field by rememberSaveable { mutableStateOf("") }
   var searched by rememberSaveable { mutableStateOf<String?>(null) }
@@ -130,12 +137,20 @@ fun SearchScreen(
     if (q.isEmpty()) return
     focus.clearFocus()
     field = q
-    recent.add(q)
+    history.recordSearch(q)
     when (val outright = SearchQuery.destination(q)) {
       is Suggestion.Verse -> onVerse(outright.key)
       is Suggestion.Sura -> onSura(outright.number)
       is Suggestion.Appendix -> openDocument(outright.number)
       else -> searched = q
+    }
+  }
+
+  // A search asked from Recent or History runs as though typed here.
+  LaunchedEffect(ask) {
+    ask?.let {
+      submit(it)
+      onAsked()
     }
   }
 
@@ -194,7 +209,7 @@ fun SearchScreen(
       Column(Modifier.fillMaxSize()) {
         when {
           typing -> Suggestions(Suggestion.list(field, chapters), catalog, translation, ::take)
-          searched == null -> Before(recents, recent, ::submit)
+          searched == null -> Before(recents, history, ::submit)
           passages != null -> Passages(passages, quran, translation, catalog, onVerse)
           else ->
             LoadView(load, retry = { tries++ }, Modifier.padding(padding).padding(horizontal = WSTokens.Space.pageMargin)) { found ->
@@ -239,7 +254,7 @@ private fun SectionTitle(text: String, count: Int? = null, trailing: @Composable
 
 /** Under the idle field: the searches made lately, each with its way out, then a few to try. */
 @Composable
-private fun Before(recents: List<String>, recent: RecentSearches, run: (String) -> Unit) {
+private fun Before(recents: List<SearchEntry>, history: History, run: (String) -> Unit) {
   LazyColumn(contentPadding = listPadding) {
     if (recents.isNotEmpty()) {
       item(key = "recent") {
@@ -247,15 +262,15 @@ private fun Before(recents: List<String>, recent: RecentSearches, run: (String) 
           RoleText(
             stringResource(R.string.clear),
             WSTokens.Role.labelSm,
-            Modifier.clickable(role = Role.Button) { recent.clear() }.padding(WSTokens.Space.xs),
+            Modifier.clickable(role = Role.Button) { history.forget(History.Part.Searches) }.padding(WSTokens.Space.xs),
             tone = WSTokens.Color.accent,
           )
         }
       }
-      items(recents, key = { "r$it" }) { q ->
-        Line(R.drawable.recent_glyph, q, null, onClick = { run(q) }) {
-          IconButton(onClick = { recent.remove(q) }) {
-            Icon(painterResource(R.drawable.close), stringResource(R.string.remove_recent, q), Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
+      items(recents, key = { "r${it.id}" }) { entry ->
+        Line(R.drawable.recent_glyph, entry.query, null, onClick = { run(entry.query) }) {
+          IconButton(onClick = { history.forget(entry) }) {
+            Icon(painterResource(R.drawable.close), stringResource(R.string.remove_recent, entry.query), Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
           }
         }
       }
@@ -512,3 +527,6 @@ private const val DOCUMENT_TRACKING = 0.06f
 private fun Chevron() {
   Icon(painterResource(R.drawable.chevron_forward), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink3.color)
 }
+
+/** How many recent searches stand under the idle field. */
+private const val RECENT_SHOWN = 8

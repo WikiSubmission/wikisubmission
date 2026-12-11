@@ -1,5 +1,8 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.features.history.ReadingVisit
+import org.wikisubmission.android.features.history.Reach
+import org.wikisubmission.android.features.history.HistoryKind
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -96,6 +99,18 @@ fun DocumentScreen(
   LaunchedEffect(Unit) { catalog.loadDocuments() }
 
   val list = rememberLazyListState()
+  // Read as history counts reading, how far by the scroll.
+  ReadingVisit(
+    if (appendix == null) HistoryKind.Introduction else HistoryKind.Appendix,
+    appendix?.toString() ?: "introduction",
+    reach = {
+      val info = list.layoutInfo
+      val total = info.totalItemsCount
+      if (blocks !is Load.Ready || total == 0) null
+      else if (!list.canScrollForward) Reach(1.0)
+      else Reach((list.firstVisibleItemIndex.toDouble() / total).coerceIn(0.0, 1.0))
+    },
+  )
   val density = LocalDensity.current
   var barFoot by remember { mutableIntStateOf(0) }
   val headHeight = remember { mutableIntStateOf(0) }

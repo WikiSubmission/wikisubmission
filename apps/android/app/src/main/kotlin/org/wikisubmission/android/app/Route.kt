@@ -20,6 +20,9 @@ sealed interface Route {
 
   data object Bookmarks : Route
 
+  /** History, on its searches where `searches`. */
+  data class History(val searches: Boolean = false) : Route
+
   /** The introduction and every appendix, as the site's `quran/appendices`. */
   data object Appendices : Route
 
@@ -61,6 +64,7 @@ sealed interface Route {
       return when {
         parts[1] == "chapters" -> Quran
         parts[1] == "bookmarks" -> Bookmarks
+        parts[1] == "history" && parts.size == 2 -> History(value("view") == "searches")
         parts[1] == "daily" && parts.size == 2 -> Daily(value("day")?.takeIf(DailyCalendar::isDay))
         parts[1] == "daily" && parts.size == 3 -> parts[2].takeIf(DailyCalendar::isDay)?.let { Daily(it) }
         // The site's `?block=` lands on a passage a search found.

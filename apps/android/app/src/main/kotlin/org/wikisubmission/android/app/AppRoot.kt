@@ -1,5 +1,17 @@
 package org.wikisubmission.android.app
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import org.wikisubmission.android.backend.AppConfig
+import org.wikisubmission.android.features.history.HistoryScreen
+import org.wikisubmission.android.features.history.LocalVisits
+import org.wikisubmission.android.features.history.Visit
+import org.wikisubmission.android.features.history.countsReading
+import org.wikisubmission.android.features.history.route
+import org.wikisubmission.android.features.history.sitePath
+import org.wikisubmission.android.features.history.verses
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -70,6 +82,9 @@ import org.wikisubmission.tokens.WSTokens
 
 @Serializable private data object AppendixList
 
+/** History, on its searches where `searches`. */
+@Serializable private data class HistoryPage(val searches: Boolean = false)
+
 /** The Daily reading on a day, or today where `day` is empty. */
 @Serializable private data class DailyPage(val day: String = "")
 
@@ -91,6 +106,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   var settings by rememberSaveable { mutableStateOf(false) }
   // A link waits here until the Quran room's stack is in view to take it.
   var pending by remember { mutableStateOf<Route?>(null) }
+  // A search run again from Recent or History waits here until Search's room takes it.
+  var asked by remember { mutableStateOf<String?>(null) }
   LaunchedEffect(links) {
     links.collect {
       settings = false
@@ -121,18 +138,23 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
         openSettings = { settings = true },
         openSearch = { room = Room.Search },
         tabBarSpace = if (playing) TabBarSpace + MiniPlayerHeight else TabBarSpace,
+        runSearch = {
+          asked = it
+          room = Room.Search
+        },
       )
     }
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
 
-  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places) {
-    Box(Modifier.fillMaxSize()) {
+  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places, LocalVisits provides app.visits) {
+    // Any touch says the reader is still with the page, for the reading history counts.
+    Box(Modifier.fillMaxSize().countsReading(app.visits)) {
       key(fresh) {
         rooms.SaveableStateProvider(room.name) {
           when (room) {
             Room.Quran -> QuranRoom(app, pending, again, onShown = { pending = null })
-            Room.Search -> SearchRoom(app, again)
+            Room.Search -> SearchRoom(app, again, asked, onAsked = { asked = null })
             else -> UnbuiltRoom(room)
           }
         }
@@ -202,6 +224,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
 @Composable
 private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onShown: () -> Unit) {
   val nav = rememberNavController()
+  val context = LocalContext.current
+  val frame = LocalFrame.current
   ToStartAgain(again) { nav.popBackStack(QuranFront, inclusive = false) }
   LaunchedEffect(pending) {
     pending?.let {
@@ -226,6 +250,21 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
         onDocument = { nav.show(documentRoute(it)) },
         ordering = app.ordering,
         onDaily = { nav.show(Route.Daily()) },
+        history = app.history,
+        onVisit = { openVisit(it, app, nav, context) },
+        onSearch = frame.runSearch,
+        onHistory = { nav.show(Route.History()) },
+      )
+    }
+    composable<HistoryPage> { entry ->
+      HistoryScreen(
+        app.history,
+        app.quran,
+        app.catalog,
+        searches = entry.toRoute<HistoryPage>().searches,
+        onBack = { nav.popBackStack() },
+        onOpen = { openVisit(it, app, nav, context) },
+        onSearch = frame.runSearch,
       )
     }
     composable<DailyPage> { entry ->
@@ -280,6 +319,12 @@ private fun androidx.navigation.NavGraphBuilder.documents(app: WikiSubmissionApp
   }
 }
 
+/** A visit opened where the reader left it; a work, which has no screen here, on the site. */
+private fun openVisit(visit: Visit, app: WikiSubmissionApp, nav: NavController, context: Context) {
+  visit.route(visit.verses(app.catalog))?.let { return nav.show(it) }
+  context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.siteUrl.trimEnd('/') + visit.sitePath())))
+}
+
 /** The route a document's key names. */
 private fun documentRoute(key: String): Route = Route.Document(BookDocument.appendixOf(key))
 
@@ -293,16 +338,20 @@ private fun ProvideOpen(nav: NavController, content: @Composable () -> Unit) =
  * on Search's own stack.
  */
 @Composable
-private fun SearchRoom(app: WikiSubmissionApp, again: Int) {
+private fun SearchRoom(app: WikiSubmissionApp, again: Int, asked: String?, onAsked: () -> Unit) {
   val nav = rememberNavController()
   ToStartAgain(again) { nav.popBackStack(SearchFront, inclusive = false) }
+  // A search asked from elsewhere runs on Search's front.
+  LaunchedEffect(asked) { if (asked != null) nav.popBackStack(SearchFront, inclusive = false) }
   ProvideOpen(nav) {
   NavHost(nav, startDestination = SearchFront) {
     composable<SearchFront> {
       SearchScreen(
         app.quran,
         app.catalog,
-        app.searches,
+        app.history,
+        ask = asked,
+        onAsked = onAsked,
         onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
         onSura = { nav.show(Route.Sura(it)) },
       )
@@ -341,6 +390,7 @@ private fun NavController.show(route: Route) {
     }
     Route.Bookmarks -> navigate(BookmarkList) { launchSingleTop = true }
     Route.Appendices -> navigate(AppendixList) { launchSingleTop = true }
+    is Route.History -> navigate(HistoryPage(route.searches)) { launchSingleTop = true }
     is Route.Daily -> {
       // A day opened over the Daily reading takes its place, so it lands on its own day.
       val overDaily = currentDestination?.hasRoute<DailyPage>() == true

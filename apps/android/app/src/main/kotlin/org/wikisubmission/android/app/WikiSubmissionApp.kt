@@ -4,7 +4,11 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import java.io.File
-import org.wikisubmission.android.features.search.RecentSearches
+import org.wikisubmission.android.features.history.History
+import org.wikisubmission.android.features.history.VisitTracker
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Rest
 import org.wikisubmission.android.features.quran.Bookmarks
@@ -61,7 +65,10 @@ class WikiSubmissionApp : Application() {
   lateinit var settings: ReaderSettings
     private set
 
-  lateinit var searches: RecentSearches
+  lateinit var history: History
+    private set
+
+  lateinit var visits: VisitTracker
     private set
 
   lateinit var player: Player
@@ -96,7 +103,7 @@ class WikiSubmissionApp : Application() {
 
   /**
    * Back to a fresh install's, as the iOS app's Reset: the account signs out, what plays stops, and the reader's
-   * settings, the suras read lately and the searches go. A guest's bookmarks stay, as on iOS; an
+   * settings, the suras read lately and the phone's history go. A guest's bookmarks stay, as on iOS; an
    * account's leave with the sign-out.
    */
   fun reset() {
@@ -105,7 +112,7 @@ class WikiSubmissionApp : Application() {
     settings.reset()
     recent.reset()
     ordering.reset()
-    searches.reset()
+    history.signedOut()
     city.reset()
   }
 
@@ -127,7 +134,15 @@ class WikiSubmissionApp : Application() {
     recent = RecentReads(store)
     ordering = SuraOrdering(store)
     settings = ReaderSettings(store)
-    searches = RecentSearches(store)
+    // History in a file of its own, written as a visit grows, which would otherwise rewrite the
+    // rest of what the phone keeps each time. The searches Search kept before it are taken in once.
+    history =
+      History(LocalStore(File(filesDir, "history.json")), scope, recents = {
+        val kept = (store.record(RECENT_SEARCHES) as? JsonArray).orEmpty().mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+        store.forget(RECENT_SEARCHES)
+        kept
+      })
+    visits = VisitTracker(history, scope)
     city = City(store)
     onboarding = Onboarding(store)
     places = Places(this, ::zones)
@@ -142,11 +157,12 @@ class WikiSubmissionApp : Application() {
     scope.launch { packs.refresh() }
     scope.launch { connection.returned.collect { packs.refresh(now = true) } }
     scope.launch { packs.changed.collect { if (it == "quran") catalog.refresh() } }
-    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places))
+    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history)
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {
           if (started++ == 0) {
+            visits.scene(active = true)
             scope.launch { packs.refresh() }
             // A city that follows the phone is looked at again as the app comes to the front.
             scope.launch { account.followPlace() }
@@ -154,7 +170,8 @@ class WikiSubmissionApp : Application() {
         }
 
         override fun onActivityStopped(activity: Activity) {
-          started--
+          // Leaving the front keeps every visit as it stands.
+          if (--started == 0) visits.scene(active = false)
         }
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
@@ -170,3 +187,6 @@ class WikiSubmissionApp : Application() {
     )
   }
 }
+
+/** Where Search kept its recent searches before History, read once into it. */
+private const val RECENT_SEARCHES = "recent_searches"

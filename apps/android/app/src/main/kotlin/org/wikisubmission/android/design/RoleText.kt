@@ -45,6 +45,8 @@ fun RoleText(
   features: String? = null,
   tracking: TextUnit = TextUnit.Unspecified,
   onTextLayout: (TextLayoutResult) -> Unit = {},
+  /** Room kept for this many lines however few it takes, so cards in a row stand alike. */
+  minLines: Int = 1,
 ) {
   val style = role.style()
   Text(
@@ -61,6 +63,7 @@ fun RoleText(
       ),
     textAlign = align,
     maxLines = maxLines,
+    minLines = minLines,
     overflow = TextOverflow.Ellipsis,
   )
 }
@@ -77,7 +80,8 @@ fun RoleText(
   maxLines: Int = Int.MAX_VALUE,
   features: String? = null,
   tracking: TextUnit = TextUnit.Unspecified,
-) = RoleText(AnnotatedString(text), role, modifier, tone, weight, italic, align, maxLines, features, tracking)
+  minLines: Int = 1,
+) = RoleText(AnnotatedString(text), role, modifier, tone, weight, italic, align, maxLines, features, tracking, minLines = minLines)
 
 /**
  * Words held as the system's placeholder while the real ones are read: each line a bar of the

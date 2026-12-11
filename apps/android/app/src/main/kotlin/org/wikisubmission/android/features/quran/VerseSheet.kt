@@ -1,5 +1,8 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.features.history.ReadingVisit
+import org.wikisubmission.android.features.history.LocalVisits
+import org.wikisubmission.android.features.history.HistoryKind
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -80,6 +83,10 @@ fun VerseSheet(
   val choices by LocalReaderSettings.current.choices.collectAsState()
   val translation = choices.primary
   val chapter = catalog.chapter(key.chapter)
+  // A verse's own sheet is opened on purpose: a look at it at once, and a reading while it stands.
+  val visits = LocalVisits.current
+  LaunchedEffect(key) { visits?.noteVerse(key) }
+  ReadingVisit(HistoryKind.Verse, key.toString())
 
   val verse by produceState<Load<HeldVerse>>(Load.Waiting, key, tries, translation, choices.besides) {
     value = Load.Waiting

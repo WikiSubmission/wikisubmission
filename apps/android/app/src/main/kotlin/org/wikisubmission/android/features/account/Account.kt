@@ -1,5 +1,10 @@
 package org.wikisubmission.android.features.account
 
+import kotlinx.serialization.json.booleanOrNull
+import org.wikisubmission.android.features.history.Visit
+import org.wikisubmission.android.features.history.SearchEntry
+import org.wikisubmission.android.features.history.HistoryAccount
+import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.communities.Community
 import org.wikisubmission.android.backend.Vault
 import kotlinx.serialization.json.Json
@@ -115,7 +120,7 @@ class AccountDeletionRefused(message: String) : IOException(message)
  * the app starts with a session and at each sign-in; the name changed through `set_member`; sign
  * out on this phone; and deletion through the site, as the iOS app deletes. The bookmarks follow
  * the account (`Bookmarks`): made one with the phone's at a sign-in and at each launch, cleared at
- * a sign-out. The city and history are not synced on Android yet.
+ * a sign-out, and so does history (`History`).
  */
 class Account(
   private val auth: Auth,
@@ -132,6 +137,8 @@ class Account(
   /** The city on the phone, and what follows the phone's location, synced with `practice_places`. */
   private val city: City? = null,
   private val follower: Follower? = null,
+  /** History, the account's while signed in (`History`). */
+  private val history: History? = null,
 ) {
   /** Whether the last sync of what the account keeps fell short, so a returning connection tries again. */
   @Volatile private var missed = false
@@ -166,6 +173,7 @@ class Account(
       }
       val on = BookmarksOnAccount().also(bookmarks::attach)
       scope.launch { missed = runCatching { bookmarks.sync(on) }.isFailure }
+      history?.let { kept -> scope.launch { kept.signedIn(HistoryOnAccount()) } }
       scope.launch { if (runCatching { syncPlace(signingIn = false) }.isFailure) missed = true }
     }
   }
@@ -180,6 +188,8 @@ class Account(
    */
   suspend fun reconnected() {
     if (auth.session.value == null) return
+    // What history could not send waits on the phone and goes with the next refresh.
+    history?.let { kept -> scope.launch { kept.refresh() } }
     if (!missed && fresh && bookmarks.pending().isEmpty() && city?.pending != true) return
     if (!fresh) loadProfile()
     missed = runCatching { bookmarks.sync(BookmarksOnAccount().also(bookmarks::attach)) }.isFailure
@@ -198,6 +208,7 @@ class Account(
       if (auth.complete(query) != null) {
         val on = BookmarksOnAccount().also(bookmarks::attach)
         scope.launch { missed = runCatching { bookmarks.signedIn(on) }.isFailure }
+        history?.let { kept -> scope.launch { kept.signedIn(HistoryOnAccount()) } }
         // A guest's city has nowhere to wait on Android; from here the account's holds, as on the site.
         city?.pending = false
         scope.launch { if (runCatching { syncPlace(signingIn = true) }.isFailure) missed = true }
@@ -358,6 +369,7 @@ class Account(
   /** Signs out on this phone; the site and other devices stay signed in. */
   suspend fun signOut() {
     if (auth.session.value != null) bookmarks.clear()
+    history?.signedOut()
     auth.signOut()
     held.value = null
     fresh = false
@@ -414,6 +426,52 @@ class Account(
           "limit" to "$size",
         )
         .mapNotNull { Bookmark.fromRow(it.jsonObject) }
+  }
+
+  /**
+   * History on the account signed in now, as the iOS app reads and writes it: the history
+   * functions, and the account's rows of `reading_history`, `search_history` and its pause in
+   * `preferences`. Each call carries the token of its moment.
+   */
+  private inner class HistoryOnAccount : HistoryAccount {
+    private val id = auth.session.value?.user?.id
+    override val user: String = id.orEmpty()
+
+    private suspend fun signed(): Rest {
+      val token = auth.accessToken()
+      if (token == null || id == null || auth.session.value?.user?.id != id) throw IOException("signed out")
+      return rest.signed(token)
+    }
+
+    override suspend fun call(function: String, arguments: JsonObject) = signed().perform(function, arguments)
+
+    override suspend fun visits(): List<Visit>? =
+      runCatching {
+        signed().rows(
+          "reading_history",
+          "select" to "id,kind,ref,started_at,last_at,seconds,progress,reached,began,listened",
+          "user_id" to "eq.$id",
+          "order" to "last_at.desc",
+          "limit" to "1000",
+        ).mapNotNull(Visit::from)
+      }.getOrNull()
+
+    override suspend fun searches(): List<SearchEntry>? =
+      runCatching {
+        signed().rows(
+          "search_history",
+          "select" to "id,query,scope,searched_at,opened",
+          "user_id" to "eq.$id",
+          "order" to "searched_at.desc",
+          "limit" to "500",
+        ).mapNotNull(SearchEntry::from)
+      }.getOrNull()
+
+    override suspend fun paused(): Boolean? =
+      runCatching {
+        val rows = signed().rows("preferences", "select" to "value", "user_id" to "eq.$id", "key" to "eq.history.paused")
+        (rows.firstOrNull()?.jsonObject?.get("value") as? JsonPrimitive)?.booleanOrNull ?: false
+      }.getOrNull()
   }
 
   /**

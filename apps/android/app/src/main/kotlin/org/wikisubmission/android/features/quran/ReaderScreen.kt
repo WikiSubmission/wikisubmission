@@ -1,5 +1,8 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.features.history.ReadingVisit
+import org.wikisubmission.android.features.history.Reach
+import org.wikisubmission.android.features.history.HistoryKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -171,6 +174,22 @@ fun ReaderScreen(
   val keep by rememberUpdatedState {
     if (sura is Load.Ready) recent.add(VerseKey(chapter, reached ?: 1))
   }
+  // Read as history counts reading: how far by the verse at the top of the page (the first while
+  // the cover stands there, the last once the page can go no further), listened while its recitation plays, and the verse being read a
+  // look at it of its own once it holds there.
+  ReadingVisit(
+    HistoryKind.Chapter,
+    "$chapter",
+    reach = {
+      val count = named[chapter]?.verseCount
+      // The cover on top is the sura's start, so a short sura read through began at its first verse.
+      val top = if (sura is Load.Ready) reached ?: 1 else null
+      val at = if (count != null && sura is Load.Ready && !list.canScrollForward) count else top
+      at?.takeIf { it > 0 }?.let { Reach(it.toDouble() / maxOf(1, count ?: it), "$it") }
+    },
+    listening = { reciting.playing && recitedSura == chapter },
+    focus = { reached?.let { "$chapter:$it" } },
+  )
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   DisposableEffect(lifecycle) {
     val watch = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) keep() }

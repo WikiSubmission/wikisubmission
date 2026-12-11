@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols, Apache License 2.0. Drawn in the ink the screen gives it. -->
+<!-- One of the app's four chevrons, drawn as the system's are on iOS: a stroke with round ends,
+     14 across the long side as the close glyph is, so a chevron reads the same size in any bar,
+     row or title. Drawn in the ink the screen gives it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   android:width="24dp"
   android:height="24dp"
@@ -7,6 +9,9 @@
   android:viewportHeight="24"
   android:autoMirrored="true">
   <path
-    android:fillColor="@android:color/white"
-    android:pathData="M17.77,3.77L16,2 6,12l10,10 1.77,-1.77L9.54,12z" />
+    android:strokeColor="@android:color/white"
+    android:strokeWidth="2.25"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round"
+    android:pathData="M15.5,5L8.5,12L15.5,19" />
 </vector>

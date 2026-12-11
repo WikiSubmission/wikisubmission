@@ -65,7 +65,7 @@ fun FoldTitle(title: String, open: Boolean, toggle: () -> Unit) {
   ) {
     RoleText(title, WSTokens.Role.title)
     Icon(
-      painterResource(R.drawable.expand_more),
+      painterResource(R.drawable.chevron_down),
       contentDescription = null,
       Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f),
       tint = WSTokens.Color.accent.color,

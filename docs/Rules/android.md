@@ -65,6 +65,10 @@ is rewritten as its screens are.
   `clickable` on a row.
 - A sheet takes `Sheet` (`design/Sheet.kt`) at the heights the iOS app gives the same sheet
   (`Detents`), never the height of what it holds.
+- A chevron is one of the app's four (`chevron_up`, `chevron_down`, `chevron_forward`,
+  `chevron_back` in `res/drawable`), drawn as the system's are on iOS and as wide as the close
+  glyph, so a step in a bar, a row's disclosure and a fold's title read the same size; never a
+  Material expand or arrow glyph beside them.
 - A row of choices among sets takes `Chip` (`design/Chip.kt`), and a search its `SearchField`
   (`design/SearchField.kt`); a menu's rows take `MenuSection`, `MenuChoice` and `MenuDisclosure`
   (`design/Menu.kt`).

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One of the app's four chevrons, drawn as the system's are on iOS: a stroke with round ends,
+     14 across the long side as the close glyph is, so a chevron reads the same size in any bar,
+     row or title. Drawn in the ink the screen gives it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:strokeColor="@android:color/white"
+    android:strokeWidth="2.25"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round"
+    android:pathData="M5,8.5L12,15.5L19,8.5" />
+</vector>

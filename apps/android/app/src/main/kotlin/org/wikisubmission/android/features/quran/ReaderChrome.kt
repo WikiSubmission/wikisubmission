@@ -86,7 +86,7 @@ fun SuraTitle(
     ) {
       Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2), verticalAlignment = Alignment.CenterVertically) {
         RoleText(number, WSTokens.Role.label, maxLines = 1)
-        Icon(painterResource(R.drawable.expand_more), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
+        Icon(painterResource(R.drawable.chevron_down), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
       }
       if (name != null) {
         RoleText(

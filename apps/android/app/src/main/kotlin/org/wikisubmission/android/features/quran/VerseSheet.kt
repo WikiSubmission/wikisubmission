@@ -179,8 +179,8 @@ private fun SheetBar(title: String, subtitle: String, onClose: () -> Unit, previ
       RoleText(title, WSTokens.Role.label, Modifier.semantics { heading() }, weight = FontWeight.SemiBold, align = TextAlign.Center, maxLines = 1)
       if (subtitle.isNotEmpty()) RoleText(subtitle, WSTokens.Role.caption, tone = WSTokens.Color.ink2, align = TextAlign.Center, maxLines = 1)
     }
-    BarGlyph(R.drawable.expand_less, stringResource(R.string.previous_verse), enabled = previous != null, onClick = previous ?: {})
-    BarGlyph(R.drawable.expand_more, stringResource(R.string.next_verse), enabled = next != null, onClick = next ?: {})
+    BarGlyph(R.drawable.chevron_up, stringResource(R.string.previous_verse), enabled = previous != null, onClick = previous ?: {})
+    BarGlyph(R.drawable.chevron_down, stringResource(R.string.next_verse), enabled = next != null, onClick = next ?: {})
   }
 }
 

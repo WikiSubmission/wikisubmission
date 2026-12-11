@@ -65,6 +65,9 @@ is rewritten as its screens are.
   `clickable` on a row.
 - A sheet takes `Sheet` (`design/Sheet.kt`) at the heights the iOS app gives the same sheet
   (`Detents`), never the height of what it holds.
+- A row of choices among sets takes `Chip` (`design/Chip.kt`), and a search its `SearchField`
+  (`design/SearchField.kt`); a menu's rows take `MenuSection`, `MenuChoice` and `MenuDisclosure`
+  (`design/Menu.kt`).
 - Both appearances follow the system. Check a screen in each.
 
 ## Before a reading screen is settled

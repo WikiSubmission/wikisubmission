@@ -30,6 +30,7 @@ What it has, against the iOS app:
 | The Quran's front | The day's verse, where the reader is on its cover, Bookmarks and Random, Chapters as a shelf of rows with their covers | The same, with the Daily reading's card, the languages, the shelves' sheets and order, Recent, the appendices, Explore and Ask |
 | The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet | The same, with recitation, the appendices and the introduction a footnote cites opened in the app, the drop initial, and Select, Ask, the book and the reciter in the menu |
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Copy, Share, Bookmark; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet | Recite, Text and Ask; Topics, which wait on Search; a word's glance and its root's sheet |
+| Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
 | Bookmarks | Verses, kept on the phone, by period | Every kind, notes and tags, the account's copy |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
@@ -51,6 +52,7 @@ project is committed.
 | `app/src/main/kotlin/org/wikisubmission/android/backend/` | The build's addresses (`AppConfig.kt`), the reads of the tables (`Rest.kt`), a read's three states (`Load.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/design/` | The theme from the tokens (`Theme.kt`), text by role (`RoleText.kt`), the waiting and failed states (`LoadView.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/quran/` | Verse keys, the models, where the Quran is read from (`QuranSource.kt`), the front, the reader, a verse's parts (`VerseViews.kt`), its sheet, Bookmarks |
+| `app/src/main/kotlin/org/wikisubmission/android/features/search/` | The query read as the site reads it (`SearchQuery.kt`), the word search's sets (`SearchResults.kt`), the recent searches (`RecentSearches.kt`), the room (`SearchScreen.kt`) |
 | `app/src/main/res/` | The words (`values/strings.xml`), the glyphs, the launcher icon |
 | `app/src/test/` | Unit tests of the links, the bookmarks and the text |
 | `scripts/env.mjs` | Writes the addresses and the build number into `env.properties` |
@@ -132,7 +134,7 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
 ## What it stores
 
 One JSON file in the app's private files, written by `LocalStore.kt`:
-`{"version": 1, "bookmarks": [...], "recent_reads": [...], "reader_settings": {...}}`, each
+`{"version": 1, "bookmarks": [...], "recent_reads": [...], "reader_settings": {...}, "recent_searches": [...]}`, each
 bookmark `{kind, ref, note, tags, created_at}`, the shape the iOS app's own kept file and the
 site's guest copy keep, and each recent place a key ("2:255"), newest first. Only `verse` and
 `chapter` bookmarks are written today. The reader's settings are the iOS app's fields under its
@@ -144,12 +146,19 @@ stored, and nothing is sent anywhere but the reads above.
 
 ## What it touches
 
-The Quran's four tables, the day's verse (`quran_days`), the verses' notes (`quran_verse_notes`)
-and a verse's words (`quran_chapter_words`), read only. The site's link contract
+The Quran's four tables, the day's verse (`quran_days`), the verses' notes (`quran_verse_notes`),
+a verse's words (`quran_chapter_words`), and the word search (`search_quran`, `search_quran_documents`, which a search sends its words to), read only. The site's link contract
 (`packages/site/src/app-links.json`), which a unit test holds the manifest and `Route.kt` to.
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
 
 ## Decisions
+
+- 2026-12-10: Search is the Quran's word search (`search_quran`, `search_quran_documents`), as
+  the iOS app's is in Scripture with AI off. The ranked search, the overview and Ask SubmissionAI
+  go through the ai service under the iOS app's AI consent, and come with SubmissionAI. The
+  recent searches are kept on the phone (`recent_searches`) until History is built. A result in
+  the introduction or an appendix opens the site's page at its block until the documents are on
+  Android.
 
 - 2026-12-10: A footnote's references are read as the iOS app's `NoteReference` reads them
   (`NoteReference.kt`): a verse opens its sheet, over the reader or over the sheet it stands in.

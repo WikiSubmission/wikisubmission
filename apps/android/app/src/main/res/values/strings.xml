@@ -87,4 +87,24 @@
   <string name="reading_style">Reading style</string>
   <string name="reading">Reading</string>
   <string name="verses">Verses</string>
+  <string name="search_prompt">Words, a phrase, 2:255, or a sura</string>
+  <string name="clear_search">Clear search</string>
+  <string name="clear">Clear</string>
+  <string name="remove_recent">Remove %1$s</string>
+  <string name="try_examples">Try</string>
+  <string name="verse_named">Verse %1$s</string>
+  <string name="verses_named">Verses %1$s</string>
+  <string name="appendix_number">Appendix %1$d</string>
+  <string name="appendix_titled">Appendix %1$d, %2$s</string>
+  <string name="introduction">Introduction</string>
+  <string name="the_final_testament">The Final Testament</string>
+  <string name="word_alone">The word alone</string>
+  <string name="best_matches">Best matches</string>
+  <string name="appendices">Appendices</string>
+  <string name="relevance">Relevance</string>
+  <string name="verse_order">Verse order</string>
+  <string name="footnote">Footnote</string>
+  <string name="subtitle">Subtitle</string>
+  <string name="found_nothing">Found nothing in the Quran for “%1$s”</string>
+  <string name="open_in_sura">Open in sura: %1$s</string>
 </resources>

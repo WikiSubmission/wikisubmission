@@ -39,6 +39,7 @@ import org.wikisubmission.android.features.quran.BookmarksScreen
 import org.wikisubmission.android.features.quran.QuranHome
 import org.wikisubmission.android.features.quran.LocalReaderSettings
 import org.wikisubmission.android.features.quran.ReaderScreen
+import org.wikisubmission.android.features.search.SearchScreen
 import org.wikisubmission.tokens.WSTokens
 
 /** The Quran room's screens as the system's navigation keeps them on its stack. A verse of 0 is none. */
@@ -47,6 +48,9 @@ import org.wikisubmission.tokens.WSTokens
 @Serializable private data class Reader(val chapter: Int, val verse: Int = 0)
 
 @Serializable private data object BookmarkList
+
+/** Search's own screens, so a result opens the reader in Search and Back comes back to it. */
+@Serializable private data object SearchFront
 
 /**
  * The app's frame, as the iOS app's root: the rooms behind a floating tab bar, Explore first, each
@@ -78,6 +82,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
       rooms.SaveableStateProvider(room.name) {
         when (room) {
           Room.Quran -> QuranRoom(app, pending, onShown = { pending = null })
+          Room.Search -> SearchRoom(app)
           else -> UnbuiltRoom(room)
         }
       }
@@ -142,6 +147,40 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, onShown: () -> Un
     }
     composable<BookmarkList> {
       BookmarksScreen(app.bookmarks, app.quran, app.catalog, onBack = { nav.popBackStack() }, onOpen = nav::show)
+    }
+  }
+}
+
+/**
+ * The Search room: the search at its foot and the reader over it, as the iOS app opens a result
+ * on Search's own stack.
+ */
+@Composable
+private fun SearchRoom(app: WikiSubmissionApp) {
+  val nav = rememberNavController()
+  NavHost(nav, startDestination = SearchFront) {
+    composable<SearchFront> {
+      SearchScreen(
+        app.quran,
+        app.catalog,
+        app.searches,
+        onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
+        onSura = { nav.show(Route.Sura(it)) },
+      )
+    }
+    composable<Reader> { entry ->
+      val reader = entry.toRoute<Reader>()
+      ReaderScreen(
+        chapter = reader.chapter,
+        verse = reader.verse.takeIf { it > 0 },
+        quran = app.quran,
+        catalog = app.catalog,
+        bookmarks = app.bookmarks,
+        recent = app.recent,
+        onBack = { nav.popBackStack() },
+        onSura = { nav.show(Route.Sura(it)) },
+        onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
+      )
     }
   }
 }

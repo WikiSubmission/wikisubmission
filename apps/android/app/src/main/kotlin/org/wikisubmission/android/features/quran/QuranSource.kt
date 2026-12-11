@@ -4,7 +4,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.wikisubmission.android.backend.Load
@@ -24,6 +28,18 @@ interface QuranSource {
    * `also`, with their Arabic and transliteration.
    */
   suspend fun sura(chapter: Int, translation: Translation, also: List<Translation> = emptyList()): SuraText
+
+  /** A run of one sura's verses, `first` to `last`, as a passage a search names. */
+  suspend fun passage(chapter: Int, first: Int, last: Int, translation: Translation): List<Verse>
+
+  /**
+   * The word search of one set (`verses`, `subtitles` or `footnotes`) over the whole book, as
+   * `search_quran` makes it: every word present, the closest first, `rows` at most.
+   */
+  suspend fun search(words: List<String>, phrase: String, translation: Translation, segment: String, rows: Int): JsonArray
+
+  /** The word search of the introduction and the appendices (`search_quran_documents`). */
+  suspend fun searchDocuments(words: List<String>, phrase: String, rows: Int): JsonArray
 
   /** Single verses from anywhere in the book by key, as the site's `verseTexts` reads them. */
   suspend fun texts(keys: Collection<VerseKey>, translation: Translation): Map<VerseKey, String>
@@ -72,6 +88,43 @@ class NetworkQuran(private val rest: Tables) : QuranSource {
   private fun verseColumns(translation: Translation, also: List<Translation>): String =
     (listOf("chapter_number", "verse_number", "arabic", "transliterated") + (listOf(translation) + also).distinct().map { it.column })
       .joinToString(",")
+
+  override suspend fun passage(chapter: Int, first: Int, last: Int, translation: Translation): List<Verse> =
+    SuraText.assemble(
+        rest.rows(
+          "quran_verses",
+          "select" to verseColumns(translation, emptyList()),
+          "chapter_number" to "eq.$chapter",
+          "and" to "(verse_number.gte.$first,verse_number.lte.$last)",
+          "order" to "verse_number",
+        ),
+        JsonArray(emptyList()),
+        JsonArray(emptyList()),
+        translation,
+      )
+      .numbered
+
+  override suspend fun search(words: List<String>, phrase: String, translation: Translation, segment: String, rows: Int): JsonArray =
+    rest.call(
+      "search_quran",
+      buildJsonObject {
+        put("p_words", JsonArray(words.map(::JsonPrimitive)))
+        put("p_phrase", phrase)
+        put("p_translation", translation.column)
+        put("p_segment", segment)
+        put("p_max_rows", rows)
+      },
+    )
+
+  override suspend fun searchDocuments(words: List<String>, phrase: String, rows: Int): JsonArray =
+    rest.call(
+      "search_quran_documents",
+      buildJsonObject {
+        put("p_words", JsonArray(words.map(::JsonPrimitive)))
+        put("p_phrase", phrase)
+        put("p_max_rows", rows)
+      },
+    )
 
   override suspend fun words(chapter: Int): Map<Int, List<Word>> =
     Word.byVerse(rest.rows("rpc/quran_chapter_words", "p_chapter" to "$chapter"))

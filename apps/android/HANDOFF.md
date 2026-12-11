@@ -18,7 +18,7 @@ what lasts belongs in `docs/Features/android-app.md` and `docs/Rules/android.md`
   Screenshots before and after were shown to the owner in the session, not kept in the
   repository. The reader's bar, the Quran's front and the reader's cover head followed, each as the iOS
   app's.
-- `pnpm check` passes. The 52 unit tests under `app/src/test/` pass. The flow was walked on an
+- `pnpm check` passes. The 60 unit tests under `app/src/test/` pass. The flow was walked on an
   emulator (Android 14) against the local stack and against the real text.
 - Read first: `apps/android/README.md` (commands, clean checkout, the flow to walk),
   `docs/Features/android-app.md` (what it holds against the iOS app, how it works, the dated
@@ -120,7 +120,7 @@ started.
 6. The reader's remainder: Reading's drop initial, recitation,
    the appendices and introduction a footnote opens (`docs/Features/quran-reader.md`,
    `docs/Features/reading-modes.md`).
-7. The other rooms in the iOS app's order: Explore, Search, Practices, Music, the Library, the
+7. The other rooms in the iOS app's order: Explore, Search's ranked search with SubmissionAI, Practices, Music, the Library, the
    communities, SubmissionAI, the Daily reading, notices and What's New.
 8. Notifications, which need a push service the backend does not send through yet
    (`docs/Features/notifications.md`), and widgets.

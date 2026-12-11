@@ -2,6 +2,7 @@ package org.wikisubmission.android.app
 
 import android.app.Application
 import java.io.File
+import org.wikisubmission.android.features.search.RecentSearches
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Rest
 import org.wikisubmission.android.features.quran.Bookmarks
@@ -32,6 +33,9 @@ class WikiSubmissionApp : Application() {
   lateinit var settings: ReaderSettings
     private set
 
+  lateinit var searches: RecentSearches
+    private set
+
   override fun onCreate() {
     super.onCreate()
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
@@ -42,5 +46,6 @@ class WikiSubmissionApp : Application() {
     bookmarks = Bookmarks(store)
     recent = RecentReads(store)
     settings = ReaderSettings(store)
+    searches = RecentSearches(store)
   }
 }

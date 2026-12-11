@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.player
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import org.wikisubmission.android.features.quran.ChapterTone
 import org.wikisubmission.android.design.rememberRemoteImage
 import org.wikisubmission.android.design.Remote
@@ -157,11 +159,17 @@ fun NowPlaying(
   }
   val open = showing && key != null && verses.isNotEmpty()
   val elapsed by smoothElapsed(clock.first, now.playing)
+  var fullScreen by rememberSaveable { mutableStateOf(false) }
+  if (fullScreen && item.video) FullScreenVideo(player) { fullScreen = false }
   Sheet(onDismiss = onClose, detents = Detents.Large, ambience = { Ambience(item) }) {
     Column(
       Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = WSTokens.Space.lg).padding(bottom = WSTokens.Space.md),
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
     ) {
+      // A video stands at the top, as a phone's video player sets it, out past most of the
+      // sheet's margin so a picture made for a television stands large; its picture holds its
+      // size, the thing playing rather than a cover that eases back.
+      if (item.video) VideoStage(player, { fullScreen = true }, Modifier.widened(WSTokens.Space.lg - WSTokens.Space.sm))
       if (open && key != null) {
         // The artwork small beside the title, as the stage steps aside for the verses.
         Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md), verticalAlignment = Alignment.CenterVertically) {
@@ -202,8 +210,10 @@ fun NowPlaying(
         }
       } else {
         Spacer(Modifier.weight(1f))
-        Artwork(item, WSTokens.Figure.hero, Modifier.align(Alignment.CenterHorizontally).scale(rest))
-        Spacer(Modifier.weight(1f))
+        if (!item.video) {
+          Artwork(item, WSTokens.Figure.hero, Modifier.align(Alignment.CenterHorizontally).scale(rest))
+          Spacer(Modifier.weight(1f))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
           Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
             RoleText(item.title, WSTokens.Role.heading, weight = FontWeight.SemiBold, maxLines = 1)
@@ -249,6 +259,14 @@ fun NowPlaying(
     }
   }
 }
+
+/** Runs out past its parent's margin by `by` on each side. */
+private fun Modifier.widened(by: Dp): Modifier =
+  layout { measurable, constraints ->
+    val extra = (by * 2).roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra, maxWidth = constraints.maxWidth + extra))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+  }
 
 /** What takes the artwork's place for a track: its lyrics, or what plays next. */
 private enum class TrackPanel { Lyrics, Queue }
@@ -348,7 +366,7 @@ private fun Ambience(item: PlayItem) {
  * lands when let go. The times either side beneath.
  */
 @Composable
-private fun Scrubber(elapsed: Double, duration: Double, seek: (Double) -> Unit) {
+internal fun Scrubber(elapsed: Double, duration: Double, seek: (Double) -> Unit) {
   var held by remember { mutableStateOf<Double?>(null) }
   val shown = held ?: elapsed
   val total = duration.coerceAtLeast(1.0)

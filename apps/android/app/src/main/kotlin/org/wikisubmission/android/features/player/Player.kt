@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.player
 
+import android.view.TextureView
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.net.toUri
@@ -9,6 +10,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.VideoSize
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -28,7 +30,8 @@ import androidx.media3.common.Player as Engine
  * One thing to play, as the iOS app's `Player.Item`: a verse of a recitation by its key ("2:255"),
  * its title and who recites it, the file, the album the lock screen names ("Sura 2") and the sura's
  * cover. `skipsWhenMissing` marks a verse of a recitation still being recorded, whose missing file
- * is a verse not recorded yet rather than a failure.
+ * is a verse not recorded yet rather than a failure. `video` marks a Library video, whose picture
+ * Now Playing shows (`VideoStage`).
  */
 data class PlayItem(
   val id: String,
@@ -38,6 +41,7 @@ data class PlayItem(
   val album: String? = null,
   val artwork: String? = null,
   val skipsWhenMissing: Boolean = false,
+  val video: Boolean = false,
 ) {
   /** A verse of a recitation, by its key; null for anything else. */
   val verse: VerseKey? get() = VerseKey.parse(id)
@@ -91,6 +95,34 @@ class Player(private val context: Context) {
   private val missed = MutableSharedFlow<PlayItem>(extraBufferCapacity = 1)
   val unrecorded: SharedFlow<PlayItem> = missed
 
+  /** A video's width for its height, once it says; null for sound alone. */
+  private val shape = MutableStateFlow<Float?>(null)
+  val videoAspect: StateFlow<Float?> = shape
+
+  /**
+   * The views a video's picture may be drawn in, the last shown on top: Now Playing's stage, full
+   * screen over it, picture in picture over both. The engine draws in the top one, and a view let
+   * go hands the picture back to the one beneath it.
+   */
+  private val pictures = mutableListOf<TextureView>()
+
+  /** Draws the picture in `view`, over any shown before it. */
+  fun show(view: TextureView) {
+    if (pictures.lastOrNull() === view) return
+    pictures.remove(view)
+    pictures.add(view)
+    engine.setVideoTextureView(view)
+  }
+
+  /** Lets `view` go, the picture back in the view beneath it, if any. */
+  fun hide(view: TextureView) {
+    val top = pictures.lastOrNull() === view
+    pictures.remove(view)
+    if (!top) return
+    val under = pictures.lastOrNull()
+    if (under != null) engine.setVideoTextureView(under) else engine.clearVideoTextureView(view)
+  }
+
   /** Whether the app is in front, so a verse not recorded yet is said rather than passed over. */
   var inFront: () -> Boolean = { true }
 
@@ -123,6 +155,10 @@ class Player(private val context: Context) {
         }
 
         override fun onPlayerError(error: PlaybackException) = failed()
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+          shape.value = if (videoSize.width > 0 && videoSize.height > 0) videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height else null
+        }
       },
     )
   }

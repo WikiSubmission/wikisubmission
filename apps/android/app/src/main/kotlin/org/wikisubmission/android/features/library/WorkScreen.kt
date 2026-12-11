@@ -232,7 +232,7 @@ fun WorkScreen(
       player.toggle()
       return
     }
-    player.play(listOf(PlayItem("work:${s.work.id}", s.work.title, s.work.credited.orEmpty(), file.fileUrl(s.work.title), s.work.shelfTitle, s.poster)))
+    player.play(listOf(PlayItem("work:${s.work.id}", s.work.title, s.work.credited.orEmpty(), file.fileUrl(s.work.title), s.work.shelfTitle, s.poster, video = file.kind == "video")))
     if (moment != null) player.seek(moment)
   }
 

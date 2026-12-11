@@ -1,6 +1,17 @@
 package org.wikisubmission.android.app
 
 import android.content.Intent
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import org.wikisubmission.android.features.player.VideoPicture
+import org.wikisubmission.android.features.player.pictureVideo
 import android.net.Uri
 import kotlinx.coroutines.launch
 import android.os.Bundle
@@ -25,9 +36,16 @@ class Links : ViewModel() {
   }
 }
 
-/** The app's one activity: the rooms in Compose, and the way in for a link to the site. */
+/**
+ * The app's one activity: the rooms in Compose, and the way in for a link to the site. A turn of
+ * the screen and picture in picture keep it as it is (the manifest's `configChanges`), so a video
+ * playing keeps its picture and full screen opens on the phone turned.
+ */
 class MainActivity : ComponentActivity() {
   private val links: Links by viewModels()
+
+  /** Whether the app stands as a video's picture in picture, where only the picture shows. */
+  private var picture by mutableStateOf(false)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -35,7 +53,23 @@ class MainActivity : ComponentActivity() {
     // A screen turned is the same launch: its link was opened the first time.
     if (savedInstanceState == null) open(intent)
     val app = application as WikiSubmissionApp
-    setContent { WSTheme { AppRoot(app, links.routes) } }
+    setContent {
+      WSTheme {
+        AppRoot(app, links.routes)
+        if (picture) Box(Modifier.fillMaxSize().background(Color.Black)) { VideoPicture(app.player, Modifier.fillMaxSize()) }
+      }
+    }
+  }
+
+  // A video playing goes on in picture in picture as the app is left, as on iOS.
+  override fun onUserLeaveHint() {
+    super.onUserLeaveHint()
+    pictureVideo((application as WikiSubmissionApp).player)
+  }
+
+  override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+    super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+    picture = isInPictureInPictureMode
   }
 
   override fun onNewIntent(intent: Intent) {

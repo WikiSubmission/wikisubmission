@@ -213,7 +213,8 @@ fun PrimaryAction(
 
 /**
  * An action over a picture, as the iOS app's `mediaAction`: its white label, semibold, on the
- * glass over media, a capsule; `large` stands as tall as `PrimaryAction`.
+ * glass over media, a capsule; `large` is set as `PrimaryAction` is, as tall, its label and glyph
+ * at the same size, so the two read as one pair.
  */
 @Composable
 fun MediaAction(
@@ -232,11 +233,11 @@ fun MediaAction(
       .border(WSTokens.hairline, WSTokens.Color.mediaGlassStroke.color, CircleShape)
       .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
       .padding(horizontal = if (large) WSTokens.Space.controlX else WSTokens.Space.sm),
-    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs, Alignment.CenterHorizontally),
+    horizontalArrangement = Arrangement.spacedBy(if (large) WSTokens.Space.sm else WSTokens.Space.xs, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = ink.color)
-    RoleText(label, WSTokens.Role.labelSm, tone = ink, weight = FontWeight.SemiBold, maxLines = 1)
+    if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(if (large) WSTokens.Icon.md else WSTokens.Icon.sm), tint = ink.color)
+    RoleText(label, if (large) WSTokens.Role.lead else WSTokens.Role.labelSm, tone = ink, weight = FontWeight.SemiBold, maxLines = 1)
   }
 }
 

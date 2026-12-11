@@ -405,7 +405,7 @@ private fun DailyCover(day: QuranDay, kind: String, reference: String, future: B
         Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
           if (study != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm), verticalAlignment = Alignment.CenterVertically) {
-              PrimaryAction(stringResource(R.string.learn), study, Modifier.weight(1f), glyph = R.drawable.book)
+              PrimaryAction(stringResource(R.string.learn), study, Modifier.weight(1f), glyph = R.drawable.book_outline)
               if (cards != null) MediaAction(stringResource(R.string.flashcards), cards, glyph = R.drawable.cards_glyph)
             }
           } else if (cards != null) {

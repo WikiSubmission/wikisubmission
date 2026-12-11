@@ -115,7 +115,7 @@ fun DailyCard(day: QuranDay, onOpen: () -> Unit, onLearn: () -> Unit, onCards: (
       }
       if (day.hasStudy || day.hasCards) {
         Row(Modifier.padding(top = WSTokens.Space.xs), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-          if (day.hasStudy) PrimaryAction(stringResource(R.string.learn), onLearn, Modifier.width(IntrinsicSize.Max), glyph = R.drawable.book)
+          if (day.hasStudy) PrimaryAction(stringResource(R.string.learn), onLearn, Modifier.width(IntrinsicSize.Max), glyph = R.drawable.book_outline)
           if (day.hasCards) MediaAction(stringResource(R.string.flashcards), onCards, glyph = R.drawable.cards_glyph)
         }
       }

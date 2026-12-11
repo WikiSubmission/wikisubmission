@@ -126,7 +126,7 @@ fun QuranHead(
       GlassAction(stringResource(R.string.bookmarks), R.drawable.bookmark_outline, onBookmarks)
       GlassAction(
         stringResource(R.string.random),
-        R.drawable.casino,
+        R.drawable.dice_glyph,
         onClick = { DayVerses.random(chapters)?.let(onVerse) },
         description = stringResource(R.string.random_verse),
       )

@@ -3,6 +3,7 @@ package org.wikisubmission.android.design
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,5 +99,31 @@ fun GroupedRow(
         )
       }
     }
+  }
+}
+
+/**
+ * One choice of a list in a grouped section, as the iOS app's `ChoiceRows`: its words, a line
+ * beneath where there is one, and the accent's check at the end of the chosen one. A press on the
+ * chosen one lets it go, so a choice can be undone; the caller decides by `onClick`.
+ */
+@Composable
+fun ChoiceRow(label: String, chosen: Boolean, onClick: () -> Unit, detail: String? = null, enabled: Boolean = true, badge: @Composable () -> Unit = {}) {
+  Row(
+    Modifier.fillMaxWidth()
+      .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+      .heightIn(min = WSTokens.Space.hit)
+      .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(Modifier.weight(1f)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+        RoleText(label, WSTokens.Role.label, maxLines = 2)
+        badge()
+      }
+      if (!detail.isNullOrEmpty()) RoleText(detail, WSTokens.Role.caption, tone = WSTokens.Color.ink3, maxLines = 1)
+    }
+    if (chosen) Icon(painterResource(R.drawable.check), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.accent.color)
   }
 }

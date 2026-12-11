@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.account
 
+import org.wikisubmission.android.features.communities.Community
 import org.wikisubmission.android.backend.Vault
 import kotlinx.serialization.json.Json
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -64,13 +65,26 @@ data class Profile(
   val avatarPath: String?,
   val role: Role,
   val createdAt: String?,
+  /** A key of `Religion`, as given, or none yet. */
+  val religion: String? = null,
+  /** The physical community, a Submitter's alone. */
+  val communityId: String? = null,
 ) {
   companion object {
-    const val COLUMNS = "display_name,email,avatar_url,avatar_path,role,created_at"
+    const val COLUMNS = "display_name,email,avatar_url,avatar_path,role,created_at,religion,community_id"
 
     fun from(row: JsonObject): Profile {
       fun text(name: String) = row[name]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }?.takeIf { it.isNotEmpty() }
-      return Profile(text("display_name"), text("email"), text("avatar_url"), text("avatar_path"), Role.of(text("role")), text("created_at"))
+      return Profile(
+        text("display_name"),
+        text("email"),
+        text("avatar_url"),
+        text("avatar_path"),
+        Role.of(text("role")),
+        text("created_at"),
+        text("religion"),
+        text("community_id"),
+      )
     }
 
     /** The copy kept on the phone, `user`'s alone: the row as the server sent it, under its owner's id. */
@@ -200,6 +214,41 @@ class Account(
     )
     loadProfile()
   }
+
+  /** The religion, given through `set_religion`. Leaving Submitter leaves a community, as the database does. */
+  suspend fun setReligion(religion: Religion) {
+    val token = auth.accessToken() ?: return
+    rest.signed(token).perform("set_religion", buildJsonObject { put("p_religion", religion.wire) })
+    loadProfile()
+  }
+
+  /** No religion given, which leaves a community too, as the database does. */
+  suspend fun removeReligion() {
+    val token = auth.accessToken() ?: return
+    rest.signed(token).perform("remove_religion", buildJsonObject {})
+    loadProfile()
+  }
+
+  /** The person's own community, or none, through `set_member` as the site's community row sets it. */
+  suspend fun setCommunity(id: String?) {
+    val me = auth.session.value?.user?.id ?: return
+    val token = auth.accessToken() ?: return
+    rest.signed(token).perform(
+      "set_member",
+      buildJsonObject {
+        put("p_target", me)
+        put("p_patch", buildJsonObject { put("community_id", id) })
+      },
+    )
+    loadProfile()
+  }
+
+  /** The published communities, with the areas and vicinities a chooser groups and names them by. */
+  suspend fun communities(): Community.Directory = Community.directory(rest)
+
+  /** A community's name by its id, since the profile holds the id alone. */
+  suspend fun communityName(id: String): String? =
+    rest.rows("communities", "select" to "id,name,locality", "id" to "eq.$id", "limit" to "1").firstOrNull()?.jsonObject?.let { Community.from(it).city }
 
   /** Signs out on this phone; the site and other devices stay signed in. */
   suspend fun signOut() {

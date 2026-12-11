@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -108,12 +109,15 @@ fun GlassAction(
   modifier: Modifier = Modifier,
   description: String? = label,
   large: Boolean = false,
+  tone: Tone = WSTokens.Color.ink1,
+  enabled: Boolean = true,
 ) {
+  val ink = if (enabled) tone else WSTokens.Color.ink3
   Row(
     modifier.heightIn(min = if (large) WSTokens.Space.hitLg else WSTokens.Space.hitSm)
       .clip(CircleShape)
       .floatingGlass(CircleShape)
-      .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+      .clickable(enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick)
       .padding(horizontal = if (label == null) WSTokens.Space.xs else WSTokens.Space.controlXSm),
     horizontalArrangement = Arrangement.spacedBy(if (large) WSTokens.Space.sm else WSTokens.Space.xs, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,
@@ -123,12 +127,40 @@ fun GlassAction(
         painterResource(glyph),
         contentDescription = if (label == null) description else null,
         Modifier.size(if (large) WSTokens.Icon.md else WSTokens.Icon.sm),
-        tint = WSTokens.Color.ink1.color,
+        tint = ink.color,
       )
     }
-    if (label != null) RoleText(label, if (large) WSTokens.Role.lead else WSTokens.Role.labelSm, weight = FontWeight.SemiBold, maxLines = 1)
+    if (label != null) RoleText(label, if (large) WSTokens.Role.lead else WSTokens.Role.labelSm, tone = ink, weight = FontWeight.SemiBold, maxLines = 1)
   }
 }
+
+/**
+ * The one action that leads, as the iOS app's `primaryAction`: the accent's tinted glass across
+ * the width given it, a large hit tall, its label white and semibold. While `busy` a spinner
+ * stands where the label was, so the button keeps its size.
+ */
+@Composable
+fun PrimaryAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false) {
+  val on = enabled && !busy
+  Box(
+    modifier.fillMaxWidth()
+      .heightIn(min = WSTokens.Space.hitLg)
+      .clip(CircleShape)
+      .background(WSTokens.Color.tinted.color.copy(alpha = if (enabled || busy) 1f else DIMMED))
+      .clickable(enabled = on, onClickLabel = label, role = Role.Button, onClick = onClick)
+      .padding(horizontal = WSTokens.Space.md),
+    contentAlignment = Alignment.Center,
+  ) {
+    if (busy) {
+      CircularProgressIndicator(Modifier.size(WSTokens.Icon.md), color = WSTokens.Color.accentInk.color, strokeWidth = WSTokens.hairline * 2)
+    } else {
+      RoleText(label, WSTokens.Role.lead, tone = WSTokens.Color.accentInk, weight = FontWeight.SemiBold, maxLines = 1)
+    }
+  }
+}
+
+/** A filled action that cannot be taken yet, held back as the system dims a disabled button. */
+private const val DIMMED = 0.45f
 
 /** How far through, as the system's linear progress: a capsule track and its fill in one ink. */
 @Composable

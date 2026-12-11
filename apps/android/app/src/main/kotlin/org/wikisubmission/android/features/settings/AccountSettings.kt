@@ -1,5 +1,9 @@
 package org.wikisubmission.android.features.settings
 
+import org.wikisubmission.android.features.account.CommunitySheet
+import org.wikisubmission.android.features.account.ReligionSheet
+import org.wikisubmission.android.features.account.Religion
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,8 +65,9 @@ import org.wikisubmission.tokens.style
 /**
  * The account's sections of Settings, as the iOS app's: signed in, who it is (their picture, their
  * name, the address with the provider it signs in with, a role above member beneath at the
- * trailing end), then Name, with since when beneath; signed out, the two ways in on the page's
- * ground. Religion, community, the picture and Permissions are not on Android yet.
+ * trailing end), then Name, Religion and, for a Submitter, Community, with since when beneath;
+ * signed out, the two ways in on the page's ground. The picture and Permissions are not on
+ * Android yet.
  */
 @Composable
 fun AccountSections() {
@@ -70,6 +75,12 @@ fun AccountSections() {
   val user by account.user.collectAsStateWithLifecycle()
   val profile by account.profile.collectAsStateWithLifecycle()
   var naming by rememberSaveable { mutableStateOf(false) }
+  var choosingReligion by rememberSaveable { mutableStateOf(false) }
+  var choosingCommunity by rememberSaveable { mutableStateOf(false) }
+  // The community's name, read by its id, since the profile holds the id alone.
+  val communityName by produceState<String?>(null, profile?.communityId) {
+    value = profile?.communityId?.let { id -> runCatching { account.communityName(id) }.getOrNull() }
+  }
   val signedIn = user
   if (signedIn == null) {
     SignInButtons(Modifier.padding(horizontal = WSTokens.Space.md))
@@ -83,10 +94,24 @@ fun AccountSections() {
     }
     GroupedSection(
       footer = since(profile?.createdAt ?: signedIn.createdAt)?.let { stringResource(R.string.member_since, it) },
-      rows = listOf({ GroupedRow(stringResource(R.string.name), value = profile?.displayName.orEmpty()) { naming = true } }),
+      rows =
+        listOfNotNull(
+          { GroupedRow(stringResource(R.string.name), value = profile?.displayName.orEmpty()) { naming = true } },
+          {
+            val religion = Religion.of(profile?.religion)?.let { stringResource(it.label) } ?: stringResource(R.string.none)
+            GroupedRow(stringResource(R.string.religion), value = religion) { choosingReligion = true }
+          },
+          if (Religion.of(profile?.religion) == Religion.Submitter) {
+            { GroupedRow(stringResource(R.string.community), value = communityName ?: stringResource(R.string.none)) { choosingCommunity = true } }
+          } else {
+            null
+          },
+        ),
     )
   }
   if (naming) NameSheet(profile?.displayName.orEmpty(), onClose = { naming = false })
+  if (choosingReligion) ReligionSheet(profile, onClose = { choosingReligion = false })
+  if (choosingCommunity) CommunitySheet(profile, onClose = { choosingCommunity = false })
 }
 
 /** Who is signed in: the picture, the name, and the address with the provider's mark before it. */

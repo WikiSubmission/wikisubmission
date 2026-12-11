@@ -33,8 +33,8 @@ What it has, against the iOS app:
 | Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses and suras, kept on the phone and, signed in, on the account, by period | Every kind, notes and tags |
-| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Member since) or the ways in; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with religion, community, the picture's editor, Permissions, Notices, the city, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
-| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name changed, Sign out and Delete account | The same, Apple's sheet native; onboarding asks religion and community; what follows an account (bookmarks, history, the city, settings) |
+| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with the picture's editor, Permissions, Notices, the city, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
+| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings, Sign out and Delete account | The same, Apple's sheet native; onboarding asks religion and community; what follows an account (bookmarks, history, the city, settings) |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
 Not there yet: the rest of what follows an account (history, the city, settings), the packs other than the Quran's,
@@ -229,7 +229,13 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
   an Android OAuth client and the signing key's fingerprint, which wait on the release key. So no
   server change was needed. Deleting an account sends no Apple code, so the site does not revoke
   Apple's grant (it answers `apple: "none"`); the person can remove it in their Apple settings.
-- 2026-12-10: Left out of accounts for now: religion and community, onboarding and arrival, the
+- 2026-12-10: Religion and community are chosen from Settings in sheets as the iOS app's
+  `ReligionStep` and `CommunityStep` raise there, through the same `set_religion`,
+  `remove_religion` and `set_member` calls. With no city on Android yet, the chooser puts the
+  region holding the person's community first and then the phone's country's, with no Nearby mark,
+  and a search that names a place no community is in says nothing matches rather than naming it,
+  since that needs the geocoder the city brings. Nothing asks for them after a sign-in yet.
+- 2026-12-10: Left out of accounts for now: onboarding and arrival, the
   picture's editor, Permissions, history, city and settings, and
   reporting the app's version to `member_app_versions`. Passkeys stay on the site, as for iOS.
 - 2026-12-10: Settings holds About, Support us and Reset app; the account, Notices, the city,

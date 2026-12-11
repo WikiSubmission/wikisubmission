@@ -170,6 +170,10 @@ class ContentStore(file: File) {
         "quran_subtitles" to listOf(listOf("chapter_number", "verse_number")),
         "quran_verse_notes" to listOf(listOf("verse_id")),
         "quran_document_blocks" to listOf(listOf("document", "position")),
+        "library_catalog" to listOf(listOf("shelf_id"), listOf("slug")),
+        "library_resources" to listOf(listOf("work_id")),
+        "library_work_topics" to listOf(listOf("work_id")),
+        "library_text_parts" to listOf(listOf("work_id", "position")),
       )
 
     fun at(context: Context) = ContentStore(File(context.noBackupFilesDir, "content.sqlite"))

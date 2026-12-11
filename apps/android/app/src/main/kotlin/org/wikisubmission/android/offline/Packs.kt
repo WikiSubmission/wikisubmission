@@ -20,9 +20,11 @@ import okhttp3.Request
  * Keeps the phone's copy of the packs current, as the iOS app's `Packs`. At launch, each time the
  * app comes to the front and when a connection returns, at most once in `INTERVAL` after a check
  * that took every pack it needed, it reads the manifest (`GET <site>/api/packs`) and fetches and
- * imports each pack whose version differs from the one held. Android takes the `quran` pack
- * alone, since it has no screens yet for what the others carry. It never holds a screen: a read
- * answers from what the store holds, and from the network while a pack is not held.
+ * imports each pack whose version differs from the one held. A pack's version follows its tables,
+ * so content changed on the server is a new version and comes down at the next check, and
+ * `changed` has the screens showing it read again. Android takes the packs it has screens for:
+ * the Quran and the Library. It never holds a screen: a read answers from what the store holds,
+ * and from the network while a pack is not held.
  */
 class Packs(
   private val store: ContentStore,
@@ -132,7 +134,7 @@ class Packs(
     const val FORMAT = 2
 
     /** The packs this app takes, in the contract's order. */
-    val TAKEN = listOf("quran")
+    val TAKEN = listOf("quran", "library", "library-text")
 
     /** The tables each pack carries (`PACK_TABLES`), which a pack is held to whole. */
     val TABLES: Map<String, Set<String>> =
@@ -149,6 +151,18 @@ class Packs(
             "quran_document_blocks",
             "quran_reciters",
           ),
+        "library" to
+          setOf(
+            "library_shelves",
+            "library_catalog",
+            "library_works",
+            "library_resources",
+            "library_topics",
+            "library_work_topics",
+            "library_counts",
+            "library_topic_counts",
+          ),
+        "library-text" to setOf("library_text_parts"),
       )
 
     /** The least time between two complete checks, as the iOS app's. */

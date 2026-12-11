@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.library
 
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -422,6 +424,18 @@ data class LibraryCatalog(val sections: List<LibrarySection>, val counts: Map<St
  * iOS app's `LibraryAPI`. Android has no `library` pack yet, so they come from the network alone.
  */
 class LibraryReads(private val tables: Tables) {
+  private val revisions = MutableStateFlow(0)
+
+  /**
+   * Counts the newer copies of the Library's packs taken since launch: the screens read again as
+   * it moves, so a change on the server shows without leaving the page.
+   */
+  val revision: StateFlow<Int> = revisions
+
+  fun changed() {
+    revisions.value += 1
+  }
+
   /** The sections with their series; `listed` keeps to those the browsing surfaces show. */
   suspend fun sections(listed: Boolean = true): List<LibrarySection> {
     val all = tables.rows("library_shelves", "select" to "id,parent_id,slug,title,description,position,sort,listed,visibility", "order" to "position,title", "limit" to "500")

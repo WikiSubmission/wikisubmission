@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.library
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -163,7 +164,12 @@ fun WorkScreen(
   val open = LocalOpen.current
   val scope = rememberCoroutineScope()
   var tries by remember { mutableIntStateOf(0) }
-  val load by produceState<Load<Study?>>(Load.Waiting, slug, tries) { value = Load.of { Study.read(reads, slug) } }
+  // Read again as a newer copy of the Library comes down, the page standing as it was meanwhile.
+  val revision by reads.revision.collectAsStateWithLifecycle()
+  val load by produceState<Load<Study?>>(Load.Waiting, slug, tries, revision) {
+    val fresh = Load.of { Study.read(reads, slug) }
+    if (fresh is Load.Ready || value !is Load.Ready) value = fresh
+  }
   val study = (load as? Load.Ready)?.value
   var pdfPage by remember { mutableIntStateOf(page ?: 1) }
   var pdfFile by remember { mutableStateOf<File?>(null) }

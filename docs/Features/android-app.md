@@ -40,11 +40,11 @@ What it has, against the iOS app:
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account; the first launch's onboarding (the welcome, the religion and community for an account, the city, Ready) | The same, Apple's sheet native, the onboarding's backdrop, the earlier app's step, notifications, SubmissionAI and the arrival; what follows an account (bookmarks, history, settings) |
 | History | What was read, listened to and searched, the phone's for a guest and the account's when signed in, by period with each period folding, filtered (All, Reading, Listening, Searches) and found within; a row opens where the reader left it or runs its search again, a swipe forgets it, the menu pauses or forgets the last hour, today or everything | The same, with the questions asked of SubmissionAI |
 | A topic's page | Its title folding into the bar, Overview (the account or the Library's entry, then its passages, a verse opening its sheet), Library (each work's statements with their quotes numbered beneath, each ending in its place), Works, the last two narrowed by kind of work, a work opening on its own screen | The same |
-| The Library | Its front with a door to each section and each shelf's works in a row; a section with its series as chips, found by words, ordered and narrowed by kind and year in Options, and Show more; the search sheet, grouped by section; a work's page with its title, credit and about, a recording or a video played in the app's player, the video in Now Playing and full screen from a citation's moment, a PDF read in place and whole from Open the PDF, shared, Read in the reader, Download, Also at, an issue's articles at their pages, its topics, a post's text with its verses linked and Arabic set right to left, a long work's contents a page at a time, About this work and Identifiers; kept as a bookmark and counted in History | The same, read from the library's pack offline, and Ask |
+| The Library | Its front with a door to each section and each shelf's works in a row; a section with its series as chips, found by words, ordered and narrowed by kind and year in Options, and Show more; the search sheet, grouped by section; a work's page with its title, credit and about, a recording or a video played in the app's player, the video in Now Playing and full screen from a citation's moment, a PDF read in place and whole from Open the PDF, shared, Read in the reader, Download, Also at, an issue's articles at their pages, its topics, a post's text with its verses linked and Arabic set right to left, a long work's contents a page at a time, About this work and Identifiers; kept as a bookmark and counted in History | The same, and Ask |
 | Music | Its own room: the featured tracks as cards (Featured or Playing, a note where there is no artwork), Favorites and Shuffle; Tracks six to a column, Genres, Artists; the field finding tracks and artists; Tracks, Artists, an artist (Featured, Tracks, About, Collaborators), a genre, Favorites (on the phone and the account); a track held or its row's menu offering Play Next, Favorite, each artist and Share; Now Playing with the heart, Lyrics, shuffle, repeat and Playing Next | The same, with AirPlay and the lyrics turned off staying off |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks, History, the introduction and appendices (with `?block=`), the Daily reading on a day, a topic, Music's pages, the Library, a section and a work | Every route |
 
-Not there yet: the rest of what follows an account (settings), the packs other than the Quran's,
+Not there yet: the rest of what follows an account (settings), the packs other than the Quran's and the Library's,
 SubmissionAI, Practices, the communities, notifications,
 widgets, and the parts of Settings those hold.
 
@@ -95,12 +95,16 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   network, and say so with Try again when there is none.
 - **Offline.** As the iOS app's packs (`docs/Features/offline.md`): `offline/Packs.kt` reads the
   manifest at launch, on coming to the front and when the connection returns, at most once in two
-  minutes after a check that took everything, and imports a newer `quran` pack into the phone's
+  minutes after a check that took everything, and imports a newer `quran`, `library` or
+  `library-text` pack into the phone's
   SQLite copy (`offline/ContentStore.kt`) as it is read, each table into a new copy swapped in in
   one transaction, after `PackReader` holds it to the contract. `PackedTables` answers PostgREST's
-  reads as SQL over it, and works out `quran_chapter_words` and the word search
-  (`offline/LocalSearch.kt`) as the server's functions do, so the screens decode one shape
-  either way. Settings says Offline with Ready, Downloading, Not downloaded yet or Needs a
+  reads as SQL over it, and works out `quran_chapter_words`, the word search
+  (`offline/LocalSearch.kt`), a work's topics and the Library's counts as the server does, so the
+  screens decode one shape either way. A pack's version follows its tables, so a change on the
+  server comes down at the next check, and the Library's screens read again as it lands
+  (`LibraryReads.revision`). The Library's packs hold what anyone may see, so a member signed in
+  reads the network first and the phone's copy only where it fails, as on iOS. Settings says Offline with Ready, Downloading, Not downloaded yet or Needs a
   connection.
 - **The text.** A sura's rows are assembled as on iOS (`SuraText.assemble`): verse 0 is the
   Basmalah and is not a numbered verse, a subtitle and a footnote belong to their verse, and the
@@ -266,8 +270,9 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   (`design/Segmented.kt`).
 - 2026-12-11: The Library is the iOS app's (`features/library`), on Explore's stack and every
   stack a link lands on: the front, a section, the search, a work and a page of a long one, read
-  from the same tables and views. It reads over the network alone, where iOS keeps the library's
-  pack. A video plays in the app's one player, its picture at the top of Now Playing at its own
+  from the same tables and views, from the `library` and `library-text` packs where the phone
+  holds them. A read the packs do not carry (a recording's picture, an issue's articles, the
+  credits' roles) asks the network. A video plays in the app's one player, its picture at the top of Now Playing at its own
   shape (`features/player/VideoStage.kt`); a tap, the expand glyph or the phone turned opens it
   full screen on its side, and leaving the app while it plays keeps it in picture in picture. The
   activity keeps itself through a turn of the screen (`configChanges`) so the picture goes on. A PDF is fetched once to the cache and drawn by the system's `PdfRenderer`; a file

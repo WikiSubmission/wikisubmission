@@ -355,7 +355,8 @@ private fun SubjectWall(topics: TopicReads, ways: ExploreWays) {
 private fun LibrarySection(library: LibraryReads, ways: ExploreWays, band: Boolean) {
   var shelves by remember { mutableStateOf(LibraryShelves.kept) }
   var searching by remember { mutableStateOf(false) }
-  LaunchedEffect(Unit) {
+  val revision by library.revision.collectAsStateWithLifecycle()
+  LaunchedEffect(revision) {
     runCatching { library.catalog() }.getOrNull()?.let {
       LibraryShelves.kept = it
       shelves = it

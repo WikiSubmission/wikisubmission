@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.library
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +74,9 @@ private object CatalogKept {
 @Composable
 fun LibraryHome(reads: LibraryReads, onBack: () -> Unit, onSection: (String, String?) -> Unit, onWork: (String) -> Unit) {
   var tries by remember { mutableIntStateOf(0) }
-  val load by produceState<Load<LibraryCatalog>>(CatalogKept.catalog?.let { Load.Ready(it) } ?: Load.Waiting, tries) {
+  // Read again as a newer copy of the Library comes down.
+  val revision by reads.revision.collectAsStateWithLifecycle()
+  val load by produceState<Load<LibraryCatalog>>(CatalogKept.catalog?.let { Load.Ready(it) } ?: Load.Waiting, tries, revision) {
     val fresh = Load.of { reads.catalog() }
     if (fresh is Load.Ready) CatalogKept.catalog = fresh.value
     if (fresh is Load.Ready || value !is Load.Ready) value = fresh
@@ -160,7 +163,8 @@ fun LibrarySectionScreen(reads: LibraryReads, slug: String, series: String?, onB
   val scope = rememberCoroutineScope()
   var tries by remember { mutableIntStateOf(0) }
   var bare by remember { mutableStateOf(false) }
-  val load by produceState<Load<LibrarySection?>>(Load.Waiting, slug, tries) {
+  val revision by reads.revision.collectAsStateWithLifecycle()
+  val load by produceState<Load<LibrarySection?>>(Load.Waiting, slug, tries, revision) {
     value = Load.of {
       val whole = reads.sections(listed = false).firstOrNull { it.shelf.slug == slug } ?: return@of null
       // A series set off the pages, or holding nothing, leaves the choice unless a link named it.
@@ -198,7 +202,7 @@ fun LibrarySectionScreen(reads: LibraryReads, slug: String, series: String?, onB
     }
     reading = false
   }
-  LaunchedEffect(shelf?.id, sort, kind, year, asked) { read(next = false) }
+  LaunchedEffect(shelf?.id, sort, kind, year, asked, revision) { read(next = false) }
   // An emptied field shows the shelf whole again.
   LaunchedEffect(query) { if (query.isEmpty()) asked = "" }
 

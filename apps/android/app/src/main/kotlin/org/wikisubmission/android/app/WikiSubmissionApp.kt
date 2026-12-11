@@ -144,12 +144,12 @@ class WikiSubmissionApp : Application() {
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
     val content = ContentStore.at(this)
     packs = Packs(content, AppConfig.siteUrl)
-    val tables = PackedTables(content, packs, rest)
+    val tables = PackedTables(content, packs, rest) { this::account.isInitialized && account.user.value != null }
     quran = TableQuran(tables)
     days = DayVerses(rest)
     daily = DailyReads(rest)
     topics = TopicReads(rest)
-    library = org.wikisubmission.android.features.library.LibraryReads(rest)
+    library = org.wikisubmission.android.features.library.LibraryReads(tables)
     catalog = Catalog(quran, DocumentReads(tables))
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)
@@ -181,7 +181,12 @@ class WikiSubmissionApp : Application() {
     // as the iOS app checks them; a newer Quran has the names and voices read again.
     scope.launch { packs.refresh() }
     scope.launch { connection.returned.collect { packs.refresh(now = true) } }
-    scope.launch { packs.changed.collect { if (it == "quran") catalog.refresh() } }
+    scope.launch {
+      packs.changed.collect {
+        if (it == "quran") catalog.refresh()
+        if (it == "library" || it == "library-text") library.changed()
+      }
+    }
     account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history, favorites = favorites)
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {

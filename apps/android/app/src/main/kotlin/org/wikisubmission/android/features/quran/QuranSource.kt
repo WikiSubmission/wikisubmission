@@ -60,8 +60,11 @@ interface QuranSource {
   suspend fun notes(keys: Collection<VerseKey>): Map<VerseKey, VerseNote>
 }
 
-/** The Quran from the tables, the reads the site and the iOS app make. */
-class NetworkQuran(private val rest: Tables) : QuranSource {
+/**
+ * The Quran from the tables, the reads the site and the iOS app make: through PostgREST, or the
+ * phone's copy of the `quran` pack where it is held (`PackedTables`), which answers the same reads.
+ */
+class TableQuran(private val rest: Tables) : QuranSource {
   override suspend fun chapters(): List<Chapter> =
     rest.rows("quran_chapters", "select" to Chapter.columns, "order" to "chapter_number")
       .map { Chapter.from(it.jsonObject) }
@@ -169,6 +172,12 @@ class Catalog(private val source: QuranSource) {
     if (state.value is Load.Ready) return
     state.value = Load.Waiting
     state.value = Load.of { source.chapters() }
+  }
+
+  /** The names and voices read again, after a newer copy of the Quran came. */
+  suspend fun refresh() {
+    runCatching { source.chapters() }.onSuccess { state.value = Load.Ready(it) }
+    runCatching { source.reciters() }.onSuccess { voices.value = it }
   }
 
   fun chapter(number: Int): Chapter? = (state.value as? Load.Ready)?.value?.firstOrNull { it.number == number }

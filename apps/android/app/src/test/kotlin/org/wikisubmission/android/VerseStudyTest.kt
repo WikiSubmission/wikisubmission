@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.wikisubmission.android.backend.Tables
-import org.wikisubmission.android.features.quran.NetworkQuran
+import org.wikisubmission.android.features.quran.TableQuran
 import org.wikisubmission.android.features.quran.Translation
 import org.wikisubmission.android.features.quran.VerseKey
 import org.wikisubmission.android.features.quran.VerseNote
@@ -70,7 +70,7 @@ class VerseStudyTest {
           "quran_verses" to """[{"verse_id":"3:2","english":"GOD: there is no god except He"}]""",
         ),
       )
-    val study = VerseStudy.read(NetworkQuran(book), VerseKey(2, 255), Translation.English)
+    val study = VerseStudy.read(TableQuran(book), VerseKey(2, 255), Translation.English)
     assertEquals(1, study.words.size)
     assertEquals(listOf(VerseKey(3, 2)), study.note?.related)
     assertEquals("GOD: there is no god except He", study.relatedTexts[VerseKey(3, 2)])
@@ -80,7 +80,7 @@ class VerseStudyTest {
   @Test
   fun `a study keeps what it read when a part fails`() = runTest {
     val book = Book(mapOf("quran_verse_notes" to "[]"))
-    val study = VerseStudy.read(NetworkQuran(book), VerseKey(2, 255), Translation.English)
+    val study = VerseStudy.read(TableQuran(book), VerseKey(2, 255), Translation.English)
     assertTrue(study.words.isEmpty())
     assertNull(study.note)
   }

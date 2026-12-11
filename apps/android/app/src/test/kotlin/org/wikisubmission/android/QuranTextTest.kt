@@ -14,7 +14,7 @@ import org.junit.Test
 import org.wikisubmission.android.backend.Tables
 import org.wikisubmission.android.features.quran.Chapter
 import org.wikisubmission.android.features.quran.Marks
-import org.wikisubmission.android.features.quran.NetworkQuran
+import org.wikisubmission.android.features.quran.TableQuran
 import org.wikisubmission.android.features.quran.SuraText
 import org.wikisubmission.android.features.quran.Translation
 import org.wikisubmission.android.features.quran.VerseKey
@@ -133,7 +133,7 @@ class QuranTextTest {
    */
   @Test fun asksOnlyForColumnsTheSchemaHas() = runTest {
     val asked = Asked()
-    val quran = NetworkQuran(asked)
+    val quran = TableQuran(asked)
     quran.chapters()
     for (translation in Translation.entries) {
       quran.sura(2, translation)

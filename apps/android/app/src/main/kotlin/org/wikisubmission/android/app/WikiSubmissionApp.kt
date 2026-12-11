@@ -12,7 +12,7 @@ import org.wikisubmission.android.features.quran.ReaderSettings
 import org.wikisubmission.android.features.quran.RecentReads
 import org.wikisubmission.android.features.quran.Catalog
 import org.wikisubmission.android.features.quran.DayVerses
-import org.wikisubmission.android.features.quran.NetworkQuran
+import org.wikisubmission.android.features.quran.TableQuran
 import org.wikisubmission.android.features.quran.QuranSource
 import org.wikisubmission.android.features.quran.Recitation
 import org.wikisubmission.android.features.player.Player
@@ -20,6 +20,9 @@ import org.wikisubmission.android.features.account.Account
 import org.wikisubmission.android.backend.Auth
 import org.wikisubmission.android.backend.KeystoreVault
 import org.wikisubmission.android.backend.Connection
+import org.wikisubmission.android.offline.ContentStore
+import org.wikisubmission.android.offline.PackedTables
+import org.wikisubmission.android.offline.Packs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,6 +62,9 @@ class WikiSubmissionApp : Application() {
 
   val connection = Connection()
 
+  lateinit var packs: Packs
+    private set
+
   /** The app's own work that outlives a screen: a sign-in's return, a reset's sign-out. */
   val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -81,7 +87,9 @@ class WikiSubmissionApp : Application() {
   override fun onCreate() {
     super.onCreate()
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
-    quran = NetworkQuran(rest)
+    val content = ContentStore.at(this)
+    packs = Packs(content, AppConfig.siteUrl)
+    quran = TableQuran(PackedTables(content, packs, rest))
     days = DayVerses(rest)
     catalog = Catalog(quran)
     val store = LocalStore(File(filesDir, "local.json"))
@@ -94,11 +102,16 @@ class WikiSubmissionApp : Application() {
     recitation = Recitation(this, player, catalog, settings)
     val auth = Auth(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey, KeystoreVault(File(noBackupFilesDir, "vault")))
     connection.start(this)
+    // The packs at launch, on each coming to the front, and at once when a connection returns,
+    // as the iOS app checks them; a newer Quran has the names and voices read again.
+    scope.launch { packs.refresh() }
+    scope.launch { connection.returned.collect { packs.refresh(now = true) } }
+    scope.launch { packs.changed.collect { if (it == "quran") catalog.refresh() } }
     account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, connection = connection)
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {
-          started++
+          if (started++ == 0) scope.launch { packs.refresh() }
         }
 
         override fun onActivityStopped(activity: Activity) {

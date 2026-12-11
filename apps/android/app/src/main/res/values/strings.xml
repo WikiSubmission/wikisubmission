@@ -160,4 +160,9 @@
   <string name="delete_account_question">Delete your account?</string>
   <string name="delete_account_explained">Your account and everything kept with it are removed, in the app and on the site. This cannot be undone.</string>
   <string name="account_not_deleted">Account not deleted</string>
+  <string name="offline">Offline</string>
+  <string name="offline_ready">Ready</string>
+  <string name="offline_downloading">Downloading</string>
+  <string name="offline_not_yet">Not downloaded yet</string>
+  <string name="offline_needs_connection">Needs a connection</string>
 </resources>

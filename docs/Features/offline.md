@@ -141,18 +141,28 @@ app implements the same thing against the same server.
 
 ## On the phone (Android)
 
-Not built. The Android app reads the Quran from the tables over the network and needs a
-connection (`docs/Features/android-app.md`). Its screens ask one interface, `QuranSource`, so the
-`quran` pack, imported into the app's own database as on iOS, takes the network's place there
-with no screen changed. Bookmarks are the one thing it keeps, in its own file (`LocalStore.kt`), and they work
-with no connection; their list shows a verse's key without its words until the text can be read.
+- The `quran` pack alone, since the app has no Library or communities yet
+  (`apps/android/app/src/main/kotlin/org/wikisubmission/android/offline/`). `Packs.kt` checks
+  the manifest at launch, on coming to the front and when the connection returns, at most once in
+  two minutes after a complete check, and takes a newer version; `PackReader.kt` holds it to the
+  contract as the iOS app's does; `ContentStore.kt` keeps it in `no_backup/content.sqlite`, each
+  table swapped in whole in one transaction, its Boolean and JSON columns noted in
+  `pack_columns`.
+- The screens' reads are PostgREST's, answered from the store first where the pack is held
+  (`PackedTables.kt`), and from the network where it is not or the read fails, so a screen is
+  the same either way. `quran_chapter_words` and the word search (`LocalSearch.kt`) are worked
+  out on the phone as on iOS. The day's verse, recitations and everything an account keeps stay
+  online; bookmarks are kept on the phone (`LocalStore.kt`).
+- Settings has the Offline row (Ready, Downloading, Not downloaded yet, Needs a connection), with
+  no page behind it while there is one pack.
 
 ## What it stores
 
 On the server, nothing new: the packs are built from the content tables and kept in memory. On a
 phone, each app's own database holds the packs' tables under their own names and the version of
 each pack it holds; on iOS, `Application Support/WikiSubmission/content.sqlite`, and the kept
-copies beside it in its `Kept` folder, a signed-in reader's in `Kept/Account`.
+copies beside it in its `Kept` folder, a signed-in reader's in `Kept/Account`; on Android,
+`no_backup/content.sqlite`.
 
 ## What it touches
 
@@ -161,4 +171,5 @@ the Library and the communities.
 
 ## Decisions
 
-None yet.
+- 2026-12-10: Android takes the `quran` pack and answers PostgREST's reads from it as SQL, so its
+  screens read one shape online and off (`docs/Features/android-app.md`).

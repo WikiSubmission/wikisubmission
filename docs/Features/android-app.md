@@ -33,11 +33,11 @@ What it has, against the iOS app:
 | Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses and suras, kept on the phone and, signed in, on the account, by period | Every kind, notes and tags |
-| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Member since) or the ways in; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with religion, community, the picture's editor, Permissions, Notices, the city, notifications, SubmissionAI, offline, Open in App Store and Write a review |
+| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Member since) or the ways in; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with religion, community, the picture's editor, Permissions, Notices, the city, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name changed, Sign out and Delete account | The same, Apple's sheet native; onboarding asks religion and community; what follows an account (bookmarks, history, the city, settings) |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
-Not there yet: the rest of what follows an account (history, the city, settings), the offline packs,
+Not there yet: the rest of what follows an account (history, the city, settings), the packs other than the Quran's,
 SubmissionAI, the Daily reading, Practices, Music, the Library, the communities, notifications,
 widgets, and the parts of Settings those hold.
 
@@ -75,10 +75,21 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   allows plain HTTP to that one host. A release build refuses a local or plain address
   (`checkReleaseEnv`).
 - **Reads.** `QuranSource` is what a screen asks: every sura, one sura's text, single verses by
-  key. `NetworkQuran` answers from the tables through PostgREST with the public key, the reads
+  key. `TableQuran` answers from the tables through PostgREST with the public key, the reads
   the site and the iOS app make: `quran_chapters`, `quran_verses`, `quran_subtitles` and
-  `quran_footnotes`, a translation being its column. Nothing is cached, so the app needs a
-  connection, and says so with Try again when it has none.
+  `quran_footnotes`, a translation being its column. Where the phone holds the `quran` pack, the
+  same reads are answered from it first (`offline/PackedTables.kt`), so the Quran reads and
+  searches with no connection; a read the phone cannot answer, and the day's verse, ask the
+  network, and say so with Try again when there is none.
+- **Offline.** As the iOS app's packs (`docs/Features/offline.md`): `offline/Packs.kt` reads the
+  manifest at launch, on coming to the front and when the connection returns, at most once in two
+  minutes after a check that took everything, and imports a newer `quran` pack into the phone's
+  SQLite copy (`offline/ContentStore.kt`) as it is read, each table into a new copy swapped in in
+  one transaction, after `PackReader` holds it to the contract. `PackedTables` answers PostgREST's
+  reads as SQL over it, and works out `quran_chapter_words` and the word search
+  (`offline/LocalSearch.kt`) as the server's functions do, so the screens decode one shape
+  either way. Settings says Offline with Ready, Downloading, Not downloaded yet or Needs a
+  connection.
 - **The text.** A sura's rows are assembled as on iOS (`SuraText.assemble`): verse 0 is the
   Basmalah and is not a numbered verse, a subtitle and a footnote belong to their verse, and the
   `±` in a translation is the footnote's mark, drawn as an asterisk in the accent. The Arabic is
@@ -313,9 +324,12 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
 - 2026-12-10: `packages/tokens` generates Kotlin beside the CSS and the Swift, and the app
   compiles that folder as source, so a value is still chosen once. `pnpm check` holds `Tokens.kt`
   to the manifest and fails on a size or a color written in a Kotlin screen.
-- 2026-12-10: Reads go straight to PostgREST behind `QuranSource`, with no Supabase client
-  library yet. The interface is where the offline packs take the network's place; the client
-  library is chosen with sign-in, which needs it.
+- 2026-12-10: The offline packs are answered beneath `Tables`, as PostgREST's own reads made
+  into SQL, rather than by a second `QuranSource` written against the store as the iOS app's
+  reads are, so each read and its decoding are written once. Android takes the `quran` pack
+  alone until it has screens for the Library and the communities; Settings' Offline row opens
+  no page while it speaks for one pack. The count of a root's words over the book
+  (`root_words`) is left out offline, as on iOS, since nothing reads it.
 - 2026-12-10: A signed-out reader's bookmarks live on the phone in the iOS app's shape, so the
   account's merge (`set_bookmark` with each one's `created_at`) is the same on every platform
   when sign-in arrives, and no shipped iOS build is affected: nothing on the server changed.

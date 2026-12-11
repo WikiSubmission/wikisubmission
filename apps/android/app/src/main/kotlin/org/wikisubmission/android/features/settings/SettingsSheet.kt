@@ -74,6 +74,7 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
     ) {
       Spacer(Modifier.size(WSTokens.Space.xs))
       AccountSections()
+      OfflineSection()
       GroupedSection(
         header = stringResource(R.string.about),
         rows =

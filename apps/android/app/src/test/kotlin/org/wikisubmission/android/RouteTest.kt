@@ -155,6 +155,15 @@ class RouteTest {
     assertNull(Route.of("/communities/sitemap.xml"))
   }
 
+  @Test fun claimsEverySeriesButAWorksFilesAndCaptions() {
+    for (path in listOf("/library/talks/a-series", "/library/c/x", "/library/cap/x", "/library/caption/x", "/library/captionsx/x", "/library/capture/x", "/library/fil/x", "/library/files/x", "/library/film/x", "/library/work/a-work")) {
+      assertTrue("$path is claimed", claims(path))
+    }
+    for (path in listOf("/library/captions/a-work", "/library/file/a-work", "/library/file/a-work/a-file.pdf")) {
+      assertTrue("$path is not claimed", !claims(path))
+    }
+  }
+
   @Test fun theSitesLinkContract() {
     for (path in paths("site")) {
       assertNull("$path stays on the site", Route.of(path))

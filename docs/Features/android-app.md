@@ -270,8 +270,9 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   pack. A video plays as its sound in the app's one player, its picture on the page and in Now
   Playing. A PDF is fetched once to the cache and drawn by the system's `PdfRenderer`; a file
   downloads through the system's download manager. Ask waits for SubmissionAI. A link to a series
-  from outside opens the site, since a filter cannot leave out a work's captions as the
-  association file does; within the app it opens the series.
+  opens it in the app: a filter has no exclusion, so the manifest claims the series under every
+  section name but `captions` and `file`, letter by letter, as the association file leaves them
+  out.
 - 2026-12-11: The Quran front opens on the flourish and Explore on the turning meridians, as on
   iOS, drawn by the same runtime shaders as Music's echo (`design/Drawing.kt`) and set behind a
   room's opening by one helper (`drawnHead`), the bar laying its ground only once the page moves

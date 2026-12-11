@@ -63,12 +63,36 @@
         <data android:pathPattern="/quran/..." />
         <data android:path="/library" />
         <!--
-          A section and a work. A filter cannot leave out a path as the association file does, so
-          a series, shaped as a work's captions are (/library/captions/<work>), is not claimed:
-          a link to one from outside opens the site, and the app opens it from within.
+          A section, a series and a work. The association file leaves out a work's files and
+          captions (/library/file/..., /library/captions/<work>), shaped as a series is; a filter
+          has no exclusion, so a series is claimed under every section name but those two: one
+          not beginning as they do, then each of their beginnings whole or turning off them a
+          letter on, then one longer.
         -->
         <data android:pathAdvancedPattern="/library/[a-z0-9-]+" />
-        <data android:pathAdvancedPattern="/library/work/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/[a-bd-eg-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/c/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/c[b-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/ca/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/ca[a-oq-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/cap/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/cap[a-su-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/capt/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/capt[a-hj-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/capti/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/capti[a-np-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/captio/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/captio[a-mo-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/caption/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/caption[a-rt-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/captions[a-z0-9-]+/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/f/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/f[a-hj-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/fi/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/fi[a-km-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/fil/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/fil[a-df-z0-9-][a-z0-9-]*/[a-z0-9-]+" />
+        <data android:pathAdvancedPattern="/library/file[a-z0-9-]+/[a-z0-9-]+" />
         <!-- Every community, one community or a vicinity, and a region's page; never a file such as the sitemap. -->
         <data android:path="/communities" />
         <data android:pathAdvancedPattern="/communities/[a-z0-9_-]+" />

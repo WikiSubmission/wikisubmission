@@ -151,7 +151,9 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   the site's history is (`byWhen`). Signed in, they are the account's, as the iOS app's are:
   each change goes to `set_bookmark` or `remove_bookmark` at once, one write at a time so a quick
   keep and let go land in order, and one that did not go through is pending
-  (`bookmarks_pending`) until the next sync, at a launch or a sign-in. A sign-in sends the phone's
+  (`bookmarks_pending`) until the next sync, at a launch, a sign-in, or when the connection
+  returns (`backend/Connection.kt`, the system's default network watched from launch, as the iOS
+  app's `Connection`; a return syncs only when something waits or the last sync fell short). A sign-in sends the phone's
   own up first, each with the time it was kept, then reads the account's rows and keeps them,
   with what is still pending laid over them; signing out clears the phone's. See
   `docs/Features/bookmarks.md`.

@@ -19,6 +19,7 @@ import org.wikisubmission.android.features.player.Player
 import org.wikisubmission.android.features.account.Account
 import org.wikisubmission.android.backend.Auth
 import org.wikisubmission.android.backend.KeystoreVault
+import org.wikisubmission.android.backend.Connection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,6 +57,8 @@ class WikiSubmissionApp : Application() {
   lateinit var account: Account
     private set
 
+  val connection = Connection()
+
   /** The app's own work that outlives a screen: a sign-in's return, a reset's sign-out. */
   val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -90,7 +93,8 @@ class WikiSubmissionApp : Application() {
     player.inFront = { started > 0 }
     recitation = Recitation(this, player, catalog, settings)
     val auth = Auth(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey, KeystoreVault(File(noBackupFilesDir, "vault")))
-    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks)
+    connection.start(this)
+    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, connection = connection)
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {

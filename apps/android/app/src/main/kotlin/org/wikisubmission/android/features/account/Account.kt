@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import org.wikisubmission.android.features.quran.Bookmark
 import org.wikisubmission.android.features.quran.BookmarkAccount
 import org.wikisubmission.android.features.quran.Bookmarks
+import org.wikisubmission.android.backend.Connection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -90,8 +91,11 @@ class Account(
   private val words: (Int) -> String,
   private val scope: CoroutineScope,
   private val bookmarks: Bookmarks,
+  connection: Connection? = null,
   private val http: OkHttpClient = OkHttpClient(),
 ) {
+  /** Whether the last sync of what the account keeps fell short, so a returning connection tries again. */
+  @Volatile private var missed = false
   val user: StateFlow<AuthUser?> = auth.session.map { it?.user }.stateIn(scope, SharingStarted.Eagerly, auth.session.value?.user)
   private val held = MutableStateFlow<Profile?>(null)
   val profile: StateFlow<Profile?> = held
@@ -106,8 +110,23 @@ class Account(
         loadProfile()
       }
       val on = BookmarksOnAccount().also(bookmarks::attach)
-      scope.launch { runCatching { bookmarks.sync(on) } }
+      scope.launch { missed = runCatching { bookmarks.sync(on) }.isFailure }
     }
+  }
+
+  init {
+    connection?.let { watched -> scope.launch { watched.returned.collect { reconnected() } } }
+  }
+
+  /**
+   * A connection back: as the iOS app's `reconnected`, the account is synced again when a sync
+   * fell short or a change is waiting for it, and left alone otherwise.
+   */
+  suspend fun reconnected() {
+    if (auth.session.value == null) return
+    if (!missed && held.value != null && bookmarks.pending().isEmpty()) return
+    if (held.value == null) loadProfile()
+    missed = runCatching { bookmarks.sync(BookmarksOnAccount().also(bookmarks::attach)) }.isFailure
   }
 
   /** The provider's page through Auth, to open in the browser. */
@@ -121,7 +140,7 @@ class Account(
     try {
       if (auth.complete(query) != null) {
         val on = BookmarksOnAccount().also(bookmarks::attach)
-        scope.launch { runCatching { bookmarks.signedIn(on) } }
+        scope.launch { missed = runCatching { bookmarks.signedIn(on) }.isFailure }
         loadProfile()
       }
     } catch (refused: AuthException) {

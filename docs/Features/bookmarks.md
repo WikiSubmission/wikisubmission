@@ -171,7 +171,7 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 ## Decisions
 
 - 2026-12-10: the Android app keeps the account's bookmarks as the iOS app does: pending changes
-  sent at a launch and a sign-in, the phone's cleared at a sign-out. A sign-in sends every one on
+  sent at a launch, a sign-in and a returning connection, the phone's cleared at a sign-out. A sign-in sends every one on
   the phone up, as the site's guest copy goes, since the phone holds only a guest's then.
 
 - 2026-12-06: the app's list is plain, as History's, not grouped: grouped, its rounded panels

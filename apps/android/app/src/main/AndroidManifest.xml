@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Whether a connection is there, so what waited for the account goes when one returns. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <!-- A recitation plays on with the screen off or another app in front, as a media service. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

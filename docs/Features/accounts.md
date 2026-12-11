@@ -110,7 +110,9 @@ Supabase SDK for `wikisubmission.org`. Adding one has not yet been proved on a d
 The Android app signs in with Apple and Google through Auth's web flow in a Custom Tab, returning
 to the same `org.wikisubmission://auth-callback` as the iOS app's Google sign-in, and shows the
 name, the address, the role, the religion and a Submitter's community, each changed from Settings
-as in the iOS app; onboarding and passkeys are not there (`docs/Features/android-app.md`).
+as in the iOS app, and asks the religion and community after a sign-in as the iOS app does for a
+sign-in from Settings; the first launch's onboarding and passkeys are not there
+(`docs/Features/android-app.md`).
 
 ## What it stores
 

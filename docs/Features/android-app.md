@@ -34,7 +34,7 @@ What it has, against the iOS app:
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses and suras, kept on the phone and, signed in, on the account, by period | Every kind, notes and tags |
 | Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with the picture's editor, Permissions, Notices, the city, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
-| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings, Sign out and Delete account | The same, Apple's sheet native; onboarding asks religion and community; what follows an account (bookmarks, history, the city, settings) |
+| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account | The same, Apple's sheet native; the first launch's onboarding and the arrival; what follows an account (bookmarks, history, the city, settings) |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
 Not there yet: the rest of what follows an account (history, the city, settings), the packs other than the Quran's,
@@ -234,8 +234,17 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
   `remove_religion` and `set_member` calls. With no city on Android yet, the chooser puts the
   region holding the person's community first and then the phone's country's, with no Nearby mark,
   and a search that names a place no community is in says nothing matches rather than naming it,
-  since that needs the geocoder the city brings. Nothing asks for them after a sign-in yet.
-- 2026-12-10: Left out of accounts for now: onboarding and arrival, the
+  since that needs the geocoder the city brings.
+- 2026-12-10: A sign-in made in the app asks for the religion when the profile has none, then for
+  a community when it gives Submitter, as the iOS app's gate does for a sign-in from Settings: the
+  same steps, welcome and words, over the page alone, since the iOS backdrop is a Metal drawing
+  with no Android counterpart yet. The steps' rows stand on a solid card with a hairline rim, as
+  iOS's `solidSurface`, so they keep apart from a white page. An account that has given its
+  religion goes back to where it was, with no arrival screen, since the arrival shows a sync of
+  what Android does not keep yet. Back passes over the step in view, as Not now and Skip do. The
+  first launch's onboarding (the welcome, the city, notifications, SubmissionAI and Ready) is not
+  built.
+- 2026-12-10: Left out of accounts for now: the first launch's onboarding and the arrival, the
   picture's editor, Permissions, history, city and settings, and
   reporting the app's version to `member_app_versions`. Passkeys stay on the site, as for iOS.
 - 2026-12-10: Settings holds About, Support us and Reset app; the account, Notices, the city,

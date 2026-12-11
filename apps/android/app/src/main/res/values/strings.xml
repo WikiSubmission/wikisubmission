@@ -180,6 +180,13 @@
   <string name="religion_agnostic_atheist">Agnostic or atheist</string>
   <string name="religion_undecided">Undecided or exploring</string>
   <string name="religion_other">Another religion</string>
+  <string name="religion_question">What is your religion?</string>
+  <string name="community_yours">Your community</string>
+  <string name="community_ask">Submitters who gather near you. Choose yours if you belong to one.</string>
+  <string name="welcome">Welcome</string>
+  <string name="welcome_named">Welcome,\n%1$s</string>
+  <string name="not_now">Not now</string>
+  <string name="skip">Skip</string>
   <string name="community">Community</string>
   <string name="community_prompt">City, state or country</string>
   <string name="community_nothing_matches">Nothing matches “%1$s”. Try a city, a state or a country.</string>

@@ -2,6 +2,7 @@ package org.wikisubmission.android.design
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,15 +41,19 @@ val groundOfGroups: Color
 /**
  * A section of a grouped list, as the iOS app's inset grouped `Section`: its name above in the
  * third ink, its rows together on the panel's tone with a hairline between them, and a line
- * beneath where there is one.
+ * beneath where there is one. Off a grouped ground, on the page itself, its rows stand `solid`, as
+ * the iOS app's `solidSurface`: the card's tone within a hairline rim, which keeps them apart from
+ * a page of the same white.
  */
 @Composable
-fun GroupedSection(header: String? = null, footer: String? = null, rows: List<@Composable () -> Unit>) {
+fun GroupedSection(header: String? = null, footer: String? = null, solid: Boolean = false, rows: List<@Composable () -> Unit>) {
   Column(Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
     if (header != null) {
       RoleText(header, WSTokens.Role.subhead, Modifier.padding(horizontal = WSTokens.Space.md).semantics { heading() }, tone = WSTokens.Color.ink3)
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(WSTokens.Radius.card)).background(WSTokens.Color.panel.color)) {
+    val shape = RoundedCornerShape(WSTokens.Radius.card)
+    val rim = if (solid) Modifier.border(WSTokens.hairline / 2, WSTokens.Color.hairline1.color, shape) else Modifier
+    Column(Modifier.fillMaxWidth().clip(shape).background((if (solid) WSTokens.Color.card else WSTokens.Color.panel).color).then(rim)) {
       rows.forEachIndexed { index, row ->
         if (index > 0) HorizontalDivider(Modifier.padding(start = WSTokens.Space.md), thickness = WSTokens.hairline, color = WSTokens.Color.hairline1.color)
         row()

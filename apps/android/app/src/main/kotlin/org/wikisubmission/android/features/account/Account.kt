@@ -139,6 +139,19 @@ class Account(
   /** What went wrong at the last sign-in, said under the buttons until the next. */
   val error = MutableStateFlow<String?>(null)
 
+  /**
+   * True from a sign-in made in the app, once its profile is in and has no religion, until the
+   * person goes on from what the gate asks (`Gate`). As the iOS app's `arriving`, less its arrival
+   * screen: an account that has given its religion goes straight back to where it was.
+   */
+  private val asking = MutableStateFlow(false)
+  val arriving: StateFlow<Boolean> = asking
+
+  fun finishArrival() {
+    asking.value = false
+  }
+
+
   init {
     if (auth.session.value != null) {
       scope.launch {
@@ -178,6 +191,8 @@ class Account(
         val on = BookmarksOnAccount().also(bookmarks::attach)
         scope.launch { missed = runCatching { bookmarks.signedIn(on) }.isFailure }
         loadProfile()
+        // Asked only of a profile read and found without one: a read that failed asks nothing.
+        if (fresh && held.value?.religion == null) asking.value = true
       }
     } catch (refused: AuthException) {
       error.value = refused.message
@@ -256,6 +271,7 @@ class Account(
     auth.signOut()
     held.value = null
     fresh = false
+    asking.value = false
     withContext(Dispatchers.IO) { vault?.write(PROFILE, null) }
   }
 
@@ -340,6 +356,21 @@ class Account(
     /** The vault's name for the profile's copy. */
     const val PROFILE = "profile"
   }
+}
+
+/**
+ * The name the greeting uses, as the iOS app's `firstName`: the profile's first word, else what
+ * the provider sent. Never the email's own name, which a profile takes when a provider sent none
+ * (Apple's private relay among them), since that is an address, not a name.
+ */
+fun firstName(profile: Profile?, user: AuthUser?): String? {
+  val local = (profile?.email ?: user?.email)?.substringBefore('@')
+  profile?.displayName?.takeIf { it != local }?.split(Regex("\\s+"))?.firstOrNull { it.isNotEmpty() }?.let { return it }
+  for (key in listOf("given_name", "full_name", "name")) {
+    val value = user?.userMetadata?.get(key)?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+    value?.split(Regex("\\s+"))?.firstOrNull { it.isNotEmpty() }?.let { return it }
+  }
+  return null
 }
 
 val LocalAccount = staticCompositionLocalOf<Account> { error("No account provided") }

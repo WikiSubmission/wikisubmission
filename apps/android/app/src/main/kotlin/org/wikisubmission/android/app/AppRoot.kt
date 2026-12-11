@@ -1,6 +1,11 @@
 package org.wikisubmission.android.app
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import org.wikisubmission.android.features.onboarding.Gate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,6 +83,9 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
       pending = it
     }
   }
+  val arriving by app.account.arriving.collectAsStateWithLifecycle()
+  // A sign-in from Settings comes back to the gate, not to the sheet it began in.
+  LaunchedEffect(arriving) { if (arriving) settings = false }
   val rooms = rememberSaveableStateHolder()
   // Counted each time the room in view is chosen again, which takes it back to its start, as
   // the system's tab bar does on iOS.
@@ -117,6 +125,14 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
         // What plays floats over the tab bar, as the iOS 26 bar's accessory does.
         MiniPlayer(onOpen = { nowPlaying = true }, Modifier.padding(horizontal = WSTokens.Space.pageMargin).padding(bottom = WSTokens.Space.xs))
         TabBar(room, onRoom = { if (it == room) again++ else room = it })
+      }
+      // The gate stands over the rooms and their bars until the person goes on, then fades away.
+      AnimatedVisibility(
+        arriving,
+        enter = fadeIn(tween(WSTokens.Motion.Duration.form, easing = WSTokens.Motion.Curve.settle)),
+        exit = fadeOut(tween(WSTokens.Motion.Duration.form, easing = WSTokens.Motion.Curve.settle)),
+      ) {
+        Gate(finish = app.account::finishArrival)
       }
     }
     if (nowPlaying) {

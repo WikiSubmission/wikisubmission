@@ -1,6 +1,17 @@
 package org.wikisubmission.android.features.account
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.entering
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,6 +62,31 @@ import org.wikisubmission.tokens.color
  */
 @Composable
 fun CommunitySheet(profile: Profile?, onClose: () -> Unit) {
+  Sheet(onDismiss = onClose, detents = Detents.Large, ground = groundOfGroups) {
+    SheetBar(stringResource(R.string.community), leading = { BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose) })
+    CommunityChoice(profile, greets = false, done = onClose)
+  }
+}
+
+/**
+ * After a person gives Submitter on the way in, as the iOS app's `CommunityStep`: their physical
+ * community, if they have one, named and asked for over the same rows. It is optional: Skip leaves
+ * none.
+ */
+@Composable
+fun CommunityStep(profile: Profile?, done: () -> Unit) {
+  Column(Modifier.widthIn(max = WSTokens.Screen.sheet).fillMaxSize().padding(horizontal = WSTokens.Space.xl - WSTokens.Space.md)) {
+    CommunityChoice(profile, greets = true, done = done)
+  }
+}
+
+/**
+ * The choice both ask. On the way in it names itself above the field, its parts entering one after
+ * another, and offers Skip; as a sheet its bar names it, and Remove is offered once one is chosen.
+ * While the field has the keyboard the rows take the room the words above and the buttons would.
+ */
+@Composable
+private fun ColumnScope.CommunityChoice(profile: Profile?, greets: Boolean, done: () -> Unit) {
   val account = LocalAccount.current
   val scope = rememberCoroutineScope()
   var tries by remember { mutableIntStateOf(0) }
@@ -61,19 +97,34 @@ fun CommunitySheet(profile: Profile?, onClose: () -> Unit) {
   var saving by remember { mutableStateOf(false) }
   var failed by remember { mutableStateOf(false) }
   var confirmsLeaving by rememberSaveable { mutableStateOf(false) }
+  var appeared by remember { mutableStateOf(!greets) }
+  LaunchedEffect(Unit) { appeared = true }
+  // On the way in the words stand at the card's edge, at the gutter; in a sheet, at the rows' labels.
+  val inset = if (greets) WSTokens.Space.md else WSTokens.Space.md * 2
   fun act(work: suspend () -> Unit) {
     saving = true
     failed = false
     scope.launch {
-      if (runCatching { work() }.isSuccess) onClose() else failed = true
+      if (runCatching { work() }.isSuccess) done() else failed = true
       saving = false
     }
   }
   val elsewhere = stringResource(R.string.elsewhere)
-  Sheet(onDismiss = onClose, detents = Detents.Large, ground = groundOfGroups) {
-    // The sheet's own window's, which holds the field; the one behind it holds nothing here.
-    val focus = LocalFocusManager.current
-    SheetBar(stringResource(R.string.community), leading = { BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose) })
+  // The window's that holds the field: a sheet's own, read inside it, or the gate's.
+  val focus = LocalFocusManager.current
+  if (greets) {
+    Column(
+      Modifier.padding(horizontal = inset)
+        .padding(top = if (searching) WSTokens.Space.lg else WSTokens.Space.xl, bottom = WSTokens.Space.lg)
+        .animateContentSize(tween(WSTokens.Motion.Duration.settle, easing = WSTokens.Motion.Curve.settle))
+        .entering(appeared, 300),
+      verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    ) {
+      RoleText(stringResource(R.string.community_yours), if (searching) WSTokens.Role.heading else WSTokens.Role.display, Modifier.semantics { heading() })
+      if (!searching) RoleText(stringResource(R.string.community_ask), WSTokens.Role.lead, tone = WSTokens.Color.ink2)
+    }
+  }
+  Column(Modifier.weight(1f).entering(appeared, 700)) {
     SearchField(
       query,
       onValue = { query = it },
@@ -97,6 +148,7 @@ fun CommunitySheet(profile: Profile?, onClose: () -> Unit) {
           item(key = title) {
             GroupedSection(
               header = title,
+              solid = greets,
               rows =
                 items.map { community ->
                   {
@@ -119,21 +171,23 @@ fun CommunitySheet(profile: Profile?, onClose: () -> Unit) {
         item { Spacer(Modifier.size(WSTokens.Space.md)) }
       }
     }
-    // While the field has the keyboard the rows take the room the buttons would.
-    if (!searching) {
-      Actions(failed) {
-        PrimaryAction(stringResource(R.string.continue_on), onClick = { chosen?.let { id -> act { account.setCommunity(id) } } }, enabled = chosen != null, busy = saving)
-        if (profile?.communityId != null) {
-          GlassAction(
-            stringResource(R.string.remove),
-            null,
-            onClick = { confirmsLeaving = true },
-            Modifier.fillMaxWidth(),
-            large = true,
-            tone = WSTokens.Color.danger,
-            enabled = !saving,
-          )
-        }
+  }
+  // While the field has the keyboard the rows take the room the buttons would.
+  if (!searching) {
+    Actions(failed, inset, Modifier.entering(appeared, 900)) {
+      PrimaryAction(stringResource(R.string.continue_on), onClick = { chosen?.let { id -> act { account.setCommunity(id) } } }, enabled = chosen != null, busy = saving)
+      if (!greets && profile?.communityId != null) {
+        GlassAction(
+          stringResource(R.string.remove),
+          null,
+          onClick = { confirmsLeaving = true },
+          Modifier.fillMaxWidth(),
+          large = true,
+          tone = WSTokens.Color.danger,
+          enabled = !saving,
+        )
+      } else if (greets) {
+        GlassAction(stringResource(R.string.skip), null, onClick = done, Modifier.fillMaxWidth(), large = true, enabled = !saving)
       }
     }
   }

@@ -1,5 +1,14 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.foundation.layout.fillMaxSize
+import org.wikisubmission.android.design.GlassAction
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
@@ -300,17 +309,48 @@ private fun SuraPage(
   }
   LaunchedEffect(live == null) { if (live == null) follow = true }
   var heard by remember { mutableStateOf<Int?>(null) }
+  // A verse's place among the rows, the sura's opening (and its Basmalah) the first.
+  val rowOf = remember(paragraphs, verses, reading) {
+    { at: Int ->
+      when {
+        at == 0 -> 0
+        reading -> paragraphs.indexOfFirst { p -> p.verses.any { it.number == at } } + 1
+        else -> verses.indexOfFirst { it.number == at } + 1
+      }
+    }
+  }
+  // Which way the verse recited lies while the page has been taken from it by hand, for the way
+  // back (`BackToLive`); null while it is followed or in sight.
+  // Read where it changes, not as it stood when these were made.
+  val reciting by rememberUpdatedState(live)
+  val away by remember(rowOf) {
+    derivedStateOf {
+      val at = reciting?.takeIf { it > 0 && !follow } ?: return@derivedStateOf null
+      val row = rowOf(at)
+      val seen = list.layoutInfo.visibleItemsInfo
+      when {
+        seen.isEmpty() || seen.any { it.index == row } -> null
+        row > seen.last().index -> Side.Below
+        else -> Side.Above
+      }
+    }
+  }
+  // The verse recited coming back into sight under the reader's hand takes the page up again.
+  LaunchedEffect(list, rowOf) {
+    var was = true
+    snapshotFlow { reciting?.let { at -> list.layoutInfo.visibleItemsInfo.any { it.index == rowOf(at) } } ?: false }
+      .collect { shown ->
+        if (shown && !was && !follow) follow = true
+        was = shown
+      }
+  }
+  val scope = rememberCoroutineScope()
   LaunchedEffect(live) {
     val was = heard
     heard = live
     val at = live ?: return@LaunchedEffect
-    val index =
-      when {
-        at == 0 -> -1
-        reading -> paragraphs.indexOfFirst { p -> p.verses.any { it.number == at } }
-        else -> verses.indexOfFirst { it.number == at }
-      }
-    val row = index + 1
+    val row = rowOf(at)
+    val index = row - 1
     val shown = list.layoutInfo.visibleItemsInfo.any { it.index == row }
     // Let go, the page stays where it was taken; the verse coming back into sight takes it up again.
     if (!follow) {
@@ -329,6 +369,7 @@ private fun SuraPage(
   // The cover runs to the screen's edges and up under the bar; what follows keeps the page's margin.
   val inset = Modifier.padding(horizontal = margin)
   Citations(onVerse = { key -> if (key.chapter == verses.firstOrNull()?.chapter) picked = key.verse else cited = key }) {
+  Box(Modifier.fillMaxSize()) {
   LazyColumn(
     state = list,
     contentPadding =
@@ -382,6 +423,27 @@ private fun SuraPage(
     }
     item(key = "foot") { Box(inset) { Foot(before, after, onSura) } }
   }
+  // The way back to the verse recited, while the page has been taken elsewhere by hand.
+  val back = live?.takeIf { away != null }
+  AnimatedVisibility(
+    back != null,
+    Modifier.align(Alignment.BottomCenter).padding(bottom = bars.calculateBottomPadding() + WSTokens.Space.sm),
+    enter = fadeIn() + scaleIn(initialScale = BACK_SCALE),
+    exit = fadeOut() + scaleOut(targetScale = BACK_SCALE),
+  ) {
+    val shown = back ?: heard ?: 1
+    val key = "$chapter:$shown"
+    GlassAction(
+      key,
+      if (away == Side.Above) R.drawable.arrow_up_glyph else R.drawable.arrow_down_glyph,
+      onClick = {
+        follow = true
+        scope.launch { list.animateScrollToItem(rowOf(shown), if (shown == 0) 0 else -top) }
+      },
+      description = stringResource(R.string.back_to_verse, key),
+    )
+  }
+  }
   }
   cited?.let { key ->
     VerseSheet(key, held = null, inSura = verses.firstOrNull()?.chapter, quran, catalog, bookmarks, onRead = onVerse, onClose = { cited = null })
@@ -400,6 +462,12 @@ private fun SuraPage(
     )
   }
 }
+
+/** Which way a row lies from what stands on the screen. */
+private enum class Side { Above, Below }
+
+/** How small the way back starts as it comes, as the iOS app's transition. */
+private const val BACK_SCALE = 0.8f
 
 /**
  * A sura's head, as the iOS app's `Opening`: where the sura opens with the Basmalah, centered and

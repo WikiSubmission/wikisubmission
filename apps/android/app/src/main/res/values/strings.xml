@@ -371,4 +371,5 @@
   <string name="add_note_or_tags">Add Note or Tags</string>
   <string name="find_bookmarks">Verses, notes and tags</string>
   <string name="bookmarks_none_here">No bookmarks here.</string>
+  <string name="back_to_verse">Back to verse %1$s</string>
 </resources>

@@ -23,7 +23,7 @@ the account.
   (`?open=bookmarks`), closing back to it, and a page of its own at `/quran/bookmarks`, both
   rendering one list. A row names what it keeps (a verse by its key and text in the reader's
   language, a sura and an appendix by their titles, a work by its title) with the day it was
-  kept, opens it on a press (a verse in its sura, landing on it), and its ribbon removes it. A
+  kept, opens it on a press (a verse in its sura, landing on it), and its menu removes it. A
   guest is told the list is this browser's, with Sign in. Nothing kept shows the empty cutout;
   an account's list that could not be read says so in the same place, never as an empty list.
   The page is out of search results (`index: false`). In the app the list is plain on the page,
@@ -34,8 +34,8 @@ the account.
   Bookmarks page itself, the sheets over it lower to the list. A press inside a sheet shows no
   toast (a dialog stands above it); its ribbon fills instead. A row in the sheet opens what it
   keeps as any link in a sheet does (`reading-modes.md`).
-- **A note and tags** are changed together from a row: the pencil beside its ribbon on the site
-  (a dialog, `BookmarkEditor`), Edit Note and Tags in its context menu in the app (a sheet). The
+- **A note and tags** are changed together from a row: Edit note and tags in its menu on the
+  site (a dialog, `BookmarkEditor`), Edit Note and Tags in its context menu in the app (a sheet). The
   note, then every tag in use to file it under or take it from, and a field for a new one; a
   new tag spelled as one in use but for case is filed under the one in use. A row shows its note
   and its tags beneath what it names.
@@ -162,5 +162,8 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 
 ## Decisions
 
+- 2026-12-11: a row on the site has one control, a menu to change its note and tags or remove
+  it, as a History row has one, and each period's card drops its column head: two buttons on
+  every row left a verse's words a narrow column on a phone.
 - 2026-12-06: the app's list is plain, as History's, not grouped: grouped, its rounded panels
   scrolled up under the search field and showed through it as a dark slab.

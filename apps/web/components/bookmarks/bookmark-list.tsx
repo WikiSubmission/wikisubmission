@@ -90,7 +90,7 @@ interface Named {
  * narrows it to one kind, All to begin with, each with its count; a row's own name says its kind
  * (2:255, Sura 2, Appendix 1, a work's title), so the list needs no headings. A row opens what it
  * keeps and names it (a verse by its key and text, a sura and an
- * appendix by their titles, a work by its title); its ribbon removes it. A verse's text and a
+ * appendix by their titles, a work by its title); its menu removes it. A verse's text and a
  * work's title are read once the list is known, and the list waits for them the first time, so a
  * row never shows a work's slug in place of its title; a row names it by its reference only when
  * the read fails. A row is one column of words, its name over what it keeps, so a work, which
@@ -101,7 +101,7 @@ interface Named {
  *
  * Once any bookmark is filed under a tag, a chip over the groups narrows them to one tag, All
  * to begin with, from a menu of the tags in use with their counts. A row shows its note and its
- * tags beneath what it names, and its pencil changes both (`BookmarkEditor`).
+ * tags beneath what it names, and its menu changes both (`BookmarkEditor`).
  *
  * As the app keeps them, the rows stand in sections by when each was kept (Today, Yesterday,
  * Previous 7 Days, Previous 30 Days, then each month), a field finds a bookmark by its name, a
@@ -389,22 +389,11 @@ export function BookmarkList({
                     title: <Named title={r.title} about={r.about} bookmark={b} />,
                     kept: dayOf(b.created_at),
                     remove: (
-                      <HStack spacing="xs">
-                        <GlyphButton
-                          aria-label={`${BOOKMARK_EDIT}, ${r.title}`}
-                          title={BOOKMARK_EDIT}
-                          onClick={() => setEditing(b)}
-                        >
-                          <EditGlyph />
-                        </GlyphButton>
-                        <GlyphButton
-                          aria-label={`${BOOKMARK_REMOVE}, ${r.title}`}
-                          title={BOOKMARK_REMOVE}
-                          onClick={() => bookmarks.remove(b)}
-                        >
-                          <BookmarkGlyph filled />
-                        </GlyphButton>
-                      </HStack>
+                      <RowMenu
+                        title={r.title}
+                        onEdit={() => setEditing(b)}
+                        onRemove={() => bookmarks.remove(b)}
+                      />
                     ),
                   }}
                 />
@@ -431,6 +420,63 @@ export function BookmarkList({
       ) : null}
       {bookmarks.signedIn ? null : <SignInNote title={BOOKMARKS_GUEST} next={site.bookmarks} />}
     </VStack>
+  );
+}
+
+/**
+ * A row's one control, as a History row has one: a menu that changes its note and tags or
+ * removes it, as the app's row does from its context menu. Two buttons on every row left the
+ * row's words a narrow column on a phone.
+ */
+function RowMenu({
+  title,
+  onEdit,
+  onRemove,
+}: {
+  title: string;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLSpanElement>(null);
+  const choose = (act: () => void) => () => {
+    setOpen(false);
+    act();
+  };
+  return (
+    <>
+      <span ref={anchor} className="inline-flex">
+        <GlyphButton
+          aria-label={`${BOOKMARKS_MENU}, ${title}`}
+          title={BOOKMARKS_MENU}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <EllipsisGlyph />
+        </GlyphButton>
+      </span>
+      <Menu
+        anchor={anchor}
+        open={open}
+        onClose={() => setOpen(false)}
+        aria-label={`${BOOKMARKS_MENU}, ${title}`}
+      >
+        <OptionList>
+          <Option
+            leading={<EditGlyph aria-hidden />}
+            title={BOOKMARK_EDIT}
+            onClick={choose(onEdit)}
+          />
+          <Option
+            leading={<BookmarkGlyph filled aria-hidden />}
+            title={BOOKMARK_REMOVE}
+            destructive
+            onClick={choose(onRemove)}
+          />
+        </OptionList>
+      </Menu>
+    </>
   );
 }
 

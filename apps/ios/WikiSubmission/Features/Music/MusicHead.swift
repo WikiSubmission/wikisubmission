@@ -18,7 +18,7 @@ struct MusicHead: View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       if !featured.isEmpty {
         ScrollView(.horizontal) {
-          HStack(spacing: WSTokens.Space.xs) {
+          HStack(spacing: WSTokens.Space.xs / 2) {
             ForEach(featured) { track in
               FeaturedCard(track: track, list: featured)
                 .containerRelativeFrame(.horizontal) { length, _ in length - WSTokens.Space.lg }
@@ -131,7 +131,7 @@ struct FeaturedCard: View {
   }
 }
 
-/// Tracks as the Quran tab sets its appendices (`DocumentRows`): compact rows, eight to a column,
+/// Tracks as the Quran tab sets its appendices (`DocumentRows`): compact rows, six to a column,
 /// filled a column at a time and scrolling a column at a time, the columns wide enough for a
 /// title on one line, so every row is one height and the columns' rows stand level; each its
 /// artwork, its title and who it is by; a press plays it and the list on from it, a press on the
@@ -142,7 +142,7 @@ struct TrackShelf: View {
   @Environment(Player.self) private var player
 
   var body: some View {
-    RowShelf(items: tracks, rows: 8, size: .cards) { track in
+    RowShelf(items: tracks, rows: 6, size: .cards) { track in
       Button {
         if player.current?.id == track.id { player.toggle() } else { Music.play(track, in: tracks, on: player) }
       } label: {

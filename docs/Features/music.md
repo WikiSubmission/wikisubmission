@@ -18,7 +18,7 @@ sign in.
   swipes, set close together, each its artwork in the day card's frame (`DayCover`), or without
   artwork its tone unshaded with a note at its top trailing corner, the card itself the press that
   plays it (or pauses it, its capsule reading Playing), then Favorites and Shuffle in glass
-  (`MusicHead`). Then Tracks, the newest first, as compact rows eight to a column on the
+  (`MusicHead`). Then Tracks, the newest first, as compact rows six to a column on the
   appendices' wider shelf, each title on one line so the rows stand level across the columns, a
   swipe settling a column on the margin (`TrackShelf`), its heading the way to every track;
   Genres the same way, four to a column; and Artists as a row of pictures. Every artwork and
@@ -225,6 +225,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-11: At the owner's request, on every platform, Tracks holds six rows to a column in
+  place of eight, and the featured cards stand closer still, half of `xs` apart.
 - 2026-12-11: At the owner's request, on both platforms, a featured card without artwork of its
   own stands on its tone unshaded, the foot's darkening kept for artwork, with a note at its top
   trailing corner; the featured cards stand closer together (`xs` in place of `sm`, the site's

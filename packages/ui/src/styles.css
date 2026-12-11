@@ -816,7 +816,7 @@
   }
   /* Cards set closer than a row's own gap: Music's featured cards. */
   .shelf-close {
-    --shelf-gap: var(--spacing-xs);
+    --shelf-gap: calc(var(--spacing-xs) / 2);
   }
   /* Filled down a column at a time: the cards stand in as many rows as asked, and each new
      column takes its share of the width as the row's would. */

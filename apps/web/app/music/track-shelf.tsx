@@ -6,10 +6,10 @@ import { creditLine, isNew, NEW_LABEL, type Playable } from "../../lib/music";
 import { TrackMenu } from "./track-menu";
 
 /** How many rows a column of tracks holds: a long column, so a swipe moves through many. */
-const ROWS = 8;
+const ROWS = 6;
 
 /**
- * Tracks as the Quran's front sets its appendices: compact rows, eight to a column, filled a column
+ * Tracks as the Quran's front sets its appendices: compact rows, six to a column, filled a column
  * at a time and scrolling sideways a column at a time, so every track is a few swipes away rather
  * than a long scroll. The columns are wide enough for a title on one line, so every row is one
  * height and the rows stand level across the columns. Each row is its artwork, its title (NEW

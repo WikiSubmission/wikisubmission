@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.wikisubmission.android.features.assistant.AiText
+import org.wikisubmission.android.features.daily.DailyCalendar
 import org.wikisubmission.android.features.daily.QuranDay
 import org.wikisubmission.android.features.quran.VerseKey
 
@@ -57,5 +58,18 @@ class DailyTest {
       AiText.runs("A **bold** and *slant*"),
     )
     assertEquals(listOf(AiText.Run("2 * 3 * 4", false, false)), AiText.runs("2 * 3 * 4"))
+  }
+
+  @Test fun theCalendarCountsDaysAsTheIosAppDoes() {
+    // Five days before the day chosen, it and the next; a day after today counts from today.
+    assertEquals(listOf("2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"), DailyCalendar.strip("2026-12-11", today = "2026-12-11"))
+    assertEquals("2026-12-06", DailyCalendar.strip("2026-12-25", today = "2026-12-11").first())
+    assertEquals(31, DailyCalendar.days("2026-12-11").size)
+    assertEquals(28, DailyCalendar.days("2026-02-03").size)
+    assertEquals("2027-01-01", DailyCalendar.month(1, "2026-12-31"))
+    assertEquals("2026-11-01", DailyCalendar.month(-1, "2026-12-11"))
+    assertEquals("8", DailyCalendar.number("2026-12-08"))
+    assertTrue(DailyCalendar.span("2026-12-02", "2026-12-01").isEmpty())
+    assertFalse(DailyCalendar.isDay("2026-02-30"))
   }
 }

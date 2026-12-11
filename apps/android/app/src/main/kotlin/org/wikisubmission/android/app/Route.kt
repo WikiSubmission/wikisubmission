@@ -2,6 +2,7 @@ package org.wikisubmission.android.app
 
 import java.net.URI
 import java.net.URLDecoder
+import org.wikisubmission.android.features.daily.DailyCalendar
 import org.wikisubmission.android.features.quran.NoteReference
 import org.wikisubmission.android.features.quran.VerseKey
 
@@ -21,6 +22,9 @@ sealed interface Route {
 
   /** The introduction and every appendix, as the site's `quran/appendices`. */
   data object Appendices : Route
+
+  /** The Daily reading, on a day where one is named (yyyy-mm-dd). */
+  data class Daily(val day: String? = null) : Route
 
   /** The introduction (`appendix` null) or an appendix, landing on a block where one is named. */
   data class Document(val appendix: Int?, val block: Int? = null) : Route
@@ -57,6 +61,8 @@ sealed interface Route {
       return when {
         parts[1] == "chapters" -> Quran
         parts[1] == "bookmarks" -> Bookmarks
+        parts[1] == "daily" && parts.size == 2 -> Daily(value("day")?.takeIf(DailyCalendar::isDay))
+        parts[1] == "daily" && parts.size == 3 -> parts[2].takeIf(DailyCalendar::isDay)?.let { Daily(it) }
         // The site's `?block=` lands on a passage a search found.
         parts[1] == "introduction" && parts.size == 2 -> Document(null, value("block")?.toIntOrNull())
         parts[1] == "appendices" && parts.size == 2 -> Appendices

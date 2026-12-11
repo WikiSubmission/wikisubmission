@@ -145,18 +145,73 @@ data class QuranDay(
 /** The days, read from `quran_days`, which is public to read. */
 class DailyReads(private val tables: Tables) {
   /** One day whole, or null where none is written for it. */
-  suspend fun day(date: String): QuranDay? =
+  suspend fun day(date: String): QuranDay? = days(date, date, whole = true).firstOrNull()
+
+  /**
+   * The days from one date to another, both included, oldest first; whole (with their studies and
+   * cards) where `whole`, which the calendar leaves out.
+   */
+  suspend fun days(from: String, to: String, whole: Boolean = false): List<QuranDay> =
     tables.rows(
       "quran_days",
-      "select" to "$COLUMNS,study,cards",
-      "date" to "eq.$date",
-      "limit" to "1",
-    ).firstOrNull()?.let { it as? JsonObject }?.let(QuranDay::from)
+      "select" to if (whole) "$COLUMNS,study,cards" else COLUMNS,
+      "date" to "gte.$from",
+      "date" to "lte.$to",
+      "order" to "date",
+    ).mapNotNull { (it as? JsonObject)?.let(QuranDay::from) }
 
   companion object {
     private const val COLUMNS = "date,theme,kind,cover_chapter,passage_from,passage_to"
 
     /** The phone's own calendar date, as the iOS app's `DailyCalendar.today` names it. */
     fun today(zone: ZoneId = ZoneId.systemDefault()): String = LocalDate.now(zone).toString()
+  }
+}
+
+/**
+ * The days as the Daily reading counts them, named as the database names a date (yyyy-mm-dd),
+ * by the phone's own calendar, as the iOS app's `DailyCalendar`.
+ */
+object DailyCalendar {
+  fun today(): String = DailyReads.today()
+
+  fun date(day: String): LocalDate? = runCatching { LocalDate.parse(day) }.getOrNull()
+
+  /** Whether a link's part names a day. */
+  fun isDay(text: String): Boolean = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}").matches(text) && date(text) != null
+
+  fun adding(days: Int, to: String): String = date(to)?.plusDays(days.toLong())?.toString() ?: to
+
+  /** The days from one to another, both included, at most four hundred. */
+  fun span(from: String, to: String): List<String> {
+    if (from > to) return emptyList()
+    val out = mutableListOf<String>()
+    var day = from
+    while (day <= to && out.size < 400) {
+      out += day
+      day = adding(1, day)
+    }
+    return out
+  }
+
+  /** The seven days a strip shows: the five before the day chosen (or today, if earlier), it and the next. */
+  fun strip(around: String, today: String = today()): List<String> {
+    val start = adding(-5, minOf(around, today))
+    return span(start, adding(6, start))
+  }
+
+  /** The day's number in its month: "23". */
+  fun number(day: String): String = day.takeLast(2).toIntOrNull()?.toString() ?: day
+
+  fun monthStart(day: String): String = day.take(8) + "01"
+
+  /** The first of the month `months` from the one `day` is in. */
+  fun month(months: Int, from: String): String =
+    date(monthStart(from))?.plusMonths(months.toLong())?.toString()?.let(::monthStart) ?: monthStart(from)
+
+  /** Every day of the month `day` is in. */
+  fun days(inMonthOf: String): List<String> {
+    val start = date(monthStart(inMonthOf)) ?: return emptyList()
+    return span(start.toString(), start.plusDays(start.lengthOfMonth() - 1L).toString())
   }
 }

@@ -30,6 +30,7 @@ import org.wikisubmission.android.R
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.Detents
 import org.wikisubmission.android.design.GlassAction
+import org.wikisubmission.android.design.PrimaryAction
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.SheetBar
@@ -59,7 +60,8 @@ import org.wikisubmission.tokens.color
  * beneath and Close at its leading end; the day's painting; the paragraph placing the passage and
  * the paragraphs to read, each verse they name a link to its sheet, with the verses the study leans
  * on set as the reader's cards among them; then Read on, the day's passage and the readings the
- * study offers, each opening its sura at the range. Done at its foot; Flashcards waits for the deck.
+ * study offers, each opening its sura at the range. At its foot Flashcards where the day has a
+ * deck, else Done.
  */
 @Composable
 fun StudySheet(
@@ -69,6 +71,7 @@ fun StudySheet(
   bookmarks: Bookmarks,
   onVerse: (VerseKey) -> Unit,
   onClose: () -> Unit,
+  cards: (() -> Unit)? = null,
 ) {
   var about by remember { mutableStateOf<VerseKey?>(null) }
   Sheet(onDismiss = onClose, detents = Detents.Large) {
@@ -110,7 +113,9 @@ fun StudySheet(
       }
     }
     Box(Modifier.fillMaxWidth().dockSurface().padding(horizontal = WSTokens.Space.sheetMargin, vertical = WSTokens.Space.md)) {
-      GlassAction(stringResource(R.string.done), null, onClose, Modifier.fillMaxWidth(), large = true)
+      // Flashcards where the day has a deck to go through, else Done.
+      if (cards != null) PrimaryAction(stringResource(R.string.flashcards), cards, glyph = R.drawable.cards_glyph)
+      else GlassAction(stringResource(R.string.done), null, onClose, Modifier.fillMaxWidth(), large = true)
     }
   }
   about?.let { key ->
@@ -120,7 +125,7 @@ fun StudySheet(
 
 /** "Sura 12, Joseph · 12:4 to 20", as the iOS app's `DailyReference`. */
 @Composable
-private fun studyReference(day: QuranDay, catalog: Catalog): String? {
+internal fun studyReference(day: QuranDay, catalog: Catalog): String? {
   val chapter = day.from?.chapter ?: day.chapter ?: return null
   val title = catalog.chapter(chapter)?.title(readingIn())
   val name = title?.let { stringResource(R.string.sura_named, chapter, it) } ?: stringResource(R.string.sura_number, chapter)
@@ -132,7 +137,7 @@ private fun studyReference(day: QuranDay, catalog: Catalog): String? {
  * quotes stand in until it is read, so it never stands empty. Its key opens its sheet.
  */
 @Composable
-private fun StudyVerse(key: VerseKey, quoted: String, quran: QuranSource, open: () -> Unit) {
+internal fun StudyVerse(key: VerseKey, quoted: String, quran: QuranSource, open: () -> Unit) {
   val choices by LocalReaderSettings.current.choices.collectAsState()
   val read by produceState<HeldVerse?>(null, key, choices.primary, choices.besides) {
     value = runCatching { HeldVerse.of(quran.verse(key, choices.primary, choices.besides), key.verse) }.getOrNull()

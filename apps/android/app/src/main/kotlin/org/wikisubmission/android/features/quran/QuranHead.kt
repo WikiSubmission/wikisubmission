@@ -1,6 +1,7 @@
 package org.wikisubmission.android.features.quran
 
 import org.wikisubmission.android.features.daily.DailyCard
+import org.wikisubmission.android.features.daily.DeckCover
 import org.wikisubmission.android.features.daily.DailyReads
 import org.wikisubmission.android.features.daily.QuranDay
 import org.wikisubmission.android.features.daily.StudySheet
@@ -88,13 +89,18 @@ fun QuranHead(
   places: List<VerseKey>,
   onVerse: (VerseKey) -> Unit,
   onBookmarks: () -> Unit,
+  onDaily: () -> Unit,
 ) {
   var studying by remember { mutableStateOf<QuranDay?>(null) }
-  studying?.let { day -> StudySheet(day, quran, catalog, bookmarks, onVerse, onClose = { studying = null }) }
+  var deck by remember { mutableStateOf<QuranDay?>(null) }
+  studying?.let { day ->
+    StudySheet(day, quran, catalog, bookmarks, onVerse, onClose = { studying = null }, cards = if (day.hasCards) ({ studying = null; deck = day }) else null)
+  }
+  deck?.let { day -> DeckCover(day, quran, catalog, bookmarks, onVerse, onClose = { deck = null }) }
   var choosingLanguages by remember { mutableStateOf(false) }
   if (choosingLanguages) LanguagesSheet(quran) { choosingLanguages = false }
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-    TodayRow(chapters, quran, days, daily, places, onVerse, onLearn = { studying = it })
+    TodayRow(chapters, quran, days, daily, places, onVerse, onDaily, onLearn = { studying = it }, onCards = { deck = it })
     // The labels stand whole on one line, the row scrolling sideways where they outgrow it.
     Row(
       Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
@@ -128,7 +134,9 @@ private fun TodayRow(
   daily: DailyReads,
   places: List<VerseKey>,
   onVerse: (VerseKey) -> Unit,
+  onDaily: () -> Unit,
   onLearn: (QuranDay) -> Unit,
+  onCards: (QuranDay) -> Unit,
 ) {
   // Read each time the row is composed anew; a read that fails or finds no day leaves no card.
   val today by produceState<QuranDay?>(null, daily) { value = runCatching { daily.day(DailyReads.today()) }.getOrNull() }
@@ -144,7 +152,7 @@ private fun TodayRow(
       val card = Modifier.width(width).heightIn(min = ROW_HEIGHT).fillMaxHeight()
       today?.let { day ->
         // The others' width, the title wrapping in it: Learn alone always stands whole there.
-        DailyCard(day, onLearn = { onLearn(day) }, onPassage = { day.from?.let(onVerse) }, card)
+        DailyCard(day, onOpen = onDaily, onLearn = { onLearn(day) }, onCards = { onCards(day) }, card)
       }
       DayVerseCard(chapters, quran, days, onVerse, card)
       ContinueTile(chapters, places.firstOrNull(), onVerse, card)

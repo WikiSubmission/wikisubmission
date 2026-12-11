@@ -93,6 +93,14 @@ class RouteTest {
     assertNull(Route.of(URI("https://wikisubmission.org/"), null))
   }
 
+  @Test fun opensTheDailyReading() {
+    assertEquals(Route.Daily(), Route.of("/quran/daily"))
+    assertEquals(Route.Daily("2026-12-11"), Route.of("/quran/daily/2026-12-11"))
+    assertEquals(Route.Daily("2026-12-11"), Route.of("/quran/daily?day=2026-12-11"))
+    assertEquals(Route.Daily(), Route.of("/quran/daily?day=soon"))
+    assertNull(Route.of("/quran/daily/2026-13-40"))
+  }
+
   /**
    * The site's link contract, which the web's tests and the iOS app's `RouteTests` read too: a
    * page the site keeps for itself is never a screen, and a path this build claims from the

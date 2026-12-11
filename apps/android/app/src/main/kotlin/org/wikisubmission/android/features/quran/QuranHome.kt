@@ -67,6 +67,7 @@ fun QuranHome(
   onBookmarks: () -> Unit,
   onDocument: (String) -> Unit,
   ordering: SuraOrdering,
+  onDaily: () -> Unit,
 ) {
   val order by ordering.order.collectAsStateWithLifecycle()
   var sheet by rememberSaveable { mutableStateOf<BookShelf?>(null) }
@@ -104,7 +105,7 @@ fun QuranHome(
           ),
       ) {
         item(key = "head") {
-          PageSection(band = false) { QuranHead(list, quran, catalog, days, daily, bookmarks, places, onVerse, onBookmarks) }
+          PageSection(band = false) { QuranHead(list, quran, catalog, days, daily, bookmarks, places, onVerse, onBookmarks, onDaily) }
         }
         item(key = "chapters") {
           PageSection(band = true) {

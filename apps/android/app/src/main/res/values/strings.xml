@@ -281,4 +281,17 @@
   <string name="sura_named">Sura %1$d, %2$s</string>
   <string name="days_passage_in_reader">The day\'s passage, in the reader</string>
   <string name="days_sura_in_reader">The day\'s sura, in the reader</string>
+  <string name="daily_reading">Daily reading</string>
+  <string name="month">Month</string>
+  <string name="not_open_yet">Not open yet</string>
+  <string name="flashcards">Flashcards</string>
+  <string name="opens_on">Opens on %1$s.</string>
+  <string name="no_day_written">No day is written for this date yet.</string>
+  <string name="previous_month">Previous month</string>
+  <string name="next_month">Next month</string>
+  <string name="no_cards">No cards for this day.</string>
+  <string name="show_answer">Show answer</string>
+  <string name="card_of">Card %1$d of %2$d</string>
+  <string name="verse_word">Verse</string>
+  <string name="verses_word">Verses</string>
 </resources>

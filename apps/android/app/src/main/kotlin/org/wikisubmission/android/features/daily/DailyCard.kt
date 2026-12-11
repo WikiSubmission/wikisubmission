@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import org.wikisubmission.android.R
+import org.wikisubmission.android.design.MediaAction
 import org.wikisubmission.android.design.PrimaryAction
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.rememberCover
@@ -82,14 +83,14 @@ fun dayReference(day: QuranDay): String? {
 /**
  * The Daily reading at the head of the Quran's row, as the iOS app's `DailyCard`: the day's
  * painting fills the card, shaded toward its foot, and over the foot the kind of day in a clear
- * capsule, the title, the sura and passage, and Learn where the day has a study. The card opens
- * the study, or the passage where there is none, until the Daily screen comes.
+ * capsule, the title, the sura and passage. The card opens the Daily reading; at its foot Learn
+ * leads, Flashcards beside it on the glass over media, each only where the day has it.
  */
 @Composable
-fun DailyCard(day: QuranDay, onLearn: () -> Unit, onPassage: () -> Unit, modifier: Modifier = Modifier) {
+fun DailyCard(day: QuranDay, onOpen: () -> Unit, onLearn: () -> Unit, onCards: () -> Unit, modifier: Modifier = Modifier) {
   val ink = WSTokens.Color.accentInk
   val shape = RoundedCornerShape(WSTokens.Radius.card)
-  val open = if (day.hasStudy) onLearn else onPassage
+  val open = onOpen
   // Dark whatever the phone's appearance, as the iOS app's card: white words on a painting.
   CompositionLocalProvider(LocalDarkAppearance provides true) {
   Box(modifier.clip(shape).clickable(onClickLabel = stringResource(R.string.open_daily_reading), onClick = open)) {
@@ -112,9 +113,10 @@ fun DailyCard(day: QuranDay, onLearn: () -> Unit, onPassage: () -> Unit, modifie
         RoleText(day.theme, WSTokens.Role.title, Modifier.semantics { heading() }, tone = ink)
         dayReference(day)?.let { RoleText(it, WSTokens.Role.subhead, Modifier.alpha(HELD_BACK), tone = ink, maxLines = 1) }
       }
-      if (day.hasStudy) {
-        Row(Modifier.padding(top = WSTokens.Space.xs)) {
-          PrimaryAction(stringResource(R.string.learn), onLearn, Modifier.width(IntrinsicSize.Max), glyph = R.drawable.book)
+      if (day.hasStudy || day.hasCards) {
+        Row(Modifier.padding(top = WSTokens.Space.xs), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+          if (day.hasStudy) PrimaryAction(stringResource(R.string.learn), onLearn, Modifier.width(IntrinsicSize.Max), glyph = R.drawable.book)
+          if (day.hasCards) MediaAction(stringResource(R.string.flashcards), onCards, glyph = R.drawable.cards_glyph)
         }
       }
     }

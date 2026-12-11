@@ -37,6 +37,7 @@ import kotlinx.serialization.Serializable
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.Frame
 import org.wikisubmission.android.design.LocalFrame
+import org.wikisubmission.android.features.daily.DailyScreen
 import org.wikisubmission.android.features.quran.AppendicesScreen
 import org.wikisubmission.android.features.quran.BookDocument
 import org.wikisubmission.android.features.quran.BookmarksScreen
@@ -68,6 +69,9 @@ import org.wikisubmission.tokens.WSTokens
 @Serializable private data object BookmarkList
 
 @Serializable private data object AppendixList
+
+/** The Daily reading on a day, or today where `day` is empty. */
+@Serializable private data class DailyPage(val day: String = "")
 
 /** A document by its key (`appendix-19`, `introduction`), landing on `block` where it is not -1. */
 @Serializable private data class Doc(val key: String, val block: Int = -1)
@@ -221,6 +225,19 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
         onBookmarks = { nav.show(Route.Bookmarks) },
         onDocument = { nav.show(documentRoute(it)) },
         ordering = app.ordering,
+        onDaily = { nav.show(Route.Daily()) },
+      )
+    }
+    composable<DailyPage> { entry ->
+      val page = entry.toRoute<DailyPage>()
+      DailyScreen(
+        page.day.ifEmpty { null },
+        app.daily,
+        app.quran,
+        app.catalog,
+        app.bookmarks,
+        onBack = { nav.popBackStack() },
+        onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
       )
     }
     composable<Reader> { entry ->
@@ -324,6 +341,11 @@ private fun NavController.show(route: Route) {
     }
     Route.Bookmarks -> navigate(BookmarkList) { launchSingleTop = true }
     Route.Appendices -> navigate(AppendixList) { launchSingleTop = true }
+    is Route.Daily -> {
+      // A day opened over the Daily reading takes its place, so it lands on its own day.
+      val overDaily = currentDestination?.hasRoute<DailyPage>() == true
+      navigate(DailyPage(route.day.orEmpty())) { if (overDaily) popUpTo<DailyPage> { inclusive = true } }
+    }
     is Route.Document -> {
       val overDocument = currentDestination?.hasRoute<Doc>() == true
       navigate(Doc(BookDocument.key(route.appendix), route.block ?: -1)) { if (overDocument) popUpTo<Doc> { inclusive = true } }

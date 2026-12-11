@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -149,8 +151,12 @@ fun GlassAction(
   enabled: Boolean = true,
 ) {
   val ink = if (enabled) tone else WSTokens.Color.ink3
+  val height = if (large) WSTokens.Space.hitLg else WSTokens.Space.hitSm
   Row(
-    modifier.heightIn(min = if (large) WSTokens.Space.hitLg else WSTokens.Space.hitSm)
+    // A glyph alone stands in a circle, as the iOS app's `buttonBorderShape(.circle)`, never a
+    // narrow pill.
+    modifier.heightIn(min = height)
+      .then(if (label == null) Modifier.widthIn(min = height) else Modifier)
       .clip(CircleShape)
       .floatingGlass(CircleShape)
       .clickable(enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick)
@@ -202,6 +208,35 @@ fun PrimaryAction(
         RoleText(label, WSTokens.Role.lead, tone = WSTokens.Color.accentInk, weight = FontWeight.SemiBold, maxLines = 1)
       }
     }
+  }
+}
+
+/**
+ * An action over a picture, as the iOS app's `mediaAction`: its white label, semibold, on the
+ * glass over media, a capsule; `large` stands as tall as `PrimaryAction`.
+ */
+@Composable
+fun MediaAction(
+  label: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  @DrawableRes glyph: Int? = null,
+  large: Boolean = true,
+) {
+  val ink = WSTokens.Color.accentInk
+  Row(
+    // Large stands the primary action's height, so the two stand one height side by side.
+    modifier.heightIn(min = if (large) WSTokens.Space.hitLg else WSTokens.Space.hitSm)
+      .clip(CircleShape)
+      .background(WSTokens.Color.mediaGlass.color)
+      .border(WSTokens.hairline, WSTokens.Color.mediaGlassStroke.color, CircleShape)
+      .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+      .padding(horizontal = if (large) WSTokens.Space.controlX else WSTokens.Space.sm),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs, Alignment.CenterHorizontally),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = ink.color)
+    RoleText(label, WSTokens.Role.labelSm, tone = ink, weight = FontWeight.SemiBold, maxLines = 1)
   }
 }
 

@@ -1,11 +1,12 @@
 package org.wikisubmission.android.features.music
 
+import org.wikisubmission.android.design.DRAWN_GONE
+import org.wikisubmission.android.design.risenOf
+import org.wikisubmission.android.design.drawnHead
+import org.wikisubmission.android.design.Drawing
 import org.wikisubmission.android.design.Backdrop
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.background
@@ -107,11 +108,7 @@ fun MusicHome() {
   var query by rememberSaveable { mutableStateOf("") }
   val words = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
   val list = rememberLazyListState()
-  val points = LocalDensity.current
-  // How far the page has risen, in points, up to where the drawing has gone.
-  val risen by remember {
-    derivedStateOf { if (list.firstVisibleItemIndex > 0) GONE else with(points) { list.firstVisibleItemScrollOffset.toDp().value }.coerceAtMost(GONE) }
-  }
+  val risen by risenOf(list)
   val drawn = words.isEmpty()
   RoomScaffold(
     bar = {
@@ -122,15 +119,11 @@ fun MusicHome() {
   ) { bars ->
     // The echo in the room's rose behind its opening, as the iOS app's `drawnHead`: reaching up
     // under the bar and the title, staying behind at half speed and fading as the room scrolls.
-    if (drawn && risen < GONE) {
+    if (drawn && risen < DRAWN_GONE) {
       Backdrop(
-        WSTokens.Color.tileRose,
-        Modifier.fillMaxWidth()
-          .height(WSTokens.Figure.hero * 1.2f)
-          .graphicsLayer {
-            translationY = (bars.calculateTopPadding() - WSTokens.Figure.hero * 0.46f).toPx() - risen * 0.5f * density
-            alpha = 1f - risen / GONE
-          },
+        Drawing.Echo,
+        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 1.2f).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.46f) { risen },
+        hue = WSTokens.Color.tileRose,
         prominence = 1.5f,
       )
     }
@@ -162,9 +155,6 @@ fun MusicHome() {
     }
   }
 }
-
-/** Where the drawing has scrolled away, in points. */
-private const val GONE = 360f
 
 /** What the field finds: the artists whose name holds every word typed, then the tracks whose title, artists or genre do. */
 private fun LazyListScope.found(all: List<Track>, words: List<String>, music: MusicPlace, query: String) {

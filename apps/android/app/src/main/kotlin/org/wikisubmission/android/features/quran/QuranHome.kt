@@ -1,5 +1,12 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.design.DRAWN_GONE
+import org.wikisubmission.android.design.risenOf
+import org.wikisubmission.android.design.drawnHead
+import org.wikisubmission.android.design.Drawing
+import org.wikisubmission.android.design.Backdrop
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.rememberLazyListState
 import org.wikisubmission.android.features.topics.TopicReads
 import org.wikisubmission.android.features.topics.ExploreGrid
 import org.wikisubmission.android.features.daily.DailyReads
@@ -96,18 +103,31 @@ fun QuranHome(
     catalog.loadDocuments()
   }
 
+  val scroll = rememberLazyListState()
+  val risen by risenOf(scroll)
   RoomScaffold(
     bar = {
       RoomBar(
         stringResource(R.string.quran),
         actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) },
+        ground = risen > 0f,
       )
     },
   ) { bars ->
+    // The flourish the site's Quran front opens on, reaching up under the title and the status
+    // bar, and staying behind at half speed, fading, as the page scrolls.
+    if (risen < DRAWN_GONE) {
+      Backdrop(
+        Drawing.Flourish,
+        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 1.6f).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.9f) { risen },
+        prominence = 1.5f,
+      )
+    }
     LoadView(chapters, retry = { scope.launch { catalog.load() } }) { list ->
       // The sections run to the screen's edges, each row keeping the page's margin inside it.
       val direction = LocalLayoutDirection.current
       LazyColumn(
+        state = scroll,
         contentPadding =
           PaddingValues(
             start = bars.calculateStartPadding(direction),

@@ -1,5 +1,14 @@
 package org.wikisubmission.android.design
 
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.asin
+import kotlin.math.PI
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.LazyListState
 import android.graphics.RuntimeShader
 import android.os.Build
 import android.provider.Settings
@@ -81,13 +90,17 @@ half4 main(float2 position) {
 }
 """
 
-/** A room's drawing: the echo, sound moving in waves, Music's, with its light and its color. */
+/**
+ * A room's drawing, with its light and its color: the flourish, broad folds of light, the Quran's
+ * and where a screen has none of its own; the echo, sound moving in waves, Music's.
+ */
 private const val DRAWING = """
 uniform float2 view;
 uniform float4 look;
 uniform float3 accent;
 uniform float3 amber;
 uniform float rtl;
+uniform float scene;
 
 float sq(float x) { return x * x; }
 
@@ -100,6 +113,55 @@ float2 fittedStage(float2 v, float2 pixel, float2 center, float2 size) {
   float trailing = v.x * 0.95 - size.x * unit * 0.5;
   float2 anchor = float2(min(v.x * mix(0.64, 0.80, wide), trailing), v.y * mix(0.61, 0.54, wide));
   return center + (pixel - anchor) / unit;
+}
+
+float4 flourish(float t, float2 v, float2 pixel) {
+  float wide = smoothstep(1.0, 3.0, v.x / v.y);
+  float2 p = (pixel - v * float2(mix(0.50, 0.73, wide), 0.54)) / v.y;
+  p.x /= max(1.0, v.x / v.y * 0.44);
+  float light = 0.0;
+  float highlights = 0.0;
+  float transmission = 1.0;
+  for (int i = 0; i < 16; i++) {
+    float depth = (float(i) + 0.5) * 0.0925 - 0.74;
+    float perspective = 1.0 + depth * 0.38;
+    float y = p.y * perspective + depth * 0.11;
+    float phase = y * 4.9 - t * 0.34;
+    float bend = 0.20 * sin(phase * 0.70 + 0.2) + 0.06 * sin(phase * 1.6 + depth * 3.2);
+    float angle = phase + 0.43 * sin(phase * 0.72 + depth * 2.1);
+    float c = cos(angle);
+    float s = sin(angle);
+    float2 q = float2(p.x * perspective - bend, depth + 0.12 * sin(phase + 0.54));
+    float2 across = float2(c * q.x - s * q.y, s * q.x + c * q.y);
+    float width = 3.12 + 0.65 * sin(phase * 0.85 + 0.2);
+    float2 shape = float2(1.61, width);
+    float radius = length(across * shape);
+    float contour = 0.93 + 0.14 * sin(phase * 1.32 + across.x * 4.4 + depth * 2.6);
+    float haze = exp(-1.35 * sq(radius));
+    float shoulder = exp(-sq((radius - contour) / 0.19));
+    float2 normal = across * shape * shape;
+    float angleToView = abs(dot(normal, float2(-s, c))) / max(length(normal), 0.001);
+    float rim = shoulder * (1.0 - smoothstep(0.10, 0.62, angleToView));
+    float facing = 0.24 + 0.76 * smoothstep(-0.55, 0.76, cos(phase * 0.82 + across.x * 5.5 + depth * 3.4));
+    float crease = exp(-sq((across.y + across.x * 0.38 - sin(phase) * 0.22) / 0.16));
+    float brightness = facing * (1.0 - 0.52 * crease);
+    light += transmission * (haze * 0.079 + shoulder * 0.118 + rim * 0.33) * brightness;
+    highlights += transmission * rim * brightness * 0.22;
+    transmission *= 1.0 - (haze * 0.075 + shoulder * 0.13);
+  }
+  float flow = p.y * 5.5 - t * 0.38;
+  float curve = p.x - 0.17 * sin(flow) - 0.055 * sin(flow * 1.6 + 0.7) - p.y * 0.19;
+  float nearFold = curve - 0.095 * sin(flow * 0.63 + 0.9);
+  float farFold = curve - 0.28 - 0.11 * sin(flow * 0.82 + 2.4);
+  float nearWeight = 0.45 + 0.55 * sq(cos(flow * 0.53 + 0.95));
+  float farWeight = 0.36 + 0.64 * sq(sin(flow * 0.67 + 0.60));
+  float creaseLight = max(exp(-sq(nearFold / 0.033)) * nearWeight, exp(-sq(farFold / 0.045)) * farWeight);
+  float shadow = max(exp(-sq((nearFold + 0.049) / 0.075)) * nearWeight, exp(-sq((farFold - 0.063) / 0.085)) * farWeight * 0.82);
+  float grazing = creaseLight * smoothstep(0.025, 0.19, light);
+  light = light * (1.0 - 0.58 * shadow) + 0.21 * grazing;
+  highlights = max(highlights, 0.78 * grazing);
+  float reach = exp(-sq(p.x / 0.93) - sq(p.y / 1.04));
+  return float4(light, 0.0, light * 0.51, highlights) * reach;
 }
 
 float4 soundWaves(float t, float2 p) {
@@ -130,7 +192,9 @@ half4 main(float2 position) {
   bool lightPage = look.w > 0.5;
   float2 pixel = float2(position.x, view.y - position.y);
   if (rtl > 0.5) pixel.x = view.x - pixel.x;
-  float4 lit = soundWaves(t, fittedStage(view, pixel, float2(0.0), float2(1.18, 0.68)));
+  float4 lit = scene > 0.5
+    ? soundWaves(t, fittedStage(view, pixel, float2(0.0), float2(1.18, 0.68)))
+    : flourish(t, view, pixel);
 
   const float ceiling = 0.66;
   float light = max(lit.x, 0.0);
@@ -157,6 +221,76 @@ half4 main(float2 position) {
   glow *= ceiling * (1.0 - exp(-peak / ceiling)) / max(peak, 0.0001);
   float cover = clamp(level * 1.7, 0.0, 1.0) * presence;
   return half4(half3(max(glow + dither, float3(0.0)) * cover), half(cover));
+}
+"""
+
+/**
+ * The meridians, the site's globe, turning: each pixel finds the two points of the sphere under it,
+ * the near and the far, and how far each lies from the nearest meridian and parallel, measured on
+ * the screen so a line stays a hairline wherever it runs. As the iOS app's `Globe.metal`.
+ */
+private const val GLOBE = """
+uniform float2 center;
+uniform float radius;
+uniform float2 spin;
+uniform float2 elevation;
+uniform float3 look;
+uniform float2 widths;
+uniform float4 ink;
+
+const float PI = 3.14159265;
+const float MERIDIANS = 16.0;
+const float PARALLELS = 7.0;
+
+float strength(float facing) { return facing >= 0.0 ? 0.35 + 0.65 * facing : 0.35 + 0.2 * facing; }
+
+float3 surface(float2 q, float side, float turn) {
+  float d = side * sqrt(max(0.0, 1.0 - dot(q, q)));
+  float s = elevation.x;
+  float c = elevation.y;
+  float3 p = float3(q.x, q.y * c - d * s, q.y * s + d * c);
+  return float3(asin(clamp(-p.y, -1.0, 1.0)), atan(p.x, p.z) - turn, d);
+}
+
+float3 lines(float3 point) {
+  float lat = point.x;
+  float lon = point.y;
+  float meridianStep = 2.0 * PI / MERIDIANS;
+  float toMeridian = abs(fract(lon / meridianStep + 0.5) - 0.5) * meridianStep;
+  float parallelStep = PI / (PARALLELS + 1.0);
+  float k = clamp(floor((lat + PI / 2.0) / parallelStep + 0.5), 1.0, PARALLELS);
+  float parallel = k * parallelStep - PI / 2.0;
+  return float3(toMeridian, abs(lat - parallel), 0.3 + 0.5 * cos(parallel));
+}
+
+float layer(float2 q, float pixel, float facing, float turn, float width) {
+  float3 here = surface(q, facing, turn);
+  float3 at = lines(here);
+  float3 atX = lines(surface(q + float2(pixel, 0.0), facing, turn));
+  float3 atY = lines(surface(q + float2(0.0, pixel), facing, turn));
+  float meridianPixels = at.x / max(length(float2(atX.x - at.x, atY.x - at.x)), 1e-4);
+  float parallelPixels = at.y / max(length(float2(atX.y - at.y, atY.y - at.y)), 1e-4);
+  float pole = smoothstep(0.02, 0.25, cos(here.x));
+  float meridian = clamp(width * 0.5 + 0.5 - meridianPixels, 0.0, 1.0) * pole;
+  float parallel = clamp(width * 0.5 + 0.5 - parallelPixels, 0.0, 1.0) * at.z;
+  return max(meridian, parallel) * strength(here.z);
+}
+
+half4 main(float2 position) {
+  float turn = look.x;
+  float presence = look.y;
+  float pixel = look.z / radius;
+  float2 offset = position - center;
+  float2 turned = float2(offset.x * spin.y + offset.y * spin.x, -offset.x * spin.x + offset.y * spin.y);
+  float2 q = turned / radius;
+  float r = length(q);
+  float level = clamp(widths.y * 0.5 + 0.5 - abs(r - 1.0) / pixel, 0.0, 1.0);
+  if (r < 1.0) {
+    level = max(level, layer(q, pixel, 1.0, turn, widths.x));
+    level = max(level, layer(q, pixel, -1.0, turn, widths.y));
+  }
+  float alpha = level * ink.w * presence;
+  return half4(half3(ink.rgb * alpha), half(alpha));
 }
 """
 
@@ -236,8 +370,8 @@ private fun Modifier.tileField(ground: Color, time: State<Float>): Modifier =
     }
   }
 
-/** The drawings by the site's names; Music's is the echo, the one Android draws so far. */
-enum class Drawing { Echo }
+/** The drawings by the site's names that Android draws so far: the Quran's flourish and Music's echo. */
+enum class Drawing { Flourish, Echo }
 
 /**
  * A room's drawing behind its opening, as the iOS app's `Backdrop`: forming in once over the
@@ -245,7 +379,7 @@ enum class Drawing { Echo }
  * the hue reads, 1 the site's header.
  */
 @Composable
-fun Backdrop(hue: Tone, modifier: Modifier = Modifier, prominence: Float = 1f, @Suppress("UNUSED_PARAMETER") drawing: Drawing = Drawing.Echo) {
+fun Backdrop(drawing: Drawing, modifier: Modifier = Modifier, hue: Tone = WSTokens.Color.accent, prominence: Float = 1f) {
   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
   val accent = hue.color
   val amber = WSTokens.Color.tileAmber.color
@@ -253,11 +387,11 @@ fun Backdrop(hue: Tone, modifier: Modifier = Modifier, prominence: Float = 1f, @
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val still = motionReduced()
   val time = drawnTime(if (still) SETTLED else 0f, moving = true)
-  Box(modifier.drawing(accent, amber, light, rtl, prominence, time, still))
+  Box(modifier.drawing(drawing, accent, amber, light, rtl, prominence, time, still))
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun Modifier.drawing(accent: Color, amber: Color, light: Boolean, rtl: Boolean, prominence: Float, time: State<Float>, still: Boolean): Modifier =
+private fun Modifier.drawing(drawing: Drawing, accent: Color, amber: Color, light: Boolean, rtl: Boolean, prominence: Float, time: State<Float>, still: Boolean): Modifier =
   graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
       drawContent()
@@ -271,6 +405,7 @@ private fun Modifier.drawing(accent: Color, amber: Color, light: Boolean, rtl: B
       shader.setFloatUniform("accent", linear(accent.red), linear(accent.green), linear(accent.blue))
       shader.setFloatUniform("amber", linear(amber.red), linear(amber.green), linear(amber.blue))
       shader.setFloatUniform("rtl", if (rtl) 1f else 0f)
+      shader.setFloatUniform("scene", if (drawing == Drawing.Echo) 1f else 0f)
       onDrawBehind {
         val t = time.value
         val ramp = if (still) 1f else (t * 1000f / WSTokens.Motion.Duration.form).coerceIn(0f, 1f)
@@ -280,6 +415,82 @@ private fun Modifier.drawing(accent: Color, amber: Color, light: Boolean, rtl: B
       }
     }
 
+/**
+ * The meridians turning behind Explore's opening, as the iOS app's `GlobeBackdrop`: large at the
+ * top trailing corner, partly beyond the screen, tilted, seen a little from above, fading toward
+ * the bottom leading corner. `prominence` raises the hairline's ink and weighs the near side's
+ * lines a little, so the globe holds a screen.
+ */
+@Composable
+fun GlobeBackdrop(modifier: Modifier = Modifier, prominence: Float = 1f) {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+  val ink = WSTokens.Color.veilLine.color
+  val still = motionReduced()
+  val time = drawnTime(if (still) GLOBE_FORM else 0f, moving = true)
+  Box(modifier.globe(ink, prominence, time, still))
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun Modifier.globe(ink: Color, prominence: Float, time: State<Float>, still: Boolean): Modifier =
+  graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+      drawContent()
+      // A stronger globe holds its full strength further across before it fades.
+      val held = if (prominence > 1f) 0.42f else 0.3f
+      val gone = if (prominence > 1f) 0.92f else 0.85f
+      drawRect(
+        Brush.linearGradient(0f to Color.Black, held to Color.Black, gone to Color.Transparent, start = Offset(size.width, 0f), end = Offset(0f, size.height)),
+        blendMode = BlendMode.DstIn,
+      )
+    }
+    .drawWithCache {
+      val shader = RuntimeShader(GLOBE)
+      val brush = ShaderBrush(shader)
+      val radius = maxOf(size.width, size.height) * 0.8f
+      val hairline = WSTokens.hairline.toPx()
+      val near = hairline * (1 + 0.5f * maxOf(0f, prominence - 1f))
+      shader.setFloatUniform("radius", radius)
+      shader.setFloatUniform("spin", sin(GLOBE_TILT), cos(GLOBE_TILT))
+      shader.setFloatUniform("elevation", sin(GLOBE_ELEVATION), cos(GLOBE_ELEVATION))
+      shader.setFloatUniform("widths", near, hairline)
+      shader.setFloatUniform("ink", ink.red, ink.green, ink.blue, minOf(1f, ink.alpha * prominence))
+      onDrawBehind {
+        val t = time.value
+        val ramp = if (still) 1f else (t / GLOBE_FORM).coerceIn(0f, 1f)
+        val presence = ramp * ramp * (3 - 2 * ramp)
+        // It settles a little as it forms.
+        shader.setFloatUniform("center", size.width * 0.92f, size.height * 0.02f - (1 - presence) * GLOBE_SETTLE * density)
+        shader.setFloatUniform("look", if (still) 0f else t * GLOBE_TURN, presence, 1f)
+        drawRect(brush)
+      }
+    }
+
+/**
+ * How far a room's list has risen past its opening, in points, up to where a drawing behind the
+ * opening has gone.
+ */
+@Composable
+fun risenOf(list: LazyListState): State<Float> {
+  val points = LocalDensity.current
+  return remember(list) {
+    derivedStateOf { if (list.firstVisibleItemIndex > 0) DRAWN_GONE else with(points) { list.firstVisibleItemScrollOffset.toDp().value }.coerceAtMost(DRAWN_GONE) }
+  }
+}
+
+/**
+ * Sets a drawing behind a room's opening, as the iOS app's `drawnHead`: from `top` (where the
+ * opening starts) lifted by `lift`, reaching up under the bar and the title, staying behind at half
+ * speed and fading as the room scrolls.
+ */
+fun Modifier.drawnHead(top: Dp, lift: Dp, risen: () -> Float): Modifier =
+  graphicsLayer {
+    translationY = (top - lift).toPx() - risen() * 0.5f * density
+    alpha = 1f - risen() / DRAWN_GONE
+  }
+
+/** Where a drawing behind an opening has scrolled away, in points. */
+const val DRAWN_GONE = 360f
+
 /** A channel in the linear light the shaders mix in. */
 private fun linear(c: Float): Float = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
 
@@ -288,3 +499,12 @@ private const val DOT = 4f
 
 /** The moment a still drawing shows, settled, as the iOS app's Reduce Motion frame. */
 private const val SETTLED = 8f
+
+/** The globe's tilt, leaning in from the corner, and how far above the equator it is seen from. */
+private val GLOBE_TILT = -24f * PI.toFloat() / 180f
+private val GLOBE_ELEVATION = asin(0.16f)
+
+/** Its calm turn in radians a second, the seconds it takes to form, and how far it settles, in points. */
+private val GLOBE_TURN = PI.toFloat() / 40f
+private const val GLOBE_FORM = 2f
+private const val GLOBE_SETTLE = 6f

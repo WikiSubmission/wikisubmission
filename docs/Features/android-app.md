@@ -249,6 +249,11 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-11: The Quran front opens on the flourish and Explore on the turning meridians, as on
+  iOS, drawn by the same runtime shaders as Music's echo (`design/Drawing.kt`) and set behind a
+  room's opening by one helper (`drawnHead`), the bar laying its ground only once the page moves
+  beneath it. Explore's room is not built yet, so the globe stands behind its placeholder.
+  Android 12 and earlier show no drawing.
 - 2026-12-11: Music is the iOS app's room, read from the same tables (`music_tracks` with its
   genre and credits, `music_favorites` through `set_music_favorite`), the last catalog kept in a
   file so the lists open with no connection. The player gains shuffle, repeat and Play Next as

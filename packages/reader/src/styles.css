@@ -525,12 +525,21 @@
   /*
    * A cover's painting runs the sheet's whole width, past the column the words keep to: held to
    * the column, it left the page's black standing at each side of it. The sheet spans the window
-   * here and its body clips what passes sideways.
+   * here and its body clips what passes sideways. The dark ground it fades into runs as wide,
+   * behind the head's words: held to the column, a light page showed the painting fading into
+   * white at each side and into black within, cut straight at the column's edges.
    */
   .page-sheet[data-presentation="page"] .cover-head-art {
     --cover-max: none;
     width: 100vw;
     margin-inline: calc(50% - 50vw);
+  }
+  .page-sheet[data-presentation="page"] .cover-head:has(> .cover-head-art)::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    background-color: var(--color-page);
   }
   .reader-base[data-covered="true"] {
     transform: translateX(calc(-1 * var(--spacing-xl)));

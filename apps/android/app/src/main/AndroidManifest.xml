@@ -36,9 +36,11 @@
         The site's own addresses this build has a screen for, the Quran's among the paths
         packages/site/src/app-links.json says an app opens. RouteTest reads this filter against
         that list, so a path claimed here that the router cannot open fails a test. Each sura's
-        path is one to three characters, as the site's association file claims it for iOS.
+        path is one to three characters, as the site's association file claims it for iOS. The
+        system checks the site's assetlinks.json for the app's signing fingerprint, which
+        app-links.json lists, before it hands these to the app without asking.
       -->
-      <intent-filter>
+      <intent-filter android:autoVerify="true">
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />

@@ -126,7 +126,8 @@ started.
    communities, SubmissionAI, the Daily reading, notices and What's New.
 8. Notifications, which need a push service the backend does not send through yet
    (`docs/Features/notifications.md`), and widgets.
-9. Release: the signing key, the site's asset links file so links open the app outright, the
+9. Release: the signing key and its fingerprints in `packages/site/src/app-links.json` (the
+   site's asset links route (`apps/web/app/.well-known/assetlinks.json/route.ts`) and the verified filter are in place and wait only on them), the
    store listing, and the app on the site's Apps page (`docs/Features/apps.md`), which shows
    only what is live.
 

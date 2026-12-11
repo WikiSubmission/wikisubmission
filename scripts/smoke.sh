@@ -134,6 +134,7 @@ expect 200 /apps
 expect 200 /contact
 expect 200 /donate
 expect 200 /.well-known/apple-app-site-association
+expect 200 /.well-known/assetlinks.json
 # The chat's own page, the conversation its sheet holds; a shared chat that is not one is a 404.
 expect 200 /chat
 expect 404 /chat/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
@@ -270,16 +271,19 @@ redirects() {
 
 # The site is the bare domain (site.url in packages/site): it serves every path, and www. and
 # web., the hosts it was once served from, send theirs there (lib/redirects.ts), but for the paths
-# they keep: the association file, and the API paths, files and figures an iOS build or a sent
+# they keep: the association files, and the API paths, files and figures an iOS build or a sent
 # link names.
 expect 200 /quran -H "Host: wikisubmission.org"
 expect 200 /.well-known/apple-app-site-association -H "Host: wikisubmission.org"
+expect 200 /.well-known/assetlinks.json -H "Host: wikisubmission.org"
 redirects 308 "/quran/2?verse=255" "https://wikisubmission.org/quran/2?verse=255" -H "Host: www.wikisubmission.org"
 redirects 308 /quran "https://wikisubmission.org/quran" -H "Host: web.wikisubmission.org"
 expect 200 /.well-known/apple-app-site-association -H "Host: www.wikisubmission.org"
+expect 200 /.well-known/assetlinks.json -H "Host: www.wikisubmission.org"
 expect 200 /api/packs -H "Host: www.wikisubmission.org"
 expect 200 "/email/unsubscribe/one-click?token=nope" -X POST -H "Host: www.wikisubmission.org"
 expect 200 /.well-known/apple-app-site-association -H "Host: web.wikisubmission.org"
+expect 200 /.well-known/assetlinks.json -H "Host: web.wikisubmission.org"
 expect 200 /api/packs -H "Host: web.wikisubmission.org"
 expect 404 /library/file/nope -H "Host: web.wikisubmission.org"
 expect 404 /quran/figures/nothing -H "Host: web.wikisubmission.org"

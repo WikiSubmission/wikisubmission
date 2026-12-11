@@ -17,6 +17,12 @@ export type AppLinkComponent = { "/": string; "?"?: Record<string, string>; excl
 
 export const appLinks: {
   appID: string;
+  /**
+   * The Android app, by its package and the SHA-256 fingerprints of the certificates its builds
+   * are signed with (Play's app signing key, and an upload or local key to test with), which the
+   * site serves in `assetlinks.json` so the system hands the paths the app claims to it.
+   */
+  android: { package: string; fingerprints: string[] };
   components: AppLinkComponent[];
   opens: string[];
   site: string[];

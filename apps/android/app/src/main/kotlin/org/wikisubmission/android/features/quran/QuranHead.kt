@@ -1,5 +1,11 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.wikisubmission.android.features.history.title
+import org.wikisubmission.android.features.history.Visit
+import org.wikisubmission.android.features.history.HistoryKind
+import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.daily.DailyCard
 import org.wikisubmission.android.features.daily.DeckCover
 import org.wikisubmission.android.features.daily.DailyReads
@@ -90,6 +96,8 @@ fun QuranHead(
   onVerse: (VerseKey) -> Unit,
   onBookmarks: () -> Unit,
   onDaily: () -> Unit,
+  history: History,
+  onVisit: (Visit) -> Unit,
 ) {
   var studying by remember { mutableStateOf<QuranDay?>(null) }
   var deck by remember { mutableStateOf<QuranDay?>(null) }
@@ -100,7 +108,11 @@ fun QuranHead(
   var choosingLanguages by remember { mutableStateOf(false) }
   if (choosingLanguages) LanguagesSheet(quran) { choosingLanguages = false }
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-    TodayRow(chapters, quran, days, daily, places, onVerse, onDaily, onLearn = { studying = it }, onCards = { deck = it })
+    // The latest look at the Quran in History, while it keeps one and is not paused.
+    val visits by history.visits.collectAsStateWithLifecycle()
+    val paused by history.paused.collectAsStateWithLifecycle()
+    val latest = if (paused) null else visits.firstOrNull { it.kind != HistoryKind.Work && it.kind.isValid(it.ref) }
+    TodayRow(chapters, quran, catalog, days, daily, places, latest, onVerse, onVisit, onDaily, onLearn = { studying = it }, onCards = { deck = it })
     // The labels stand whole on one line, the row scrolling sideways where they outgrow it.
     Row(
       Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
@@ -130,10 +142,13 @@ fun QuranHead(
 private fun TodayRow(
   chapters: List<Chapter>,
   quran: QuranSource,
+  catalog: Catalog,
   days: DayVerses,
   daily: DailyReads,
   places: List<VerseKey>,
+  latest: Visit?,
   onVerse: (VerseKey) -> Unit,
+  onVisit: (Visit) -> Unit,
   onDaily: () -> Unit,
   onLearn: (QuranDay) -> Unit,
   onCards: (QuranDay) -> Unit,
@@ -155,7 +170,7 @@ private fun TodayRow(
         DailyCard(day, onOpen = onDaily, onLearn = { onLearn(day) }, onCards = { onCards(day) }, card)
       }
       DayVerseCard(chapters, quran, days, onVerse, card)
-      ContinueTile(chapters, places.firstOrNull(), onVerse, card)
+      ContinueTile(chapters, catalog, places.firstOrNull(), latest, onVerse, onVisit, card)
     }
   }
 }
@@ -236,37 +251,29 @@ private fun DayVerseCard(
 }
 
 /**
- * Where the reader is, as Apple Books holds up the book being read: the sura the reader last left,
- * on its cover, darkened at its head and foot, with a bar of how far through; a tap opens it where
- * it was left. Before anything is read, the first sura, to begin. History, when it comes, adds
- * the passages read and what to read again, as the iOS app's card holds them.
+ * Where the reader is, as Apple Books holds up the book being read and as the iOS app's
+ * `ContinueTile`: the latest look at the Quran in History (a sura by the verses read, or Read
+ * again once read through; a verse to return to; a document with how far), on its cover,
+ * darkened at its head and foot, with a bar of how far through; a tap opens it where History
+ * opens it. With History empty or paused, the reader's kept place, else the first sura to begin.
  */
 @Composable
-private fun ContinueTile(chapters: List<Chapter>, place: VerseKey?, onVerse: (VerseKey) -> Unit, modifier: Modifier) {
-  val key = place ?: VerseKey(1, 1)
-  val chapter = chapters.firstOrNull { it.number == key.chapter } ?: return
-  val n = chapter.number
-  val count = chapter.verseCount
-  val title = chapter.title(readingIn())
-  val caption = stringResource(if (place == null) R.string.begin else R.string.continue_reading)
-  val foot =
-    if (place == null) stringResource(R.string.sura_and_verses, n, pluralStringResource(R.plurals.verse_count, count, count))
-    else stringResource(R.string.verse_of_count, key.verse, count)
-  val label =
-    if (place == null) stringResource(R.string.begin_with, n, title)
-    else stringResource(R.string.continue_at, n, title, key.verse, count)
-  val image = rememberCover("sura-$n", COVER_PIXELS)
+private fun ContinueTile(chapters: List<Chapter>, catalog: Catalog, place: VerseKey?, latest: Visit?, onVerse: (VerseKey) -> Unit, onVisit: (Visit) -> Unit, modifier: Modifier) {
+  val face = latest?.let { visitFace(it, chapters, catalog, onVisit) } ?: keptFace(chapters, place, onVerse) ?: return
+  val image = rememberCover(face.visual, COVER_PIXELS)
   val ink = WSTokens.Color.accentInk
   val shape = RoundedCornerShape(WSTokens.Radius.card)
+  // An appendix's title is read from the documents, which this page may not have asked for.
+  LaunchedEffect(latest?.kind) { if (latest?.kind == HistoryKind.Appendix || latest?.kind == HistoryKind.Introduction) catalog.loadDocuments() }
 
   Box(
     modifier.clip(shape)
-      .background(ChapterTone.tone(n).color)
-      .clickable { onVerse(key) }
+      .background(face.tone.color)
+      .clickable(onClick = face.open)
       .clearAndSetSemantics {
-        contentDescription = label
+        contentDescription = face.label
         role = Role.Button
-        onClick { onVerse(key); true }
+        onClick { face.open(); true }
       },
   ) {
     // Drawn as the card's ground, so the painting's own height never sets the row's.
@@ -280,20 +287,116 @@ private fun ContinueTile(chapters: List<Chapter>, place: VerseKey?, onVerse: (Ve
       ),
     )
     Column(Modifier.fillMaxSize().padding(WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-      Eyebrow(caption, tone = ink, alpha = HELD_BACK)
-      RoleText(title, WSTokens.Role.title, tone = ink, maxLines = 2)
-      if (chapter.titleTransliterated.isNotBlank()) {
-        RoleText(chapter.titleTransliterated, WSTokens.Role.subhead, Modifier.alpha(HELD_BACK), tone = ink, maxLines = 1)
+      Eyebrow(face.caption, tone = ink, alpha = HELD_BACK)
+      RoleText(face.title, WSTokens.Role.title, tone = ink, maxLines = 2)
+      if (!face.subtitle.isNullOrBlank()) {
+        RoleText(face.subtitle, WSTokens.Role.subhead, Modifier.alpha(HELD_BACK), tone = ink, maxLines = 1)
       }
       Spacer(Modifier.weight(1f).heightIn(min = WSTokens.Space.md))
       Row(verticalAlignment = Alignment.CenterVertically) {
-        RoleText(foot, WSTokens.Role.subhead, Modifier.weight(1f), tone = ink, features = TABULAR)
+        RoleText(face.foot, WSTokens.Role.subhead, Modifier.weight(1f), tone = ink, features = TABULAR)
         Icon(painterResource(R.drawable.arrow_forward), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = ink.color)
       }
-      if (place != null) ProgressLine(key.verse.coerceAtMost(count).toFloat() / count.coerceAtLeast(1), ink)
+      face.progress?.let { ProgressLine(it.coerceIn(0f, 1f), ink) }
     }
   }
 }
+
+/** What the Continue card holds up. */
+private class Face(
+  val caption: String,
+  val title: String,
+  val subtitle: String?,
+  val foot: String,
+  val progress: Float?,
+  val visual: String,
+  val tone: Tone,
+  val label: String,
+  val open: () -> Unit,
+)
+
+/** The reader's kept place, or the first sura to begin. */
+@Composable
+private fun keptFace(chapters: List<Chapter>, place: VerseKey?, onVerse: (VerseKey) -> Unit): Face? {
+  val key = place ?: VerseKey(1, 1)
+  val chapter = chapters.firstOrNull { it.number == key.chapter } ?: return null
+  val n = chapter.number
+  val count = chapter.verseCount
+  val title = chapter.title(readingIn())
+  return Face(
+    caption = stringResource(if (place == null) R.string.begin else R.string.continue_reading),
+    title = title,
+    subtitle = chapter.titleTransliterated,
+    foot =
+      if (place == null) stringResource(R.string.sura_and_verses, n, pluralStringResource(R.plurals.verse_count, count, count))
+      else stringResource(R.string.verse_of_count, key.verse, count),
+    progress = place?.let { key.verse.coerceAtMost(count).toFloat() / count.coerceAtLeast(1) },
+    visual = "sura-$n",
+    tone = ChapterTone.tone(n),
+    label = if (place == null) stringResource(R.string.begin_with, n, title) else stringResource(R.string.continue_at, n, title, key.verse, count),
+    open = { onVerse(key) },
+  )
+}
+
+/** The latest look at the Quran in History, as the card holds it up, opening where History opens it. */
+@Composable
+private fun visitFace(visit: Visit, chapters: List<Chapter>, catalog: Catalog, onVisit: (Visit) -> Unit): Face? =
+  when (visit.kind) {
+    HistoryKind.Chapter -> {
+      chapters.firstOrNull { it.number.toString() == visit.ref }?.let { chapter ->
+        val n = chapter.number
+        val count = chapter.verseCount
+        val read = visit.isFinished(count)
+        val title = chapter.title(readingIn())
+        val range = visit.verseRange ?: stringResource(R.string.sura_number, n)
+        Face(
+          caption = stringResource(if (read) R.string.read_again else R.string.continue_reading),
+          title = title,
+          subtitle = chapter.titleTransliterated,
+          foot = range,
+          progress = visit.reached?.toIntOrNull()?.let { it.coerceAtMost(count).toFloat() / count.coerceAtLeast(1) },
+          visual = "sura-$n",
+          tone = ChapterTone.tone(n),
+          label = if (read) stringResource(R.string.read_sura_again, n, title) else stringResource(R.string.continue_having_read, n, title, range),
+          open = { onVisit(visit) },
+        )
+      }
+    }
+    HistoryKind.Verse -> {
+      val key = VerseKey.parse(visit.ref)
+      chapters.firstOrNull { it.number == key?.chapter }?.let { chapter ->
+        val title = chapter.title(readingIn())
+        Face(
+          caption = stringResource(R.string.return_to),
+          title = title,
+          subtitle = chapter.titleTransliterated,
+          foot = visit.ref,
+          progress = null,
+          visual = "sura-${chapter.number}",
+          tone = ChapterTone.tone(chapter.number),
+          label = stringResource(R.string.return_to_verse, visit.ref, title),
+          open = { onVisit(visit) },
+        )
+      }
+    }
+    HistoryKind.Appendix, HistoryKind.Introduction -> {
+      val number = if (visit.kind == HistoryKind.Appendix) visit.ref.toIntOrNull() else null
+      val read = visit.isFinished(null)
+      val title = visit.title(catalog)
+      Face(
+        caption = stringResource(if (read) R.string.read_again else R.string.continue_reading),
+        title = title,
+        subtitle = null,
+        foot = number?.let { stringResource(R.string.appendix_number, it) } ?: stringResource(R.string.introduction),
+        progress = visit.progress?.toFloat(),
+        visual = BookDocument.key(number),
+        tone = number?.let(ChapterTone::tone) ?: WSTokens.Color.tilePlum,
+        label = if (read) stringResource(R.string.read_title_again, title) else stringResource(R.string.continue_title, title),
+        open = { onVisit(visit) },
+      )
+    }
+    HistoryKind.Work -> null
+  }
 
 /** A card's eyebrow: the caption, semibold, in capitals, spaced a little apart. */
 @Composable

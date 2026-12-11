@@ -112,7 +112,7 @@ fun QuranHome(
           ),
       ) {
         item(key = "head") {
-          PageSection(band = false) { QuranHead(list, quran, catalog, days, daily, bookmarks, places, onVerse, onBookmarks, onDaily) }
+          PageSection(band = false) { QuranHead(list, quran, catalog, days, daily, bookmarks, places, onVerse, onBookmarks, onDaily, history, onVisit) }
         }
         // Recent under the suras, in their band, so the rows keep alternating; it draws nothing
         // while History is empty.

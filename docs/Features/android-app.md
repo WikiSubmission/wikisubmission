@@ -111,8 +111,8 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   the verse's sheet over it. The day's verse is the row the nightly run wrote for today's date in UTC
   (`DayVerses.kt`, `quran_days`), and where none can be read, one drawn for the day from the
   whole book, the same all day, as the iOS app draws it; Another draws one at random for as long
-  as the front stands. Continue is the first of the places the reader kept (`RecentReads`), or
-  Sura 1 to begin. The covers are the site's own files in `packages/ui/assets/covers`, bundled
+  as the front stands. Continue is the latest look at the Quran in History, else the first of the
+  places the reader kept (`RecentReads`), or Sura 1 to begin. The covers are the site's own files in `packages/ui/assets/covers`, bundled
   as assets and decoded at the size shown (`design/Covers.kt`).
 - **The reader's head.** The sura opens on its cover (`CoverHead.kt`), as the iOS app's does: the
   painting the screen's width, run up under the bar, faded into the dark page, the name, the
@@ -384,7 +384,8 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   verse on glass and the Continue card on its cover in a row that swipes, Bookmarks and Random
   beneath, then Chapters, four rows to a column with each sura's cover, a column at a time.
   Bookmarks moved out of the bar into the head, where the iOS app keeps it. Explore and Ask wait
-  for their screens, and the Continue card reads the reader's kept place until History exists.
+  for their screens. The Continue card holds up the latest look at the Quran in History, as the
+  iOS app's does, and the reader's kept place while History is empty or paused.
   The Backdrop behind the head is not drawn yet. The covers are bundled, about 16 MB, as the
   iOS app bundles them.
 

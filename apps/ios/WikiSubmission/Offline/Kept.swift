@@ -34,21 +34,42 @@ enum Kept {
     let file = file(name, account: account)
     if await !Connection.isOnline, let value = copy(T.self, at: file) { return value }
     do {
-      let data = try await fetch()
-      let value = try JSONDecoder().decode(T.self, from: data)
-      try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      // A copy of the server's, so it stays out of the phone's backups, with all beneath it.
-      var values = URLResourceValues()
-      values.isExcludedFromBackup = true
-      var kept = folder
-      try? kept.setResourceValues(values)
-      try? data.write(to: file, options: .atomic)
-      return value
+      return try keep(T.self, try await fetch(), name, account: account)
     } catch {
       guard let value = copy(T.self, at: file) else { throw error }
       return value
     }
   }
+
+  /// `data` decoded and kept under `name`, for a read that answers its own failure (the account's
+  /// profile, whose sync says when it missed) and so keeps the copy without `read`.
+  @discardableResult
+  static func keep<T: Decodable>(_ type: T.Type, _ data: Data, _ name: String, account: Bool = false) throws -> T {
+    let file = file(name, account: account)
+    let value = try decoder.decode(T.self, from: data)
+    try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    // A copy of the server's, so it stays out of the phone's backups, with all beneath it.
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    var kept = folder
+    try? kept.setResourceValues(values)
+    try? data.write(to: file, options: .atomic)
+    return value
+  }
+
+  /// The server's JSON as the client reads it: a date as Postgres writes it, with or without
+  /// fractional seconds.
+  private static let decoder: JSONDecoder = {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .custom { from in
+      let text = try from.singleValueContainer().decode(String.self)
+      guard let date = ISO8601DateFormatter.parse(text) else {
+        throw DecodingError.dataCorrupted(.init(codingPath: from.codingPath, debugDescription: "Not a date: \(text)"))
+      }
+      return date
+    }
+    return decoder
+  }()
 
   /// The copy kept last under `name`, read from the phone alone, without asking the server: for a
   /// screen that shows what it held at once while `read` brings the newest.
@@ -58,7 +79,7 @@ enum Kept {
 
   private static func copy<T: Decodable>(_ type: T.Type, at file: URL) -> T? {
     guard let data = try? Data(contentsOf: file) else { return nil }
-    return try? JSONDecoder().decode(T.self, from: data)
+    return try? decoder.decode(T.self, from: data)
   }
 
   /// Removes what was kept for whoever was signed in, as they sign out.

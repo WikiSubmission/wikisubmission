@@ -132,7 +132,9 @@ app implements the same thing against the same server.
   reader has opened before of a sura's or a document's overview, a root's study and the pages of
   its verses read, a Library topic's page and a work's record (its standing, editor, articles and
   credits). What a signed-in reader read of the Library is kept apart (`Kept/Account`), never
-  given to a guest and removed at sign-out, since it may hold a private source. A copy not
+  given to a guest and removed at sign-out, since it may hold a private source; the account's
+  profile is kept there too (as `profile` in `Kept/Account`), shown at launch before the sync reads
+  it again, and a sync that misses it leaves the copy shown and the step failed. A copy not
   written again in 60 days is removed at launch. A track tapped with no connection pauses rather
   than seeming to play.
 - Pictures (`Offline/RemoteImage.swift`, called as `AsyncImage` is): a picture seen before shows
@@ -171,5 +173,8 @@ the Library and the communities.
 
 ## Decisions
 
+- 2026-12-10: The account's profile is kept on the phone on both apps, so a signed-in reader's
+  name, picture and role show with no connection: on iOS with the account's `Kept` copies, on
+  Android sealed in the vault beside the session, under its owner's id.
 - 2026-12-10: Android takes the `quran` pack and answers PostgREST's reads from it as SQL, so its
   screens read one shape online and off (`docs/Features/android-app.md`).

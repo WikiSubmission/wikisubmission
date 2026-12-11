@@ -148,6 +148,8 @@ final class Session {
         // A guest's history goes up to the account, then the account's comes down.
         if let id = user?.id { Task { await History.shared.signedIn(user: id) } }
       case .initialSession where user != nil:
+        // The profile kept at the last sync, so the account shows at once and with no connection.
+        if profile == nil { profile = Kept.held(Profile.self, Self.profileCopy, account: true) }
         // A session kept from before, whose Apple sign-in may have been let go since.
         if await signOutIfAppleLetGo() { break }
         await sync(paced: false)
@@ -470,13 +472,19 @@ final class Session {
     }
   }
 
+  /// The name of the profile's copy in `Kept`'s account folder.
+  private static let profileCopy = "profile"
+
   private func syncProfile() async throws -> SyncStep.State {
     guard let id = user?.id else { return .failed }
-    profile = try await Backend.client.from("profiles")
+    let data = try await Backend.client.from("profiles")
       .select("display_name, email, avatar_url, avatar_path, avatar_style, religion, community_id, role, created_at")
       .eq("id", value: id)
       .single()
-      .execute().value
+      .execute().data
+    // Kept with the account's other copies, which sign-out removes; a failed read leaves the
+    // copy shown and the step failed, so a connection back syncs it again.
+    profile = try Kept.keep(Profile.self, data, Self.profileCopy, account: true)
     return .done(profile?.displayName ?? profile?.email ?? user?.email)
   }
 

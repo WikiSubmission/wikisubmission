@@ -10,7 +10,7 @@ const ROWS = 6;
 
 /**
  * Tracks as the Quran's front sets its appendices: compact rows, six to a column, filled a column
- * at a time and scrolling sideways a column at a time, so every track is a few swipes away rather
+ * at a time and scrolling sideways freely, so every track is a few swipes away rather
  * than a long scroll. The columns are wide enough for a title on one line, so every row is one
  * height and the rows stand level across the columns. Each row is its artwork, its title (NEW
  * beside it for a week) and who it is by, and its menu; a press plays it and the list on from it,

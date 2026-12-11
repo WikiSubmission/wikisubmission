@@ -804,7 +804,7 @@
   }
   /*
    * Several rows that scroll as one: a grid filled a row at a time, each column a card's share of
-   * the width as a single row's, so the rows' cards stand in columns and snap together.
+   * the width as a single row's, so the rows' cards stand in columns and scroll together, freely.
    */
   .shelf-rows {
     display: grid;
@@ -824,12 +824,6 @@
     grid-auto-flow: column;
     grid-template-rows: repeat(var(--shelf-row-count), auto);
     row-gap: 0;
-    /* A swipe settles a column on the margin, as the app's `RowShelf` pages, so a column never
-       stops partway, which read as a list out of line. */
-    scroll-snap-type: x mandatory;
-  }
-  .shelf-rows-down > * {
-    scroll-snap-align: start;
   }
   /* Each card its own width, as close as a row of people stands, the first on the column's edge. */
   .shelf-fit {

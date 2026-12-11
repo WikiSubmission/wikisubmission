@@ -245,7 +245,9 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   appearances. Until the Daily screen is ported, a tap on the card opens the day's study (or the
   passage, for a day without one) where iOS opens that screen, and Flashcards is left off the
   card and the study's foot until the deck is ported. The study's Read on is a list of rows with
-  each sura's cover, where iOS sets a shelf of posters.
+  each sura's cover, its name, range and reason stacked as iOS's posters stack them, where iOS
+  sets a shelf of posters. Its foot stands on the dock surface (`Modifier.dockSurface`), the bar's
+  tone under a hairline, as iOS's `dockSurface`.
 
 - 2026-12-10: Links to the site open in the app without asking once the site vouches for it: the
   manifest's filter is `autoVerify`, and the site serves its asset links statement from the package and

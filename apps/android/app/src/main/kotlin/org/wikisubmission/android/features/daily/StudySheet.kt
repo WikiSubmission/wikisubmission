@@ -33,6 +33,8 @@ import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.SheetBar
+import org.wikisubmission.android.design.TABULAR
+import org.wikisubmission.android.design.dockSurface
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.design.CoverThumb
@@ -107,7 +109,7 @@ fun StudySheet(
         }
       }
     }
-    Box(Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.sheetMargin, vertical = WSTokens.Space.md)) {
+    Box(Modifier.fillMaxWidth().dockSurface().padding(horizontal = WSTokens.Space.sheetMargin, vertical = WSTokens.Space.md)) {
       GlassAction(stringResource(R.string.done), null, onClose, Modifier.fillMaxWidth(), large = true)
     }
   }
@@ -147,7 +149,7 @@ private fun StudyVerse(key: VerseKey, quoted: String, quran: QuranSource, open: 
 
 /**
  * Read on: the day's own passage, then the readings the study offers, each a row with its sura's
- * cover, name and range, and why to read it; a tap closes the sheet and opens the sura there.
+ * cover, name, range and why to read it, as the iOS app's poster stacks them; a tap closes the sheet and opens the sura there.
  */
 @Composable
 private fun ReadOn(day: QuranDay, catalog: Catalog, open: (DailyReadOn) -> Unit) {
@@ -166,7 +168,8 @@ private fun ReadOn(day: QuranDay, catalog: Catalog, open: (DailyReadOn) -> Unit)
       ) {
         CoverThumb("sura-${card.chapter}")
         Column(Modifier.weight(1f)) {
-          RoleText("$name · $range", WSTokens.Role.label, maxLines = 1)
+          RoleText(name, WSTokens.Role.label, maxLines = 1)
+          RoleText(range, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, features = TABULAR, maxLines = 1)
           RoleText(why, WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
         }
       }

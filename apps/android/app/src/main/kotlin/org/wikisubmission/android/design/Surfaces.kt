@@ -1,5 +1,6 @@
 package org.wikisubmission.android.design
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -118,5 +119,18 @@ fun EmptyState(text: String, modifier: Modifier = Modifier, action: (@Composable
   ) {
     RoleText(text, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, align = TextAlign.Center)
     action?.invoke()
+  }
+}
+
+/**
+ * The ground a sheet's foot stands on, as the iOS app's `dockSurface`: the bar's tone, a hairline
+ * along its top, so the action at the foot reads apart from what scrolls above it.
+ */
+@Composable
+fun Modifier.dockSurface(): Modifier {
+  val line = WSTokens.Color.hairline1.color
+  val stroke = WSTokens.hairline
+  return background(WSTokens.Color.bar.color).drawBehind {
+    drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = stroke.toPx())
   }
 }

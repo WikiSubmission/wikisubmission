@@ -230,9 +230,8 @@ struct DocumentRows: View {
   }
 }
 
-/// Rows in columns that scroll sideways a column at a time (`Shelf` with `paged`), filled a column
-/// at a time in the order given, as the site's `Shelf` with `flow="column"` and Apple Music's lists
-/// on a shelf: `rows` to a column, each column a share of the width by `size`.
+/// Rows in columns that scroll sideways freely, a swipe stopping where it stops, filled a column
+/// at a time in the order given, as the site's `Shelf` with `flow="column"`: `rows` to a column, each column a share of the width by `size`.
 struct RowShelf<Item: Identifiable, Row: View>: View {
   let items: [Item]
   var rows = 4
@@ -243,7 +242,7 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
     let columns = stride(from: 0, to: items.count, by: max(1, rows)).map {
       Array(items[$0..<min($0 + max(1, rows), items.count)])
     }
-    Shelf(size: size, paged: true) {
+    Shelf(size: size) {
       ForEach(columns.indices, id: \.self) { c in
         VStack(alignment: .leading, spacing: 0) {
           ForEach(columns[c]) { item in

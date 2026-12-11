@@ -136,11 +136,18 @@ fun GlassAction(
 
 /**
  * The one action that leads, as the iOS app's `primaryAction`: the accent's tinted glass across
- * the width given it, a large hit tall, its label white and semibold. While `busy` a spinner
- * stands where the label was, so the button keeps its size.
+ * the width given it, a large hit tall, its label white and semibold, after its glyph where it
+ * has one. While `busy` a spinner stands where the label was, so the button keeps its size.
  */
 @Composable
-fun PrimaryAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false) {
+fun PrimaryAction(
+  label: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  busy: Boolean = false,
+  @DrawableRes glyph: Int? = null,
+) {
   val on = enabled && !busy
   Box(
     modifier.fillMaxWidth()
@@ -154,7 +161,10 @@ fun PrimaryAction(label: String, onClick: () -> Unit, modifier: Modifier = Modif
     if (busy) {
       CircularProgressIndicator(Modifier.size(WSTokens.Icon.md), color = WSTokens.Color.accentInk.color, strokeWidth = WSTokens.hairline * 2)
     } else {
-      RoleText(label, WSTokens.Role.lead, tone = WSTokens.Color.accentInk, weight = FontWeight.SemiBold, maxLines = 1)
+      Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm), verticalAlignment = Alignment.CenterVertically) {
+        if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.accentInk.color)
+        RoleText(label, WSTokens.Role.lead, tone = WSTokens.Color.accentInk, weight = FontWeight.SemiBold, maxLines = 1)
+      }
     }
   }
 }

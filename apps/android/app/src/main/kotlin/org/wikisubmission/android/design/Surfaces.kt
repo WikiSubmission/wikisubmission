@@ -2,6 +2,8 @@ package org.wikisubmission.android.design
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -104,14 +106,17 @@ fun Modifier.floatingGlass(shape: Shape): Modifier {
 
 /**
  * What is missing and how it arrives, as the iOS app's `EmptyState`: one centered line in the
- * second ink on a card, never a bare sentence on the page.
+ * second ink on a card, never a bare sentence on the page, with the way to what is missing
+ * beneath it where there is one (`action`).
  */
 @Composable
-fun EmptyState(text: String, modifier: Modifier = Modifier) {
-  Box(
+fun EmptyState(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+  Column(
     modifier.fillMaxWidth().glassSurface().padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.lg),
-    contentAlignment = Alignment.Center,
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     RoleText(text, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, align = TextAlign.Center)
+    action?.invoke()
   }
 }

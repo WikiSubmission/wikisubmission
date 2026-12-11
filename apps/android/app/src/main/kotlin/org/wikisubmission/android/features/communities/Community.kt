@@ -33,7 +33,7 @@ data class Community(
   val countryName: String get() = Locale("", country).displayCountry.ifEmpty { country }
 
   /** The region's postal code in its country ("OH" for Ohio), or "" where it has none. */
-  val regionCode: String get() = REGION_CODES[country.uppercase()]?.get(region.trim()).orEmpty()
+  val regionCode: String get() = codeOf(country, region)
 
   /** As the dashboard's table names it: the city with its state's code, else its state in full ("Columbus, OH"). */
   val titled: String
@@ -138,6 +138,9 @@ data class Community(
     }
 
     /** The postal codes people say after a city, as the site holds them (`apps/web/lib/communities/regions.ts`). */
+    /** A state's or province's postal code in the countries that write one after a city ("AZ"), else empty. */
+    fun codeOf(country: String, region: String): String = REGION_CODES[country.uppercase()]?.get(region.trim()).orEmpty()
+
     private val REGION_CODES: Map<String, Map<String, String>> =
       mapOf(
         "US" to

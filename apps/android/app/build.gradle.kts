@@ -33,6 +33,11 @@ android {
     buildConfigField("String", "SUPABASE_ANON_KEY", "\"${env("WS_SUPABASE_ANON_KEY")}\"")
     buildConfigField("String", "SITE_URL", "\"${env("WS_SITE_URL")}\"")
     buildConfigField("String", "BUILD_ENV", "\"${env("WS_BUILD_ENV")}\"")
+    // Google's map, as the iOS app has Apple's: the key is optional, and with none the city is
+    // chosen by its name and the phone's location alone (`PlaceMap.available`).
+    val mapsKey = env.getProperty("WS_MAPS_KEY").orEmpty()
+    manifestPlaceholders["mapsKey"] = mapsKey
+    buildConfigField("boolean", "HAS_MAPS", "${mapsKey.isNotBlank()}")
   }
 
   buildTypes {
@@ -109,6 +114,9 @@ dependencies {
   implementation(libs.media3.exoplayer)
   implementation(libs.media3.session)
   implementation(libs.browser)
+  implementation(libs.maps)
+  implementation(libs.maps.compose)
+  implementation(libs.location)
 
   testImplementation(libs.junit)
   testImplementation(libs.coroutines.test)

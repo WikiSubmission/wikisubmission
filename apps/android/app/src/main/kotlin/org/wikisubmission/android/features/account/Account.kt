@@ -35,6 +35,9 @@ import org.wikisubmission.android.backend.Auth
 import org.wikisubmission.android.backend.AuthException
 import org.wikisubmission.android.backend.AuthUser
 import org.wikisubmission.android.backend.Rest
+import org.wikisubmission.android.features.practices.City
+import org.wikisubmission.android.features.practices.Follower
+import org.wikisubmission.android.features.practices.PracticePlace
 
 /** The ways in, as the iOS app and the site offer them. */
 enum class Provider(val id: String) {
@@ -126,6 +129,9 @@ class Account(
   private val vault: Vault? = null,
   connection: Connection? = null,
   private val http: OkHttpClient = OkHttpClient(),
+  /** The city on the phone, and what follows the phone's location, synced with `practice_places`. */
+  private val city: City? = null,
+  private val follower: Follower? = null,
 ) {
   /** Whether the last sync of what the account keeps fell short, so a returning connection tries again. */
   @Volatile private var missed = false
@@ -160,6 +166,7 @@ class Account(
       }
       val on = BookmarksOnAccount().also(bookmarks::attach)
       scope.launch { missed = runCatching { bookmarks.sync(on) }.isFailure }
+      scope.launch { if (runCatching { syncPlace(signingIn = false) }.isFailure) missed = true }
     }
   }
 
@@ -173,9 +180,10 @@ class Account(
    */
   suspend fun reconnected() {
     if (auth.session.value == null) return
-    if (!missed && fresh && bookmarks.pending().isEmpty()) return
+    if (!missed && fresh && bookmarks.pending().isEmpty() && city?.pending != true) return
     if (!fresh) loadProfile()
     missed = runCatching { bookmarks.sync(BookmarksOnAccount().also(bookmarks::attach)) }.isFailure
+    if (runCatching { syncPlace(signingIn = false) }.isFailure) missed = true
   }
 
   /** The provider's page through Auth, to open in the browser. */
@@ -190,6 +198,9 @@ class Account(
       if (auth.complete(query) != null) {
         val on = BookmarksOnAccount().also(bookmarks::attach)
         scope.launch { missed = runCatching { bookmarks.signedIn(on) }.isFailure }
+        // A guest's city has nowhere to wait on Android; from here the account's holds, as on the site.
+        city?.pending = false
+        scope.launch { if (runCatching { syncPlace(signingIn = true) }.isFailure) missed = true }
         loadProfile()
         // Asked only of a profile read and found without one: a read that failed asks nothing.
         if (fresh && held.value?.religion == null) asking.value = true
@@ -265,6 +276,85 @@ class Account(
   suspend fun communityName(id: String): String? =
     rest.rows("communities", "select" to "id,name,locality", "id" to "eq.$id", "limit" to "1").firstOrNull()?.jsonObject?.let { Community.from(it).city }
 
+  /**
+   * The one way a city is kept, or with nil forgotten, as the iOS app's `keepPlace`: on the phone
+   * at once, then on the account, marked as waiting until it is there. `follows` says whether it
+   * came from where the phone is; nil leaves that as it stands.
+   */
+  fun keepPlace(place: PracticePlace?, follows: Boolean? = null) {
+    val city = city ?: return
+    city.keep(place, follows)
+    city.pending = true
+    scope.launch { sendPlace() }
+  }
+
+  /** A look at where the phone is, which moved the city: the account is told. */
+  suspend fun followPlace(now: Boolean = false) {
+    if (follower?.refresh(now) == true) {
+      city?.pending = true
+      sendPlace()
+    }
+  }
+
+  /**
+   * Sends the phone's city, or its removal, while one waits, through `set_practice_place` or
+   * `remove_practice_place` as the site's Remove does. The mark is cleared only once the account
+   * has what the phone now holds, so a failure is sent again when a connection returns.
+   */
+  private suspend fun sendPlace() {
+    val city = city ?: return
+    if (!city.pending) return
+    val token = auth.accessToken() ?: return
+    val place = city.place.value
+    runCatching {
+      if (place != null) {
+        rest.signed(token).perform(
+          "set_practice_place",
+          buildJsonObject {
+            put("p_label", place.label)
+            put("p_latitude", place.latitude)
+            put("p_longitude", place.longitude)
+            put("p_time_zone", place.timeZone)
+          },
+        )
+      } else {
+        rest.signed(token).perform("remove_practice_place", buildJsonObject {})
+      }
+    }.onFailure { return }
+    // A city changed again while this one was on its way still waits.
+    if (city.place.value == place) city.pending = false
+  }
+
+  /**
+   * The account's city and the phone's brought together, as the iOS app's `syncPlace`: the
+   * account's holds, unless the city follows the phone, whose latest place then goes up; the
+   * phone's goes up too when the account has none, and a change the account has not had yet holds
+   * over its row, which is the older. At a sign-in a city that follows the phone is looked at again
+   * first. Throws where the account could not be read.
+   */
+  private suspend fun syncPlace(signingIn: Boolean) {
+    val city = city ?: return
+    if (city.pending) return sendPlace()
+    val id = auth.session.value?.user?.id ?: return
+    val token = auth.accessToken() ?: return
+    val row =
+      rest.signed(token).rows("practice_places", "select" to "label,latitude,longitude,time_zone", "user_id" to "eq.$id", "limit" to "1")
+        .firstOrNull()?.jsonObject?.let { runCatching { Json.decodeFromJsonElement(PracticePlace.serializer(), it) }.getOrNull() }
+    val local = city.place.value
+    val looked = if (signingIn) follower?.look() else null
+    when {
+      looked != null -> if (!looked.sameAs(row)) changed()
+      city.follows.value && local != null -> if (!local.sameAs(row)) changed()
+      row != null -> if (!city.pending && auth.session.value?.user?.id == id) city.keep(row)
+      local != null -> changed()
+    }
+  }
+
+  private suspend fun changed() {
+    city?.pending = true
+    sendPlace()
+  }
+
   /** Signs out on this phone; the site and other devices stay signed in. */
   suspend fun signOut() {
     if (auth.session.value != null) bookmarks.clear()
@@ -272,6 +362,8 @@ class Account(
     held.value = null
     fresh = false
     asking.value = false
+    // A change still waiting was the account's; the phone keeps its city.
+    city?.pending = false
     withContext(Dispatchers.IO) { vault?.write(PROFILE, null) }
   }
 

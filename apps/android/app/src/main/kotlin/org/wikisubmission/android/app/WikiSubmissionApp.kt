@@ -27,6 +27,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.wikisubmission.android.features.practices.City
+import org.wikisubmission.android.features.practices.Follower
+import org.wikisubmission.android.features.practices.Places
+import org.wikisubmission.android.features.practices.Zones
 
 /** The app's one of each thing every screen shares, made as the process starts. */
 class WikiSubmissionApp : Application() {
@@ -62,6 +68,19 @@ class WikiSubmissionApp : Application() {
 
   val connection = Connection()
 
+  lateinit var city: City
+    private set
+
+  lateinit var places: Places
+    private set
+
+  /** The time zones, read from the app's assets once, when a place is first given its clock. */
+  private val zones = kotlinx.coroutines.sync.Mutex()
+  private var zonesRead: Zones? = null
+
+  private suspend fun zones(): Zones =
+    zones.withLock { zonesRead ?: withContext(Dispatchers.IO) { assets.open("zones.bin").use(Zones::read) }.also { zonesRead = it } }
+
   lateinit var packs: Packs
     private set
 
@@ -79,6 +98,7 @@ class WikiSubmissionApp : Application() {
     settings.reset()
     recent.reset()
     searches.reset()
+    city.reset()
   }
 
   /** Activities started and not stopped: none means the app is out of sight. */
@@ -97,6 +117,8 @@ class WikiSubmissionApp : Application() {
     recent = RecentReads(store)
     settings = ReaderSettings(store)
     searches = RecentSearches(store)
+    city = City(store)
+    places = Places(this, ::zones)
     player = Player(this)
     player.inFront = { started > 0 }
     recitation = Recitation(this, player, catalog, settings)
@@ -108,11 +130,15 @@ class WikiSubmissionApp : Application() {
     scope.launch { packs.refresh() }
     scope.launch { connection.returned.collect { packs.refresh(now = true) } }
     scope.launch { packs.changed.collect { if (it == "quran") catalog.refresh() } }
-    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection)
+    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places))
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {
-          if (started++ == 0) scope.launch { packs.refresh() }
+          if (started++ == 0) {
+            scope.launch { packs.refresh() }
+            // A city that follows the phone is looked at again as the app comes to the front.
+            scope.launch { account.followPlace() }
+          }
         }
 
         override fun onActivityStopped(activity: Activity) {

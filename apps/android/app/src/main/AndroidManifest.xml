@@ -7,6 +7,9 @@
   <!-- A recitation plays on with the screen off or another app in front, as a media service. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <!-- The city prayer times are timed for, where the person asks for their location: the city
+       alone is wanted, so the approximate location, as the iOS app asks for reduced accuracy. -->
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
   <application
     android:name=".app.WikiSubmissionApp"
@@ -15,6 +18,9 @@
     android:label="@string/app_name"
     android:supportsRtl="true"
     android:theme="@style/Theme.WikiSubmission">
+
+    <!-- Google's map for the city, from WS_MAPS_KEY; blank where the build has none. -->
+    <meta-data android:name="com.google.android.geo.API_KEY" android:value="${mapsKey}" />
 
     <activity
       android:name=".app.MainActivity"

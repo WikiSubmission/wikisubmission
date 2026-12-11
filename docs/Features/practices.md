@@ -136,6 +136,7 @@ returning to the tab. The list ends on Notifications: where they stand, with its
 | `apps/web/app/dashboard/member/profile/practices-summary.tsx` | The Profile overview's group |
 | `apps/web/app/api/practices/prayer-times/route.ts` | The public schedule endpoint |
 | `packages/db/supabase/migrations/20261012080000_practice_places.sql`, `packages/db/scripts/sql/check-practices.sql` | The city's table and its check |
+| `apps/android/app/src/main/kotlin/org/wikisubmission/android/features/practices/` | The Android app's city (`City.kt`, `Places.kt`, `CitySheet.kt`, `PlaceMap.kt`) and the zone at a point from the bundled table (`Zones.kt`, written by `apps/android/scripts/zones.mjs` from the same `geo-tz`); prayer times and fasting are not on Android yet (`docs/Features/android-app.md`) |
 
 `packages/practices/src/first-fasts.test.ts` asserts the fasts on the site's side and
 `apps/ios/WikiSubmissionTests/FastingMonthTests.swift` on the app's, so the two calculations

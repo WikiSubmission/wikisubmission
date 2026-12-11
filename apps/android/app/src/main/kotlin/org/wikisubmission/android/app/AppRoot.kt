@@ -6,6 +6,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import org.wikisubmission.android.features.onboarding.Gate
+import org.wikisubmission.android.features.practices.LocalCity
+import org.wikisubmission.android.features.practices.LocalPlaces
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -110,7 +112,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
 
-  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account) {
+  CompositionLocalProvider(LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places) {
     Box(Modifier.fillMaxSize()) {
       key(fresh) {
         rooms.SaveableStateProvider(room.name) {

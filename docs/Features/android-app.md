@@ -33,11 +33,11 @@ What it has, against the iOS app:
 | Search | Its own room and stack: the field under the title, the recent searches and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader within Search | The same, with the library's ranked search and its overview, Ask SubmissionAI, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress; Now Playing with the scrubber, back and on, the reciter, Repeat the sura and Open in reader; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front | The same, with Browse All of what a voice has recorded, Now Playing's Verses, AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses and suras, kept on the phone and, signed in, on the account, by period | Every kind, notes and tags |
-| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with the picture's editor, Permissions, Notices, the city, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
-| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account | The same, Apple's sheet native; the first launch's onboarding and the arrival; what follows an account (bookmarks, history, the city, settings) |
+| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Practices, the city; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with the picture's editor, Permissions, Notices, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
+| Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account | The same, Apple's sheet native; the first launch's onboarding and the arrival; what follows an account (bookmarks, history, settings) |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks | Every route |
 
-Not there yet: the rest of what follows an account (history, the city, settings), the packs other than the Quran's,
+Not there yet: the rest of what follows an account (history, settings), the packs other than the Quran's,
 SubmissionAI, the Daily reading, Practices, Music, the Library, the communities, notifications,
 widgets, and the parts of Settings those hold.
 
@@ -157,6 +157,18 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   terms, the website and Donate open the site in the browser. Reset app, once confirmed, stops
   what plays, lets the reader's settings, the suras read lately and the searches go, and starts
   every room again at Explore; the bookmarks stay, as a guest's do on iOS.
+- **The city.** Practices in Settings holds it (`features/settings/CitySection.kt`), as the iOS
+  app's: the City row, or one line and Choose a city; beneath, whether it follows the phone (with
+  when it last looked, within the day) or was chosen by hand. Your city (`CitySheet.kt`) finds a
+  city as it is typed through the phone's geocoder, places the phone with the fused provider at
+  the coarse permission (asked as Use my location is tapped; refused, the sheet says so and opens
+  the app's settings), and removes it once confirmed. Before anything is typed, Google's map
+  (`PlaceMap.kt`) sets a place under its pin, named 450 ms after the map rests, as Apple's map
+  does on iOS; a city typed is shown there first and kept with Set. A place is named as the site
+  and the iOS app name it ("Tucson, AZ"), and its clock comes from the zones bundled in the app
+  (`assets/zones.bin`, read by `Zones.kt`). `City.kt` keeps it in the kept file; `Account.kt`
+  sends it to `practice_places` and reads it at a sign-in, as the iOS app's `Session` does, and a
+  city that follows the phone is looked at again as the app comes to the front (`Follower`).
 - **Bookmarks.** A toggle writes the phone's kept file (`LocalStore.kt`) at once and whole, through a temporary file, and
   the list reads the kept verses' text in one read. Rows are grouped by when they were kept, as
   the site's history is (`byWhen`). Signed in, they are the account's, as the iOS app's are:
@@ -199,7 +211,8 @@ names (`mode`, `primary`, `additional` by id, `original`, `subtitles`, `footnote
 its own so one this build cannot read takes its default. A key the app does not know is kept as it
 was found. A file that cannot be read is treated as empty, and the next bookmark kept writes a
 new one over it. Beside them, `bookmarks_pending` lists the changes the account has not taken,
-each `{change, kind, ref}`. Nothing else is
+each `{change, kind, ref}`; `place` is the city (`{label, latitude, longitude, time_zone}`), with
+`follows_location`, `located_at` and `place_pending`, under the iOS app's names. Nothing else is
 stored there. A signed-in session (its tokens and the user Auth reported) and a sign-in's PKCE
 verifier are kept apart, in `no_backup/vault`, each sealed with AES-GCM under a key the Android
 Keystore holds (`backend/KeystoreVault.kt`), so neither leaves the phone in a backup. The
@@ -214,11 +227,30 @@ The Quran's four tables, the day's verse (`quran_days`), the verses' notes (`qur
 a verse's words (`quran_chapter_words`), the reciters (`quran_reciters`) and their files in the
 public `quran-audio` bucket, and the word search (`search_quran`, `search_quran_documents`, which a search sends its words to), read only. Signed in: Supabase Auth
 (`authorize`, `token`, `user`, `logout`), the person's own `profiles` row, `set_member` for the
-name, the account's `bookmarks` with `set_bookmark` and `remove_bookmark`, and the site's `/api/account/delete`. The site's link contract
+name, the account's `bookmarks` with `set_bookmark` and `remove_bookmark`, its `practice_places` row with `set_practice_place` and `remove_practice_place`, and the site's `/api/account/delete`. The site's link contract
 (`packages/site/src/app-links.json`), which a unit test holds the manifest and `Route.kt` to.
-The tokens (`packages/tokens`), the site's Quran face and the mark's icon script.
+The tokens (`packages/tokens`), the site's Quran face and the mark's icon script. The phone's
+geocoder and fused location, and Google's map where the build has its key (`ANDROID_MAPS_KEY`).
 
 ## Decisions
+
+- 2026-12-10: The city's map is Google's (Maps SDK through maps-compose), the counterpart of
+  Apple's on iOS. Its key is optional: `ANDROID_MAPS_KEY` in `.env` (`PROD_ANDROID_MAPS_KEY` for a
+  release) reaches the manifest, and a build without one leaves the map out, keeping a city typed
+  at once instead of on the map first. The owner supplies the key, restricted to the app's
+  package and signing fingerprints.
+- 2026-12-10: A city's time zone comes from a table bundled in the app rather than a service:
+  `pnpm android zones` walks geo-tz 8.1.11, which the site uses, into a quadtree of 363 zones
+  (`assets/zones.bin`, 1.3 MB). On 20,000 random points on land it gives the same zone as
+  geo-tz on 94% and the same clock on 99.7%; the rest lie within a few kilometers of a border.
+  At sea the clock is the nautical zone of the longitude. No key, no request and no wait.
+- 2026-12-10: Cities are found through the phone's geocoder, where iOS has Apple's completer:
+  Android has no completer of its own, so the words are asked once they rest half a second, and
+  street addresses are left out. A phone without a geocoder says so and offers its location.
+- 2026-12-10: At a sign-in the account's city, where there is one, replaces the guest's, and a
+  guest's city goes to an account that has none, as on iOS; a city that follows the phone is
+  looked at first. Android sends no device record with it, as iOS does, until it has
+  notifications.
 
 - 2026-12-10: Accounts reach Supabase Auth over OkHttp rather than through supabase-kt, as the
   reads reach PostgREST: four endpoints, no second client library with its own HTTP stack and

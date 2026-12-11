@@ -118,7 +118,8 @@ started.
    sign-in (`docs/Features/android-app.md`, Decisions). Left: the first launch's onboarding and
    the arrival, the picture's editor and Permissions.
 5. What follows an account on iOS: the bookmarks are done (`docs/Features/bookmarks.md`);
-   history, the city and settings are left.
+   so is the city (Practices in Settings, with Google's map once `ANDROID_MAPS_KEY` is set);
+   history and settings are left.
 6. The reader's remainder: Reading's drop initial, what recitation leaves out
    (`docs/Features/android-app.md`, Decisions),
    the appendices and introduction a footnote opens (`docs/Features/quran-reader.md`,

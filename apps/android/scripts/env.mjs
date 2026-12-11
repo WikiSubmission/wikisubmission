@@ -67,8 +67,11 @@ try {
   process.exit(1);
 }
 
+// Google's map takes a key of its own, restricted to the Android app; without one the city has no map.
+const mapsKey = (production ? env.PROD_ANDROID_MAPS_KEY : env.ANDROID_MAPS_KEY)?.trim() ?? "";
 const body = [
   ...Object.entries(values).map(([k, v]) => `${k}=${v}`),
+  `WS_MAPS_KEY=${mapsKey}`,
   `WS_BUILD_ENV=${production ? "production" : "development"}`,
   `WS_VERSION_CODE=${build}`,
 ].join("\n");

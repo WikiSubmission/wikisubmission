@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +32,7 @@ import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
+import org.wikisubmission.tokens.style
 
 /** A verse's text with each footnote mark drawn as an asterisk in the accent, as the site sets it. */
 @Composable
@@ -84,13 +86,33 @@ fun SubtitleLine(text: String, modifier: Modifier = Modifier) {
   )
 }
 
-/** Arabic scripture, set from the right in the Quran face. */
+/**
+ * Arabic scripture, set from the right in the Quran face at the face's own line, with what the
+ * face keeps above its letters and marks taken off the block's top, as the iOS app's `ArabicText`
+ * does, so the gap above the Arabic reads as the gap above anything else.
+ */
 @Composable
 fun ArabicText(text: String, modifier: Modifier = Modifier) {
+  val cut = WSTokens.Role.arabic.style().fontSize * UNUSED_ASCENT
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-    RoleText(text, WSTokens.Role.arabic, modifier.fillMaxWidth(), align = TextAlign.Start)
+    RoleText(
+      text,
+      WSTokens.Role.arabic,
+      modifier.fillMaxWidth().layout { measurable, constraints ->
+        val placed = measurable.measure(constraints)
+        val top = cut.roundToPx()
+        layout(placed.width, (placed.height - top).coerceAtLeast(0)) { placed.place(0, -top) }
+      },
+      align = TextAlign.Start,
+    )
   }
 }
+
+/**
+ * What the Quran face reserves above its letters and marks beyond what they reach, in ems: it
+ * keeps 1.815 above the baseline, its letters reach about 0.8 and its marks about 1.2.
+ */
+private const val UNUSED_ASCENT = 0.45f
 
 /**
  * What a verse is, wherever it stands, as the iOS app's `VerseRow` sets it: its key ("2:255") at

@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
@@ -47,7 +48,9 @@ fun TextRole.style(): TextStyle {
         Face.Interface, Face.Naskh -> FontFamily.Default
       },
     fontSize = role.size.sp,
-    lineHeight = role.lineHeight.sp,
+    // The Quran face takes its own line, as the iOS app's does: it stands taller than the role's
+    // for the marks over its letters, and the role's line set its lines closer than iOS and the web.
+    lineHeight = if (role.face == Face.Arabic) TextUnit.Unspecified else role.lineHeight.sp,
     fontWeight = role.weight,
     fontStyle = if (role.italic) FontStyle.Italic else FontStyle.Normal,
     // The manifest's tracking is points at 16, as the web's em is, so it grows with the size.

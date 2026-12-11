@@ -164,30 +164,15 @@ private const val RAISE = 0.55f
 
 /**
  * The book's small voice, as the iOS app's `Book.small`: the serif at the subhead's size, its
- * figures old style.
+ * figures old style; in the face's small caps where `caps`, the capitals too unless `capitals`
+ * keeps them whole.
  */
 @Composable
-fun bookSmall(): TextStyle =
-  WSTokens.Role.subhead.style().copy(fontFamily = WSTokens.Role.reading.style().fontFamily, fontFeatureSettings = "onum, pnum")
-
-/**
- * Text in small caps, built rather than asked of the face: Android's serif has no small capitals
- * of its own and sets the feature as plain case. Each lowercase letter becomes a capital at
- * [SMALL_CAP] of the size; the capitals stand whole where `capitals`, else they are made small too.
- */
-fun smallCaps(text: String, capitals: Boolean = false): AnnotatedString =
-  buildAnnotatedString {
-    for (char in text) {
-      if (char.isLowerCase() || (!capitals && char.isUpperCase())) {
-        withStyle(SpanStyle(fontSize = TextUnit(SMALL_CAP, TextUnitType.Em))) { append(char.uppercaseChar()) }
-      } else {
-        append(char)
-      }
-    }
-  }
-
-/** A small capital's size: the height of a lowercase letter in the serif. */
-private const val SMALL_CAP = 0.78f
+fun bookSmall(caps: Boolean = false, capitals: Boolean = false): TextStyle =
+  WSTokens.Role.subhead.style().copy(
+    fontFamily = WSTokens.Role.reading.style().fontFamily,
+    fontFeatureSettings = listOfNotNull("onum", "pnum", "smcp".takeIf { caps }, "c2sc".takeIf { caps && !capitals }).joinToString(", "),
+  )
 
 /**
  * A section's heading in the book, as the site's `.book-heading` and the iOS app's: the book's
@@ -196,10 +181,10 @@ private const val SMALL_CAP = 0.78f
 @Composable
 fun BookHeading(text: String, modifier: Modifier = Modifier) {
   Text(
-    smallCaps(text),
+    text,
     modifier.fillMaxWidth().padding(top = WSTokens.Space.lg).semantics { heading() },
     color = WSTokens.Color.ink2.color,
-    style = bookSmall().copy(letterSpacing = TextUnit(HEADING_TRACKING, TextUnitType.Em), textAlign = TextAlign.Center),
+    style = bookSmall(caps = true).copy(letterSpacing = TextUnit(HEADING_TRACKING, TextUnitType.Em), textAlign = TextAlign.Center),
   )
 }
 

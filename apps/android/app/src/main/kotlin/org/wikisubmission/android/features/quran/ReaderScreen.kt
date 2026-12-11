@@ -414,10 +414,10 @@ private fun Opening(text: SuraText, modifier: Modifier = Modifier) {
     // Measured by its ink, so the space about it is the column's alone.
     BasmalahGlyph(Modifier.clearAndSetSemantics {})
     Text(
-      smallCaps(basmalah.plain, capitals = true),
-      Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.lg).semantics { contentDescription = basmalah.plain },
+      basmalah.plain,
+      Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.lg),
       color = WSTokens.Color.ink2.color,
-      style = bookSmall().copy(letterSpacing = TextUnit(EPIGRAPH_TRACKING, TextUnitType.Em), textAlign = TextAlign.Center),
+      style = bookSmall(caps = true, capitals = true).copy(letterSpacing = TextUnit(EPIGRAPH_TRACKING, TextUnitType.Em), textAlign = TextAlign.Center),
     )
   }
 }

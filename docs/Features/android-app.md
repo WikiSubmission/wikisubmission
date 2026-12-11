@@ -244,11 +244,16 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 ## Decisions
 
 - 2026-12-11: The sura's opening is the iOS app's: the Basmalah glyph set to the width Apple's
-  draws it, and its translation in the book's serif in small caps. Android's serif has no small
-  capitals, so they are built from capitals at a smaller size (`smallCaps` in `Book.kt`), which
-  the book's headings share. Android's system Arabic stacks the glyph where Apple's runs as one
-  line, so it is drawn in the Quran face, one line as Apple's, measured by its ink, since the
-  face's tall line box stood as a wide gap. Sarim chose the line over the stacked glyph.
+  draws it, and its translation in the book's serif in the face's small caps. Android's system
+  Arabic stacks the glyph where Apple's runs as one line, so it is drawn in the Quran face, one
+  line as Apple's, measured by its ink, since the face's tall line box stood as a wide gap. Sarim
+  chose the line over the stacked glyph.
+- 2026-12-11: The book's voice is Source Serif 4, bundled (`res/font`, its license in
+  `assets/SourceSerif4-OFL.txt`), since New York cannot ship and the system's Noto Serif read
+  unlike the iOS app; Sarim chose it over Literata. It carries true small capitals and old style
+  figures. Persian and Urdu are set in the system's Naskh a step over the role's size wherever a
+  translation is (`LocalNaskh`, which `Directed` provides), as the iOS app's `TranslationFace`:
+  the token's scale over how much larger Noto Naskh draws than Geeza Pro.
 
 - 2026-12-11: History is the iOS app's (`docs/Features/history.md`): the same rules, the same
   functions and tables, a guest's kept in a file of its own (`history.json`) and sent up at a

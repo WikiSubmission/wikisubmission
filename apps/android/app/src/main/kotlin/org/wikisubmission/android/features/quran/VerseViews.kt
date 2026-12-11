@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.tokens.LocalNaskh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -179,11 +180,15 @@ fun VerseBody(
   }
 }
 
-/** A translation's text set in its own direction: Persian and Urdu from the right. */
+/**
+ * A translation's text set in its own direction and face: Persian and Urdu from the right, in the
+ * system's Naskh a step over the role's size (`LocalNaskh`), as the iOS app's `directed` and
+ * `translationFace` set them.
+ */
 @Composable
 fun Directed(translation: Translation, content: @Composable () -> Unit) {
   val direction = if (translation.rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
-  CompositionLocalProvider(LocalLayoutDirection provides direction, content = content)
+  CompositionLocalProvider(LocalLayoutDirection provides direction, LocalNaskh provides translation.rightToLeft, content = content)
 }
 
 /**

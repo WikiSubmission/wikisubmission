@@ -74,7 +74,8 @@ fun Popover(
           val room = (LocalConfiguration.current.screenHeightDp * MENU_SHARE).dp
           Column(Modifier.heightIn(max = room).verticalScroll(rememberScrollState())) { content() }
         } else {
-          content()
+          // Rows stand one under another however the menu gives them.
+          Column { content() }
         }
       }
     }

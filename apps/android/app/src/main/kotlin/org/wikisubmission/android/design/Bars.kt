@@ -3,6 +3,8 @@ package org.wikisubmission.android.design
 import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.features.account.LocalAccount
@@ -93,8 +95,8 @@ fun RoomScaffold(bar: @Composable () -> Unit, content: @Composable (PaddingValue
  * ground.
  */
 @Composable
-fun RoomBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null, below: (@Composable () -> Unit)? = null) {
-  BarRow(below = below) {
+fun RoomBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null, ground: Boolean = true, below: (@Composable () -> Unit)? = null) {
+  BarRow(ground = ground, below = below) {
     Box(Modifier.weight(1f)) {
       if (!title.isNullOrEmpty()) {
         RoleText(title, WSTokens.Role.title, Modifier.semantics { heading() }, maxLines = 1)
@@ -159,9 +161,11 @@ private fun StatusBarsOnDark(dark: Boolean) {
 @Composable
 private fun BarRow(ground: Boolean = true, below: (@Composable () -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
   val page = WSTokens.Color.page.color
+  // A room opening on a drawing lays its ground only once the page has moved beneath the bar.
+  val laid by animateFloatAsState(if (ground) 1f else 0f, tween(WSTokens.Motion.Duration.fast), label = "ground")
   Column(
     Modifier.fillMaxWidth()
-      .drawBehind { if (ground) drawRect(page) }
+      .drawBehind { if (laid > 0f) drawRect(page, alpha = laid) }
       .statusBarsPadding()
       .then(if (below != null) Modifier.padding(bottom = WSTokens.Space.sm) else Modifier),
   ) {

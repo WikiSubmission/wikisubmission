@@ -1,5 +1,9 @@
 package org.wikisubmission.android.features.player
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.State
 import org.wikisubmission.android.features.quran.ReciterChoices
 import org.wikisubmission.android.design.MenuWidth
 import org.wikisubmission.android.design.Popover
@@ -146,7 +150,7 @@ fun Artwork(item: PlayItem, size: Dp, modifier: Modifier = Modifier) {
       Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     } else if (chapter == null) {
       // A track: its artwork, else its tone and a note, as Music's rows show it.
-      org.wikisubmission.android.features.music.MediaArt(item.artwork, item.id, Modifier.fillMaxSize(), note = size * 0.4f)
+      org.wikisubmission.android.features.music.MediaArt(item.artwork, item.id, Modifier.fillMaxSize(), note = size * 0.4f, moving = size > WSTokens.Space.hitLg)
     } else {
       Icon(painterResource(R.drawable.waveform_glyph), contentDescription = null, Modifier.size(size / 2), tint = WSTokens.Color.accentInk.color)
     }
@@ -163,7 +167,8 @@ private fun Modifier.playRing(): Modifier {
   val player = LocalRecitation.current.player
   val now by player.now.collectAsStateWithLifecycle()
   val clock by player.clock.collectAsStateWithLifecycle()
-  val within = if (clock.second > 0) (clock.first / clock.second).coerceIn(0.0, 1.0) else 0.0
+  val elapsed by smoothElapsed(clock.first, now.playing)
+  val within = if (clock.second > 0) (elapsed / clock.second).coerceIn(0.0, 1.0) else 0.0
   val fraction = if (now.current?.verse != null && now.queue.size > 1) ((now.index + within) / now.queue.size).coerceIn(0.0, 1.0) else within
   val track = WSTokens.Color.hairline2.color
   val accent = WSTokens.Color.accent.color
@@ -182,6 +187,25 @@ private fun Modifier.playRing(): Modifier {
     measure.getSegment(0f, measure.length * fraction.toFloat(), lit, true)
     drawPath(lit, accent, style = stroke)
   }
+}
+
+/**
+ * The place in what plays, carried on frame by frame between the player's ticks while it plays,
+ * so a ring or a bar moves on smoothly rather than in steps a quarter second apart. It never runs
+ * past a tick ahead of the last one heard.
+ */
+@Composable
+internal fun smoothElapsed(heard: Double, playing: Boolean): State<Double> {
+  val shown = remember { mutableDoubleStateOf(heard) }
+  LaunchedEffect(heard, playing) {
+    shown.doubleValue = heard
+    if (!playing) return@LaunchedEffect
+    val start = withFrameNanos { it }
+    while (true) {
+      withFrameNanos { now -> shown.doubleValue = heard + minOf((now - start) / 1e9, Player.TICK_MS / 1000.0) }
+    }
+  }
+  return shown
 }
 
 /** A rounded rectangle's outline from the middle of its top edge, clockwise. */

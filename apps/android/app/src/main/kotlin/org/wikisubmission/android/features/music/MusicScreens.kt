@@ -1,5 +1,13 @@
 package org.wikisubmission.android.features.music
 
+import org.wikisubmission.android.design.Backdrop
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,9 +67,10 @@ private fun Catalog(content: @Composable (List<Track>) -> Unit) {
 
 /** A page's list under its bar, which it scrolls beneath, clear of the tab bar at its foot. */
 @Composable
-private fun Page(bars: PaddingValues, content: LazyListScope.() -> Unit) {
+private fun Page(bars: PaddingValues, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
   val direction = LocalLayoutDirection.current
   LazyColumn(
+    state = state,
     contentPadding = PaddingValues(
       start = bars.calculateStartPadding(direction),
       top = bars.calculateTopPadding(),
@@ -97,17 +106,38 @@ fun MusicHome() {
   val music = LocalMusic.current
   var query by rememberSaveable { mutableStateOf("") }
   val words = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
+  val list = rememberLazyListState()
+  val points = LocalDensity.current
+  // How far the page has risen, in points, up to where the drawing has gone.
+  val risen by remember {
+    derivedStateOf { if (list.firstVisibleItemIndex > 0) GONE else with(points) { list.firstVisibleItemScrollOffset.toDp().value }.coerceAtMost(GONE) }
+  }
+  val drawn = words.isEmpty()
   RoomScaffold(
     bar = {
-      RoomBar(stringResource(R.string.music)) {
+      RoomBar(stringResource(R.string.music), ground = !drawn || risen > 0f, below = {
         SearchField(query, { query = it }, stringResource(R.string.tracks_and_artists), onSubmit = {}, Modifier.padding(horizontal = WSTokens.Space.pageMargin))
-      }
+      })
     },
   ) { bars ->
+    // The echo in the room's rose behind its opening, as the iOS app's `drawnHead`: reaching up
+    // under the bar and the title, staying behind at half speed and fading as the room scrolls.
+    if (drawn && risen < GONE) {
+      Backdrop(
+        WSTokens.Color.tileRose,
+        Modifier.fillMaxWidth()
+          .height(WSTokens.Figure.hero * 1.2f)
+          .graphicsLayer {
+            translationY = (bars.calculateTopPadding() - WSTokens.Figure.hero * 0.46f).toPx() - risen * 0.5f * density
+            alpha = 1f - risen / GONE
+          },
+        prominence = 1.5f,
+      )
+    }
     Catalog { all ->
       val genres by music.catalog.genres.collectAsStateWithLifecycle()
       val artists by music.catalog.artists.collectAsStateWithLifecycle()
-      Page(bars) {
+      Page(bars, list) {
         when {
           words.isNotEmpty() -> found(all, words, music, query)
           all.isEmpty() -> item { Quiet(stringResource(R.string.nothing_published)) }
@@ -132,6 +162,9 @@ fun MusicHome() {
     }
   }
 }
+
+/** Where the drawing has scrolled away, in points. */
+private const val GONE = 360f
 
 /** What the field finds: the artists whose name holds every word typed, then the tracks whose title, artists or genre do. */
 private fun LazyListScope.found(all: List<Track>, words: List<String>, music: MusicPlace, query: String) {

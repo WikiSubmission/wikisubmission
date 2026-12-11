@@ -370,10 +370,12 @@ class Player(private val context: Context) {
   /** A list in a new order of chance, the item playing first. */
   private fun shuffled(list: List<PlayItem>, first: PlayItem): List<PlayItem> = listOf(first) + list.filterNot { it.id == first.id }.shuffled()
 
-  private companion object {
-    const val RESTART_AFTER_MS = 3_000L
-    const val MAX_MISSES = 3
+  companion object {
+    private const val RESTART_AFTER_MS = 3_000L
+    private const val MAX_MISSES = 3
+
+    /** How often the place in what plays is read from the engine. */
     const val TICK_MS = 250L
-    const val WAIT_SHOWN_AFTER_MS = 400L
+    private const val WAIT_SHOWN_AFTER_MS = 400L
   }
 }

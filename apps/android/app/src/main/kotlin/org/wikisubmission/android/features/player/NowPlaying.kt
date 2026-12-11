@@ -1,5 +1,20 @@
 package org.wikisubmission.android.features.player
 
+import org.wikisubmission.android.features.quran.ChapterTone
+import org.wikisubmission.android.design.rememberRemoteImage
+import org.wikisubmission.android.design.Remote
+import org.wikisubmission.android.design.Chip
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import org.wikisubmission.android.features.quran.Translation
 import org.wikisubmission.android.features.quran.Marks
 import org.wikisubmission.android.features.quran.LocalQuran
@@ -141,9 +156,10 @@ fun NowPlaying(
     }
   }
   val open = showing && key != null && verses.isNotEmpty()
-  Sheet(onDismiss = onClose, detents = Detents.Large) {
+  val elapsed by smoothElapsed(clock.first, now.playing)
+  Sheet(onDismiss = onClose, detents = Detents.Large, ambience = { Ambience(item) }) {
     Column(
-      Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = WSTokens.Space.sheetMargin),
+      Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = WSTokens.Space.lg).padding(bottom = WSTokens.Space.md),
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
     ) {
       if (open && key != null) {
@@ -168,15 +184,26 @@ fun NowPlaying(
           }
           favorites?.let { Heart(it, track.id) }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        // The foot fades into the sheet, as the iOS app's does.
+        Column(
+          Modifier.weight(1f)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+              drawContent()
+              drawRect(Brush.verticalGradient(0.9f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+            }
+            .verticalScroll(rememberScrollState()),
+        ) {
           when (panel) {
-            TrackPanel.Lyrics -> RoleText(track.lyrics.trim(), WSTokens.Role.lead)
+            TrackPanel.Lyrics -> RoleText(track.lyrics.trim(), WSTokens.Role.title, Modifier.padding(vertical = WSTokens.Space.md))
             TrackPanel.Queue -> Upcoming(now, player)
             null -> Unit
           }
         }
       } else {
+        Spacer(Modifier.weight(1f))
         Artwork(item, WSTokens.Figure.hero, Modifier.align(Alignment.CenterHorizontally).scale(rest))
+        Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
           Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
             RoleText(item.title, WSTokens.Role.heading, weight = FontWeight.SemiBold, maxLines = 1)
@@ -185,7 +212,7 @@ fun NowPlaying(
           if (track != null) favorites?.let { Heart(it, track.id) }
         }
       }
-      Scrubber(clock.first, clock.second, player::seek)
+      Scrubber(elapsed, clock.second, player::seek)
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         Glyph(R.drawable.previous_glyph, stringResource(if (key == null) R.string.track_before else R.string.verse_before), WSTokens.Space.hitLg, player::back, mark = WSTokens.Space.lg)
         PlayPause(now.playing, now.loading, WSTokens.Space.hitLg, player::toggle, glyph = WSTokens.Space.xl)
@@ -210,25 +237,9 @@ fun NowPlaying(
       }
       if (track != null) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-          if (track.hasLyrics) {
-            FootGlyph(R.drawable.quote_glyph, stringResource(R.string.lyrics), on = panel == TrackPanel.Lyrics) {
-              panel = if (panel == TrackPanel.Lyrics) null else TrackPanel.Lyrics
-            }
+          FootGlyph(R.drawable.quote_glyph, stringResource(R.string.lyrics), on = panel == TrackPanel.Lyrics, enabled = track.hasLyrics) {
+            panel = if (panel == TrackPanel.Lyrics) null else TrackPanel.Lyrics
           }
-          FootGlyph(R.drawable.shuffle_glyph, stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle), on = now.shuffle) {
-            player.setShuffle(!now.shuffle)
-          }
-          FootGlyph(
-            if (now.repeats == Repeat.One) R.drawable.repeat_one_glyph else R.drawable.repeat_glyph,
-            stringResource(
-              when (now.repeats) {
-                Repeat.Off -> R.string.repeat_off
-                Repeat.All -> R.string.repeat_all
-                Repeat.One -> R.string.repeat_one
-              },
-            ),
-            on = now.repeats != Repeat.Off,
-          ) { player.cycleRepeat() }
           FootGlyph(R.drawable.list_glyph, stringResource(R.string.playing_next), on = panel == TrackPanel.Queue) {
             panel = if (panel == TrackPanel.Queue) null else TrackPanel.Queue
           }
@@ -266,30 +277,68 @@ private fun Heart(favorites: Favorites, track: String) {
   }
 }
 
-/** The tracks after the one playing, each a press that plays it. */
+/** Shuffle and repeat as the list's own switches, then the tracks after this one; a press plays from there. */
 @Composable
 private fun Upcoming(now: PlayState, player: Player) {
   val next = now.upcoming
-  if (next.isEmpty()) {
-    RoleText(stringResource(R.string.nothing_next), WSTokens.Role.body, tone = WSTokens.Color.ink2)
-    return
-  }
-  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-    RoleText(stringResource(R.string.playing_next), WSTokens.Role.label, Modifier.padding(bottom = WSTokens.Space.xs), weight = FontWeight.SemiBold)
-    next.forEachIndexed { offset, upcoming ->
-      Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(WSTokens.Radius.control)).clickable(role = Role.Button) { player.jump(now.index + 1 + offset) }
-          .padding(vertical = WSTokens.Space.xs),
-        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Artwork(upcoming, WSTokens.Space.hit)
-        Column(Modifier.weight(1f)) {
-          RoleText(upcoming.title, WSTokens.Role.label, maxLines = 1)
-          RoleText(upcoming.subtitle, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 1)
+  Column(Modifier.padding(vertical = WSTokens.Space.sm), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm), verticalAlignment = Alignment.CenterVertically) {
+      RoleText(stringResource(R.string.playing_next), WSTokens.Role.label, Modifier.weight(1f), maxLines = 1)
+      Chip(stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off), now.shuffle, { player.setShuffle(!now.shuffle) }, glyph = R.drawable.shuffle_glyph, named = false)
+      Chip(
+        stringResource(
+          when (now.repeats) {
+            Repeat.Off -> R.string.repeat_off
+            Repeat.All -> R.string.repeat_all
+            Repeat.One -> R.string.repeat_one
+          },
+        ),
+        now.repeats != Repeat.Off,
+        player::cycleRepeat,
+        glyph = if (now.repeats == Repeat.One) R.drawable.repeat_one_glyph else R.drawable.repeat_glyph,
+        named = false,
+      )
+    }
+    if (next.isEmpty()) {
+      RoleText(stringResource(if (now.repeats == Repeat.All) R.string.list_starts_again else R.string.nothing_next), WSTokens.Role.subhead, tone = WSTokens.Color.ink2)
+    }
+    Column {
+      next.forEachIndexed { offset, upcoming ->
+        Row(
+          Modifier.fillMaxWidth().clip(RoundedCornerShape(WSTokens.Radius.control)).clickable(role = Role.Button) { player.jump(now.index + 1 + offset) }
+            .padding(vertical = WSTokens.Space.xs),
+          horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Artwork(upcoming, WSTokens.Space.hit)
+          Column(Modifier.weight(1f)) {
+            RoleText(upcoming.title, WSTokens.Role.labelSm, maxLines = 1)
+            RoleText(upcoming.subtitle, WSTokens.Role.caption, tone = WSTokens.Color.ink2, maxLines = 1)
+          }
         }
       }
     }
+  }
+}
+
+/**
+ * The player's ground, as the iOS app's: the tone falling to black, what plays blurred wide over
+ * it where it has a picture, and a shade so the white inks read.
+ */
+@Composable
+private fun Ambience(item: PlayItem) {
+  val tone = (item.verse?.let { ChapterTone.tone(it.chapter) } ?: WSTokens.Color.tileIndigo).color
+  val picture by rememberRemoteImage(item.artwork)
+  Box(
+    Modifier.fillMaxSize().drawBehind {
+      // From the top leading corner down to the foot, as the iOS app's gradient runs.
+      drawRect(Brush.linearGradient(0f to tone, 0.5f to tone.copy(alpha = 0.55f), 1f to Color.Black, start = Offset.Zero, end = Offset(size.width / 2, size.height)))
+    },
+  ) {
+    (picture as? Remote.Loaded)?.let {
+      Image(it.image, contentDescription = null, Modifier.fillMaxSize().scale(AMBIENT_SCALE).blur(AMBIENT_BLUR, BlurredEdgeTreatment.Rectangle), contentScale = ContentScale.Crop)
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = AMBIENT_SHADE)))
   }
 }
 
@@ -375,17 +424,17 @@ private fun ReciterButton(chosen: String, choose: (org.wikisubmission.android.fe
 
 /** A quiet control at the foot: its glyph in the second ink, or on the first ink while on. */
 @Composable
-private fun FootGlyph(glyph: Int, label: String, on: Boolean, onClick: () -> Unit) {
+private fun FootGlyph(glyph: Int, label: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
   val shape = RoundedCornerShape(WSTokens.Radius.control)
   Box(
     Modifier.size(WSTokens.Space.hit)
       .clip(shape)
       .then(if (on) Modifier.background(WSTokens.Color.ink1.color) else Modifier)
       .semantics { selected = on }
-      .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
+      .clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
-    Icon(painterResource(glyph), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = (if (on) WSTokens.Color.page else WSTokens.Color.ink2).color)
+    Icon(painterResource(glyph), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = (if (on) WSTokens.Color.page else if (enabled) WSTokens.Color.ink2 else WSTokens.Color.ink3).color)
   }
 }
 
@@ -399,3 +448,8 @@ fun clock(seconds: Double): String {
 }
 
 private const val PAUSED_SCALE = 0.86f
+
+/** How far the blurred picture is enlarged, its blur and the shade over it, as the iOS app's. */
+private const val AMBIENT_SCALE = 1.6f
+private val AMBIENT_BLUR = WSTokens.Space.xl * 1.75f
+private const val AMBIENT_SHADE = 0.32f

@@ -1,5 +1,23 @@
 package org.wikisubmission.android.design
 
+import org.wikisubmission.tokens.color
+import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.tokens.LocalDarkAppearance
+import org.wikisubmission.android.R
+import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +42,9 @@ enum class Detents {
 /**
  * A sheet, standing at the heights the iOS app gives the same sheet (`Detents`), never at the
  * height of what it holds: a short verse's sheet opens where a long one's does. The content fills
- * the sheet, so it scrolls within it.
+ * the sheet, so it scrolls within it. A sheet with an `ambience` is painted from its top edge, its
+ * own handle drawn over the painting, and always dark, as the iOS app's player is, so its inks
+ * read white in both appearances.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,13 +52,38 @@ fun Sheet(
   onDismiss: () -> Unit,
   detents: Detents = Detents.MediumLarge,
   ground: Color? = null,
+  ambience: (@Composable BoxScope.() -> Unit)? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val state = rememberModalBottomSheetState(skipPartiallyExpanded = detents == Detents.Large)
-  // A grouped list's sheet takes the list's ground (`groundOfGroups`), as the iOS app's does.
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = ground ?: BottomSheetDefaults.ContainerColor) {
-    // Filling the sheet's room makes its first stop half the screen, as Material lays a sheet
-    // taller than half; a sheet the height of its content would stop wherever that ended.
-    Column(Modifier.fillMaxWidth().fillMaxHeight(), content = content)
+  val scope = rememberCoroutineScope()
+  if (ambience == null) {
+    // A grouped list's sheet takes the list's ground (`groundOfGroups`), as the iOS app's does.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = ground ?: BottomSheetDefaults.ContainerColor) {
+      // Filling the sheet's room makes its first stop half the screen, as Material lays a sheet
+      // taller than half; a sheet the height of its content would stop wherever that ended.
+      Column(Modifier.fillMaxWidth().fillMaxHeight(), content = content)
+    }
+    return
+  }
+  CompositionLocalProvider(LocalDarkAppearance provides true) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = Color.Black, dragHandle = null) {
+      Box(Modifier.fillMaxWidth().fillMaxHeight()) {
+        Box(Modifier.matchParentSize(), content = ambience)
+        Column(Modifier.fillMaxWidth().fillMaxHeight()) {
+          // The handle says the sheet lowers, and lowers it on a tap.
+          val close = stringResource(R.string.close)
+          Box(
+            Modifier.fillMaxWidth()
+              .clickable(onClickLabel = close, role = Role.Button) { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
+              .padding(top = WSTokens.Space.sm, bottom = WSTokens.Space.xs),
+            contentAlignment = Alignment.Center,
+          ) {
+            Box(Modifier.size(WSTokens.Space.lg + WSTokens.Space.sm, WSTokens.Space.xs * 0.8f).clip(CircleShape).background(WSTokens.Color.ink3.color))
+          }
+          content()
+        }
+      }
+    }
   }
 }

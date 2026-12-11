@@ -23,9 +23,10 @@ import org.wikisubmission.tokens.color
 /**
  * A chip, as the iOS app's `chip(selected:)` draws one: a capsule in the small label, on the
  * panel within a hairline, or solid in the first ink while chosen. A row of them picks one set.
+ * A chip can show its glyph alone (`named` false), its label then read aloud only.
  */
 @Composable
-fun Chip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes glyph: Int? = null) {
+fun Chip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes glyph: Int? = null, named: Boolean = true) {
   val ink = if (selected) WSTokens.Color.page else WSTokens.Color.ink1
   Row(
     modifier.heightIn(min = WSTokens.Space.hitSm)
@@ -37,7 +38,7 @@ fun Chip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifi
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = ink.color)
-    RoleText(label, WSTokens.Role.labelSm, tone = ink, maxLines = 1)
+    if (glyph != null) Icon(painterResource(glyph), contentDescription = if (named) null else label, Modifier.size(WSTokens.Icon.sm), tint = ink.color)
+    if (named || glyph == null) RoleText(label, WSTokens.Role.labelSm, tone = ink, maxLines = 1)
   }
 }

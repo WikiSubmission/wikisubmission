@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
+import org.wikisubmission.android.design.TileField
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.MenuRow
 import org.wikisubmission.android.design.MenuWidth
@@ -123,22 +124,18 @@ private fun playState(): PlayState {
  * `Artwork` stands where a track has none: the same tone for the track on the site and in the app.
  */
 @Composable
-fun MediaArt(url: String?, seed: String, modifier: Modifier = Modifier, note: Dp? = null) {
+fun MediaArt(url: String?, seed: String, modifier: Modifier = Modifier, note: Dp? = null, moving: Boolean = true) {
   val image by rememberRemoteImage(url)
   val tone = seedTone(seed)
-  Box(modifier.background(tone.color).then(if (url == null) Modifier.sheen() else Modifier), contentAlignment = Alignment.Center) {
+  Box(modifier.background(tone.color), contentAlignment = Alignment.Center) {
+    // Without a picture the tone takes its drifting dots, as the iOS app's `TileField`.
+    if (url == null) TileField(tone, seed, Modifier.matchParentSize(), moving)
     (image as? Remote.Loaded)?.let { Image(it.image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     if (url == null && note != null) {
       Icon(painterResource(R.drawable.music_note), contentDescription = null, Modifier.size(note), tint = WSTokens.Color.accentInk.color)
     }
   }
 }
-
-/** The tile's sheen, from the top leading corner, as `ToneTile` falls. */
-private fun Modifier.sheen(): Modifier =
-  drawBehind {
-    drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = SHEEN), Color.Transparent), start = Offset.Zero, end = Offset(size.width * 0.6f, size.height * 0.7f)))
-  }
 
 /** A track's artwork at a row's size, inside its rim. */
 @Composable
@@ -149,6 +146,8 @@ fun Artwork(track: Track, size: Dp = WSTokens.Space.hit) {
     track.id,
     Modifier.size(size).clip(shape).border(WSTokens.hairline, WSTokens.Color.hairline1.color, shape),
     note = size * NOTE_SHARE,
+    // A row's small artwork stands still, as a list of moving squares would only be noise.
+    moving = size > WSTokens.Space.hitLg,
   )
 }
 
@@ -513,7 +512,6 @@ private fun FeaturedCard(track: Track, list: List<Track>, modifier: Modifier) {
 }
 
 /** A tone's sheen, white held back, as the tiles take it. */
-private const val SHEEN = 0.18f
 
 /** The note's share of a small artwork's side. */
 private const val NOTE_SHARE = 0.4f

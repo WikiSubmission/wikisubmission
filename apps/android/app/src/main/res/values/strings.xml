@@ -445,10 +445,12 @@
   <string name="lyrics">Lyrics</string>
   <string name="playing_next">Playing Next</string>
   <string name="shuffle_on">Shuffle on</string>
+  <string name="shuffle_off">Shuffle off</string>
   <string name="repeat_off">Repeat</string>
   <string name="repeat_all">Repeating all</string>
   <string name="repeat_one">Repeating one</string>
   <string name="nothing_next">Nothing after this track.</string>
+  <string name="list_starts_again">The list starts again after this track.</string>
   <string name="track_before">Track before</string>
   <string name="track_after">Track after</string>
   <plurals name="track_count">

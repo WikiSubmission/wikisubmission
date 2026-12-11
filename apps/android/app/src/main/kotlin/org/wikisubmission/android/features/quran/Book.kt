@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -162,19 +163,43 @@ private const val MARK_SIZE = 0.7f
 private const val RAISE = 0.55f
 
 /**
- * A section's heading in the book, as the site's `.book-heading`: the voice at the subhead's size
- * in small caps, spaced, centered in the second ink, a heading to a screen reader.
+ * The book's small voice, as the iOS app's `Book.small`: the serif at the subhead's size, its
+ * figures old style.
+ */
+@Composable
+fun bookSmall(): TextStyle =
+  WSTokens.Role.subhead.style().copy(fontFamily = WSTokens.Role.reading.style().fontFamily, fontFeatureSettings = "onum, pnum")
+
+/**
+ * Text in small caps, built rather than asked of the face: Android's serif has no small capitals
+ * of its own and sets the feature as plain case. Each lowercase letter becomes a capital at
+ * [SMALL_CAP] of the size; the capitals stand whole where `capitals`, else they are made small too.
+ */
+fun smallCaps(text: String, capitals: Boolean = false): AnnotatedString =
+  buildAnnotatedString {
+    for (char in text) {
+      if (char.isLowerCase() || (!capitals && char.isUpperCase())) {
+        withStyle(SpanStyle(fontSize = TextUnit(SMALL_CAP, TextUnitType.Em))) { append(char.uppercaseChar()) }
+      } else {
+        append(char)
+      }
+    }
+  }
+
+/** A small capital's size: the height of a lowercase letter in the serif. */
+private const val SMALL_CAP = 0.78f
+
+/**
+ * A section's heading in the book, as the site's `.book-heading` and the iOS app's: the book's
+ * small voice in small caps, spaced, centered in the second ink, a heading to a screen reader.
  */
 @Composable
 fun BookHeading(text: String, modifier: Modifier = Modifier) {
-  RoleText(
-    text,
-    WSTokens.Role.subhead,
+  Text(
+    smallCaps(text),
     modifier.fillMaxWidth().padding(top = WSTokens.Space.lg).semantics { heading() },
-    tone = WSTokens.Color.ink2,
-    align = TextAlign.Center,
-    features = "smcp, c2sc, onum",
-    tracking = TextUnit(HEADING_TRACKING, TextUnitType.Em),
+    color = WSTokens.Color.ink2.color,
+    style = bookSmall().copy(letterSpacing = TextUnit(HEADING_TRACKING, TextUnitType.Em), textAlign = TextAlign.Center),
   )
 }
 

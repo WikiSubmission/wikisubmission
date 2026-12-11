@@ -1,5 +1,14 @@
 package org.wikisubmission.android.features.quran
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import org.wikisubmission.tokens.style
+import org.wikisubmission.tokens.color
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.TextUnitType
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.rememberTextMeasurer
 import org.wikisubmission.android.features.history.ReadingVisit
 import org.wikisubmission.android.features.history.Reach
 import org.wikisubmission.android.features.history.HistoryKind
@@ -377,22 +386,59 @@ private fun SuraPage(
 }
 
 /**
- * A sura's head: the subtitle that stands before its first verse, and the Basmalah where the sura
- * opens with one, the one glyph in the system's Arabic over its words.
+ * A sura's head, as the iOS app's `Opening`: where the sura opens with the Basmalah, centered and
+ * set apart by space, never numbered, its subtitle, the one glyph in the system's Arabic at the
+ * width the iOS app draws it, and its translation beneath as an epigraph, in the book's small
+ * voice in small caps with their capitals whole, held in from the sides.
  */
 @Composable
 private fun Opening(text: SuraText, modifier: Modifier = Modifier) {
-  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+  val basmalah = text.basmalah
+  if (basmalah == null) {
+    Column(modifier.fillMaxWidth()) { text.subtitles[0]?.let { SubtitleLine(it) } }
+    return
+  }
+  Column(
+    modifier.fillMaxWidth().padding(bottom = WSTokens.Space.lg),
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
     text.subtitles[0]?.let { SubtitleLine(it) }
-    text.basmalah?.let { basmalah ->
-      RoleText(BASMALAH, WSTokens.Role.title, Modifier.fillMaxWidth(), align = TextAlign.Center)
-      RoleText(basmalah.plain, WSTokens.Role.subhead, Modifier.fillMaxWidth(), tone = WSTokens.Color.ink2, align = TextAlign.Center)
-    }
+    // Its strokes fall well below its line, so it keeps room beneath them.
+    BasmalahGlyph(Modifier.padding(bottom = WSTokens.Space.sm).clearAndSetSemantics {})
+    Text(
+      smallCaps(basmalah.plain, capitals = true),
+      Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.lg).semantics { contentDescription = basmalah.plain },
+      color = WSTokens.Color.ink2.color,
+      style = bookSmall().copy(letterSpacing = TextUnit(EPIGRAPH_TRACKING, TextUnitType.Em), textAlign = TextAlign.Center),
+    )
   }
 }
 
-/** The Basmalah as one glyph, which the Quran face draws the width of the page. */
-private const val BASMALAH = "﷽"
+/**
+ * The Basmalah as one glyph in the system's Arabic, as the iOS app sets it. Each system draws it
+ * its own way, Android's stacked and far narrower than Apple's line, so it is set to the width
+ * Apple's draws it at the title's size. The Quran face's is a thin line the width of a page.
+ */
+@Composable
+private fun BasmalahGlyph(modifier: Modifier = Modifier) {
+  val style = WSTokens.Role.title.style()
+  val measurer = rememberTextMeasurer()
+  val density = LocalDensity.current
+  val drawn = remember(style, density) { measurer.measure(BASMALAH, style).size.width.toFloat() }
+  val wanted = with(density) { style.fontSize.toPx() } * BASMALAH_EMS
+  val size = if (drawn > 0f) style.fontSize * (wanted / drawn) else style.fontSize
+  Text(BASMALAH, modifier, color = WSTokens.Color.ink1.color, style = style.copy(fontSize = size, lineHeight = TextUnit.Unspecified))
+}
+
+/** The Basmalah as one glyph. */
+private const val BASMALAH = "\uFDFD"
+
+/** How wide Apple's system Arabic draws the Basmalah, in ems of its size. */
+private const val BASMALAH_EMS = 3.6f
+
+/** The epigraph's spacing: six hundredths of its size, as the iOS app's. */
+private const val EPIGRAPH_TRACKING = 0.06f
 
 /** What follows the content: the sura before at the leading end, the sura after at the trailing. */
 @Composable

@@ -6,6 +6,7 @@ import {
   ButtonLink,
   focusRing,
   HeartGlyph,
+  MusicGlyph,
   Rail,
   Shelf,
   ShuffleGlyph,
@@ -18,8 +19,9 @@ import type { Track } from "../../lib/music/catalog";
 
 /**
  * The head of a Music page, as the Quran's front opens: the featured tracks as a row of cards that
- * swipes, each its artwork filling the card in the frame the day's card stands in (`DayCover`),
- * Featured in a clear capsule, the title and who it is by; the card itself plays the featured
+ * swipes, the cards close together, each its artwork filling the card in the frame the day's card
+ * stands in (`DayCover`), or, without artwork, its tone unshaded with a note at its top trailing
+ * corner; Featured in a clear capsule, the title and who it is by; the card itself plays the featured
  * tracks on from it, or pauses the one playing. Beneath, the ways
  * in that need no choosing, in glass: Favorites, on all of Music, and Shuffle, every track in an
  * order of chance. The app's Music tab opens the same (`MusicHead`).
@@ -42,7 +44,7 @@ export function MusicHead({
   return (
     <div className="flex flex-col gap-md">
       {featured.length ? (
-        <Shelf label="Featured" size="extraLarge">
+        <Shelf label="Featured" size="extraLarge" close>
           {featured.map((t) => (
             <FeaturedCard key={t.id} track={t} list={featured} />
           ))}
@@ -84,6 +86,8 @@ function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track
       size="fill"
       sizes="(min-width: 1280px) 595px, (min-width: 768px) 50vw, 83vw" // tokens-allow: a responsive image hint for the browser, not a visual value
       label={track.title}
+      shade={Boolean(track.artwork)}
+      mark={track.artwork ? null : <MusicGlyph className="size-icon-lg" />}
     >
       <div className="day-cover-eyebrow">
         <span className="day-cover-pill bar-float">

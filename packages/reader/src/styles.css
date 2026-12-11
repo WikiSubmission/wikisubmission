@@ -304,6 +304,13 @@
   .page-sheet-subbar:empty {
     display: none;
   }
+  /* Shown only where the row shares the bar's one row, on a wide page; the row's own copy otherwise. */
+  .page-sheet-row-trail {
+    display: none;
+  }
+  .page-sheet-row-own {
+    display: contents;
+  }
   /*
  * The footer holds a page's main action at the sheet's foot, the bar's fill and gloss above a
  * hairline, the page scrolling beneath it. The room kept for the dock goes, since the footer is
@@ -562,6 +569,13 @@
     .page-sheet[data-presentation="page"] .page-sheet-trail {
       flex: 1 1 0;
       justify-content: flex-end;
+    }
+    /* The row's trailing controls move to the bar's trailing end (`PageSheetRowTrail`). */
+    .page-sheet[data-presentation="page"] .page-sheet-row-trail {
+      display: contents;
+    }
+    .page-sheet[data-presentation="page"] .page-sheet-row-own {
+      display: none;
     }
   }
   /*

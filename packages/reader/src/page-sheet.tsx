@@ -224,6 +224,7 @@ export function PageSheet({
   const [backSlot, setBackSlot] = useState<HTMLSpanElement | null>(null);
   const [titleSlot, setTitleSlot] = useState<HTMLSpanElement | null>(null);
   const [row, setRow] = useState<HTMLDivElement | null>(null);
+  const [rowTrail, setRowTrail] = useState<HTMLSpanElement | null>(null);
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const [main, setMain] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useExpanded();
@@ -452,6 +453,9 @@ export function PageSheet({
                 the name and the controls, as one row. */}
             <div ref={setRow} className="page-sheet-subbar" />
             <div className="page-sheet-trail">
+              {/* Where the second row's trailing controls stand once it shares the bar's one row
+                  (`PageSheetRowTrail`), as their own capsule before the page's. */}
+              <span ref={setRowTrail} className="page-sheet-row-trail" />
               {/* Two capsules, as the app's toolbar groups its items: the page's (what the page adds,
                 play, then the sheet's menu, which stands last as the app's More does), then the
                 sheet's own (its size and close). */}
@@ -515,6 +519,7 @@ export function PageSheet({
                 back: backSlot,
                 title: titleSlot,
                 row,
+                rowTrail,
                 footer,
                 main,
                 inside: true,
@@ -551,6 +556,8 @@ const SlotContext = createContext<{
   /** The bar's name, which a page may take over with its own (`PageSheetTitle`). */
   title: HTMLElement | null;
   row: HTMLElement | null;
+  /** The bar's trailing end, before the page's capsule, where a wide page's row ends (`PageSheetRowTrail`). */
+  rowTrail: HTMLElement | null;
   footer: HTMLElement | null;
   /** Everything under the bar, which the scrolling page sits in: where every wait is centered. */
   main: HTMLElement | null;
@@ -560,6 +567,7 @@ const SlotContext = createContext<{
   back: null,
   title: null,
   row: null,
+  rowTrail: null,
   footer: null,
   main: null,
   inside: false,
@@ -583,6 +591,7 @@ export function PageSheetFrame({ title, children }: { title: string; children: R
         back: backSlot,
         title: titleSlot,
         row: null,
+        rowTrail: null,
         footer: null,
         main: null,
         inside: false,
@@ -667,6 +676,19 @@ export function PageSheetRow({ children, className, ...rest }: ComponentProps<"n
         </nav>,
         row,
       )
+    : null;
+}
+
+/**
+ * The controls at the trailing end of a page's second row, again at the bar's trailing end, as a
+ * capsule before the page's own, for when the row shares the bar's one row on a wide page: there
+ * the row stands between the name and the controls, and its trailing end would be its middle. The
+ * row hides its own copy then (`page-sheet-row-own`), so one set shows at a time.
+ */
+export function PageSheetRowTrail({ children }: { children: ReactNode }) {
+  const { rowTrail } = useContext(SlotContext);
+  return rowTrail
+    ? createPortal(<div className="glass-group bar-float">{children}</div>, rowTrail)
     : null;
 }
 

@@ -56,6 +56,7 @@ export {
   PageSheetFrame,
   PageSheetProgress,
   PageSheetRow,
+  PageSheetRowTrail,
   PageSheetTitle,
   topSheetBody,
   useInPageSheet,

@@ -1,7 +1,7 @@
 "use client";
 
 import { TRANSLATIONS, type Translation } from "@ws/quran";
-import { PageSheetRow } from "@ws/reader";
+import { PageSheetRow, PageSheetRowTrail } from "@ws/reader";
 import {
   Button,
   ChevronGlyph,
@@ -26,7 +26,9 @@ import { entries, native } from "./settings-sheet";
  * name above; then at the trailing end, together, the language the verses are read in and Show,
  * what each verse carries besides (in Verses; Reading sets the language alone, so it has no
  * Show). Where the row has room (from the narrow breakpoint up) the modes stand at its center
- * instead, the other two still together at the trailing end. One height throughout.
+ * instead, the other two still together at the trailing end; where it shares the bar's one row
+ * (a wide page) those two stand at the bar's trailing end, a capsule beside Play and the menu.
+ * One height throughout.
  */
 export function SuraRow({
   state,
@@ -42,6 +44,12 @@ export function SuraRow({
   /** In a sheet over the page, the sheet changes its own layout (`ModeSwitch`). */
   onChoose?: (mode: ReaderMode) => void;
 }) {
+  const settings = (
+    <>
+      <LanguageButton state={state} original={mode === "reading" && state.original} />
+      {mode === "reading" ? null : <ShowMenu state={state} />}
+    </>
+  );
   return (
     <PageSheetRow
       aria-label="Mode, language and what each verse shows"
@@ -57,10 +65,14 @@ export function SuraRow({
           {...(onChoose ? { onChoose } : {})}
         />
       </span>
-      <span className="flex min-w-0 items-center justify-end gap-xs md:col-start-3">
-        <LanguageButton state={state} original={mode === "reading" && state.original} />
-        {mode === "reading" ? null : <ShowMenu state={state} />}
+      <span className="page-sheet-row-own">
+        <span className="flex min-w-0 items-center justify-end gap-xs md:col-start-3">
+          {settings}
+        </span>
       </span>
+      {/* On a wide page the row stands between the name and the controls, so these two move to
+          the bar's trailing end, as one capsule beside Play and the menu. */}
+      <PageSheetRowTrail>{settings}</PageSheetRowTrail>
     </PageSheetRow>
   );
 }

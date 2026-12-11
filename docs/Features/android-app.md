@@ -202,8 +202,10 @@ new one over it. Beside them, `bookmarks_pending` lists the changes the account 
 each `{change, kind, ref}`. Nothing else is
 stored there. A signed-in session (its tokens and the user Auth reported) and a sign-in's PKCE
 verifier are kept apart, in `no_backup/vault`, each sealed with AES-GCM under a key the Android
-Keystore holds (`backend/KeystoreVault.kt`), so neither leaves the phone in a backup. Reset and
-Sign out remove the session. Nothing is sent anywhere but the reads above and the account's
+Keystore holds (`backend/KeystoreVault.kt`), so neither leaves the phone in a backup. The
+account's profile row is kept there too, under its owner's id, so the account shows with no
+connection; a launch reads it again, and a connection back does when that read missed. Reset and
+Sign out remove the session and the profile. Nothing is sent anywhere but the reads above and the account's
 calls below.
 
 ## What it touches

@@ -100,14 +100,15 @@ class WikiSubmissionApp : Application() {
     player = Player(this)
     player.inFront = { started > 0 }
     recitation = Recitation(this, player, catalog, settings)
-    val auth = Auth(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey, KeystoreVault(File(noBackupFilesDir, "vault")))
+    val vault = KeystoreVault(File(noBackupFilesDir, "vault"))
+    val auth = Auth(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey, vault)
     connection.start(this)
     // The packs at launch, on each coming to the front, and at once when a connection returns,
     // as the iOS app checks them; a newer Quran has the names and voices read again.
     scope.launch { packs.refresh() }
     scope.launch { connection.returned.collect { packs.refresh(now = true) } }
     scope.launch { packs.changed.collect { if (it == "quran") catalog.refresh() } }
-    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, connection = connection)
+    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection)
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {

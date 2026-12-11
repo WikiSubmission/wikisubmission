@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.account
 
+import org.wikisubmission.android.backend.Vault
+import kotlinx.serialization.json.Json
 import androidx.compose.runtime.staticCompositionLocalOf
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +72,21 @@ data class Profile(
       fun text(name: String) = row[name]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }?.takeIf { it.isNotEmpty() }
       return Profile(text("display_name"), text("email"), text("avatar_url"), text("avatar_path"), Role.of(text("role")), text("created_at"))
     }
+
+    /** The copy kept on the phone, `user`'s alone: the row as the server sent it, under its owner's id. */
+    fun kept(user: String, row: JsonObject): String =
+      buildJsonObject {
+        put("user", user)
+        put("row", row)
+      }.toString()
+
+    /** The kept copy's profile, when it is `user`'s; another's, or one that will not read, is none. */
+    fun fromKept(user: String, text: String?): Profile? =
+      runCatching {
+        val kept = Json.parseToJsonElement(text ?: return null).jsonObject
+        if (kept["user"]?.jsonPrimitive?.contentOrNull != user) return null
+        from(kept.getValue("row").jsonObject)
+      }.getOrNull()
   }
 }
 
@@ -91,14 +108,19 @@ class Account(
   private val words: (Int) -> String,
   private val scope: CoroutineScope,
   private val bookmarks: Bookmarks,
+  /** Where the profile's copy is kept, sealed as the session is, so the account shows with no connection. */
+  private val vault: Vault? = null,
   connection: Connection? = null,
   private val http: OkHttpClient = OkHttpClient(),
 ) {
   /** Whether the last sync of what the account keeps fell short, so a returning connection tries again. */
   @Volatile private var missed = false
   val user: StateFlow<AuthUser?> = auth.session.map { it?.user }.stateIn(scope, SharingStarted.Eagerly, auth.session.value?.user)
-  private val held = MutableStateFlow<Profile?>(null)
+  private val held = MutableStateFlow(auth.session.value?.user?.id?.let { Profile.fromKept(it, vault?.read(PROFILE)) })
   val profile: StateFlow<Profile?> = held
+
+  /** Whether the profile shown was read from the server in this launch, not the copy alone. */
+  @Volatile private var fresh = false
 
   /** What went wrong at the last sign-in, said under the buttons until the next. */
   val error = MutableStateFlow<String?>(null)
@@ -124,8 +146,8 @@ class Account(
    */
   suspend fun reconnected() {
     if (auth.session.value == null) return
-    if (!missed && held.value != null && bookmarks.pending().isEmpty()) return
-    if (held.value == null) loadProfile()
+    if (!missed && fresh && bookmarks.pending().isEmpty()) return
+    if (!fresh) loadProfile()
     missed = runCatching { bookmarks.sync(BookmarksOnAccount().also(bookmarks::attach)) }.isFailure
   }
 
@@ -150,13 +172,19 @@ class Account(
     }
   }
 
-  /** The profile row, read as the account. A read that fails leaves what was there. */
+  /** The profile row, read as the account and kept on the phone. A read that fails leaves what was there. */
   suspend fun loadProfile() {
     val id = auth.session.value?.user?.id ?: return
     val token = auth.accessToken() ?: return
-    runCatching {
-      rest.signed(token).rows("profiles", "select" to Profile.COLUMNS, "id" to "eq.$id", "limit" to "1").firstOrNull()?.jsonObject?.let(Profile::from)
-    }.getOrNull()?.let { held.value = it }
+    val row =
+      runCatching {
+        rest.signed(token).rows("profiles", "select" to Profile.COLUMNS, "id" to "eq.$id", "limit" to "1").firstOrNull()?.jsonObject
+      }.getOrNull() ?: return
+    // Signed out or in as someone else while the read was out: this row is no longer theirs to show.
+    if (auth.session.value?.user?.id != id) return
+    held.value = Profile.from(row)
+    fresh = true
+    withContext(Dispatchers.IO) { vault?.write(PROFILE, Profile.kept(id, row)) }
   }
 
   /** The name as the site keeps it, through `set_member`'s patch, then the profile read again. */
@@ -178,6 +206,8 @@ class Account(
     if (auth.session.value != null) bookmarks.clear()
     auth.signOut()
     held.value = null
+    fresh = false
+    withContext(Dispatchers.IO) { vault?.write(PROFILE, null) }
   }
 
   /**
@@ -256,6 +286,11 @@ class Account(
   fun pictureUrl(profile: Profile?): String? =
     profile?.avatarPath?.let { "${supabaseUrl.trimEnd('/')}/storage/v1/object/public/avatars/$it" } ?: profile?.avatarUrl
 
+
+  private companion object {
+    /** The vault's name for the profile's copy. */
+    const val PROFILE = "profile"
+  }
 }
 
 val LocalAccount = staticCompositionLocalOf<Account> { error("No account provided") }

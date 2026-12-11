@@ -118,18 +118,22 @@ class WikiSubmissionApp : Application() {
   val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
   /**
-   * Back to a fresh install's, as the iOS app's Reset: the account signs out, what plays stops, and the reader's
-   * settings, the suras read lately and the phone's history go. A guest's bookmarks stay, as on iOS; an
+   * Back to a fresh install's, as the iOS app's Reset: the account signs out, what plays stops, the reader's
+   * settings, the suras read lately and the phone's history go, and the welcome stands again. A guest's bookmarks stay, as on iOS; an
    * account's leave with the sign-out.
    */
   fun reset() {
-    scope.launch { account.signOut() }
     player.stop()
     settings.reset()
     recent.reset()
     ordering.reset()
     history.signedOut()
     city.reset()
+    // The welcome only once the account has gone, so the gate never reads the one signed out.
+    scope.launch {
+      account.signOut()
+      onboarding.reset()
+    }
   }
 
   /** Activities started and not stopped: none means the app is out of sight. */

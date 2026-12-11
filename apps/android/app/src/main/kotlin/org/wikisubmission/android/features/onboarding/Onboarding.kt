@@ -8,8 +8,8 @@ import org.wikisubmission.android.app.LocalStore
 
 /**
  * Whether the first launch's onboarding has been gone through, as the iOS app's `ws.onboarded`:
- * until it has, the gate stands over the rooms. Reset leaves it, as on iOS, so a reset app opens
- * on its rooms, not on the welcome again.
+ * until it has, the gate stands over the rooms. Reset clears it, as the iOS app's `Preferences.reset`
+ * does, so a reset app opens on the welcome as a fresh install does.
  */
 class Onboarding(private val store: LocalStore) {
   private val state = MutableStateFlow((store.record(KEY) as? JsonPrimitive)?.booleanOrNull ?: false)
@@ -18,6 +18,12 @@ class Onboarding(private val store: LocalStore) {
   fun finish() {
     state.value = true
     store.keep(KEY, JsonPrimitive(true))
+  }
+
+  /** As on a fresh install: the welcome stands again. */
+  fun reset() {
+    store.forget(KEY)
+    state.value = false
   }
 
   private companion object {

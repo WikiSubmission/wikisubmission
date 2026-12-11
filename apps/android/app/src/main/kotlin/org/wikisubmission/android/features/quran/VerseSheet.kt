@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.design.LocalFrame
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.Fold
@@ -144,6 +145,16 @@ fun VerseSheet(
                     study.gists[other]?.let { RoleText(it, WSTokens.Role.body) }
                   }
                 }
+              }
+            }
+          }
+          val topics = study.note?.topics.orEmpty()
+          if (topics.isNotEmpty()) {
+            // A topic runs its search in Search, as the iOS app's does, so every sheet goes down.
+            val frame = LocalFrame.current
+            Fold(stringResource(R.string.topics)) {
+              FlowRow(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+                for (topic in topics) GlassAction(topic, null, onClick = { onClose(); frame.runSearch(topic) })
               }
             }
           }

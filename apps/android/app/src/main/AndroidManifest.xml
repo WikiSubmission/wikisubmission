@@ -69,6 +69,10 @@
         -->
         <data android:pathAdvancedPattern="/library/[a-z0-9-]+" />
         <data android:pathAdvancedPattern="/library/work/[a-z0-9-]+" />
+        <!-- Every community, one community or a vicinity, and a region's page; never a file such as the sitemap. -->
+        <data android:path="/communities" />
+        <data android:pathAdvancedPattern="/communities/[a-z0-9_-]+" />
+        <data android:pathAdvancedPattern="/communities/areas/[a-z0-9_-]+" />
         <data android:path="/music" />
         <data android:path="/music/tracks" />
         <data android:path="/music/favorites" />

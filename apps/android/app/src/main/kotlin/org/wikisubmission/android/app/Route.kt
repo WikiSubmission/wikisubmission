@@ -45,6 +45,12 @@ sealed interface Route {
   data class Work(val slug: String, val page: Int? = null, val at: Int? = null, val part: Int? = null) : Route
 
   /** Music's front. */
+  /** Every community, physical and online. */
+  data object Communities : Route
+
+  /** A community, or a vicinity's places where its id holds a hyphen. */
+  data class Community(val id: String) : Route
+
   data object Music : Route
 
   /** A track, played from every track with Now Playing open, as the site's track page. */
@@ -89,6 +95,10 @@ sealed interface Route {
           parts.size >= 2 && parts[1] in setOf("file", "captions") -> null
           else -> Library(parts.getOrNull(1), parts.getOrNull(2))
         }
+      }
+      if (parts.firstOrNull() == "communities") {
+        // A region's page and the groups online open the list, which holds them, as the iOS app's router has it.
+        return if (parts.size >= 2 && parts[1] !in setOf("online", "areas")) Community(parts[1]) else Communities
       }
       if (parts.firstOrNull() != "quran") return null
 

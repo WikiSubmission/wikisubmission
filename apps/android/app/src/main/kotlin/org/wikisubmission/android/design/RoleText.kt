@@ -47,8 +47,10 @@ fun RoleText(
   onTextLayout: (TextLayoutResult) -> Unit = {},
   /** Room kept for this many lines however few it takes, so cards in a row stand alike. */
   minLines: Int = 1,
+  /** Lines at the face's own spacing rather than the role's, as lines of one address stand close under each other. */
+  tight: Boolean = false,
 ) {
-  val style = role.style()
+  val style = role.style().let { if (tight) it.copy(lineHeight = TextUnit.Unspecified) else it }
   Text(
     text = text,
     onTextLayout = onTextLayout,
@@ -81,7 +83,8 @@ fun RoleText(
   features: String? = null,
   tracking: TextUnit = TextUnit.Unspecified,
   minLines: Int = 1,
-) = RoleText(AnnotatedString(text), role, modifier, tone, weight, italic, align, maxLines, features, tracking, minLines = minLines)
+  tight: Boolean = false,
+) = RoleText(AnnotatedString(text), role, modifier, tone, weight, italic, align, maxLines, features, tracking, minLines = minLines, tight = tight)
 
 /**
  * Words held as the system's placeholder while the real ones are read: each line a bar of the

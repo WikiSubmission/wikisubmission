@@ -181,7 +181,7 @@ internal val version: String
 internal fun supportLetter(context: Context): Uri {
   val subject = Uri.encode(context.getString(R.string.help_with_app))
   val body = Uri.encode("\n\n${context.getString(R.string.version)} $version, Android ${Build.VERSION.RELEASE}")
-  return Uri.parse("mailto:$CONTACT_EMAIL?subject=$subject&body=$body")
+  return Uri.parse("mailto:${org.wikisubmission.android.backend.AppConfig.contactEmail}?subject=$subject&body=$body")
 }
 
 /** An address in whatever the phone opens it with; nothing happens where nothing can. */
@@ -203,4 +203,3 @@ internal fun Context.shareApp(site: String) {
   startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-private const val CONTACT_EMAIL = "contact@wikisubmission.org"

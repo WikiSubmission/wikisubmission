@@ -55,10 +55,14 @@ import java.time.LocalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.features.library.WorkShelf
 import org.wikisubmission.android.features.library.LibrarySearch
 import org.wikisubmission.android.features.library.LibraryCatalog
 import org.wikisubmission.android.features.library.LibraryReads
+import org.wikisubmission.android.features.communities.CommunitiesSection
+import org.wikisubmission.android.features.communities.CommunityReads
+import org.wikisubmission.android.features.communities.rememberCommunities
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.Backdrop
 import org.wikisubmission.android.design.BarGlyph
@@ -123,6 +127,9 @@ class ExploreWays(
   val onLibrary: () -> Unit,
   val onShelf: (String, String?) -> Unit,
   val onWork: (String) -> Unit,
+  val onCommunities: () -> Unit,
+  val onCommunity: (String) -> Unit,
+  val onGroup: (String) -> Unit,
 )
 
 /** Which of the book the Final Testament's row holds, as the iOS app's `BookShelf` there. */
@@ -134,8 +141,8 @@ private enum class BookChoice(val title: Int) { Chapters(R.string.chapters), Doc
  * letter, then its sections, which come in together as the typing begins. It plays once a launch;
  * coming back, the page is simply there. The Final Testament holds the suras, the introduction and
  * the appendices, or the subjects, then the book's row, the day's row and Recent; the foot is the
- * work's own card. The Library follows the book; SubmissionAI and Communities, which Explore holds
- * on iOS, wait for their rooms on Android.
+ * work's own card. Communities and then the Library follow the book; SubmissionAI, which Explore
+ * holds on iOS, waits for its room on Android.
  */
 @Composable
 fun ExploreHome(
@@ -149,6 +156,7 @@ fun ExploreHome(
   topics: TopicReads,
   ordering: SuraOrdering,
   library: LibraryReads,
+  communities: CommunityReads,
   ways: ExploreWays,
 ) {
   val frame = LocalFrame.current
@@ -196,6 +204,8 @@ fun ExploreHome(
       )
     }
     val direction = LocalLayoutDirection.current
+    // The sections alternate between the band and the page over those that show, as the site's home does.
+    val world = (rememberCommunities(communities, 0) as? Load.Ready)?.value.orEmpty()
     LazyColumn(
       state = list,
       contentPadding =
@@ -214,8 +224,20 @@ fun ExploreHome(
           }
         }
       }
-      item(key = "library") { LibrarySection(library, ways) }
-      item(key = "about") { PageSection(band = false) { AboutSection() } }
+      if (world.isNotEmpty()) {
+        item(key = "world") {
+          PageSection(band = true) {
+            CommunitiesSection(communities, world, ways.onCommunities, ways.onCommunity, ways.onGroup) {
+              Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+                SectionHeader(stringResource(R.string.communities), more = ways.onCommunities)
+                RoleText(stringResource(R.string.cm_lede), WSTokens.Role.lead, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2)
+              }
+            }
+          }
+        }
+      }
+      item(key = "library") { LibrarySection(library, ways, band = world.isEmpty()) }
+      item(key = "about") { PageSection(band = world.isNotEmpty()) { AboutSection() } }
     }
   }
 }
@@ -330,7 +352,7 @@ private fun SubjectWall(topics: TopicReads, ways: ExploreWays) {
  * own, named by the shelf, but scripture's, which the book's row above holds.
  */
 @Composable
-private fun LibrarySection(library: LibraryReads, ways: ExploreWays) {
+private fun LibrarySection(library: LibraryReads, ways: ExploreWays, band: Boolean) {
   var shelves by remember { mutableStateOf(LibraryShelves.kept) }
   var searching by remember { mutableStateOf(false) }
   LaunchedEffect(Unit) {
@@ -342,7 +364,7 @@ private fun LibrarySection(library: LibraryReads, ways: ExploreWays) {
   val catalog = shelves ?: return
   val rows = catalog.shelves(front = true).filter { it.first.shelf.slug != "scripture" }
   if (rows.isEmpty()) return
-  PageSection(band = true) {
+  PageSection(band = band) {
     Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
       Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
         SectionHeader(stringResource(R.string.library), more = ways.onLibrary, trailing = {

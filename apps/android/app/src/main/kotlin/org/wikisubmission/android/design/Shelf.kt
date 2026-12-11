@@ -176,6 +176,8 @@ fun GlassAction(
   large: Boolean = false,
   tone: Tone = WSTokens.Color.ink1,
   enabled: Boolean = true,
+  /** The glyph after the label, small, as a way on: See all's chevron, Join's arrow out. */
+  after: Boolean = false,
 ) {
   val ink = if (enabled) tone else WSTokens.Color.ink3
   val height = if (large) WSTokens.Space.hitLg else WSTokens.Space.hitSm
@@ -191,7 +193,7 @@ fun GlassAction(
     horizontalArrangement = Arrangement.spacedBy(if (large) WSTokens.Space.sm else WSTokens.Space.xs, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (glyph != null) {
+    if (glyph != null && !after) {
       Icon(
         painterResource(glyph),
         contentDescription = if (label == null) description else null,
@@ -200,6 +202,7 @@ fun GlassAction(
       )
     }
     if (label != null) RoleText(label, if (large) WSTokens.Role.lead else WSTokens.Role.labelSm, tone = ink, weight = FontWeight.SemiBold, maxLines = 1)
+    if (glyph != null && after) Icon(painterResource(glyph), null, Modifier.size(WSTokens.Icon.sm * 0.75f), tint = ink.color)
   }
 }
 

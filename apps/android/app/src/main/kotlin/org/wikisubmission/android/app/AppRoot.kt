@@ -3,6 +3,13 @@ package org.wikisubmission.android.app
 import androidx.navigation.NavGraphBuilder
 import androidx.compose.runtime.staticCompositionLocalOf
 import org.wikisubmission.android.features.library.WorkPageScreen
+import org.wikisubmission.android.features.communities.CommunitiesHome
+import org.wikisubmission.android.features.communities.CommunityPage
+import org.wikisubmission.android.features.communities.LocalCommunityKinds
+import org.wikisubmission.android.features.communities.OnlineGroupScreen
+import org.wikisubmission.android.features.communities.VicinityPage
+import org.wikisubmission.android.features.quran.VerseKey
+import org.wikisubmission.android.features.quran.VerseSheet
 import org.wikisubmission.android.features.library.WorkScreen
 import org.wikisubmission.android.features.library.LibrarySectionScreen
 import org.wikisubmission.android.features.library.LibraryHome
@@ -125,6 +132,12 @@ import org.wikisubmission.tokens.WSTokens
 @Serializable private data class WorkPage(val slug: String, val page: Int = -1, val at: Int = -1, val part: Int = -1)
 
 @Serializable private data class WorkPartPage(val slug: String, val position: Int)
+
+@Serializable private data object CommunityList
+
+@Serializable private data class CommunityOne(val id: String)
+
+@Serializable private data class OnlineGroupPage(val id: String)
 
 /** Search's own screens, so a result opens the reader in Search and Back comes back to it. */
 @Serializable private data object SearchFront
@@ -377,6 +390,7 @@ private fun ExploreRoom(app: WikiSubmissionApp, again: Int, onQuran: () -> Unit)
         app.topics,
         app.ordering,
         app.library,
+        app.communities,
         ExploreWays(
           onSura = { nav.show(Route.Sura(it)) },
           onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
@@ -392,6 +406,9 @@ private fun ExploreRoom(app: WikiSubmissionApp, again: Int, onQuran: () -> Unit)
           onLibrary = { nav.show(Route.Library()) },
           onShelf = { section, series -> nav.show(Route.Library(section, series)) },
           onWork = { nav.show(Route.Work(it)) },
+          onCommunities = { nav.show(Route.Communities) },
+          onCommunity = { nav.show(Route.Community(it)) },
+          onGroup = { nav.navigate(OnlineGroupPage(it)) },
         ),
       )
     }
@@ -493,6 +510,7 @@ private fun androidx.navigation.NavGraphBuilder.topics(app: WikiSubmissionApp, n
     )
   }
   library(app, nav)
+  communities(app, nav)
 }
 
 /** The Library's screens on a room's stack: its front, a section, a work and a page of a long work. */
@@ -522,6 +540,43 @@ private fun NavGraphBuilder.library(app: WikiSubmissionApp, nav: NavController) 
   composable<WorkPartPage> { entry ->
     val page = entry.toRoute<WorkPartPage>()
     WorkPageScreen(app.library, page.slug, page.position, onBack = { nav.popBackStack() }, onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) })
+  }
+}
+
+/**
+ * The communities' screens on a room's stack: every community, one community or the places of a
+ * vicinity (an id with a hyphen), and a group online. The verse their footnote cites opens in its
+ * sheet over them.
+ */
+private fun NavGraphBuilder.communities(app: WikiSubmissionApp, nav: NavController) {
+  val onOpen: (String) -> Unit = { nav.show(Route.Community(it)) }
+  val onGroup: (String) -> Unit = { nav.navigate(OnlineGroupPage(it)) }
+  composable<CommunityList> {
+    VerseHost(app, nav) { onVerse -> CommunitiesHome(app.communities, onBack = { nav.popBackStack() }, onOpen, onGroup, onVerse) }
+  }
+  composable<CommunityOne> { entry ->
+    val id = entry.toRoute<CommunityOne>().id
+    VerseHost(app, nav) { onVerse ->
+      if (id.contains('-')) {
+        VicinityPage(app.communities, id, onBack = { nav.popBackStack() }, onOpen, onVerse)
+      } else {
+        CommunityPage(app.communities, id, onBack = { nav.popBackStack() }, onOpen, onGroup, onVerse)
+      }
+    }
+  }
+  composable<OnlineGroupPage> { entry ->
+    VerseHost(app, nav) { onVerse -> OnlineGroupScreen(app.communities, entry.toRoute<OnlineGroupPage>().id, onBack = { nav.popBackStack() }, onVerse) }
+  }
+}
+
+/** A screen that cites a verse, with the verse's sheet over it while one is open. */
+@Composable
+private fun VerseHost(app: WikiSubmissionApp, nav: NavController, content: @Composable (onVerse: (VerseKey) -> Unit) -> Unit) {
+  var cited by remember { mutableStateOf<VerseKey?>(null) }
+  val kinds by app.communities.reference.collectAsStateWithLifecycle()
+  CompositionLocalProvider(LocalCommunityKinds provides kinds.kinds) { content { cited = it } }
+  cited?.let { key ->
+    VerseSheet(key, held = null, inSura = null, app.quran, app.catalog, app.bookmarks, onRead = { cited = null; nav.show(Route.Sura(it.chapter, it.verse)) }, onClose = { cited = null })
   }
 }
 
@@ -610,6 +665,8 @@ private fun NavController.show(route: Route) {
     Route.Topics -> navigate(TopicList) { launchSingleTop = true }
     is Route.Library -> navigate(LibraryPage(route.section.orEmpty(), route.series.orEmpty()))
     is Route.Work -> navigate(WorkPage(route.slug, route.page ?: -1, route.at ?: -1, route.part ?: -1))
+    Route.Communities -> navigate(CommunityList) { launchSingleTop = true }
+    is Route.Community -> navigate(CommunityOne(route.id))
     is Route.Document -> {
       val overDocument = currentDestination?.hasRoute<Doc>() == true
       navigate(Doc(BookDocument.key(route.appendix), route.block ?: -1)) { if (overDocument) popUpTo<Doc> { inclusive = true } }

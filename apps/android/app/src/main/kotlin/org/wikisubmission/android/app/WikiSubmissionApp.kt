@@ -67,6 +67,9 @@ class WikiSubmissionApp : Application() {
 
   /** The Library's reads. */
   lateinit var library: org.wikisubmission.android.features.library.LibraryReads
+
+  /** The communities' reads. */
+  lateinit var communities: org.wikisubmission.android.features.communities.CommunityReads
     private set
 
   lateinit var settings: ReaderSettings
@@ -163,6 +166,7 @@ class WikiSubmissionApp : Application() {
     city = City(store)
     onboarding = Onboarding(store)
     places = Places(this, ::zones)
+    communities = org.wikisubmission.android.features.communities.CommunityReads(rest) { lat, lon -> places.zone(lat, lon) }
     player = Player(this)
     player.inFront = { started > 0 }
     recitation = Recitation(this, player, catalog, settings)

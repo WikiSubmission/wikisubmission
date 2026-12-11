@@ -73,6 +73,9 @@ class Places(private val context: Context, private val zones: suspend () -> Zone
   }
 
   /** The address of a point, in the phone's language. Throws where the geocoder cannot be reached. */
+  /** The clock a point falls in, by its zone's id. */
+  suspend fun zone(latitude: Double, longitude: Double): String = zones().at(latitude, longitude)
+
   suspend fun at(latitude: Double, longitude: Double): Address? =
     (geocode { geocoder, done ->
       if (Build.VERSION.SDK_INT >= 33) {

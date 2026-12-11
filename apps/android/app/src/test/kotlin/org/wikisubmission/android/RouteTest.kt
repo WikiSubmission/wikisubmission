@@ -146,6 +146,15 @@ class RouteTest {
    * page the site keeps for itself is never a screen, and a path this build claims from the
    * system is one its router opens.
    */
+  @Test fun opensTheCommunities() {
+    assertEquals(Route.Communities, Route.of("/communities"))
+    assertEquals(Route.Communities, Route.of("/communities/online"))
+    assertEquals(Route.Communities, Route.of("/communities/areas/united-states"))
+    assertEquals(Route.Community("tucson"), Route.of("/communities/tucson"))
+    assertEquals(Route.Community("greater-toronto"), Route.of("/communities/greater-toronto/"))
+    assertNull(Route.of("/communities/sitemap.xml"))
+  }
+
   @Test fun theSitesLinkContract() {
     for (path in paths("site")) {
       assertNull("$path stays on the site", Route.of(path))
@@ -177,6 +186,9 @@ class RouteTest {
         "/library/work/quran-the-final-testament",
         "/library/work/a-post?part=12",
         "/library/work/a-book?at=40",
+        "/communities",
+        "/communities/online",
+        "/communities/a-community",
         "/music",
         "/music/favorites",
         "/music/artist/an-artist",

@@ -1,5 +1,7 @@
 package org.wikisubmission.android.app
 
+import org.wikisubmission.android.features.topics.TopicsScreen
+import org.wikisubmission.android.features.topics.TopicScreen
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -90,6 +92,10 @@ import org.wikisubmission.tokens.WSTokens
 
 /** A document by its key (`appendix-19`, `introduction`), landing on `block` where it is not -1. */
 @Serializable private data class Doc(val key: String, val block: Int = -1)
+
+@Serializable private data class TopicPage(val slug: String)
+
+@Serializable private data object TopicList
 
 /** Search's own screens, so a result opens the reader in Search and Back comes back to it. */
 @Serializable private data object SearchFront
@@ -254,6 +260,9 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
         onVisit = { openVisit(it, app, nav, context) },
         onSearch = frame.runSearch,
         onHistory = { nav.show(Route.History()) },
+        topics = app.topics,
+        onTopic = { nav.show(Route.Topic(it)) },
+        onTopics = { nav.show(Route.Topics) },
       )
     }
     composable<HistoryPage> { entry ->
@@ -300,6 +309,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
       AppendicesScreen(app.catalog, onBack = { nav.popBackStack() }, onDocument = { nav.show(documentRoute(it)) })
     }
     documents(app, nav)
+    topics(app, nav)
   }
   }
 }
@@ -323,6 +333,24 @@ private fun androidx.navigation.NavGraphBuilder.documents(app: WikiSubmissionApp
 private fun openVisit(visit: Visit, app: WikiSubmissionApp, nav: NavController, context: Context) {
   visit.route(visit.verses(app.catalog))?.let { return nav.show(it) }
   context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.siteUrl.trimEnd('/') + visit.sitePath())))
+}
+
+/** The subjects' screens on a room's stack: the list, and a topic's page, one over another taking its place. */
+private fun androidx.navigation.NavGraphBuilder.topics(app: WikiSubmissionApp, nav: NavController) {
+  composable<TopicList> { TopicsScreen(app.topics, onBack = { nav.popBackStack() }, onTopic = { nav.show(Route.Topic(it)) }) }
+  composable<TopicPage> { entry ->
+    val context = LocalContext.current
+    TopicScreen(
+      entry.toRoute<TopicPage>().slug,
+      app.topics,
+      app.quran,
+      app.catalog,
+      app.bookmarks,
+      onBack = { nav.popBackStack() },
+      onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
+      onSite = { path -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.siteUrl.trimEnd('/') + path))) },
+    )
+  }
 }
 
 /** The route a document's key names. */
@@ -371,6 +399,7 @@ private fun SearchRoom(app: WikiSubmissionApp, again: Int, asked: String?, onAsk
       )
     }
     documents(app, nav)
+    topics(app, nav)
   }
   }
 }
@@ -396,6 +425,11 @@ private fun NavController.show(route: Route) {
       val overDaily = currentDestination?.hasRoute<DailyPage>() == true
       navigate(DailyPage(route.day.orEmpty())) { if (overDaily) popUpTo<DailyPage> { inclusive = true } }
     }
+    is Route.Topic -> {
+      val overTopic = currentDestination?.hasRoute<TopicPage>() == true
+      navigate(TopicPage(route.slug)) { if (overTopic) popUpTo<TopicPage> { inclusive = true } }
+    }
+    Route.Topics -> navigate(TopicList) { launchSingleTop = true }
     is Route.Document -> {
       val overDocument = currentDestination?.hasRoute<Doc>() == true
       navigate(Doc(BookDocument.key(route.appendix), route.block ?: -1)) { if (overDocument) popUpTo<Doc> { inclusive = true } }

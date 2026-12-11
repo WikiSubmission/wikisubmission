@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -23,6 +24,9 @@ interface Tables {
 
   /** A database function's rows, its arguments sent as JSON, for one that takes a list. */
   suspend fun call(function: String, arguments: JsonObject): JsonArray = throw RestException(501, "$function is not answered here")
+
+  /** A database function's one value, as one that answers a single JSON object does. */
+  suspend fun value(function: String, arguments: JsonObject): JsonElement = throw RestException(501, "$function is not answered here")
 }
 
 /**
@@ -75,12 +79,14 @@ class Rest(
       }
     }
 
-  override suspend fun call(function: String, arguments: JsonObject): JsonArray =
+  override suspend fun call(function: String, arguments: JsonObject): JsonArray = value(function, arguments).jsonArray
+
+  override suspend fun value(function: String, arguments: JsonObject): JsonElement =
     withContext(Dispatchers.IO) {
       http.newCall(post("$base/rest/v1/rpc/$function", arguments)).execute().use { response ->
         val body = response.body.string()
         if (!response.isSuccessful) throw RestException(response.code, body)
-        Json.parseToJsonElement(body).jsonArray
+        Json.parseToJsonElement(body)
       }
     }
 }

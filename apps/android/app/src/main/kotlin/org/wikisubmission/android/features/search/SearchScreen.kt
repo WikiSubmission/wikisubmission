@@ -58,6 +58,7 @@ import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.design.SectionTitle
 import org.wikisubmission.android.design.Chip
 import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.LoadView
@@ -236,21 +237,6 @@ private val listPadding: PaddingValues
       bottom = bars.calculateBottomPadding() + WSTokens.Space.xl,
     )
   }
-
-/** A section's title in the label role, the set's count after it in the third ink where it has one. */
-@Composable
-private fun SectionTitle(text: String, count: Int? = null, trailing: @Composable () -> Unit = {}) {
-  Row(
-    Modifier.fillMaxWidth().padding(top = WSTokens.Space.sm, bottom = WSTokens.Space.xs).semantics(mergeDescendants = true) { heading() },
-    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    RoleText(text, WSTokens.Role.label)
-    if (count != null) RoleText(count.toString(), WSTokens.Role.label, tone = WSTokens.Color.ink3, features = "tnum")
-    Box(Modifier.weight(1f))
-    trailing()
-  }
-}
 
 /** Under the idle field: the searches made lately, each with its way out, then a few to try. */
 @Composable

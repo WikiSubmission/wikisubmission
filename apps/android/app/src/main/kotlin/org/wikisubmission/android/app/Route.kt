@@ -29,6 +29,12 @@ sealed interface Route {
   /** The Daily reading, on a day where one is named (yyyy-mm-dd). */
   data class Daily(val day: String? = null) : Route
 
+  /** A topic of the Library, a theme or a figure, by its slug: its page. */
+  data class Topic(val slug: String) : Route
+
+  /** Every subject, found by name; it has no address of its own. */
+  data object Topics : Route
+
   /** The introduction (`appendix` null) or an appendix, landing on a block where one is named. */
   data class Document(val appendix: Int?, val block: Int? = null) : Route
 
@@ -70,6 +76,8 @@ sealed interface Route {
         // The site's `?block=` lands on a passage a search found.
         parts[1] == "introduction" && parts.size == 2 -> Document(null, value("block")?.toIntOrNull())
         parts[1] == "appendices" && parts.size == 2 -> Appendices
+        // A topic's page; the list of topics has no address the app claims.
+        parts[1] == "topics" && parts.size == 3 -> Topic(parts[2])
         parts[1] == "appendices" && parts.size == 3 ->
           parts[2].toIntOrNull()?.takeIf { it in 1..NoteReference.APPENDIX_COUNT }?.let { Document(it, value("block")?.toIntOrNull()) }
         sura != null && sura in 1..114 -> {

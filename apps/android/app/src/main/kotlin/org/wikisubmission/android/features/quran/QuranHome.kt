@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.features.topics.TopicReads
+import org.wikisubmission.android.features.topics.ExploreGrid
 import org.wikisubmission.android.features.daily.DailyReads
 
 import org.wikisubmission.android.backend.Load
@@ -75,6 +77,9 @@ fun QuranHome(
   onVisit: (Visit) -> Unit,
   onSearch: (String) -> Unit,
   onHistory: () -> Unit,
+  topics: TopicReads,
+  onTopic: (String) -> Unit,
+  onTopics: () -> Unit,
 ) {
   val order by ordering.order.collectAsStateWithLifecycle()
   var sheet by rememberSaveable { mutableStateOf<BookShelf?>(null) }
@@ -141,6 +146,10 @@ fun QuranHome(
               }
             }
           }
+        }
+        // What the book teaches by subject, in the band, so the rows keep alternating.
+        item(key = "explore") {
+          PageSection(band = true) { ExploreGrid(topics, onTopic, onAll = onTopics) }
         }
       }
     }

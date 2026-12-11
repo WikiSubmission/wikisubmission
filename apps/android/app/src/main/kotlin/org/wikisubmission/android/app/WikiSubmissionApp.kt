@@ -1,5 +1,6 @@
 package org.wikisubmission.android.app
 
+import org.wikisubmission.android.features.topics.TopicReads
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
@@ -60,6 +61,7 @@ class WikiSubmissionApp : Application() {
 
   lateinit var days: DayVerses
   lateinit var daily: DailyReads
+  lateinit var topics: TopicReads
     private set
 
   lateinit var settings: ReaderSettings
@@ -128,6 +130,7 @@ class WikiSubmissionApp : Application() {
     quran = TableQuran(tables)
     days = DayVerses(rest)
     daily = DailyReads(rest)
+    topics = TopicReads(rest)
     catalog = Catalog(quran, DocumentReads(tables))
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)

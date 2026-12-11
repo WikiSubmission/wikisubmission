@@ -93,6 +93,12 @@ class RouteTest {
     assertNull(Route.of(URI("https://wikisubmission.org/"), null))
   }
 
+  @Test fun opensATopic() {
+    assertEquals(Route.Topic("mercy"), Route.of("/quran/topics/mercy"))
+    assertEquals(Route.Topic("moses"), Route.of("https://wikisubmission.org/quran/topics/moses".removePrefix("https://wikisubmission.org")))
+    assertTrue(claims("/quran/topics/mercy"))
+  }
+
   @Test fun opensHistory() {
     assertEquals(Route.History(), Route.of("/quran/history"))
     assertEquals(Route.History(searches = true), Route.of("/quran/history?view=searches"))
@@ -119,7 +125,7 @@ class RouteTest {
     val opens = paths("opens")
     for (path in opens.filter(::claims)) assertNotNull("$path is claimed, so it opens", Route.of(path))
     // What this build opens of the list: the Quran's front (a link to the chat's sheet over it
-    // among them, until the chat is built), its suras, Bookmarks, History, the introduction and appendices.
+    // among them, until the chat is built), its suras, Bookmarks, History, the introduction and appendices, a topic.
     assertEquals(
       listOf(
         "/quran",
@@ -135,6 +141,7 @@ class RouteTest {
         "/quran/history",
         "/quran/appendices",
         "/quran/appendices/1",
+        "/quran/topics/a-topic",
       ),
       opens.filter { Route.of(it) != null },
     )

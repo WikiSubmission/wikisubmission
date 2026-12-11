@@ -70,9 +70,10 @@ fun QuranHome(
 
   RoomScaffold(
     bar = {
-      RoomBar(stringResource(R.string.quran)) {
-        BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch)
-      }
+      RoomBar(
+        stringResource(R.string.quran),
+        actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) },
+      )
     },
   ) { bars ->
     LoadView(chapters, retry = { scope.launch { catalog.load() } }) { list ->

@@ -247,6 +247,11 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-11: A scroll by hand past twice the `xl` space lets the page go while a recitation
+  plays, as on iOS and the site; a nudge does not. Let go, the page stays as verses start, the
+  verse coming into sight included, and the way back stands while it is out of sight; the way
+  back or a new recitation takes the page up again. The site's and the app's Music changes (plain
+  featured cards with a note, eight tracks a column) wait for Android's Music tab.
 - 2026-12-11: Browse All and Now Playing's Verses are the iOS app's. Playing from Browse All also
   opens the reader at the sura it starts in, and a voice still being recorded carries an In
   progress pill (`TagPill`) rather than words after its name, on all three platforms, as Sarim

@@ -1,5 +1,11 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.features.player.PlayState
+import kotlin.math.abs
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.semantics.heading
 import org.wikisubmission.android.design.LocalFrame
 import org.wikisubmission.android.design.BarWord
@@ -361,9 +367,6 @@ private fun SuraPage(
   val chapter = verses.firstOrNull()?.chapter
   val live = now.current?.verse?.takeIf { it.chapter == chapter }?.verse
   var follow by remember { mutableStateOf(true) }
-  LaunchedEffect(list) {
-    list.interactionSource.interactions.collect { if (it is DragInteraction.Start) follow = false }
-  }
   LaunchedEffect(live == null) { if (live == null) follow = true }
   var heard by remember { mutableStateOf<Int?>(null) }
   // A verse's place among the rows, the sura's opening (and its Basmalah) the first.
@@ -392,27 +395,30 @@ private fun SuraPage(
       }
     }
   }
-  // The verse recited coming back into sight under the reader's hand takes the page up again.
-  LaunchedEffect(list, rowOf) {
-    var was = true
-    snapshotFlow { reciting?.let { at -> list.layoutInfo.visibleItemsInfo.any { it.index == rowOf(at) } } ?: false }
-      .collect { shown ->
-        if (shown && !was && !follow) follow = true
-        was = shown
-      }
+  // The page moved by hand past a nudge lets the recitation go on without pulling it back, as on
+  // iOS: a line or two read on is not a move away, and the page's own glide is never the hand.
+  val deliberate = with(LocalDensity.current) { (WSTokens.Space.xl * 2).toPx() }
+  val hand = remember(deliberate) { Hand(deliberate) { if (reciting != null) follow = false } }
+  LaunchedEffect(list, hand) {
+    list.interactionSource.interactions.collect { if (it is DragInteraction.Start) hand.moved = 0f }
   }
   val scope = rememberCoroutineScope()
+  val prior = remember { Prior() }
   LaunchedEffect(live) {
     val was = heard
     heard = live
+    val before = prior.state
+    prior.state = now
     val at = live ?: return@LaunchedEffect
     val row = rowOf(at)
     val index = row - 1
     val shown = list.layoutInfo.visibleItemsInfo.any { it.index == row }
-    // Let go, the page stays where it was taken; the verse coming back into sight takes it up again.
+    // Let go, the page stays where the reader took it, verse after verse, the way back offered
+    // while the verse is out of sight; a new recitation, or a step to a verse not the next, takes
+    // it up again.
     if (!follow) {
-      if (shown) follow = true
-      return@LaunchedEffect
+      if (runsOn(before, now)) return@LaunchedEffect
+      follow = true
     }
     // The first verse of a recitation begun on the screen leaves the page where it is, so Listen
     // never pulls the opening away; a verse in the paragraph already followed leaves it too.
@@ -428,6 +434,7 @@ private fun SuraPage(
   Citations(onVerse = { key -> if (key.chapter == verses.firstOrNull()?.chapter) picked = key.verse else cited = key }) {
   Box(Modifier.fillMaxSize()) {
   LazyColumn(
+    modifier = Modifier.nestedScroll(hand),
     state = list,
     contentPadding =
       PaddingValues(
@@ -710,3 +717,25 @@ private fun paragraphSpan(key: String): Pair<Int, Int>? {
   val last = parts[1].toIntOrNull() ?: return null
   return first to last
 }
+
+/** How far the reader's hand has moved the page since it touched it, letting go past `beyond`. */
+private class Hand(private val beyond: Float, private val letGo: () -> Unit) : NestedScrollConnection {
+  var moved = 0f
+
+  override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+    if (source == NestedScrollSource.UserInput) {
+      moved += abs(available.y)
+      if (moved > beyond) letGo()
+    }
+    return Offset.Zero
+  }
+}
+
+/** What played when the verse before was heard. */
+private class Prior {
+  var state: PlayState? = null
+}
+
+/** Whether the recitation ran on from `old` to `new`, the next item of the same list, rather than beginning anew or stepping elsewhere. */
+internal fun runsOn(old: PlayState?, new: PlayState): Boolean =
+  old != null && new.index == old.index + 1 && old.queue == new.queue

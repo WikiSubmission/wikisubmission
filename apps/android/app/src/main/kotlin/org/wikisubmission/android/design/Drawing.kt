@@ -1,5 +1,6 @@
 package org.wikisubmission.android.design
 
+import androidx.compose.runtime.rememberUpdatedState
 import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.asin
@@ -92,7 +93,8 @@ half4 main(float2 position) {
 
 /**
  * A room's drawing, with its light and its color: the flourish, broad folds of light, the Quran's
- * and where a screen has none of its own; the echo, sound moving in waves, Music's.
+ * and where a screen has none of its own; a window's light on a wall crossed by the shade of
+ * leaves, Explore's foot; the echo, sound moving in waves, Music's.
  */
 private const val DRAWING = """
 uniform float2 view;
@@ -105,6 +107,56 @@ uniform float scene;
 float sq(float x) { return x * x; }
 
 float speck(float2 p) { return fract(sin(dot(floor(p), float2(12.9898, 78.233))) * 43758.5453) - 0.5; }
+
+float h2(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+float noise(float2 p) {
+  float2 i = floor(p);
+  float2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + float2(1.0, 0.0)), f.x), mix(h2(i + float2(0.0, 1.0)), h2(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+float fbm(float2 p) {
+  float sum = 0.0;
+  float weight = 0.5;
+  for (int i = 0; i < 4; i++) {
+    sum += weight * noise(p);
+    p = float2(0.8 * p.x + 0.6 * p.y, -0.6 * p.x + 0.8 * p.y) * 2.02 + float2(3.1, 1.7);
+    weight *= 0.5;
+  }
+  return sum;
+}
+
+float box(float2 q, float2 half_, float soft) {
+  float2 d = abs(q) - half_;
+  return 1.0 - smoothstep(-soft, soft, max(d.x, d.y));
+}
+
+float2 stage(float2 v, float2 pixel, float2 focus) {
+  float wide = smoothstep(0.9, 1.6, v.x / v.y);
+  float unit = mix(max(v.x * 1.1, v.y * 0.6), max(v.y * 1.15, 260.0), wide);
+  float x = (pixel.x - mix(0.56, 0.80, wide) * v.x) / unit + focus.x;
+  float hung = 1.0 - (v.y - pixel.y) / unit;
+  float centered = focus.y + (pixel.y - 0.5 * v.y) / unit;
+  return float2(x, mix(hung, centered, wide));
+}
+
+float4 window(float t, float2 p) {
+  float2 q = p - float2(0.60, 0.70);
+  q.x += q.y * 0.42;
+  float soft = 0.030;
+  float pane = box(q, float2(0.27, 0.22), soft);
+  float bars = box(q, float2(0.011, 0.30), soft * 0.6) + box(float2(q.x, q.y - 0.075), float2(0.30, 0.009), soft * 0.6) + box(float2(q.x, q.y + 0.075), float2(0.30, 0.009), soft * 0.6);
+  float2 sway = float2(sin(t * 0.3) * 0.03, cos(t * 0.22) * 0.02);
+  float leaves = smoothstep(0.46, 0.60, fbm(p * 4.0 + sway + 2.0)) * 0.75;
+  float boughs = smoothstep(0.42, 0.66, fbm(p * 2.0 - sway + 7.0)) * 0.4;
+  float light = pane * (1.0 - clamp(bars, 0.0, 1.0) * 0.9) * (1.0 - leaves) * (1.0 - boughs);
+  float spill = box(q, float2(0.27, 0.22), 0.07);
+  float glass = (0.50 + 0.50 * (1.0 - leaves) * (1.0 - boughs)) * (1.0 - clamp(bars, 0.0, 1.0) * 0.55);
+  float bright = exp(-dot(q, q) * 8.0) * glass * spill;
+  return float4(light + pane * 0.03, 0.30, spill * (0.22 + 0.42 * glass), bright);
+}
 
 float2 fittedStage(float2 v, float2 pixel, float2 center, float2 size) {
   float wide = smoothstep(0.9, 1.6, v.x / v.y);
@@ -192,9 +244,10 @@ half4 main(float2 position) {
   bool lightPage = look.w > 0.5;
   float2 pixel = float2(position.x, view.y - position.y);
   if (rtl > 0.5) pixel.x = view.x - pixel.x;
-  float4 lit = scene > 0.5
-    ? soundWaves(t, fittedStage(view, pixel, float2(0.0), float2(1.18, 0.68)))
-    : flourish(t, view, pixel);
+  float4 lit;
+  if (scene > 1.5) lit = soundWaves(t, fittedStage(view, pixel, float2(0.0), float2(1.18, 0.68)));
+  else if (scene > 0.5) lit = lightPage ? window(t, fittedStage(view, pixel, float2(0.60, 0.70), float2(0.86, 0.63))) : window(t, stage(view, pixel, float2(0.60, 0.68)));
+  else lit = flourish(t, view, pixel);
 
   const float ceiling = 0.66;
   float light = max(lit.x, 0.0);
@@ -370,8 +423,8 @@ private fun Modifier.tileField(ground: Color, time: State<Float>): Modifier =
     }
   }
 
-/** The drawings by the site's names that Android draws so far: the Quran's flourish and Music's echo. */
-enum class Drawing { Flourish, Echo }
+/** The drawings by the site's names that Android draws so far, each its number in the shader. */
+enum class Drawing { Flourish, Window, Echo }
 
 /**
  * A room's drawing behind its opening, as the iOS app's `Backdrop`: forming in once over the
@@ -379,7 +432,7 @@ enum class Drawing { Flourish, Echo }
  * the hue reads, 1 the site's header.
  */
 @Composable
-fun Backdrop(drawing: Drawing, modifier: Modifier = Modifier, hue: Tone = WSTokens.Color.accent, prominence: Float = 1f) {
+fun Backdrop(drawing: Drawing, modifier: Modifier = Modifier, hue: Tone = WSTokens.Color.accent, prominence: Float = 1f, fade: Boolean = true) {
   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
   val accent = hue.color
   val amber = WSTokens.Color.tileAmber.color
@@ -387,16 +440,16 @@ fun Backdrop(drawing: Drawing, modifier: Modifier = Modifier, hue: Tone = WSToke
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val still = motionReduced()
   val time = drawnTime(if (still) SETTLED else 0f, moving = true)
-  Box(modifier.drawing(drawing, accent, amber, light, rtl, prominence, time, still))
+  Box(modifier.drawing(drawing, accent, amber, light, rtl, prominence, time, still, fade))
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun Modifier.drawing(drawing: Drawing, accent: Color, amber: Color, light: Boolean, rtl: Boolean, prominence: Float, time: State<Float>, still: Boolean): Modifier =
+private fun Modifier.drawing(drawing: Drawing, accent: Color, amber: Color, light: Boolean, rtl: Boolean, prominence: Float, time: State<Float>, still: Boolean, fade: Boolean): Modifier =
   graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
       drawContent()
       // Fades the foot into the page, as the site's title band does.
-      drawRect(Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+      if (fade) drawRect(Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
     }
     .drawWithCache {
       val shader = RuntimeShader(DRAWING)
@@ -405,7 +458,7 @@ private fun Modifier.drawing(drawing: Drawing, accent: Color, amber: Color, ligh
       shader.setFloatUniform("accent", linear(accent.red), linear(accent.green), linear(accent.blue))
       shader.setFloatUniform("amber", linear(amber.red), linear(amber.green), linear(amber.blue))
       shader.setFloatUniform("rtl", if (rtl) 1f else 0f)
-      shader.setFloatUniform("scene", if (drawing == Drawing.Echo) 1f else 0f)
+      shader.setFloatUniform("scene", drawing.ordinal.toFloat())
       onDrawBehind {
         val t = time.value
         val ramp = if (still) 1f else (t * 1000f / WSTokens.Motion.Duration.form).coerceIn(0f, 1f)
@@ -422,16 +475,43 @@ private fun Modifier.drawing(drawing: Drawing, accent: Color, amber: Color, ligh
  * lines a little, so the globe holds a screen.
  */
 @Composable
-fun GlobeBackdrop(modifier: Modifier = Modifier, prominence: Float = 1f) {
+fun GlobeBackdrop(modifier: Modifier = Modifier, prominence: Float = 1f, pace: Float = 1f, formed: Boolean = false) {
   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
   val ink = WSTokens.Color.veilLine.color
   val still = motionReduced()
-  val time = drawnTime(if (still) GLOBE_FORM else 0f, moving = true)
-  Box(modifier.globe(ink, prominence, time, still))
+  val time = drawnTime(if (still || formed) GLOBE_FORM else 0f, moving = true)
+  // Its own turn, gliding to a new pace rather than lurching, as the iOS app's `BackdropClock`.
+  val turn = pacedTime(pace, ease = 0.8f, moving = !still)
+  Box(modifier.globe(ink, prominence, time, turn, still))
+}
+
+/**
+ * A drawing's own time that runs at the pace asked and eases toward a new one, the share `ease`
+ * of the gap closed each second, so a change of pace speeds or slows the motion rather than
+ * skipping it ahead.
+ */
+@Composable
+fun pacedTime(pace: Float, ease: Float, moving: Boolean): State<Float> {
+  val time = remember { mutableFloatStateOf(0f) }
+  val target = rememberUpdatedState(pace)
+  LaunchedEffect(moving) {
+    if (!moving) return@LaunchedEffect
+    var speed = target.value
+    var last = -1L
+    while (true) {
+      withFrameNanos { now ->
+        val step = if (last < 0) 0f else minOf(0.1f, (now - last) / 1e9f)
+        last = now
+        speed += (target.value - speed) * minOf(1f, step * ease)
+        time.floatValue += step * speed
+      }
+    }
+  }
+  return time
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun Modifier.globe(ink: Color, prominence: Float, time: State<Float>, still: Boolean): Modifier =
+private fun Modifier.globe(ink: Color, prominence: Float, time: State<Float>, turn: State<Float>, still: Boolean): Modifier =
   graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
       drawContent()
@@ -460,7 +540,7 @@ private fun Modifier.globe(ink: Color, prominence: Float, time: State<Float>, st
         val presence = ramp * ramp * (3 - 2 * ramp)
         // It settles a little as it forms.
         shader.setFloatUniform("center", size.width * 0.92f, size.height * 0.02f - (1 - presence) * GLOBE_SETTLE * density)
-        shader.setFloatUniform("look", if (still) 0f else t * GLOBE_TURN, presence, 1f)
+        shader.setFloatUniform("look", if (still) 0f else turn.value * GLOBE_TURN, presence, 1f)
         drawRect(brush)
       }
     }

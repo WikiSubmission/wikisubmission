@@ -11,8 +11,8 @@ raises its sheet, Bookmark keeps the verse on the phone, and Bookmarks lists it 
 closed and opened again. The Quran's front opens as the iOS app's does, the day's verse and the
 sura being read on its cover, then every sura on a shelf, and opens the same reader; the
 system's Back returns to where the reader came from. The rooms stand behind the iOS app's tab
-bar, Explore first; the Quran is the one room built, and the others show that they are not on
-Android yet.
+bar, Explore first; Explore, the Quran, Search and Music are built, and the others show that
+they are not on Android yet.
 
 It is to hold everything the iOS app holds, sign-in included, with the iOS app's look and
 experience built natively, so that the platforms stay one product and a feature needs no
@@ -27,6 +27,7 @@ What it has, against the iOS app:
 | | Android | iOS |
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, which opens Settings | The same, notices and History in the bars |
+| Explore | The greeting for the hour typed over the turning globe, once a launch; the Final Testament with Chapters, Appendices and Explore as chips, the suras' order, the languages, Bookmarks and Random, the day's row and Recent; the work's card on a window's light, Donate, Contact, Share and the version; what it opens on its own stack | The same, with SubmissionAI's card and questions, Communities, the Library and Review |
 | The Quran's front | The Daily reading's card (opening the Daily reading, Learn the day's study, Flashcards its deck), the day's verse, where the reader is on its cover, the languages read (raising their sheet: the translation, more translations, what each verse carries, and a preview of 2:20), Bookmarks and Random, Chapters as a shelf of rows with their covers in the book's order or as revealed, Recent beneath them, Appendices the same in wider columns; each heading opens its shelf whole in a sheet, found by number or name; Explore, two dozen subjects drawn on toned tiles, shuffled, and every subject found by name and kind | The same, with Ask |
 | The introduction and appendices | Each on its cover, its title opening every document, "Appendix 19 · 12 min read"; headings, prose with its citations aside, display lines, lists with their dot leaders, quotes, notes between rules, tables ruled and scrolled where wide, figures (inverted in dark), dividers; the document before and after at its foot; the bar keeps an appendix, shares it and opens the printed PDF; a link lands on a block; the list of every document | The same, with Overview in the menu and Ask |
 | The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet, and the appendices and the introduction it names open in the app; Listen in the bar, the verse recited washed and followed, on into the next sura, and once the page is taken elsewhere by hand, the way back to it at the foot; the sura's first paragraph with its initial dropped, the opening lines in small caps; Select in the menu, verses chosen by a tap with the tab bar stepping aside, then copied, shared or read as text; the sura before and after at the foot as glass steps; the menu's Book, the whole Quran as a PDF in the edition the choices name, fetched once per build and kept, read in a sheet and shared | The same, with Ask in the menu and among the chosen verses' actions |
@@ -58,6 +59,7 @@ project is committed.
 | `app/src/main/kotlin/org/wikisubmission/android/backend/` | The build's addresses (`AppConfig.kt`), the reads of the tables (`Rest.kt`), a read's three states (`Load.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/design/` | The theme from the tokens (`Theme.kt`), text by role (`RoleText.kt`), the waiting and failed states (`LoadView.kt`), the drifting dots and the rooms' drawings (`Drawing.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/quran/` | Verse keys, the models, where the Quran is read from (`QuranSource.kt`), the front, the reader, a verse's parts (`VerseViews.kt`), its sheet, Bookmarks, the introduction and appendices (`DocumentScreen.kt`) |
+| `app/src/main/kotlin/org/wikisubmission/android/features/explore/` | The front of the app, its greeting, the book's section and the foot (`ExploreHome.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/music/` | The catalog and its tones (`Music.kt`), the favorites (`Favorites.kt`), the rows, shelves and cards (`MusicViews.kt`), the screens (`MusicScreens.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/player/` | The player over Media3 (`Player.kt`), the service the system's controls reach (`PlaybackService.kt`), the mini player (`MiniPlayer.kt`), Now Playing (`NowPlaying.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/settings/` | Settings, the sheet from the avatar (`SettingsSheet.kt`) |
@@ -252,8 +254,15 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 - 2026-12-11: The Quran front opens on the flourish and Explore on the turning meridians, as on
   iOS, drawn by the same runtime shaders as Music's echo (`design/Drawing.kt`) and set behind a
   room's opening by one helper (`drawnHead`), the bar laying its ground only once the page moves
-  beneath it. Explore's room is not built yet, so the globe stands behind its placeholder.
-  Android 12 and earlier show no drawing.
+  beneath it. Android 12 and earlier show no drawing.
+- 2026-12-11: Explore is built as the iOS app's front (`features/explore`): the greeting typed over
+  the globe, which quickens while it types, once a launch; the Final Testament with its chips
+  (Chapters, Appendices, Explore's four dozen subjects), the book's row, the day's row a little
+  lower, and Recent; the foot's card on the window's light with Donate, Contact and Share. What it
+  opens stands on Explore's own stack, the Quran's screens shared with the Quran tab through one
+  builder; the book's heading opens the Quran tab. SubmissionAI, Communities and the Library wait
+  for their rooms; Review waits for a store listing; View all under the subjects opens the list of
+  every subject rather than iOS's cards in a sheet.
 - 2026-12-11: Music is the iOS app's room, read from the same tables (`music_tracks` with its
   genre and credits, `music_favorites` through `set_music_favorite`), the last catalog kept in a
   file so the lists open with no connection. The player gains shuffle, repeat and Play Next as

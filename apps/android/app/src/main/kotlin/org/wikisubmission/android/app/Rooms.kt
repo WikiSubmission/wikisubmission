@@ -1,7 +1,5 @@
 package org.wikisubmission.android.app
 
-import org.wikisubmission.android.design.drawnHead
-import org.wikisubmission.android.design.GlobeBackdrop
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -138,15 +136,9 @@ fun UnbuiltRoom(room: Room) {
           } else {
             null
           },
-        ground = room != Room.Explore,
       )
     },
   ) { padding ->
-    // Explore opens on the meridians, as the iOS app's does, reaching up under the bar and the
-    // status bar so the globe runs off the top of the screen.
-    if (room == Room.Explore) {
-      GlobeBackdrop(Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 2).drawnHead(padding.calculateTopPadding(), WSTokens.Figure.hero * 0.6f) { 0f }, prominence = 1.6f)
-    }
     Box(Modifier.fillMaxSize().padding(padding).padding(WSTokens.Space.pageMargin), contentAlignment = Alignment.TopCenter) {
       EmptyState(stringResource(R.string.room_not_built, name))
     }

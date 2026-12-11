@@ -1,5 +1,7 @@
 package org.wikisubmission.android.app
 
+import org.wikisubmission.android.features.explore.ExploreWays
+import org.wikisubmission.android.features.explore.ExploreHome
 import org.wikisubmission.android.features.quran.RecordedSheet
 import org.wikisubmission.android.features.quran.LocalQuran
 import androidx.compose.animation.slideOutVertically
@@ -90,6 +92,8 @@ import org.wikisubmission.tokens.WSTokens
 
 /** The Quran room's screens as the system's navigation keeps them on its stack. A verse of 0 is none. */
 @Serializable private data object QuranFront
+
+@Serializable private data object ExploreFront
 
 @Serializable private data class Reader(val chapter: Int, val verse: Int = 0)
 
@@ -197,6 +201,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
       key(fresh) {
         rooms.SaveableStateProvider(room.name) {
           when (room) {
+            Room.Explore -> ExploreRoom(app, again, onQuran = { room = Room.Quran })
             Room.Quran -> QuranRoom(app, pending, again, onShown = { pending = null })
             Room.Search -> SearchRoom(app, again, asked, onAsked = { asked = null })
             Room.Music -> MusicRoom(app, pendingMusic, again, onShown = { pendingMusic = null }, onNowPlaying = { nowPlaying = true })
@@ -331,7 +336,63 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
         onTopics = { nav.show(Route.Topics) },
       )
     }
+    quranStack(app, nav)
+  }
+  }
+}
+
+/**
+ * The Explore room: its front, and the Quran's screens over it on its own stack, as the iOS app
+ * opens what Explore leads to; the book's heading leads to the Quran tab itself.
+ */
+@Composable
+private fun ExploreRoom(app: WikiSubmissionApp, again: Int, onQuran: () -> Unit) {
+  val nav = rememberNavController()
+  val context = LocalContext.current
+  val frame = LocalFrame.current
+  ToStartAgain(again) { nav.popBackStack(ExploreFront, inclusive = false) }
+  ProvideOpen(nav) {
+  NavHost(nav, startDestination = ExploreFront) {
+    composable<ExploreFront> {
+      ExploreHome(
+        app.catalog,
+        app.quran,
+        app.days,
+        app.daily,
+        app.bookmarks,
+        app.recent,
+        app.history,
+        app.topics,
+        app.ordering,
+        ExploreWays(
+          onSura = { nav.show(Route.Sura(it)) },
+          onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
+          onDocument = { nav.show(documentRoute(it)) },
+          onBookmarks = { nav.show(Route.Bookmarks) },
+          onDaily = { nav.show(Route.Daily()) },
+          onVisit = { openVisit(it, app, nav, context) },
+          onSearch = frame.runSearch,
+          onHistory = { nav.show(Route.History()) },
+          onTopic = { nav.show(Route.Topic(it)) },
+          onTopics = { nav.show(Route.Topics) },
+          onQuran = onQuran,
+        ),
+      )
+    }
+    quranStack(app, nav)
+  }
+  }
+}
+
+/**
+ * The Quran's screens on a room's stack: History, the Daily reading, the reader, Bookmarks, the
+ * appendices, a document and the subjects. The Quran tab and Explore each hold them, as the iOS
+ * app opens them on whichever room's stack they were reached from.
+ */
+private fun androidx.navigation.NavGraphBuilder.quranStack(app: WikiSubmissionApp, nav: NavController) {
     composable<HistoryPage> { entry ->
+      val context = LocalContext.current
+      val frame = LocalFrame.current
       HistoryScreen(
         app.history,
         app.quran,
@@ -376,8 +437,6 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
     }
     documents(app, nav)
     topics(app, nav)
-  }
-  }
 }
 
 /** The document screen on a room's stack: one opened from another takes its place. */

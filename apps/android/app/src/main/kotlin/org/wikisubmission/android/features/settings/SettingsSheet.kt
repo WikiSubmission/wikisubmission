@@ -171,21 +171,21 @@ private fun Confirm(question: Int, explained: Int, action: Int, onDismiss: () ->
 }
 
 /** The version as the iOS app shows its own: the name, then the build in parentheses. */
-private val version: String
+internal val version: String
   get() = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
 /**
  * A letter to us about the app, its version and the phone's system already in it, so help starts
  * from what is running, as the iOS app's `supportLetter`.
  */
-private fun supportLetter(context: Context): Uri {
+internal fun supportLetter(context: Context): Uri {
   val subject = Uri.encode(context.getString(R.string.help_with_app))
   val body = Uri.encode("\n\n${context.getString(R.string.version)} $version, Android ${Build.VERSION.RELEASE}")
   return Uri.parse("mailto:$CONTACT_EMAIL?subject=$subject&body=$body")
 }
 
 /** An address in whatever the phone opens it with; nothing happens where nothing can. */
-private fun Context.open(uri: Uri) {
+internal fun Context.open(uri: Uri) {
   try {
     startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   } catch (none: ActivityNotFoundException) {
@@ -197,7 +197,7 @@ private fun Context.open(uri: Uri) {
  * The app shared as the site with its tagline: Android has no store listing yet, and the site
  * leads to the apps there are.
  */
-private fun Context.shareApp(site: String) {
+internal fun Context.shareApp(site: String) {
   val text = "WikiSubmission: ${getString(R.string.tagline)} $site"
   val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "WikiSubmission").putExtra(Intent.EXTRA_TEXT, text)
   startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

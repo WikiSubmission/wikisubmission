@@ -99,38 +99,68 @@ fun QuranHead(
   history: History,
   onVisit: (Visit) -> Unit,
 ) {
+  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+    QuranToday(chapters, quran, catalog, days, daily, bookmarks, places, onVerse, onDaily, history, onVisit)
+    BookRow(chapters, quran, onBookmarks, onVerse)
+  }
+}
+
+/**
+ * The day's row with the sheets its cards raise (Learn's study, Flashcards' deck): the Quran tab's
+ * head, and Explore's book section, `compact` there, a little lower, as the iOS app's `TodayRow`.
+ */
+@Composable
+internal fun QuranToday(
+  chapters: List<Chapter>,
+  quran: QuranSource,
+  catalog: Catalog,
+  days: DayVerses,
+  daily: DailyReads,
+  bookmarks: Bookmarks,
+  places: List<VerseKey>,
+  onVerse: (VerseKey) -> Unit,
+  onDaily: () -> Unit,
+  history: History,
+  onVisit: (Visit) -> Unit,
+  compact: Boolean = false,
+) {
   var studying by remember { mutableStateOf<QuranDay?>(null) }
   var deck by remember { mutableStateOf<QuranDay?>(null) }
   studying?.let { day ->
     StudySheet(day, quran, catalog, bookmarks, onVerse, onClose = { studying = null }, cards = if (day.hasCards) ({ studying = null; deck = day }) else null)
   }
   deck?.let { day -> DeckCover(day, quran, catalog, bookmarks, onVerse, onClose = { deck = null }) }
+  // The latest look at the Quran in History, while it keeps one and is not paused.
+  val visits by history.visits.collectAsStateWithLifecycle()
+  val paused by history.paused.collectAsStateWithLifecycle()
+  val latest = if (paused) null else visits.firstOrNull { it.kind != HistoryKind.Work && it.kind.isValid(it.ref) }
+  TodayRow(chapters, quran, catalog, days, daily, places, latest, onVerse, onVisit, onDaily, onLearn = { studying = it }, onCards = { deck = it }, compact = compact)
+}
+
+/**
+ * The languages, the bookmarks and a verse at random, one row in glass, as the iOS app's
+ * `BookRow`: the labels whole on one line, the row scrolling sideways where they outgrow it.
+ */
+@Composable
+internal fun BookRow(chapters: List<Chapter>, quran: QuranSource, onBookmarks: () -> Unit, onVerse: (VerseKey) -> Unit) {
   var choosingLanguages by remember { mutableStateOf(false) }
   if (choosingLanguages) LanguagesSheet(quran) { choosingLanguages = false }
-  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-    // The latest look at the Quran in History, while it keeps one and is not paused.
-    val visits by history.visits.collectAsStateWithLifecycle()
-    val paused by history.paused.collectAsStateWithLifecycle()
-    val latest = if (paused) null else visits.firstOrNull { it.kind != HistoryKind.Work && it.kind.isValid(it.ref) }
-    TodayRow(chapters, quran, catalog, days, daily, places, latest, onVerse, onVisit, onDaily, onLearn = { studying = it }, onCards = { deck = it })
-    // The labels stand whole on one line, the row scrolling sideways where they outgrow it.
-    Row(
-      Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
-      horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-    ) {
-      // The languages read first, by their marks, raising their choices (`LanguagesSheet`).
-      val choices by LocalReaderSettings.current.choices.collectAsState()
-      val names = (listOf(if (choices.readsOriginal) stringResource(R.string.arabic) else choices.primary.label) + choices.besides.map { it.label })
-      val marks = (listOf(if (choices.readsOriginal) "AR" else choices.primary.mark) + choices.besides.map { it.mark }).joinToString(" · ")
-      GlassAction(marks, R.drawable.website_glyph, { choosingLanguages = true }, description = stringResource(R.string.languages_label, listed(names)))
-      GlassAction(stringResource(R.string.bookmarks), R.drawable.bookmark_outline, onBookmarks)
-      GlassAction(
-        stringResource(R.string.random),
-        R.drawable.dice_glyph,
-        onClick = { DayVerses.random(chapters)?.let(onVerse) },
-        description = stringResource(R.string.random_verse),
-      )
-    }
+  Row(
+    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+  ) {
+    // The languages read first, by their marks, raising their choices (`LanguagesSheet`).
+    val choices by LocalReaderSettings.current.choices.collectAsState()
+    val names = (listOf(if (choices.readsOriginal) stringResource(R.string.arabic) else choices.primary.label) + choices.besides.map { it.label })
+    val marks = (listOf(if (choices.readsOriginal) "AR" else choices.primary.mark) + choices.besides.map { it.mark }).joinToString(" · ")
+    GlassAction(marks, R.drawable.website_glyph, { choosingLanguages = true }, description = stringResource(R.string.languages_label, listed(names)))
+    GlassAction(stringResource(R.string.bookmarks), R.drawable.bookmark_outline, onBookmarks)
+    GlassAction(
+      stringResource(R.string.random),
+      R.drawable.dice_glyph,
+      onClick = { DayVerses.random(chapters)?.let(onVerse) },
+      description = stringResource(R.string.random_verse),
+    )
   }
 }
 
@@ -152,6 +182,7 @@ private fun TodayRow(
   onDaily: () -> Unit,
   onLearn: (QuranDay) -> Unit,
   onCards: (QuranDay) -> Unit,
+  compact: Boolean = false,
 ) {
   // Read each time the row is composed anew; a read that fails or finds no day leaves no card.
   val today by produceState<QuranDay?>(null, daily) { value = runCatching { daily.day(DailyReads.today()) }.getOrNull() }
@@ -164,7 +195,7 @@ private fun TodayRow(
         .height(IntrinsicSize.Max),
       horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     ) {
-      val card = Modifier.width(width).heightIn(min = ROW_HEIGHT).fillMaxHeight()
+      val card = Modifier.width(width).heightIn(min = if (compact) COMPACT_HEIGHT else ROW_HEIGHT).fillMaxHeight()
       today?.let { day ->
         // The others' width, the title wrapping in it: Learn alone always stands whole there.
         DailyCard(day, onOpen = onDaily, onLearn = { onLearn(day) }, onCards = { onCards(day) }, card)
@@ -175,8 +206,9 @@ private fun TodayRow(
   }
 }
 
-/** The row's least height, 280, as the site's `day-row` holds it. */
+/** The row's least height, 280, as the site's `day-row` holds it, and 240 on Explore's. */
 private val ROW_HEIGHT: Dp = WSTokens.Space.xl * 7
+private val COMPACT_HEIGHT: Dp = WSTokens.Space.xl * 6
 
 /**
  * The day's verse on glass, whole, in the book's serif, under the day's theme, with its citation

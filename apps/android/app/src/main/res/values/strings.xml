@@ -457,4 +457,65 @@
     <item quantity="one">%d track</item>
     <item quantity="other">%d tracks</item>
   </plurals>
+  <!-- Explore's greeting, as the iOS app's `Greeting`: each line its statement and its turn, split at the bar. -->
+  <string-array name="greeting_anytime">
+    <item>God runs the world.|Rest in that.</item>
+    <item>Was God your God today?|The day is not over.</item>
+    <item>God alone.|Everything else follows.</item>
+    <item>Remember God often.|He is never far.</item>
+    <item>Nothing happens without God.|Not even this.</item>
+    <item>Submit, and be at peace.|The rest is detail.</item>
+    <item>God is closer than you think.|Closer than your jugular vein.</item>
+    <item>Peace to you.|And to all who submit.</item>
+    <item>Trust God with the outcome.|The effort is yours.</item>
+    <item>You were not made by chance.|Nothing was.</item>
+    <item>Gratitude is a practice.|Begin with breath.</item>
+    <item>Worship is a conversation.|He is listening.</item>
+    <item>The Quran is complete.|Nothing is missing.</item>
+    <item>Seek refuge in God.|There is no other.</item>
+    <item>Every soul will taste death.|Live accordingly.</item>
+    <item>Be patient.|God is with the patient.</item>
+    <item>Mention God.|Hearts find rest in it.</item>
+    <item>Speak the truth.|Then leave it with God.</item>
+    <item>Forgive.|You hope to be forgiven.</item>
+    <item>Your provision is written.|Your effort is still asked.</item>
+    <item>Idols come in every shape.|Keep God alone.</item>
+    <item>Read.|In the name of your Lord.</item>
+    <item>The world is a test.|Not a reward.</item>
+    <item>God sees what you hide.|And what you give.</item>
+  </string-array>
+  <string-array name="greeting_dawn">
+    <item>Up before the sun.|So is God\'s mercy.</item>
+    <item>The quietest hour belongs to God.|Give it to Him.</item>
+    <item>A day begins with God.|Everything else can wait.</item>
+    <item>Dawn is a witness.|Be present for it.</item>
+  </string-array>
+  <string-array name="greeting_morning">
+    <item>Start the day with God.|The rest falls into place.</item>
+    <item>A fresh start.|Every morning is one.</item>
+    <item>Whatever today brings, God brought it.|Meet it with trust.</item>
+    <item>The sun rose on time.|So can you.</item>
+  </string-array>
+  <string-array name="greeting_afternoon">
+    <item>Pause and remember God.|The work will keep.</item>
+    <item>Take a breath.|Then thank Him for it.</item>
+    <item>Halfway through.|God is still in charge.</item>
+    <item>The noon prayer stands ready.|So should you.</item>
+  </string-array>
+  <string-array name="greeting_evening">
+    <item>Count today\'s blessings.|You will lose count.</item>
+    <item>Thank God for today.|Whatever it held.</item>
+    <item>The day settles.|Let your heart settle too.</item>
+    <item>Sunset keeps its appointment.|Keep yours.</item>
+  </string-array>
+  <string-array name="greeting_night">
+    <item>Perfect time to meditate.|The world is quiet.</item>
+    <item>No more distractions.|Only God.</item>
+    <item>Still hours.|The best for remembrance.</item>
+    <item>Rest.|God never sleeps.</item>
+    <item>The night is long.|The night prayer is short.</item>
+  </string-array>
+  <string name="final_testament">The Final Testament</string>
+  <string name="view_all">View all</string>
+  <string name="opens_site">Opens wikisubmission.org</string>
 </resources>

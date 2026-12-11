@@ -151,6 +151,9 @@ struct SearchHome: View {
   private static let readingFor = 0.35
   /// How long a search runs before the status says it is still searching.
   private static let slowAfter = 3.0
+  /// How long a search runs before what has not come in counts as failed: on a connection that
+  /// trickles a read never errors, and the results' shapes would stand for good.
+  private static let giveUpAfter = 15.0
   /// The least the stages stand, so the results never flash in over them.
   private static let stagedFor = 0.9
   /// How long the results wait, from the start, for the overview, so it usually arrives with them.
@@ -1082,7 +1085,12 @@ struct SearchHome: View {
     current = token
     started = .now
     for task in running { task.cancel() }
-    running = []
+    let deadline = Task {
+      try? await Task.sleep(for: .seconds(Self.giveUpAfter))
+      guard current == token, !Task.isCancelled else { return }
+      giveUp(token)
+    }
+    running = [deadline]
     Task {
       await catalog.load()
       guard current == token else { return }
@@ -1170,6 +1178,33 @@ struct SearchHome: View {
         running.append(worded)
       }
     }
+  }
+
+  /// Ends a search that has not come in by its deadline: each read still out counts as failed, its
+  /// request stops, and the results show what did come in, or that search is unavailable, with
+  /// Try again. The run's token is retired, so nothing that arrives late undoes this; its own task
+  /// is left to end on that token, as a new run leaves it.
+  private func giveUp(_ token: UUID) {
+    guard current == token, passages.isEmpty, !done else { return }
+    let ended = UUID()
+    current = ended
+    let failure = Loadable<[RankedHit]>.failed(String(localized: "Search is unavailable right now"))
+    switch ranked {
+    case .idle, .loading: ranked = failure
+    default: break
+    }
+    if wordSearch {
+      switch own {
+      case .idle, .loading: own = .failed(String(localized: "Search is unavailable right now"))
+      default: break
+      }
+    }
+    if case .loading = works { works = .failed(String(localized: "Search is unavailable right now")) }
+    reading = false
+    overviewSettled = true
+    for task in running { task.cancel() }
+    running = []
+    Task { await reveal(ended) }
   }
 
   /// Shows the results once the search is in: after the stages have stood a moment, and, where

@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import kotlinx.coroutines.flow.StateFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.AppConfig
@@ -56,8 +55,8 @@ import org.wikisubmission.tokens.color
 /**
  * The sura's name and number at the bar's leading end, as the iOS app's `SuraTitle`: "Sura 2"
  * with a chevron, and beneath it the name with the verse the reader has reached ("The Heifer ·
- * 255/286"). A tap opens every sura where it stands (`ChoiceList`), those read lately first; one
- * picked takes this one's place.
+ * 255/286"). A tap opens every sura where it stands (`ChoiceList`); one picked takes this one's
+ * place.
  */
 @Composable
 fun SuraTitle(
@@ -65,7 +64,6 @@ fun SuraTitle(
   named: Chapter?,
   verse: Int?,
   chapters: List<Chapter>,
-  recent: StateFlow<List<VerseKey>>,
   onSura: (Int) -> Unit,
 ) {
   var open by remember { mutableStateOf(false) }
@@ -98,13 +96,12 @@ fun SuraTitle(
         )
       }
     }
-    SuraChooser(open, onClose = { open = false }, chapter, chapters, recent, onSura)
+    SuraChooser(open, onClose = { open = false }, chapter, chapters, onSura)
   }
 }
 
 /**
- * Every sura in a popover where a sura's name stands, those read lately first (`ChoiceList`); one
- * picked other than the one open takes its place. The bar's title and the cover's name open it.
+ * Every sura in a popover where a sura's name stands (`ChoiceList`); one picked other than the one open takes its place. The bar's title and the cover's name open it.
  */
 @Composable
 fun SuraChooser(
@@ -112,17 +109,10 @@ fun SuraChooser(
   onClose: () -> Unit,
   chapter: Int,
   chapters: List<Chapter>,
-  recent: StateFlow<List<VerseKey>>,
   onSura: (Int) -> Unit,
 ) {
-  val recentKeys by recent.collectAsStateWithLifecycle()
-  val byNumber = chapters.associateBy { it.number }
   Popover(open, onClose = onClose, width = PopoverWidth) {
-    ChoiceList(
-      choices = chapters,
-      recent = recentKeys.mapNotNull { byNumber[it.chapter] },
-      current = chapter,
-    ) {
+    ChoiceList(choices = chapters, current = chapter) {
       onClose()
       if (it != chapter) onSura(it)
     }
@@ -132,42 +122,20 @@ fun SuraChooser(
 /**
  * Every sura as a menu of chapters lists them, in a short scrolling list over the page, opened
  * at the one open with those around it: the number in the third ink, the name, and a check on
- * the one open. Where some were read lately, they stand first under Recent, the whole book under
- * Every sura beneath them.
+ * the one open.
  */
 @Composable
-private fun ChoiceList(choices: List<Chapter>, recent: List<Chapter>, current: Int, choose: (Int) -> Unit) {
-  val headed = recent.isNotEmpty()
-  // The whole book's rows stand after the recent ones and the two headings, so the one open is
-  // found among its neighbors, a few rows down from the top.
-  val at = choices.indexOfFirst { it.number == current }.coerceAtLeast(0) + if (headed) recent.size + 2 else 0
+private fun ChoiceList(choices: List<Chapter>, current: Int, choose: (Int) -> Unit) {
+  // The one open is found among its neighbors, a few rows down from the top.
+  val at = choices.indexOfFirst { it.number == current }.coerceAtLeast(0)
   val list = rememberLazyListState(initialFirstVisibleItemIndex = (at - CONTEXT_ROWS).coerceAtLeast(0))
   LazyColumn(Modifier.heightIn(max = PopoverHeight), state = list) {
-    if (headed) {
-      item(key = "recent-head") { ChoiceHeading(stringResource(R.string.recent)) }
-      items(recent, key = { "recent-${it.number}" }) { ChoiceRow(it, it.number == current, choose) }
-      item(key = "every-head") { ChoiceHeading(stringResource(R.string.every_sura)) }
-    }
     items(choices, key = { it.number }) { ChoiceRow(it, it.number == current, choose) }
   }
 }
 
 /** How many rows stand above the one open, so it opens with its neighbors before it. */
 private const val CONTEXT_ROWS = 4
-
-@Composable
-private fun ChoiceHeading(text: String) {
-  RoleText(
-    text,
-    WSTokens.Role.labelSm,
-    Modifier.fillMaxWidth()
-      .padding(horizontal = WSTokens.Space.md)
-      .padding(top = WSTokens.Space.sm, bottom = WSTokens.Space.xs)
-      .semantics { heading() },
-    tone = WSTokens.Color.ink3,
-    weight = FontWeight.SemiBold,
-  )
-}
 
 @Composable
 private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit) {

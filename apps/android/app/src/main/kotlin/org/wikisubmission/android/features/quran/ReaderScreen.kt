@@ -284,7 +284,7 @@ fun ReaderScreen(
       } else {
         StackBar(
           onBack,
-          title = { SuraTitle(chapter, named[chapter], reached, all, recent.all, onSura) },
+          title = { SuraTitle(chapter, named[chapter], reached, all, onSura) },
           actions = {
             ListenButton(chapter) { reached }
             ReaderMenu(chapter, named[chapter], bookmarks, onSelect = { selecting = true })
@@ -306,7 +306,7 @@ fun ReaderScreen(
         list,
         bars,
         head = {
-          named[chapter]?.let { CoverHead(it, all, recent.all, onSura, Modifier.onSizeChanged { size -> headHeight.value = size.height }) }
+          named[chapter]?.let { CoverHead(it, all, onSura, Modifier.onSizeChanged { size -> headHeight.value = size.height }) }
         },
         before = named[chapter - 1],
         after = named[chapter + 1],

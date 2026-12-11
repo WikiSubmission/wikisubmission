@@ -247,6 +247,10 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-11: The actions take outline glyphs, as the iOS app's symbols are (Heroicons, MIT, and
+  a die drawn to match), and a large `MediaAction` is set as `PrimaryAction` is, so Learn and
+  Flashcards read as one pair. The sura chooser lists every sura without Recent above it, on
+  all three platforms, as Sarim asked.
 - 2026-12-11: A scroll by hand past twice the `xl` space lets the page go while a recitation
   plays, as on iOS and the site; a nudge does not. Let go, the page stays as verses start, the
   verse coming into sight included, and the way back stands while it is out of sight; the way

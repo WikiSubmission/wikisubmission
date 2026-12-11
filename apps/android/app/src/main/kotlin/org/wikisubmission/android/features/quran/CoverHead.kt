@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.StateFlow
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.rememberCover
@@ -59,7 +58,6 @@ import org.wikisubmission.tokens.color
 fun CoverHead(
   chapter: Chapter,
   chapters: List<Chapter>,
-  recent: StateFlow<List<VerseKey>>,
   onSura: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -72,7 +70,7 @@ fun CoverHead(
     facts = facts(chapter),
     label = stringResource(R.string.choose_another, chapter.title(readingIn())),
     modifier = modifier,
-  ) { open, close -> SuraChooser(open, onClose = close, n, chapters, recent, onSura) }
+  ) { open, close -> SuraChooser(open, onClose = close, n, chapters, onSura) }
 }
 
 /**

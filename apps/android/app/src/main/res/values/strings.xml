@@ -21,7 +21,6 @@
   <string name="choose_sura_at">%1$s, %2$s, verse %3$d of %4$d. Choose a sura</string>
   <string name="choose_sura_unnamed">%1$s. Choose a sura</string>
   <string name="recent">Recent</string>
-  <string name="every_sura">Every sura</string>
   <string name="more">More</string>
   <!-- What a shared sura is called, as the iOS app's share subject: "The Heifer, Sura 2". -->
   <string name="sura_subject">%1$s, Sura %2$d</string>

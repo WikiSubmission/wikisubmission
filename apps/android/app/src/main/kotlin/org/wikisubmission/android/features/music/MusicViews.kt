@@ -7,8 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -442,7 +440,6 @@ fun MusicHead(featured: List<Track>, tracks: List<Track>, favorites: Boolean = t
           contentPadding = PaddingValues(horizontal = WSTokens.Space.pageMargin),
           // Closer than a row's own gap, as the iOS app's and the site's featured cards stand.
           horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2),
-          flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
         ) {
           items(featured, key = { it.id }) { FeaturedCard(it, featured, Modifier.width(width)) }
         }

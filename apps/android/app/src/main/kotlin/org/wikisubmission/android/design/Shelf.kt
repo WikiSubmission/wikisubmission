@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.CircularProgressIndicator
@@ -104,8 +102,8 @@ fun SectionHeader(
 }
 
 /**
- * Rows in columns that scroll sideways a column at a time, filled a column at a time in the order
- * given, as the iOS app's `RowShelf` and Apple Music's lists on a shelf: `rows` to a column, a
+ * Rows in columns that scroll sideways freely, a swipe stopping where it stops, filled a column at
+ * a time in the order given, as the iOS app's `RowShelf`: `rows` to a column, a
  * column one and two thirds to a phone, so the next one's edge invites the swipe; `wide` columns,
  * for longer titles, nearly the phone's width with a card's gap between them (`ShelfSize.cards`).
  */
@@ -121,7 +119,6 @@ fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean =
       state = list,
       contentPadding = PaddingValues(horizontal = margin),
       horizontalArrangement = Arrangement.spacedBy(gap),
-      flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
     ) {
       items(columns.size, key = { key(columns[it].first()) }) { c ->
         Column(Modifier.width(width)) {

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,6 +74,9 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
     }
   }
   val rooms = rememberSaveableStateHolder()
+  // Counted each time the room in view is chosen again, which takes it back to its start, as
+  // the system's tab bar does on iOS.
+  var again by remember { mutableIntStateOf(0) }
   val frame = remember { Frame(openSettings = { settings = true }, openSearch = { room = Room.Search }, tabBarSpace = TabBarSpace) }
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
@@ -81,12 +85,12 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
     Box(Modifier.fillMaxSize()) {
       rooms.SaveableStateProvider(room.name) {
         when (room) {
-          Room.Quran -> QuranRoom(app, pending, onShown = { pending = null })
-          Room.Search -> SearchRoom(app)
+          Room.Quran -> QuranRoom(app, pending, again, onShown = { pending = null })
+          Room.Search -> SearchRoom(app, again)
           else -> UnbuiltRoom(room)
         }
       }
-      TabBar(room, onRoom = { room = it }, Modifier.align(Alignment.BottomCenter))
+      TabBar(room, onRoom = { if (it == room) again++ else room = it }, Modifier.align(Alignment.BottomCenter))
     }
   }
 
@@ -110,8 +114,9 @@ private fun SettingsPlaceholder() {
  * the reader came from and, from a sura a link opened, to the front.
  */
 @Composable
-private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, onShown: () -> Unit) {
+private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onShown: () -> Unit) {
   val nav = rememberNavController()
+  ToStartAgain(again) { nav.popBackStack(QuranFront, inclusive = false) }
   LaunchedEffect(pending) {
     pending?.let {
       nav.show(it)
@@ -156,8 +161,9 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, onShown: () -> Un
  * on Search's own stack.
  */
 @Composable
-private fun SearchRoom(app: WikiSubmissionApp) {
+private fun SearchRoom(app: WikiSubmissionApp, again: Int) {
   val nav = rememberNavController()
+  ToStartAgain(again) { nav.popBackStack(SearchFront, inclusive = false) }
   NavHost(nav, startDestination = SearchFront) {
     composable<SearchFront> {
       SearchScreen(
@@ -199,5 +205,20 @@ private fun NavController.show(route: Route) {
       navigate(Reader(route.chapter, route.verse ?: 0)) { if (overSura) popUpTo<Reader> { inclusive = true } }
     }
     Route.Bookmarks -> navigate(BookmarkList) { launchSingleTop = true }
+  }
+}
+
+/**
+ * Takes a room back to its start when its tab is chosen again (`again` counts it), not when the
+ * room first comes into view with a count already standing.
+ */
+@Composable
+private fun ToStartAgain(again: Int, toStart: () -> Unit) {
+  var seen by remember { mutableIntStateOf(again) }
+  LaunchedEffect(again) {
+    if (again != seen) {
+      seen = again
+      toStart()
+    }
   }
 }

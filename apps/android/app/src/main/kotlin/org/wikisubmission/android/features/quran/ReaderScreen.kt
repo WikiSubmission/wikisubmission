@@ -481,14 +481,21 @@ private fun SuraPage(
     }
     item(key = "foot") { Box(inset) { Foot(before, after, onSura) } }
   }
-  // The way back to the verse recited, while the page has been taken elsewhere by hand.
+  // The way back to the verse recited, while the page has been taken elsewhere by hand; and the
+  // way to it while it is another sura's, which opens the reader there.
   val back = live?.takeIf { away != null && chosen == null }
+  val elsewhere = now.current?.verse?.takeIf { chapter != null && it.chapter != chapter && chosen == null }
   AnimatedVisibility(
-    back != null,
+    back != null || elsewhere != null,
     Modifier.align(Alignment.BottomCenter).padding(bottom = bars.calculateBottomPadding() + WSTokens.Space.sm),
     enter = fadeIn() + scaleIn(initialScale = BACK_SCALE),
     exit = fadeOut() + scaleOut(targetScale = BACK_SCALE),
   ) {
+    if (elsewhere != null) {
+      val key = elsewhere.toString()
+      GlassAction(key, R.drawable.arrow_forward, onClick = { onVerse(elsewhere) }, description = stringResource(R.string.go_to_verse, key))
+      return@AnimatedVisibility
+    }
     val shown = back ?: heard ?: 1
     val key = "$chapter:$shown"
     GlassAction(

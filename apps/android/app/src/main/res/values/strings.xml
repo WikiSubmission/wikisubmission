@@ -410,4 +410,5 @@
   <string name="recites_from_basmalah">Recites from the Basmalah</string>
   <string name="recites_from_verse">Recites from verse %1$d</string>
   <string name="in_progress">In progress</string>
+  <string name="go_to_verse">Go to verse %1$s</string>
 </resources>

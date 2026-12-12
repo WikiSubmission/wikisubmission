@@ -1,5 +1,9 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.design.Sheet
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.BarWord
 import org.wikisubmission.android.design.LocalFrame
@@ -100,6 +104,7 @@ fun BookmarksScreen(
   catalog: Catalog,
   onBack: () -> Unit,
   onOpen: (Route) -> Unit,
+  sheet: Boolean = false,
 ) {
   val kept by bookmarks.list.collectAsStateWithLifecycle()
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
@@ -150,6 +155,7 @@ fun BookmarksScreen(
     bar = {
       StackBar(
         onBack,
+        close = sheet,
         title = { RoleText(stringResource(R.string.bookmarks), WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1) },
         actions = {
           if (selecting) {
@@ -445,3 +451,38 @@ private val day: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatSty
 
 /** The note's rule and a tag's inset above and below, in hairlines, as the iOS app's three points. */
 private const val QUOTE_RULE = 3
+
+/**
+ * Raises the bookmarks in a sheet when one is added, as the iOS app's `bookmarksSheet`, so the
+ * reader sees where it went: `leave` is the sheet it was added from, closed with this one when a
+ * row is opened. Null where nothing raises it, as in a preview.
+ */
+val LocalBookmarkAdded = staticCompositionLocalOf<((leave: (() -> Unit)?) -> Unit)?> { null }
+
+/** Holds the bookmarks' sheet for a room's stack, a row opening there. */
+@Composable
+fun RaisesBookmarks(content: @Composable () -> Unit) {
+  val app = LocalContext.current.applicationContext as org.wikisubmission.android.app.WikiSubmissionApp
+  val open = LocalOpen.current
+  // The sheet while it stands, with the sheet it was raised over.
+  var raised by remember { mutableStateOf<Raised?>(null) }
+  CompositionLocalProvider(LocalBookmarkAdded provides { leave -> raised = Raised(leave) }, content = content)
+  raised?.let { shown ->
+    Sheet(onDismiss = { raised = null }) {
+      BookmarksScreen(
+        app.bookmarks,
+        app.quran,
+        app.catalog,
+        onBack = { raised = null },
+        onOpen = { route ->
+          raised = null
+          shown.leave?.invoke()
+          open?.invoke(route)
+        },
+        sheet = true,
+      )
+    }
+  }
+}
+
+private class Raised(val leave: (() -> Unit)?)

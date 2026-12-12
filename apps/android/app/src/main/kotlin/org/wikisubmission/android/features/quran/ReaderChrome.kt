@@ -180,6 +180,7 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
   val choices by settings.choices.collectAsStateWithLifecycle()
   val list by bookmarks.list.collectAsStateWithLifecycle()
   val kept = list.any { it.kind == Bookmark.Kind.Chapter && it.ref == chapter.toString() }
+  val added = LocalBookmarkAdded.current
   val subject = named?.let { stringResource(R.string.sura_subject, it.title(choices.primary), chapter) }
   // Which list stands open in place: the translation read, or the others beside it.
   var unfolded by remember { mutableStateOf<String?>(null) }
@@ -198,7 +199,10 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
           if (kept) R.drawable.bookmark else R.drawable.bookmark_outline,
           Modifier.weight(1f),
         ) {
-          bookmarks.toggle(Bookmark.Kind.Chapter, chapter.toString())
+          if (bookmarks.toggle(Bookmark.Kind.Chapter, chapter.toString())) {
+            open = false
+            added?.invoke(null)
+          }
         }
         MenuCell(R.string.share, R.drawable.share, Modifier.weight(1f)) {
           open = false

@@ -137,12 +137,14 @@ fun StackBar(
   title: @Composable () -> Unit,
   actions: (@Composable RowScope.() -> Unit)? = null,
   overCover: Boolean = false,
+  /** In a sheet, the way out closes it, as Close does on iOS, rather than stepping back. */
+  close: Boolean = false,
 ) {
   StatusBarsOnDark(overCover)
   CompositionLocalProvider(LocalDarkAppearance provides (overCover || LocalDarkAppearance.current)) {
     BarRow(ground = !overCover) {
       Box(Modifier.size(WSTokens.Space.hit).clip(CircleShape).floatingGlass(CircleShape)) {
-        BarGlyph(R.drawable.chevron_back, stringResource(R.string.back), onClick = onBack)
+        BarGlyph(if (close) R.drawable.close else R.drawable.chevron_back, stringResource(if (close) R.string.close else R.string.back), onClick = onBack)
       }
       Box(
         Modifier.weight(1f)

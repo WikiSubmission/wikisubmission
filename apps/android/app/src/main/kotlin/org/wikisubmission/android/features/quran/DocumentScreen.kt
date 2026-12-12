@@ -223,12 +223,13 @@ private fun room(blocks: List<DocBlock>, index: Int) =
 private fun DocumentActions(key: String, appendix: Int?, document: BookDocument?, name: String, pdf: String?, bookmarks: Bookmarks) {
   val context = LocalContext.current
   val list by bookmarks.list.collectAsStateWithLifecycle()
+  val added = LocalBookmarkAdded.current
   if (appendix != null) {
     val kept = list.any { it.kind == Bookmark.Kind.Appendix && it.ref == appendix.toString() }
     BarGlyph(
       if (kept) R.drawable.bookmark else R.drawable.bookmark_outline,
       stringResource(if (kept) R.string.remove_bookmark else R.string.bookmark_add),
-    ) { bookmarks.toggle(Bookmark.Kind.Appendix, appendix.toString()) }
+    ) { if (bookmarks.toggle(Bookmark.Kind.Appendix, appendix.toString())) added?.invoke(null) }
   }
   // The address comes from the key, so it is right before the documents have loaded.
   val path = appendix?.let { "quran/appendices/$it" } ?: "quran/introduction"

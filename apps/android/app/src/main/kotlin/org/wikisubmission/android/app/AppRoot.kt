@@ -775,7 +775,9 @@ private val LocalToRoom = staticCompositionLocalOf<(Route) -> Boolean> { { false
 @Composable
 private fun ProvideOpen(nav: NavController, content: @Composable () -> Unit) {
   val toRoom = LocalToRoom.current
-  CompositionLocalProvider(LocalOpen provides { route: Route -> if (!toRoom(route)) nav.show(route) }, content = content)
+  CompositionLocalProvider(LocalOpen provides { route: Route -> if (!toRoom(route)) nav.show(route) }) {
+    org.wikisubmission.android.features.quran.RaisesBookmarks(content)
+  }
 }
 
 /**

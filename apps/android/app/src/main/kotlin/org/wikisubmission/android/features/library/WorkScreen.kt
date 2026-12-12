@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.library
 
+import org.wikisubmission.android.features.quran.LocalBookmarkAdded
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.DownloadManager
 import android.content.Context
@@ -242,6 +243,7 @@ fun WorkScreen(
     if (moment != null) player.seek(moment)
   }
 
+  val added = LocalBookmarkAdded.current
   RoomScaffold(
     bar = {
       StackBar(
@@ -249,7 +251,7 @@ fun WorkScreen(
         title = { if (folded) RoleText(study?.work?.title.orEmpty(), WSTokens.Role.label, maxLines = 1) },
         actions = {
           BarGlyph(if (bookmarked) R.drawable.bookmark else R.drawable.bookmark_outline, stringResource(if (bookmarked) R.string.bookmark_remove else R.string.bookmark_add)) {
-            bookmarks.toggle(Bookmark.Kind.Work, slug)
+            if (bookmarks.toggle(Bookmark.Kind.Work, slug)) added?.invoke(null)
           }
           BarGlyph(R.drawable.share, stringResource(R.string.share)) {
             val address = study?.work?.address ?: return@BarGlyph

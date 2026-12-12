@@ -219,6 +219,7 @@ private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead:
   val context = LocalContext.current
   val key = here.verse.key
   val kept by bookmarks.list.collectAsState()
+  val added = LocalBookmarkAdded.current
   val bookmarked = kept.any { it.kind == Bookmark.Kind.Verse && it.ref == key.toString() }
   var copied by remember(key) { mutableStateOf(false) }
   val words = copyText(here.verse, here.subtitle, here.footnotes)
@@ -238,7 +239,7 @@ private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead:
     GlassAction(
       stringResource(if (bookmarked) R.string.bookmark_remove else R.string.bookmark_add),
       if (bookmarked) R.drawable.bookmark else R.drawable.bookmark_outline,
-      { bookmarks.toggle(Bookmark.Kind.Verse, key.toString()) },
+      { if (bookmarks.toggle(Bookmark.Kind.Verse, key.toString())) added?.invoke(onClose) },
     )
     // Over its own sura the reader is already there and follows the recitation; from anywhere
     // else the sura opens at the verse, as on iOS.

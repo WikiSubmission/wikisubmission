@@ -54,6 +54,7 @@ fun VerseMenu(
   val recitation = LocalRecitation.current
   val voices by recitation.reciters.collectAsState()
   val route = LocalOpen.current
+  val added = LocalBookmarkAdded.current
   fun act(run: () -> Unit) {
     onClose()
     visits?.noteVerse(key)
@@ -68,7 +69,7 @@ fun VerseMenu(
       val kept by bookmarks.list.collectAsState()
       val on = kept.any { it.kind == Bookmark.Kind.Verse && it.ref == key.toString() }
       MenuRow(stringResource(if (on) R.string.bookmark_remove else R.string.bookmark_add), if (on) R.drawable.bookmark else R.drawable.bookmark_outline, onClick = {
-        act { bookmarks.toggle(Bookmark.Kind.Verse, key.toString()) }
+        act { if (bookmarks.toggle(Bookmark.Kind.Verse, key.toString())) added?.invoke(null) }
       })
     }
     if (voices.isNotEmpty()) MenuRow(stringResource(R.string.recite), R.drawable.play_glyph, onClick = { act { recitation.play(key.chapter, key.verse) } })

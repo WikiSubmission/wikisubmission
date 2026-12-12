@@ -46,6 +46,11 @@ class Contribute(private val account: Account, private val siteUrl: String, priv
     val tryAgain: String,
     val notSaved: String,
     val siteNotReady: String,
+    val suggestSignIn: String,
+    val sayWhat: String,
+    val tooManySuggestions: String,
+    val gone: String,
+    val notSent: String,
   )
 
   /** A grant the person holds (`contribution_access`): what it covers, by the title the database gives it. */
@@ -102,6 +107,33 @@ class Contribute(private val account: Account, private val siteUrl: String, priv
   /** Takes back one's own open request. */
   suspend fun withdraw(id: String) {
     refused(words.tryAgain) { signed().perform("withdraw_contribution_request", buildJsonObject { put("p_id", id.lowercase()) }) }
+  }
+
+  /**
+   * Sends a suggested change to `subject` (a community's id) for whoever keeps it, as the iOS app's
+   * `ChangeSuggestion.submit`.
+   */
+  suspend fun suggest(kind: String, subject: String, body: String) {
+    try {
+      signed().rpc("submit_suggestion", buildJsonObject {
+        put("p_kind", kind)
+        put("p_subject", subject)
+        put("p_body", body.trim().take(2000))
+      })
+    } catch (refusal: RestException) {
+      throw ContributeRefused(
+        when (refusal.refusal) {
+          "sign in to suggest a change" -> words.suggestSignIn
+          "say what to change" -> words.sayWhat
+          "too many open suggestions" -> words.tooManySuggestions
+          "no such thing to change" -> words.gone
+          else -> words.notSent
+        },
+      )
+    } catch (offline: IOException) {
+      if (offline is ContributeRefused) throw offline
+      throw ContributeRefused(words.notSent)
+    }
   }
 
   /** Gives up a grant of one's own. */

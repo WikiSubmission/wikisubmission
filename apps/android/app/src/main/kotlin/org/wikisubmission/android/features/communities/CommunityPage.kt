@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.communities
 
+import android.net.Uri
+import org.wikisubmission.android.features.settings.open
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -115,6 +117,8 @@ fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen:
   val ref by reads.reference.collectAsState()
   val own = ownCommunity()
   val context = LocalContext.current
+  // The site's editor until the app has its own.
+  val help = communityHelp(id, page?.community) { context.open(Uri.parse(AppConfig.siteUrl.trimEnd('/') + "/dashboard/contributor/communities/physical/$id")) }
   RoomScaffold(
     bar = {
       StackBar(
@@ -124,6 +128,7 @@ fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen:
           page?.let { p ->
             BarGlyph(R.drawable.share, stringResource(R.string.share)) { context.shareLink(AppConfig.siteUrl.trimEnd('/') + "/communities/${p.community.id}", p.community.city) }
             CommunityYours(p.community)
+            help?.let { CommunityPencil(it) }
           }
         },
       )
@@ -164,6 +169,10 @@ fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen:
                   PlaceShelf(p.nearby, ref, emptySet(), own, named = false, onOpen, grouped = false)
                 }
               }
+            }
+            help?.let {
+              Hairline()
+              CommunityHelp(it)
             }
             CommunitiesNotice(NoticeScope.Listing, c.disclaimer, onVerse)
           }

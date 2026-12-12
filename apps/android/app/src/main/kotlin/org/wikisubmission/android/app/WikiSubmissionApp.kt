@@ -274,6 +274,11 @@ class WikiSubmissionApp : Application() {
           tryAgain = getString(R.string.try_again_sentence),
           notSaved = getString(R.string.not_saved_short),
           siteNotReady = getString(R.string.contribute_site_not_ready),
+          suggestSignIn = getString(R.string.contribute_suggest_sign_in),
+          sayWhat = getString(R.string.contribute_say_what),
+          tooManySuggestions = getString(R.string.contribute_too_many_suggestions),
+          gone = getString(R.string.contribute_gone),
+          notSent = getString(R.string.not_sent),
         ),
       )
     notices = org.wikisubmission.android.features.notices.NoticesStore(store, rest, { account.signedTables() }, BuildConfig.VERSION_NAME)

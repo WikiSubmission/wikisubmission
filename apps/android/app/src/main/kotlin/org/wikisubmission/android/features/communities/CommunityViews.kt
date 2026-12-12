@@ -556,10 +556,11 @@ fun Hairline() {
 /**
  * One detail hung from its section's title on the page's tree, as the iOS app's `Branch`: the
  * trunk through the first line and the branch off it to the detail, a rounded turn for the last;
- * below, the trunk runs on to the next. `role` is the first line's, whose middle the branch meets.
+ * below, the trunk runs on to the next. `role` is the first line's, whose middle the branch meets;
+ * a `control` (a button on its own line, as the iOS app's `ControlBranch`) is met at its own middle.
  */
 @Composable
-fun Modifier.branch(last: Boolean, compact: Boolean = false, role: TextRole = if (compact) WSTokens.Role.body else WSTokens.Role.lead): Modifier {
+fun Modifier.branch(last: Boolean, compact: Boolean = false, role: TextRole = if (compact) WSTokens.Role.body else WSTokens.Role.lead, control: Boolean = false): Modifier {
   val ink = WSTokens.Color.ink3.color
   val density = LocalDensity.current
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -568,10 +569,11 @@ fun Modifier.branch(last: Boolean, compact: Boolean = false, role: TextRole = if
   val width = with(density) { WSTokens.Space.lg.toPx() }
   val gap = with(density) { WSTokens.Space.xs.toPx() }
   val radius = with(density) { WSTokens.Radius.control.toPx() }
+  val below = if (last) 0f else with(density) { (if (compact) WSTokens.Space.xs else WSTokens.Space.md).toPx() }
   return this.drawBehind {
     val x0 = if (rtl) size.width - stroke / 2 else stroke / 2
     val dir = if (rtl) -1f else 1f
-    val middle = line / 2
+    val middle = if (control) (size.height - below) / 2 else line / 2
     val end = x0 + dir * (width - gap)
     val path = Path()
     if (last) {

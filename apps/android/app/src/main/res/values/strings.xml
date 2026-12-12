@@ -1049,4 +1049,27 @@
   <string name="emails">Emails</string>
   <string name="emails_on">%1$d on</string>
   <string name="emails_address">The email linked to your account is %1$s.</string>
+  <string name="edit">Edit</string>
+  <string name="send">Send</string>
+  <string name="sent">Sent</string>
+  <string name="not_sent">Not sent.</string>
+  <string name="cm_request_manage">Request to manage</string>
+  <string name="cm_request_send">Request</string>
+  <string name="cm_withdraw_request">Withdraw request</string>
+  <string name="cm_help_listing">Help with this listing</string>
+  <string name="cm_you_can_edit">You can edit %1$s</string>
+  <string name="cm_suggest_change">Suggest a change</string>
+  <string name="cm_sign_in_manage">Sign in to request to manage %1$s.</string>
+  <string name="cm_sign_in_suggest">Sign in to suggest a change to %1$s.</string>
+  <string name="cm_notes_optional">Notes (optional)</string>
+  <string name="cm_request_footer">This requests to manage %1$s. You will be able to update its information in real time.</string>
+  <string name="cm_also_suggest_before">You can also</string>
+  <string name="cm_suggest_word">suggest</string>
+  <string name="cm_also_suggest_after">a change or correction.</string>
+  <string name="cm_suggest_note">What should change about %1$s? Whoever keeps it will make the change.</string>
+  <string name="cm_what_to_change">What to change</string>
+  <string name="contribute_suggest_sign_in">Sign in to suggest a change.</string>
+  <string name="contribute_say_what">Say what to change.</string>
+  <string name="contribute_too_many_suggestions">Five suggestions are open. Wait for an answer first.</string>
+  <string name="contribute_gone">This is not shown any more.</string>
 </resources>

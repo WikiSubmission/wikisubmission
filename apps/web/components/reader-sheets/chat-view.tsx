@@ -72,14 +72,12 @@ import {
 } from "../../lib/ai/chat-session";
 import { chatSubject, shownQuestions } from "../../lib/ai/chat-subject";
 import { useViewer } from "../../lib/auth/viewer";
-import { keyOf } from "../../lib/daily";
-import { type ReaderState, verseHref } from "../../lib/reader/href";
+import type { ReaderState } from "../../lib/reader/href";
 import { holdKeyboard } from "../../lib/reader/overlay";
 import { inWork, quranWork } from "../../lib/reader/work";
 import { AllowanceSummary, allowanceTone, useAiAllowance } from "../ai-allowance";
 import { Invitation } from "../reader/invitation";
 import { ScopeMenu } from "../search-options";
-import { StudyVerse } from "../study-verse";
 import { plainOf } from "./ai-markup";
 import { AiSources, AiText } from "./ai-text";
 import { AskedQuestion, ChatAttachment } from "./chat-attachment";
@@ -208,7 +206,6 @@ export function ChatView({
   const workTitle = useChatWorkTitle();
   const verse = useChatVerse();
   const sura = useChatSura();
-  const at = verse ? keyOf(verse) : null;
   const [saving, setSaving] = useState<"" | "saving" | "failed" | "full">("");
   // A chat about one work opens on questions any work answers, one about a verse or a sura on
   // questions about it, in their order; the day's are about everything.
@@ -222,14 +219,6 @@ export function ChatView({
         : dayOpenings;
   // What the chat was begun about, as its invitation names it: a work, a verse or a sura.
   const subject = workTitle || verse || (sura ? suraSubject(sura.n) : "");
-  const verseCard = verse ? (
-    <StudyVerse
-      verseKey={verse}
-      state={state}
-      compact
-      {...(at ? { about: verseHref(state, at.chapter, at.verse) } : {})}
-    />
-  ) : null;
   // The subject as the chat attaches it: over the composer before anything is asked, then above
   // the question that carried it, each question shown as it was typed (`shownQuestions`).
   const attached = chatSubject(chat);
@@ -476,7 +465,6 @@ export function ChatView({
         <Invitation
           anchored
           glyph={<SparkleGlyph className="glyph-text" />}
-          subject={verse ? verseCard : null}
           // A chat begun from a work's page, a verse or a sura names it, as the app's does, with
           // no stop after the title, which may carry its own punctuation.
           title={subject ? chatPrompt("empty", subject) : `${chatPrompt("empty")}.`}

@@ -114,13 +114,13 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   - The openings on an empty chat are the day's questions from the suggestions run
     (`suggestions.md`), or a work's own questions when Ask on a work's page began the chat.
   - Ask on one verse (the reader, the verse sheet, a search result) opens a chat about that
-    verse: "Ask about 2:255" centered as the chat about anything is titled, its compact card
-    (the key and the translation alone) beneath it, and the openings are the questions to ask of
-    it (explain it, its context, the verses that relate, how it applies today). The composer
+    verse: "Ask about 2:255" centered as the chat about anything is titled, the verse itself shown
+    only as the attachment over the composer, and the openings are the questions to ask of it
+    (explain it, its context, the verses that relate, how it applies today). The composer
     says "Ask about 2:255", and a first question that does not name the verse is sent as "About
     verse 2:255: ...". Several verses chosen together still set "Explain verses ..." in the
     composer. Ask in a sura's menu does the same for the sura ("Ask about Sura 78", its own
-    openings, "About sura 78: ..."), with no card.
+    openings, "About sura 78: ...").
   - What a chat was begun about (a verse, a sura, a Library work) is its attachment, one
     component per platform (`ChatAttachment` in `components/reader-sheets/chat-attachment.tsx`
     and `Features/Assistant/ChatAttachment.swift`), drawn as Messages draws an attachment: a
@@ -365,6 +365,9 @@ repository.
 
 ## Decisions
 
+- 2026-12-11: At the owner's request, a chat about one verse no longer sets the verse's card under
+  its title; the attachment over the composer is the one place it shows, as for a sura or a work.
+  Site, iOS and Android.
 - 2026-12-10: The assistant answers from the Quran and what Dr. Khalifa published, and leaves
   community writing aside, while the Library keeps it. Overviews kept citing post-1990 issues
   and the blog against the rows' instructions, so what is held back no longer reaches the model:
@@ -386,7 +389,7 @@ repository.
   says the number is the credit and when a work may be named. An edited `system` row on the
   dashboard does not carry the default's new wording until it is edited or set to default.
 - 2026-12-06: A sura's menu offers Ask, a chat about the sura, in place of its overview written
-  ahead; a verse chat's head is centered with the verse's compact card. Site and app.
+  ahead. Site and app.
 - 2026-12-06: An answer leads every sentence with its point and lets the footnote name the
   source, never opening on a work ("Appendix 31 reads", "The November 1999 issue makes the same
   point"). It never names a passage by its number or a reviewed position as such, and never says
@@ -399,8 +402,6 @@ repository.
   question rather than setting it in the composer, on the site and in the app.
 - 2026-12-05: Ask SubmissionAI, the front page's composer and New chat start a new chat, on the
   site and in the app, unless the last is still writing its answer, which they come back to.
-- 2026-12-05: A chat about one verse keeps the verse's card at its head with questions about it,
-  on the site and in the app.
 - 2026-12-05: Follow-up questions are written by the quick model after each answer, asked for by
   the client, at about $0.0002 an answer; the questions drawn on the device from an answer's
   sources read as generic and are gone.

@@ -30,8 +30,8 @@ struct AssistantHome: View {
   /// A search's overview the chat opens on, as its first answer, for the reader to follow up as
   /// the site's Ask a follow-up does. Nothing is asked until they do.
   var overview: AssistantClient.Opening? = nil
-  /// One verse the chat is about: its card stands under the invitation's title, the questions to
-  /// ask of it in place of the day's, and the first question names it where it does not already.
+  /// One verse the chat is about: named in the invitation's title, the questions to ask of it in
+  /// place of the day's, and the first question names it where it does not already.
   /// Like a sura or a work, it is the chat's attachment (`ChatAttachment`): over the composer
   /// until the first question carries it, then above that question.
   var verse: VerseKey? = nil
@@ -346,17 +346,16 @@ struct AssistantHome: View {
   /// pressed fills the field for the reader to send or change; nothing is sent for them. On a short
   /// screen the sparkle is left out and the wall is one row, so nothing spills under the bar above
   /// or the field below.
-  @ViewBuilder private var invitation: some View {
-    if let aboutVerse { verseInvitation(aboutVerse) } else { generalInvitation }
-  }
-
-  private var generalInvitation: some View {
+  /// A chat about a verse, a sura or a work is invited the same way, named in the title with its
+  /// own questions, the subject itself shown only as the attachment over the composer.
+  private var invitation: some View {
     let short = heightClass == .compact
     return VStack(spacing: short ? WSTokens.Space.sm : WSTokens.Space.lg) {
       Spacer(minLength: short ? WSTokens.Space.sm : WSTokens.Space.lg)
       VStack(spacing: WSTokens.Space.sm) {
         if !short { Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(WSTokens.Color.ink1) }
         (aboutWork.map { Text("Ask about \($0.title)") }
+          ?? aboutVerse.map { Text("Ask about \($0.description)") }
           ?? aboutSura.map { Text("Ask about Sura \($0)") }
           ?? Text("Ask anything."))
           .role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
@@ -373,7 +372,7 @@ struct AssistantHome: View {
       Spacer(minLength: short ? WSTokens.Space.sm : WSTokens.Space.lg)
       VStack(alignment: .leading, spacing: WSTokens.Space.md) {
         Bricks(
-          items: aboutWork != nil ? Self.workOpenings : aboutSura.map(Self.suraOpenings) ?? openings,
+          items: aboutWork != nil ? Self.workOpenings : aboutVerse.map(Self.verseOpenings) ?? aboutSura.map(Self.suraOpenings) ?? openings,
           rows: short ? 1 : 3, weight: \.count, pick: take
         ) { Text($0) }
         .accessibilityLabel("Questions to ask")
@@ -384,51 +383,6 @@ struct AssistantHome: View {
       .accessibilityHidden(!draft.isEmpty)
       .animation(.easeOut(duration: WSTokens.Motion.fast), value: draft.isEmpty)
       .padding(.bottom, WSTokens.Space.sm)
-    }
-    .frame(maxWidth: WSTokens.Screen.reading)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-  }
-
-  /// Before anything is said in a chat about one verse, set as the chat about anything is: the
-  /// sparkle and "Ask about 2:255" centered, the verse's compact card beneath them (its key and
-  /// the translation alone, the rest a tap away on its sheet), and above the composer the
-  /// questions to ask of it. Where the keyboard leaves too little room, the head and the card
-  /// scroll and fade out at their foot rather than stop at a hard edge over the questions.
-  private func verseInvitation(_ key: VerseKey) -> some View {
-    let short = heightClass == .compact
-    let head = VStack(spacing: WSTokens.Space.lg) {
-      VStack(spacing: WSTokens.Space.sm) {
-        if !short { Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(WSTokens.Color.ink1) }
-        Text("Ask about \(key.description)")
-          .role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
-          .multilineTextAlignment(.center)
-          .accessibilityAddTraits(.isHeader)
-        if signedIn { modeMenu { modePill } }
-      }
-      .frame(maxWidth: .infinity)
-      StudyVerse(key: key, compact: true) { about = $0 }
-    }
-    .pageMargins()
-    .padding(.vertical, WSTokens.Space.md)
-    return VStack(spacing: WSTokens.Space.md) {
-      ViewThatFits(in: .vertical) {
-        head.frame(maxHeight: .infinity)
-        ScrollView { head }
-          .scrollIndicators(.hidden)
-          .mask {
-            LinearGradient(
-              stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
-              startPoint: .top, endPoint: .bottom
-            )
-          }
-      }
-      Bricks(items: Self.verseOpenings(key), rows: short ? 1 : 2, weight: \.count, pick: take) { Text($0) }
-        .accessibilityLabel("Questions to ask")
-        .opacity(draft.isEmpty ? 1 : 0)
-        .allowsHitTesting(draft.isEmpty)
-        .accessibilityHidden(!draft.isEmpty)
-        .animation(.easeOut(duration: WSTokens.Motion.fast), value: draft.isEmpty)
-        .padding(.bottom, WSTokens.Space.sm)
     }
     .frame(maxWidth: WSTokens.Screen.reading)
     .frame(maxWidth: .infinity, maxHeight: .infinity)

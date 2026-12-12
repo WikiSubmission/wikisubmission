@@ -136,6 +136,11 @@ struct ExploreHome: View {
     }
     // A newer communities pack, or a regrouping of the areas, read again as it lands, so an edit
     // on the site shows in the row.
+    // A newer Library pack: its rows read again as it lands.
+    .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
+      guard note.object as? String == "library" else { return }
+      Task { library = (try? await LibraryCatalog.load()) ?? library }
+    }
     .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
       guard ["communities", "community-reference"].contains(note.object as? String) else { return }
       Task {

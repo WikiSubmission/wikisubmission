@@ -165,6 +165,10 @@ struct WorkView: View {
       if let work = study.value?.work { WorkPageView(work: work, outline: outline, entry: entry) }
     }
     .bookmarksSheet(isPresented: $bookmarking)
+    // A newer copy of the Library or its text: the work read again, the page standing meanwhile.
+    .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
+      if ["library", "library-text"].contains(note.object as? String) { Task { await load() } }
+    }
     .task {
       if let page { pdfPage = page }
       if study.value == nil { await load() }

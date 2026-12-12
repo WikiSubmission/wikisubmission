@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import org.wikisubmission.android.features.player.VideoPicture
 import org.wikisubmission.android.features.player.pictureVideo
 import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
 import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -26,7 +27,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.WSTheme
 import org.wikisubmission.android.features.notifications.MessagingService
-import org.wikisubmission.android.features.settings.open
 
 /** The links opened from outside, each handed to the screens once, across a turn of the screen. */
 class Links : ViewModel() {
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
       val path = intent.getStringExtra(MessagingService.PATH) ?: return
       val link = runCatching { URI(AppConfig.siteUrl + path) }.getOrNull() ?: return
       val route = Route.of(link, siteHost = runCatching { URI(AppConfig.siteUrl).host }.getOrNull())
-      if (route != null) links.open(route) else open(Uri.parse(link.toString()))
+      if (route != null) links.open(route) else onSite(Uri.parse(link.toString()))
       return
     }
     if (intent?.action != Intent.ACTION_VIEW) return
@@ -105,6 +105,17 @@ class MainActivity : ComponentActivity() {
       return
     }
     val link = intent.dataString?.let { runCatching { URI(it) }.getOrNull() } ?: return
-    Route.of(link, siteHost = runCatching { URI(AppConfig.siteUrl).host }.getOrNull())?.let(links::open)
+    val route = Route.of(link, siteHost = runCatching { URI(AppConfig.siteUrl).host }.getOrNull())
+    // A claimed address with no screen here (a place looked up on Practices, `?q=Cairo`) opens on
+    // the site, as the iOS app's association leaves it to; a filter cannot exclude a query.
+    if (route != null) links.open(route) else onSite(Uri.parse(link.toString()))
+  }
+
+  /**
+   * The site's page in a Custom Tab, which stays in the browser: a plain view of an address the
+   * app claims would be handed straight back to it.
+   */
+  private fun onSite(uri: Uri) {
+    runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, uri) }
   }
 }

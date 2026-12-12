@@ -205,13 +205,35 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
   var asked by remember { mutableStateOf<String?>(null) }
   // A link to one of Music's pages waits the same way for the Music room.
   var pendingMusic by remember { mutableStateOf<Route?>(null) }
+  // A link to the fasting month waits the same way for the Practices room.
+  var pendingFasting by remember { mutableStateOf(false) }
+  // A route that belongs to a room of its own (Music, Practices, Search) opens in that room,
+  // whether a link from outside named it or a link within a screen.
+  val toRoom: (Route) -> Boolean = {
+    when {
+      it.inMusic -> {
+        room = Room.Music
+        pendingMusic = it
+        true
+      }
+      it is Route.Search -> {
+        asked = it.query
+        room = Room.Search
+        true
+      }
+      it == Route.Practices || it == Route.Fasting -> {
+        room = Room.Practices
+        // Without a city kept, the fasting month is Practices, which asks for one.
+        pendingFasting = it == Route.Fasting && app.city.place.value != null
+        true
+      }
+      else -> false
+    }
+  }
   LaunchedEffect(links) {
     links.collect {
       settings = false
-      if (it.inMusic) {
-        room = Room.Music
-        pendingMusic = it
-      } else {
+      if (!toRoom(it)) {
         room = Room.Quran
         pending = it
       }
@@ -254,7 +276,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
 
   BackHandler(enabled = room != Room.Explore) { room = Room.Explore }
 
-  CompositionLocalProvider(LocalNowPlaying provides { nowPlaying = true }, LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places, LocalVisits provides app.visits, LocalQuran provides app.quran) {
+  CompositionLocalProvider(LocalToRoom provides toRoom, LocalNowPlaying provides { nowPlaying = true }, LocalFrame provides frame, LocalReaderSettings provides app.settings, LocalRecitation provides app.recitation, LocalAccount provides app.account, LocalCity provides app.city, LocalPlaces provides app.places, LocalVisits provides app.visits, LocalQuran provides app.quran) {
     // Any touch says the reader is still with the page, for the reading history counts.
     Box(Modifier.fillMaxSize().countsReading(app.visits)) {
       key(fresh) {
@@ -264,7 +286,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
             Room.Quran -> QuranRoom(app, pending, again, onShown = { pending = null })
             Room.Search -> SearchRoom(app, again, asked, onAsked = { asked = null })
             Room.Music -> MusicRoom(app, pendingMusic, again, onShown = { pendingMusic = null }, onNowPlaying = { nowPlaying = true })
-            Room.Practices -> PracticesRoom(app, again)
+            Room.Practices -> PracticesRoom(app, again, pendingFasting, onShown = { pendingFasting = false })
             else -> UnbuiltRoom(room)
           }
         }
@@ -568,6 +590,7 @@ private fun androidx.navigation.NavGraphBuilder.topics(app: WikiSubmissionApp, n
   composable<TopicList> { TopicsScreen(app.topics, onBack = { nav.popBackStack() }, onTopic = { nav.show(Route.Topic(it)) }) }
   composable<TopicPage> { entry ->
     val context = LocalContext.current
+    val open = LocalOpen.current
     TopicScreen(
       entry.toRoute<TopicPage>().slug,
       app.topics,
@@ -576,7 +599,7 @@ private fun androidx.navigation.NavGraphBuilder.topics(app: WikiSubmissionApp, n
       app.bookmarks,
       onBack = { nav.popBackStack() },
       onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
-      onSite = { path -> Route.of(path)?.let { nav.show(it) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.siteUrl.trimEnd('/') + path))) },
+      onSite = { path -> Route.of(path)?.let { route -> open?.invoke(route) ?: nav.show(route) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.siteUrl.trimEnd('/') + path))) },
     )
   }
   library(app, nav)
@@ -667,10 +690,15 @@ private val LocalNowPlaying = staticCompositionLocalOf<() -> Unit> { {} }
 /** The route a document's key names. */
 private fun documentRoute(key: String): Route = Route.Document(BookDocument.appendixOf(key))
 
-/** Where a link inside a screen opens: on this room's own stack. */
+/** Opens a route in the room that holds it, when one does; false for a route of any stack. */
+private val LocalToRoom = staticCompositionLocalOf<(Route) -> Boolean> { { false } }
+
+/** Where a link inside a screen opens: in its own room where it has one, else on this room's stack. */
 @Composable
-private fun ProvideOpen(nav: NavController, content: @Composable () -> Unit) =
-  CompositionLocalProvider(LocalOpen provides { route: Route -> nav.show(route) }, content = content)
+private fun ProvideOpen(nav: NavController, content: @Composable () -> Unit) {
+  val toRoom = LocalToRoom.current
+  CompositionLocalProvider(LocalOpen provides { route: Route -> if (!toRoom(route)) nav.show(route) }, content = content)
+}
 
 /**
  * The Search room: the search at its foot and the reader over it, as the iOS app opens a result
@@ -844,9 +872,16 @@ private fun MusicRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
  * direction over it, and a community or a verse opened on the room's own stack.
  */
 @Composable
-private fun PracticesRoom(app: WikiSubmissionApp, again: Int) {
+private fun PracticesRoom(app: WikiSubmissionApp, again: Int, fasting: Boolean, onShown: () -> Unit) {
   val nav = rememberNavController()
   ToStartAgain(again) { nav.popBackStack(PracticesFront, inclusive = false) }
+  LaunchedEffect(fasting) {
+    if (fasting) {
+      nav.popBackStack(PracticesFront, inclusive = false)
+      nav.navigate(FastingPage) { launchSingleTop = true }
+      onShown()
+    }
+  }
   ProvideOpen(nav) {
     NavHost(nav, startDestination = PracticesFront) {
       composable<PracticesFront> {

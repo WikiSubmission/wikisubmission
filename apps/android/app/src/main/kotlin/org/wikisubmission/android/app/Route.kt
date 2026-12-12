@@ -8,8 +8,8 @@ import org.wikisubmission.android.features.quran.VerseKey
 
 /**
  * A place in the app, named by its address on the site, so a tap, a shared link and a row name a
- * place the same way, as the iOS app's `Route` does. This build has the Quran's screens; a path
- * the iOS app opens and this one cannot yet is null here and opens on the site.
+ * place the same way, as the iOS app's `Route` does. A path with no screen here is null and opens
+ * on the site.
  */
 sealed interface Route {
   /** The Quran's front. */
@@ -85,6 +85,15 @@ sealed interface Route {
   /** The account's kept chats with SubmissionAI. */
   data object Chats : Route
 
+  /** The Practices room at its front: the prayer times for the kept city. */
+  data object Practices : Route
+
+  /** The month of fasting, which asks for a city where none is kept. */
+  data object Fasting : Route
+
+  /** Search, run on a query: an old site's address (`oldSite`). */
+  data class Search(val query: String) : Route
+
   /** Whether it is one of Music's, which opens in the Music room. */
   val inMusic: Boolean get() = this is Music || this is Track || this is Artist || this is Genre || this is Tracks || this is Favorites
 
@@ -100,7 +109,8 @@ sealed interface Route {
     fun of(path: String): Route? {
       val fragment = path.substringAfter('#', "").ifEmpty { null }
       val query = path.substringBefore('#').substringAfter('?', "")
-      val parts = path.substringBefore('#').substringBefore('?').split('/').filter { it.isNotEmpty() }
+      // Read decoded, as a path's own characters: the old site's `/quran/2%205` is `2 5`.
+      val parts = path.substringBefore('#').substringBefore('?').split('/').filter { it.isNotEmpty() }.map { decode(it.replace("+", "%2B")) }
       val values = query.split('&').filter { it.isNotEmpty() }.map {
         decode(it.substringBefore('=')) to decode(it.substringAfter('=', ""))
       }
@@ -117,6 +127,13 @@ sealed interface Route {
           else -> Library(parts.getOrNull(1), parts.getOrNull(2))
         }
       }
+      if (parts.firstOrNull() == "practices") {
+        // A place looked up on the site (`?q=Cairo`) has no screen here: the app would show the
+        // person's own city instead, so it opens on the site.
+        if (!value("q").isNullOrEmpty()) return null
+        // The old site's `/practices/ramadan` is the fasting month.
+        return if (parts.getOrNull(1) in setOf("fasting", "ramadan")) Fasting else Practices
+      }
       if (parts.firstOrNull() == "communities") {
         // A region's page and the groups online open the list, which holds them, as the iOS app's router has it.
         return if (parts.size >= 2 && parts[1] !in setOf("online", "areas")) Community(parts[1]) else Communities
@@ -128,7 +145,8 @@ sealed interface Route {
       val open = values.filter { it.first == "open" }.map { it.second }
       if ("chat" in open) return Chat(value("ask")?.ifBlank { null })
       open.firstNotNullOfOrNull(::verseSheet)?.let { return it }
-      if (parts.size < 2) return Quran
+      // The old site's search, `/quran?q=`.
+      if (parts.size < 2) return oldSite(value("q")) ?: Quran
 
       val sura = parts[1].toIntOrNull()
       return when {
@@ -149,9 +167,10 @@ sealed interface Route {
           val verse = parts.getOrNull(2)?.toIntOrNull() ?: value("verse")?.toIntOrNull() ?: fragment?.toIntOrNull()
           Sura(sura, verse?.takeIf { it in 1..VerseKey.count(sura) })
         }
-        // The app claims every `/quran/` path of one to three characters for a sura; one that
-        // names none opens the Quran's front, since the browser would hand it straight back.
-        parts[1].length <= 3 -> Quran
+        // The app claims every `/quran/` path of one to three characters for a sura; the old
+        // site's query in one lands where it pointed, and any other opens the Quran's front,
+        // since the browser would hand it straight back.
+        parts[1].length <= 3 -> oldSite(parts[1]) ?: Quran
         else -> null
       }
     }
@@ -178,6 +197,24 @@ sealed interface Route {
         parts[1] == "tracks" -> Tracks
         else -> Genre(parts[1])
       }
+
+    /**
+     * The old reader's query, as the iOS app's `OldSiteLinks.swift` reads it: a verse (or the
+     * first of a range) in its sura, anything else a search; null for nothing or a bare number.
+     * When the old addresses no longer matter, this and its calls go together.
+     */
+    fun oldSite(raw: String?): Route? {
+      val text = raw?.trim().orEmpty()
+      if (text.isEmpty() || text.all(Char::isDigit)) return null
+      Regex("""(\d{1,3})[\s:](\d{1,3})(?:-\d{1,3})?""").matchEntire(text)?.let { m ->
+        val chapter = m.groupValues[1].toInt()
+        if (chapter in 1..114) {
+          val verse = m.groupValues[2].toInt().takeIf { it in 1..VerseKey.count(chapter) }
+          return Sura(chapter, verse)
+        }
+      }
+      return Search(text)
+    }
 
     /** A verse's sheet as the site names it in `open`: `verse:2:255`. */
     private fun verseSheet(value: String): Sura? {

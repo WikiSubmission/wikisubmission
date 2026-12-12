@@ -65,6 +65,8 @@
         <data android:pathPattern="/quran/." />
         <data android:pathPattern="/quran/.." />
         <data android:pathPattern="/quran/..." />
+        <data android:path="/practices" />
+        <data android:pathPattern="/practices/.*" />
         <data android:path="/library" />
         <!--
           A section, a series and a work. The association file leaves out a work's files and

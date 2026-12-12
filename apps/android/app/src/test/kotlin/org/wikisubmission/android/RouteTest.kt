@@ -72,6 +72,26 @@ class RouteTest {
     assertTrue(!claims("/library/captions/a-work"))
   }
 
+  @Test fun opensPractices() {
+    assertEquals(Route.Practices, Route.of("/practices"))
+    assertEquals(Route.Practices, Route.of("/practices/prayer-times"))
+    assertEquals(Route.Fasting, Route.of("/practices/fasting"))
+    assertEquals(Route.Fasting, Route.of("/practices/ramadan"))
+    // A place looked up on the site opens there.
+    assertNull(Route.of("/practices?q=Cairo"))
+    assertTrue(claims("/practices"))
+    assertTrue(claims("/practices/fasting"))
+  }
+
+  @Test fun readsTheOldSitesAddresses() {
+    assertEquals(Route.Search("god"), Route.of("/quran?q=god"))
+    assertEquals(Route.Sura(2, 5), Route.of("/quran/2:5"))
+    assertEquals(Route.Sura(2, 5), Route.of("/quran/2%205"))
+    assertEquals(Route.Sura(2, 5), Route.of("/quran?q=2:5-7"))
+    assertEquals(Route.Search("sin"), Route.of("/quran/sin"))
+    assertEquals(Route.Quran, Route.of("/quran?q=12"))
+  }
+
   @Test fun readsASura() {
     assertEquals(Route.Sura(2), Route.of("/quran/2"))
     assertEquals(Route.Sura(114), Route.of("/quran/114/"))
@@ -109,7 +129,6 @@ class RouteTest {
 
   @Test fun opensTheFrontForAShortPathThatNamesNoSura() {
     assertEquals(Route.Quran, Route.of("/quran/115"))
-    assertEquals(Route.Quran, Route.of("/quran/sin"))
     assertNull(Route.of("/quran/topics"))
   }
 
@@ -177,45 +196,15 @@ class RouteTest {
   @Test fun theSitesLinkContract() {
     for (path in paths("site")) {
       assertNull("$path stays on the site", Route.of(path))
-      assertTrue("$path is not claimed", !claims(path))
+      // A filter matches the path alone, so a page the site keeps by its query (a place looked
+      // up on Practices) is claimed with its path; the router finds no screen for it and the
+      // activity opens it on the site in a Custom Tab.
+      if ('?' !in path) assertTrue("$path is not claimed", !claims(path))
     }
-    val opens = paths("opens")
-    for (path in opens.filter(::claims)) assertNotNull("$path is claimed, so it opens", Route.of(path))
-    // What this build opens of the list: the Quran's front, the chat, its suras, Bookmarks, History, the introduction and appendices, a topic, the Library's pages and Music's.
-    assertEquals(
-      listOf(
-        "/quran",
-        "/quran?open=chat",
-        "/quran?open=chat&ask=Who%20was%20Abraham",
-        "/quran/chapters",
-        "/quran/1",
-        "/quran/2?verse=255",
-        "/quran/2?open=verse:2:255",
-        "/quran/114",
-        "/quran/introduction",
-        "/quran/bookmarks",
-        "/quran/history",
-        "/quran/appendices",
-        "/quran/appendices/1",
-        "/quran/topics/a-topic",
-        "/library",
-        "/library/talks",
-        "/library/talks/a-series",
-        "/library/work/quran-the-final-testament",
-        "/library/work/a-post?part=12",
-        "/library/work/a-book?at=40",
-        "/communities",
-        "/communities/online",
-        "/communities/a-community",
-        "/music",
-        "/music/favorites",
-        "/music/artist/an-artist",
-        "/music/track/a-track",
-        "/music/a-genre",
-      ),
-      opens.filter { Route.of(it) != null },
-    )
-    // A path the iOS app opens and this build cannot is left to the browser, not claimed.
-    for (path in opens.filter { Route.of(it) == null }) assertTrue("$path has no screen here, so it is not claimed", !claims(path))
+    // Every page the iOS app opens, this build opens too, and claims.
+    for (path in paths("opens")) {
+      assertNotNull("$path opens", Route.of(path))
+      assertTrue("$path is claimed", claims(path))
+    }
   }
 }

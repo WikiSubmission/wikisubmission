@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
+import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.MenuChoice
@@ -169,7 +170,7 @@ private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit)
  * each card carries in Verses (the Arabic, its words, the transliteration, the subtitles and the
  * footnotes), each kept on the phone. A choice keeps the menu open, so several are made in one
  * visit. The whole Quran as a book (`EditionSheet`) in the edition those choices name, then who
- * recites. Select and Ask come with what they open.
+ * recites. Select chooses verses to act on; Ask opens a chat about the sura.
  */
 @Composable
 fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: () -> Unit) {
@@ -212,6 +213,15 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
         MenuCell(R.string.select, R.drawable.select_glyph, Modifier.weight(1f)) {
           open = false
           onSelect()
+        }
+      }
+      // A chat about the sura, the field ready, on the reader's own stack.
+      LocalOpen.current?.let { route ->
+        MenuSection(null) {
+          MenuRow(stringResource(R.string.ask), R.drawable.sparkle_glyph, {
+            open = false
+            route(Route.Chat(typing = true, sura = chapter))
+          })
         }
       }
       MenuSection(stringResource(R.string.reading_style)) {

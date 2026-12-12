@@ -13,6 +13,8 @@ import org.wikisubmission.android.features.assistant.Conversations
 import org.wikisubmission.android.features.assistant.AssistantClient
 import org.wikisubmission.android.features.assistant.AssistantClient.Part
 import org.wikisubmission.android.features.assistant.ChatSession
+import org.wikisubmission.android.features.assistant.ChatSubject
+import org.wikisubmission.android.features.assistant.WorkScope
 import org.wikisubmission.android.features.quran.VerseKey
 import java.time.Instant
 import java.time.ZoneOffset
@@ -122,5 +124,23 @@ class AssistantTest {
     assertNull(Conversations.Row.of(Json.parseToJsonElement("""{"title":"no id"}""").jsonObject))
     assertEquals("Why Arabic", Conversations.tidy("  Why \n  Arabic "))
     assertEquals(Conversations.TITLE_LIMIT, Conversations.tidy("a".repeat(300)).length)
+  }
+
+  @Test fun findsTheSubjectAQuestionWasSentWith() {
+    val sent = ChatSession.naming("What does the throne mean?", VerseKey(2, 255), null, true, ChatSubject::verseLead, ChatSubject::suraLead)
+    assertEquals("About verse 2:255: What does the throne mean?", sent)
+    assertEquals(ChatSubject.Verse(VerseKey(2, 255)) to "What does the throne mean?", ChatSubject.split(sent))
+    assertEquals(ChatSubject.Sura(78) to "What is it about?", ChatSubject.split("About sura 78: What is it about?"))
+    // A sura's number is read whole, never with leading zeros or past 114.
+    assertNull(ChatSubject.split("About sura 078: What is it about?"))
+    assertNull(ChatSubject.split("About sura 115: What is it about?"))
+    assertNull(ChatSubject.split("About verse 2:255: "))
+    assertNull(ChatSubject.split("What does 2:255 say?"))
+    // A work comes first, as the service draws on it alone; then a verse, then a sura.
+    val work = WorkScope("w1", "Submitters Perspective")
+    assertEquals(ChatSubject.Work(work), ChatSubject.of(work, VerseKey(1, 1), 1))
+    assertEquals(ChatSubject.Verse(VerseKey(1, 1)), ChatSubject.of(null, VerseKey(1, 1), 1))
+    assertEquals(ChatSubject.Sura(1), ChatSubject.of(null, null, 1))
+    assertNull(ChatSubject.of(null, null, null))
   }
 }

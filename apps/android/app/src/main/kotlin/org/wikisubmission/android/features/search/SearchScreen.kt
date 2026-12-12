@@ -55,6 +55,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.wikisubmission.android.features.assistant.WayCard
 import org.wikisubmission.android.features.quran.LocalOpen
 import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.R
@@ -96,8 +97,9 @@ private enum class Order { Relevance, Verses }
  * they are typed, each a row that takes it; once a search is made, the sets it found as one row
  * of chips (Best matches, the suras it names; Verses, Subtitles, Footnotes, Appendices), the
  * order at its trailing end, and the chosen set as cards. A verse or a sura named outright opens
- * at once; several references set out as passages. The library's ranked search, its overview and
- * the way to ask SubmissionAI wait for SubmissionAI on Android.
+ * at once; several references set out as passages. SubmissionAI is asked from the card first on
+ * the idle page and from a row as words are typed. The library's ranked search and its overview
+ * are not on Android yet.
  */
 @Composable
 fun SearchScreen(
@@ -169,6 +171,8 @@ fun SearchScreen(
       Suggestion.Introduction -> openDocument(null)
       is Suggestion.Search -> submit(suggestion.query)
       is Suggestion.Word -> submit("\"${suggestion.word}\"")
+      // The chat, as its own screen, the question in its field for the reader to send.
+      is Suggestion.Ask -> { focus.clearFocus(); route?.invoke(Route.Chat(draft = suggestion.query)) }
     }
   }
 
@@ -214,8 +218,9 @@ fun SearchScreen(
     CompositionLocalProvider(LocalBars provides padding) {
       Column(Modifier.fillMaxSize()) {
         when {
-          typing -> Suggestions(Suggestion.list(field, chapters), catalog, translation, ::take)
-          searched == null -> Before(recents, history, ::submit) { ExploreGrid(topics, onTopic, onAll = onTopics) }
+          typing -> Suggestions(Suggestion.list(field, chapters).filter { route != null || it !is Suggestion.Ask }, catalog, translation, ::take)
+          searched == null ->
+            Before(recents, history, ::submit, ask = route?.let { { it(Route.Chat()) } }) { ExploreGrid(topics, onTopic, onAll = onTopics) }
           passages != null -> Passages(passages, quran, translation, catalog, onVerse)
           else ->
             LoadView(load, retry = { tries++ }, Modifier.padding(padding).padding(horizontal = WSTokens.Space.pageMargin)) { found ->
@@ -249,12 +254,16 @@ private val listPadding: PaddingValues
  * screen's edges as it does there); then a few to try.
  */
 @Composable
-private fun Before(recents: List<SearchEntry>, history: History, run: (String) -> Unit, explore: @Composable () -> Unit) {
+private fun Before(recents: List<SearchEntry>, history: History, run: (String) -> Unit, ask: (() -> Unit)?, explore: @Composable () -> Unit) {
   val margin = WSTokens.Space.pageMargin
   // The grid keeps its own margins, so the list's are each row's.
   val padding = listPadding
   val inset = Modifier.padding(horizontal = margin)
   LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())) {
+    // The way to ask rather than search, first, for someone who came to talk, as on iOS.
+    if (ask != null) {
+      item(key = "ask") { WayCard(stringResource(R.string.ask_submission_ai), inset.padding(vertical = WSTokens.Space.xs), onClick = ask) }
+    }
     if (recents.isNotEmpty()) {
       item(key = "recent") {
         SectionTitle(stringResource(R.string.recent), modifier = inset) {
@@ -312,6 +321,7 @@ private fun describe(s: Suggestion, catalog: Catalog, translation: Translation):
     Suggestion.Introduction -> Triple(R.drawable.document_glyph, stringResource(R.string.introduction), stringResource(R.string.the_final_testament))
     is Suggestion.Search -> Triple(R.drawable.search, s.query, null)
     is Suggestion.Word -> Triple(R.drawable.word_glyph, "\"${s.word}\"", stringResource(R.string.word_alone))
+    is Suggestion.Ask -> Triple(R.drawable.sparkle_glyph, stringResource(R.string.ask_submission_ai), s.query)
   }
 
 /** A row of the field's lists: its glyph in the third ink, its name, a line beneath it, and what stands at its end. */

@@ -103,6 +103,16 @@ class Conversations(private val signed: suspend () -> Rest?, private val site: S
   }
 
   /** The conversation's link as it stands, or null where it is not shared. */
+  /** The Library work a conversation was asked about, if any, with its title, as the iOS app's `work(of:)`. */
+  suspend fun work(id: UUID): WorkScope? {
+    val rest = rest()
+    val work =
+      rest.rows("ai_conversations", "select" to "work", "id" to "eq.${id.wire}", "limit" to "1")
+        .firstNotNullOfOrNull { (it as? JsonObject)?.text("work") } ?: return null
+    val title = rest.rows("library_works", "select" to "title", "id" to "eq.$work", "limit" to "1").firstNotNullOfOrNull { (it as? JsonObject)?.text("title") }
+    return WorkScope(work, title.orEmpty())
+  }
+
   suspend fun sharedLink(id: UUID): String? =
     rest().rows("ai_conversations", "select" to "share_id", "id" to "eq.${id.wire}", "limit" to "1")
       .firstNotNullOfOrNull { (it as? JsonObject)?.text("share_id")?.let(::uuid) }?.let(::link)

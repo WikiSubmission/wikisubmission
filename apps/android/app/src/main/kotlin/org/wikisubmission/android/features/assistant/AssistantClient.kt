@@ -199,11 +199,12 @@ class AssistantClient(
    * Keeps a guest's chat under a link, as the site's share does (`POST ?task=share`): the service
    * checks the seal on every answer, so the link holds its own words. Answers with the link's id.
    */
-  suspend fun shareGuest(scope: String, turns: List<SharedTurn>): UUID =
+  suspend fun shareGuest(scope: String, work: String?, turns: List<SharedTurn>): UUID =
     withContext(Dispatchers.IO) {
       val body =
         buildJsonObject {
           put("scope", scope)
+          if (work != null) put("work", work)
           putJsonArray("turns") {
             for (turn in turns) addJsonObject {
               put("role", turn.role)

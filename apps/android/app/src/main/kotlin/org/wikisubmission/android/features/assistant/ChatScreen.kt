@@ -126,12 +126,39 @@ import org.wikisubmission.tokens.style
  * goes on when the chat is left. `draft` stands in the field as it opens, never sent for them.
  */
 @Composable
-fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, onVerse: (VerseKey) -> Unit, onRoute: (Route) -> Unit) {
+fun ChatScreen(
+  draft: String?,
+  conversation: UUID? = null,
+  scope: String? = null,
+  typing: Boolean = false,
+  work: WorkScope? = null,
+  verse: VerseKey? = null,
+  sura: Int? = null,
+  onBack: () -> Unit,
+  onVerse: (VerseKey) -> Unit,
+  onRoute: (Route) -> Unit,
+) {
   val context = LocalContext.current
   val app = context.applicationContext as WikiSubmissionApp
   val stoppedWords = stringResource(R.string.chat_stopped)
-  val id = rememberSaveable { if (conversation != null) app.chats.resuming(conversation) else app.chats.opening(plain = draft == null) }
+  // A way in with a subject of its own (a question, a verse, a sura or a work) starts a new chat.
+  val plain = draft == null && work == null && verse == null && sura == null
+  val id = rememberSaveable { if (conversation != null) app.chats.resuming(conversation) else app.chats.opening(plain) }
   val chat = remember(id) { app.chats.session(id, stoppedWords) }
+  // The way in's scope and subject, taken once: one let go or a scope chosen in More stays as it
+  // was left when the screen is made again, and a conversation carried on keeps its own.
+  var tookRoute by rememberSaveable { mutableStateOf(false) }
+  if (!tookRoute) {
+    tookRoute = true
+    if (chat.messages.isEmpty()) {
+      if (scope != null) chat.chosenScope = scope
+      if (work != null) chat.aboutWork = work
+      if (verse != null) chat.aboutVerse = verse
+      if (sura != null) chat.aboutSura = sura
+    }
+  }
+  // Drawn as the field, the way in opens with the field focused, once.
+  var focusedOnce by rememberSaveable { mutableStateOf(!typing) }
   val consent = app.aiConsent
   val user by LocalAccount.current.user.collectAsStateWithLifecycle()
   val signedIn = user != null
@@ -147,8 +174,6 @@ fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, o
   val openings = remember(questions) { questions.shuffled() }
   val list = rememberLazyListState()
   val messages = chat.messages
-  val verseLead: (String) -> String = { "About verse $it: " }
-  val suraLead: (String) -> String = { "About sura $it: " }
 
   val failedWords = stringResource(R.string.chat_could_not_open)
   val allowance by app.allowance.allowance.collectAsStateWithLifecycle()
@@ -194,7 +219,7 @@ fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, o
       return
     }
     focus.clearFocus()
-    chat.ask(ChatSession.naming(question, chat.aboutVerse, chat.aboutSura, messages.isEmpty(), verseLead, suraLead), UUID.randomUUID(), asksDeep, signedIn)
+    chat.ask(ChatSession.naming(question, chat.aboutVerse, chat.aboutSura, messages.isEmpty(), ChatSubject::verseLead, ChatSubject::suraLead), UUID.randomUUID(), asksDeep, signedIn)
   }
   val canSend = !chat.answering && field.isNotBlank()
   fun send() {
@@ -274,7 +299,11 @@ fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, o
                   empty = messages.isEmpty(),
                   scopes = scopes,
                   scope = chat.chosenScope,
-                  onScope = { chat.chosenScope = it },
+                  work = chat.aboutWork,
+                  onScope = {
+                    chat.aboutWork = null
+                    chat.chosenScope = it
+                  },
                   canShare = chat.canShare(signedIn),
                   onChats = { more = false; onRoute(Route.Chats) },
                   onShare = { more = false; sharingChat = true },
@@ -288,7 +317,15 @@ fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, o
       )
       Box(Modifier.weight(1f).fillMaxWidth()) {
         if (messages.isEmpty()) {
-          Invitation(openings, asksDeep, signedIn, onDeep = { deepChosen = it; app.chats.preferences.deep = it }, hidden = field.isNotEmpty()) { field = it }
+          val subject = chat.subject
+          Invitation(
+            subject?.openings() ?: openings,
+            subject,
+            asksDeep,
+            signedIn,
+            onDeep = { deepChosen = it; app.chats.preferences.deep = it },
+            hidden = field.isNotEmpty(),
+          ) { field = it }
         } else {
           CompositionLocalProviders(onVerse, ::openSource, ::openPath) {
             LazyColumn(
@@ -296,8 +333,13 @@ fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, o
               state = list,
               contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.md),
             ) {
+              val firstAsked = messages.firstOrNull { it.role == ChatSession.USER }?.id
               itemsIndexed(messages, key = { _, it -> it.id }) { index, message ->
                 val last = index == messages.lastIndex
+                // A question as typed, and the subject it carried riding above it: one sent with its
+                // subject named ahead of it carries that one, else the first carries the chat's.
+                val split = if (message.role == ChatSession.USER) ChatSubject.split(message.text) else null
+                val attachment = split?.first ?: chat.subject.takeIf { message.id == firstAsked }
                 Box(Modifier.padding(top = if (index == 0) WSTokens.Space.xs * 0 else if (message.role == ChatSession.USER) WSTokens.Space.lg else WSTokens.Space.md)) {
                   MessageView(
                     message,
@@ -313,6 +355,16 @@ fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, o
                     signIn = frame.openSettings,
                     openSource = ::openSource,
                     share = if (last && message.role == ChatSession.ASSISTANT && chat.canShare(signedIn)) ({ sharingChat = true }) else null,
+                    asked = split?.second ?: message.text,
+                    attachment = attachment,
+                    openAttachment = {
+                      when (it) {
+                        is ChatSubject.Verse -> onVerse(it.key)
+                        is ChatSubject.Sura -> onRoute(Route.Sura(it.number))
+                        // The chat holds the work's id, not its address, so it opens nothing.
+                        is ChatSubject.Work -> Unit
+                      }
+                    },
                   )
                 }
               }
@@ -323,7 +375,18 @@ fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, o
       Composer(
         field,
         onField = { field = it },
-        prompt = stringResource(if (messages.isEmpty()) R.string.ask_anything else R.string.ask_follow_up),
+        prompt = if (messages.isNotEmpty()) stringResource(R.string.ask_follow_up) else chat.subject?.askAbout() ?: stringResource(R.string.ask_anything),
+        focusNow = !focusedOnce,
+        onFocused = { focusedOnce = true },
+        attachment = chat.subject?.takeIf { messages.isEmpty() && !chat.opening }?.let { subject ->
+          {
+            ChatAttachment(subject, dismiss = {
+              chat.aboutWork = null
+              chat.aboutVerse = null
+              chat.aboutSura = null
+            })
+          }
+        },
         signedIn = signedIn,
         deep = asksDeep,
         onDeep = { deepChosen = it; app.chats.preferences.deep = it },
@@ -397,7 +460,7 @@ private fun chatSharing(app: WikiSubmissionApp, chat: ChatSession, signedIn: Boo
     current = { chat.guestLink?.takeIf { it.first == count }?.second },
     make = {
       val turns = chat.messages.map { AssistantClient.SharedTurn(it.role, it.text, it.sealed, it.sources) }
-      val url = app.conversations.link(app.chats.client.shareGuest(chat.chosenScope, turns))
+      val url = app.conversations.link(app.chats.client.shareGuest(chat.chosenScope, chat.aboutWork?.id, turns))
       chat.guestLink = count to url
       url
     },
@@ -419,6 +482,7 @@ private fun MoreMenu(
   empty: Boolean,
   scopes: List<Scope>,
   scope: String,
+  work: WorkScope?,
   onScope: (String) -> Unit,
   canShare: Boolean,
   onChats: () -> Unit,
@@ -437,9 +501,11 @@ private fun MoreMenu(
     }
     if (empty) {
       MenuSection(null) {
-        val chosen = scopes.firstOrNull { it.id == scope }?.label ?: scopes.first().label
+        // A work asked about stands checked until a scope is chosen, which lets it go.
+        val chosen = work?.title ?: scopes.firstOrNull { it.id == scope }?.label ?: scopes.first().label
         MenuDisclosure("${stringResource(R.string.answers_from)}: $chosen", R.drawable.book_outline, choosing, { choosing = !choosing }) {
-          for (each in scopes) MenuChoice(each.label, null, each.id == scope, { onScope(each.id); close() }, indent = true)
+          if (work != null) MenuChoice(work.title, null, true, close, indent = true)
+          for (each in scopes) MenuChoice(each.label, null, work == null && each.id == scope, { onScope(each.id); close() }, indent = true)
         }
       }
     } else {
@@ -466,12 +532,22 @@ private fun CompositionLocalProviders(onVerse: (VerseKey) -> Unit, openSource: (
  * sends them away.
  */
 @Composable
-private fun Invitation(openings: List<String>, deep: Boolean, signedIn: Boolean, onDeep: (Boolean) -> Unit, hidden: Boolean, take: (String) -> Unit) {
+private fun Invitation(
+  openings: List<String>,
+  subject: ChatSubject?,
+  deep: Boolean,
+  signedIn: Boolean,
+  onDeep: (Boolean) -> Unit,
+  hidden: Boolean,
+  take: (String) -> Unit,
+) {
   Column(Modifier.fillMaxSize().widthIn(max = WSTokens.Screen.reading), horizontalAlignment = Alignment.CenterHorizontally) {
     Spacer(Modifier.weight(1f))
+    // A chat about a verse, a sura or a work is named in the title; the subject itself shows only
+    // as the attachment over the field.
     Column(Modifier.padding(horizontal = WSTokens.Space.pageMargin), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
       Icon(painterResource(R.drawable.sparkle_glyph), contentDescription = null, Modifier.size(WSTokens.Space.xl), tint = WSTokens.Color.ink1.color)
-      RoleText(stringResource(R.string.ask_anything_title), WSTokens.Role.title, Modifier.semantics { heading() }, align = TextAlign.Center)
+      RoleText(subject?.askAbout() ?: stringResource(R.string.ask_anything_title), WSTokens.Role.title, Modifier.semantics { heading() }, align = TextAlign.Center, maxLines = 3)
       if (signedIn) ModeMenu(deep, onDeep) { ModePill(deep) }
     }
     Spacer(Modifier.weight(1f))
@@ -535,9 +611,20 @@ private fun Composer(
   onStop: () -> Unit,
   onFocus: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
+  focusNow: Boolean = false,
+  onFocused: () -> Unit = {},
+  attachment: (@Composable () -> Unit)? = null,
 ) {
   var focused by remember { mutableStateOf(false) }
   val requester = remember { FocusRequester() }
+  // Focused once the screen has come in, since a focus asked for as it slides in is dropped.
+  LaunchedEffect(focusNow) {
+    if (focusNow) {
+      delay(WSTokens.Motion.Duration.page.toLong())
+      runCatching { requester.requestFocus() }
+      onFocused()
+    }
+  }
   val shape = RoundedCornerShape(WSTokens.Space.hit / 2)
   val rim = if (deep) WSTokens.Color.accent.color else if (focused) WSTokens.Color.accent.color.copy(alpha = 0.6f) else Color.Transparent
   val page = WSTokens.Color.page.color
@@ -548,6 +635,8 @@ private fun Composer(
       .padding(horizontal = WSTokens.Space.pageMargin)
       .padding(top = WSTokens.Space.sm, bottom = WSTokens.Space.xs),
   ) {
+    // The subject waiting to be sent, at the field's leading end as an attachment waits in a message.
+    if (attachment != null) Box(Modifier.padding(bottom = WSTokens.Space.sm)) { attachment() }
     Row(
       Modifier.fillMaxWidth()
         .floatingGlass(shape)
@@ -628,6 +717,9 @@ private fun MessageView(
   signIn: () -> Unit,
   openSource: (AssistantClient.Source) -> Unit,
   share: (() -> Unit)? = null,
+  asked: String = message.text,
+  attachment: ChatSubject? = null,
+  openAttachment: (ChatSubject) -> Unit = {},
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     if (message.fellBack) {
@@ -642,7 +734,7 @@ private fun MessageView(
     val stoppedEmpty = message.text.isEmpty() || (message.stopped && message.text == stringResource(R.string.chat_stopped))
     when {
       refusal != null -> RefusalNotice(refusal, if (canRetry) retry else null, if (canRetry) useFast else null, signIn)
-      message.role == ChatSession.USER -> Asked(message.text)
+      message.role == ChatSession.USER -> Asked(asked, attachment, openAttachment)
       message.withheld -> RoleText(stringResource(R.string.answer_withheld), WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
       stoppedEmpty && (message.cutShort || message.stopped) -> UnfinishedNotice(message.stopped, if (canRetry) retry else null)
       message.text.isEmpty() -> AnswerWait()
@@ -653,8 +745,14 @@ private fun MessageView(
 
 /** A question in a bubble of glass, keeping to the trailing side as a message sent does, never the full width. */
 @Composable
-private fun Asked(text: String) {
-  Box(Modifier.fillMaxWidth().padding(start = WSTokens.Space.xl * 1.5f), contentAlignment = Alignment.CenterEnd) {
+private fun Asked(text: String, attachment: ChatSubject?, open: (ChatSubject) -> Unit) {
+  Column(
+    Modifier.fillMaxWidth().padding(start = WSTokens.Space.xl * 1.5f),
+    horizontalAlignment = Alignment.End,
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+  ) {
+    // The subject it carried rides above it, as an attachment sent with a message.
+    if (attachment != null) ChatAttachment(attachment, open = { open(attachment) })
     SelectionContainer {
       RoleText(text, WSTokens.Role.body, Modifier.glassSurface().padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.sm))
     }

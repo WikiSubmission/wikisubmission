@@ -61,12 +61,23 @@ class SearchQueryTest {
   @Test
   fun `the field offers the search, the word alone and the suras named`() {
     assertEquals(
-      listOf(Suggestion.Search("heifer"), Suggestion.Word("heifer"), Suggestion.Sura(2)),
+      listOf(Suggestion.Search("heifer"), Suggestion.Ask("heifer"), Suggestion.Word("heifer"), Suggestion.Sura(2)),
       Suggestion.list("heifer", listOf(heifer)),
     )
-    assertEquals(listOf(Suggestion.Search("düve"), Suggestion.Word("düve"), Suggestion.Sura(2)), Suggestion.list("düve", listOf(heifer)))
+    assertEquals(listOf(Suggestion.Search("düve"), Suggestion.Ask("düve"), Suggestion.Word("düve"), Suggestion.Sura(2)), Suggestion.list("düve", listOf(heifer)))
+    // A question is asked first and searched second.
+    assertEquals(listOf(Suggestion.Ask("why do we fast"), Suggestion.Search("why do we fast")), Suggestion.list("why do we fast", emptyList()).take(2))
+    assertEquals(Suggestion.Ask("what is zakat"), Suggestion.list("what is zakat", emptyList()).first())
     assertEquals(listOf(Suggestion.Verse(VerseKey(2, 255)), Suggestion.Sura(2)), Suggestion.list("2:255", emptyList()))
     assertEquals(listOf(Suggestion.Passage(Reference(1, 1, 7)), Suggestion.Sura(1)), Suggestion.list("1:1-7", emptyList()))
+  }
+
+  @Test
+  fun `words read as a question as the iOS app reads them`() {
+    assert(SearchQuery.asksQuestion("patience?"))
+    assert(SearchQuery.asksQuestion("How should I pray"))
+    assert(!SearchQuery.asksQuestion("how to"))
+    assert(!SearchQuery.asksQuestion("the cow and the calf"))
   }
 
   @Test

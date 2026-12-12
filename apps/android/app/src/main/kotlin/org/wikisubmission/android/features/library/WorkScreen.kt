@@ -301,6 +301,12 @@ fun WorkScreen(
                     GlassAction(first.linkLabel ?: stringResource(R.string.lib_alternative), R.drawable.open_external_glyph, { context.view(first.link!!) }, tone = WSTokens.Color.accent)
                   }
                 }
+                // A conversation about this one work, the answers drawn from it alone, as the site's.
+                if (work.aiAllowed == true && open != null) {
+                  GlassAction(stringResource(R.string.ask), R.drawable.sparkle_glyph, {
+                    open(Route.Chat(typing = true, work = work.id, workTitle = work.title))
+                  })
+                }
                 for (file in found.downloads) {
                   GlassAction(downloadLabel(file, found.downloads), R.drawable.download_glyph, { context.download(file.fileUrl(work.title), work.title) })
                 }

@@ -100,6 +100,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
+import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.glassSurface
@@ -314,6 +315,7 @@ fun ReaderScreen(
         onVerse = onVerse,
         chosen = chosen.takeIf { selecting }?.toSet(),
         onChoose = { chosen = it.sorted() },
+        onEndSelecting = endSelecting,
       )
     }
   }
@@ -336,6 +338,7 @@ private fun SuraPage(
   onVerse: (VerseKey) -> Unit,
   chosen: Set<Int>?,
   onChoose: (Set<Int>) -> Unit,
+  onEndSelecting: () -> Unit,
 ) {
   val verses = text.numbered
   var picked by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -522,6 +525,7 @@ private fun SuraPage(
       onChoose,
       words = { VerseCopy.text(verses.filter { it.number in chosen }, text, choices, reading) },
       onText = { shownText = it },
+      onDone = onEndSelecting,
       Modifier.align(Alignment.BottomCenter),
     )
   }
@@ -548,8 +552,8 @@ private fun SuraPage(
 
 /**
  * The foot while choosing verses, as the iOS app's selection bar: the whole sura chosen or let go,
- * then what is done with the verses chosen, copy, share (the same words) and read them as plain
- * text. Ask waits for the chat.
+ * then what is done with the verses chosen, copy, share (the same words), read them as plain
+ * text, and ask SubmissionAI: one verse is the chat's subject, several a question about them.
  */
 @Composable
 private fun SelectionBar(
@@ -558,6 +562,7 @@ private fun SelectionBar(
   onChoose: (Set<Int>) -> Unit,
   words: () -> String,
   onText: (Pair<String, String>) -> Unit,
+  onDone: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -585,6 +590,14 @@ private fun SelectionBar(
       context.startActivity(Intent.createChooser(send, null))
     }, description = stringResource(R.string.share), enabled = some)
     GlassAction(null, R.drawable.text_glyph, { onText(VerseCopy.label(keys) to words()) }, description = stringResource(R.string.text), enabled = some)
+    val open = LocalOpen.current
+    if (open != null) {
+      val question = stringResource(if (keys.size == 1) R.string.explain_verse else R.string.explain_verses, VerseCopy.label(keys))
+      GlassAction(null, R.drawable.sparkle_glyph, {
+        open(if (keys.size == 1) Route.Chat(verse = keys[0]) else Route.Chat(draft = question))
+        onDone()
+      }, description = stringResource(R.string.ask), enabled = some)
+    }
   }
 }
 

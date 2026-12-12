@@ -66,9 +66,19 @@ sealed interface Route {
 
   /**
    * SubmissionAI's chat, `draft` standing in its field, never sent for the reader; or a kept
-   * `conversation` carried on.
+   * `conversation` carried on. A new chat may open in a `scope`, with the field focused
+   * (`typing`), or about one Library `work` (its id and `workTitle`), one `verse` or one `sura`.
    */
-  data class Chat(val draft: String? = null, val conversation: java.util.UUID? = null) : Route
+  data class Chat(
+    val draft: String? = null,
+    val conversation: java.util.UUID? = null,
+    val scope: String? = null,
+    val typing: Boolean = false,
+    val work: String? = null,
+    val workTitle: String? = null,
+    val verse: VerseKey? = null,
+    val sura: Int? = null,
+  ) : Route
 
   /** The account's kept chats with SubmissionAI. */
   data object Chats : Route

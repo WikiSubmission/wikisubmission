@@ -105,6 +105,24 @@ object SearchQuery {
     }
     return found
   }
+
+  /**
+   * Whether the words read as a question, as the iOS app's `asksQuestion`: they end with a
+   * question mark, or open with a question's word and run to three words or more.
+   */
+  fun asksQuestion(text: String): Boolean {
+    val trimmed = text.trim()
+    if (trimmed.endsWith("?")) return true
+    val words = trimmed.lowercase().split(" ").filter { it.isNotEmpty() }
+    return words.size >= 3 && words[0] in QUESTION_WORDS
+  }
+
+  private val QUESTION_WORDS =
+    setOf(
+      "who", "what", "why", "how", "when", "where", "which", "whom", "whose", "is", "are", "was", "were",
+      "do", "does", "did", "can", "could", "should", "would", "will", "explain", "tell", "define",
+      "describe", "compare",
+    )
 }
 
 /**
@@ -128,6 +146,9 @@ sealed interface Suggestion {
   /** The one word searched whole, in quotes, so "read" finds no bread. */
   data class Word(val word: String) : Suggestion
 
+  /** The words asked of SubmissionAI rather than searched. */
+  data class Ask(val query: String) : Suggestion
+
   companion object {
     /** A single word of three letters or more, with no quotes yet, which the search can take whole. */
     fun isOneWord(q: String): Boolean = q.length >= 3 && q.all { it.isLetter() || it == '\'' }
@@ -147,7 +168,8 @@ sealed interface Suggestion {
       }
       SearchQuery.number(q)?.takeIf { it in 1..114 }?.let { result += Sura(it) }
       SearchQuery.appendix(q)?.let { return listOf(Appendix(it)) }
-      result += Search(q)
+      // A question is asked first and searched second; other words the other way about.
+      result += if (SearchQuery.asksQuestion(q)) listOf(Ask(q), Search(q)) else listOf(Search(q), Ask(q))
       if (isOneWord(q)) result += Word(q)
       result += named(q, chapters).take(5).map { Sura(it.number) }
       if (q.length >= 3 && "introduction".startsWith(q.lowercase())) result += Introduction

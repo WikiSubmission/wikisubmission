@@ -65,7 +65,7 @@ fun AskSection(onChat: (String?) -> Unit) {
  * where the drawing reads strong on it, and the page's black in dark, where its glow does.
  */
 @Composable
-private fun WayCard(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun WayCard(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
   val dark = LocalDarkAppearance.current
   val shape = RoundedCornerShape(WSTokens.Radius.card)
   Box(

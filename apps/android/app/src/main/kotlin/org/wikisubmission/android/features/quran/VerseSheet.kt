@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import org.wikisubmission.android.R
+import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.LocalFrame
 import org.wikisubmission.android.design.BarGlyph
@@ -208,7 +209,7 @@ private fun VerseBar(title: String, subtitle: String, onClose: () -> Unit, previ
 
 /**
  * What to do with the verse, as a row that wraps: the way to its sura where that is not beneath,
- * copy, share (the words Copy takes, nothing more) and bookmark.
+ * copy, share (the words Copy takes, nothing more), bookmark, recite and ask SubmissionAI.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -245,6 +246,14 @@ private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead:
       GlassAction(stringResource(R.string.recite), R.drawable.play_glyph, {
         if (inSura == key.chapter) onClose() else onRead()
         recitation.play(key.chapter, key.verse)
+      })
+    }
+    // The chat about the verse, on the stack the sheet stands over, where there is one.
+    val open = LocalOpen.current
+    if (open != null) {
+      GlassAction(stringResource(R.string.ask), R.drawable.sparkle_glyph, {
+        onClose()
+        open(Route.Chat(verse = key))
       })
     }
   }

@@ -61,6 +61,12 @@ class ChatSession(
   var chosenScope by mutableStateOf("everything")
   var aboutVerse by mutableStateOf<VerseKey?>(null)
   var aboutSura by mutableStateOf<Int?>(null)
+
+  /** One Library work the answers draw on alone, as the site's Ask on a work; a scope chosen lets it go. */
+  var aboutWork by mutableStateOf<WorkScope?>(null)
+
+  /** What the conversation is about, as the chat attaches it; null for one about everything. */
+  val subject: ChatSubject? get() = ChatSubject.of(aboutWork, aboutVerse, aboutSura)
   var conversation: UUID? = null
     private set
 
@@ -112,6 +118,7 @@ class ChatSession(
     try {
       val stored = conversations.messages(id)
       conversation = id
+      aboutWork = runCatching { conversations.work(id) }.getOrNull()
       val read =
         stored.map { turn ->
           ChatMessage(turn.role, if (turn.withheld) "" else turn.text, sources = turn.sources, cutShort = turn.status != "done", withheld = turn.withheld)
@@ -142,6 +149,7 @@ class ChatSession(
     guestLink = null
     aboutVerse = null
     aboutSura = null
+    aboutWork = null
   }
 
   /**
@@ -189,7 +197,7 @@ class ChatSession(
           shown = System.currentTimeMillis()
         }
         try {
-          client.chat(question, turns, chosenScope, deep = deep, conversation = if (signedIn) conversation else null, request = request).collect { part ->
+          client.chat(question, turns, chosenScope, work = aboutWork?.id, deep = deep, conversation = if (signedIn) conversation else null, request = request).collect { part ->
             when (part) {
               is AssistantClient.Part.Text -> {
                 buffer.append(part.text)

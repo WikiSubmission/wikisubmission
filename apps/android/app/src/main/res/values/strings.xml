@@ -896,4 +896,31 @@
   <string name="usage_account">Each account has a day\'s worth of messages, a few of them deeper answers. When they run out, the chat waits for the next day.</string>
   <string name="usage_guest">Guests have a few messages a day. Signing in gives more.</string>
   <string name="usage_failed">Usage could not be read.</string>
+  <!-- SubmissionAI asked about one verse, sura or work -->
+  <string name="ask">Ask</string>
+  <string name="ask_about">Ask about %1$s</string>
+  <string name="ask_about_sura">Ask about Sura %1$d</string>
+  <string name="remove_subject">Remove %1$s</string>
+  <string name="opens_it">Opens it</string>
+  <string name="explain_verse">Explain verse %1$s.</string>
+  <string name="explain_verses">Explain verses %1$s.</string>
+  <string name="verse_context">What is the context of verse %1$s?</string>
+  <string name="verse_related">Which verses relate to %1$s?</string>
+  <string name="verse_today">How does %1$s apply today?</string>
+  <string name="sura_summary">Summarize sura %1$d.</string>
+  <string name="sura_themes">What are the main themes of sura %1$d?</string>
+  <string name="sura_context">What is the context of sura %1$d?</string>
+  <string name="sura_today">How does sura %1$d apply today?</string>
+  <string-array name="work_openings">
+    <item>Summarize it</item>
+    <item>Its main points</item>
+    <item>The verses it cites</item>
+    <item>Who wrote it</item>
+    <item>Explain it simply</item>
+    <item>What it argues</item>
+    <item>Its strongest evidence</item>
+    <item>Words it explains</item>
+    <item>What it asks of the reader</item>
+    <item>How it ties to the Quran</item>
+  </string-array>
 </resources>

@@ -167,8 +167,22 @@ import org.wikisubmission.tokens.WSTokens
 
 @Serializable private data class GenrePage(val slug: String)
 
-/** SubmissionAI's chat, `draft` standing in its field where it is not empty, or a kept `conversation` carried on. */
-@Serializable private data class ChatPage(val draft: String = "", val conversation: String = "")
+/**
+ * SubmissionAI's chat, `draft` standing in its field where it is not empty, or a kept
+ * `conversation` carried on; a new one may open in a `scope`, focused, or about a work, a verse
+ * (its key) or a sura (0 for none).
+ */
+@Serializable
+private data class ChatPage(
+  val draft: String = "",
+  val conversation: String = "",
+  val scope: String = "",
+  val typing: Boolean = false,
+  val work: String = "",
+  val workTitle: String = "",
+  val verse: String = "",
+  val sura: Int = 0,
+)
 
 /** The account's kept chats. */
 @Serializable private data object ChatList
@@ -508,6 +522,11 @@ private fun androidx.navigation.NavGraphBuilder.chat(app: WikiSubmissionApp, nav
       ChatScreen(
         page.draft.ifEmpty { null },
         page.conversation.ifEmpty { null }?.let { runCatching { java.util.UUID.fromString(it) }.getOrNull() },
+        scope = page.scope.ifEmpty { null },
+        typing = page.typing,
+        work = page.work.ifEmpty { null }?.let { org.wikisubmission.android.features.assistant.WorkScope(it, page.workTitle) },
+        verse = VerseKey.parse(page.verse),
+        sura = page.sura.takeIf { it in 1..114 },
         onBack = { nav.popBackStack() },
         onVerse = onVerse,
         onRoute = { nav.show(it) },
@@ -730,7 +749,18 @@ private fun NavController.show(route: Route) {
     // A chat opened over the chat takes its place.
     is Route.Chat -> {
       val overChat = currentDestination?.hasRoute<ChatPage>() == true
-      navigate(ChatPage(route.draft.orEmpty(), route.conversation?.toString().orEmpty())) { if (overChat) popUpTo<ChatPage> { inclusive = true } }
+      val page =
+        ChatPage(
+          route.draft.orEmpty(),
+          route.conversation?.toString().orEmpty(),
+          route.scope.orEmpty(),
+          route.typing,
+          route.work.orEmpty(),
+          route.workTitle.orEmpty(),
+          route.verse?.toString().orEmpty(),
+          route.sura ?: 0,
+        )
+      navigate(page) { if (overChat) popUpTo<ChatPage> { inclusive = true } }
     }
     Route.Chats -> navigate(ChatList) { launchSingleTop = true }
     is Route.Document -> {

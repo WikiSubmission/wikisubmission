@@ -94,9 +94,9 @@ class CommunityReads(
   fun own(id: String, all: List<Community>): String =
     if (all.any { it.id == id }) id else all.firstOrNull { id in it.aliases }?.id ?: id
 
-  /** The places a community gathers, in its order. */
-  suspend fun places(id: String): List<Community.Location> =
-    (packed?.places(id) ?: tables.rows("community_locations", "select" to "position,locations(${Community.Location.COLUMNS})", "community_id" to "eq.$id", "order" to "position"))
+  /** The places a community gathers, in its order; from the database itself where `fresh`, as after an edit. */
+  suspend fun places(id: String, fresh: Boolean = false): List<Community.Location> =
+    ((if (fresh) null else packed?.places(id)) ?: tables.rows("community_locations", "select" to "position,locations(${Community.Location.COLUMNS})", "community_id" to "eq.$id", "order" to "position"))
       .mapNotNull { (it.jsonObject["locations"] as? JsonObject)?.let(Community.Location::from) }
 
   /** The people to reach in the communities named, in each one's order, with the community each answers for. */

@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.wikisubmission.android.R
@@ -114,8 +115,10 @@ fun GroupedRow(
     if (glyph != null) {
       Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = (tone ?: WSTokens.Color.accent).color)
     }
-    RoleText(label, WSTokens.Role.body, Modifier.weight(1f), tone = tone ?: WSTokens.Color.ink1, maxLines = 1)
-    if (value.isNotEmpty()) RoleText(value, WSTokens.Role.body, tone = WSTokens.Color.ink3, maxLines = 1)
+    // The name takes its own width first and the value the rest, ending at the chevron, so a long
+    // value, a community's words, is cut short and the name always shows whole.
+    RoleText(label, WSTokens.Role.body, if (value.isEmpty()) Modifier.weight(1f) else Modifier, tone = tone ?: WSTokens.Color.ink1, maxLines = 1)
+    if (value.isNotEmpty()) RoleText(value, WSTokens.Role.body, Modifier.weight(1f), tone = WSTokens.Color.ink3, align = TextAlign.End, maxLines = 1)
     badge?.invoke()
     if (onClick != null && tone == null && marked) {
       Box(Modifier.size(WSTokens.Icon.sm), contentAlignment = Alignment.Center) {

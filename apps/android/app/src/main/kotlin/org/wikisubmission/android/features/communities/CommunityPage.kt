@@ -108,14 +108,17 @@ private data class PageData(
 @Composable
 fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: (String) -> Unit, onGroup: (String) -> Unit, onVerse: (VerseKey) -> Unit) {
   var tries by remember { mutableIntStateOf(0) }
+  // After an edit, read from the database itself: the pack is kept a minute or two at the site,
+  // and the old values read back from it looked unsaved.
+  var fresh by remember { mutableStateOf(false) }
   val none = stringResource(R.string.cm_none)
   val load by produceState<Load<PageData>>(Load.Waiting, id, tries) {
     value =
       Load.of {
         val all = reads.communities ?: reads.published()
         val key = reads.own(id, all)
-        val community = all.firstOrNull { it.id == key } ?: reads.one(key) ?: throw NoSuchElementException(none)
-        val places = runCatching { reads.places(key) }.getOrDefault(emptyList())
+        val community = (if (fresh) reads.one(key) else null) ?: all.firstOrNull { it.id == key } ?: reads.one(key) ?: throw NoSuchElementException(none)
+        val places = runCatching { reads.places(key, fresh) }.getOrDefault(emptyList())
         val people = runCatching { reads.contacts(listOf(key)).map { it.second } }.getOrDefault(emptyList())
         val groups = runCatching { reads.online ?: reads.groups() }.getOrDefault(emptyList())
         PageData(community, places, people, groups.filter { it.communityId == key }, Community.alsoNear(community, all.filter { it.id != key }))
@@ -126,8 +129,11 @@ fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen:
   val ref by reads.reference.collectAsState()
   val own = ownCommunity()
   val context = LocalContext.current
-  // The site's editor until the app has its own.
-  val help = communityHelp(id, page?.community) { context.open(Uri.parse(AppConfig.siteUrl.trimEnd('/') + "/dashboard/contributor/communities/physical/$id")) }
+  val help =
+    communityHelp(id, page?.community) {
+      fresh = true
+      tries++
+    }
   RoomScaffold(
     bar = {
       StackBar(
@@ -613,10 +619,16 @@ fun OnlineGroupScreen(reads: CommunityReads, id: String, onBack: () -> Unit, onV
 @Composable
 fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: (String) -> Unit, onVerse: (VerseKey) -> Unit) {
   var tries by remember { mutableIntStateOf(0) }
+  // The places edited from here, read again from the database itself, as a community's page does.
+  val edited = remember { mutableSetOf<String>() }
   val none = stringResource(R.string.cm_none)
   val ref by reads.reference.collectAsState()
   val load by produceState<Load<List<Community>>>(Load.Waiting, id, tries) {
-    value = Load.of { Community.members(id, reads.communities ?: reads.published()).ifEmpty { throw NoSuchElementException(none) } }
+    value =
+      Load.of {
+        Community.members(id, reads.communities ?: reads.published()).ifEmpty { throw NoSuchElementException(none) }
+          .map { c -> if (c.id in edited) reads.one(c.id) ?: c else c }
+      }
   }
   val members = (load as? Load.Ready)?.value.orEmpty()
   val people by produceState<List<Pair<Contact, List<String>>>>(emptyList(), members) {
@@ -669,7 +681,11 @@ fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: 
           Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
             for (c in all) {
               // Each place's standing read as its own page reads it, without the pencil in the bar.
-              val ways = communityHelp(c.id, c) { context.open(Uri.parse(AppConfig.siteUrl.trimEnd('/') + "/dashboard/contributor/communities/physical/${c.id}")) }
+              val ways =
+                communityHelp(c.id, c) {
+                  edited += c.id
+                  tries++
+                }
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
                 RoleText(c.city, WSTokens.Role.body, weight = FontWeight.Medium)
                 ways?.let { HelpRows(it) }

@@ -71,12 +71,12 @@ class CommunityHelpWays(
 )
 
 /**
- * Reads the standing and holds the sheets it opens: the editor (`edit`, given by the page), the
- * request, the suggestion and sign-in. The page puts the pencil in its bar (`CommunityPencil`) and
+ * Reads the standing and holds the sheets it opens: the editor (`CommunityEditor`, after which the
+ * page is read again by `reload`), the request, the suggestion and sign-in. The page puts the pencil in its bar (`CommunityPencil`) and
  * the Help section at its foot (`CommunityHelp`) from what this returns.
  */
 @Composable
-fun communityHelp(id: String, community: Community?, edit: () -> Unit): CommunityHelpWays? {
+fun communityHelp(id: String, community: Community?, reload: () -> Unit): CommunityHelpWays? {
   val app = LocalContext.current.applicationContext as WikiSubmissionApp
   val account = LocalAccount.current
   val user by account.user.collectAsState()
@@ -88,6 +88,7 @@ fun communityHelp(id: String, community: Community?, edit: () -> Unit): Communit
   var suggested by remember { mutableStateOf(false) }
   var signInFor by remember { mutableStateOf<String?>(null) }
   var withdrawing by remember { mutableStateOf(false) }
+  var editing by remember { mutableStateOf(false) }
   var refused by remember { mutableStateOf<String?>(null) }
   val standing by produceState<Contribute.Standing?>(null, id, community?.area, user?.id, profile?.role, tries) {
     if (user != null && community == null) return@produceState
@@ -104,6 +105,12 @@ fun communityHelp(id: String, community: Community?, edit: () -> Unit): Communit
     }) {
       asking = false
       suggesting = true
+    }
+  }
+  if (editing) {
+    CommunityEditor(id) {
+      editing = false
+      reload()
     }
   }
   if (suggesting) SuggestionSheet("community", id, city, onClose = { suggesting = false }) { suggested = true }
@@ -132,7 +139,7 @@ fun communityHelp(id: String, community: Community?, edit: () -> Unit): Communit
     standing = held,
     city = city,
     suggested = suggested,
-    edit = edit,
+    edit = { editing = true },
     ask = { if (held == Contribute.Standing.Outside) signInFor = askSignIn else asking = true },
     suggest = { if (held == Contribute.Standing.Outside) signInFor = suggestSignIn else suggesting = true },
     withdraw = {

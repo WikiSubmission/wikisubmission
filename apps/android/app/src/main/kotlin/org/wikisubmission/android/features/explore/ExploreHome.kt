@@ -227,6 +227,9 @@ fun ExploreHome(
           }
         }
       }
+      // What follows the book waits for it, so a cold launch, where the suras are read from the
+      // phone a moment after the page draws, never shows the foot alone under the greeting.
+      if (chapters is Load.Waiting) return@LazyColumn
       if (world.isNotEmpty()) {
         item(key = "world") {
           PageSection(band = true) {

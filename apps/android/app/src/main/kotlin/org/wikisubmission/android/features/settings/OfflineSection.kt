@@ -32,6 +32,7 @@ private enum class Kept(@StringRes val title: Int, val packs: List<String>) {
   Quran(R.string.quran, listOf("quran")),
   Library(R.string.library, listOf("library")),
   Texts(R.string.offline_library_texts, listOf("library-text")),
+  Communities(R.string.communities, listOf("communities", "community-reference")),
 }
 
 /** The worst state among `packs`, as the iOS app's `PackStatus.state(of:)` gives a kind's. */

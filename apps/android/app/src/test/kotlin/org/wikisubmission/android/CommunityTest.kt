@@ -139,4 +139,18 @@ class CommunityTest {
     assertEquals(17, meetup.next(zone, morning)!!.first.atZone(zone).hour)
     assertEquals(null, Meetup(5, "13:00:00").sunStart(java.time.LocalDate.of(2026, 12, 21), zone, tucson))
   }
+
+  @Test
+  fun aPacksTablesReadAsTheNetworkEmbedsThem() {
+    fun rows(text: String) = kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonArray
+    val communities = rows("""[{"id":"tucson","name":"Tucson","published":true,"time_zone":"America/Phoenix"},{"id":"quiet","name":"Quiet","published":true,"time_zone":""}]""")
+    val meetups = rows("""[{"community_id":"tucson","weekday":5,"starts_at":"13:00:00","location_id":"m1"},{"community_id":"tucson","weekday":0,"starts_at":"10:00:00","location_id":null}]""")
+    val places = rows("""[{"id":"m1","name":"Masjid","address":"739 E 6th St"}]""")
+    val embedded = org.wikisubmission.android.offline.PackedCommunities.embedded(communities, meetups, places)
+    val tucson = org.wikisubmission.android.features.communities.Community.from(embedded[0] as kotlinx.serialization.json.JsonObject)
+    assertEquals(2, tucson.meetups.size)
+    assertEquals("Masjid", tucson.meetups.first { it.weekday == 5 }.location?.name)
+    assertEquals(null, tucson.meetups.first { it.weekday == 0 }.location)
+    assertTrue(org.wikisubmission.android.features.communities.Community.from(embedded[1] as kotlinx.serialization.json.JsonObject).meetups.isEmpty())
+  }
 }

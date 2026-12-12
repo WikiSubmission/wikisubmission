@@ -149,7 +149,7 @@ class Packs(
     const val FORMAT = 2
 
     /** The packs this app takes, in the contract's order. */
-    val TAKEN = listOf("quran", "library", "library-text")
+    val TAKEN = listOf("quran", "library", "communities", "community-reference", "library-text")
 
     /** The packs taken only off a metered connection unless asked for, as the iOS app's `frugal` session. */
     val FRUGAL = setOf("library-text")
@@ -180,6 +180,8 @@ class Packs(
             "library_counts",
             "library_topic_counts",
           ),
+        "communities" to setOf("communities", "community_meetups", "locations", "community_locations", "online_communities"),
+        "community-reference" to setOf("community_areas", "community_meetup_kinds"),
         "library-text" to setOf("library_text_parts"),
       )
 

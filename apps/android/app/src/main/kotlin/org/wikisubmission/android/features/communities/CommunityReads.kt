@@ -5,20 +5,28 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.wikisubmission.android.backend.Tables
+import org.wikisubmission.android.offline.PackedCommunities
 
 /**
- * The communities as the public reads them, over the network alone (Android keeps no communities
- * pack): the published communities with their gatherings and places, the areas, kinds and
- * vicinities that group and name them, the counts a card shows, the people to reach and the groups
- * online. What it reads last is held for the session, so a screen opened again draws at once.
+ * The communities as the public reads them: the published communities with their gatherings and
+ * places, the areas, kinds and vicinities that group and name them, the counts a card shows, the
+ * people to reach and the groups online. The communities, their places, the groups and the areas
+ * and kinds come from the phone's copy of the packs where it is held (`packed`), as on iOS, and
+ * from the network where it is not; the people to reach and the vicinities are read online alone.
+ * What it reads last is held for the session, so a screen opened again draws at once.
  */
-class CommunityReads(private val tables: Tables, private val zoneAt: suspend (Double, Double) -> String) {
+class CommunityReads(
+  private val tables: Tables,
+  private val packed: PackedCommunities? = null,
+  private val zoneAt: suspend (Double, Double) -> String,
+) {
   /** The areas, kinds, vicinities and counts, as last read. */
   data class Reference(
     val areas: List<Community.Area> = emptyList(),
@@ -43,7 +51,7 @@ class CommunityReads(private val tables: Tables, private val zoneAt: suspend (Do
   suspend fun published(): List<Community> = coroutineScope {
     val reference = async { runCatching { readReference() } }
     val rows =
-      tables.rows(
+      packed?.communities()?.map { Community.from(it.jsonObject) } ?: tables.rows(
         "communities",
         "select" to Community.COLUMNS,
         "published" to "eq.true",
@@ -55,10 +63,22 @@ class CommunityReads(private val tables: Tables, private val zoneAt: suspend (Do
   }
 
   /** The groups online, each with the people to ask. */
-  suspend fun groups(): List<OnlineCommunity> =
-    tables.rows("online_communities", "select" to OnlineCommunity.COLUMNS, "published" to "eq.true", "order" to "position,name")
+  suspend fun groups(): List<OnlineCommunity> {
+    val held = packed?.online()
+    if (held != null) {
+      // The people to ask are not in the pack: read online beside it, and left out with no connection.
+      val asks =
+        runCatching { tables.rows("online_community_contacts", "select" to "online_id,position,contacts(${Contact.COLUMNS})", "order" to "position") }.getOrDefault(JsonArray(emptyList()))
+      val by = asks.groupBy { it.jsonObject["online_id"]?.jsonPrimitive?.contentOrNull }
+      return held.map { row ->
+        val o = row.jsonObject
+        OnlineCommunity.from(JsonObject(o + ("online_community_contacts" to JsonArray(by[o["id"]?.jsonPrimitive?.contentOrNull].orEmpty()))))
+      }.also { online = it }
+    }
+    return tables.rows("online_communities", "select" to OnlineCommunity.COLUMNS, "published" to "eq.true", "order" to "position,name")
       .map { OnlineCommunity.from(it.jsonObject) }
       .also { online = it }
+  }
 
   /** One published community as the database holds it now; null where it is not published. */
   suspend fun one(id: String): Community? =
@@ -76,7 +96,7 @@ class CommunityReads(private val tables: Tables, private val zoneAt: suspend (Do
 
   /** The places a community gathers, in its order. */
   suspend fun places(id: String): List<Community.Location> =
-    tables.rows("community_locations", "select" to "position,locations(${Community.Location.COLUMNS})", "community_id" to "eq.$id", "order" to "position")
+    (packed?.places(id) ?: tables.rows("community_locations", "select" to "position,locations(${Community.Location.COLUMNS})", "community_id" to "eq.$id", "order" to "position"))
       .mapNotNull { (it.jsonObject["locations"] as? JsonObject)?.let(Community.Location::from) }
 
   /** The people to reach in the communities named, in each one's order, with the community each answers for. */
@@ -119,7 +139,7 @@ class CommunityReads(private val tables: Tables, private val zoneAt: suspend (Do
   private suspend fun readReference() = coroutineScope {
     val areas = async {
       runCatching {
-        tables.rows("community_areas", "select" to "id,title,position,countries", "order" to "position,id").map { row ->
+        (packed?.areas() ?: tables.rows("community_areas", "select" to "id,title,position,countries", "order" to "position,id")).map { row ->
           val o = row.jsonObject
           Community.Area(
             o["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
@@ -131,7 +151,7 @@ class CommunityReads(private val tables: Tables, private val zoneAt: suspend (Do
     }
     val kinds = async {
       runCatching {
-        tables.rows("community_meetup_kinds", "select" to "id,title", "order" to "position,id").map { row ->
+        (packed?.kinds() ?: tables.rows("community_meetup_kinds", "select" to "id,title", "order" to "position,id")).map { row ->
           val o = row.jsonObject
           Community.Named(o["id"]?.jsonPrimitive?.contentOrNull.orEmpty(), o["title"]?.jsonPrimitive?.contentOrNull.orEmpty())
         }
@@ -156,7 +176,7 @@ class CommunityReads(private val tables: Tables, private val zoneAt: suspend (Do
       }.getOrNull()
     }
     val places = async {
-      runCatching {
+      packed?.placeCounts() ?: runCatching {
         tables.rows("community_locations", "select" to "community_id").mapNotNull { it.jsonObject["community_id"]?.jsonPrimitive?.contentOrNull }.groupingBy { it }.eachCount()
       }.getOrNull()
     }

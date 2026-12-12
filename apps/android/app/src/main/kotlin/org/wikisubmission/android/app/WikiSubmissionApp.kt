@@ -231,7 +231,7 @@ class WikiSubmissionApp : Application() {
     city = City(store)
     onboarding = Onboarding(store)
     places = Places(this, ::zones)
-    communities = org.wikisubmission.android.features.communities.CommunityReads(rest) { lat, lon -> places.zone(lat, lon) }
+    communities = org.wikisubmission.android.features.communities.CommunityReads(rest, org.wikisubmission.android.offline.PackedCommunities(content, packs)) { lat, lon -> places.zone(lat, lon) }
     player = Player(this)
     player.inFront = { started > 0 }
     recitation = Recitation(this, player, catalog, settings)

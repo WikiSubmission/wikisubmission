@@ -39,6 +39,7 @@ export {
   libraryText,
   libraryWork,
   listedLibrary,
+  recentLibrary,
   SHELF_VISIBILITIES,
   type ShelfVisibility,
 } from "./library.ts";

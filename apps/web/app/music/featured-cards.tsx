@@ -7,6 +7,8 @@ import {
   focusRing,
   HeartGlyph,
   MusicGlyph,
+  PauseGlyph,
+  PlayGlyph,
   Rail,
   Shelf,
   ShuffleGlyph,
@@ -73,7 +75,15 @@ export function MusicHead({
  * the featured tracks on from this one, or plays and pauses the one already playing, whose
  * capsule reads Playing while it plays.
  */
-function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track> }) {
+export function FeaturedCard({
+  track,
+  list,
+  latest = false,
+}: {
+  latest?: boolean;
+  track: Track;
+  list: ReadonlyArray<Track>;
+}) {
   const music = useMusic();
   const live = music?.current?.id === track.id;
   const playing = live && !music?.paused;
@@ -83,16 +93,24 @@ function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track
       art={
         <Artwork src={track.artwork} seed={track.id} size="fill" glyph={false} className="h-full" />
       }
-      size="fill"
-      sizes="(min-width: 1280px) 595px, (min-width: 768px) 50vw, 83vw" // tokens-allow: a responsive image hint for the browser, not a visual value
+      size={latest ? "compact" : "fill"}
+      sizes={latest ? "100vw" : "(min-width: 1280px) 595px, (min-width: 768px) 50vw, 83vw"} // tokens-allow: a responsive image hint for the browser, not a visual value
       label={track.title}
       shade={Boolean(track.artwork)}
-      mark={track.artwork ? null : <MusicGlyph className="size-icon-lg" />}
+      mark={
+        latest ? (
+          <span className="day-cover-pill bar-float">
+            {playing ? <PauseGlyph aria-hidden /> : <PlayGlyph aria-hidden />}
+          </span>
+        ) : track.artwork ? null : (
+          <MusicGlyph className="size-icon-lg" />
+        )
+      }
     >
       <div className="day-cover-eyebrow">
         <span className="day-cover-pill bar-float">
           <Text as="span" font="caption" weight="semibold" color="primary">
-            {playing ? "Playing" : "Featured"}
+            {playing ? "Playing" : latest ? "Latest release" : "Featured"}
           </Text>
         </span>
       </div>

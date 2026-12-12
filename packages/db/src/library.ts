@@ -249,6 +249,30 @@ export type LibraryGap = keyof typeof LIBRARY_GAPS;
 export const libraryGap = (raw: string | undefined): LibraryGap | undefined =>
   raw && raw in LIBRARY_GAPS ? (raw as LibraryGap) : undefined;
 
+async function libraryTiles(db: WsClient, rows: LibraryEntry[]) {
+  const extras = await libraryExtras(db, rows);
+  return rows.map(
+    (r): LibraryTile => ({
+      ...r,
+      cover: (r.id && extras[r.id]?.cover) || null,
+      contents: (r.id && extras[r.id]?.contents) || [],
+    }),
+  );
+}
+
+export async function recentLibrary(db: WsClient, shelves: string[], limit: number) {
+  if (!shelves.length) return [];
+  const { data, error } = await db
+    .from("library_catalog")
+    .select("*")
+    .in("shelf_id", shelves)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(limit);
+  if (error) throw error;
+  return libraryTiles(db, data);
+}
+
 export async function libraryEntries(
   db: WsClient,
   options: {
@@ -311,15 +335,8 @@ export async function libraryEntries(
   const { data, error } = await query;
   if (error) throw error;
   const rows = (data ?? []).slice(0, limit);
-  const extras = await libraryExtras(db, rows);
   return {
-    rows: rows.map(
-      (r): LibraryTile => ({
-        ...r,
-        cover: (r.id && extras[r.id]?.cover) || null,
-        contents: (r.id && extras[r.id]?.contents) || [],
-      }),
-    ),
+    rows: await libraryTiles(db, rows),
     more: (data ?? []).length > limit,
     page,
   };
@@ -351,15 +368,8 @@ export async function libraryFound(
     .range((page - 1) * limit, page * limit);
   if (error) throw error;
   const rows = (data ?? []).slice(0, limit);
-  const extras = await libraryExtras(db, rows);
   return {
-    rows: rows.map(
-      (r): LibraryTile => ({
-        ...r,
-        cover: (r.id && extras[r.id]?.cover) || null,
-        contents: (r.id && extras[r.id]?.contents) || [],
-      }),
-    ),
+    rows: await libraryTiles(db, rows),
     more: (data ?? []).length > limit,
     page,
   };

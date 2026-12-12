@@ -147,6 +147,9 @@ a haptic (`Favorites.set`).
 
 ### Pages
 
+On the website, `/media` uses the same player, track rows and artist portraits as Music.
+The cover features the latest release. The shelf below it uses the date each track was added.
+
 An artist's page: their picture behind their name (the `echo` backdrop where there is none), Play and
 Shuffle; Featured; Tracks, each row with the year and whoever else it is by; About, their bio;
 and Collaborators, the artists they share tracks with.

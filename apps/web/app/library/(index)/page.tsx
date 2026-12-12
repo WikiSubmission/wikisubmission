@@ -5,6 +5,7 @@ import {
   libraryLeaves,
   libraryShelves,
   listedLibrary,
+  recentLibrary,
   type WsClient,
 } from "@ws/db";
 import { Grid, Page, PageHeader, Pagination, Text, TileLink, VStack } from "@ws/ui";
@@ -14,6 +15,7 @@ import { WorkCard } from "../../../components/library/work-card";
 import { ShelfName } from "../../../components/shelf-name";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { LIBRARY_LEDE } from "../../../content/library";
+import { RECENTLY_ADDED } from "../../../content/shelves";
 import { publicLibrary } from "../../../lib/library";
 import { librarySectionTone, shelfLook } from "../../../lib/library/labels";
 import { JsonLd } from "../../../lib/meta/json-ld";
@@ -63,24 +65,35 @@ export default async function LibraryPage({
     getTopicsOrNone(),
   ]);
   const kinds = subjectKinds(topics);
-  const shown = await Promise.all(
-    listedLibrary(sections).map(async (section) => {
-      const leaves = libraryLeaves(section).filter((l) => counts[l.id]);
-      const rows = await Promise.all(
-        leaves.map(async (leaf) => ({
-          leaf,
-          ...(await libraryEntries(db, {
-            shelf: leaf.id,
-            sort: leaf.sort,
-            limit: ROW,
+  const listed = listedLibrary(sections);
+  const [recent, shown] = await Promise.all([
+    recentLibrary(
+      db,
+      listed
+        .flatMap(libraryLeaves)
+        .filter((l) => counts[l.id])
+        .map((l) => l.id),
+      ROW,
+    ),
+    Promise.all(
+      listed.map(async (section) => {
+        const leaves = libraryLeaves(section).filter((l) => counts[l.id]);
+        const rows = await Promise.all(
+          leaves.map(async (leaf) => ({
+            leaf,
+            ...(await libraryEntries(db, {
+              shelf: leaf.id,
+              sort: leaf.sort,
+              limit: ROW,
+            })),
           })),
-        })),
-      );
-      // How many works the section holds, for its door.
-      const count = leaves.reduce((n, l) => n + (counts[l.id] ?? 0), 0);
-      return { section, rows, count };
-    }),
-  );
+        );
+        // How many works the section holds, for its door.
+        const count = leaves.reduce((n, l) => n + (counts[l.id] ?? 0), 0);
+        return { section, rows, count };
+      }),
+    ),
+  ]);
   const held = shown.filter((s) => s.rows.length);
   return (
     <Page header={<PageHeader title="Library" lede={LIBRARY_LEDE} />} backdrop="shelves">
@@ -102,7 +115,7 @@ export default async function LibraryPage({
                 plain
                 href={`/library/${section.slug}`}
                 aria-label={`${section.title}, ${count} ${count === 1 ? "work" : "works"}`}
-                className="aspect-tile flex-col justify-between"
+                className="flex-col gap-sm justify-between"
               >
                 <Text as="span" font="heading">
                   {section.title}
@@ -114,6 +127,7 @@ export default async function LibraryPage({
             ))}
           </Grid>
         ) : null}
+        {recent.length ? <ShelfRow level="section" title={RECENTLY_ADDED} works={recent} /> : null}
         {held.length ? (
           held.map(({ section, rows }) =>
             section.series.length ? (
@@ -123,9 +137,13 @@ export default async function LibraryPage({
                 spacing="lg"
                 aria-labelledby={`library-${section.slug}`}
               >
-                <Text as="h2" font="title" id={`library-${section.slug}`}>
-                  {section.title}
-                </Text>
+                <ShelfName
+                  level="h2"
+                  font="title"
+                  id={`library-${section.slug}`}
+                  title={section.title}
+                  href={`/library/${section.slug}`}
+                />
                 {rows.map(({ leaf, rows: works }) => (
                   <ShelfRow
                     key={leaf.id}
@@ -137,7 +155,12 @@ export default async function LibraryPage({
               </VStack>
             ) : (
               <section key={section.id} aria-label={section.title}>
-                <ShelfRow level="section" title={section.title} works={rows[0]?.rows ?? []} />
+                <ShelfRow
+                  level="section"
+                  href={`/library/${section.slug}`}
+                  title={section.title}
+                  works={rows[0]?.rows ?? []}
+                />
               </section>
             ),
           )

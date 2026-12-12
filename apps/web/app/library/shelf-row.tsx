@@ -6,8 +6,7 @@ import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
 /**
  * A shelf as a row that scrolls sideways under its name, its works drawn by the shelf's look
  * (`shelfLook`, the look most of its works take). A series' name, given an `href`, is the way in
- * to the whole series, with a chevron; a section's own name is a plain heading, since the
- * Library's bar is the way to a section. `level` is its heading's place: a section's own shelf
+ * to the whole series, with a chevron; a section links to its page from the Library. `level` is its heading's place: a section's own shelf
  * stands at the section's size, a series a step beneath.
  */
 export function ShelfRow({

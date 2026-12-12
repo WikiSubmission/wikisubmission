@@ -506,6 +506,22 @@ begin
   if n <> 1 then raise exception 'a prayer email''s unsubscribe left prayer emails on'; end if;
   select count(*) into n from public.preferences where user_id = member and key = 'email.fasting';
   if n <> 0 then raise exception 'a prayer email''s unsubscribe touched fasting'; end if;
+  -- Activity is one log of pushes and emails: the announcement's email joins its push in one row,
+  -- the day's email and the prayer's are rows of their own, and a channel narrows the log.
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', developer, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.notification_activity() a
+  where a.key = 'announcements:' || announcement and a.devices = 2
+    and (a.channels->>'ios')::integer = 1 and (a.channels->>'email')::integer = 1;
+  if n <> 1 then raise exception 'activity did not join an announcement''s email to its push'; end if;
+  select count(*) into n from public.notification_activity() a
+  where (a.key = 'day.verse:' || current_date and a.stream = 'day.verse')
+    or (a.key = 'prayer.noon:' || current_date and a.stream = 'prayer.noon');
+  if n <> 2 then raise exception 'activity did not list the emails of the day and of a prayer'; end if;
+  select count(*) into n from public.notification_activity(p_channel => 'email') a
+  where a.channels ? 'ios';
+  if n <> 0 then raise exception 'activity narrowed to email still counted a push'; end if;
+  execute 'reset role';
   -- The link at an email's foot reads and sets every kind of email for its member, signed out; a
   -- wrong token reads nothing, and a key that is no kind of email is refused.
   execute 'set local role anon';

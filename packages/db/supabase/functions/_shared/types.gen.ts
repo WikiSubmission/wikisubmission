@@ -1141,14 +1141,14 @@ isOneToOne: false
                   ]
                 },"notification_emails": {
                   Row: {
-                    "announcement_id": string | null,"created_at": string,"day": string | null,"error": string | null,"id": string,"key": string | null,"message_id": string | null,"sent_at": string | null,"status": string,"unsubscribe_hash": string,"user_id": string
+                    "announcement_id": string | null,"body": string | null,"created_at": string,"day": string | null,"error": string | null,"id": string,"key": string | null,"message_id": string | null,"sent_at": string | null,"status": string,"subject": string | null,"title": string | null,"unsubscribe_hash": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "announcement_id"?: string | null,"created_at"?: string,"day"?: string | null,"error"?: string | null,"id"?: string,"key"?: string | null,"message_id"?: string | null,"sent_at"?: string | null,"status": string,"unsubscribe_hash": string,"user_id": string
+                    "announcement_id"?: string | null,"body"?: string | null,"created_at"?: string,"day"?: string | null,"error"?: string | null,"id"?: string,"key"?: string | null,"message_id"?: string | null,"sent_at"?: string | null,"status": string,"subject"?: string | null,"title"?: string | null,"unsubscribe_hash": string,"user_id": string
                   }
                   Update: {
-                    "announcement_id"?: string | null,"created_at"?: string,"day"?: string | null,"error"?: string | null,"id"?: string,"key"?: string | null,"message_id"?: string | null,"sent_at"?: string | null,"status"?: string,"unsubscribe_hash"?: string,"user_id"?: string
+                    "announcement_id"?: string | null,"body"?: string | null,"created_at"?: string,"day"?: string | null,"error"?: string | null,"id"?: string,"key"?: string | null,"message_id"?: string | null,"sent_at"?: string | null,"status"?: string,"subject"?: string | null,"title"?: string | null,"unsubscribe_hash"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1913,7 +1913,7 @@ isOneToOne: false
                            },
 "announcement_people":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_role"?: Database["public"]['Enums']["app_role"] }; Returns: {
-              "email": string,"emailed": boolean,"id": string,"ios": number,"muted": boolean,"name": string,"role": Database["public"]['Enums']["app_role"],"total": number,"web": number
+              "android": number,"email": string,"emailed": boolean,"id": string,"ios": number,"muted": boolean,"name": string,"role": Database["public"]['Enums']["app_role"],"total": number,"web": number
             }[]
                            },
 "announcement_reach":
@@ -2228,8 +2228,8 @@ isOneToOne: false
             }[]
                            },
 "notification_activity":
-{ Args: { "p_limit"?: number,"p_status"?: string }; Returns: {
-              "body": string,"counts": Json,"devices": number,"due": string,"errors": Json,"guests": number,"key": string,"last_due": string,"late": number,"people": number,"sample": Json,"stream": string,"test": boolean,"title": string
+{ Args: { "p_channel"?: string,"p_limit"?: number,"p_status"?: string }; Returns: {
+              "body": string,"channels": Json,"counts": Json,"devices": number,"due": string,"errors": Json,"guests": number,"key": string,"last_due": string,"late": number,"people": number,"sample": Json,"stream": string,"test": boolean,"title": string
             }[]
                            },
 "notification_device_for":
@@ -2266,6 +2266,11 @@ isOneToOne: false
       } },
 "notification_secret_hash":
 { Args: { "secret": string }; Returns: string
+                           },
+"notification_sends":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "body": string,"channel": string,"device": string,"due": string,"error": string,"grp": string,"id": string,"label": string,"owner": string,"sent_at": string,"status": string,"stream": string,"test": boolean,"title": string
+            }[]
                            },
 "order_whats_new_features":
 { Args: { "p_edition": string,"p_order": (string)[] }; Returns: undefined

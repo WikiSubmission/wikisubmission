@@ -92,8 +92,9 @@ struct Artist: Decodable, Identifiable, Hashable {
   }
 }
 
-/// The catalog, read once a launch and shared: every published track the newest first, the
-/// genres with a track, and the artists of the tracks in the contributors' order. The last copy
+/// The catalog, read once a launch and again each time Music's front comes into view (`engaged`),
+/// and shared: every published track the newest first, the genres with a track, and the artists
+/// of the tracks in the contributors' order. The last copy
 /// read is kept on the phone (`Kept`), so the lists open with no connection; a track still needs
 /// the network to play.
 @MainActor @Observable
@@ -105,6 +106,19 @@ final class Music {
   private(set) var artists: [Artist] = []
 
   private static let columns = "id, slug, title, released, featured, audio_path, cover_path, duration, lyrics, genre:music_genres(id, slug, name), credits:music_track_artists(position, artist:music_artists(id, slug, name, bio, image_path))"
+
+  /// Whether a read again is under way, so two never run at once.
+  private var readingAgain = false
+
+  /// The catalog read again as the reader turns to Music, once the launch's own read has landed:
+  /// a track published since shows without a pull or a restart. It has no interval to wait out,
+  /// as the packs' checks have, and a read that fails leaves the lists as they stand.
+  func engaged() async {
+    guard tracks.value != nil, !readingAgain else { return }
+    readingAgain = true
+    defer { readingAgain = false }
+    await load(again: true)
+  }
 
   func load(again: Bool = false) async {
     if tracks.value != nil, !again { return }
@@ -119,7 +133,8 @@ final class Music {
           .order("created_at", ascending: false)
           .execute().data
       }
-      tracks = .loaded(rows)
+      // A read again that found nothing new leaves the lists untouched.
+      if tracks.value != rows { tracks = .loaded(rows) }
       // The genres and artists in the contributors' order, not the tracks'.
       var seenGenres: [String: Track.Genre] = [:]
       for track in rows { if let genre = track.genre { seenGenres[genre.id] = genre } }

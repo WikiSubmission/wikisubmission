@@ -638,6 +638,15 @@ struct AskSection: View {
       }
     }
     .arrival(arrival)
+    // Read again each time the section comes back into view (`Suggestions.engaged`): a new day's
+    // questions are dealt in place of the ones standing, and the same ones keep their order.
+    .onAppear {
+      Task {
+        await Suggestions.shared.engaged()
+        let read = Suggestions.shared.questions
+        if !questions.isEmpty, !read.isEmpty, Set(read) != Set(questions) { questions = read.shuffled() }
+      }
+    }
     .task {
       // The questions the phone kept from the last read stand at once; only the first read on an
       // install waits on the network, and those come in rather than appear.

@@ -69,8 +69,15 @@ struct QuranHome: View {
     .background(WSTokens.Color.page.ignoresSafeArea())
     .navigationTitle("Quran")
     // The packs are checked each time the tab comes into view (`Packs.engaged`); the names it
-    // holds are read again by the app as a newer Quran lands.
-    .onAppear { Packs.engaged() }
+    // holds are read again by the app as a newer Quran lands. The day's verse is read again too
+    // (`Suggestions.engaged`), and a new day's goes on to the widget.
+    .onAppear {
+      Packs.engaged()
+      Task {
+        await Suggestions.shared.engaged()
+        await VerseWidgetShare.update()
+      }
+    }
     .sheet(item: $sheet) { BookSheet(shelf: $0.shelf, listed: $0.listed).environment(router) }
     .task {
       await catalog.load()

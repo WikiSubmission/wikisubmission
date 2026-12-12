@@ -39,6 +39,8 @@ struct MusicHome: View {
     .navigationTitle("Music")
     .appSearchable(text: $query, prompt: "Tracks and artists")
     .task { await music.load() }
+    // Read again each time the tab comes into view, so a track published since shows.
+    .onAppear { Task { await music.engaged() } }
     .task(id: router.pendingMusic) { await takeLink() }
     .refreshable { await music.load(again: true) }
   }

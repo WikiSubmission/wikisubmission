@@ -143,7 +143,12 @@ app implements the same thing against the same server.
   credits). What a signed-in reader read of the Library is kept apart (`Kept/Account`), never
   given to a guest and removed at sign-out, since it may hold a private source; the account's
   profile is kept there too (as `profile` in `Kept/Account`), shown at launch before the sync reads
-  it again, and a sync that misses it leaves the copy shown and the step failed. A copy not
+  it again, and a sync that misses it leaves the copy shown and the step failed. Music's catalog
+  and the day's verse and questions are read once a launch and again each time the reader turns
+  to them, with no interval to wait out: the catalog as the Music tab comes into view
+  (`Music.engaged`), the day's as Explore or the Quran tab does (`Suggestions.engaged`), where a
+  new day's questions are dealt in place of the ones standing and its verse goes on to the
+  widget. A read again that fails leaves what stands. A copy not
   written again in 60 days is removed at launch. A track tapped with no connection pauses rather
   than seeming to play.
 - Pictures (`Offline/RemoteImage.swift`, called as `AsyncImage` is): a picture seen before shows
@@ -168,6 +173,8 @@ app implements the same thing against the same server.
   the same either way. `quran_chapter_words` and the word search (`LocalSearch.kt`) are worked
   out on the phone as on iOS. The day's verse, recitations and everything an account keeps stay
   online; bookmarks are kept on the phone (`LocalStore.kt`).
+- Music's catalog is read once a launch and again each time Music's front comes onto the screen
+  (`MusicCatalog.engaged`), as on iOS. The day's verse is read each time its card is shown.
 - Settings has the Offline row (Ready, Downloading, Not downloaded yet, Needs a connection), with
   no page behind it while there is one pack.
 
@@ -191,7 +198,8 @@ the Library and the communities.
   pull where the last check in passing was recent: the screens asked as they opened but kept to
   the interval. Sarim asked for the same of the other synced data, so the Library's and the
   Quran's screens ask as the communities' do. What is read once a launch and has no interval to
-  cut short (Music's catalog, Explore's questions and day) is as it was.
+  cut short (Music's catalog, the day's verse and questions) is read again as its page comes
+  into view, which Sarim asked for next. No least time stands between two such reads.
 - 2026-12-10: The account's profile is kept on the phone on both apps, so a signed-in reader's
   name, picture and role show with no connection: on iOS with the account's `Kept` copies, on
   Android sealed in the vault beside the session, under its owner's id.

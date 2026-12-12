@@ -2,9 +2,9 @@ import Foundation
 import Supabase
 
 /// What the daily run wrote for the front (`quran_days`, `quran_suggestions`): today's verse and
-/// its theme, and the questions the chat opens on. Read once a launch and shared; the last copy
-/// read is kept on the phone (`Kept`) and shown when there is no connection, the day it was for
-/// standing in for today.
+/// its theme, and the questions the chat opens on. Read once a launch and again each time Explore
+/// or the Quran tab comes into view (`engaged`), and shared; the last copy read is kept on the
+/// phone (`Kept`) and shown when there is no connection, the day it was for standing in for today.
 @MainActor @Observable
 final class Suggestions {
   static let shared = Suggestions()
@@ -45,6 +45,10 @@ final class Suggestions {
   /// Figures to look for (Abraham, Moses), each a search, in the run's order.
   private(set) var figures: [Card] = []
   private var loaded = false
+  /// Whether the launch's own read has landed, after which `engaged` reads again.
+  private var landed = false
+  /// Whether a read again is under way, so two never run at once.
+  private var readingAgain = false
 
   /// The site's shelves until the run has written any (`fallback-suggestions.ts`), each with its
   /// note and the passages it opens.
@@ -80,9 +84,20 @@ final class Suggestions {
     if today == nil { today = Kept.held([Today].self, "quran-day")?.first }
   }
 
-  func load() async {
-    if loaded { return }
+  /// What the run wrote read again as the reader turns to a page that shows it, once the launch's
+  /// own read has landed: a phone left open past the run comes to the new day's verse and
+  /// questions without a restart. It has no interval to wait out, as the packs' checks have.
+  func engaged() async {
+    guard landed, !readingAgain else { return }
+    readingAgain = true
+    defer { readingAgain = false }
+    await load(again: true)
+  }
+
+  func load(again: Bool = false) async {
+    if loaded, !again { return }
     loaded = true
+    defer { landed = true }
     let date = Self.todayUTC()
     async let day = Kept.read([Today].self, "quran-day") {
       try await Backend.client.from("quran_days").select("theme, verse_id").eq("date", value: date).limit(1).execute().data

@@ -41,6 +41,8 @@ data class ChatMessage(
   val question: String? = null,
   val sealed: String? = null,
   val followUps: List<String> = emptyList(),
+  /** Its words held back, because the account can no longer read what it drew on. */
+  val withheld: Boolean = false,
 )
 
 /**
@@ -61,6 +63,13 @@ class ChatSession(
   var aboutSura by mutableStateOf<Int?>(null)
   var conversation: UUID? = null
     private set
+
+  /** Whether a kept conversation is being read in. */
+  var opening by mutableStateOf(false)
+    private set
+
+  /** A guest's link and how many turns it holds, so it is made again once more is said. */
+  var guestLink: Pair<Int, String>? = null
   private var inFlight: Job? = null
 
   /** The message the field waits on; once its answer is done the field is let go while follow-ups come. */
@@ -94,8 +103,61 @@ class ChatSession(
     unshown = StringBuilder()
   }
 
+  /**
+   * A kept conversation, in place of what is here, as the iOS app's `load`: its turns, a withheld
+   * answer's words left out, and an answer cut short asked again under its own send.
+   */
+  suspend fun load(id: UUID, conversations: Conversations, failedWords: String) {
+    opening = true
+    try {
+      val stored = conversations.messages(id)
+      conversation = id
+      val read =
+        stored.map { turn ->
+          ChatMessage(turn.role, if (turn.withheld) "" else turn.text, sources = turn.sources, cutShort = turn.status != "done", withheld = turn.withheld)
+        }.toMutableList()
+      val last = stored.lastOrNull()
+      if (last != null && last.role == ASSISTANT && last.status != "done" && stored.size >= 2) {
+        runCatching { conversations.requests(id) }.getOrNull()?.get(last.seq)?.let { request ->
+          read[read.lastIndex] = read.last().copy(request = request, question = stored[stored.size - 2].text)
+        }
+      }
+      messages.clear()
+      messages += read
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+      throw cancelled
+    } catch (failed: Exception) {
+      messages.clear()
+      messages += ChatMessage(ASSISTANT, failedWords, failed = true)
+    } finally {
+      opening = false
+    }
+  }
+
+  /** A new conversation: nothing said, and what it was about let go. */
+  fun clear(stoppedWords: String) {
+    stop(stoppedWords)
+    messages.clear()
+    conversation = null
+    guestLink = null
+    aboutVerse = null
+    aboutSura = null
+  }
+
+  /**
+   * Whether the chat can be shared as it stands, as the iOS app's `canShare`: a kept conversation
+   * once anything is answered; a guest's when every answer is whole and sealed, since an answer
+   * drawn on protected material has no seal and keeps the chat off any link.
+   */
+  fun canShare(signedIn: Boolean): Boolean {
+    if (answering || messages.firstOrNull()?.role != USER || messages.none { it.role == ASSISTANT }) return false
+    if (messages.any { it.failed || it.withheld || it.stopped || it.cutShort }) return false
+    if (signedIn) return conversation != null
+    return messages.all { it.role != ASSISTANT || it.sealed != null }
+  }
+
   fun ask(question: String, request: UUID, deep: Boolean, signedIn: Boolean, fellBack: Boolean = false) {
-    val turns = messages.filter { !it.failed }.map { AssistantClient.Turn(it.role, it.text) }
+    val turns = messages.filter { !it.failed && !it.withheld }.map { AssistantClient.Turn(it.role, it.text) }
     if (signedIn && conversation == null) conversation = UUID.randomUUID()
     val pending = ChatMessage(ASSISTANT, "", request = request, question = question, fellBack = fellBack)
     messages += ChatMessage(USER, question)
@@ -240,11 +302,17 @@ class ChatPreferences(private val store: LocalStore) {
  * while it is still answering takes it up again, and any other new chat takes its place, ending
  * any answer the old one had on its way.
  */
-class Chats(private val client: AssistantClient, private val scope: CoroutineScope, val preferences: ChatPreferences) {
+class Chats(val client: AssistantClient, private val scope: CoroutineScope, val preferences: ChatPreferences) {
   var current: ChatSession? = null
     private set
 
   /** The session a chat screen shows, by the id it keeps across a rotation. */
+  /**
+   * The id a chat opening a kept conversation takes: the current one's where it already holds
+   * that conversation, else a new one.
+   */
+  fun resuming(conversation: UUID): String = current?.takeIf { it.conversation == conversation }?.id ?: UUID.randomUUID().toString()
+
   fun session(id: String, stoppedWords: String): ChatSession {
     current?.let { if (it.id == id) return it }
     current?.stop(stoppedWords)

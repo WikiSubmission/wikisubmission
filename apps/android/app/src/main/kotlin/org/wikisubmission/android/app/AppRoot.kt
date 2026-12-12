@@ -167,8 +167,11 @@ import org.wikisubmission.tokens.WSTokens
 
 @Serializable private data class GenrePage(val slug: String)
 
-/** SubmissionAI's chat, `draft` standing in its field where it is not empty. */
-@Serializable private data class ChatPage(val draft: String = "")
+/** SubmissionAI's chat, `draft` standing in its field where it is not empty, or a kept `conversation` carried on. */
+@Serializable private data class ChatPage(val draft: String = "", val conversation: String = "")
+
+/** The account's kept chats. */
+@Serializable private data object ChatList
 
 /**
  * The app's frame, as the iOS app's root: the rooms behind a floating tab bar, Explore first, each
@@ -502,8 +505,17 @@ private fun androidx.navigation.NavGraphBuilder.chat(app: WikiSubmissionApp, nav
   composable<ChatPage> { entry ->
     val page = entry.toRoute<ChatPage>()
     VerseHost(app, nav) { onVerse ->
-      ChatScreen(page.draft.ifEmpty { null }, onBack = { nav.popBackStack() }, onVerse = onVerse, onRoute = { nav.show(it) })
+      ChatScreen(
+        page.draft.ifEmpty { null },
+        page.conversation.ifEmpty { null }?.let { runCatching { java.util.UUID.fromString(it) }.getOrNull() },
+        onBack = { nav.popBackStack() },
+        onVerse = onVerse,
+        onRoute = { nav.show(it) },
+      )
     }
+  }
+  composable<ChatList> {
+    org.wikisubmission.android.features.assistant.ChatsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.show(Route.Chat(conversation = it)) })
   }
 }
 
@@ -718,8 +730,9 @@ private fun NavController.show(route: Route) {
     // A chat opened over the chat takes its place.
     is Route.Chat -> {
       val overChat = currentDestination?.hasRoute<ChatPage>() == true
-      navigate(ChatPage(route.draft.orEmpty())) { if (overChat) popUpTo<ChatPage> { inclusive = true } }
+      navigate(ChatPage(route.draft.orEmpty(), route.conversation?.toString().orEmpty())) { if (overChat) popUpTo<ChatPage> { inclusive = true } }
     }
+    Route.Chats -> navigate(ChatList) { launchSingleTop = true }
     is Route.Document -> {
       val overDocument = currentDestination?.hasRoute<Doc>() == true
       navigate(Doc(BookDocument.key(route.appendix), route.block ?: -1)) { if (overDocument) popUpTo<Doc> { inclusive = true } }

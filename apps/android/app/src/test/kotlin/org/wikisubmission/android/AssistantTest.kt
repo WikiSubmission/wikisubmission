@@ -7,10 +7,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.wikisubmission.android.design.deal
 import org.wikisubmission.android.features.assistant.AiText
+import org.wikisubmission.android.features.assistant.Allowance
+import org.wikisubmission.android.features.assistant.AllowanceStore
+import org.wikisubmission.android.features.assistant.Conversations
 import org.wikisubmission.android.features.assistant.AssistantClient
 import org.wikisubmission.android.features.assistant.AssistantClient.Part
 import org.wikisubmission.android.features.assistant.ChatSession
 import org.wikisubmission.android.features.quran.VerseKey
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 class AssistantTest {
   @Test fun readsTheStreamLineByLine() {
@@ -81,5 +88,39 @@ class AssistantTest {
     assertEquals(5, rows.sumOf { it.size })
     assertEquals(listOf(listOf("only")), deal(listOf("only"), 3))
     assertTrue(deal(emptyList(), 3).isEmpty())
+  }
+
+  @Test fun readsTheDaysAllowanceAndHowNearItsLimitIs() {
+    val day = Allowance.of(Json.parseToJsonElement("""{"messages":20,"deeper":5,"messagesUsed":18,"deeperUsed":1,"resetsAt":"2026-12-12T00:00:00Z"}""").jsonObject)!!
+    assertEquals(2, day.messagesLeft)
+    // Each deeper answer is a message too, so never more are left than messages.
+    assertEquals(2, day.deeperLeft)
+    assertEquals(Allowance.Level.Low, day.level)
+    assertEquals(Instant.parse("2026-12-12T00:00:00Z"), day.resetsAt)
+    assertEquals(Allowance.Level.Half, day.copy(messagesUsed = 12).level)
+    assertEquals(Allowance.Level.Ample, day.copy(messagesUsed = 0).level)
+    assertEquals(Allowance.Level.Low, day.copy(messagesUsed = 25).level)
+    assertEquals(0, day.copy(messagesUsed = 25).messagesLeft)
+    assertNull(Allowance.of(Json.parseToJsonElement("""{"error":"limit"}""").jsonObject))
+  }
+
+  @Test fun saysWhenTheDayTurns() {
+    val words = AllowanceStore.Words("now", "in <1m", { "in ${it}m" }, { h, m -> "in ${h}h ${m}m" })
+    val at = Instant.parse("2026-12-12T00:00:00Z")
+    fun said(secondsBefore: Long) = AllowanceStore.describe(at, at.minusSeconds(secondsBefore), ZoneOffset.UTC, words).substringBefore(",")
+    assertEquals("now", said(0))
+    assertEquals("in <1m", said(30))
+    assertEquals("in 5m", said(5 * 60))
+    assertEquals("in 3h 12m", said(3 * 3600 + 12 * 60))
+  }
+
+  @Test fun readsAConversationsRowAndTidiesItsTitle() {
+    val row = Conversations.Row.of(Json.parseToJsonElement("""{"id":"0B6A4B3E-2F6C-4F7E-9A51-3C2D1E0F9A88","title":"Arabic","updated_at":"2026-12-11T19:00:00.123456+00:00","share_id":null}""").jsonObject)!!
+    assertEquals("0b6a4b3e-2f6c-4f7e-9a51-3c2d1e0f9a88", row.id.toString())
+    assertEquals(Instant.parse("2026-12-11T19:00:00.123456Z"), row.updatedAt)
+    assertNull(row.shareId)
+    assertNull(Conversations.Row.of(Json.parseToJsonElement("""{"title":"no id"}""").jsonObject))
+    assertEquals("Why Arabic", Conversations.tidy("  Why \n  Arabic "))
+    assertEquals(Conversations.TITLE_LIMIT, Conversations.tidy("a".repeat(300)).length)
   }
 }

@@ -81,9 +81,19 @@ class Rest(
 
   override suspend fun call(function: String, arguments: JsonObject): JsonArray = value(function, arguments).jsonArray
 
-  override suspend fun value(function: String, arguments: JsonObject): JsonElement =
+  override suspend fun value(function: String, arguments: JsonObject): JsonElement = rpc(function, arguments)
+
+  /**
+   * A database function's answer, ordered and cut by `query` as a table's rows are
+   * (`order`, `offset`, `limit`), for a function that returns rows.
+   */
+  suspend fun rpc(function: String, arguments: JsonObject, vararg query: Pair<String, String>): JsonElement =
     withContext(Dispatchers.IO) {
-      http.newCall(post("$base/rest/v1/rpc/$function", arguments)).execute().use { response ->
+      val url =
+        "$base/rest/v1/rpc/$function".toHttpUrl().newBuilder()
+          .apply { for ((name, value) in query) addQueryParameter(name, value) }
+          .build()
+      http.newCall(post(url.toString(), arguments)).execute().use { response ->
         val body = response.body.string()
         if (!response.isSuccessful) throw RestException(response.code, body)
         Json.parseToJsonElement(body)

@@ -103,6 +103,15 @@ class WikiSubmissionApp : Application() {
 
   /** The questions the chat opens on. */
   lateinit var chatQuestions: ChatQuestions
+
+  /** The account's kept conversations with SubmissionAI. */
+  lateinit var conversations: org.wikisubmission.android.features.assistant.Conversations
+
+  /** The day's allowance of SubmissionAI, for the chat's bar and the Usage sheet. */
+  lateinit var allowance: org.wikisubmission.android.features.assistant.AllowanceStore
+
+  /** What a question may draw on: Everything or a Library section. */
+  lateinit var scopes: org.wikisubmission.android.features.assistant.Scopes
     private set
 
   lateinit var music: MusicCatalog
@@ -151,6 +160,7 @@ class WikiSubmissionApp : Application() {
     // SubmissionAI's choice is asked again, as the iOS app's Reset clears it.
     aiConsent.reset()
     chats.reset(getString(R.string.chat_stopped))
+    allowance.reset()
     settings.reset()
     recent.reset()
     ordering.reset()
@@ -217,7 +227,11 @@ class WikiSubmissionApp : Application() {
     aiConsent = AIConsent(store)
     chatQuestions = ChatQuestions(rest, store)
     account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history, favorites = favorites)
-    chats = Chats(AssistantClient(AppConfig.aiUrl, AppConfig.supabaseAnonKey, aiConsent, token = { account.accessToken() }), scope, ChatPreferences(store))
+    val assistant = AssistantClient(AppConfig.aiUrl, AppConfig.supabaseAnonKey, aiConsent, token = { account.accessToken() })
+    chats = Chats(assistant, scope, ChatPreferences(store))
+    conversations = org.wikisubmission.android.features.assistant.Conversations({ account.signedTables() }, AppConfig.siteUrl)
+    allowance = org.wikisubmission.android.features.assistant.AllowanceStore(assistant, { account.signedTables() })
+    scopes = org.wikisubmission.android.features.assistant.Scopes(library, getString(R.string.everything))
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {

@@ -190,16 +190,17 @@ private fun RowScope.BarGroup(actions: @Composable RowScope.() -> Unit) {
 }
 
 /**
- * A glyph in a bar that acts, the size of a hit, in the first ink; in the third while it cannot
- * act (`enabled`), as a step past the last verse.
+ * A glyph in a bar that acts, the size of a hit, in the first ink or the `tint` given it, as the
+ * chat's usage gauge in its level's tone; in the third while it cannot act (`enabled`), as a step
+ * past the last verse.
  */
 @Composable
-fun BarGlyph(@DrawableRes glyph: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun BarGlyph(@DrawableRes glyph: Int, label: String, enabled: Boolean = true, tint: org.wikisubmission.tokens.Tone? = null, onClick: () -> Unit) {
   Box(
     Modifier.size(WSTokens.Space.hit).clip(CircleShape).clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
-    val ink = if (enabled) WSTokens.Color.ink1 else WSTokens.Color.ink3
+    val ink = if (!enabled) WSTokens.Color.ink3 else tint ?: WSTokens.Color.ink1
     Icon(painterResource(glyph), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = ink.color)
   }
 }

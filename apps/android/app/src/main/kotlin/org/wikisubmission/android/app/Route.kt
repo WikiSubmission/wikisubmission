@@ -64,8 +64,14 @@ sealed interface Route {
 
   data object Favorites : Route
 
-  /** SubmissionAI's chat, `draft` standing in its field, never sent for the reader. */
-  data class Chat(val draft: String? = null) : Route
+  /**
+   * SubmissionAI's chat, `draft` standing in its field, never sent for the reader; or a kept
+   * `conversation` carried on.
+   */
+  data class Chat(val draft: String? = null, val conversation: java.util.UUID? = null) : Route
+
+  /** The account's kept chats with SubmissionAI. */
+  data object Chats : Route
 
   /** Whether it is one of Music's, which opens in the Music room. */
   val inMusic: Boolean get() = this is Music || this is Track || this is Artist || this is Genre || this is Tracks || this is Favorites

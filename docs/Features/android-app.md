@@ -40,13 +40,13 @@ What it has, against the iOS app:
 | Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Practices, the city; SubmissionAI, turned on or, once asked, off; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account; the Offline page, each kind of content as held, coming, waiting for Wi-Fi or not here yet, with Download now | The same, with the picture's editor, Permissions, Notices, notifications, Communities on the Offline page, Open in App Store and Write a review |
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account; the first launch's onboarding (the welcome, the religion and community for an account, the city, Ready) | The same, Apple's sheet native, the onboarding's backdrop, the earlier app's step, notifications and the arrival; what follows an account (bookmarks, history, settings) |
 | History | What was read, listened to and searched, the phone's for a guest and the account's when signed in, by period with each period folding, filtered (All, Reading, Listening, Searches) and found within; a row opens where the reader left it or runs its search again, a swipe forgets it, the menu pauses or forgets the last hour, today or everything | The same, with the questions asked of SubmissionAI |
-| SubmissionAI | Its consent, asked once at the root after the onboarding, again before a question while it is off, and in Settings; the chat from Explore's card or a question under it: the invitation with the questions drifting in rows, the question waiting in the field, Fast and Deeper for an account, the answer written as it streams with its footnotes, links and citations, Verses, Documents and the Library's excerpts, Copy, Related, Stop, Try again, Still working, the move to Fast once the deeper answers are spent, and each refusal with its reset and Sign in; New chat | The same, with Chats, Share, the allowance's gauge, Answers from, an attachment, and Ask from Search, the reader, a verse, a work and a subject |
+| SubmissionAI | Its consent, asked once at the root after the onboarding, again before a question while it is off, and in Settings; the chat from Explore's card or a question under it: the invitation with the questions drifting in rows, the question waiting in the field, Fast and Deeper for an account, the answer written as it streams with its footnotes, links and citations, Verses, Documents and the Library's excerpts, Copy, Related, Stop, Try again, Still working, the move to Fast once the deeper answers are spent, and each refusal with its reset and Sign in; New chat; the bar's usage gauge in its level's tone, opening Usage (messages and, for an account, deeper answers left, and when the day turns); More, with Chats for an account, the answer mode, Answers from (Everything or a Library section) before anything is said, then Share Chat and Delete Chat, asked first; Share under the last answer, a kept conversation's link made, copied, shared, opened or taken back, a guest's a sealed copy; Chats, an account's conversations by period, each period folding, a row carrying it on, a swipe deleting it, held Rename and Share, and More deleting the last day, week, month or all, asked first | The same, with an attachment, and Ask from Search, the reader, a verse, a work and a subject |
 | A topic's page | Its title folding into the bar, Overview (the account or the Library's entry, then its passages, a verse opening its sheet), Library (each work's statements with their quotes numbered beneath, each ending in its place), Works, the last two narrowed by kind of work, a work opening on its own screen | The same |
 | The Library | Its front with a door to each section and each shelf's works in a row; a section with its series as chips, found by words, ordered and narrowed by kind and year in Options, and Show more; the search sheet, grouped by section; a work's page with its title, credit and about, a recording or a video played in the app's player, the video in Now Playing and full screen from a citation's moment, a PDF read in place and whole from Open the PDF, shared, Read in the reader, Download, Also at, an issue's articles at their pages, its topics, a post's text with its verses linked and Arabic set right to left, a long work's contents a page at a time, About this work and Identifiers; kept as a bookmark and counted in History | The same, and Ask |
 | Music | Its own room: the featured tracks as cards (Featured or Playing, a note where there is no artwork), Favorites and Shuffle; Tracks six to a column, Genres, Artists; the field finding tracks and artists; Tracks, Artists, an artist (Featured, Tracks, About, Collaborators), a genre, Favorites (on the phone and the account); a track held or its row's menu offering Play Next, Favorite, each artist and Share; Now Playing with the heart, Lyrics, shuffle, repeat and Playing Next | The same, with AirPlay and the lyrics turned off staying off |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks, History, the introduction and appendices (with `?block=`), the Daily reading on a day, a topic, Music's pages, the Library, a section and a work | Every route |
 
-Not there yet: How to pray, SubmissionAI's chats, scopes and Ask from other screens, the communities' packs
+Not there yet: How to pray, SubmissionAI's Ask from other screens with its attachment, the communities' packs
 (Communities reads the network), notifications (the prayers' among them), widgets, and the parts of Settings those hold, with Permissions, Notices and the picture's
 editor.
 
@@ -143,6 +143,13 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   conversation grows, and `AskSection.kt` is Explore's card. The questions to ask are the ones the
   daily run writes to `quran_suggestions`, kept for a launch without a connection, else three set
   in the app; `design/Bricks.kt` lays them in rows that drift where a row is wider than the screen.
+  An account's conversations are the service's (`Conversations.kt`): listed, read back with a
+  withheld answer's words left out, renamed, shared and removed through the same tables and
+  functions as the iOS app's; a guest's chat is shared as a copy the service checks the seal of
+  (`?task=share`). The day's allowance (`Allowance.kt`) is the account's `my_ai_allowance` or
+  the service's count for a guest (`?task=allowance`), read again as each answer ends; the
+  scopes are the Library's sections (`Scopes.kt`). `ChatsScreen.kt` and `ChatShare.kt` are the
+  iOS app's Chats and share sheet.
 - **The reader's head.** The sura opens on its cover (`CoverHead.kt`), as the iOS app's does: the
   painting the screen's width, run up under the bar, faded into the dark page, the name, the
   transliteration and the facts over its foot, dark in both appearances. While the head stands
@@ -288,11 +295,24 @@ name, the account's `bookmarks` with `set_bookmark` and `remove_bookmark`, its `
 whose `android` entry the site serves (`apps/web/app/.well-known/assetlinks.json/route.ts`).
 With SubmissionAI turned on, the ai service's chat (`WS_AI_URL`), sent the question, the
 conversation's id or a guest's last turns, the mode and the account's token, never the name or
-address; the questions to ask (`quran_suggestions`), read only. The tokens (`packages/tokens`), the site's Quran face and the mark's icon script. The phone's
+address; the questions to ask (`quran_suggestions`) and the Library's sections, read only;
+the day's allowance (`my_ai_allowance`, or `?task=allowance` for a guest) and a guest's share
+(`?task=share`). Signed in, the account's `ai_conversations` and `ai_messages`, with
+`ai_conversation_messages`, `rename_ai_conversation`, `share_ai_conversation`,
+`unshare_ai_conversation` and `remove_ai_conversations`. The tokens (`packages/tokens`), the site's Quran face and the mark's icon script. The phone's
 geocoder and fused location, and Google's map where the build has its key (`ANDROID_MAPS_KEY`).
 
 ## Decisions
 
+- 2026-12-11: SubmissionAI's second step is the iOS app's Chats, Share, Usage and Answers from.
+  The attachment moves to the third step, since only Ask from a verse, a sura or a work gives a
+  chat one. Chats gathers its periods as History does on Android, by month past thirty days,
+  where iOS's Chats ends in Older. A held row raises its menu (Rename, Share) as a popover, and
+  Delete chats asks how far back in one dialog. The usage gauge is Material's speed glyph,
+  tinted by `BarGlyph`'s new `tint`, and History's period header and swipe row are shared with
+  Chats rather than copied. The signed-in flows (Chats, a kept conversation read back, an
+  account's link and Stop sharing, an account's allowance) were not run on a phone: no
+  account signs in against the local stand-in.
 - 2026-12-11: SubmissionAI comes in three steps, as the owner chose: first the consent, the chat
   and Explore's card; then Chats, Share, the allowance's gauge, Answers from and attachments; then
   Ask from Search, the reader, a verse, a work and a subject. The consent is asked on Android as on

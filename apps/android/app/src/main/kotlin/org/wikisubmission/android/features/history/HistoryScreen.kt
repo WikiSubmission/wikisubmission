@@ -316,7 +316,7 @@ private fun Note(glyph: Int, text: String) {
 
 /** A period's name with the chevron at its end that folds its rows away and opens them again. */
 @Composable
-private fun PeriodHeader(period: When, open: Boolean, toggle: () -> Unit) {
+internal fun PeriodHeader(period: When, open: Boolean, toggle: () -> Unit) {
   val turn by animateFloatAsState(if (open) 0f else -90f, label = "fold")
   Row(
     Modifier.fillMaxWidth()
@@ -334,7 +334,7 @@ private fun PeriodHeader(period: When, open: Boolean, toggle: () -> Unit) {
 /** A row a swipe from its trailing end forgets. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Forgettable(onForget: () -> Unit, content: @Composable () -> Unit) {
+internal fun Forgettable(onForget: () -> Unit, content: @Composable () -> Unit) {
   val state =
     rememberSwipeToDismissBoxState(confirmValueChange = {
       if (it == SwipeToDismissBoxValue.EndToStart) onForget()

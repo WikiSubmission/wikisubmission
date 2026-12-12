@@ -10,6 +10,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -190,6 +191,56 @@ class AssistantClient(
         if (!finished) emit(Part.Refused(Refusal.unanswered))
       }
     }.flowOn(Dispatchers.IO)
+
+  /** An answer as it goes to a guest's share link: its words, its seal, and its sources as they came. */
+  data class SharedTurn(val role: String, val text: String, val seal: String?, val sources: List<Source>)
+
+  /**
+   * Keeps a guest's chat under a link, as the site's share does (`POST ?task=share`): the service
+   * checks the seal on every answer, so the link holds its own words. Answers with the link's id.
+   */
+  suspend fun shareGuest(scope: String, turns: List<SharedTurn>): UUID =
+    withContext(Dispatchers.IO) {
+      val body =
+        buildJsonObject {
+          put("scope", scope)
+          putJsonArray("turns") {
+            for (turn in turns) addJsonObject {
+              put("role", turn.role)
+              put("text", turn.text)
+              if (turn.seal != null) {
+                put("sources", JsonArray(turn.sources.map { it.raw }))
+                put("seal", turn.seal)
+              } else {
+                put("sources", JsonArray(emptyList()))
+              }
+            }
+          }
+        }
+      val url = aiUrl.toHttpUrl().newBuilder().addQueryParameter("task", "share").build()
+      val request =
+        Request.Builder().url(url)
+          .header("authorization", "Bearer $anonKey")
+          .header("apikey", anonKey)
+          .post(body.toString().toRequestBody("application/json".toMediaType()))
+          .build()
+      http.newCall(request).execute().use {
+        if (!it.isSuccessful) throw IOException("share answered ${it.code}")
+        val share = (Json.parseToJsonElement(it.body.string()).jsonObject["share"] as? JsonPrimitive)?.contentOrNull
+        share?.let { id -> runCatching { UUID.fromString(id) }.getOrNull() } ?: throw IOException("no link")
+      }
+    }
+
+  /** A guest's day, which only the ai service can count (`GET ?task=allowance`), in `my_ai_allowance`'s shape. */
+  suspend fun guestAllowance(): Allowance =
+    withContext(Dispatchers.IO) {
+      val url = aiUrl.toHttpUrl().newBuilder().addQueryParameter("task", "allowance").build()
+      val request = Request.Builder().url(url).header("authorization", "Bearer $anonKey").header("apikey", anonKey).build()
+      http.newCall(request).execute().use {
+        if (!it.isSuccessful) throw IOException("allowance answered ${it.code}")
+        Allowance.of(Json.parseToJsonElement(it.body.string()).jsonObject) ?: throw IOException("no allowance")
+      }
+    }
 
   companion object {
     /** `MAX_TURNS` and `MAX_TURN_CHARS` in the contract. */

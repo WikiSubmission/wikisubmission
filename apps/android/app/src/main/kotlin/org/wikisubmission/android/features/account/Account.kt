@@ -150,6 +150,9 @@ class Account(
 
   /** The token a request to our own services carries, renewed first where it is about to run out; null for a guest. */
   suspend fun accessToken(): String? = auth.accessToken()
+
+  /** The tables as the account signed in now reads and writes them; null for a guest. */
+  suspend fun signedTables(): Rest? = auth.accessToken()?.let(rest::signed)
   private val held = MutableStateFlow(auth.session.value?.user?.id?.let { Profile.fromKept(it, vault?.read(PROFILE)) })
   val profile: StateFlow<Profile?> = held
 

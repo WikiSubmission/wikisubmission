@@ -49,6 +49,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,6 +99,10 @@ import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LocalFrame
 import org.wikisubmission.android.design.MenuChoice
 import org.wikisubmission.android.design.MenuWidth
+import org.wikisubmission.android.design.MenuDisclosure
+import org.wikisubmission.android.design.MenuRow
+import org.wikisubmission.android.design.MenuSection
+import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.PrimaryAction
 import org.wikisubmission.android.design.RoleText
@@ -119,11 +126,11 @@ import org.wikisubmission.tokens.style
  * goes on when the chat is left. `draft` stands in the field as it opens, never sent for them.
  */
 @Composable
-fun ChatScreen(draft: String?, onBack: () -> Unit, onVerse: (VerseKey) -> Unit, onRoute: (Route) -> Unit) {
+fun ChatScreen(draft: String?, conversation: UUID? = null, onBack: () -> Unit, onVerse: (VerseKey) -> Unit, onRoute: (Route) -> Unit) {
   val context = LocalContext.current
   val app = context.applicationContext as WikiSubmissionApp
   val stoppedWords = stringResource(R.string.chat_stopped)
-  val id = rememberSaveable { app.chats.opening(plain = draft == null) }
+  val id = rememberSaveable { if (conversation != null) app.chats.resuming(conversation) else app.chats.opening(plain = draft == null) }
   val chat = remember(id) { app.chats.session(id, stoppedWords) }
   val consent = app.aiConsent
   val user by LocalAccount.current.user.collectAsStateWithLifecycle()
@@ -143,7 +150,25 @@ fun ChatScreen(draft: String?, onBack: () -> Unit, onVerse: (VerseKey) -> Unit, 
   val verseLead: (String) -> String = { "About verse $it: " }
   val suraLead: (String) -> String = { "About sura $it: " }
 
+  val failedWords = stringResource(R.string.chat_could_not_open)
+  val allowance by app.allowance.allowance.collectAsStateWithLifecycle()
+  val scopes by app.scopes.all.collectAsStateWithLifecycle()
+  var showsUsage by rememberSaveable { mutableStateOf(false) }
+  var sharingChat by rememberSaveable { mutableStateOf(false) }
+  var deleting by rememberSaveable { mutableStateOf(false) }
+  var deleteFailed by remember { mutableStateOf(false) }
+  var more by remember { mutableStateOf(false) }
+  val coroutines = rememberCoroutineScope()
+
   LaunchedEffect(Unit) { app.chatQuestions.load() }
+  LaunchedEffect(Unit) { app.scopes.load() }
+  // A kept conversation opened from Chats, read in once unless the chat already holds it.
+  LaunchedEffect(conversation, signedIn) {
+    if (conversation != null && signedIn && chat.conversation != conversation && !chat.opening) chat.load(conversation, app.conversations, failedWords)
+  }
+  // The day's allowance, for the bar's gauge; read again once each answer ends, since the service
+  // spends it while answering.
+  LaunchedEffect(signedIn, messages.size, chat.answering) { if (!chat.answering) app.allowance.load(signedIn) }
   // Felt as the question goes, and again as the answer is written or fails.
   LaunchedEffect(chat) {
     chat.feels.collect {
@@ -228,11 +253,35 @@ fun ChatScreen(draft: String?, onBack: () -> Unit, onVerse: (VerseKey) -> Unit, 
         actions = {
           if (focused) {
             BarGlyph(R.drawable.check, stringResource(R.string.done)) { focus.clearFocus() }
-          } else if (messages.isNotEmpty()) {
-            BarGlyph(R.drawable.edit_glyph, stringResource(R.string.new_chat)) {
-              chat.stop(stoppedWords)
-              chat.messages.clear()
-              field = ""
+          } else {
+            // The usage gauge in its level's tone, quiet until the day is read; New chat once
+            // something is said; then More.
+            val level = allowance?.takeIf { app.allowance.signedIn == signedIn }?.level
+            BarGlyph(R.drawable.gauge_glyph, stringResource(R.string.usage), tint = level?.tone ?: WSTokens.Color.ink3) { showsUsage = true }
+            if (messages.isNotEmpty()) {
+              BarGlyph(R.drawable.edit_glyph, stringResource(R.string.new_chat)) {
+                chat.clear(stoppedWords)
+                field = ""
+              }
+            }
+            Box {
+              BarGlyph(R.drawable.more_horiz, stringResource(R.string.more)) { more = true }
+              Popover(more, onClose = { more = false }, width = PopoverWidth, trailing = true) {
+                MoreMenu(
+                  signedIn = signedIn,
+                  deep = asksDeep,
+                  onDeep = { deepChosen = it; app.chats.preferences.deep = it },
+                  empty = messages.isEmpty(),
+                  scopes = scopes,
+                  scope = chat.chosenScope,
+                  onScope = { chat.chosenScope = it },
+                  canShare = chat.canShare(signedIn),
+                  onChats = { more = false; onRoute(Route.Chats) },
+                  onShare = { more = false; sharingChat = true },
+                  onDelete = { more = false; deleting = true },
+                  close = { more = false },
+                )
+              }
             }
           }
         },
@@ -263,6 +312,7 @@ fun ChatScreen(draft: String?, onBack: () -> Unit, onVerse: (VerseKey) -> Unit, 
                     },
                     signIn = frame.openSettings,
                     openSource = ::openSource,
+                    share = if (last && message.role == ChatSession.ASSISTANT && chat.canShare(signedIn)) ({ sharingChat = true }) else null,
                   )
                 }
               }
@@ -287,6 +337,118 @@ fun ChatScreen(draft: String?, onBack: () -> Unit, onVerse: (VerseKey) -> Unit, 
     }
   }
   if (consenting) AIConsentSheet(onClose = { consenting = false })
+  if (showsUsage) UsageSheet(app.allowance, signedIn, onClose = { showsUsage = false })
+  if (sharingChat) ShareChatSheet(chatSharing(app, chat, signedIn), onClose = { sharingChat = false })
+  if (deleting) {
+    val kept = signedIn && chat.conversation != null
+    AlertDialog(
+      onDismissRequest = { deleting = false },
+      title = { Text(stringResource(R.string.delete_chat_question)) },
+      text = { Text(stringResource(if (kept) R.string.delete_chat_everywhere else R.string.cannot_be_undone)) },
+      confirmButton = {
+        TextButton(onClick = {
+          deleting = false
+          val id = chat.conversation
+          if (!kept || id == null) {
+            chat.clear(stoppedWords)
+            field = ""
+          } else {
+            chat.stop(stoppedWords)
+            coroutines.launch {
+              if (runCatching { app.conversations.remove(id) }.isSuccess) {
+                chat.clear(stoppedWords)
+                field = ""
+              } else {
+                deleteFailed = true
+              }
+            }
+          }
+        }) { Text(stringResource(R.string.delete), color = WSTokens.Color.danger.color) }
+      },
+      dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+  }
+  if (deleteFailed) {
+    AlertDialog(
+      onDismissRequest = { deleteFailed = false },
+      title = { Text(stringResource(R.string.delete_chat_failed)) },
+      confirmButton = { TextButton(onClick = { deleteFailed = false }) { Text(stringResource(R.string.ok)) } },
+    )
+  }
+}
+
+/**
+ * What the share sheet works on, as the iOS app's `chatSharing`: a kept conversation's link, which
+ * carries on to the newer messages and is taken back with Stop sharing, or a guest's copy of the
+ * chat as it stands, made again once more is said.
+ */
+private fun chatSharing(app: WikiSubmissionApp, chat: ChatSession, signedIn: Boolean): ChatSharing {
+  val id = chat.conversation
+  if (signedIn && id != null) {
+    return ChatSharing(
+      current = { app.conversations.sharedLink(id) },
+      make = { app.conversations.share(id) },
+      stop = { app.conversations.unshare(id) },
+      note = R.string.share_note_account,
+    )
+  }
+  val count = chat.messages.size
+  return ChatSharing(
+    current = { chat.guestLink?.takeIf { it.first == count }?.second },
+    make = {
+      val turns = chat.messages.map { AssistantClient.SharedTurn(it.role, it.text, it.sealed, it.sources) }
+      val url = app.conversations.link(app.chats.client.shareGuest(chat.chosenScope, turns))
+      chat.guestLink = count to url
+      url
+    },
+    stop = null,
+    note = R.string.share_note_guest,
+  )
+}
+
+/**
+ * The bar's More, as the iOS app's: an account's Chats first; the answer mode for an account;
+ * while nothing is said, what the answers draw on (Answers from); once something is, Share chat,
+ * and Delete chat last, asked first.
+ */
+@Composable
+private fun MoreMenu(
+  signedIn: Boolean,
+  deep: Boolean,
+  onDeep: (Boolean) -> Unit,
+  empty: Boolean,
+  scopes: List<Scope>,
+  scope: String,
+  onScope: (String) -> Unit,
+  canShare: Boolean,
+  onChats: () -> Unit,
+  onShare: () -> Unit,
+  onDelete: () -> Unit,
+  close: () -> Unit,
+) {
+  var choosing by remember { mutableStateOf(false) }
+  Column {
+    if (signedIn) {
+      MenuRow(stringResource(R.string.chats), R.drawable.clock_glyph, onChats)
+      MenuSection(stringResource(R.string.answer_mode)) {
+        MenuChoice(stringResource(R.string.mode_fast), R.drawable.bolt_glyph, !deep, { onDeep(false); close() })
+        MenuChoice(stringResource(R.string.mode_deeper), R.drawable.deeper_glyph, deep, { onDeep(true); close() })
+      }
+    }
+    if (empty) {
+      MenuSection(null) {
+        val chosen = scopes.firstOrNull { it.id == scope }?.label ?: scopes.first().label
+        MenuDisclosure("${stringResource(R.string.answers_from)}: $chosen", R.drawable.book_outline, choosing, { choosing = !choosing }) {
+          for (each in scopes) MenuChoice(each.label, null, each.id == scope, { onScope(each.id); close() }, indent = true)
+        }
+      }
+    } else {
+      MenuSection(null) {
+        if (canShare) MenuRow(stringResource(R.string.share_chat), R.drawable.share, onShare)
+        MenuRow(stringResource(R.string.delete_chat), R.drawable.trash_glyph, onDelete)
+      }
+    }
+  }
 }
 
 /** Footnotes, linked works and citations in an answer open where they point. */
@@ -465,6 +627,7 @@ private fun MessageView(
   useFast: () -> Unit,
   signIn: () -> Unit,
   openSource: (AssistantClient.Source) -> Unit,
+  share: (() -> Unit)? = null,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     if (message.fellBack) {
@@ -480,9 +643,10 @@ private fun MessageView(
     when {
       refusal != null -> RefusalNotice(refusal, if (canRetry) retry else null, if (canRetry) useFast else null, signIn)
       message.role == ChatSession.USER -> Asked(message.text)
+      message.withheld -> RoleText(stringResource(R.string.answer_withheld), WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
       stoppedEmpty && (message.cutShort || message.stopped) -> UnfinishedNotice(message.stopped, if (canRetry) retry else null)
       message.text.isEmpty() -> AnswerWait()
-      else -> Answer(message, writing, followUps, ask, retry, openSource)
+      else -> Answer(message, writing, followUps, ask, retry, openSource, share)
     }
   }
 }
@@ -498,7 +662,7 @@ private fun Asked(text: String) {
 }
 
 @Composable
-private fun Answer(message: ChatMessage, writing: Boolean, followUps: List<String>, ask: (String) -> Unit, retry: () -> Unit, openSource: (AssistantClient.Source) -> Unit) {
+private fun Answer(message: ChatMessage, writing: Boolean, followUps: List<String>, ask: (String) -> Unit, retry: () -> Unit, openSource: (AssistantClient.Source) -> Unit, share: (() -> Unit)?) {
   val finished = !writing && !message.failed && !message.stopped && !message.cutShort && message.text.isNotEmpty()
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     SelectionContainer {
@@ -512,14 +676,14 @@ private fun Answer(message: ChatMessage, writing: Boolean, followUps: List<Strin
       }
     }
     if (message.sources.isNotEmpty()) AiSourceRows(message.sources, openSource, bleed = WSTokens.Space.pageMargin)
-    if (finished) Actions(message.text)
+    if (finished) Actions(message.text, share)
     if (finished && followUps.isNotEmpty()) Related(followUps, ask)
   }
 }
 
-/** What to do with an answer once written: Copy, its word turning to Copied a moment. */
+/** What to do with an answer once written: Copy, its word turning to Copied a moment, and under the last, Share the chat. */
 @Composable
-private fun Actions(text: String) {
+private fun Actions(text: String, share: (() -> Unit)?) {
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
   var copied by remember { mutableStateOf(false) }
@@ -534,6 +698,7 @@ private fun Actions(text: String) {
       scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("SubmissionAI", text))) }
       copied = true
     })
+    if (share != null) GlassAction(stringResource(R.string.share), R.drawable.share, onClick = share)
   }
 }
 

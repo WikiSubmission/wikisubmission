@@ -63,6 +63,12 @@ begin
   device := (made->>'id')::uuid;
   secret := made->>'secret';
   if device is null or secret is null then raise exception 'a guest device was not given its id and secret'; end if;
+
+  -- An Android phone registers by its FCM token, with no environment.
+  made := public.register_notification_device('fcm', 'fcm-token-for-the-check-0001', 'Android');
+  if made->>'id' is null or made->>'secret' is null then
+    raise exception 'an Android device was not given its id and secret';
+  end if;
   execute 'set local role anon';
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
 
@@ -543,15 +549,15 @@ begin
   end loop;
   perform public.set_notification_device((made->>'id')::uuid, made->>'secret',
     p_place => '{"label": "Greenwich", "latitude": 51.5, "longitude": 0, "timeZone": "UTC"}');
-  -- Nothing sends to fcm, so no device is one.
+  -- A kind no sender serves is refused.
   execute 'set local role guest_registrar';
   perform set_config('request.jwt.claims', '{"role":"guest_registrar"}', true);
   refused := false;
   begin
-    perform public.register_notification_device('fcm', 'fcm-token-for-the-check-0001', 'Android');
+    perform public.register_notification_device('gcm', 'gcm-token-for-the-check-0001', 'Android');
   exception when check_violation then refused := true;
   end;
-  if not refused then raise exception 'an fcm device was registered'; end if;
+  if not refused then raise exception 'a device of no known kind was registered'; end if;
 
   -- An account keeps at most 20 devices; one it has registers again.
   execute 'set local role authenticated';

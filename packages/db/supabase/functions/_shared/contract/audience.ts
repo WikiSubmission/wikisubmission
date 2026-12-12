@@ -165,7 +165,10 @@ export function inAudience(audience: Audience | null | undefined, target: Audien
   if (who === "guests" && target.member) return false;
   if (a.role && rank(target.role) < rank(a.role)) return false;
   if (a.platforms?.length && target.kind) {
-    const platform = target.kind === "apns" ? "ios" : target.kind;
+    // An Android phone is none of the platforms an audience may name yet, so it is reached only
+    // by an announcement for every device.
+    const platform =
+      target.kind === "apns" ? "ios" : target.kind === "fcm" ? "android" : target.kind;
     if (!(a.platforms as string[]).includes(platform)) return false;
   }
   if (a.versions && target.kind === "apns" && !versionWithin(target.version, a.versions))

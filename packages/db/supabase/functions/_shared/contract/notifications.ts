@@ -8,8 +8,11 @@
 import type { Audience } from "./audience.ts";
 import { MIDPOINT_PREFERENCE, type PrayerEvent } from "./practices.ts";
 
-/** The kinds of device: an iPhone's APNs token, a browser's Web Push subscription. */
-export const DEVICE_KINDS = ["apns", "web"] as const;
+/**
+ * The kinds of device: an iPhone's APNs token, an Android phone's FCM registration token, a
+ * browser's Web Push subscription.
+ */
+export const DEVICE_KINDS = ["apns", "fcm", "web"] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 
 export type StreamGroup = "prayer" | "fasting" | "day" | "announcements" | "account";
@@ -309,13 +312,13 @@ export interface DeviceRegistration {
   id?: string;
   secret?: string;
   kind: DeviceKind;
-  /** The APNs token, or the Web Push endpoint URL. */
+  /** The APNs token, the FCM registration token, or the Web Push endpoint URL. */
   address: string;
   /** Web Push only: the subscription's keys. */
   keys?: { p256dh: string; auth: string };
   /** APNs only: which of Apple's services the app's build talks to. */
   environment?: "production" | "sandbox";
-  /** A coarse name: "iPhone", "Safari on Mac". */
+  /** A coarse name: "iPhone", "Android", "Safari on Mac". */
   label: string;
   appVersion?: string;
   locale?: string;

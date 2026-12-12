@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { describeAudience, readAudience, versionWithin } from "./audience.ts";
+import { describeAudience, inAudience, readAudience, versionWithin } from "./audience.ts";
 
 Deno.test("an audience's versions are kept where iPhones are taken, and checked", () => {
   assertEquals(readAudience({ platforms: ["ios"], versions: { max: " 4.5 ", min: "" } }), {
@@ -33,4 +33,12 @@ Deno.test("an audience names its versions", () => {
     describeAudience({ platforms: ["ios"], versions: { max: "4.5" } }),
     "Everyone, iPhone app, app 4.5 and earlier",
   );
+});
+
+Deno.test("an Android phone takes an announcement for every device, not one for iPhones or browsers", () => {
+  const android = { user: null, member: false, role: null, kind: "fcm" as const, zone: null };
+  assertEquals(inAudience({}, android), true);
+  assertEquals(inAudience({ platforms: ["ios"] }, android), false);
+  assertEquals(inAudience({ platforms: ["web"] }, android), false);
+  assertEquals(inAudience({ versions: { max: "4.5" } }, android), true);
 });

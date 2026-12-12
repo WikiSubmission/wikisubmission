@@ -134,19 +134,15 @@ struct ExploreHome: View {
       // Ready before the book's row turns to them.
       await catalog.loadDocuments()
     }
+    // The packs are checked each time the page comes into view, and as a row of theirs is worked
+    // (`Packs.engaged`): the app may stand in front on this page long past the last check.
+    // A newer Library pack: its rows read again as it lands.
+    .readsPacks(["library"]) { library = (try? await LibraryCatalog.load()) ?? library }
     // A newer communities pack, or a regrouping of the areas, read again as it lands, so an edit
     // on the site shows in the row.
-    // A newer Library pack: its rows read again as it lands.
-    .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
-      guard note.object as? String == "library" else { return }
-      Task { library = (try? await LibraryCatalog.load()) ?? library }
-    }
-    .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
-      guard ["communities", "community-reference"].contains(note.object as? String) else { return }
-      Task {
-        communities = (try? await Community.published()) ?? communities
-        groupsOnline = (try? await OnlineCommunity.published()) ?? groupsOnline
-      }
+    .readsPacks(["communities", "community-reference"]) {
+      communities = (try? await Community.published()) ?? communities
+      groupsOnline = (try? await OnlineCommunity.published()) ?? groupsOnline
     }
     // The page waits for the suras, so nothing loads in after the rest, then its words come in on
     // the globe's cue: at once if the suras took longer. Behind the onboarding the suras load and
@@ -347,10 +343,16 @@ struct ExploreHome: View {
                     RowChoice(id: CommunitiesHome.Kind.online, title: String(localized: "Online")),
                   ],
                   chosen: gathering
-                ) { next in choose(.world) { gathering = next } }
+                ) { next in
+                  Packs.engaged()
+                  choose(.world) { gathering = next }
+                }
               }
               Spacer(minLength: 0)
-              Button("Search communities", systemImage: "magnifyingglass") { searchingCommunities = true }
+              Button("Search communities", systemImage: "magnifyingglass") {
+                Packs.engaged()
+                searchingCommunities = true
+              }
                 .labelStyle(.iconOnly)
                 .glassAction(size: .regular)
                 .buttonBorderShape(.circle)
@@ -385,6 +387,7 @@ struct ExploreHome: View {
                     let named = !Community.isCountryArea(of: region.items)
                     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
                       Button {
+                        Packs.engaged()
                         withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
                           if turnedAreas.contains(id) { turnedAreas.remove(id) } else { turnedAreas.insert(id) }
                         }
@@ -437,6 +440,7 @@ struct ExploreHome: View {
                         if Community.listed(region.items).count > CommunitiesHome.long {
                           // See all under a long row, as Communities ends one (`CommunitySearch`).
                           Button {
+                            Packs.engaged()
                             seeingAll = CommunitiesHome.Directory(focus: Community.areaID(of: region.items))
                           } label: {
                             HStack(spacing: WSTokens.Space.xs) {
@@ -462,7 +466,11 @@ struct ExploreHome: View {
       if !libraryShelves.isEmpty {
         row(
           "Library", lede: "Books, archives and community writing, with their original sources and their text.",
-          more: { router.show(.library()) }, search: { searchingLibrary = true },
+          more: { router.show(.library()) },
+          search: {
+            Packs.engaged()
+            searchingLibrary = true
+          },
           // The first shelf's name stands as far under the line as each shelf stands under the
           // one before, so Books reads as one of the shelves rather than part of the heading.
           gap: WSTokens.Space.lg

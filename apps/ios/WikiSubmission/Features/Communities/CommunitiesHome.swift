@@ -1280,12 +1280,9 @@ struct CommunitiesHome: View {
       }
     }
     .task { if physical.value == nil { await load() } }
-    // A newer communities pack read again as it lands, and a check as the screen opens, so an
-    // edit on the site shows without a pull.
-    .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
-      if ["communities", "community-reference"].contains(note.object as? String) { Task { await load() } }
-    }
-    .onAppear { Packs.refresh() }
+    // A check each time the screen comes into view, and a newer communities pack read again as it
+    // lands, so an edit on the site shows without a pull.
+    .readsPacks(["communities", "community-reference"]) { await load() }
     // A pull takes the newest communities pack first, so one just added on the site shows.
     .refreshable {
       await Packs.refreshNow()

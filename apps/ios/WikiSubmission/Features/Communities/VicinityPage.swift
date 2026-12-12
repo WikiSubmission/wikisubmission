@@ -63,6 +63,8 @@ struct VicinityPage: View {
       await Packs.refreshNow()
       await load()
     }
+    // As a community's page: checked as it comes into view, and read again as a newer pack lands.
+    .readsPacks(["communities", "community-reference"]) { await load() }
   }
 
   /// Every gathering among its places in one section, the soonest to meet first (`soonest`, as a

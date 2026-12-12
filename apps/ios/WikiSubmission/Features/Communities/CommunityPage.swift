@@ -132,12 +132,9 @@ struct CommunityPage: View {
       await Packs.refreshNow()
       await load()
     }
-    // A newer communities pack read again as it lands, and a check as the screen opens, so an
-    // edit on the site shows without a pull.
-    .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
-      if ["communities", "community-reference"].contains(note.object as? String) { Task { await load() } }
-    }
-    .onAppear { Packs.refresh() }
+    // A check each time the page comes into view, and a newer communities pack read again as it
+    // lands, so an edit on the site shows without a pull.
+    .readsPacks(["communities", "community-reference"]) { await load() }
   }
 
   /// The gatherings in one section under Gatherings, the soonest to meet first, each with its

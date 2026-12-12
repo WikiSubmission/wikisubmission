@@ -68,6 +68,9 @@ struct QuranHome: View {
     }
     .background(WSTokens.Color.page.ignoresSafeArea())
     .navigationTitle("Quran")
+    // The packs are checked each time the tab comes into view (`Packs.engaged`); the names it
+    // holds are read again by the app as a newer Quran lands.
+    .onAppear { Packs.engaged() }
     .sheet(item: $sheet) { BookSheet(shelf: $0.shelf, listed: $0.listed).environment(router) }
     .task {
       await catalog.load()

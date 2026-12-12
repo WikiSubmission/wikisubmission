@@ -255,6 +255,31 @@ struct LoadState<Value, Content: View>: View {
   }
 }
 
+/// Keeps a screen current with the packs it reads (`Packs`): a check as it comes into view,
+/// whatever the interval, and `reload` once a newer copy of one of them is held, so an edit on
+/// the site shows without a pull.
+private struct ReadsPacks: ViewModifier {
+  let packs: Set<String>
+  let reload: () async -> Void
+
+  func body(content: Content) -> some View {
+    content
+      .onAppear { Packs.engaged() }
+      .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
+        guard let id = note.object as? String, packs.contains(id) else { return }
+        Task { await reload() }
+      }
+  }
+}
+
+extension View {
+  /// This screen shows what `packs` carry: they are checked as it comes into view and it reads
+  /// again when a newer copy lands (`ReadsPacks`).
+  func readsPacks(_ packs: Set<String>, reload: @escaping () async -> Void) -> some View {
+    modifier(ReadsPacks(packs: packs, reload: reload))
+  }
+}
+
 enum Loadable<Value> {
   case idle, loading, loaded(Value), failed(String)
 

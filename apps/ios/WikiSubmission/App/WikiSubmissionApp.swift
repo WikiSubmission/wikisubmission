@@ -104,10 +104,11 @@ struct WikiSubmissionApp: App {
         await WhatsNewStore.shared.load()
         await NoticesStore.shared.follow()
       }
-      // The offline packs, checked at launch and as the app comes to the front, at most every
-      // few hours, in the background (`Packs`). A city that follows the phone is looked at
-      // again too, at most every five minutes (`PlaceFollower`), so the widget and the
-      // notifications move with a traveler who never opens Practices.
+      // The offline packs, checked at launch and as the app comes to the front, at most once in
+      // `Packs.interval`, in the background; a screen that shows them checks as it opens. A city
+      // that follows the phone is looked at again too, at most every five minutes
+      // (`PlaceFollower`), so the widget and the notifications move with a traveler who never
+      // opens Practices.
       .onChange(of: scenePhase, initial: true) { _, phase in
         guard phase == .active else { return }
         LocationAccess.shared.start()

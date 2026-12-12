@@ -5,8 +5,9 @@ import Observation
 /// time the app comes to the front, at most once in `interval` after a check that took every pack
 /// it needed, it reads the manifest (`GET <site>/api/packs`), and fetches and imports each pack
 /// whose version differs from the one held, in the contract's order (`PACK_IDS`), so the Quran is
-/// readable first. It runs in the background and never holds a screen: a screen reads whatever
-/// the store holds, and the network while a pack is not held yet.
+/// readable first. A reader who turns to what a pack carries is checked for at once, whatever the
+/// interval (`engaged`). It runs in the background and never holds a screen: a screen reads
+/// whatever the store holds, and the network while a pack is not held yet.
 enum Packs {
   /// Every pack, in the order the contract takes them: the Quran first, the Library's text last.
   static let ids = ["quran", "library", "communities", "community-reference", "library-text"]
@@ -30,11 +31,12 @@ enum Packs {
     "community-reference": ["community_areas", "community_meetup_kinds"],
     "library-text": ["library_text_parts"],
   ]
-  /// The least time between two complete checks; a check that missed a pack runs again on the
-  /// next coming to the front. The manifest is a few hundred bytes that the site keeps a minute,
-  /// and only a pack whose version changed is fetched, so a check is cheap: three hours between
-  /// them had kept a community added on the site out of the app for hours, restarts or not, and
-  /// ten minutes still kept an edit back for longer than one takes to look for it.
+  /// The least time between two complete checks made in passing, as the app comes to the front; a
+  /// check that missed a pack runs again on the next coming to the front. The manifest is a few
+  /// hundred bytes that the site keeps a minute, and only a pack whose version changed is fetched,
+  /// so a check is cheap: three hours between them had kept a community added on the site out of
+  /// the app for hours, restarts or not, and ten minutes still kept an edit back for longer than
+  /// one takes to look for it.
   static let interval: TimeInterval = 2 * 60
   /// Posted on the main actor with the pack's id as its object once a newer copy of it is held,
   /// so a screen showing what it carries reads it again rather than keeping what it first read.
@@ -61,6 +63,15 @@ enum Packs {
       }
       return complete
     }
+  }
+
+  /// A check as the reader turns to what a pack carries: one of its screens comes into view, or
+  /// its row on Explore is worked. It asks whatever the interval, since the person looking is the
+  /// one an edit should reach without a pull, and the interval then counts from this check, so
+  /// the checks made in passing wait their time from here.
+  @MainActor
+  static func engaged() {
+    refresh(now: true)
   }
 
   /// A check now, whatever the interval, for a pull to refresh: done once it has taken what

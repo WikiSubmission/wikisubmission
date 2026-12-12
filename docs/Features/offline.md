@@ -70,15 +70,21 @@ app implements the same thing against the same server.
 - The sync (`apps/ios/WikiSubmission/Offline/Packs.swift`): at launch and each time the app
   comes to the front, in the background, the app reads the manifest and takes each pack whose
   version differs from the one it holds, in `PACK_IDS` order. A check that took every pack it
-  needed is not repeated for two minutes, so a community added on the site reaches the app
-  soon; one that missed a pack runs again on the next coming to the front. The communities' screens also ask for a check as
-  they open, read again when a newer communities pack lands (`Packs.changed`), and their pull to
-  refresh checks at once (`Packs.refreshNow`) before it reads again. A newer Quran pack is read
-  again too as it lands: the sura that is open, and the sura names, reciters and documents the app
-  holds in memory, which had kept a corrected title until the app was closed. So is a newer
-  Library pack: the Library's front, the shelf open, a work and Explore's Library rows read again
-  as it lands, and the front's pull to refresh checks first. Android does the same
-  (`LibraryReads.revision`). The Library's text is
+  needed is not repeated for two minutes in passing, so a community added on the site reaches
+  the app soon; one that missed a pack runs again on the next coming to the front. A reader who
+  turns to what a pack carries is checked for at once, whatever the two minutes, which then
+  count from that check (`Packs.engaged`): each time a screen that shows a pack comes into view
+  (`readsPacks` in `Design/Surfaces.swift`: Communities, a community, a vicinity, the Library's
+  front, a shelf, a work, a sura, with Explore and the Quran tab), and as a row of Explore's is
+  worked (Physical or Online, a region folded, See all, either search), since the app may stand
+  in front on one page long past the last check. Those screens read again when a newer copy of
+  their pack lands (`Packs.changed`), and a pull to refresh checks at once (`Packs.refreshNow`)
+  before it reads again. A newer Quran pack is read again as it lands: the sura that is open,
+  and the sura names, reciters and documents the app holds in memory, which had kept a corrected
+  title until the app was closed. So is a newer Library pack: the Library's front, the shelf
+  open, a work and Explore's Library rows. Android does the same (`LibraryReads.revision`). The
+  site keeps its manifest a minute, so an edit made within the last minute may wait for the
+  check after. The Library's text is
   fetched only off cellular and outside Low Data Mode, and waits for the next check otherwise. A pack is read as it is sent, a line at a time from the
   downloaded file (the gzip is undone by the HTTP layer, which the answer's
   `Content-Encoding: gzip` tells it to), each table into `<table>__new` in batches, then swapped in with its
@@ -146,10 +152,14 @@ app implements the same thing against the same server.
 
 ## On the phone (Android)
 
-- The `quran` pack alone, since the app has no Library or communities yet
+- The `quran`, `library` and `library-text` packs; Communities reads the network, so it has no
+  check to wait for
   (`apps/android/app/src/main/kotlin/org/wikisubmission/android/offline/`). `Packs.kt` checks
   the manifest at launch, on coming to the front and when the connection returns, at most once in
-  two minutes after a complete check, and takes a newer version; `PackReader.kt` holds it to the
+  two minutes after a complete check, and at once, whatever the two minutes, each time Explore,
+  the Quran's front, a sura, the Library's front, a shelf or a work comes onto the screen
+  (`EngagesPacks` in `app/AppRoot.kt`, `WikiSubmissionApp.packsEngaged`), and takes a newer
+  version; `PackReader.kt` holds it to the
   contract as the iOS app's does; `ContentStore.kt` keeps it in `no_backup/content.sqlite`, each
   table swapped in whole in one transaction, its Boolean and JSON columns noted in
   `pack_columns`.
@@ -176,6 +186,12 @@ the Library and the communities.
 
 ## Decisions
 
+- 2026-12-11: Turning to what a pack carries checks at once, past the two minutes, and the two
+  minutes count from that check, on both apps. A community listed on the site had waited for a
+  pull where the last check in passing was recent: the screens asked as they opened but kept to
+  the interval. Sarim asked for the same of the other synced data, so the Library's and the
+  Quran's screens ask as the communities' do. What is read once a launch and has no interval to
+  cut short (Music's catalog, Explore's questions and day) is as it was.
 - 2026-12-10: The account's profile is kept on the phone on both apps, so a signed-in reader's
   name, picture and role show with no connection: on iOS with the account's `Kept` copies, on
   Android sealed in the vault beside the session, under its owner's id.

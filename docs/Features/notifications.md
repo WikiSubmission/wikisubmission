@@ -1,8 +1,8 @@
 # Notifications
 
 Reminders and notices sent to a person's phones, browsers and inbox, chosen per stream, from one
-worker and one schema for iOS and the web. Android push is not wired up yet. A device is an iPhone (`apns`) or
-a browser (`web`). Update this file in the same change that makes it stale.
+worker and one schema for iOS, Android and the web. A device is an iPhone (`apns`), an Android
+phone (`fcm`) or a browser (`web`). Update this file in the same change that makes it stale.
 
 ## What it is
 
@@ -96,9 +96,15 @@ One endpoint table for every channel:
   (`isWebPushEndpoint`).
 - Email: the account's address, through Amazon SES (`notify/ses.ts`, signed with Signature
   Version 4 through WebCrypto, no SDK).
+- Android: an FCM registration token, sent through Firebase Cloud Messaging's HTTP v1 API
+  (`notify/fcm.ts`) with an access token a service account's key signs for (`FCM_PROJECT_ID`,
+  `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY`). Every message is data alone at high priority, and the app
+  draws it on its group's channel (`apps/android/app/src/main/kotlin/org/wikisubmission/android/features/notifications/Messages.kt`). The app
+  carries the project's public identifiers (`ANDROID_FCM_APP_ID`, `ANDROID_FCM_API_KEY`,
+  `ANDROID_FCM_SENDER_ID`) and makes no device without them. `UNREGISTERED` lets the device go;
+  `SENDER_ID_MISMATCH` is ours, as APNs' `DeviceTokenNotForTopic` is.
 
-Every platform sits behind one sender interface (`send.ts`), so Android would be a module and a
-kind.
+Every platform sits behind one sender interface (`send.ts`).
 
 **Staying in sync.** The app is the source of the device's state and reports it whenever it
 changes, through one call, `register_notification_device`: on launch, on the system's permission

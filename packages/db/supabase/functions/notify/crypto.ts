@@ -1,5 +1,6 @@
 // The small pieces of cryptography the senders share, on WebCrypto alone: an ES256 JSON Web
-// Token (APNs' provider token and Web Push's VAPID), and HMAC for the key derivation.
+// Token (APNs' provider token and Web Push's VAPID), an RS256 one (Google's service account, for
+// FCM), and HMAC for the key derivation.
 
 import { type Bytes, base64url, fromBase64url, utf8 } from "../_shared/hash.ts";
 
@@ -61,4 +62,25 @@ export function pemKey(pem: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, [
     "sign",
   ]);
+}
+
+/** A signed RS256 token: the claims given, signed by the key. */
+export async function rs256(claims: Record<string, unknown>, key: CryptoKey): Promise<string> {
+  const head = base64url(utf8(JSON.stringify({ alg: "RS256", typ: "JWT" })));
+  const body = base64url(utf8(JSON.stringify(claims)));
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, utf8(`${head}.${body}`));
+  return `${head}.${body}.${base64url(new Uint8Array(signature))}`;
+}
+
+/** An RSA signing key from a PEM PKCS#8 file, as Google issues a service account's. */
+export function rsaPemKey(pem: string): Promise<CryptoKey> {
+  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+  return crypto.subtle.importKey(
+    "pkcs8",
+    der,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
 }

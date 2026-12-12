@@ -118,6 +118,10 @@ rows.push([
   ["APNS_TEAM_ID", "APNS_KEY_ID", "APNS_PRIVATE_KEY", "APNS_BUNDLE_ID"].every(has),
   "APNS_TEAM_ID, APNS_KEY_ID, APNS_PRIVATE_KEY and APNS_BUNDLE_ID set (iPhone notifications)",
 ]);
+rows.push([
+  ["FCM_PROJECT_ID", "FCM_CLIENT_EMAIL", "FCM_PRIVATE_KEY"].every(has),
+  "FCM_PROJECT_ID, FCM_CLIENT_EMAIL and FCM_PRIVATE_KEY set (Android notifications)",
+]);
 for (const [ok, label] of rows.splice(0)) console.log(`  ${mark(ok)}${label}`);
 
 if (!checkProduction) process.exit(0);

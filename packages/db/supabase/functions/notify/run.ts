@@ -11,6 +11,7 @@ import type { DeviceKind } from "../_shared/contract/index.ts";
 import { connect, type Db, retrying, within } from "../_shared/db.ts";
 import { env } from "../_shared/env.ts";
 import { apnsSender } from "./apns.ts";
+import { fcmSender } from "./fcm.ts";
 import { prune } from "./janitor.ts";
 import { brandFor, mailPass, senderOf } from "./mail.ts";
 import type { DayWords } from "./plan.ts";
@@ -59,7 +60,7 @@ function senders(): Partial<Record<DeviceKind, Sender>> {
         return Promise.resolve({ kind: "sent" });
       },
     };
-    return { apns: log, web: log };
+    return { apns: log, fcm: log, web: log };
   }
   const out: Partial<Record<DeviceKind, Sender>> = {};
   const team = env("APNS_TEAM_ID", "optional");
@@ -72,6 +73,15 @@ function senders(): Partial<Record<DeviceKind, Sender>> {
       keyId,
       privateKey: p8.replaceAll("\\n", "\n"),
       bundleId: bundle,
+    });
+  const project = env("FCM_PROJECT_ID", "optional");
+  const clientEmail = env("FCM_CLIENT_EMAIL", "optional");
+  const fcmKey = env("FCM_PRIVATE_KEY", "optional");
+  if (project && clientEmail && fcmKey)
+    out.fcm = fcmSender({
+      projectId: project,
+      clientEmail,
+      privateKey: fcmKey.replaceAll("\\n", "\n"),
     });
   const pub = env("WEB_PUSH_PUBLIC_KEY", "optional");
   const priv = env("WEB_PUSH_PRIVATE_KEY", "optional");

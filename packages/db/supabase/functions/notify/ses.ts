@@ -26,8 +26,7 @@ export interface OutgoingEmail {
 }
 
 export type SesResult =
-  | { kind: "sent"; id: string }
-  | { kind: "failed"; reason: string; retry: boolean };
+  { kind: "sent"; id: string } | { kind: "failed"; reason: string; retry: boolean };
 
 const encoder = new TextEncoder();
 async function hmac(key: ArrayBuffer, text: string): Promise<ArrayBuffer> {

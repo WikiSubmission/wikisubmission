@@ -20,14 +20,7 @@ import { createContext, type ReactNode, useContext } from "react";
  * book under its title and author; a blog post under its headline.
  */
 export type ResultKind =
-  | "verse"
-  | "subtitle"
-  | "footnote"
-  | "document"
-  | "recording"
-  | "issue"
-  | "book"
-  | "post";
+  "verse" | "subtitle" | "footnote" | "document" | "recording" | "issue" | "book" | "post";
 
 const KindContext = createContext<ResultKind>("verse");
 

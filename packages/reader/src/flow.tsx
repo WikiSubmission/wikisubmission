@@ -37,8 +37,7 @@ interface Paragraph {
 }
 
 type Piece =
-  | { kind: "line"; block: Exclude<BookBlock, BookVerse> }
-  | { kind: "para"; para: Paragraph };
+  { kind: "line"; block: Exclude<BookBlock, BookVerse> } | { kind: "para"; para: Paragraph };
 
 /**
  * Verses gathered into paragraphs: a subtitle opens one; a verse with notes closes one once it

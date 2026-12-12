@@ -7,7 +7,7 @@
   "imports": {
     "@std/assert": "jsr:@std/assert@1.0.19",
     "@std/encoding": "jsr:@std/encoding@1.0.11",
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.119.2",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.120.0",
     "@ws/db/contract": "./_shared/contract/index.ts",
     "@ws/practices": "../../../practices/src/index.ts",
     "@ws/site": "../../../site/src/index.ts",

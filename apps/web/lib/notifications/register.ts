@@ -23,8 +23,7 @@ function registrarClient(): WsClient | null {
 }
 
 export type GuestRegistration =
-  | { data: { id: string; secret: string | null } }
-  | { error: string; status: 429 | 503 };
+  { data: { id: string; secret: string | null } } | { error: string; status: 429 | 503 };
 
 /**
  * Registers a guest's device or reports it again, as guest_registrar, once the caller is within

@@ -8,17 +8,11 @@ import { TRANSLATIONS, type Translation } from "@ws/quran";
  * allows a contributor a translation and a developer the source words as well.
  */
 export type QuranTable =
-  | "quran_verses"
-  | "quran_subtitles"
-  | "quran_footnotes"
-  | "quran_words"
-  | "quran_chapters";
+  "quran_verses" | "quran_subtitles" | "quran_footnotes" | "quran_words" | "quran_chapters";
 
 /** A row's key, as the database's save takes it. */
 export type QuranKey =
-  | { verse_id: string }
-  | { verse_id: string; word_index: number }
-  | { chapter_number: number };
+  { verse_id: string } | { verse_id: string; word_index: number } | { chapter_number: number };
 
 /** A field of a row: its column, its name in the dashboard, and how its words are set. */
 export interface QuranField {

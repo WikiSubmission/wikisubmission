@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.explore
 
+import org.wikisubmission.android.features.settings.writeReview
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -404,8 +405,8 @@ private object SubjectsDrawn {
 
 /**
  * The foot, as the iOS app's `AboutSection`: the work's own card, a window's light on a wall with
- * the mark and the name at its foot, opening the site; beneath it Donate, Contact and Share in
- * glass; the version last. Review waits for a store listing on Android.
+ * the mark and the name at its foot, opening the site; beneath it Donate, Contact, Share and
+ * Review (Google Play's page for one) in glass, two to a row; the version last.
  */
 @Composable
 private fun AboutSection() {
@@ -440,10 +441,15 @@ private fun AboutSection() {
         RoleText(name, WSTokens.Role.heading, maxLines = 1)
       }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-      GlassAction(stringResource(R.string.donate), R.drawable.donate_glyph, { context.open(Uri.parse("$site/donate")) }, Modifier.weight(1f))
-      GlassAction(stringResource(R.string.contact), R.drawable.mail_glyph, { context.open(supportLetter(context)) }, Modifier.weight(1f))
-      GlassAction(stringResource(R.string.share), R.drawable.share, { context.shareApp(site) }, Modifier.weight(1f))
+    Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+        GlassAction(stringResource(R.string.donate), R.drawable.donate_glyph, { context.open(Uri.parse("$site/donate")) }, Modifier.weight(1f))
+        GlassAction(stringResource(R.string.contact), R.drawable.mail_glyph, { context.open(supportLetter(context)) }, Modifier.weight(1f))
+      }
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+        GlassAction(stringResource(R.string.share), R.drawable.share, { context.shareApp(site) }, Modifier.weight(1f))
+        GlassAction(stringResource(R.string.review), R.drawable.star_glyph, { context.writeReview() }, Modifier.weight(1f))
+      }
     }
     RoleText("${stringResource(R.string.version)} $version", WSTokens.Role.caption, Modifier.padding(top = WSTokens.Space.xs), tone = WSTokens.Color.ink3)
   }

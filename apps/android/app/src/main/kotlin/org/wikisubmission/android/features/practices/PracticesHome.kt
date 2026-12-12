@@ -129,7 +129,7 @@ fun PracticesHome(reads: CommunityReads, ways: PracticesWays) {
   rememberClockSetting()
   // Looking at the prayers is when a followed city matters, so it is checked as Practices opens.
   LaunchedEffect(Unit) { account.followPlace() }
-  RoomScaffold(bar = { RoomBar(stringResource(R.string.practices), ground = risen > 0f) }) { bars ->
+  RoomScaffold(bar = { RoomBar(stringResource(R.string.practices), ground = risen > 0f, notices = true) }) { bars ->
     if (risen < DRAWN_GONE) {
       Backdrop(
         Drawing.Dawn,

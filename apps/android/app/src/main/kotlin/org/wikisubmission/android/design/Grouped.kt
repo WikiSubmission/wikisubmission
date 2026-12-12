@@ -90,6 +90,8 @@ fun GroupedRow(
   leaves: Boolean = false,
   tone: Tone? = null,
   marked: Boolean = true,
+  /** What stands before the chevron in place of a value: Notices' count of what is new. */
+  badge: (@Composable () -> Unit)? = null,
   onClick: (() -> Unit)? = null,
 ) {
   Row(
@@ -105,6 +107,7 @@ fun GroupedRow(
     }
     RoleText(label, WSTokens.Role.body, Modifier.weight(1f), tone = tone ?: WSTokens.Color.ink1, maxLines = 1)
     if (value.isNotEmpty()) RoleText(value, WSTokens.Role.body, tone = WSTokens.Color.ink3, maxLines = 1)
+    badge?.invoke()
     if (onClick != null && tone == null && marked) {
       Box(Modifier.size(WSTokens.Icon.sm), contentAlignment = Alignment.Center) {
         Icon(

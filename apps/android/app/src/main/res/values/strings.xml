@@ -986,4 +986,20 @@
   <string name="notify_step_lead">Choose what reaches you. Settings changes it any time.</string>
   <string name="notify_step_city">Prayer times and fasting are timed for your city, which Practices and Settings set.</string>
   <string name="turn_on_notifications">Turn on notifications</string>
+  <string name="notices">Notices</string>
+  <string name="notices_new">Notices, something new</string>
+  <string name="notice">Notice</string>
+  <string name="notification">Notification</string>
+  <string name="close_notice">Close notice</string>
+  <string name="no_notices">No notices.</string>
+  <string name="read_more">Read more</string>
+  <string name="all_updates">All updates</string>
+  <string name="whats_new">What\'s New</string>
+  <string name="whats_new_empty">What each update brings is kept here.</string>
+  <string name="version_named">Version %1$s</string>
+  <string name="version_draft">Version %1$s, draft</string>
+  <string name="on_this_version">You are on this version</string>
+  <string name="count_new">%1$d new</string>
+  <string name="ago_now">now</string>
+  <string name="days_ago">%1$dd ago</string>
 </resources>

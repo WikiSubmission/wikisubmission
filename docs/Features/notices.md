@@ -24,6 +24,8 @@ never the time (`shortAgo` on the site, `NoticesStore.ago` in the app).
 On the site the profile's Notices group lists what is not on a card (low notices and closed
 ones). In the app:
 
+The iPhone and Android apps do the same; "the app" below is either.
+
 - Notices is a row in Settings, shown while there are any, with a red count of the notices not
   yet seen apart from the cards already in front. Opening its list counts them seen; the cards
   count as seen once Settings shows them.
@@ -59,6 +61,7 @@ the same three kinds of link. A page of the site opens its screen in the app whe
 | `app/dashboard/member/profile/profile-notices.tsx` | The profile's cards and list |
 | `apps/web/app/dashboard/developer/notices/` | The dashboard's section; its composer shares its steps' parts with the announcements' (`apps/web/app/dashboard/_frame/compose.tsx`, `people-table.tsx`) |
 | `apps/ios/WikiSubmission/Features/Notices/Notices.swift` | `NoticesStore`, `NoticeCard`, `NoticeText`, `CountBadge` and `NoticesView`; `Features/Settings/SettingsView.swift` sets the cards and the row |
+| `apps/android/app/src/main/kotlin/org/wikisubmission/android/features/notices/` | The same for Android: `NoticesStore` and `WhatsNewStore` (`Notices.kt`), `NoticeMarkup.kt`, and `NoticeCard`, `CountBadge`, `NoticesButton`, `NoticesSheet` and `NotificationSheet` (`NoticeViews.kt`); `features/settings/SettingsSheet.kt` sets the cards and the row |
 
 ## How it works
 
@@ -66,8 +69,10 @@ Both platforms read `notices_for(platform, app_version)`, which anyone may call 
 only what that reader may see: shown, started, not ended, and taken by its audience, highest
 priority first, then newest. The audience is applied on the server (`notice_reaches`), so a new
 kind of target is a key in `notice_audience`, a clause in `notice_reaches`, an entry in the
-contract and a control in the editor, and neither app changes to honor it. The app sends its
-version as `CFBundleShortVersionString`.
+contract and a control in the editor, and neither app changes to honor it. The iPhone app sends
+its version as `CFBundleShortVersionString`, the Android app its version name; a range of
+versions narrows the iPhone app alone, so the composer offers it only where the iPhone app is
+among the places.
 
 Live, without a socket. The site reads the notices every visitor sees once per page on the
 server, cached under the `notices` tag for an hour, so a strip is in the first paint; a save on
@@ -114,4 +119,7 @@ overview, the app's Settings and its router, and the dashboard's registry
 
 ## Decisions
 
-None yet.
+- 2026-12-12: Notices reach the Android app: `notices_for` and `notice_audience` take `android`
+  (migration `20261212150000_notices_android.sql`), and the composer offers "Android app" beside
+  the site and the iPhone app. Versions stay the iPhone app's alone; the Android app is not yet
+  public, and its numbers do not follow the iPhone app's.

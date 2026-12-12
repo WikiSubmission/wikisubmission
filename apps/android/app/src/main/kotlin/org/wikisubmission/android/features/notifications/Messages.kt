@@ -66,6 +66,10 @@ class MessagingService : FirebaseMessagingService() {
         .setAction(OPEN)
         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         .putExtra(PATH, shown.path)
+        .putExtra(STREAM, shown.stream)
+        .putExtra(TITLE, shown.title)
+        .putExtra(BODY, shown.body)
+        .putExtra(ACTION, shown.action)
     val tap = PendingIntent.getActivity(this, shown.key.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     val notification =
       NotificationCompat.Builder(this, shown.group)
@@ -86,5 +90,9 @@ class MessagingService : FirebaseMessagingService() {
     /** The action a tapped notification opens the app with, and the path it carries. */
     const val OPEN = "org.wikisubmission.notification"
     const val PATH = "path"
+    const val STREAM = "stream"
+    const val TITLE = "title"
+    const val BODY = "body"
+    const val ACTION = "action"
   }
 }

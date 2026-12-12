@@ -192,7 +192,7 @@ fun ExploreHome(
   RoomScaffold(
     bar = {
       // No title: the greeting is the page's heading.
-      RoomBar(null, actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) }, ground = risen > 0f)
+      RoomBar(null, actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) }, ground = risen > 0f, notices = true)
     },
   ) { bars ->
     // The globe stays behind as the page scrolls, at half its speed, fading as the opening leaves;

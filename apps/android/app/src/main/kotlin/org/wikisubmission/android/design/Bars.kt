@@ -69,6 +69,10 @@ class Frame(
   val tabBarSpace: Dp,
   val runSearch: (String) -> Unit = {},
   val hideBars: (Boolean) -> Unit = {},
+  /** Whether the bell stands: while Notices holds a notice or an edition of What's New. */
+  val bellShown: @Composable () -> Boolean = { false },
+  /** The bell that opens Notices, its dot while something there is not yet seen. */
+  val bell: @Composable () -> Unit = {},
 )
 
 val LocalFrame = compositionLocalOf { Frame(openSettings = {}, openSearch = {}, tabBarSpace = WSTokens.Space.hitLg) }
@@ -95,14 +99,28 @@ fun RoomScaffold(bar: @Composable () -> Unit, content: @Composable (PaddingValue
  * ground.
  */
 @Composable
-fun RoomBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null, ground: Boolean = true, below: (@Composable () -> Unit)? = null) {
+fun RoomBar(
+  title: String?,
+  actions: (@Composable RowScope.() -> Unit)? = null,
+  ground: Boolean = true,
+  /** Whether the bar carries Notices' bell, as the rooms of every day do (Explore, the Quran, Practices). */
+  notices: Boolean = false,
+  below: (@Composable () -> Unit)? = null,
+) {
+  val frame = LocalFrame.current
+  val bell = notices && frame.bellShown()
   BarRow(ground = ground, below = below) {
     Box(Modifier.weight(1f)) {
       if (!title.isNullOrEmpty()) {
         RoleText(title, WSTokens.Role.title, Modifier.semantics { heading() }, maxLines = 1)
       }
     }
-    actions?.let { BarGroup(it) }
+    if (bell || actions != null) {
+      BarGroup {
+        if (bell) frame.bell()
+        actions?.invoke(this)
+      }
+    }
     SettingsButton()
   }
 }

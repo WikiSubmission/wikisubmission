@@ -86,6 +86,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.features.assistant.WayCard
 import org.wikisubmission.android.features.quran.LocalOpen
 import org.wikisubmission.android.app.Route
+import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Load
@@ -383,8 +384,18 @@ fun SearchScreen(
 
   // The field belongs to the bar, as the iOS app's searchable field does, and so do the results'
   // chips, as its scope bar does, so they stand on the bar's ground and the list passes under them.
+  val opens = org.wikisubmission.android.features.quran.LocalOpen.current
   val bar: @Composable () -> Unit = {
-    RoomBar(stringResource(R.string.search)) {
+    RoomBar(
+      stringResource(R.string.search),
+      // SubmissionAI and what was read and searched, as the iPhone app's Search bar carries them.
+      actions = opens?.let { open ->
+        {
+          BarGlyph(R.drawable.sparkle_glyph, stringResource(R.string.submission_ai)) { open(Route.Chat()) }
+          BarGlyph(R.drawable.clock_glyph, stringResource(R.string.history)) { open(Route.History()) }
+        }
+      },
+    ) {
       Column {
         SearchField(
           field,

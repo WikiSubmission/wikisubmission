@@ -26,6 +26,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import org.wikisubmission.android.backend.AppConfig
+import org.wikisubmission.android.features.settings.open
 import org.wikisubmission.android.features.history.HistoryScreen
 import org.wikisubmission.android.features.history.LocalVisits
 import org.wikisubmission.android.features.history.Visit
@@ -196,7 +197,7 @@ private data class ChatPage(
  * outside, each shown in the Quran room over where it stood.
  */
 @Composable
-fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
+fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.coroutines.flow.MutableStateFlow<org.wikisubmission.android.features.notices.OpenedNotification?>) {
   var room by rememberSaveable { mutableStateOf(Room.Explore) }
   var settings by rememberSaveable { mutableStateOf(false) }
   // A link waits here until the Quran room's stack is in view to take it.
@@ -239,6 +240,31 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
       }
     }
   }
+  val context = LocalContext.current
+  var noticesOpen by rememberSaveable { mutableStateOf(false) }
+  /*
+   * Where a notice's link goes, as the iPhone app's router follows one: a page of the site opens
+   * as the app's own screen where it has one, any other page of the site and an address elsewhere
+   * in the browser, an email in the mail app.
+   */
+  val follow: (String) -> Unit = { href ->
+    val site = AppConfig.siteUrl.trimEnd('/')
+    val address = if (href.startsWith("/")) site + href else href
+    val route = runCatching { java.net.URI(address) }.getOrNull()?.let { Route.of(it, siteHost = runCatching { java.net.URI(site).host }.getOrNull()) }
+    noticesOpen = false
+    when {
+      route != null -> {
+        settings = false
+        if (!toRoom(route)) {
+          room = Room.Quran
+          pending = route
+        }
+      }
+      address.startsWith("https://", ignoreCase = true) ->
+        runCatching { androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, Uri.parse(address)) }
+      else -> context.open(Uri.parse(address))
+    }
+  }
   val arriving by app.account.arriving.collectAsStateWithLifecycle()
   val onboarded by app.onboarding.done.collectAsStateWithLifecycle()
   // A sign-in from Settings comes back to the gate, not to the sheet it began in.
@@ -271,6 +297,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
           room = Room.Search
         },
         hideBars = { barsHidden = it },
+        bellShown = { org.wikisubmission.android.features.notices.noticesHold() },
+        bell = { org.wikisubmission.android.features.notices.NoticesButton { noticesOpen = true } },
       )
     }
 
@@ -323,6 +351,42 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
     // until a choice is made.
     val aiPermission by app.aiConsent.permission.collectAsStateWithLifecycle()
     if (onboarded && !arriving && aiPermission.isEmpty()) AIConsentSheet(onClose = {}, held = true)
+    // A notice of high priority rises once in a sheet, once the welcome and SubmissionAI's choice
+    // are behind the person; its card and the dot stay.
+    val heldNotices by app.notices.state.collectAsStateWithLifecycle()
+    var raised by remember { mutableStateOf<org.wikisubmission.android.features.notices.Notice?>(null) }
+    val toRaise = heldNotices.toRaise
+    val clear = onboarded && !arriving && aiPermission.isNotEmpty()
+    LaunchedEffect(toRaise?.id, clear) {
+      if (toRaise != null && clear && raised == null) {
+        raised = toRaise
+        app.notices.markRaised(toRaise)
+      }
+    }
+    raised?.let { notice ->
+      org.wikisubmission.android.features.notices.NotificationSheet(
+        title = notice.title,
+        body = notice.body,
+        link = notice.actionHref,
+        actionLabel = notice.actionLabel,
+        heading = stringResource(R.string.notice),
+        follow = follow,
+        onClose = { raised = null },
+      )
+    }
+    val announcement by announced.collectAsStateWithLifecycle()
+    announcement?.let { opened ->
+      org.wikisubmission.android.features.notices.NotificationSheet(
+        title = opened.title,
+        body = opened.body,
+        link = opened.link,
+        actionLabel = opened.actionLabel,
+        heading = stringResource(R.string.notification),
+        follow = follow,
+        onClose = { announced.value = null },
+      )
+    }
+    if (noticesOpen) org.wikisubmission.android.features.notices.NoticesSheet(follow, onClose = { noticesOpen = false })
     if (nowPlaying) {
       NowPlaying(
         app.catalog,
@@ -375,6 +439,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
           room = Room.Explore
         },
         onClose = { settings = false },
+        follow = follow,
       )
     }
   }

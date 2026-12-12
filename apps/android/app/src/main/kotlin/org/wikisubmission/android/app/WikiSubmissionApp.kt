@@ -5,7 +5,10 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import java.io.File
+import org.wikisubmission.android.BuildConfig
 import org.wikisubmission.android.R
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.wikisubmission.android.features.assistant.AIConsent
 import org.wikisubmission.android.features.assistant.AssistantClient
 import org.wikisubmission.android.features.assistant.ChatPreferences
@@ -102,6 +105,17 @@ class WikiSubmissionApp : Application() {
   /** Whether SubmissionAI may be used on this phone. */
   lateinit var aiConsent: AIConsent
 
+  /** The notices this reader sees, read while the app is in front. */
+  lateinit var notices: org.wikisubmission.android.features.notices.NoticesStore
+    private set
+
+  /** What each version of the app brought, for Notices and the bell's dot. */
+  lateinit var whatsNew: org.wikisubmission.android.features.notices.WhatsNewStore
+    private set
+
+  /** The reading of notices each minute while the app is in front. */
+  private var following: kotlinx.coroutines.Job? = null
+
   /** The conversation with SubmissionAI, kept apart from the screen that shows it. */
   lateinit var chats: Chats
 
@@ -171,6 +185,7 @@ class WikiSubmissionApp : Application() {
     history.signedOut()
     city.reset()
     notifications.reset()
+    notices.reset()
     // The welcome only once the account has gone, so the gate never reads the one signed out.
     scope.launch {
       account.signOut()
@@ -239,6 +254,15 @@ class WikiSubmissionApp : Application() {
     conversations = org.wikisubmission.android.features.assistant.Conversations({ account.signedTables() }, AppConfig.siteUrl)
     allowance = org.wikisubmission.android.features.assistant.AllowanceStore(assistant, { account.signedTables() })
     scopes = org.wikisubmission.android.features.assistant.Scopes(library, getString(R.string.everything))
+    notices = org.wikisubmission.android.features.notices.NoticesStore(store, rest, { account.signedTables() }, BuildConfig.VERSION_NAME)
+    whatsNew = org.wikisubmission.android.features.notices.WhatsNewStore(store, rest, { account.signedTables() }, BuildConfig.VERSION_NAME, onboarding.done.value)
+    // Read again as who is signed in changes: a notice may be for members, a role or one person.
+    scope.launch {
+      account.user.map { it?.id }.distinctUntilChanged().collect {
+        notices.load()
+        whatsNew.load()
+      }
+    }
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {
@@ -247,12 +271,16 @@ class WikiSubmissionApp : Application() {
             scope.launch { packs.refresh() }
             // A city that follows the phone is looked at again as the app comes to the front.
             scope.launch { account.followPlace() }
+            following = scope.launch { notices.follow() }
           }
         }
 
         override fun onActivityStopped(activity: Activity) {
           // Leaving the front keeps every visit as it stands.
-          if (--started == 0) visits.scene(active = false)
+          if (--started == 0) {
+            visits.scene(active = false)
+            following?.cancel()
+          }
         }
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit

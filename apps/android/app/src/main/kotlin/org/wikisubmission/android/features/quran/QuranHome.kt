@@ -111,8 +111,13 @@ fun QuranHome(
     bar = {
       RoomBar(
         stringResource(R.string.quran),
-        actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) },
+        actions = {
+          BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch)
+          // What was read and searched, as the iPhone app's bar carries it in the rooms of reading and searching.
+          BarGlyph(R.drawable.clock_glyph, stringResource(R.string.history), onClick = onHistory)
+        },
         ground = risen > 0f,
+        notices = true,
       )
     },
   ) { bars ->

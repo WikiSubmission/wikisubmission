@@ -27,11 +27,15 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.WSTheme
 import org.wikisubmission.android.features.notifications.MessagingService
+import org.wikisubmission.android.features.notices.OpenedNotification
 
 /** The links opened from outside, each handed to the screens once, across a turn of the screen. */
 class Links : ViewModel() {
   private val opened = Channel<Route>(Channel.BUFFERED)
   val routes = opened.receiveAsFlow()
+
+  /** An announcement tapped, which opens in its own sheet rather than on a screen. */
+  val announced = kotlinx.coroutines.flow.MutableStateFlow<OpenedNotification?>(null)
 
   fun open(route: Route) {
     opened.trySend(route)
@@ -57,7 +61,7 @@ class MainActivity : ComponentActivity() {
     val app = application as WikiSubmissionApp
     setContent {
       WSTheme {
-        AppRoot(app, links.routes)
+        AppRoot(app, links.routes, links.announced)
         if (picture) Box(Modifier.fillMaxSize().background(Color.Black)) { VideoPicture(app.player, Modifier.fillMaxSize()) }
       }
     }
@@ -87,6 +91,14 @@ class MainActivity : ComponentActivity() {
     // A notification tapped: its path on the site, opened where the app has a screen for it and
     // in the browser where it has none, as the iOS app's router does.
     if (intent?.action == MessagingService.OPEN) {
+      // An announcement's words are the point, so it opens in full over the app, as on iOS.
+      val stream = intent.getStringExtra(MessagingService.STREAM)
+      val title = intent.getStringExtra(MessagingService.TITLE)
+      if (stream in OpenedNotification.STREAMS && title != null) {
+        links.announced.value =
+          OpenedNotification(title, intent.getStringExtra(MessagingService.BODY).orEmpty(), intent.getStringExtra(MessagingService.PATH), intent.getStringExtra(MessagingService.ACTION))
+        return
+      }
       val path = intent.getStringExtra(MessagingService.PATH) ?: return
       val link = runCatching { URI(AppConfig.siteUrl + path) }.getOrNull() ?: return
       val route = Route.of(link, siteHost = runCatching { URI(AppConfig.siteUrl).host }.getOrNull())

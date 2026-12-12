@@ -18,7 +18,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,7 +59,7 @@ import org.wikisubmission.tokens.color
  * comes to Android. `onReset` clears the phone, after a reset or a deleted account.
  */
 @Composable
-fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
+fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit, follow: (String) -> Unit) {
   val context = LocalContext.current
   val account = LocalAccount.current
   val user by account.user.collectAsStateWithLifecycle()
@@ -69,6 +71,17 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
   var deleteError by remember { mutableStateOf<String?>(null) }
   val tryAgain = stringResource(R.string.try_again_sentence)
   val site = AppConfig.siteUrl.trimEnd('/')
+  val app = context.applicationContext as org.wikisubmission.android.app.WikiSubmissionApp
+  val notices by app.notices.state.collectAsStateWithLifecycle()
+  val editions by app.whatsNew.state.collectAsStateWithLifecycle()
+  var noticesOpen by rememberSaveable { mutableStateOf(false) }
+  // The cards count as seen once they show here, which clears the bell's dot.
+  LaunchedEffect(notices.cards) { app.notices.markCardsSeen() }
+  // A notice's link lowers Settings onto the screen it names.
+  val followed: (String) -> Unit = {
+    onClose()
+    follow(it)
+  }
   Sheet(onDismiss = onClose, detents = Detents.Large, ground = groundOfGroups) {
     SheetBar(stringResource(R.string.settings), trailing = { BarWord(stringResource(R.string.done), onClose) })
     Column(
@@ -76,7 +89,31 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
     ) {
       Spacer(Modifier.size(WSTokens.Space.xs))
+      // A notice of normal or high priority, above the account, until it is closed.
+      for (notice in notices.cards) {
+        org.wikisubmission.android.features.notices.NoticeCard(
+          notice,
+          followed,
+          close = if (notice.dismissible) ({ app.notices.close(notice) }) else null,
+          modifier = Modifier.padding(horizontal = WSTokens.Space.md),
+        )
+      }
       AccountSections()
+      // Notices holds What's New's newest editions too, so it stands while either is there and
+      // counts the edition not yet seen with the notices.
+      if (notices.notices.isNotEmpty() || app.whatsNew.recent(editions).isNotEmpty()) {
+        val unseen = notices.unseen + if (app.whatsNew.pending(editions) == null) 0 else 1
+        GroupedSection(
+          rows =
+            listOf({
+              GroupedRow(
+                stringResource(R.string.notices),
+                R.drawable.megaphone_glyph,
+                badge = if (unseen > 0) ({ org.wikisubmission.android.features.notices.CountBadge(unseen) }) else null,
+              ) { noticesOpen = true }
+            }),
+        )
+      }
       CitySection()
       NotificationsSection()
       AIConsentSection()
@@ -113,6 +150,7 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
       Spacer(Modifier.size(WSTokens.Space.lg))
     }
   }
+  if (noticesOpen) org.wikisubmission.android.features.notices.NoticesSheet(followed, onClose = { noticesOpen = false })
   if (confirmsReset) {
     AlertDialog(
       onDismissRequest = { confirmsReset = false },

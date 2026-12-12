@@ -75,8 +75,8 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
 
 ## What it stores
 
-- `whats_new_editions`: `platform` ('ios' today; 'android' and 'web' are kept for an app there
-  and for the site), `version`,
+- `whats_new_editions`: `platform` ('ios' today; 'android' and 'web' are kept for the Android
+  app, which reads its own as the iPhone app does, and for the site), `version`,
   `title`, `published_at` (null is a draft). One edition to a version however it is written (4.5
   and 4.5.0), by a unique index over `version_parts(version)`.
 - `whats_new_features`: `edition`, `position`, `title` (40), `body` (160, one line), `symbol`,

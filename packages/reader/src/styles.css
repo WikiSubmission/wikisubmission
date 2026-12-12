@@ -1268,6 +1268,20 @@
     vertical-align: super;
   }
   /*
+   * The number is the way to its verse's sheet, and a small thing to press: its target reaches
+   * over its line's height and the spaces either side of it, never a neighbor's letters, and
+   * is drawn nowhere.
+   */
+  a.book-number {
+    position: relative;
+  }
+  a.book-number::after {
+    content: "";
+    position: absolute;
+    inset-block: -0.15em -0.9em;
+    inset-inline: -0.4em -0.3em;
+  }
+  /*
    * The first verse's first letter, or a document's, dropped two lines. Its box stays just short
    * of two lines so the third runs full; the glyph is drawn down onto the second line's baseline.
    */

@@ -34,7 +34,8 @@ translation's subtitles and footnotes.
   paragraphs of a comfortable length, at a verse with notes where one falls, so a paragraph is
   never a lone verse), with a drop initial only when the opening paragraph can fill its two
   lines, and a verse's footnotes beneath the paragraph its mark is in under a short rule, ragged. Verse
-  numbers are small raised old-style figures set against their first word; subtitles and the
+  numbers are small raised old-style figures set against their first word, each the link to its
+  verse's sheet with a target the height of its line; subtitles and the
   first line after each are in small caps. A click or a tap on a verse's words focuses it: it
   takes the highlight and its actions float in glass over the line pressed, until a press
   elsewhere, Escape or a scroll (`components/reader/reading-actions.tsx`). Select verses in the
@@ -230,4 +231,7 @@ sheet opens with "Explain verse 2:255."
 ## Decisions
 
 - 2026-12-05: A verse card's About this verse is the info glyph after Share, out of the menu.
+- 2026-12-11: Reading's typesetting after a review the owner approved: ragged on a phone, a word
+  broken only with three letters each side, the paragraph under a subtitle flush, notes ragged,
+  and a larger target for a verse's number. The documents keep their justified page on a phone.
 None yet.

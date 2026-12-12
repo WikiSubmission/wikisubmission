@@ -53,12 +53,12 @@
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.0",
-    "@fontsource/noto-naskh-arabic": "5.3.0",
-    "@fontsource/noto-nastaliq-urdu": "5.3.0",
-    "@fontsource/noto-serif-bengali": "5.3.0",
-    "@fontsource/noto-serif-tamil": "5.3.0",
+    "@fontsource/noto-naskh-arabic": "5.3.1",
+    "@fontsource/noto-nastaliq-urdu": "5.3.1",
+    "@fontsource/noto-serif-bengali": "5.3.1",
+    "@fontsource/noto-serif-tamil": "5.3.1",
     "@myriaddreamin/typst-ts-node-compiler": "0.7.0",
-    "supabase": "^3.1.0",
+    "supabase": "^3.5.0",
     "typescript": "^5.9.3"
   }
 }

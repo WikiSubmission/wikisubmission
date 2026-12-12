@@ -136,6 +136,7 @@ fun ChatScreen(
   work: WorkScope? = null,
   verse: VerseKey? = null,
   sura: Int? = null,
+  opening: AssistantClient.Opening? = null,
   onBack: () -> Unit,
   onVerse: (VerseKey) -> Unit,
   onRoute: (Route) -> Unit,
@@ -144,12 +145,17 @@ fun ChatScreen(
   val app = context.applicationContext as WikiSubmissionApp
   val stoppedWords = stringResource(R.string.chat_stopped)
   // A way in with a subject of its own (a question, a verse, a sura or a work) starts a new chat.
-  val plain = draft == null && work == null && verse == null && sura == null
+  val plain = draft == null && work == null && verse == null && sura == null && opening == null
   val id = rememberSaveable { if (conversation != null) app.chats.resuming(conversation) else app.chats.opening(plain) }
   val chat = remember(id) { app.chats.session(id, stoppedWords) }
   // The way in's scope and subject, taken once: one let go or a scope chosen in More stays as it
   // was left when the screen is made again, and a conversation carried on keeps its own.
   var tookRoute by rememberSaveable { mutableStateOf(false) }
+  // A search's overview stands as the first answer at once, the field ready for the follow-up.
+  if (!tookRoute && opening != null && chat.messages.isEmpty()) {
+    if (scope != null) chat.chosenScope = scope
+    chat.openOn(opening, signedIn = app.account.user.value != null)
+  }
   if (!tookRoute) {
     tookRoute = true
     if (chat.messages.isEmpty()) {

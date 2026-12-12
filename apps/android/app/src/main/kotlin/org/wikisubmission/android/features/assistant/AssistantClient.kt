@@ -45,6 +45,9 @@ class AssistantClient(
   // An answer can take a minute to begin; the read waits on each line rather than the whole.
   private val http: OkHttpClient = OkHttpClient.Builder().readTimeout(150, TimeUnit.SECONDS).build(),
 ) {
+  /** The search's reads end sooner than an answer's: Search gives up on its own deadline. */
+  private val reads: OkHttpClient = http.newBuilder().readTimeout(30, TimeUnit.SECONDS).build()
+
   /** What an answer drew on, as the service names it, kept whole beside its fields to share as it came. */
   data class Source(
     val kind: String,
@@ -131,7 +134,7 @@ class AssistantClient(
    * `conversation` and this send by `request`, and the service holds the turns; a guest sends `turns`.
    * A stream that ends before the answer does is a refusal, never an answer cut silently short.
    */
-  fun chat(message: String, turns: List<Turn>, scope: String, work: String? = null, deep: Boolean = false, conversation: UUID?, request: UUID?): Flow<Part> =
+  fun chat(message: String, turns: List<Turn>, scope: String, work: String? = null, deep: Boolean = false, conversation: UUID?, request: UUID?, seed: Opening? = null): Flow<Part> =
     flow {
       // Nothing leaves the phone before the person has turned SubmissionAI on.
       if (!consent.allowed) {
@@ -149,6 +152,8 @@ class AssistantClient(
           if (signedIn != null && conversation != null && request != null) {
             put("conversation", conversation.toString().lowercase())
             put("request", request.toString().lowercase())
+            // The overview the chat opened on, for the service to keep as its first answer.
+            if (seed != null) put("seed", seedJson(seed))
           } else {
             putJsonArray("turns") {
               for (turn in turns.takeLast(MAX_TURNS)) addJsonObject {
@@ -191,6 +196,59 @@ class AssistantClient(
         if (!finished) emit(Part.Refused(Refusal.unanswered))
       }
     }.flowOn(Dispatchers.IO)
+
+  /**
+   * A search's overview a chat opens on, as the iOS app's `Opening`: the question it answers, its
+   * words, and its sources as the service wrote them with the seal on them, which lets the service
+   * keep it as its own when a signed-in reader follows it up, and a guest share it.
+   */
+  data class Opening(val question: String, val text: String, val sources: List<Source>, val seal: String?)
+
+  /** The overview as the chat and open tasks read their `seed`. */
+  fun seedJson(seed: Opening): JsonObject =
+    buildJsonObject {
+      put("question", seed.question)
+      put("text", seed.text)
+      put("sources", JsonArray(seed.sources.map { it.raw }))
+      if (seed.seal != null) put("seal", seed.seal)
+    }
+
+  /**
+   * Keeps a signed-in reader's chat opened on an overview as a conversation at once (`POST
+   * ?task=open`), in Chats and shareable before they write anything; the overview's seal goes with it.
+   */
+  suspend fun open(conversation: UUID, opening: Opening, scope: String, work: String?) =
+    withContext(Dispatchers.IO) {
+      if (!consent.allowed) throw IOException("AI is off")
+      val signedIn = token() ?: throw IOException("signed out")
+      val body =
+        buildJsonObject {
+          put("conversation", conversation.toString().lowercase())
+          put("scope", scope)
+          if (work != null) put("work", work)
+          put("seed", seedJson(opening))
+        }
+      val url = aiUrl.toHttpUrl().newBuilder().addQueryParameter("task", "open").build()
+      val request =
+        Request.Builder().url(url)
+          .header("authorization", "Bearer $signedIn")
+          .header("apikey", anonKey)
+          .post(body.toString().toRequestBody("application/json".toMediaType()))
+          .build()
+      http.newCall(request).execute().use { if (!it.isSuccessful) throw IOException("open answered ${it.code}") }
+    }
+
+  /**
+   * One GET of a task of the service (`search`, `overview`), with the session's token for its
+   * allowance or the anon key: its status and its body. Nothing leaves the phone with AI off.
+   */
+  suspend fun read(task: String, query: List<Pair<String, String>>): Pair<Int, String> =
+    withContext(Dispatchers.IO) {
+      if (!consent.allowed) throw IOException("AI is off")
+      val url = aiUrl.toHttpUrl().newBuilder().addQueryParameter("task", task).apply { for ((k, v) in query) addQueryParameter(k, v) }.build()
+      val request = Request.Builder().url(url).header("authorization", "Bearer ${token() ?: anonKey}").header("apikey", anonKey).build()
+      reads.newCall(request).execute().use { it.code to it.body.string() }
+    }
 
   /** An answer as it goes to a guest's share link: its words, its seal, and its sources as they came. */
   data class SharedTurn(val role: String, val text: String, val seal: String?, val sources: List<Source>)

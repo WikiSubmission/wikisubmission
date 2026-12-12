@@ -4,6 +4,34 @@ import org.wikisubmission.android.features.topics.ExploreGrid
 import org.wikisubmission.android.features.topics.TopicReads
 import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.history.SearchEntry
+import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.wikisubmission.android.app.WikiSubmissionApp
+import org.wikisubmission.android.design.CardShelf
+import org.wikisubmission.android.design.GlassAction
+import org.wikisubmission.android.design.PrimaryAction
+import org.wikisubmission.android.features.assistant.AIConsent
+import org.wikisubmission.android.features.assistant.AIConsentSheet
+import org.wikisubmission.android.features.assistant.AssistantClient
+import org.wikisubmission.android.features.assistant.LocalPathOpen
+import org.wikisubmission.android.features.assistant.LocalSourceOpen
+import org.wikisubmission.android.features.assistant.Scope
+import org.wikisubmission.android.features.library.Work
+import org.wikisubmission.android.features.library.WorkExtras
+import org.wikisubmission.android.features.library.WorkShelf
+import org.wikisubmission.android.features.quran.Citations
+import org.wikisubmission.android.features.topics.Subject
+import org.wikisubmission.android.features.topics.TopicTile
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.DrawableRes
@@ -91,15 +119,51 @@ import org.wikisubmission.tokens.style
 /** How a set of word matches is ordered: the closest first, or as they stand in the Quran. */
 private enum class Order { Relevance, Verses }
 
+/** One way into what a search found, as the iOS app's `FilterOption`: Best matches, a body of material, or a set of word matches. */
+private data class FilterOption(val id: String, val label: String, val count: Int? = null, val opens: Boolean = false)
+
 /**
- * Search, its own room as the iOS app keeps it, over the Quran: the field under the title, and
- * beneath it the recent searches and a few to try while it is idle; what the words may mean as
- * they are typed, each a row that takes it; once a search is made, the sets it found as one row
- * of chips (Best matches, the suras it names; Verses, Subtitles, Footnotes, Appendices), the
- * order at its trailing end, and the chosen set as cards. A verse or a sura named outright opens
- * at once; several references set out as passages. SubmissionAI is asked from the card first on
- * the idle page and from a row as words are typed. The library's ranked search and its overview
- * are not on Android yet.
+ * One search's reads, as the iOS app's `SearchHome` holds them: the ranked search, the overview
+ * and whether it has settled, the works the words name, whether the word search stands in for the
+ * ranked one, whether the results are shown yet, and each body searched whole.
+ */
+private class SearchRun {
+  var ranked by mutableStateOf<Load<List<RankedHit>>?>(null)
+  var overview by mutableStateOf<Overview?>(null)
+  var overviewSettled by mutableStateOf(true)
+  var works by mutableStateOf<List<Work>?>(null)
+  var wordsInstead by mutableStateOf(false)
+  var revealed by mutableStateOf(false)
+  var slow by mutableStateOf(false)
+  val whole = mutableStateMapOf<String, Load<List<RankedHit>>>()
+}
+
+/** What a search found, as both the list and the filters above it read it (the iOS app's `Results`). */
+private class Outcome(
+  val hits: List<RankedHit>,
+  val works: List<Work>,
+  val suras: List<Chapter>,
+  val topics: List<Subject>,
+  val words: SearchResults?,
+  val sets: List<Segment>,
+  val failed: Boolean,
+  val bodies: List<Pair<String, List<RankedHit>>>,
+  val nothing: Boolean,
+  val options: List<FilterOption>,
+  val chosen: String,
+)
+
+/**
+ * Search, its own room as the iOS app keeps it: the field under the title, and beneath it the
+ * recent searches, the subjects and a few to try while it is idle; what the words may mean as
+ * they are typed, each a row that takes it. A search runs the Library's ranked search in its scope
+ * (Everything or a section) beside SubmissionAI's overview and the works the words name, and in
+ * Scripture the word search too; the results show once they are in, after the overview's grace:
+ * the overview with its way to a follow-up, then Best matches (works, suras, topics, the top match
+ * and each body's best few with the way to all of it), each body searched whole, and each set of
+ * word matches, one row of chips in the bar choosing among them, the scope first with its way back
+ * to everything. With AI off, or the ranked search out of reach, the word search stands in its
+ * place. A verse or a sura named outright opens at once; several references set out as passages.
  */
 @Composable
 fun SearchScreen(
@@ -113,8 +177,10 @@ fun SearchScreen(
   topics: TopicReads,
   onTopic: (String) -> Unit,
   onTopics: () -> Unit,
+  onCite: (VerseKey) -> Unit,
 ) {
   val context = LocalContext.current
+  val app = context.applicationContext as WikiSubmissionApp
   val focus = LocalFocusManager.current
   val choices by LocalReaderSettings.current.choices.collectAsStateWithLifecycle()
   val translation = choices.primary
@@ -125,10 +191,22 @@ fun SearchScreen(
   val paused by history.paused.collectAsStateWithLifecycle()
   // The latest searches, each once, as they stand under the idle field; none while paused.
   val recents = if (paused) emptyList() else runs.distinctBy { it.query.lowercase() }.take(RECENT_SHOWN)
+  val permission by app.aiConsent.permission.collectAsStateWithLifecycle()
+  val aiOn = permission == AIConsent.ALLOWED
+  val scopes by app.scopes.all.collectAsStateWithLifecycle()
+  LaunchedEffect(Unit) { app.scopes.load() }
+  var subjects by remember { mutableStateOf(emptyList<Subject>()) }
+  LaunchedEffect(Unit) { subjects = runCatching { topics.subjects() }.getOrDefault(emptyList()) }
+  val search = remember(app) { RankedSearch(app.chats.client) }
 
   var field by rememberSaveable { mutableStateOf("") }
   var searched by rememberSaveable { mutableStateOf<String?>(null) }
+  var scope by rememberSaveable { mutableStateOf(Scope.EVERYTHING) }
   var tries by remember { mutableIntStateOf(0) }
+  var consenting by rememberSaveable { mutableStateOf(false) }
+  val everything = scope == Scope.EVERYTHING
+  val scripture = scope == RankedHit.SCRIPTURE
+  val scopeLabel = scopes.firstOrNull { it.id == scope }?.label ?: scope
   val site = AppConfig.siteUrl.trimEnd('/')
   val route = LocalOpen.current
   // A document opens on Search's own stack, landing on the passage a hit found.
@@ -137,6 +215,23 @@ fun SearchScreen(
     route?.invoke(Route.Document(appendix, block)) ?: run {
       val path = (appendix?.let { "quran/appendices/$it" } ?: "quran/introduction") + (block?.let { "?block=$it" } ?: "")
       context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$site/$path")))
+    }
+  }
+  // A path on the site: the app's own screen for it, else the site's page.
+  fun openPath(path: String) {
+    if (path.startsWith("http://") || path.startsWith("https://")) {
+      context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(path)))
+      return
+    }
+    Route.of(path)?.let { found -> route?.invoke(found) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(site + path)))
+  }
+  // Where a result leads: a verse in its sura, a document at the block found, a Library work in the app, or a page elsewhere.
+  fun openSource(source: AssistantClient.Source) {
+    when (source.kind) {
+      "verse" -> source.verseKey?.let(onVerse)
+      "appendix" -> source.number?.let { openDocument(it, source.block) }
+      "introduction" -> openDocument(null, source.block)
+      else -> source.url?.let(::openPath)
     }
   }
 
@@ -172,23 +267,114 @@ fun SearchScreen(
       is Suggestion.Search -> submit(suggestion.query)
       is Suggestion.Word -> submit("\"${suggestion.word}\"")
       // The chat, as its own screen, the question in its field for the reader to send.
-      is Suggestion.Ask -> { focus.clearFocus(); route?.invoke(Route.Chat(draft = suggestion.query)) }
+      is Suggestion.Ask -> { focus.clearFocus(); route?.invoke(Route.Chat(draft = suggestion.query, scope = scope)) }
     }
   }
 
   val typing = field.isNotBlank() && field.trim() != searched
   val passages = searched?.let { SearchQuery.passages(it) }
+  val showsResults = !typing && searched != null && passages == null
+  val run = remember { SearchRun() }
+  // The word search's sets are shown in Scripture, or in place of the ranked search.
+  val wordSearch = scripture || run.wordsInstead
 
   // The results are read here, above the bar and the list, since the bar holds their chips.
-  val showsResults = !typing && searched != null && passages == null
-  val load by produceState<Load<SearchResults>>(Load.Waiting, searched, translation, tries, showsResults) {
+  val load by produceState<Load<SearchResults>>(Load.Waiting, searched, translation, tries, showsResults && wordSearch) {
     value = Load.Waiting
-    if (showsResults) value = Load.of { SearchResults.search(quran, searched.orEmpty(), translation, chapters) }
+    if (showsResults && wordSearch) value = Load.of { SearchResults.search(quran, searched.orEmpty(), translation, chapters) }
   }
-  val results = (load as? Load.Ready)?.value?.takeIf { showsResults && !it.isEmpty }
-  var picked by rememberSaveable(searched) { mutableStateOf<Segment?>(null) }
+
+  // Each search: the ranked search in the scope, its overview and the works it names at once,
+  // the results shown once all are in and the overview has settled or had its grace.
+  LaunchedEffect(searched, scope, aiOn, tries, showsResults) {
+    run.ranked = null
+    run.overview = null
+    run.overviewSettled = true
+    run.works = null
+    run.wordsInstead = !aiOn
+    run.revealed = false
+    run.slow = false
+    run.whole.clear()
+    val q = searched
+    if (!showsResults || q == null) return@LaunchedEffect
+    val started = SystemClock.elapsedRealtime()
+    fun done() =
+      (!aiOn || run.ranked != null) && (scripture || run.works != null) && (!(scripture || run.wordsInstead) || load !is Load.Waiting)
+    coroutineScope {
+      // The works named, outside Scripture, whose works are its verses; a section's drawn from a wider read.
+      if (!scripture) launch {
+        val found = runCatching { app.library.find(q, if (everything) WORKS_SHOWN else WORKS_READ) }.getOrDefault(emptyList())
+        run.works = found.filter { everything || it.sectionSlug == scope }.take(WORKS_SHOWN)
+      }
+      if (aiOn) {
+        run.overviewSettled = false
+        launch {
+          run.overview = withTimeoutOrNull(GIVE_UP_AFTER) { search.overview(q, scope) }
+          run.overviewSettled = true
+        }
+        launch {
+          delay(SLOW_AFTER)
+          run.slow = true
+        }
+        launch {
+          val found = withTimeoutOrNull(GIVE_UP_AFTER) { Load.of { search.ranked(q, scope, if (scripture) SCRIPTURE_COUNT else null) } } ?: Load.Failed(connection = true)
+          // Out of reach, the ranking by meaning gives way to the Quran's own words, the failure unsaid.
+          if (found is Load.Failed && !scripture) run.wordsInstead = true
+          run.ranked = found
+        }
+      }
+      launch {
+        while (!done()) delay(TICK)
+        while (true) {
+          val elapsed = SystemClock.elapsedRealtime() - started
+          if (elapsed >= STAGED_FOR && (run.overviewSettled || elapsed >= OVERVIEW_GRACE)) break
+          delay(TICK)
+        }
+        run.revealed = true
+      }
+    }
+  }
+
+  var picked by rememberSaveable(searched, scope) { mutableStateOf<String?>(null) }
   var order by rememberSaveable { mutableStateOf(Order.Relevance) }
-  val chosen = results?.let { found -> picked?.takeIf { it in found.found } ?: found.found.first() }
+  val bestLabel = stringResource(R.string.best_matches)
+  val appendicesLabel = stringResource(R.string.appendices)
+  val elsewhereLabel = stringResource(R.string.elsewhere)
+  fun bodyTitle(body: String) =
+    when (body) {
+      RankedHit.APPENDICES -> appendicesLabel
+      RankedHit.ELSEWHERE -> elsewhereLabel
+      else -> scopes.firstOrNull { it.id == body }?.label ?: body
+    }
+  val setLabels = Segment.entries.associateWith { segmentLabel(it) }
+  val outcome =
+    searched?.takeIf { showsResults }?.let { q ->
+      val hits = (run.ranked as? Load.Ready)?.value.orEmpty()
+      val words = (load as? Load.Ready)?.value
+      val works = run.works.orEmpty()
+      val suras = if (scripture || everything) words?.suras ?: Suggestion.named(SearchQuery.words(q).joinToString(" "), chapters) else emptyList()
+      // The topics the words name, a few, under Everything, as the site's search names them.
+      val named = if (everything) SearchQuery.topicsNamed(subjects, q) else emptyList()
+      val sets = if (wordSearch) words?.found.orEmpty().filter { it != Segment.Best } else emptyList()
+      // A search that could not be made says so where nothing else stands.
+      val failed = sets.isEmpty() && (run.ranked is Load.Failed || (wordSearch && load is Load.Failed))
+      val bodies = if (everything) RankedHit.byBody(hits) else emptyList()
+      val nothing = run.revealed && hits.isEmpty() && !failed && works.isEmpty() && suras.isEmpty() && named.isEmpty() && sets.isEmpty()
+      val options = buildList {
+        if (works.isNotEmpty() || suras.isNotEmpty() || named.isNotEmpty() || hits.isNotEmpty() || failed || sets.isEmpty()) {
+          val best = works.size + suras.size + named.size + hits.size
+          add(FilterOption(BEST, bestLabel, best.takeIf { it > 0 }))
+        }
+        for ((body, _) in bodies) add(FilterOption(BODY + body, bodyTitle(body), opens = true))
+        for (set in sets) add(FilterOption(SET + set.name, setLabels.getValue(set), opens = true))
+      }
+      val chosen = picked?.takeIf { id -> options.any { it.id == id } } ?: options.firstOrNull()?.id ?: BEST
+      Outcome(hits, works, suras, named, words, sets, failed, bodies, nothing, options, chosen)
+    }
+  // Scripture under Everything is every result in the Quran, so choosing it searches the Quran itself.
+  fun choose(id: String) {
+    if (everything && id == BODY + RankedHit.SCRIPTURE) scope = RankedHit.SCRIPTURE else picked = id
+  }
 
   // The field belongs to the bar, as the iOS app's searchable field does, and so do the results'
   // chips, as its scope bar does, so they stand on the bar's ground and the list passes under them.
@@ -199,15 +385,31 @@ fun SearchScreen(
           field,
           onValue = {
             field = it
-            if (it.isBlank()) searched = null
+            // An emptied field starts afresh: the search goes, and with it a narrowing to one place.
+            if (it.isBlank()) {
+              searched = null
+              scope = Scope.EVERYTHING
+            }
           },
           prompt = stringResource(R.string.search_prompt),
           onSubmit = { submit(field) },
           modifier = Modifier.padding(horizontal = WSTokens.Space.pageMargin),
         )
-        // One set alone needs no row to choose it.
-        if (results != null && chosen != null && (results.found.size > 1 || chosen != Segment.Best)) {
-          Filters(results.found, chosen, { picked = it }, order.takeIf { chosen != Segment.Best }, { order = it })
+        // A row of one stands for its count alone; with AI off it also carries the way to the overview.
+        val shows = outcome != null && run.revealed && !outcome.nothing &&
+          (outcome.options.size > 1 || outcome.options.firstOrNull()?.count != null || !aiOn || !everything)
+        if (outcome != null && shows) {
+          val ordered = outcome.chosen.startsWith(SET)
+          Filters(
+            outcome.options,
+            outcome.chosen,
+            ::choose,
+            scopeLabel.takeIf { !everything },
+            back = { scope = Scope.EVERYTHING },
+            turnOnAI = { consenting = true }.takeIf { !aiOn },
+            order = order.takeIf { ordered },
+            setOrder = { order = it },
+          )
         }
       }
     }
@@ -220,17 +422,88 @@ fun SearchScreen(
         when {
           typing -> Suggestions(Suggestion.list(field, chapters).filter { route != null || it !is Suggestion.Ask }, catalog, translation, ::take)
           searched == null ->
-            Before(recents, history, ::submit, ask = route?.let { { it(Route.Chat()) } }) { ExploreGrid(topics, onTopic, onAll = onTopics) }
+            Before(recents, history, ::submit, ask = route?.let { { it(Route.Chat(scope = scope)) } }) { ExploreGrid(topics, onTopic, onAll = onTopics) }
           passages != null -> Passages(passages, quran, translation, catalog, onVerse)
-          else ->
-            LoadView(load, retry = { tries++ }, Modifier.padding(padding).padding(horizontal = WSTokens.Space.pageMargin)) { found ->
-              Found(found, chosen ?: Segment.Best, order, searched.orEmpty(), translation, onVerse, onSura, ::openDocument)
+          outcome != null -> {
+            val q = searched.orEmpty()
+            val status =
+              stringResource(
+                when {
+                  !run.revealed && run.ranked != null && !run.overviewSettled -> R.string.writing_overview
+                  run.slow -> R.string.still_searching
+                  else -> R.string.searching
+                }
+              )
+            // Footnotes, linked works and citations in the overview open where they point, a verse in its sheet.
+            CompositionLocalProvider(LocalSourceOpen provides { source -> source.verseKey?.let(onCite) ?: openSource(source) }, LocalPathOpen provides ::openPath) {
+              Citations(onCite) {
+                Results(
+                  outcome,
+                  run,
+                  status,
+                  q,
+                  scope = scopes.firstOrNull { it.id == scope } ?: Scope(scope, scopeLabel, ""),
+                  aiOn = aiOn,
+                  order = order,
+                  translation = translation,
+                  bodyTitle = ::bodyTitle,
+                  choose = ::choose,
+                  setScope = { scope = it },
+                  retry = { tries++ },
+                  searchWhole = { body ->
+                    if (everything && body != RankedHit.APPENDICES && body != RankedHit.ELSEWHERE && run.whole[body] == null) {
+                      run.whole[body] = Load.Waiting
+                      val found = withTimeoutOrNull(GIVE_UP_AFTER) { Load.of { search.ranked(q, body).filter { it.body == body } } }
+                      run.whole[body] = found ?: Load.Failed(connection = true)
+                    }
+                  },
+                  open = ::openSource,
+                  cite = { source -> source.verseKey?.let(onCite) ?: openSource(source) },
+                  followUp = { overview -> route?.invoke(Route.Chat(scope = scope, typing = true, opening = overview.opening(q))) },
+                  ask = { route?.invoke(Route.Chat(draft = q, scope = scope)) },
+                  turnOnAI = { consenting = true },
+                  search = ::submit,
+                  onVerse = onVerse,
+                  onSura = onSura,
+                  onTopic = onTopic,
+                  onWork = { route?.invoke(Route.Work(it.slug)) },
+                  openDocument = ::openDocument,
+                )
+              }
             }
+          }
         }
       }
     }
   }
+  if (consenting) AIConsentSheet(onClose = { consenting = false })
 }
+
+/** Filter ids: Best matches, a body of the ranked search, a set of the word search. */
+private const val BEST = "best"
+private const val BODY = "body:"
+private const val SET = "set:"
+
+/** How long the overview may hold the results back, how long the search's stages stand at least, when it says it is still searching, and when it gives up. */
+private const val OVERVIEW_GRACE = 2800L
+private const val STAGED_FOR = 900L
+private const val SLOW_AFTER = 3000L
+private const val GIVE_UP_AFTER = 15_000L
+private const val TICK = 50L
+
+/** How many of everything's results Best matches shows, and how many of each body past the top match. */
+private const val BEST_COUNT = 10
+private const val BODY_PREVIEW = 2
+
+/** How many documents a search in Scripture asks for, as the site's results page does. */
+private const val SCRIPTURE_COUNT = 10
+
+/** How many works by name Best matches shows, and how many a section's are drawn from. */
+private const val WORKS_SHOWN = 6
+private const val WORKS_READ = 60
+
+/** A whole section's search answers this many at most. */
+private const val WHOLE_BOUND = 30
 
 /** The bar's room above and the tab bar's below, which the lists keep inside their own padding. */
 private val LocalBars = compositionLocalOf { PaddingValues() }
@@ -367,53 +640,168 @@ private fun Passages(refs: List<SearchQuery.Reference>, quran: QuranSource, tran
 }
 
 /**
- * A search's results: the sets it found as one row of chips, the order at its trailing end while
- * a set of matches is chosen, then the chosen set. Nothing found is a state of its own.
+ * What a search shows, as the iOS app's `found`: the results' shapes while it runs; nothing found as
+ * a state of its own with the ways on; else the overview, a hairline, and the set chosen: Best
+ * matches, a body searched whole, or a set of word matches.
  */
 @Composable
-private fun Found(
-  results: SearchResults,
-  chosen: Segment,
-  order: Order,
+private fun Results(
+  outcome: Outcome,
+  run: SearchRun,
+  status: String,
   query: String,
+  scope: Scope,
+  aiOn: Boolean,
+  order: Order,
   translation: Translation,
+  bodyTitle: (String) -> String,
+  choose: (String) -> Unit,
+  setScope: (String) -> Unit,
+  retry: () -> Unit,
+  searchWhole: suspend (String) -> Unit,
+  open: (AssistantClient.Source) -> Unit,
+  cite: (AssistantClient.Source) -> Unit,
+  followUp: (Overview) -> Unit,
+  ask: () -> Unit,
+  turnOnAI: () -> Unit,
+  search: (String) -> Unit,
   onVerse: (VerseKey) -> Unit,
   onSura: (Int) -> Unit,
+  onTopic: (String) -> Unit,
+  onWork: (Work) -> Unit,
   openDocument: (Int?, Int?) -> Unit,
 ) {
-  if (results.isEmpty) {
-    Box(Modifier.padding(LocalBars.current)) { EmptyState(stringResource(R.string.found_nothing, query)) }
-    return
+  val margin = WSTokens.Space.pageMargin
+  val inset = Modifier.padding(horizontal = margin)
+  val bars = LocalBars.current
+  val everything = scope.id == Scope.EVERYTHING
+  val chosenBody = outcome.chosen.takeIf { it.startsWith(BODY) }?.removePrefix(BODY)
+  val chosenSet = outcome.chosen.takeIf { it.startsWith(SET) }?.removePrefix(SET)?.let { name -> Segment.entries.firstOrNull { it.name == name } }
+  // A body's filter chosen searches it whole, once.
+  if (chosenBody != null) LaunchedEffect(query, chosenBody) { searchWhole(chosenBody) }
+  val list = rememberLazyListState()
+  val overview = run.overview
+  // A new set lands where the results begin, past the overview, rather than wherever the last was scrolled to.
+  val top = if (overview != null) 1 else 0
+  LaunchedEffect(outcome.chosen) { if (list.firstVisibleItemIndex > top) list.scrollToItem(top) }
+  val card: LazyListScope.(String, List<RankedHit>) -> Unit = { prefix, hits ->
+    itemsIndexed(hits, key = { i, _ -> "$prefix$i" }) { _, hit -> Box(inset) { ResultCard(hit, open) } }
   }
-  Column(Modifier.fillMaxSize()) {
-    LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-      item(key = "title-$chosen") { SectionTitle(segmentLabel(chosen), results.count(chosen)) }
-      when (chosen) {
-        Segment.Best -> items(results.suras, key = { "s${it.number}" }) { SuraRow(it, onClick = { onSura(it.number) }) }
-        Segment.Documents -> {
-          val documents = if (order == Order.Verses) results.documents.sortedWith(compareBy({ it.appendix ?: 0 }, { it.block })) else results.documents
-          items(documents, key = { "d${it.appendix}-${it.block}" }) { hit ->
-            DocumentCard(hit, results.words) {
-              openDocument(hit.appendix, hit.block)
+  fun LazyListScope.caption(key: String, words: Int) {
+    item(key = key) { RoleText(stringResource(words), WSTokens.Role.caption, inset, tone = WSTokens.Color.ink3) }
+  }
+  // The way on from a body: the Quran to every match of its words in Scripture, the appendices to
+  // their search there, and a section not searched whole to the search narrowed to it.
+  fun LazyListScope.moreIn(body: String, shownWhole: Boolean) {
+    val target = if (body == RankedHit.APPENDICES) RankedHit.SCRIPTURE else body
+    if (target == RankedHit.ELSEWHERE || (shownWhole && body != RankedHit.SCRIPTURE)) return
+    item(key = "more-$body") {
+      val label =
+        when (body) {
+          RankedHit.SCRIPTURE -> stringResource(R.string.every_result_in_quran)
+          RankedHit.APPENDICES -> stringResource(R.string.more_in_appendices)
+          else -> stringResource(R.string.more_in, bodyTitle(body))
+        }
+      Box(inset) { GlassAction(label, R.drawable.arrow_forward, { setScope(target) }, after = true) }
+    }
+  }
+  LazyColumn(
+    state = list,
+    contentPadding = PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + WSTokens.Space.xl),
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+  ) {
+    if (!run.revealed) {
+      item(key = "shapes") { Box(inset) { ResultShapes(status) } }
+      return@LazyColumn
+    }
+    if (outcome.nothing) {
+      item(key = "ways") { Box(inset) { WaysOn(query, scope, aiOn, everything = { setScope(Scope.EVERYTHING) }, ask = ask, turnOnAI = turnOnAI, search = search) } }
+      return@LazyColumn
+    }
+    if (overview != null) {
+      item(key = "overview") { Box(inset.padding(top = WSTokens.Space.sm)) { OverviewBlock(overview, margin, cite) { followUp(overview) } } }
+      // The results' top, a hairline parting them from the overview with room on either side.
+      item(key = "top") {
+        Box(inset.padding(vertical = WSTokens.Space.md).fillMaxWidth().height(WSTokens.hairline).background(WSTokens.Color.hairline1.color))
+      }
+    }
+    when {
+      outcome.chosen == BEST -> {
+        if (outcome.works.isNotEmpty()) {
+          item(key = "works-title") { SectionTitle(stringResource(R.string.works), modifier = inset) }
+          // The shelf reaches the screen's edges, its cards on the page's margin, as the Library's.
+          item(key = "works") { WorkShelf(outcome.works, WorkExtras(), onWork) }
+        }
+        if (outcome.suras.isNotEmpty()) {
+          item(key = "suras-title") { SectionTitle(stringResource(R.string.suras), modifier = inset) }
+          items(outcome.suras, key = { "s${it.number}" }) { Box(inset) { SuraRow(it, onClick = { onSura(it.number) }) } }
+        }
+        if (outcome.topics.isNotEmpty()) {
+          item(key = "topics-title") { SectionTitle(stringResource(R.string.topics), modifier = inset) }
+          // As the Quran tab's subjects stand: a row of tiles in each kind's tones.
+          item(key = "topics") {
+            CardShelf(outcome.topics, wide = false) { subject, modifier ->
+              TopicTile(subject.title, subject.kind.tone(outcome.topics.indexOf(subject)), modifier) { onTopic(subject.slug) }
             }
           }
         }
-        else -> {
-          val hits =
-            when (chosen) {
-              Segment.Subtitles -> results.subtitles
-              Segment.Footnotes -> results.footnotes
-              else -> results.verses
+        if (outcome.failed) {
+          item(key = "failed") {
+            Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+              RoleText(stringResource(R.string.search_unavailable), WSTokens.Role.subhead, tone = WSTokens.Color.danger, weight = FontWeight.SemiBold)
+              GlassAction(stringResource(R.string.try_again), null, retry)
             }
-          hitItems(if (order == Order.Verses) hits.sortedBy { it.key } else hits, chosen, results.words, translation, onVerse)
+          }
+        }
+        val hits = outcome.hits
+        if (scope.id == RankedHit.SCRIPTURE && hits.isNotEmpty() && translation != Translation.English) caption("english", R.string.english_library)
+        if (hits.isNotEmpty() && everything && outcome.bodies.size > 1) {
+          val best = hits.maxBy { it.score }
+          item(key = "top-title") { SectionTitle(stringResource(R.string.top_match), modifier = inset) }
+          card("top", listOf(best))
+          for ((body, found) in outcome.bodies) {
+            val rest = found.filter { it != best }.take(BODY_PREVIEW)
+            if (rest.isEmpty()) continue
+            item(key = "title-$body") { SectionTitle(bodyTitle(body), modifier = inset) }
+            card("b$body-", rest)
+            if (found.size > rest.size + (if (best in found) 1 else 0) || RankedHit.holdsMore(found)) {
+              item(key = "all-$body") {
+                Box(inset) { GlassAction(stringResource(R.string.all_of, bodyTitle(body)), R.drawable.arrow_forward, { choose(BODY + body) }, after = true) }
+              }
+            }
+          }
+        } else if (hits.isNotEmpty()) {
+          card("h", if (everything) hits.sortedByDescending { it.score }.take(BEST_COUNT) else RankedHit.inScope(hits))
+          if (!everything && hits.size >= WHOLE_BOUND) caption("closest", R.string.closest_30)
+        }
+      }
+      chosenBody != null -> {
+        val all = (run.whole[chosenBody] as? Load.Ready)?.value
+        // Its few from Best matches until the whole section is in.
+        card("w$chosenBody-", all ?: outcome.bodies.firstOrNull { it.first == chosenBody }?.second.orEmpty())
+        if (all != null && all.size >= WHOLE_BOUND) caption("closest", R.string.closest_30)
+        moreIn(chosenBody, shownWhole = all != null)
+      }
+      chosenSet != null && outcome.words != null -> {
+        val words = outcome.words
+        item(key = "title-$chosenSet") { SectionTitle(segmentLabel(chosenSet), words.count(chosenSet), modifier = inset) }
+        if (chosenSet == Segment.Documents) {
+          val documents = if (order == Order.Verses) words.documents.sortedWith(compareBy({ it.appendix ?: 0 }, { it.block })) else words.documents
+          items(documents, key = { "d${it.appendix}-${it.block}" }) { hit -> Box(inset) { DocumentCard(hit, words.words) { openDocument(hit.appendix, hit.block) } } }
+        } else {
+          val hits =
+            when (chosenSet) {
+              Segment.Subtitles -> words.subtitles
+              Segment.Footnotes -> words.footnotes
+              else -> words.verses
+            }
+          items(if (order == Order.Verses) hits.sortedBy { it.key } else hits, key = { "${chosenSet.name}${it.key}" }) { hit ->
+            Box(inset) { HitCard(hit, chosenSet, words.words, translation) { onVerse(hit.key) } }
+          }
         }
       }
     }
   }
-}
-
-private fun LazyListScope.hitItems(hits: List<Hit>, segment: Segment, words: List<String>, translation: Translation, onVerse: (VerseKey) -> Unit) {
-  items(hits, key = { "${segment.name}${it.key}" }) { hit -> HitCard(hit, segment, words, translation) { onVerse(hit.key) } }
 }
 
 @Composable
@@ -428,16 +816,43 @@ private fun segmentLabel(segment: Segment): String =
     }
   )
 
-/** The sets as one row of chips in the bar under the field, sideways when they run past the screen, the order at its end. */
+/**
+ * The ways into what a search found as one row of chips in the bar under the field, sideways when
+ * they run past the screen, as the iOS app's `filters`: the scope a search is narrowed to first,
+ * with the way back to everything; Best matches with its count; each body of material and each set
+ * of word matches with its magnifier, turned to a check once chosen; with AI off the overview it
+ * would write, in the accent; and the order while a set of word matches is chosen.
+ */
 @Composable
-private fun Filters(found: List<Segment>, chosen: Segment, choose: (Segment) -> Unit, order: Order?, setOrder: (Order) -> Unit) {
+private fun Filters(
+  options: List<FilterOption>,
+  chosen: String,
+  choose: (String) -> Unit,
+  scopeLabel: String?,
+  back: () -> Unit,
+  turnOnAI: (() -> Unit)?,
+  order: Order?,
+  setOrder: (Order) -> Unit,
+) {
+  // A new search's row starts at its beginning, not where the last row was slid to.
+  val slid = rememberScrollState()
+  LaunchedEffect(scopeLabel, options.map { it.id }) { slid.scrollTo(0) }
   Row(
     // Space above only: the bar's own margin closes the row beneath.
-    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = WSTokens.Space.pageMargin, end = WSTokens.Space.pageMargin, top = WSTokens.Space.xs),
+    Modifier.fillMaxWidth().horizontalScroll(slid).padding(start = WSTokens.Space.pageMargin, end = WSTokens.Space.pageMargin, top = WSTokens.Space.xs),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    for (segment in found) Chip(segmentLabel(segment), segment == chosen, onClick = { choose(segment) })
+    if (scopeLabel != null) {
+      val heard = stringResource(R.string.searching_in, scopeLabel)
+      Chip(scopeLabel, false, back, Modifier.semantics { contentDescription = heard }, after = R.drawable.close)
+    }
+    for (option in options) {
+      val on = option.id == chosen
+      Chip(option.label, on, onClick = { choose(option.id) }, count = option.count, after = if (!option.opens) null else if (on) R.drawable.check else R.drawable.search)
+    }
+    // The row's one way on rather than a choice among its sets, so the accent leads it.
+    if (turnOnAI != null) PrimaryAction(stringResource(R.string.ai_overview), turnOnAI, glyph = R.drawable.sparkle_glyph, small = true)
     if (order != null) {
       var open by remember { mutableStateOf(false) }
       Box {
@@ -534,12 +949,6 @@ private fun DocumentCard(hit: DocumentHit, words: List<String>, open: () -> Unit
 }
 
 private const val DOCUMENT_TRACKING = 0.06f
-
-/** The chevron at a result's head, which says the card opens. */
-@Composable
-private fun Chevron() {
-  Icon(painterResource(R.drawable.chevron_forward), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink3.color)
-}
 
 /** How many recent searches stand under the idle field. */
 private const val RECENT_SHOWN = 8

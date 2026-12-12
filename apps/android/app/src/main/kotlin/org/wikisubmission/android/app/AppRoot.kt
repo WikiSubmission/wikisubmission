@@ -182,6 +182,8 @@ private data class ChatPage(
   val workTitle: String = "",
   val verse: String = "",
   val sura: Int = 0,
+  /** The overview it opens on, held aside by its token (`ChatOpenings`), since it is no page's argument. */
+  val opening: String = "",
 )
 
 /** The account's kept chats. */
@@ -528,6 +530,7 @@ private fun androidx.navigation.NavGraphBuilder.chat(app: WikiSubmissionApp, nav
         work = page.work.ifEmpty { null }?.let { org.wikisubmission.android.features.assistant.WorkScope(it, page.workTitle) },
         verse = VerseKey.parse(page.verse),
         sura = page.sura.takeIf { it in 1..114 },
+        opening = androidx.compose.runtime.remember(page.opening) { org.wikisubmission.android.features.assistant.ChatOpenings.take(page.opening) },
         onBack = { nav.popBackStack() },
         onVerse = onVerse,
         onRoute = { nav.show(it) },
@@ -682,6 +685,8 @@ private fun SearchRoom(app: WikiSubmissionApp, again: Int, asked: String?, onAsk
   ProvideOpen(nav) {
   NavHost(nav, startDestination = SearchFront) {
     composable<SearchFront> {
+      // A verse the overview cites opens its sheet over Search.
+      VerseHost(app, nav) { onCite ->
       SearchScreen(
         app.quran,
         app.catalog,
@@ -693,7 +698,9 @@ private fun SearchRoom(app: WikiSubmissionApp, again: Int, asked: String?, onAsk
         topics = app.topics,
         onTopic = { nav.show(Route.Topic(it)) },
         onTopics = { nav.show(Route.Topics) },
+        onCite = onCite,
       )
+      }
     }
     composable<Reader> { entry ->
       val reader = entry.toRoute<Reader>()
@@ -760,6 +767,7 @@ private fun NavController.show(route: Route) {
           route.workTitle.orEmpty(),
           route.verse?.toString().orEmpty(),
           route.sura ?: 0,
+          route.opening?.let(org.wikisubmission.android.features.assistant.ChatOpenings::hold).orEmpty(),
         )
       navigate(page) { if (overChat) popUpTo<ChatPage> { inclusive = true } }
     }

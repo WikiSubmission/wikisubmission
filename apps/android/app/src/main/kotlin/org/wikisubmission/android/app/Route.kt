@@ -67,7 +67,8 @@ sealed interface Route {
   /**
    * SubmissionAI's chat, `draft` standing in its field, never sent for the reader; or a kept
    * `conversation` carried on. A new chat may open in a `scope`, with the field focused
-   * (`typing`), or about one Library `work` (its id and `workTitle`), one `verse` or one `sura`.
+   * (`typing`), or about one Library `work` (its id and `workTitle`), one `verse` or one `sura`;
+   * or on a search's overview as its first answer (`opening`), for a follow-up.
    */
   data class Chat(
     val draft: String? = null,
@@ -78,6 +79,7 @@ sealed interface Route {
     val workTitle: String? = null,
     val verse: VerseKey? = null,
     val sura: Int? = null,
+    val opening: org.wikisubmission.android.features.assistant.AssistantClient.Opening? = null,
   ) : Route
 
   /** The account's kept chats with SubmissionAI. */

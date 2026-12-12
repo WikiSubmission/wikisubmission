@@ -92,6 +92,150 @@ object SearchQuery {
     return (if (start > 0) "… " else "") + all.subList(start, end).joinToString(" ") + (if (end < all.size) " …" else "")
   }
 
+  /** The marks around the words the ranked search matched in a place's text, as the database sets them. */
+  const val MARK_OPEN = '\u27E6'
+  const val MARK_CLOSE = '\u27E7'
+
+  /** A place's words without the marks. */
+  fun unmarked(text: String): String = text.filter { it != MARK_OPEN && it != MARK_CLOSE }
+
+  private val sentenceEnd = Regex("""[.!?]["'\u201D\u2019)\]\u27E7*]*$""")
+  private val notAnEnd = Regex("""^(?i:[A-Z]|e\.g|i\.e|cf|vs|dr|mr|mrs|ms|st|vol|ch|app|pp?)\.$""")
+  private val listNumber = Regex("""\(?\d{1,3}[.)]""")
+
+  /** A word that ends a sentence (`contextSpan`); an abbreviation or an initial ends none. */
+  fun endsSentence(word: String): Boolean =
+    sentenceEnd.containsMatchIn(word) && !notAnEnd.matches(word) && !word.endsWith("...") && !word.endsWith("\u2026")
+
+  /**
+   * Which words to show around the match, as the iOS app's `span` (`contextSpan`): its sentence
+   * from the start and as many whole sentences as fit in `length` words, a match far into a long
+   * sentence opening on at least `before` words ahead of it. `start` and `end` say whether the
+   * text's own first and last words are a sentence's.
+   */
+  fun span(words: List<String>, hit: Int, before: Int, length: Int, start: Boolean = true, end: Boolean = true): IntRange {
+    val n = words.size
+    if (n <= length) return 0 until n
+    val ends = mutableListOf<Int>()
+    for ((i, w) in words.withIndex()) {
+      val listed = listNumber.matches(w) && (i == 0 || ends.lastOrNull() == i)
+      if ((endsSentence(w) && !listed) || (i == n - 1 && end)) ends += i + 1
+    }
+    val starts = (if (start) listOf(0) else emptyList()) + ends.filter { it < n }
+    val at = maxOf(0, minOf(hit, n - 1))
+    val own = starts.lastOrNull { it <= at }
+    val snapped = own != null && (at - own).toDouble() <= length / 2.0
+    var from = if (snapped) own!! else maxOf(0, minOf(at - before, n - length))
+    val after = ends.filter { it > at }
+    val to = after.lastOrNull { it <= from + length } ?: after.firstOrNull { it <= from + length + (length + 3) / 4 } ?: minOf(n, from + length)
+    if (snapped) {
+      for (s in starts.filter { it < from }.reversed()) {
+        if (to - s > length) break
+        from = s
+      }
+    } else {
+      from = minOf(from, maxOf(own ?: 0, to - length))
+    }
+    return from until to
+  }
+
+  /**
+   * A short window of a library passage around its first match, as the iOS app's `window`
+   * (`matchWindow`): whole sentences where they fit, an ellipsis where words were left out, a
+   * match the window cuts through still marked. A verse is never windowed.
+   */
+  fun window(text: String, before: Int = 6, length: Int = 32): String {
+    var body = text
+    val cutBefore = body.startsWith("... ")
+    val cutAfter = body.endsWith(" ...")
+    if (cutBefore) body = body.drop(4)
+    if (cutAfter) body = body.dropLast(4)
+    val all = body.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+    val hit = maxOf(0, all.indexOfFirst { MARK_OPEN in it })
+    val shown = span(all, hit, before, length, start = !cutBefore, end = !cutAfter)
+    val from = shown.first
+    val to = shown.last + 1
+    fun marksOpen(upTo: Int): Boolean =
+      all.take(upTo).fold(false) { inside, word ->
+        val o = word.lastIndexOf(MARK_OPEN)
+        val c = word.lastIndexOf(MARK_CLOSE)
+        when {
+          o < 0 && c < 0 -> inside
+          o >= 0 && c >= 0 -> o > c
+          else -> o >= 0
+        }
+      }
+    val words = all.subList(from, maxOf(from, to)).toMutableList()
+    if (words.isNotEmpty() && marksOpen(from)) words[0] = MARK_OPEN + words[0]
+    if (words.isNotEmpty() && marksOpen(to)) words[words.size - 1] = words.last() + MARK_CLOSE
+    return (if (from > 0 || cutBefore) "... " else "") + words.joinToString(" ") + (if (to < all.size || cutAfter) " ..." else "")
+  }
+
+  private val notesSplit = Regex("""(?:^|\s+)Footnotes?:\s*""")
+  private val trailingNotes = Regex("""\s+Footnotes?\s*(\.\.\.)?\s*$""")
+
+  /**
+   * A verse and its notes have different authors, though the index keeps them together: a window
+   * whose match falls in a note is the note alone (`versePreview`), and says so.
+   */
+  fun versePreview(text: String): Pair<String, Boolean> {
+    val parts = text.split(notesSplit)
+    val verse = parts.first().replace(trailingNotes, " ...").trim()
+    val notes = parts.drop(1).map { it.trim() }.filter { it.isNotEmpty() }
+    val matched = notes.firstOrNull { MARK_OPEN in it }
+    return if (matched != null && MARK_OPEN !in verse) matched to true else verse to false
+  }
+
+  /** A footnote's own opening key ("2:238 All five..."), which a result says once, starred. */
+  fun droppingKey(text: String): String = text.replace(Regex("""^\*?\d{1,3}:\d{1,3}(-\d{1,3})?\s*"""), "")
+
+  /** Words that name nothing on their own, left out when a query and a title are compared. */
+  private val quiet = setOf("the", "a", "an", "of", "and", "in", "on", "to", "for")
+
+  /** A title's or a query's words, folded: lowercase, no marks or possessives, a plural as one. */
+  fun topicWords(text: String): List<String> =
+    java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+      .replace(Regex("""\p{Mn}+"""), "")
+      .lowercase()
+      .replace(Regex("""['\u2019]s\b"""), "")
+      .split(Regex("""[^\p{L}\p{N}]+"""))
+      .filter { it.isNotEmpty() && it !in quiet }
+      .map { if (it.length > 3 && it.endsWith("s") && !it.endsWith("ss")) it.dropLast(1) else it }
+
+  /**
+   * The topics, themes and figures a query names, as the site's `topicsNamed`: where the query is
+   * one, holds one close, or names a weighty word of a short title; the exact name first, then the
+   * shorter title, then the most discussed; three at most.
+   */
+  fun topicsNamed(subjects: List<org.wikisubmission.android.features.topics.Subject>, query: String): List<org.wikisubmission.android.features.topics.Subject> {
+    val asked = topicWords(query)
+    if (asked.isEmpty() || query.trim().length < 3) return emptyList()
+    data class Ranked(val subject: org.wikisubmission.android.features.topics.Subject, val rank: Int, val size: Int)
+    return subjects.mapNotNull { t ->
+      val title = topicWords(t.title)
+      if (title.isEmpty()) return@mapNotNull null
+      val titleIn = title.all { it in asked }
+      val askedIn = asked.all { it in title }
+      val exact = titleIn && askedIn
+      val named = askedIn && title.size <= 3 && asked.any { it.length >= 4 }
+      val held = titleIn && asked.size <= title.size + 3
+      if (!exact && !named && !held) null else Ranked(t, if (exact) 0 else if (held) 1 else 2, title.size)
+    }
+      .sortedWith(compareBy<Ranked>({ it.rank }, { it.size }, { -it.subject.positions }))
+      .take(3)
+      .map { it.subject }
+  }
+
+  /** Queries worth trying in a scope (`scopeExamples`): the Quran's own in Scripture, each section's where the site has them, Everything's elsewhere. */
+  fun examples(scope: String): List<String> =
+    when (scope) {
+      "scripture" -> examples
+      "books" -> listOf("gematrical value", "initials", "Sura 74")
+      "archives" -> listOf("the code 19", "messenger of the covenant", "Ramadan", "zakat")
+      "community" -> listOf("dowry", "prayer times", "hijab")
+      else -> listOf("What happens after death?", "mercy", "2:255", "the number 19", "contact prayers")
+    }
+
   /** Where each of `words` stands in `text`, folded as the search folds, for the wash that marks them. */
   fun ranges(text: String, words: List<String>): List<IntRange> {
     val folded = fold(text)

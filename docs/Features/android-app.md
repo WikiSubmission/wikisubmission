@@ -32,7 +32,7 @@ What it has, against the iOS app:
 | The introduction and appendices | Each on its cover, its title opening every document, "Appendix 19 · 12 min read"; headings, prose with its citations aside, display lines, lists with their dot leaders, quotes, notes between rules, tables ruled and scrolled where wide, figures (inverted in dark), dividers; the document before and after at its foot; the bar keeps an appendix, shares it and opens the printed PDF; a link lands on a block; the list of every document | The same, with Overview in the menu and Ask |
 | The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet, and the appendices and the introduction it names open in the app; Listen in the bar, the verse recited washed and followed, on into the next sura, and once the page is taken elsewhere by hand, the way back to it at the foot; the sura's first paragraph with its initial dropped, the opening lines in small caps; Select in the menu, verses chosen by a tap with the tab bar stepping aside, then copied, shared, read as text or asked of SubmissionAI; the sura before and after at the foot as glass steps; the menu's Book, the whole Quran as a PDF in the edition the choices name, fetched once per build and kept, read in a sheet and shared; Ask in the menu, a chat about the sura | The same |
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Recite, Copy, Share, Bookmark, Ask; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet; Topics, each running its search; a word's glance and its root's sheet | Text |
-| Search | Its own room and stack: the field under the title, the recent searches, Explore's subjects as the Quran tab shows them, and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Quran's word search in the translation read, as Best matches (the suras named), Verses, Subtitles, Footnotes and Appendices, each a chip, in relevance or verse order; a result opens the reader or the document within Search; Ask SubmissionAI as a card first on the idle page and as a row while words are typed, a question's first | The same, with the library's ranked search and its overview, the scopes, Select, and Explore's subjects, bookmarks and communities under the idle field |
+| Search | Its own room and stack: the field under the title, the recent searches, Explore's subjects as the Quran tab shows them, and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Library's ranked search in Everything or a section, with SubmissionAI's overview over the results (its sources, its citations opening a verse's sheet, and Ask a follow-up opening the chat on it), held back for the overview's grace; Best matches (the works and suras the words name, the topics as tiles, the top match and each body's best few with All of it), each body searched whole with More in it, a section's way back to everything as the first chip; in Scripture, and in place of the ranked search with AI off or out of reach, the Quran's word search in the translation read, as Verses, Subtitles, Footnotes and Appendices, in relevance or verse order; with AI off, AI overview in the accent turning it on; nothing found as a state with its ways on; a result opens the reader, the document or the work within Search; Ask SubmissionAI as a card first on the idle page and as a row while words are typed, a question's first | The same, with Select, a result's long press, the places searched pulsing while a search runs, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress, the reciters a glyph away left of play; Now Playing opening on the sura's Verses lit as they are recited, then the scrubber, back and on, Verses, the reciter, Repeat the sura and Open in reader; a voice still being recorded marked by an In progress pill; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front, with Browse All of what the voice has recorded, which plays it and opens the reader where it starts; the way back to the verse recited, or to it in another sura, which opens the reader there | The same, with AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses, suras and appendices, kept on the phone and, signed in, on the account, by period; a note and tags on each, written from the row's menu, the note under its rule and the tags as chips; found by words, note or tag, and narrowed by kind and tag; More selects some or all of those shown to delete together, once asked | Every kind; the sheet raised on a bookmark just added |
 | Communities | Every community by region, nearest first from the city kept, on its picture shaded by the picture's own light; a vicinity's members as one card; the search over them with its chips; Physical and Online; the full list; a community's page with its gatherings, soonest first and counted down, in its time and yours, the places (exact or approximate, with Google Maps and Copy address), the contact persons, its groups online and the communities also nearby; a vicinity's page with its members and agenda; a group's page with its request to join; Yours, kept on the account; the listing notice | The same, with prayer times and sun-timed gatherings in clock time, Apple Maps, the town drawing behind the page, the editor for those who manage a community, and Request to manage and Suggest |
@@ -46,7 +46,7 @@ What it has, against the iOS app:
 | Music | Its own room: the featured tracks as cards (Featured or Playing, a note where there is no artwork), Favorites and Shuffle; Tracks six to a column, Genres, Artists; the field finding tracks and artists; Tracks, Artists, an artist (Featured, Tracks, About, Collaborators), a genre, Favorites (on the phone and the account); a track held or its row's menu offering Play Next, Favorite, each artist and Share; Now Playing with the heart, Lyrics, shuffle, repeat and Playing Next | The same, with AirPlay and the lyrics turned off staying off |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks, History, the introduction and appendices (with `?block=`), the Daily reading on a day, a topic, Music's pages, the Library, a section and a work | Every route |
 
-Not there yet: How to pray, the search's ranked results and overview, the communities' packs
+Not there yet: How to pray, the communities' packs
 (Communities reads the network), notifications (the prayers' among them), widgets, and the parts of Settings those hold, with Permissions, Notices and the picture's
 editor.
 
@@ -69,7 +69,7 @@ project is committed.
 | `app/src/main/kotlin/org/wikisubmission/android/features/music/` | The catalog and its tones (`Music.kt`), the favorites (`Favorites.kt`), the rows, shelves and cards (`MusicViews.kt`), the screens (`MusicScreens.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/player/` | The player over Media3 (`Player.kt`), the service the system's controls reach (`PlaybackService.kt`), the mini player (`MiniPlayer.kt`), Now Playing (`NowPlaying.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/settings/` | Settings, the sheet from the avatar (`SettingsSheet.kt`) |
-| `app/src/main/kotlin/org/wikisubmission/android/features/search/` | The query read as the site reads it (`SearchQuery.kt`), the word search's sets (`SearchResults.kt`), the room (`SearchScreen.kt`), whose recent searches are History's |
+| `app/src/main/kotlin/org/wikisubmission/android/features/search/` | The query read as the site reads it (`SearchQuery.kt`), the word search's sets (`SearchResults.kt`), the ranked search and the overview (`Ranked.kt`), their cards, the overview and the empty state (`RankedViews.kt`), the room (`SearchScreen.kt`), whose recent searches are History's |
 | `app/src/main/kotlin/org/wikisubmission/android/features/history/` | The visits and searches and their rules (`History.kt`), the counting (`VisitTracker.kt`), Recent, with the account's latest chats, and how a visit is named and opened (`Recent.kt`), the screen (`HistoryScreen.kt`) |
 | `app/src/main/res/` | The words (`values/strings.xml`), the glyphs, the launcher icon |
 | `app/src/test/` | Unit tests of the links, the bookmarks and the text |
@@ -299,13 +299,26 @@ whose `android` entry the site serves (`apps/web/app/.well-known/assetlinks.json
 With SubmissionAI turned on, the ai service's chat (`WS_AI_URL`), sent the question, the
 conversation's id or a guest's last turns, the mode and the account's token, never the name or
 address; the questions to ask (`quran_suggestions`) and the Library's sections, read only;
-the day's allowance (`my_ai_allowance`, or `?task=allowance` for a guest) and a guest's share
+Search's ranked search and overview (`?task=search`, `?task=overview`, sent the words and the
+scope), a chat opened on an overview kept at once for an account (`?task=open`, the overview and
+its seal), the day's allowance (`my_ai_allowance`, or `?task=allowance` for a guest) and a guest's share
 (`?task=share`). Signed in, the account's `ai_conversations` and `ai_messages`, with
 `ai_conversation_messages`, `rename_ai_conversation`, `share_ai_conversation`,
 `unshare_ai_conversation` and `remove_ai_conversations`. The tokens (`packages/tokens`), the site's Quran face and the mark's icon script. The phone's
 geocoder and fused location, and Google's map where the build has its key (`ANDROID_MAPS_KEY`).
 
 ## Decisions
+
+- 2026-12-11: Search's AI half, as the iOS app's: the ranked search in the scope beside the
+  overview and the works named, the results shown once all are in and the overview has settled
+  or had 2.8 seconds; Best matches, the bodies and the word sets as one row of chips, which now
+  carry a count and a trailing glyph (`Chip`); Ask a follow-up opens the chat on the overview as
+  its first answer, sent as a guest's first turns or kept at once for an account (`?task=open`),
+  its seal going with it. Where the ranked search cannot be made, the word search stands in, as on
+  iOS with the Quran held; Android does not first ask whether the pack is held. Not ported: Select
+  in the results, a result's long press, the places searched pulsing in the bar (the results'
+  shapes stand in), and History noting a result opened from a search. Run on an emulator against
+  a stand-in service, as a guest; not run: an account's kept follow-up, or the real service.
 
 - 2026-12-11: SubmissionAI's last pieces outside Search, as the iOS app's: History's Questions
   (the account's questions, a chat's on one day as one row, read from `ai_messages`), the
@@ -319,8 +332,8 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   menu (a sura) and its chosen verses (one verse, or a question about several), a Library work
   that allows it, and Search's card and typed row, as the iOS app's. Ask on a verse shows no card
   of the verse, on every platform, at the owner's request (`ai.md`). The reader's menu sets Ask as
-  a row under its three cells. Search's ranked results, its overview and the scopes are not
-  ported, so Search asks in Everything. Not run on
+  a row under its three cells. Search asked in Everything until its scopes came later the
+  same day. Not run on
   a phone: the work page's Ask and the reader's chosen verses.
 
 - 2026-12-11: SubmissionAI's second step is the iOS app's Chats, Share, Usage and Answers from.

@@ -70,6 +70,12 @@ class ChatSession(
   var conversation: UUID? = null
     private set
 
+  /**
+   * The search's overview the chat opened on, sent with the first question of a kept
+   * conversation for the service to keep as its first answer, until the service holds it.
+   */
+  private var seed: AssistantClient.Opening? = null
+
   /** Whether a kept conversation is being read in. */
   var opening by mutableStateOf(false)
     private set
@@ -141,10 +147,28 @@ class ChatSession(
     }
   }
 
+  /**
+   * Opens on a search's overview as its first answer, as the iOS app's `begin`: the question and
+   * the overview stand at once. Signed in, it is a kept conversation at once, in Chats and
+   * shareable before anything is written; where that fails, the first question carries it.
+   */
+  fun openOn(opening: AssistantClient.Opening, signedIn: Boolean) {
+    seed = opening
+    messages += ChatMessage(USER, opening.question)
+    messages += ChatMessage(ASSISTANT, opening.text, sources = opening.sources, sealed = opening.seal)
+    if (!signedIn) return
+    val id = UUID.randomUUID().also { conversation = it }
+    scope.launch {
+      val kept = runCatching { client.open(id, opening, chosenScope, aboutWork?.id) }.isSuccess
+      if (kept && conversation == id) seed = null
+    }
+  }
+
   /** A new conversation: nothing said, and what it was about let go. */
   fun clear(stoppedWords: String) {
     stop(stoppedWords)
     messages.clear()
+    seed = null
     conversation = null
     guestLink = null
     aboutVerse = null
@@ -197,7 +221,7 @@ class ChatSession(
           shown = System.currentTimeMillis()
         }
         try {
-          client.chat(question, turns, chosenScope, work = aboutWork?.id, deep = deep, conversation = if (signedIn) conversation else null, request = request).collect { part ->
+          client.chat(question, turns, chosenScope, work = aboutWork?.id, deep = deep, conversation = if (signedIn) conversation else null, request = request, seed = seed.takeIf { signedIn }).collect { part ->
             when (part) {
               is AssistantClient.Part.Text -> {
                 buffer.append(part.text)
@@ -210,6 +234,8 @@ class ChatSession(
               is AssistantClient.Part.Done -> {
                 buffer.clear()
                 update { it.copy(text = part.text, sources = part.sources, sealed = part.sealed) }
+                // The service keeps the overview with the first answer.
+                seed = null
                 felt.tryEmit(Feel.Success)
                 // The field is free now; the follow-ups may still come.
                 letGo()
@@ -377,4 +403,16 @@ class ChatQuestions(private val tables: Tables, private val store: LocalStore) {
         "How should the Contact Prayers be observed?",
       )
   }
+}
+
+/**
+ * The overviews a chat is opened on, held by a token while the chat's page is made, since a
+ * page's arguments carry words alone; each is taken once.
+ */
+object ChatOpenings {
+  private val held = java.util.concurrent.ConcurrentHashMap<String, AssistantClient.Opening>()
+
+  fun hold(opening: AssistantClient.Opening): String = UUID.randomUUID().toString().also { held[it] = opening }
+
+  fun take(token: String): AssistantClient.Opening? = if (token.isEmpty()) null else held.remove(token)
 }

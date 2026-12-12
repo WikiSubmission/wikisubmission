@@ -119,7 +119,7 @@ the conversation that follows draw on the same material.
   ranked search says "Matches by meaning are unavailable right now" where the word matches are
   in and "Search is unavailable right now" where nothing is, in the results' place as the
   site's empty state with Try again, as every failed read is said. A read still out at 15
-  seconds counts as failed and stops, on both platforms, so a connection that trickles ends in
+  seconds counts as failed and stops, on every platform, so a connection that trickles ends in
   Try again rather than placeholders that never leave. The results wait up
   to 1.2 seconds from the start for the overview, so one written ahead arrives with them; one
   being written unfolds into place above them later, and one with nothing useful to say never

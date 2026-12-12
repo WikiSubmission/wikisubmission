@@ -237,6 +237,30 @@ float4 soundWaves(float t, float2 p) {
   return float4(waves * 0.205 + spill * 0.11, 0.0, waves * 0.15 + spill * 0.11, crest * sq(taper) * 0.43);
 }
 
+float4 firstLight(float t, float2 p, bool softDay) {
+  float2 sun = float2(0.06, 0.095 + 0.012 * sin(t * 0.18));
+  float distanceToSun = length(p - sun);
+  float reach = exp(-sq((p.x - sun.x) / 0.39));
+  float farBank = -0.048 + 0.023 * sin(p.x * 6.5 + 1.2) + 0.014 * sin(p.x * 11.0 - 0.80);
+  float nearBank = -0.145 + 0.029 * sin(p.x * 5.0 - 1.4);
+  float glimmer = sin(p.x * 38.0 - t * 0.76) * 0.009;
+  float gold = exp(-sq((p.y - farBank) / 0.026)) * reach;
+  float shade = exp(-sq((p.y - nearBank) / 0.053)) * reach;
+  float reflection = exp(-sq((p.x - sun.x) / 0.17) - sq((p.y + 0.11 + glimmer) / 0.054));
+  float disc = exp(-sq(distanceToSun / 0.063));
+  float halo = exp(-sq(distanceToSun / 0.17));
+  float tint = disc * 0.25 + halo * 0.43 + gold * 0.19 + shade * 0.11 + reflection * 0.14;
+  float highlight = disc * 0.96 + reflection * 0.40 + gold * 0.20;
+  float glow = disc * 0.86 + halo * 0.25 + gold * 0.28 + shade * 0.13 + reflection * 0.25;
+  if (softDay) {
+    // Spread the violet around the same sun, with less color along the shore.
+    float mist = exp(-sq(distanceToSun / 0.197));
+    tint = disc * 0.12 + mist * 0.27 + gold * 0.12 + shade * 0.075 + reflection * 0.085;
+    highlight = exp(-sq(distanceToSun / 0.072)) * 0.78 + reflection * 0.30 + gold * 0.16;
+  }
+  return float4(glow, 0.47 * clamp(disc + reflection * 0.7, 0.0, 1.0), tint, highlight);
+}
+
 half4 main(float2 position) {
   float t = look.x;
   float presence = look.y;
@@ -245,7 +269,8 @@ half4 main(float2 position) {
   float2 pixel = float2(position.x, view.y - position.y);
   if (rtl > 0.5) pixel.x = view.x - pixel.x;
   float4 lit;
-  if (scene > 1.5) lit = soundWaves(t, fittedStage(view, pixel, float2(0.0), float2(1.18, 0.68)));
+  if (scene > 2.5) lit = firstLight(t, fittedStage(view, pixel, float2(0.0), float2(0.98, 0.57)), lightPage);
+  else if (scene > 1.5) lit = soundWaves(t, fittedStage(view, pixel, float2(0.0), float2(1.18, 0.68)));
   else if (scene > 0.5) lit = lightPage ? window(t, fittedStage(view, pixel, float2(0.60, 0.70), float2(0.86, 0.63))) : window(t, stage(view, pixel, float2(0.60, 0.68)));
   else lit = flourish(t, view, pixel);
 
@@ -424,7 +449,7 @@ private fun Modifier.tileField(ground: Color, time: State<Float>): Modifier =
   }
 
 /** The drawings by the site's names that Android draws so far, each its number in the shader. */
-enum class Drawing { Flourish, Window, Echo }
+enum class Drawing { Flourish, Window, Echo, Dawn }
 
 /**
  * A room's drawing behind its opening, as the iOS app's `Backdrop`: forming in once over the

@@ -237,4 +237,4 @@ private const val WIDEST = 2.0
 /** How long the map rests before the geocoder is asked, which refuses questions asked too often. */
 private const val REST = 450L
 /** Points of interest left off, as the iOS map excludes them: the map is for a city, not a shop. */
-private const val NO_PLACES = """[{"featureType":"poi","stylers":[{"visibility":"off"}]}]"""
+internal const val NO_PLACES = """[{"featureType":"poi","stylers":[{"visibility":"off"}]}]"""

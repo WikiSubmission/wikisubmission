@@ -14,6 +14,7 @@ browser = "1.9.0"
 maps = "20.1.0"
 maps-compose = "6.6.0"
 location = "21.4.0"
+adhan = "1.2.1"
 junit = "4.13.2"
 
 [libraries]
@@ -37,6 +38,7 @@ browser = { module = "androidx.browser:browser", version.ref = "browser" }
 maps = { module = "com.google.android.gms:play-services-maps", version.ref = "maps" }
 maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "maps-compose" }
 location = { module = "com.google.android.gms:play-services-location", version.ref = "location" }
+adhan = { module = "com.batoulapps.adhan:adhan", version.ref = "adhan" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

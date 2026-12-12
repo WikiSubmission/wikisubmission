@@ -39,7 +39,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import org.wikisubmission.android.features.onboarding.Gate
+import org.wikisubmission.android.features.practices.FastingScreen
 import org.wikisubmission.android.features.practices.LocalCity
+import org.wikisubmission.android.features.practices.PracticesHome
+import org.wikisubmission.android.features.practices.PracticesWays
+import org.wikisubmission.android.features.practices.QiblaScreen
 import org.wikisubmission.android.features.practices.LocalPlaces
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -145,6 +149,12 @@ import org.wikisubmission.tokens.WSTokens
 /** Music's own screens. */
 @Serializable private data object MusicFront
 
+@Serializable private data object PracticesFront
+
+@Serializable private data object FastingPage
+
+@Serializable private data object QiblaPage
+
 @Serializable private data object TrackList
 
 @Serializable private data object ArtistList
@@ -230,6 +240,7 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
             Room.Quran -> QuranRoom(app, pending, again, onShown = { pending = null })
             Room.Search -> SearchRoom(app, again, asked, onAsked = { asked = null })
             Room.Music -> MusicRoom(app, pendingMusic, again, onShown = { pendingMusic = null }, onNowPlaying = { nowPlaying = true })
+            Room.Practices -> PracticesRoom(app, again)
             else -> UnbuiltRoom(room)
           }
         }
@@ -745,6 +756,33 @@ private fun MusicRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
       composable<FavoriteList> { FavoritesScreen(onBack = { nav.popBackStack() }) }
       composable<ArtistPage> { ArtistScreen(it.toRoute<ArtistPage>().slug, onBack = { nav.popBackStack() }) }
       composable<GenrePage> { GenreScreen(it.toRoute<GenrePage>().slug, onBack = { nav.popBackStack() }) }
+    }
+  }
+}
+
+/**
+ * The Practices room, as the iOS app's: the prayer times at its front, Fasting and Prayer
+ * direction over it, and a community or a verse opened on the room's own stack.
+ */
+@Composable
+private fun PracticesRoom(app: WikiSubmissionApp, again: Int) {
+  val nav = rememberNavController()
+  ToStartAgain(again) { nav.popBackStack(PracticesFront, inclusive = false) }
+  ProvideOpen(nav) {
+    NavHost(nav, startDestination = PracticesFront) {
+      composable<PracticesFront> {
+        PracticesHome(
+          app.communities,
+          PracticesWays(
+            onFasting = { nav.navigate(FastingPage) { launchSingleTop = true } },
+            onQibla = { nav.navigate(QiblaPage) { launchSingleTop = true } },
+            onOpen = { nav.show(it) },
+          ),
+        )
+      }
+      composable<FastingPage> { FastingScreen(onBack = { nav.popBackStack() }) }
+      composable<QiblaPage> { QiblaScreen(onBack = { nav.popBackStack() }) }
+      quranStack(app, nav)
     }
   }
 }

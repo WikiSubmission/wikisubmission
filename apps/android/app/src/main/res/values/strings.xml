@@ -664,4 +664,128 @@
   <string name="cm_growing">"The list grows as more communities join, and more for gathering together is on the way. "</string>
   <string name="cm_growing_add">" to add yours. "</string>
   <string name="cm_full_list">View the full list →</string>
+  <!-- Practices: the prayer times, fasting and the prayer direction, as the iOS app words them. -->
+  <string name="pr_dawn">Dawn</string>
+  <string name="pr_sunrise">Sunrise</string>
+  <string name="pr_noon">Noon</string>
+  <string name="pr_afternoon">Afternoon</string>
+  <string name="pr_sunset">Sunset</string>
+  <string name="pr_night">Night</string>
+  <string name="pr_its">It\'s %1$s.</string>
+  <string name="pr_sun_up">The sun is up.</string>
+  <string name="pr_next_in">%1$s in %2$s.</string>
+  <string name="pr_today">Today</string>
+  <string name="pr_tomorrow">Tomorrow</string>
+  <string name="pr_schedule">Schedule</string>
+  <string name="pr_next_30">The next 30 days</string>
+  <string name="pr_ago">%1$s ago</string>
+  <string name="pr_in">in %1$s</string>
+  <string name="pr_change_city">Change city</string>
+  <string name="pr_use_live">Use live location</string>
+  <string name="pr_sunrise_at">Sunrise at %1$s %2$s</string>
+  <string name="pr_midpoint_line">Using midpoint method for afternoon</string>
+  <string name="pr_fasting">Fasting</string>
+  <string name="pr_direction">Prayer direction</string>
+  <string name="pr_any_place">Any place</string>
+  <string name="pr_anywhere">Prayer times anywhere</string>
+  <string name="pr_without">without keeping it</string>
+  <string name="pr_your_city">Your city</string>
+  <string name="pr_change">Change</string>
+  <string name="pr_manual">Manually set. Update anytime you move or %1$s.</string>
+  <string name="pr_manual_link">use live location</string>
+  <string name="pr_follows">Follows your location.</string>
+  <string name="pr_from_location">From your location, %1$s.</string>
+  <string name="pr_cannot">The times cannot be worked out for %1$s.</string>
+  <string name="pr_map_of">Map of %1$s</string>
+  <string name="pr_back_to">Back to %1$s</string>
+  <string-array name="pr_points">
+    <item>North</item>
+    <item>Northeast</item>
+    <item>East</item>
+    <item>Southeast</item>
+    <item>South</item>
+    <item>Southwest</item>
+    <item>West</item>
+    <item>Northwest</item>
+  </string-array>
+  <string name="pr_degrees">%1$d°</string>
+  <string name="pr_direction_words">%1$d° %2$s</string>
+  <string name="pr_f_tomorrow">Tomorrow.</string>
+  <string name="pr_f_in">In %1$s.</string>
+  <string name="pr_f_begins">Begins %1$s</string>
+  <string name="pr_f_day">Day %1$d of %2$d.</string>
+  <string name="pr_f_begins_dawn">Begins at dawn, %1$s</string>
+  <string name="pr_f_breaks">Breaks at %1$s, in %2$s</string>
+  <string name="pr_f_broken_next">Broken. The next begins at %1$s</string>
+  <string name="pr_f_broken">Broken for today</string>
+  <string name="pr_f_title_tomorrow">Fasting begins tomorrow</string>
+  <string name="pr_f_title_in">Fasting begins in %1$s</string>
+  <string name="pr_f_title_day">Day %1$d of %2$d</string>
+  <string name="pr_f_line_dawn">The fast begins at dawn, %1$s, in %2$s.</string>
+  <string name="pr_f_line_sunset">The fast breaks at sunset, %1$s, in %2$s.</string>
+  <string name="pr_f_line_holds">The fast holds until sunset.</string>
+  <string name="pr_f_line_complete">Today\'s fast is complete. Tomorrow\'s begins at dawn, %1$s.</string>
+  <string name="pr_f_line_last">The last fast is complete.</string>
+  <string name="pr_first_fast">First fast</string>
+  <string name="pr_last_fast">Last fast</string>
+  <string name="pr_destiny">Night of Destiny</string>
+  <string name="pr_from_sunset">%1$s, from sunset</string>
+  <string name="pr_each_day">Each day</string>
+  <string name="pr_dawn_to_sunset">%1$s to %2$s</string>
+  <string name="pr_unavailable">Unavailable</string>
+  <string name="pr_fasting_footer">The fast holds from dawn to sunset. The month begins and ends with the new moon, measured against the city\'s sunset. Times are on %1$s\'s clock, %2$s.</string>
+  <string name="pr_fasting_cannot">The month of fasting cannot be worked out for this city\'s dates.</string>
+  <string name="pr_times_on">Times are on %1$s\'s clock, %2$s.</string>
+  <plurals name="pr_days">
+    <item quantity="one">%1$d day</item>
+    <item quantity="other">%1$d days</item>
+  </plurals>
+  <plurals name="pr_months">
+    <item quantity="one">%1$d month</item>
+    <item quantity="other">%1$d months</item>
+  </plurals>
+  <plurals name="pr_hours">
+    <item quantity="one">%1$d hour</item>
+    <item quantity="other">%1$d hours</item>
+  </plurals>
+  <string name="pr_and">%1$s, %2$s</string>
+  <string name="pr_afternoon_prayer">Afternoon prayer</string>
+  <string name="pr_midpoint_method">Midpoint method</string>
+  <string name="pr_standard_method">Standard method</string>
+  <string name="pr_midpoint_lead">An alternative time for the afternoon prayer.</string>
+  <string name="pr_mid_1">Halfway from noon to sunset</string>
+  <string name="pr_mid_1_detail">The afternoon prayer begins at the midpoint of the daylight left after noon.</string>
+  <string name="pr_mid_2">In place of a shadow\'s length</string>
+  <string name="pr_mid_2_detail">The usual method waits until a shadow has grown its own length past noon.</string>
+  <string name="pr_mid_3">Usually a little earlier</string>
+  <string name="pr_mid_3_detail">Most days it comes up to half an hour sooner. Far from the equator, winter days can bring it later.</string>
+  <string name="pr_use_standard">Use the standard method</string>
+  <string name="pr_keep_midpoint">Keep the midpoint method</string>
+  <string name="pr_use_midpoint">Use the midpoint method</string>
+  <string name="pr_any_empty">Prayer times for any city, without changing yours.</string>
+  <string name="pr_use_as_city">Use as your city</string>
+  <string name="pr_same_time">Same time as you</string>
+  <string name="pr_ahead">%1$s ahead of you</string>
+  <string name="pr_behind">%1$s behind you</string>
+  <string name="pr_clock_relation">%1$s · %2$s</string>
+  <string name="pr_worldwide">Worldwide</string>
+  <string name="pr_north_america">North America</string>
+  <string name="pr_facing">Facing the Kaaba</string>
+  <string name="pr_close">Close</string>
+  <string name="pr_keep_turning">Keep turning</string>
+  <string name="pr_finding_north">Finding true north</string>
+  <string name="pr_location_off">Location is off</string>
+  <string name="pr_allow_location">Allow location in Settings to find north.</string>
+  <string name="pr_turn_slowly">Turn the phone slowly, away from magnets.</string>
+  <string name="pr_low_accuracy">Low accuracy. Move away from metal.</string>
+  <string name="pr_no_compass">This device has no compass.</string>
+  <string name="pr_turn_left">Turn left</string>
+  <string name="pr_turn_right">Turn right</string>
+  <string name="pr_off_by">%1$s, %2$d° off</string>
+  <string name="pr_heading">Heading %1$d°</string>
+  <string name="pr_whole_way">Whole way</string>
+  <string name="pr_kaaba">Kaaba</string>
+  <string name="pr_choose_community">Choose your community</string>
+  <string name="pr_community_empty">Choose the community you gather with to keep it at hand.</string>
+  <string name="pr_opens_community">Opens your community</string>
 </resources>

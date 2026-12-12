@@ -253,7 +253,7 @@ private fun ColumnScope.Here(place: PracticePlace?, shown: PracticePlace?, locat
  * The geocoder is asked once the words have rested, since it answers whole names, not letters.
  */
 @Composable
-private fun Matches(places: Places, query: String, modifier: Modifier, chosen: (PracticePlace) -> Unit) {
+internal fun Matches(places: Places, query: String, modifier: Modifier, chosen: (PracticePlace) -> Unit) {
   val scope = rememberCoroutineScope()
   var found by remember { mutableStateOf<List<Places.Suggestion>?>(null) }
   var failed by remember { mutableStateOf(false) }

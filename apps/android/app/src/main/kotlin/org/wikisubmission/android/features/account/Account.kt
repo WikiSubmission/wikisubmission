@@ -180,6 +180,7 @@ class Account(
       history?.let { kept -> scope.launch { kept.signedIn(HistoryOnAccount()) } }
       favorites?.let { kept -> scope.launch { if (runCatching { kept.sync(FavoritesOnAccount().also(kept::attach)) }.isFailure) missed = true } }
       scope.launch { if (runCatching { syncPlace(signingIn = false) }.isFailure) missed = true }
+      scope.launch { if (runCatching { syncMidpoint() }.isFailure) missed = true }
     }
   }
 
@@ -195,11 +196,12 @@ class Account(
     if (auth.session.value == null) return
     // What history could not send waits on the phone and goes with the next refresh.
     history?.let { kept -> scope.launch { kept.refresh() } }
-    if (!missed && fresh && bookmarks.pending().isEmpty() && favorites?.pending().isNullOrEmpty() && city?.pending != true) return
+    if (!missed && fresh && bookmarks.pending().isEmpty() && favorites?.pending().isNullOrEmpty() && city?.pending != true && city?.midpointPending != true) return
     if (!fresh) loadProfile()
     missed = runCatching { bookmarks.sync(BookmarksOnAccount().also(bookmarks::attach)) }.isFailure
     favorites?.let { kept -> if (runCatching { kept.sync(FavoritesOnAccount().also(kept::attach)) }.isFailure) missed = true }
     if (runCatching { syncPlace(signingIn = false) }.isFailure) missed = true
+    if (runCatching { syncMidpoint() }.isFailure) missed = true
   }
 
   /** The provider's page through Auth, to open in the browser. */
@@ -218,7 +220,9 @@ class Account(
         favorites?.let { kept -> scope.launch { if (runCatching { kept.signedIn(FavoritesOnAccount()) }.isFailure) missed = true } }
         // A guest's city has nowhere to wait on Android; from here the account's holds, as on the site.
         city?.pending = false
+        city?.midpointPending = false
         scope.launch { if (runCatching { syncPlace(signingIn = true) }.isFailure) missed = true }
+        scope.launch { if (runCatching { syncMidpoint() }.isFailure) missed = true }
         loadProfile()
         // Asked only of a profile read and found without one: a read that failed asks nothing.
         if (fresh && held.value?.religion == null) asking.value = true
@@ -306,6 +310,40 @@ class Account(
     scope.launch { sendPlace() }
   }
 
+  /**
+   * The afternoon's method, as the iOS app's `setMidpoint`: kept on the phone at once, then as the
+   * account's `practice.midpoint` preference, waiting until it is there.
+   */
+  fun setMidpoint(on: Boolean) {
+    val city = city ?: return
+    city.keepMidpoint(on)
+    city.midpointPending = true
+    scope.launch { sendMidpoint() }
+  }
+
+  private suspend fun sendMidpoint() {
+    val city = city ?: return
+    if (!city.midpointPending) return
+    val token = auth.accessToken() ?: return
+    val on = city.midpoint.value
+    runCatching { rest.signed(token).perform("set_preference", buildJsonObject { put("p_key", MIDPOINT); put("p_value", on) }) }.onFailure { return }
+    if (city.midpoint.value == on) city.midpointPending = false
+  }
+
+  /**
+   * The account's afternoon method brought down, as the iOS app's `readAccount` does with the
+   * notifications' preferences; no row is the standard method. A change still waiting goes up instead.
+   */
+  private suspend fun syncMidpoint() {
+    val city = city ?: return
+    if (city.midpointPending) return sendMidpoint()
+    val id = auth.session.value?.user?.id ?: return
+    val token = auth.accessToken() ?: return
+    val row = rest.signed(token).rows("preferences", "select" to "value", "user_id" to "eq.$id", "key" to "eq.$MIDPOINT", "limit" to "1").firstOrNull()?.jsonObject
+    val on = (row?.get("value") as? JsonPrimitive)?.booleanOrNull ?: false
+    if (!city.midpointPending && auth.session.value?.user?.id == id) city.keepMidpoint(on)
+  }
+
   /** A look at where the phone is, which moved the city: the account is told. */
   suspend fun followPlace(now: Boolean = false) {
     if (follower?.refresh(now) == true) {
@@ -386,6 +424,7 @@ class Account(
     asking.value = false
     // A change still waiting was the account's; the phone keeps its city.
     city?.pending = false
+    city?.midpointPending = false
     withContext(Dispatchers.IO) { vault?.write(PROFILE, null) }
   }
 
@@ -540,6 +579,8 @@ class Account(
   private companion object {
     /** The vault's name for the profile's copy. */
     const val PROFILE = "profile"
+    /** The afternoon's method among an account's preferences (`MIDPOINT_PREFERENCE`). */
+    const val MIDPOINT = "practice.midpoint"
   }
 }
 

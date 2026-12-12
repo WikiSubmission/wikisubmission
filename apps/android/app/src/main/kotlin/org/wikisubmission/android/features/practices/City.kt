@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import org.wikisubmission.android.app.LocalStore
@@ -79,6 +80,32 @@ class City(private val store: LocalStore) {
   /** When the phone's location last set or confirmed the place, in epoch milliseconds. */
   val locatedAt: StateFlow<Long?> = located
 
+  private val halfway = MutableStateFlow(flag(MIDPOINT))
+  /**
+   * Whether the afternoon prayer is at the midpoint between noon and sunset (`practice.midpoint`),
+   * off until chosen: the phone's, and the account's preference once signed in.
+   */
+  val midpoint: StateFlow<Boolean> = halfway
+
+  /** Whether the afternoon's method has yet to reach the account. */
+  var midpointPending: Boolean
+    get() = flag(MIDPOINT_PENDING)
+    set(value) = store.keep(MIDPOINT_PENDING, JsonPrimitive(value))
+
+  fun keepMidpoint(on: Boolean) {
+    halfway.value = on
+    store.keep(MIDPOINT, JsonPrimitive(on))
+  }
+
+  private val qibla = MutableStateFlow((store.record(QIBLA_METHOD) as? JsonPrimitive)?.contentOrNull)
+  /** The Qibla's method as picked (`Qibla.Method.id`); none until one is, when the city decides. */
+  val qiblaMethod: StateFlow<String?> = qibla
+
+  fun keepQiblaMethod(method: Qibla.Method) {
+    qibla.value = method.id
+    store.keep(QIBLA_METHOD, JsonPrimitive(method.id))
+  }
+
   /** Whether the place, or its removal, has yet to reach the account. */
   var pending: Boolean
     get() = flag(PENDING)
@@ -106,8 +133,10 @@ class City(private val store: LocalStore) {
 
   /** Back to a fresh install's: no city. */
   fun reset() {
-    store.forget(PLACE, FOLLOWS, LOCATED_AT, PENDING)
+    store.forget(PLACE, FOLLOWS, LOCATED_AT, PENDING, MIDPOINT, MIDPOINT_PENDING, QIBLA_METHOD)
     held.value = null
+    halfway.value = false
+    qibla.value = null
     following.value = false
     located.value = null
   }
@@ -123,5 +152,8 @@ class City(private val store: LocalStore) {
     const val FOLLOWS = "follows_location"
     const val LOCATED_AT = "located_at"
     const val PENDING = "place_pending"
+    const val MIDPOINT = "midpoint"
+    const val MIDPOINT_PENDING = "midpoint_pending"
+    const val QIBLA_METHOD = "qibla_method"
   }
 }

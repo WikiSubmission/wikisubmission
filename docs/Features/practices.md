@@ -136,7 +136,7 @@ returning to the tab. The list ends on Notifications: where they stand, with its
 | `apps/web/app/dashboard/member/profile/practices-summary.tsx` | The Profile overview's group |
 | `apps/web/app/api/practices/prayer-times/route.ts` | The public schedule endpoint |
 | `packages/db/supabase/migrations/20261012080000_practice_places.sql`, `packages/db/scripts/sql/check-practices.sql` | The city's table and its check |
-| `apps/android/app/src/main/kotlin/org/wikisubmission/android/features/practices/` | The Android app's city (`City.kt`, `Places.kt`, `CitySheet.kt`, `PlaceMap.kt`) and the zone at a point from the bundled table (`Zones.kt`, written by `apps/android/scripts/zones.mjs` from the same `geo-tz`); prayer times and fasting are not on Android yet (`docs/Features/android-app.md`) |
+| `apps/android/app/src/main/kotlin/org/wikisubmission/android/features/practices/` | The Android app's Practices room: the city (`City.kt`, `Places.kt`, `CitySheet.kt`, `PlaceMap.kt`), the zone at a point from the bundled table (`Zones.kt`, written by `apps/android/scripts/zones.mjs` from the same `geo-tz`), the times, the fasting month and the qibla (`Prayers.kt`, checked by `PracticesTest.kt`), and its screens (`PracticesHome.kt`, `PrayerViews.kt`, `PracticeSheets.kt`, `QiblaScreen.kt`) |
 
 `packages/practices/src/first-fasts.test.ts` asserts the fasts on the site's side and
 `apps/ios/WikiSubmissionTests/FastingMonthTests.swift` on the app's, so the two calculations
@@ -214,6 +214,10 @@ group, the privacy policy, the communities' chooser and the web deployment's wat
 
 ## Decisions
 
+- 2026-12-11: The Android app has Practices, built as the iOS app's room on adhan-java with the
+  same parameters, and held to the site's references and first fasts in `PracticesTest.kt`. How
+  to pray, the prayers' notifications and the widget's tip are not on Android yet
+  (`docs/Features/android-app.md`).
 - 2026-12-08: How to pray opens on its contents, every step under its part, on the site and in
   the app, so a step is one press away and the whole prayer is seen first. The app's guide was
   redone as the system sets such a thing: a grouped list, a step pushed on the sheet's stack,

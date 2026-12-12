@@ -36,6 +36,7 @@ What it has, against the iOS app:
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress, the reciters a glyph away left of play; Now Playing opening on the sura's Verses lit as they are recited, then the scrubber, back and on, Verses, the reciter, Repeat the sura and Open in reader; a voice still being recorded marked by an In progress pill; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front, with Browse All of what the voice has recorded, which plays it and opens the reader where it starts; the way back to the verse recited, or to it in another sura, which opens the reader there | The same, with AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses, suras and appendices, kept on the phone and, signed in, on the account, by period; a note and tags on each, written from the row's menu, the note under its rule and the tags as chips; found by words, note or tag, and narrowed by kind and tag; More selects some or all of those shown to delete together, once asked | Every kind; the sheet raised on a bookmark just added |
 | Communities | Every community by region, nearest first from the city kept, on its picture shaded by the picture's own light; a vicinity's members as one card; the search over them with its chips; Physical and Online; the full list; a community's page with its gatherings, soonest first and counted down, in its time and yours, the places (exact or approximate, with Google Maps and Copy address), the contact persons, its groups online and the communities also nearby; a vicinity's page with its members and agenda; a group's page with its request to join; Yours, kept on the account; the listing notice | The same, with prayer times and sun-timed gatherings in clock time, Apple Maps, the town drawing behind the page, the editor for those who manage a community, and Request to manage and Suggest |
+| Practices | The day's head typed over the dawn in the amber, the bar from the moment it is to the next, today's five prayers (the next 30 days a sheet away), the city with Use live location and the midpoint's line; Prayer direction (the bearing by the Worldwide or North American method, the dial turned by the phone's compass and felt at each mark, the map turned as the phone is held), Fasting (where the month stands, its first and last fast, the Night of Destiny, every day from dawn to sunset), the city on the map, a Submitter's community, the afternoon's method and Any place, shared as the site's page | The same, with How to pray, the prayers' notifications and the widget's tip |
 | Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Practices, the city; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account; the Offline page, each kind of content as held, coming, waiting for Wi-Fi or not here yet, with Download now | The same, with the picture's editor, Permissions, Notices, notifications, SubmissionAI and its consent, Communities on the Offline page, Open in App Store and Write a review |
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account; the first launch's onboarding (the welcome, the religion and community for an account, the city, Ready) | The same, Apple's sheet native, the onboarding's backdrop, the earlier app's step, notifications, SubmissionAI and the arrival; what follows an account (bookmarks, history, settings) |
 | History | What was read, listened to and searched, the phone's for a guest and the account's when signed in, by period with each period folding, filtered (All, Reading, Listening, Searches) and found within; a row opens where the reader left it or runs its search again, a swipe forgets it, the menu pauses or forgets the last hour, today or everything | The same, with the questions asked of SubmissionAI |
@@ -44,9 +45,8 @@ What it has, against the iOS app:
 | Music | Its own room: the featured tracks as cards (Featured or Playing, a note where there is no artwork), Favorites and Shuffle; Tracks six to a column, Genres, Artists; the field finding tracks and artists; Tracks, Artists, an artist (Featured, Tracks, About, Collaborators), a genre, Favorites (on the phone and the account); a track held or its row's menu offering Play Next, Favorite, each artist and Share; Now Playing with the heart, Lyrics, shuffle, repeat and Playing Next | The same, with AirPlay and the lyrics turned off staying off |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks, History, the introduction and appendices (with `?block=`), the Daily reading on a day, a topic, Music's pages, the Library, a section and a work | Every route |
 
-Not there yet: the Practices tab (a placeholder; the city it times by is kept), SubmissionAI with
-its consent and Ask, the communities' packs (Communities reads the network), notifications,
-widgets, and the parts of Settings those hold, with Permissions, Notices and the picture's
+Not there yet: How to pray, SubmissionAI with its consent and Ask, the communities' packs
+(Communities reads the network), notifications (the prayers' among them), widgets, and the parts of Settings those hold, with Permissions, Notices and the picture's
 editor.
 
 ## Where it lives
@@ -195,6 +195,18 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   (`assets/zones.bin`, read by `Zones.kt`). `City.kt` keeps it in the kept file; `Account.kt`
   sends it to `practice_places` and reads it at a sign-in, as the iOS app's `Session` does, and a
   city that follows the phone is looked at again as the app comes to the front (`Follower`).
+- **Practices.** `Prayers.kt` works the times with adhan-java, as `PrayerSchedule.swift` does
+  with Adhan Swift: Karachi's angles, the seventh of the night beyond 48 degrees of latitude, the
+  date-line shift, each time cut to its minute, and the midpoint's afternoon rounded the same way;
+  the fasting month from the Meeus new moon, and the qibla by both methods. `PracticesTest` holds
+  them to the site's references and to every case in `first-fasts.json`. The room
+  (`PracticesHome.kt`) opens on `Drawing.Dawn`, the AGSL port of the iOS app's first light; the
+  day's card and the modules are `PrayerViews.kt`; Schedule, Fasting, the midpoint and Any place
+  are `PracticeSheets.kt`; Prayer direction (`QiblaScreen.kt`) reads the rotation vector sensor,
+  turned to true north by `GeomagneticField`'s declination at the city, so it needs no location.
+  The midpoint is kept on the phone and, signed in, as the preference `practice.midpoint`
+  (`set_preference`), sent once the connection is back, as iOS keeps it; the qibla method stays
+  on the phone, as iOS keeps `ws.qibla.method`.
 - **Bookmarks.** A toggle writes the phone's kept file (`LocalStore.kt`) at once and whole, through a temporary file, and
   the list reads the kept verses' text in one read. Rows are grouped by when they were kept, as
   the site's history is (`byWhen`). Signed in, they are the account's, as the iOS app's are:
@@ -238,7 +250,9 @@ its own so one this build cannot read takes its default. A key the app does not 
 was found. A file that cannot be read is treated as empty, and the next bookmark kept writes a
 new one over it. Beside them, `bookmarks_pending` lists the changes the account has not taken,
 each `{change, kind, ref}`; `place` is the city (`{label, latitude, longitude, time_zone}`), with
-`follows_location`, `located_at` and `place_pending`, under the iOS app's names. `onboarded` says the
+`follows_location`, `located_at` and `place_pending`, under the iOS app's names; `midpoint`
+and `midpoint_pending` are the afternoon's method and whether the account has yet to take it,
+and `qibla_method` the prayer direction's (`worldwide` or `north_america`). `onboarded` says the
 first launch's onboarding was gone through, and `sura_order` is the suras' order on the front
 (`standard` or `revelation`, as the iOS app keeps `ws.quran.order`). Nothing else is
 stored there. A signed-in session (its tokens and the user Auth reported) and a sign-in's PKCE
@@ -255,13 +269,19 @@ The Quran's four tables, the Daily reading and the day's verse (`quran_days`, wi
 a verse's words (`quran_chapter_words`), the reciters (`quran_reciters`) and their files in the
 public `quran-audio` bucket, and the word search (`search_quran`, `search_quran_documents`, which a search sends its words to), read only. Signed in: Supabase Auth
 (`authorize`, `token`, `user`, `logout`), the person's own `profiles` row, `set_member` for the
-name, the account's `bookmarks` with `set_bookmark` and `remove_bookmark`, its `practice_places` row with `set_practice_place` and `remove_practice_place`, and the site's `/api/account/delete`. The site's link contract
+name, the account's `bookmarks` with `set_bookmark` and `remove_bookmark`, its `practice_places` row with `set_practice_place` and `remove_practice_place`, its `practice.midpoint` in `preferences` with `set_preference`, and the site's `/api/account/delete`. The site's link contract
 (`packages/site/src/app-links.json`), which a unit test holds the manifest and `Route.kt` to, and
 whose `android` entry the site serves (`apps/web/app/.well-known/assetlinks.json/route.ts`).
 The tokens (`packages/tokens`), the site's Quran face and the mark's icon script. The phone's
 geocoder and fused location, and Google's map where the build has its key (`ANDROID_MAPS_KEY`).
 
 ## Decisions
+
+- 2026-12-11: Practices is the iOS app's room (`features/practices`), worked out by the same
+  calculations, the site's references and its 126 first fasts checked in a unit test. Left for
+  later: How to pray, the prayers' notifications and the widget's tip, which wait on their own
+  parts of the app. A community without a picture shows on the map, as on iOS; Google's map
+  stands in for Apple's wherever iOS draws one, and only where the build has its key.
 
 - 2026-12-11: The Library's text waits for Wi-Fi, as on iOS: `Packs` takes `library-text` only
   off a metered connection, its state Waiting for Settings to say, and a connection that is not

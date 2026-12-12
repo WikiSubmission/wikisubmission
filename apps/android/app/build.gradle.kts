@@ -117,6 +117,7 @@ dependencies {
   implementation(libs.maps)
   implementation(libs.maps.compose)
   implementation(libs.location)
+  implementation(libs.adhan)
 
   testImplementation(libs.junit)
   testImplementation(libs.coroutines.test)

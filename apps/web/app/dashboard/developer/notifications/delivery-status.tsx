@@ -5,7 +5,7 @@ import { When, WhenSpan } from "../../_frame/local-time";
 import { memberHref } from "../../organization/members/links";
 import { Inline } from "./inline-list";
 import { deviceHref } from "./links";
-import type { Delivery, DeliveryGroup } from "./reads";
+import { CHANNELS, type Channel, type Delivery, type DeliveryGroup } from "./reads";
 
 /**
  * How a delivery stands, in a word: waiting, sending, sent, or how it did not go. Only a send
@@ -95,28 +95,61 @@ export function Line({ name, children }: { name: string; children: ReactNode }) 
 }
 
 /**
+ * How a notification went out, by channel: "12 iPhones, 3 Android, 40 emails", in the order the
+ * channels are named.
+ */
+export function Reached({ channels }: { channels: Partial<Record<Channel, number>> }) {
+  const parts = (Object.keys(CHANNELS) as Channel[]).flatMap((c) => {
+    const n = channels[c] ?? 0;
+    if (!n) return [];
+    const word = n === 1 ? CHANNELS[c].label : CHANNELS[c].many;
+    return [`${count(n)} ${c === "email" || c === "web" ? word.toLowerCase() : word}`];
+  });
+  return <>{parts.join(", ")}</>;
+}
+
+/**
  * One notification beneath its row, collated so a send to thousands reads as one to two: when it
- * was due, what it said, then whom it went to and on which devices, each named once and inline,
- * an account opening its member card and a device its sheet, both over Activity; and why any
- * failed, each reason once with how many it stopped.
+ * was due, what it said, then whom it went to, on which devices and to whose inbox, each named
+ * once and inline, an account opening its member card and a device its sheet, both over Activity;
+ * and why any failed, each reason once with how many it stopped.
  */
 export function DeliveryGroupDetail({ group }: { group: DeliveryGroup }) {
   const people = new Map<string, { id: string; name: string }>();
   const devices: Array<{ key: string; node: ReactNode }> = [];
-  for (const d of group.devices) {
+  const inboxes: Array<{ key: string; node: ReactNode }> = [];
+  for (const d of group.recipients) {
     if (d.owner) people.set(d.owner.id, d.owner);
-    devices.push({
-      key: d.id,
-      node: (
-        <TextLink font="subhead" href={deviceHref(d.endpoint)}>
-          {d.label}
-        </TextLink>
-      ),
-    });
+    if (d.channel === "email") {
+      if (d.owner)
+        inboxes.push({
+          key: d.id,
+          node: (
+            <TextLink font="subhead" href={memberHref(d.owner.id)}>
+              {d.owner.name}
+            </TextLink>
+          ),
+        });
+    } else if (d.device) {
+      devices.push({
+        key: d.id,
+        node: (
+          <TextLink font="subhead" href={deviceHref(d.device)}>
+            {d.label ?? CHANNELS[d.channel].label}
+          </TextLink>
+        ),
+      });
+    }
   }
-  // A large send names its first devices and their owners; the rest are counted, not named.
-  const unnamed = group.total - devices.length;
-  if (unnamed > 0) devices.push({ key: "rest", node: `${count(unnamed)} not named here` });
+  // A large send names its first recipients and their owners; the rest are counted, not named.
+  const unnamed = group.total - group.recipients.length;
+  const pushes = group.total - (group.channels.email ?? 0);
+  const rest = (named: number, all: number) => Math.min(all - named, unnamed);
+  if (rest(devices.length, pushes) > 0)
+    devices.push({ key: "rest", node: `${count(rest(devices.length, pushes))} not named here` });
+  const emails = group.channels.email ?? 0;
+  if (rest(inboxes.length, emails) > 0)
+    inboxes.push({ key: "rest", node: `${count(rest(inboxes.length, emails))} not named here` });
   const to: Array<{ key: string; node: ReactNode }> = [...people.values()].map((p) => ({
     key: p.id,
     node: (
@@ -136,7 +169,9 @@ export function DeliveryGroupDetail({ group }: { group: DeliveryGroup }) {
       <VStack spacing="xs">
         <Text font="caption">
           Due <WhenSpan from={group.due} to={group.lastDue} />
-          {group.lastDue !== group.due ? ", each device at its own city's time" : null}
+          {Date.parse(group.lastDue) - Date.parse(group.due) >= 60_000
+            ? ", each device at its own city's time"
+            : null}
         </Text>
         {group.late !== null ? <Text font="caption">{lateness(group.late)}</Text> : null}
         {group.title ? <Text font="label">{group.title}</Text> : null}
@@ -148,9 +183,16 @@ export function DeliveryGroupDetail({ group }: { group: DeliveryGroup }) {
             <Inline items={to} />
           </Line>
         ) : null}
-        <Line name="On">
-          <Inline items={devices} />
-        </Line>
+        {devices.length ? (
+          <Line name="On">
+            <Inline items={devices} />
+          </Line>
+        ) : null}
+        {inboxes.length ? (
+          <Line name="By email">
+            <Inline items={inboxes} />
+          </Line>
+        ) : null}
         {Object.entries(group.errors).map(([error, n]) => (
           <Text key={error} font="caption" color="danger" className="break-words">
             {n > 1 ? `${error} (${count(n)})` : error}

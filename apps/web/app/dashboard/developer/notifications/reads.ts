@@ -21,6 +21,20 @@ export const KIND_LABEL: Record<string, string> = {
   web: "Browser",
 };
 
+/**
+ * The ways a notification goes out, as the log names them: a device's platform, or an inbox.
+ * `kind` is the device kind the worker's sender is named by (email is its own).
+ */
+export const CHANNELS = {
+  ios: { label: "iPhone", many: "iPhones", kind: "apns" },
+  android: { label: "Android", many: "Android", kind: "fcm" },
+  web: { label: "Browser", many: "browsers", kind: "web" },
+  email: { label: "Email", many: "emails", kind: "email" },
+} as const;
+export type Channel = keyof typeof CHANNELS;
+export const isChannel = (c: unknown): c is Channel =>
+  typeof c === "string" && Object.hasOwn(CHANNELS, c);
+
 /** A delivery's stream as a person reads it: "Prayer times: Dawn", or a test's kind. */
 export function streamLabel(stream: string, test: boolean): string {
   const s = streamByKey(stream);
@@ -61,9 +75,9 @@ export async function workerState() {
 }
 
 /**
- * The last day's deliveries counted by how they ended, what waits due within the hour (the worker
- * writes down no further ahead), and when the next is due,
- * each counted by the database.
+ * The last day's pushes and emails counted by how they ended (an email is sent or failed, never
+ * missed), what waits due within the hour (the worker writes down no further ahead), and when the
+ * next is due, each counted by the database.
  */
 export async function deliveryTotals() {
   const db = await authClient();
@@ -74,7 +88,13 @@ export async function deliveryTotals() {
       .select("id", { count: "exact", head: true })
       .eq("status", status)
       .gte("due_at", since);
-  const [sent, missed, failed, pending, next] = await Promise.all([
+  const mailed = (status: "sent" | "failed") =>
+    db
+      .from("notification_emails")
+      .select("id", { count: "exact", head: true })
+      .eq("status", status)
+      .gte("created_at", since);
+  const [sent, missed, failed, pending, next, emailsSent, emailsFailed] = await Promise.all([
     counted("sent"),
     counted("missed"),
     counted("failed"),
@@ -90,13 +110,15 @@ export async function deliveryTotals() {
       .order("due_at")
       .limit(1)
       .maybeSingle(),
+    mailed("sent"),
+    mailed("failed"),
   ]);
-  for (const r of [sent, missed, failed, pending, next])
+  for (const r of [sent, missed, failed, pending, next, emailsSent, emailsFailed])
     if (r.error) throw new Error(`delivery totals: ${r.error.message}`);
   return {
-    sent: sent.count ?? 0,
+    sent: (sent.count ?? 0) + (emailsSent.count ?? 0),
     missed: missed.count ?? 0,
-    failed: failed.count ?? 0,
+    failed: (failed.count ?? 0) + (emailsFailed.count ?? 0),
     pending: pending.count ?? 0,
     nextDue: next.data?.due_at ?? null,
   };
@@ -195,30 +217,40 @@ export const GROUP_PAGE = 100;
  */
 type ActivityRow = Omit<
   Returns<"notification_activity">[number],
-  "late" | "title" | "body" | "counts" | "errors" | "sample"
+  "late" | "title" | "body" | "counts" | "errors" | "sample" | "channels"
 > & {
   late: number | null;
   title: string | null;
   body: string | null;
   counts: Partial<Record<string, number>>;
   errors: Record<string, number>;
-  sample: Array<{ id: string; device: string; label: string; owner: string | null }>;
+  channels: Partial<Record<Channel, number>>;
+  sample: Array<{
+    id: string;
+    channel: Channel;
+    device: string | null;
+    label: string | null;
+    owner: string | null;
+    status: string;
+    error: string | null;
+  }>;
 };
 
 /**
- * The latest notifications, one row a notification rather than one a device: the planned ones
- * share a key (the stream and its day) across the devices it went to, and a test stands alone.
- * The database groups and counts them (`notification_activity`), so a row's counts are of every
- * delivery it has, however many: by status, by the people and the guests' devices it went to, and
- * by the reason any failed. A row names its first hundred devices, each with its owner; the rest
- * are counted. One status narrows the deliveries counted. A planned one is due on each device at
- * its own city's time, so a group keeps its first and last due, and, of those sent, the furthest
- * any went past its own time.
+ * The last month's notifications, one row a notification rather than one a device or an inbox:
+ * its pushes and its emails share a key (the stream and its day, or the announcement or message),
+ * and a test stands alone. The database groups and counts them (`notification_activity`), so a
+ * row's counts are of every send it has, however many: by status, by channel, by the people and
+ * the guests' devices it went to, and by the reason any failed. A row names its first 25
+ * recipients, each with its owner; the rest are counted. One status or one channel narrows what is
+ * counted. A planned one is due on each device at its own city's time, so a group keeps its first
+ * and last due, and, of the pushes sent, the furthest any went past its own time.
  */
-export async function deliveryGroups(status?: DeliveryStatus) {
+export async function deliveryGroups(status?: DeliveryStatus, channel?: Channel) {
   const db = await authClient();
   const { data, error } = await db.rpc("notification_activity", {
     ...(status ? { p_status: status } : {}),
+    ...(channel ? { p_channel: channel } : {}),
     p_limit: GROUP_PAGE,
   });
   if (error) throw new Error(`deliveries: ${error.message}`);
@@ -236,18 +268,23 @@ export async function deliveryGroups(status?: DeliveryStatus) {
     late: g.late,
     title: g.title,
     body: g.body,
-    counts: g.counts,
-    /** How many devices it was planned for, the people among their owners, and the guests' devices. */
+    counts: g.counts ?? {},
+    /** How many it went to by each channel. */
+    channels: g.channels ?? {},
+    /** How many devices and inboxes it went to, the people among them, and the guests' devices. */
     total: g.devices,
     people: g.people,
     guests: g.guests,
     /** Why any failed, each reason with how many it stopped. */
     errors: g.errors,
-    /** The first of its devices, each with its owner; `total` says how many there are. */
-    devices: g.sample.map((d) => ({
+    /** The first of its recipients, each with its owner; `total` says how many there are. */
+    recipients: g.sample.map((d) => ({
       id: d.id,
-      endpoint: d.device,
+      channel: d.channel,
+      device: d.device,
       label: d.label,
+      status: d.status,
+      error: d.error,
       owner: d.owner
         ? {
             id: d.owner,
@@ -412,14 +449,21 @@ export async function comingUp(limit = 6, now = new Date()) {
 
 /**
  * What needs someone, each counted: deliveries still sending after ten minutes, deliveries more
- * than ten minutes past due and never picked up, emails that failed in the last day, and today's
- * or tomorrow's words not written (by UTC).
+ * than ten minutes past due and never picked up, today's or tomorrow's words not written (by
+ * UTC), and the devices of each kind that take notifications, so a kind no sender serves is seen.
  */
 export async function attention(now = new Date()) {
   const db = await authClient();
   const day = (n: number) => new Date(now.getTime() + n * 86400_000).toISOString().slice(0, 10);
   const late = new Date(now.getTime() - 600_000).toISOString();
-  const [stuck, overdue, emails, days] = await Promise.all([
+  const live = (kind: string) =>
+    db
+      .from("notification_devices")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", kind)
+      .eq("enabled", true)
+      .is("disabled_at", null);
+  const [stuck, overdue, days, apns, fcm, web] = await Promise.all([
     db
       .from("notification_deliveries")
       .select("id", { count: "exact", head: true })
@@ -431,22 +475,23 @@ export async function attention(now = new Date()) {
       .eq("status", "pending")
       .lt("due_at", late),
     db
-      .from("notification_emails")
-      .select("user_id", { count: "exact", head: true })
-      .eq("status", "failed")
-      .gte("created_at", new Date(now.getTime() - 86400_000).toISOString()),
-    db
       .from("quran_days")
       .select("date")
       .in("date", [day(0), day(1)]),
+    live("apns"),
+    live("fcm"),
+    live("web"),
   ]);
-  for (const r of [stuck, overdue, emails, days])
+  for (const r of [stuck, overdue, days, apns, fcm, web])
     if (r.error) throw new Error(`attention: ${r.error.message}`);
   const written = new Set((days.data ?? []).map((d) => d.date));
   return {
     stuck: stuck.count ?? 0,
     overdue: overdue.count ?? 0,
-    emailsFailed: emails.count ?? 0,
+    devices: { apns: apns.count ?? 0, fcm: fcm.count ?? 0, web: web.count ?? 0 } as Record<
+      string,
+      number
+    >,
     daysMissing: [day(0), day(1)].filter((d) => !written.has(d)),
   };
 }
@@ -465,8 +510,8 @@ export async function latestPass() {
 }
 
 /**
- * Deliveries sent each of the last `days` days by UTC, oldest first, a day with none at zero, with
- * the tests among them. Read in pages; the worker keeps a month.
+ * Pushes and emails sent each of the last `days` days by UTC, oldest first, a day with none at
+ * zero, with the tests and the emails among them. Read in pages; the worker keeps a month.
  */
 export async function sentByDay(days = 14, now = new Date()) {
   const db = await authClient();
@@ -484,10 +529,24 @@ export async function sentByDay(days = 14, now = new Date()) {
     rows.push(...(data ?? []));
     if (!data || data.length < 1000) break;
   }
+  const mails: Array<{ sent_at: string | null }> = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db
+      .from("notification_emails")
+      .select("sent_at")
+      .eq("status", "sent")
+      .gte("sent_at", `${since}T00:00:00Z`)
+      .order("sent_at")
+      .range(from, from + 999);
+    if (error) throw new Error(`sent by day: ${error.message}`);
+    mails.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
   const out = Array.from({ length: days }, (_, i) => ({
     date: new Date(now.getTime() - (days - 1 - i) * 86400_000).toISOString().slice(0, 10),
     sent: 0,
     tests: 0,
+    emails: 0,
   }));
   const at = new Map(out.map((d) => [d.date, d]));
   for (const r of rows) {
@@ -495,6 +554,12 @@ export async function sentByDay(days = 14, now = new Date()) {
     if (!d) continue;
     d.sent++;
     if (r.test) d.tests++;
+  }
+  for (const r of mails) {
+    const d = r.sent_at ? at.get(r.sent_at.slice(0, 10)) : undefined;
+    if (!d) continue;
+    d.sent++;
+    d.emails++;
   }
   return out;
 }

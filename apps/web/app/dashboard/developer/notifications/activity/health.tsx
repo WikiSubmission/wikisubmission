@@ -7,10 +7,12 @@ import { When } from "../../../_frame/local-time";
 import { NeedList } from "../../../_frame/need-list";
 import { Peak } from "../../../_frame/peak";
 import { Group } from "../../../_frame/tab-page";
-import { issuesOf } from "../issues";
+import { issuesOf, workerRunning } from "../issues";
 import { activityHref } from "../links";
 import {
   attention,
+  CHANNELS,
+  type Channel,
   comingUp,
   deliveryTotals,
   latestPass,
@@ -21,9 +23,10 @@ import {
 
 /**
  * How sending stands, at the head of Activity, where the section opens: what needs someone,
- * only when something does; the last day's outcomes, a failure in the danger ink, and emails that
- * failed only when some did; a bar a day of what was sent; and what goes out next, only when
- * something is due. The log beneath it is the same activity, a notification a row.
+ * only when something does; the last day's outcomes, pushes and emails together, a failure in the
+ * danger ink; each way out and whether the worker can send by it; a bar a day of what was sent;
+ * and what goes out next, only when something is due. The log beneath it is the same activity, a
+ * notification a row.
  */
 export async function DeliveryHealth() {
   const [worker, totals, pass, next, alerts, daily] = await Promise.all([
@@ -36,7 +39,8 @@ export async function DeliveryHealth() {
   ]);
   const issues = issuesOf({ worker, alerts, pass });
   const outcomes = deliveryOutcomes(totals);
-  const mails = alerts.emailsFailed;
+  const running = workerRunning(worker);
+  const can = new Set(worker?.senders ?? []);
   return (
     <VStack spacing="lg">
       {issues.length ? (
@@ -48,7 +52,7 @@ export async function DeliveryHealth() {
         </Group>
       ) : null}
       <Group id="outcomes" title="Delivery outcomes">
-        <Grid cols={mails ? 2 : 3} lg={mails ? 4 : 3} base={1}>
+        <Grid cols={3} base={1}>
           <Peak
             value={count(totals.sent)}
             note="Sent, due in the last day"
@@ -65,15 +69,20 @@ export async function DeliveryHealth() {
             note="Missed, due in the last day"
             href={activityHref("missed")}
           />
-          {mails ? (
-            <Peak
-              value={count(mails)}
-              note={`${mails === 1 ? "Email" : "Emails"} failed in the last day`}
-              danger
-            />
-          ) : null}
         </Grid>
       </Group>
+      {/* A stopped worker sends by none of them, as Needs attention already says. */}
+      {running ? (
+        <Group id="senders" title="Senders">
+          <Facts label="Senders">
+            {(Object.keys(CHANNELS) as Channel[]).map((c) => (
+              <Fact key={c} name={CHANNELS[c].label} href={activityHref(undefined, undefined, c)}>
+                {can.has(CHANNELS[c].kind) ? (worker?.dry_run ? "Logging only" : "Sending") : "Off"}
+              </Fact>
+            ))}
+          </Facts>
+        </Group>
+      ) : null}
       <Group id="by-day" title="Sent by day">
         <Card>
           <TrendLine
@@ -84,7 +93,13 @@ export async function DeliveryHealth() {
               value: d.sent,
               text: `${count(d.sent)} sent`,
               label: dayOf(d.date),
-              detail: d.tests ? `${count(d.tests)} of them Pings` : undefined,
+              detail:
+                [
+                  d.emails ? `${count(d.emails)} by email` : "",
+                  d.tests ? `${count(d.tests)} Pings` : "",
+                ]
+                  .filter(Boolean)
+                  .join(", ") || undefined,
               tone: d.sent > 0 ? "accent" : "quiet",
             }))}
           />

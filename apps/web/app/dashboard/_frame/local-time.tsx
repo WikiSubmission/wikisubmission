@@ -61,12 +61,14 @@ export function When({
 /**
  * Two moments as one span, in the reader's own zone: "Nov 11, 5:36 PM to 9:25 PM" within a day, the
  * second's date said where it falls on another ("Nov 11, 5:36 PM to Nov 12, 2:10 AM"); one moment
- * where the two are the same. Each end names itself in full on hover, as `When` does.
+ * where the two fall in the same minute. Each end names itself in full on hover, as `When` does.
  */
 export function WhenSpan({ from, to }: { from: string; to: string }) {
   const [here, setHere] = useState(false);
   useEffect(() => setHere(true), []);
-  if (from === to) return <When iso={from} />;
+  // Within one minute the two read the same, so the span is one time.
+  if (Math.floor(Date.parse(from) / 60_000) === Math.floor(Date.parse(to) / 60_000))
+    return <When iso={from} />;
   const zone = here ? {} : { timeZone: "UTC" };
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", zone);
   const end =

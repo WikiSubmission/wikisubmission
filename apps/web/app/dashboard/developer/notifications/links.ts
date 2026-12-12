@@ -1,5 +1,5 @@
 import { toolById } from "../../../../lib/dashboard/tools";
-import type { DeliveryStatus } from "./reads";
+import type { Channel, DeliveryStatus } from "./reads";
 
 /** A device's sheet, over Devices. */
 export const deviceHref = (id: string) =>
@@ -12,10 +12,14 @@ export const deviceHref = (id: string) =>
 export const ACTIVITY_SORTS = ["due", "due-asc", "devices", "devices-asc"] as const;
 export type ActivitySort = (typeof ACTIVITY_SORTS)[number];
 
-/** Activity, all or one status, in an order; the newest due first is the default and is left out. */
-export const activityHref = (status?: DeliveryStatus, sort?: ActivitySort) => {
+/**
+ * Activity, all or one status, all or one channel, in an order; the newest due first is the
+ * default and is left out.
+ */
+export const activityHref = (status?: DeliveryStatus, sort?: ActivitySort, channel?: Channel) => {
   const query = new URLSearchParams();
   if (status) query.set("status", status);
+  if (channel) query.set("channel", channel);
   if (sort && sort !== "due") query.set("sort", sort);
   const search = query.toString();
   const href = toolById("notification-activity").href;

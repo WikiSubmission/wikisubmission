@@ -180,17 +180,22 @@ The reads are in `developer/notifications/reads.ts`, the admin actions in `actio
 feature is `docs/Features/notifications.md`. Four pages:
 
 - Activity, where it opens. Its head (`activity/health.tsx`) lists Needs attention (a stopped
-  worker, deliveries stuck or overdue, a failing pass, unwritten days) and the outcomes of
-  deliveries due in the last day (sent, failed as a share, missed), each opening the log filtered
-  to it, with failed emails as a figure of their own when there are any. Then sends by day, what is coming up, and the log: the
-  last month, newest first, one row a notification however many devices it went to, chosen by
-  status. A row opens to when it was due, how close to its time each went, what it said, and
-  whom and which devices it reached; an account opens its member card and a device its sheet,
-  both over Activity (`activity/@device`).
+  worker, a kind of device that takes notifications with no sender for it, deliveries stuck or
+  overdue, a failing pass, unwritten days) and the outcomes of pushes and emails due in the last
+  day (sent, failed as a share, missed), each opening the log filtered to it. Then Senders, each
+  way out (iPhone, Android, Browser, Email) Sending, Logging only or Off as the worker reports,
+  shown while the worker runs; sends by day, emails among them; what is coming up; and the log:
+  the last month of pushes and emails together (`notification_activity`), newest first, one row
+  a notification however many devices and inboxes it reached, chosen by status and by channel,
+  its Reached column saying how it went out ("1 iPhone, 2 Android, 1 email"). A row opens to
+  when it was due, how close to its time each went, what it said, whom it reached, on which
+  devices and by email; an account opens its member card and a device its sheet, both over
+  Activity (`activity/@device`). A member card's History lists every push and email to them,
+  newest first, with its channel.
 - Announcements: a table, newest first, each opening to it as it went and, within six hours,
   Withdraw. "+ Announcement" (admins) opens the composer's three steps
-  (`announcements/composer.tsx`): Audience (who it reaches, the devices a push goes to, and for
-  the iPhone app its versions), Message (a push notification, an email, or both, each written
+  (`announcements/composer.tsx`): Audience (who it reaches, the devices a push goes to, the
+  iPhone app, the Android app or browsers, and for the iPhone app its versions), Message (a push notification, an email, or both, each written
   for itself) and Review.
 - Automatic (`content/`): what notifications say. The day's words, each that has not gone out
   opening a dialog to replace or write it (`save_quran_day`), and each stream's template, with
@@ -371,6 +376,14 @@ providers' admin APIs for the bills, every
 feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
+
+- 2026-12-12: Push & Mails' Activity is one log of pushes and emails, filtered by channel, with
+  each sender's state and the failed emails counted with the pushes rather than apart; an email
+  keeps the subject, heading and words it went with, so the log does not rebuild them from a day
+  edited since. The log reads a month though emails are kept 180 days; a person's History reads
+  further. The Android app is a device choice in the composer, with its own preview. Versions
+  still narrow the iPhone app alone: Android numbers its builds apart (0.1 against 4.17), so one
+  range cannot hold both.
 
 - 2026-12-08: an empty state is as wide as its column whatever its stack aligns to
   (`EmptyState` in `packages/ui`): a community's Picture stood as a narrow box beside Gatherings.

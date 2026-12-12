@@ -3,7 +3,14 @@ import "server-only";
 import { toolById } from "../../../../lib/dashboard/tools";
 import { count, dayOf } from "../../../../lib/format";
 import { activityHref } from "./links";
-import { attention, deliveryTotals, latestPass, STOPPED_AFTER_MS, workerState } from "./reads";
+import {
+  attention,
+  deliveryTotals,
+  KIND_LABEL,
+  latestPass,
+  STOPPED_AFTER_MS,
+  workerState,
+} from "./reads";
 
 /** One thing about notifications that needs someone, in words, opening where it is seen to. */
 export interface Issue {
@@ -17,9 +24,10 @@ export const workerRunning = (worker: Awaited<ReturnType<typeof workerState>>) =
   worker !== null && Date.now() - Date.parse(worker.seen_at) < STOPPED_AFTER_MS;
 
 /**
- * What needs someone, from what the reads say: a stopped worker, deliveries stuck
- * sending or past due, a pass failing now, and the day's words not written. The
- * section's Status and the dashboard's Overview say the same list, so it is made once.
+ * What needs someone, from what the reads say: a stopped worker, a kind of device that takes
+ * notifications with no sender for it, deliveries stuck sending or past due, a pass failing now,
+ * and the day's words not written. The section's Status and the dashboard's Overview say the same
+ * list, so it is made once.
  */
 export function issuesOf({
   worker,
@@ -31,11 +39,23 @@ export function issuesOf({
   pass: Awaited<ReturnType<typeof latestPass>>;
 }): Issue[] {
   const href = (id: Parameters<typeof toolById>[0]) => toolById(id).href;
+  const running = workerRunning(worker);
+  const can = new Set(worker?.senders ?? []);
+  // A running worker that cannot reach a kind of device some take notifications on: its key is
+  // missing, and those devices get nothing.
+  const unserved = running
+    ? Object.entries(alerts.devices).filter(([kind, n]) => n > 0 && !can.has(kind))
+    : [];
   return [
-    !workerRunning(worker) && {
+    !running && {
       name: "Worker",
       text: worker ? "Stopped, nothing is sent" : "Never seen",
     },
+    ...unserved.map(([kind, n]) => ({
+      name: KIND_LABEL[kind] ?? kind,
+      text: `No sender, ${count(n)} ${n === 1 ? "device gets" : "devices get"} nothing`,
+      href: href("notification-devices"),
+    })),
     alerts.stuck > 0 && {
       name: "Stuck",
       text: `${count(alerts.stuck)} sending for over ten minutes`,

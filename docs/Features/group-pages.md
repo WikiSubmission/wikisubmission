@@ -1,14 +1,12 @@
 # Group pages
 
-A site-map group's own page: Scripture at `/scripture` and Media at `/media`, each what the group
-holds as a heading alone, and Nonprofit at `/nonprofit`, a directory of its links as large
-cards. Update this file in the same change that makes it stale.
+The website has a page for each group in the navigation. Update this file when those pages change.
 
 ## What it is
 
-The page a group's name opens, under the group's name alone. Scripture and Media show each
-thing the group holds as its heading alone, its name with a chevron leading to its own front:
-the Final Testament, then the Old & New Testament as Coming soon; Music. Nonprofit shows everything in the group as large cards, each with a name and
+Scripture at `/scripture` opens the Quran or picks up where the reader left off.
+Media at `/media` lets listeners play music and browse artists.
+Nonprofit at `/nonprofit` shows everything in the group as large cards, each with a name and
 description, and adds when each document last changed and the organization's
 particulars. Donate and Contact are also listed in Nonprofit, after Bylaws, and then the policies
 of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
@@ -17,8 +15,6 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 - `packages/site/src/index.ts`: `home` on a `SiteGroup`, the group's page. A test holds it to a
   path of its own that no other group and none of its links share.
-- `apps/web/components/shelf-name.tsx`: `ShelfName`, a heading with its chevron, the way to a
-  front, at the heading's size on Scripture and Media, a step below the page's title.
 - `apps/web/components/group-directory.tsx`: `GroupDirectory`, Nonprofit's cards.
 - `apps/web/app/scripture/page.tsx`, `apps/web/app/media/page.tsx` and
   `apps/web/app/nonprofit/page.tsx`: the pages.
@@ -29,13 +25,11 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 ## How it works
 
-- Scripture and Media list a live link as its heading (`ShelfName`), at the heading's size, a
-  step below the page's title so the two never read as one list, its
-  chevron at the middle of its small letters (`heading-chevron`), a press opening its front; hover eases it
-  to the second ink. Scripture then names the Old & New Testament in the third ink, with no link
-  and a Coming soon pill at the same middle (`heading-mark`): the site map's Bible is planned,
-  and a planned link is shown nowhere. It becomes a heading like the first when the Bible is
-  built. The Archive joins Media when it is live.
+- Scripture has a plain header and a single Quran card. The title opens the Quran. Chapters, Topics and
+  Search open directly. The Quran's Continue tile supplies the saved place when available.
+  The Old & New Testament stays dimmed with a Coming soon label and no link.
+- Media links to Music and plays the latest release from its cover. Recently Added shows up to
+  twelve other tracks in the order they joined the catalog, followed by artist portraits.
 - On Nonprofit, a live link is a `TileLink` door on its tone with the pixels drifting behind its words
   (`TileField`), the tones taken in order so
   neighbors differ: the name in `title`, its description beneath, and an optional line at the foot. A

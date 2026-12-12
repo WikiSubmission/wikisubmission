@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowGlyph, CoverLink, Text } from "@ws/ui";
+import { ArrowGlyph, ButtonLink, CoverLink, Text } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { type ReactNode, useEffect, useState } from "react";
 import { CoverImage } from "../../../components/cover-image";
@@ -33,9 +33,11 @@ import { useShownChapters } from "../../../lib/reader/shown-chapters";
  * takes the row's height, beside the day's verse.
  */
 export function ContinueTile({
+  shortcut = false,
   chapters: given,
   appendices,
 }: {
+  shortcut?: boolean;
   chapters: ChapterSummary[];
   appendices: ReadonlyArray<{ number: number; title: string }>;
 }) {
@@ -51,6 +53,12 @@ export function ContinueTile({
       : undefined;
   const place = latest ? placeOf(latest, chapters, appendices) : keptPlace(kept, chapters);
   if (!place) return null;
+  if (shortcut)
+    return latest || kept ? (
+      <ButtonLink variant="primary" href={place.href} aria-label={place.label}>
+        {place.lead === "Continue" ? "Continue reading" : place.lead}
+      </ButtonLink>
+    ) : null;
   return (
     <CoverLink
       href={place.href}

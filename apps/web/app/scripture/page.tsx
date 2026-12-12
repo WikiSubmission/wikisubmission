@@ -1,10 +1,12 @@
-import { Page, PageHeader, Pill, Text, VStack } from "@ws/ui";
+import { ButtonLink, Card, HStack, Page, PageHeader, Pill, Text, VStack } from "@ws/ui";
 import { ShelfName } from "../../components/shelf-name";
 import { BOOK_SHORT } from "../../content/quran";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
-import { indexHref, plainState } from "../../lib/reader/href";
+import { getAppendices, getChapters } from "../../lib/quran";
+import { chaptersHref, indexHref, plainState, searchHref, topicsHref } from "../../lib/reader/href";
 import { homedGroup } from "../../lib/site-groups";
+import { ContinueTile } from "../quran/_explore/continue-tile";
 
 const group = homedGroup("scripture");
 
@@ -19,21 +21,28 @@ const meta: PageMeta = {
 };
 export const metadata = pageMeta(meta);
 
-/**
- * Scripture's own page, the navbar's group's press: the title on the flourish, the drawing the
- * Quran's front and a shared chat open on, so it reads as the page's name and not as one more
- * book beneath it; then each book the group holds as a heading alone, a step below the title,
- * the way to its front with its chevron (`ShelfName`), the Quran first; then the Old and New
- * Testament, named with a Coming soon pill in the chevron's place and no link until it is built.
- */
-export default function Scripture() {
+export default async function Scripture() {
+  const [chapters, appendices] = await Promise.all([getChapters("english"), getAppendices()]);
   return (
-    <Page header={<PageHeader title={group.label} />} backdrop="flourish">
+    <Page header={<PageHeader title={group.label} />}>
       <JsonLd page={meta} />
-      <VStack spacing="md">
-        <ShelfName href={indexHref(plainState)} title={BOOK_SHORT} font="heading" level="h2" />
-        {/* Not yet a way anywhere: its words in the third ink, as a control that cannot be pressed
-            stands, and its pill inline at the small letters' middle, as the chevron above (`heading-mark`). */}
+      <VStack spacing="lg">
+        <Card padding="lg">
+          <VStack spacing="lg">
+            <ShelfName
+              title={`Quran, ${BOOK_SHORT}`}
+              font="title"
+              level="h2"
+              href={indexHref(plainState)}
+            />
+            <HStack wrap>
+              <ContinueTile shortcut chapters={chapters} appendices={appendices} />
+              <ButtonLink href={chaptersHref(plainState)}>Chapters</ButtonLink>
+              <ButtonLink href={topicsHref(plainState)}>Topics</ButtonLink>
+              <ButtonLink href={searchHref(plainState, "")}>Search</ButtonLink>
+            </HStack>
+          </VStack>
+        </Card>
         <Text as="h2" font="heading" color="tertiary" aria-disabled="true">
           Old & New Testament{" "}
           <span className="heading-mark ms-xs inline-flex">

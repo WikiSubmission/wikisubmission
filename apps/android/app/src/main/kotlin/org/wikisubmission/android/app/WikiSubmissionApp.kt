@@ -118,6 +118,15 @@ class WikiSubmissionApp : Application() {
   val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
   /**
+   * A check of the packs as the reader turns to what one carries (a screen that shows it opens),
+   * whatever the interval, as the iOS app's `Packs.engaged`: the person looking is the one an
+   * edit should reach, and the interval then counts from this check.
+   */
+  fun packsEngaged() {
+    scope.launch { packs.refresh(now = true) }
+  }
+
+  /**
    * Back to a fresh install's, as the iOS app's Reset: the account signs out, what plays stops, the reader's
    * settings, the suras read lately and the phone's history go, and the welcome stands again. A guest's bookmarks stay, as on iOS; an
    * account's leave with the sign-out.

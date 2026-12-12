@@ -339,6 +339,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
   ProvideOpen(nav) {
   NavHost(nav, startDestination = QuranFront) {
     composable<QuranFront> {
+      EngagesPacks(app)
       QuranHome(
         app.catalog,
         app.quran,
@@ -379,6 +380,7 @@ private fun ExploreRoom(app: WikiSubmissionApp, again: Int, onQuran: () -> Unit)
   ProvideOpen(nav) {
   NavHost(nav, startDestination = ExploreFront) {
     composable<ExploreFront> {
+      EngagesPacks(app)
       ExploreHome(
         app.catalog,
         app.quran,
@@ -450,6 +452,7 @@ private fun androidx.navigation.NavGraphBuilder.quranStack(app: WikiSubmissionAp
     }
     composable<Reader> { entry ->
       val reader = entry.toRoute<Reader>()
+      EngagesPacks(app)
       ReaderScreen(
         chapter = reader.chapter,
         verse = reader.verse.takeIf { it > 0 },
@@ -513,10 +516,20 @@ private fun androidx.navigation.NavGraphBuilder.topics(app: WikiSubmissionApp, n
   communities(app, nav)
 }
 
+/**
+ * A screen that shows what the packs carry: they are checked each time it comes onto the screen,
+ * whatever the interval (`WikiSubmissionApp.packsEngaged`), as the iOS app's `readsPacks` asks.
+ */
+@Composable
+private fun EngagesPacks(app: WikiSubmissionApp) {
+  LaunchedEffect(Unit) { app.packsEngaged() }
+}
+
 /** The Library's screens on a room's stack: its front, a section, a work and a page of a long work. */
 private fun NavGraphBuilder.library(app: WikiSubmissionApp, nav: NavController) {
   composable<LibraryPage> { entry ->
     val page = entry.toRoute<LibraryPage>()
+    EngagesPacks(app)
     val onWork: (String) -> Unit = { nav.show(Route.Work(it)) }
     if (page.section.isEmpty()) {
       LibraryHome(app.library, onBack = { nav.popBackStack() }, onSection = { section, series -> nav.show(Route.Library(section, series)) }, onWork = onWork)
@@ -526,6 +539,7 @@ private fun NavGraphBuilder.library(app: WikiSubmissionApp, nav: NavController) 
   }
   composable<WorkPage> { entry ->
     val page = entry.toRoute<WorkPage>()
+    EngagesPacks(app)
     val nowPlaying = LocalNowPlaying.current
     WorkScreen(
       app.library, app.player, app.bookmarks, page.slug,
@@ -619,6 +633,7 @@ private fun SearchRoom(app: WikiSubmissionApp, again: Int, asked: String?, onAsk
     }
     composable<Reader> { entry ->
       val reader = entry.toRoute<Reader>()
+      EngagesPacks(app)
       ReaderScreen(
         chapter = reader.chapter,
         verse = reader.verse.takeIf { it > 0 },

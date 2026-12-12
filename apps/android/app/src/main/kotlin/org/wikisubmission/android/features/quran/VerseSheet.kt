@@ -209,7 +209,8 @@ private fun VerseBar(title: String, subtitle: String, onClose: () -> Unit, previ
 
 /**
  * What to do with the verse, as a row that wraps: the way to its sura where that is not beneath,
- * copy, share (the words Copy takes, nothing more), bookmark, recite and ask SubmissionAI.
+ * copy, share (the words Copy takes, nothing more), bookmark, recite, the same words as plain text
+ * to select from (Text), and ask SubmissionAI.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -222,7 +223,9 @@ private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead:
   val added = LocalBookmarkAdded.current
   val bookmarked = kept.any { it.kind == Bookmark.Kind.Verse && it.ref == key.toString() }
   var copied by remember(key) { mutableStateOf(false) }
+  var shown by remember(key) { mutableStateOf(false) }
   val words = copyText(here.verse, here.subtitle, here.footnotes)
+  if (shown) TextSheet(key.toString(), words, onClose = { shown = false })
   FlowRow(
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
@@ -249,6 +252,7 @@ private fun Actions(here: HeldVerse, inSura: Int?, bookmarks: Bookmarks, onRead:
         recitation.play(key.chapter, key.verse)
       })
     }
+    GlassAction(stringResource(R.string.text), R.drawable.text_glyph, { shown = true })
     // The chat about the verse, on the stack the sheet stands over, where there is one.
     val open = LocalOpen.current
     if (open != null) {

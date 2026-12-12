@@ -1765,6 +1765,16 @@
     background: none;
     box-shadow: none;
   }
+  /*
+   * A bare control with words keeps the inset a bare glyph's circle gives its glyph, not its
+   * capsule's: kept, Show's chevron stood short of the menu's dots above it, and the language
+   * stood a capsule's breadth from Show with nothing drawn between them.
+   */
+  .page-sheet[data-presentation="page"]
+    .page-sheet-bar
+    .glass-edge:not(.segmented, .segmented *, .popover *) {
+    padding-inline: calc((var(--spacing-hit-sm) - var(--spacing-icon-sm)) / 2);
+  }
   @media (hover: hover) {
     .page-sheet[data-presentation="page"]
       .page-sheet-bar

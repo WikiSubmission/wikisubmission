@@ -5,6 +5,9 @@ their way back. Update this file in the same change that makes it stale.
 
 ## What it is
 
+Opening a link to a numbered verse records that verse immediately when history is on.
+In paragraph mode the reader records the requested verse, even when the paragraph starts earlier.
+
 A **visit** is a look at one thing: a sura, a verse, an appendix, the introduction or a Library
 work, however brief, as a browser keeps every page opened, with how long the reader stayed and how
 far they got as its facts rather than a bar to clear. A verse looked at within a sura (landed on,

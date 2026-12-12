@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.TextUnit
+import org.wikisubmission.android.features.history.LocalVisits
 import org.wikisubmission.android.features.history.ReadingVisit
 import org.wikisubmission.android.features.history.Reach
 import org.wikisubmission.android.features.history.HistoryKind
@@ -351,15 +352,19 @@ private fun SuraPage(
   // A verse of another sura a footnote cites, whose sheet opens over the reader.
   var cited by remember { mutableStateOf<VerseKey?>(null) }
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
-  var landed by rememberSaveable { mutableStateOf(false) }
+  val visits = LocalVisits.current
+  var landed by rememberSaveable(land) { mutableStateOf(false) }
   val top = with(LocalDensity.current) { (bars.calculateTopPadding() + WSTokens.Space.sm).roundToPx() }
   LaunchedEffect(land) {
+    if (landed || land == null) return@LaunchedEffect
     // In Reading a verse stands within its paragraph, so the paragraph is landed on.
     val index =
       if (reading) paragraphs.indexOfFirst { p -> p.verses.any { it.number == land } } else verses.indexOfFirst { it.number == land }
     // The sura's opening is the list's first item, so a verse stands one after its place, landed
     // at the bar's foot since the page runs up beneath the bar.
-    if (!landed && index >= 0) list.scrollToItem(index + 1, -top)
+    if (index < 0) return@LaunchedEffect
+    list.scrollToItem(index + 1, -top)
+    visits?.noteVerse(VerseKey(verses.first().chapter, land))
     landed = true
   }
 

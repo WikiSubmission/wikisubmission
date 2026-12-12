@@ -6,22 +6,14 @@ import { publicDb } from "./library/db.ts";
 import { positionPassage, searchPositions } from "./library/positions.ts";
 import { type LibraryPassage, searchLibrary } from "./library/search.ts";
 
-const SOURCES = [
-  "quran",
-  "recordings",
-  "newsletters",
-  "appendices",
-  "files",
-  "books",
-  "qurantalk",
-] as const;
+const SOURCES = ["quran", "recordings", "newsletters", "appendices", "files", "books"] as const;
 
 /** The tools as the Messages API reads them. */
 export const TOOLS = [
   {
     name: "search_library",
     description:
-      "Search the WikiSubmission library by meaning and by words: the Quran in Dr. Khalifa's translation with his footnotes, his introduction and appendices, his books, the Submitters Perspective newsletter, books by other authors, articles from the Quran Talk blog, transcripts of his recorded lectures, and added files. Use it when the passages you have miss part of the question, to look for a related idea under other words (a synonym, the Quran's own term, a story's main figure), or to find what Dr. Khalifa said about a verse. Write the query as a short phrase or question. New passages come back numbered, ready to cite.",
+      "Search the WikiSubmission library by meaning and by words: the Quran in Dr. Khalifa's translation with his footnotes, his introduction and appendices, his books, the Submitters Perspective issues of his lifetime, transcripts of his recorded lectures, and added files. Use it when the passages you have miss part of the question, to look for a related idea under other words (a synonym, the Quran's own term, a story's main figure), or to find what Dr. Khalifa said about a verse. Write the query as a short phrase or question. New passages come back numbered, ready to cite.",
     input_schema: {
       type: "object",
       properties: {

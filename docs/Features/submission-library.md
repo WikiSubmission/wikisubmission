@@ -148,7 +148,8 @@ the same run; a new newsletter issue, and a change to a post already held, arriv
 The import sets a work's authority where the source settles it: scripture for the suras,
 primary for the appendices, the recordings and Dr. Khalifa's two books, secondary for the blog,
 and unresolved for the newsletters and the other books, whose authors and authority need review
-before positions draw on them.
+before positions draw on them. A new work with text is allowed for AI, except a newsletter issue
+dated after January 31, 1990, which is the community's and is added with AI off.
 
 ### Browsing
 
@@ -159,7 +160,8 @@ Books") and opening on the section in view as its scope.
 
 The Library opens on the shelves drawing on the site and in the app. Below it are the sections
 as tiles in their tones, with no lines (the shelves above are the page's picture), each with how
-many works it holds, then each section's name over its series as rows. A
+many works it holds. On the website the tiles fit their contents. Recently Added shows the last
+twelve works added to listed shelves. Each section heading opens its section. A
 series' name opens the whole series. `?q=` on the site finds across every shelf (`libraryFound`).
 
 A work is drawn in one of four looks read from the work itself (`workLook` and `shelfLook` in

@@ -11,6 +11,7 @@ insert into public.contribution_grants (profile_id, concern) values
 update public.profiles set role = 'admin' where id = '00000000-0000-4000-8000-000000000072';
 update public.profiles set role = 'developer' where id = '00000000-0000-4000-8000-000000000073';
 insert into public.ai_sources (id, kind, title) values ('check-library-book', 'book', 'Library check');
+insert into public.ai_sources (id, kind, title) values ('check-library-newsletter', 'newsletter', 'Library check');
 
 -- A contributor shelves, adds and edits a work, and its changes apply at once.
 do $$
@@ -182,6 +183,24 @@ begin
 end $$;
 -- A credit line reads as the code writes it (credit-line.test.mjs asks the same cases): authors
 -- as a sentence with no role said, another role after its names, plural for more than one.
+-- A newsletter issue from after January 31, 1990 is the community's: it is added with AI off,
+-- one from his lifetime with AI on, and a book of any date keeps AI on.
+do $$
+declare later uuid; lifetime uuid; book uuid;
+begin
+  later := public.import_library_work('check-library-newsletter', 'check-1995-mar', '{"slug":"check-issue-1995","title":"Issue fixture",
+    "format":"newsletter","import_hash":"check-1995","published_on":"1995-03-01","parts":[{"position":0,"body":"Later words","location_kind":"page","page":"1"}],
+    "shelf":{"section":{"slug":"check-archives-ai","title":"Check archives"}}}');
+  lifetime := public.import_library_work('check-library-newsletter', 'check-1988-may', '{"slug":"check-issue-1988","title":"Issue fixture",
+    "format":"newsletter","import_hash":"check-1988","published_on":"1988-05-01","parts":[{"position":0,"body":"Earlier words","location_kind":"page","page":"1"}],
+    "shelf":{"section":{"slug":"check-archives-ai","title":"Check archives"}}}');
+  book := public.import_library_work('check-library-book', 'check-1995-book', '{"slug":"check-book-1995","title":"Book fixture",
+    "format":"book","import_hash":"check-book-1995","published_on":"1995-03-01","parts":[{"position":0,"body":"Book words","location_kind":"page","page":"1"}],
+    "shelf":{"section":{"slug":"check-archives-ai","title":"Check archives"}}}');
+  if (select ai_allowed from public.library_works where id = later) then raise exception 'an issue after 1990 was added for AI'; end if;
+  if not (select ai_allowed from public.library_works where id = lifetime) then raise exception 'an issue of his lifetime was left out of AI'; end if;
+  if not (select ai_allowed from public.library_works where id = book) then raise exception 'a book was left out of AI by its date'; end if;
+end $$;
 do $$
 declare source text; w uuid; a uuid; b uuid; c uuid;
 begin

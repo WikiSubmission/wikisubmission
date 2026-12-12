@@ -365,6 +365,13 @@ repository.
 
 ## Decisions
 
+- 2026-12-10: The assistant answers from the Quran and what Dr. Khalifa published, and leaves
+  community writing aside, while the Library keeps it. Overviews kept citing post-1990 issues
+  and the blog against the rows' instructions, so what is held back no longer reaches the model:
+  the Community section's AI switch is off, and every newsletter issue dated after January 31,
+  1990 has its work's AI switch off, the import setting it so for a new one. A newsletter
+  passage's label names the Submitters Perspective, which printed other writers beside him,
+  rather than "the community's newsletter", and the chat's search tool no longer offers the blog.
 - 2026-12-10: At the owner's request, the subject a chat was begun about is an attachment rather
   than a plain "About Sura 98, The Proof" line over the conversation (and, for a verse, its card
   at the head): dismissable over the composer before the first question, then above that

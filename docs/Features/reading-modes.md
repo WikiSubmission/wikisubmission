@@ -27,7 +27,8 @@ translation's subtitles and footnotes.
   on; until they come the Arabic is plain text. The card itself does nothing, so its text reads
   and selects as text.
 - **Reading**, the sura as a printed book: one continuous column read by scrolling, in the voice
-  with its figures, justified and hyphenated lines with hanging punctuation, paragraphs run on
+  with its figures, hyphenated lines with hanging punctuation, justified from a desk's width and
+  ragged on a phone, where a line holds too few words to justify, paragraphs run on
   with the next indented. A section's verses are one paragraph (a long section broken into
   paragraphs of a comfortable length, at a verse with notes where one falls, so a paragraph is
   never a lone verse), with a drop initial only when the opening paragraph can fill its two

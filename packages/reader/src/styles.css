@@ -1359,11 +1359,21 @@
   .book-flow {
     font-family: var(--font-voice);
   }
+  /*
+   * A phone's line holds too few words to justify: the gaps between them open into rivers. There
+   * the lines are ragged (and filled plainly, in the utilities below); from a desk's width they
+   * are justified, as the page is.
+   */
   .book-flow-para {
     margin: 0;
-    text-align: justify;
+    text-align: start;
     hyphens: auto;
     -webkit-hyphens: auto;
+  }
+  @variant md {
+    .book-flow-para {
+      text-align: justify;
+    }
   }
   /* Paragraphs run on, each indented as print sets them; only the sura's opening one is flush. */
   .book-flow-para {
@@ -1386,6 +1396,7 @@
     font-family: var(--font-arabic);
     font-size: var(--text-arabic);
     line-height: 2.2;
+    text-align: justify;
     hyphens: none;
     -webkit-hyphens: none;
     text-indent: 0;
@@ -1851,5 +1862,11 @@
    */
   .verse-card :is(.text-verse, .text-arabic, .text-subhead, .text-caption) {
     text-wrap-style: auto;
+  }
+  /* Reading's ragged lines on a phone fill plainly for the same reason. */
+  @variant max-md {
+    .book-flow-para {
+      text-wrap-style: auto;
+    }
   }
 }

@@ -24,6 +24,7 @@ export const appLinks: {
    */
   android: { package: string; fingerprints: string[] };
   components: AppLinkComponent[];
+  reader: { path: string; chapter: number; verse?: number }[];
   opens: string[];
   site: string[];
 } = links;

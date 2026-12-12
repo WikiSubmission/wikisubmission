@@ -133,16 +133,10 @@ const overlayFrom = (value: string): Overlay | null => {
     return n ? { kind: "sura", chapter: n } : null;
   }
   // A verse past the sura's end is no sheet: the address never names a verse that does not exist.
-  if (kind === "sura" && rest.length === 2) {
+  if ((kind === "verse" || kind === "sura") && rest.length === 2) {
     const k = parseVerseKey(`${rest[0]}:${rest[1]}`);
     return k && "verse" in k && hasVerse(k.chapter, k.verse)
-      ? { kind: "sura", chapter: k.chapter, verse: k.verse }
-      : null;
-  }
-  if (kind === "verse" && rest.length === 2) {
-    const k = parseVerseKey(`${rest[0]}:${rest[1]}`);
-    return k && "verse" in k && hasVerse(k.chapter, k.verse)
-      ? { kind: "verse", chapter: k.chapter, verse: k.verse }
+      ? { kind, chapter: k.chapter, verse: k.verse }
       : null;
   }
   if (kind === "root" && rest[0]) {

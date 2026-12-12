@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { describe, test } from "node:test";
+import { appLinks } from "@ws/site/app-links";
 import {
   KEPT,
   keptAction,
@@ -8,9 +9,10 @@ import {
   keptRoute,
   LIVE,
   namesKept,
+  pageQuery,
   QURAN_FOLDERS,
 } from "./page-cache.ts";
-import { keptLayout } from "./params.ts";
+import { keptLayout, quranQuery } from "./params.ts";
 
 const url = (href: string) => new URL(href, "http://reader");
 const rewrite = (href: string) => {
@@ -19,6 +21,19 @@ const rewrite = (href: string) => {
   return action?.kind === "rewrite" ? action.path : "";
 };
 const keyOf = (href: string) => rewrite(href).split("/").at(-1) ?? "";
+
+test("reader links name the same verse on the site and both apps", () => {
+  assert.ok(appLinks.reader.length);
+  for (const { path, chapter, verse } of appLinks.reader) {
+    const address = url(path);
+    const route = keptRoute(address.pathname);
+    assert.deepEqual(route, { kind: "chapter", chapter }, path);
+    assert.ok(route);
+    const query = quranQuery(pageQuery(route, quranQuery(address.searchParams)));
+    const top = query.open?.at(-1);
+    assert.equal(top?.kind === "verse" ? top.verse : query.verse, verse, path);
+  }
+});
 
 describe("keptRoute", () => {
   test("names the four kept pages and nothing else", () => {

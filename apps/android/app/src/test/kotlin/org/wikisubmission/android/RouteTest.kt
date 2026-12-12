@@ -80,20 +80,25 @@ class RouteTest {
     assertEquals(Route.Bookmarks, Route.of("/quran/bookmarks"))
   }
 
+  @Test fun readerLinksLandAtTheSameVerseAsTheSite() {
+    for (entry in links.getValue("reader").jsonArray) {
+      val link = entry.jsonObject
+      val path = link.getValue("path").jsonPrimitive.content
+      val chapter = link.getValue("chapter").jsonPrimitive.content.toInt()
+      val verse = link["verse"]?.jsonPrimitive?.content?.toInt()
+      assertEquals(path, Route.Sura(chapter, verse), Route.of(path))
+    }
+  }
+
   @Test fun landsOnAVerseHoweverItIsNamed() {
     val verse = Route.Sura(2, 255)
-    assertEquals(verse, Route.of("/quran/2?verse=255"))
     assertEquals(verse, Route.of("/quran/2/255"))
     assertEquals(verse, Route.of("/quran/2#255"))
-    assertEquals(verse, Route.of("/quran/2?open=verse:2:255"))
     assertEquals(verse, Route.of("/quran/2?open=verse%3A2%3A255"))
-    assertEquals(verse, Route.of("/quran/2?t=french&verse=255"))
   }
 
   @Test fun dropsAVerseTheSuraLacks() {
-    assertEquals(Route.Sura(1), Route.of("/quran/1?verse=8"))
     assertEquals(Route.Sura(9), Route.of("/quran/9/128"))
-    assertEquals(Route.Sura(2), Route.of("/quran/2?verse=0"))
   }
 
   @Test fun opensTheChatWithItsQuestionInTheField() {

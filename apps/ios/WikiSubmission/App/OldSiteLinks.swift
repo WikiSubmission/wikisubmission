@@ -17,7 +17,7 @@ extension Route {
     else { return nil }
     if let key = text.wholeMatch(of: /(\d{1,3})[\s:](\d{1,3})(?:-\d{1,3})?/),
       let chapter = Int(key.1), (1...114).contains(chapter), let verse = Int(key.2) {
-      return .sura(chapter, verse: verse)
+      return .sura(chapter, verse: VerseKey.numbered(verse, in: chapter))
     }
     return .search(text)
   }

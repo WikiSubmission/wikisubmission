@@ -32,6 +32,12 @@ struct VerseKey: Hashable, Codable, CustomStringConvertible, Identifiable {
     8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
   ]
 
+  /// The unnumbered opening belongs to playback, never to a numbered verse link.
+  static func numbered(_ verse: Int?, in chapter: Int) -> Int? {
+    guard let verse, verse > 0, verse <= count(in: chapter) else { return nil }
+    return verse
+  }
+
   /// The verses sura `chapter` has, or 0 for no such sura.
   static func count(in chapter: Int) -> Int {
     (1...counts.count).contains(chapter) ? counts[chapter - 1] : 0
@@ -77,7 +83,7 @@ enum NoteReference: Equatable {
   private static let verseHead = try! NSRegularExpression(pattern: #"^[Vv]erses?\s+"#)
 
   /// Whether the sura has the verse: 9:128 and 1:8 are well formed and are not verses.
-  private static func has(_ chapter: Int, _ verse: Int) -> Bool { verse >= 1 && verse <= VerseKey.count(in: chapter) }
+  private static func has(_ chapter: Int, _ verse: Int) -> Bool { VerseKey.numbered(verse, in: chapter) != nil }
 
   private static func int(_ text: String) -> Int { Int(text.trimmingCharacters(in: .whitespaces)) ?? 0 }
 

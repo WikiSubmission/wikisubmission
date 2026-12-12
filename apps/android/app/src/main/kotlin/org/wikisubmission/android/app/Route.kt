@@ -182,7 +182,8 @@ sealed interface Route {
       val parts = value.split(':')
       if (parts.size != 3 || parts[0] != "verse") return null
       val chapter = parts[1].toIntOrNull()?.takeIf { it in 1..114 } ?: return null
-      return Sura(chapter, parts[2].toIntOrNull()?.takeIf { it in 1..VerseKey.count(chapter) })
+      val verse = parts[2].toIntOrNull()?.takeIf { it in 1..VerseKey.count(chapter) } ?: return null
+      return Sura(chapter, verse)
     }
 
     private fun decode(text: String): String = runCatching { URLDecoder.decode(text, "UTF-8") }.getOrDefault(text)

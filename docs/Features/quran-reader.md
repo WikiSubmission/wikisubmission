@@ -176,8 +176,10 @@ Reading mode, words, search or SubmissionAI yet (`docs/Features/android-app.md`)
   scrolls (instantly under Reduce Motion) so the verse sits beneath the navbar, and marks it
   live. Every verse carries its key as an element id, so `#2:255` links land too. A `verse` the
   sura lacks redirects to the sura's address without it, the rest of the query kept
-  (`lib/old-site/quran-query.ts` does the same for the old site's paths). The Android app reads
-  the same addresses in `Route.kt` and lands on the verse; a verse the sura lacks opens the sura.
+  (`lib/old-site/quran-query.ts` does the same for the old site's paths). Both apps check numbered verses against their offline sura lengths.
+  A missing verse opens the sura. An invalid verse sheet leaves the underlying link intact.
+  Web, iOS and Android test the same reader links in `packages/site/src/app-links.json`.
+  A valid verse sheet opens over the page on the web and takes the apps to the verse.
 - An address that names nothing (`app/quran/not-found.tsx`) registers a place as a page does, so
   the sheet keeps its bar and the dock; a topic's has its own (`app/quran/topics/not-found.tsx`,
   above the topic's layout, which turns the address away). The server answers with an empty 404

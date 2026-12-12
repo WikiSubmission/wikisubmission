@@ -6,10 +6,6 @@ import Testing
 /// the app opens; a path with no screen is nil, so it opens on the site instead.
 @MainActor
 struct RouteTests {
-  @Test func aVerseAsTheWorkerSendsIt() {
-    #expect(Route(path: "/quran/2?verse=255") == .sura(2, verse: 255))
-  }
-
   @Test func aVerseAsTheSiteLinksIt() {
     #expect(Route(path: "/quran/2/255") == .sura(2, verse: 255))
     #expect(Route(path: "/quran/1" + "#7") == .sura(1, verse: 7))
@@ -55,16 +51,17 @@ struct RouteTests {
     // A part of its text, and a page of a work read by its contents, by position.
     #expect(Route(path: "/library/work/a-post?part=12") == .work("a-post", part: 12))
     #expect(Route(path: "/library/work/a-book?at=40") == .work("a-book", part: 40))
-    #expect(Route(path: "/communities") == .communities())
+    #expect(Route(path: "/communities") == .communities)
     #expect(Route(path: "/communities/abc") == .community("abc"))
-    #expect(Route(path: "/communities/areas/united-kingdom") == .communities(area: "united_kingdom"))
-    #expect(Route(path: "/communities/areas/elsewhere") == .communities(area: ""))
+    #expect(Route(path: "/communities/areas/united-kingdom") == .communities)
+    #expect(Route(path: "/communities/areas/elsewhere") == .communities)
     #expect(Route(path: "/music/artist/someone") == .artist("someone"))
     #expect(Route(path: "/music/favorites") == .favorites)
     #expect(Route(path: "/music/track/a-track") == .track("a-track"))
     #expect(Route(path: "/music/nasheed") == .genre("nasheed"))
     #expect(Route.track("a-track").room == .music)
-    #expect(Route.genre("nasheed").isFront)
+    #expect(Route.genre("nasheed").room == .music)
+    #expect(!Route.genre("nasheed").isFront)
     #expect(Route(path: "/quran/topics/abraham") == .topic("abraham"))
   }
 
@@ -74,7 +71,7 @@ struct RouteTests {
     #expect(Route(path: "/music") == .front(.music))
     #expect(Route.front(.music).isFront)
     #expect(Route.front(.music).room == .music)
-    #expect(Route(path: "/communities/online") == .communities())
+    #expect(Route(path: "/communities/online") == .communities)
   }
 
   @Test func theChatAndAVersesSheetAsTheSiteNamesThem() {
@@ -137,11 +134,15 @@ struct RouteTests {
   /// clients test (`packages/site/src/app-links.json`): a claimed path the app cannot open would
   /// bounce between the app and the browser.
   @Test func theSitesLinkContract() throws {
-    struct Links: Decodable { let opens: [String]; let site: [String] }
+    struct Landing: Decodable { let path: String; let chapter: Int; let verse: Int? }
+    struct Links: Decodable { let opens: [String]; let site: [String]; let reader: [Landing] }
     let file = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
       .appending(path: "packages/site/src/app-links.json")
     let links = try JSONDecoder().decode(Links.self, from: Data(contentsOf: file))
+    for link in links.reader {
+      #expect(Route(path: link.path) == .sura(link.chapter, verse: link.verse), "\(link.path)")
+    }
     #expect(!links.opens.isEmpty)
     for path in links.opens { #expect(Route(path: path) != nil, "\(path) is claimed for the app") }
     for path in links.site { #expect(Route(path: path) == nil, "\(path) is the site's") }

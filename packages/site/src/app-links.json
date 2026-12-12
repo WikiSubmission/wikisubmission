@@ -27,6 +27,17 @@
     { "/": "/music" },
     { "/": "/music/*" }
   ],
+  "reader": [
+    { "path": "/quran/2?verse=255", "chapter": 2, "verse": 255 },
+    { "path": "/quran/2?t=french&verse=255", "chapter": 2, "verse": 255 },
+    { "path": "/quran/2?open=verse:2:255", "chapter": 2, "verse": 255 },
+    { "path": "/quran/1?verse=7", "chapter": 1, "verse": 7 },
+    { "path": "/quran/1?verse=8", "chapter": 1 },
+    { "path": "/quran/2?verse=0", "chapter": 2 },
+    { "path": "/quran/9?verse=128", "chapter": 9 },
+    { "path": "/quran/114?verse=6", "chapter": 114, "verse": 6 },
+    { "path": "/quran/2?verse=255&open=verse:1:8", "chapter": 2, "verse": 255 }
+  ],
   "opens": [
     "/quran",
     "/quran?open=chat",

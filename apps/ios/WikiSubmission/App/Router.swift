@@ -130,7 +130,7 @@ enum Route: Hashable {
         else { self = .appendices }
       } else if let sura = Int(parts[1]), (1...114).contains(sura) {
         let verse = (parts.count >= 3 ? Int(parts[2]) : nil) ?? query("verse").flatMap(Int.init) ?? components?.fragment.flatMap(Int.init)
-        self = .sura(sura, verse: verse)
+        self = .sura(sura, verse: VerseKey.numbered(verse, in: sura))
       } else if parts[1].count <= 3 {
         // The association claims every `/quran/` path of one to three characters for a sura; the
         // old site's query in one lands where it pointed (`OldSiteLinks.swift`), and any other
@@ -184,10 +184,9 @@ enum Route: Hashable {
 
   /// A verse's sheet as the site names it in `open`: `verse:2:255`.
   private static func verseSheet(_ value: String) -> (chapter: Int, verse: Int)? {
-    let parts = value.split(separator: ":")
-    guard parts.count == 3, parts[0] == "verse", let chapter = Int(parts[1]), let verse = Int(parts[2]),
-          (1...114).contains(chapter) else { return nil }
-    return (chapter, verse)
+    guard value.hasPrefix("verse:"), let key = VerseKey(String(value.dropFirst("verse:".count))),
+          let verse = VerseKey.numbered(key.verse, in: key.chapter) else { return nil }
+    return (key.chapter, verse)
   }
 
   /// The route's page on the site, as history keeps a result opened from a search

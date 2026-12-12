@@ -1,5 +1,14 @@
 package org.wikisubmission.android.features.communities
 
+import org.wikisubmission.android.features.practices.PracticePlace
+import org.wikisubmission.android.features.practices.PrayerDay
+import org.wikisubmission.android.features.practices.PrayerEvent
+import org.wikisubmission.android.features.practices.label
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Spacer
+import org.wikisubmission.android.features.practices.Clock
+import org.wikisubmission.android.features.practices.dayAt
 import android.net.Uri
 import org.wikisubmission.android.features.settings.open
 import androidx.compose.animation.AnimatedVisibility
@@ -170,6 +179,13 @@ fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen:
                 }
               }
             }
+            // The day's prayer times where it gathers, on its own clock, above the help.
+            val sunPlace = c.sunPlace
+            val clock = zone
+            if (sunPlace != null && clock != null) {
+              Hairline()
+              Section(stringResource(R.string.notify_prayer), startsOpen = false) { CommunityPrayers(c.titled, sunPlace, clock) }
+            }
             help?.let {
               Hairline()
               CommunityHelp(it)
@@ -243,7 +259,7 @@ private fun Gatherings(c: Community, people: Boolean, others: List<Community.Loc
         }
       }
     else -> {
-      val set = soonest(Community.Meetup.groups(all), zone)
+      val set = soonest(Community.Meetup.groups(all), zone, place = c.sunPlace)
       Section(stringResource(R.string.cm_gatherings)) {
         Column {
           set.forEachIndexed { index, (group, next) ->
@@ -261,9 +277,9 @@ private fun Gatherings(c: Community, people: Boolean, others: List<Community.Loc
  * sittings), the soonest first; one on a single date is gone once it is over; those with none ahead,
  * or with no clock to count by, follow in the order they came.
  */
-fun soonest(groups: List<List<Community.Meetup>>, zone: ZoneId?, now: Instant = Instant.now()): List<Pair<List<Community.Meetup>, Instant?>> {
+fun soonest(groups: List<List<Community.Meetup>>, zone: ZoneId?, now: Instant = Instant.now(), place: Pair<Double, Double>? = null): List<Pair<List<Community.Meetup>, Instant?>> {
   val dated =
-    groups.map { group -> group to zone?.let { z -> group.mapNotNull { it.next(z, now)?.first }.minOrNull() } }
+    groups.map { group -> group to zone?.let { z -> group.mapNotNull { it.next(z, now, place)?.first }.minOrNull() } }
       .filter { it.second != null || zone == null || it.first.firstOrNull()?.repeats != Community.Meetup.Repeat.Once }
   return dated.withIndex().sortedWith { a, b ->
     val x = a.value.second
@@ -326,6 +342,10 @@ private fun Details(group: List<Community.Meetup>, next: Instant?, zone: ZoneId?
   val whenWords = if (clockName != null && !sun) "$times, $clockName" else times
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     Block(R.drawable.calendar_glyph, listOf(group[0].schedule(), whenWords)) {
+      // The time a start by the sun comes to on the day it next meets, on the community's clock.
+      if (sun && next != null && zone != null) {
+        RoleText(sunClock(next, zone, clockName), WSTokens.Role.subhead, tone = WSTokens.Color.ink2, features = "tnum")
+      }
       if (links.isNotEmpty() && next != null && zone != null) {
         val here = ZoneId.systemDefault()
         if (zone.rules.getOffset(next) != here.rules.getOffset(next)) {
@@ -349,6 +369,24 @@ private fun Details(group: List<Community.Meetup>, next: Instant?, zone: ZoneId?
 }
 
 /** A zone as a reader anywhere knows it, "Pacific Time"; its own id where the phone names none. */
+/**
+ * The time a start by the sun comes to on the day it next meets, on the community's clock: "5:21 AM
+ * today", "5:22 AM tomorrow", else with its date, and with the clock's name for a gathering online.
+ */
+@Composable
+private fun sunClock(next: Instant, zone: ZoneId, named: String?): String {
+  val time = Clock.time(next, zone)
+  val day = dayAt(next, zone)
+  val today = dayAt(Instant.now(), zone)
+  val words =
+    when (day) {
+      today -> stringResource(R.string.cm_sun_today, time)
+      today.plusDays(1) -> stringResource(R.string.cm_sun_tomorrow, time)
+      else -> stringResource(R.string.cm_sun_on, time, day.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())))
+    }
+  return named?.let { "$words, $it" } ?: words
+}
+
 private fun zoneWords(zone: ZoneId): String = runCatching { DateTimeFormatter.ofPattern("vvvv", Locale.getDefault()).format(ZonedDateTime.now(zone)) }.getOrDefault(zone.id)
 
 /** A site's address as a reader says it: without its scheme, its www or a closing slash. */
@@ -653,7 +691,7 @@ private data class Held(val place: Community, val group: List<Community.Meetup>,
 private fun Agenda(members: List<Community>, clocks: Map<String, ZoneId>, onOpen: (String) -> Unit) {
   val kinds = LocalCommunityKinds.current
   val held =
-    members.flatMap { c -> soonest(Community.Meetup.groups(c.gatherings()), clocks[c.id]).map { (group, next) -> Held(c, group, next) } }
+    members.flatMap { c -> soonest(Community.Meetup.groups(c.gatherings()), clocks[c.id], place = c.sunPlace).map { (group, next) -> Held(c, group, next) } }
       .withIndex()
       .sortedWith { a, b ->
         val x = a.value.next
@@ -723,4 +761,48 @@ private fun AgendaRow(place: Community, group: List<Community.Meetup>, kinds: Li
     RoleText(Community.Meetup.listed(group.map { it.times }), WSTokens.Role.subhead, tone = WSTokens.Color.ink2, features = "tnum", weight = FontWeight.Normal)
     Chevron()
   }
+}
+
+/**
+ * The day's prayer times where a community gathers, on its clock, as the iOS app's
+ * `CommunityPrayers`: each on the page's tree, the one under way in the accent with Now, then the
+ * place and the time there to the minute with its clock's short name. Read again each minute.
+ */
+@Composable
+private fun CommunityPrayers(place: String, at: Pair<Double, Double>, zone: ZoneId) {
+  val now by produceState(Instant.now()) {
+    while (true) {
+      kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+      value = Instant.now()
+    }
+  }
+  val day = PrayerDay.of(PracticePlace("", at.first, at.second, zone.id), now, midpoint = false) ?: return
+  val prayers = PrayerEvent.prayers
+  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+    Column {
+      prayers.forEachIndexed { index, event ->
+        val live = day.current?.event == event
+        val tone = if (live) WSTokens.Color.accent else WSTokens.Color.ink1
+        Row(Modifier.branch(index == prayers.size - 1, compact = true), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+          RoleText(stringResource(event.label), WSTokens.Role.body, tone = tone, weight = FontWeight.Medium, maxLines = 1)
+          if (live) NowChip()
+          Spacer(Modifier.weight(1f).widthIn(min = WSTokens.Space.md))
+          RoleText(day.times[event]?.let { Clock.time(it, zone) } ?: stringResource(R.string.pr_unavailable), WSTokens.Role.body, tone = if (live) WSTokens.Color.accent else WSTokens.Color.ink2, features = "tnum", maxLines = 1)
+        }
+      }
+    }
+    RoleText("$place · ${Clock.time(now, zone)} ${Clock.zoneShort(zone, now)}", WSTokens.Role.caption, tone = WSTokens.Color.ink2)
+  }
+}
+
+/** The prayer under way, said beside its name as the iOS app's capsule says it. */
+@Composable
+private fun NowChip() {
+  RoleText(
+    stringResource(R.string.cm_prayer_now),
+    WSTokens.Role.caption,
+    Modifier.clip(CircleShape).background(WSTokens.Color.accentWash.color).padding(horizontal = WSTokens.Space.xs),
+    tone = WSTokens.Color.accent,
+    weight = FontWeight.Medium,
+  )
 }

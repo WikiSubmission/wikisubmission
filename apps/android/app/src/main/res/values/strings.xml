@@ -1072,4 +1072,8 @@
   <string name="contribute_say_what">Say what to change.</string>
   <string name="contribute_too_many_suggestions">Five suggestions are open. Wait for an answer first.</string>
   <string name="contribute_gone">This is not shown any more.</string>
+  <string name="cm_sun_today">%1$s today</string>
+  <string name="cm_sun_tomorrow">%1$s tomorrow</string>
+  <string name="cm_sun_on">%1$s on %2$s</string>
+  <string name="cm_prayer_now">Now</string>
 </resources>

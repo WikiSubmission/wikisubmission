@@ -120,4 +120,23 @@ class CommunityTest {
     assertTrue(group.requestUrl(emptyList(), "us@example.org").startsWith("mailto:us@example.org?subject="))
     assertEquals("+1 408 422 4279", Contact.shown("+14084224279"))
   }
+
+  @Test
+  fun aStartBySunsetMovesWithTheSunAtThePlace() {
+    val zone = java.time.ZoneId.of("America/Phoenix")
+    val tucson = 32.2226 to -110.9747
+    val meetup = Meetup(5, "17:30:00", repeats = Meetup.Repeat.Daily, sun = "sunset", sunOffset = -30)
+    val winter = meetup.sunStart(java.time.LocalDate.of(2026, 12, 21), zone, tucson)!!.atZone(zone)
+    val summer = meetup.sunStart(java.time.LocalDate.of(2026, 6, 21), zone, tucson)!!.atZone(zone)
+    // Half an hour before sunset: about 4:53 PM in December, about 7:03 PM in June.
+    assertEquals(16, winter.hour)
+    assertEquals(19, summer.hour)
+    val morning = java.time.ZonedDateTime.of(2026, 12, 21, 9, 0, 0, 0, zone).toInstant()
+    val (starts, ends) = meetup.next(zone, morning, tucson)!!
+    assertEquals(winter.toInstant(), starts)
+    assertEquals(null, ends)
+    // Without a place, the time kept when it was saved stands.
+    assertEquals(17, meetup.next(zone, morning)!!.first.atZone(zone).hour)
+    assertEquals(null, Meetup(5, "13:00:00").sunStart(java.time.LocalDate.of(2026, 12, 21), zone, tucson))
+  }
 }

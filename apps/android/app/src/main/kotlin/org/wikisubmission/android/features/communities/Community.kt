@@ -1,5 +1,8 @@
 package org.wikisubmission.android.features.communities
 
+import org.wikisubmission.android.features.practices.PracticePlace
+import org.wikisubmission.android.features.practices.PrayerEvent
+import org.wikisubmission.android.features.practices.PrayerSchedule
 import java.text.Collator
 import java.time.Duration
 import java.time.Instant
@@ -116,6 +119,9 @@ data class Community(
 
   /** The gatherings a reader is shown, in the community's order: every one but a single date that has passed. */
   fun gatherings(today: String = Meetup.today()): List<Meetup> = Meetup.ordered(meetups.filter { !it.isPast(today) })
+
+  /** Where the sun is read for a gathering that starts by it, as the iOS app's `sunPlace`: the community's own coordinates. */
+  val sunPlace: Pair<Double, Double>? get() = if (latitude != null && longitude != null) latitude to longitude else null
 
   /** Where it stands: its first gathering's place, else its own coordinates. */
   val point: Pair<Double, Double>?
@@ -304,14 +310,14 @@ data class Community(
      * The day it next falls on its community's clock (`nextGathering`): today's while it is still
      * under way, until its end or its start without one, else the next ahead by its repeat; null
      * for a date that has passed, or a repeat that falls on no day in the year ahead. A start by
-     * the sun stands at the time kept when it was saved, since this build reads no sun.
+     * the sun is read at `place`, and without one stands at the time kept when it was saved.
      */
-    fun nextDate(zone: ZoneId, now: Instant = Instant.now()): String? {
+    fun nextDate(zone: ZoneId, now: Instant = Instant.now(), place: Pair<Double, Double>? = null): String? {
       val here = now.atZone(zone)
       val today = here.toLocalDate().toString()
       val nowTime = "%02d:%02d:00".format(here.hour, here.minute)
       val until = if (sun == null && !endsAt.isNullOrEmpty()) endsAt else startsAt
-      val over = until <= nowTime
+      val over = place?.let { sunStart(here.toLocalDate(), zone, it) }?.let { !it.isAfter(now) } ?: (until <= nowTime)
       if (repeats == Repeat.Once) {
         val date = onDate ?: return null
         if (date < today || (date == today && over)) return null
@@ -327,9 +333,30 @@ data class Community(
       return null
     }
 
-    /** When it next meets on its community's clock, as instants: its start, and its end where it has one. */
-    fun next(zone: ZoneId, now: Instant = Instant.now()): Pair<Instant, Instant?>? {
-      val date = parse(nextDate(zone, now) ?: return null) ?: return null
+    /**
+     * The instant a start by the sun falls on a date at a place (`sunStart` on the site), as the
+     * prayer times there are worked out; null where it is no such start, or the sun gives none
+     * that day.
+     */
+    fun sunStart(date: LocalDate, zone: ZoneId, place: Pair<Double, Double>): Instant? {
+      val event =
+        when (sun) {
+          "sunrise" -> PrayerEvent.Sunrise
+          "sunset" -> PrayerEvent.Sunset
+          else -> return null
+        }
+      val at = PracticePlace("", place.first, place.second, zone.id)
+      val time = PrayerSchedule.of(at, date, midpoint = false)?.times?.get(event) ?: return null
+      return time.plusSeconds((sunOffset ?: 0) * 60L)
+    }
+
+    /**
+     * When it next meets on its community's clock, as instants: its start, and its end where it has
+     * one. A start by the sun is worked out for that day at `place`, and has no end.
+     */
+    fun next(zone: ZoneId, now: Instant = Instant.now(), place: Pair<Double, Double>? = null): Pair<Instant, Instant?>? {
+      val date = parse(nextDate(zone, now, place) ?: return null) ?: return null
+      if (place != null) sunStart(date, zone, place)?.let { return it to null }
       fun at(time: String): Instant? = runCatching { ZonedDateTime.of(date, LocalTime.parse(time.take(8).padTime()), zone).toInstant() }.getOrNull()
       val starts = at(startsAt) ?: return null
       return starts to (if (sun != null) null else endsAt?.ifEmpty { null }?.let(::at))

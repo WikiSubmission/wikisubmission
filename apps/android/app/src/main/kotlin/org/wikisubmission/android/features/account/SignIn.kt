@@ -33,8 +33,9 @@ import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
 /**
- * The two ways in, as the iOS app's `SignInButtons`: Apple's, in the ink that stands out from the
- * page, then Google's on the app's own large glass action, each the full width and as tall. Each
+ * The two ways in: Google's on the app's own large glass action, then Apple's in the ink that
+ * stands out from the page, each the full width and as tall. Google leads on Android, where most
+ * people have a Google account; the iOS app puts Apple first. Each
  * opens the provider's page through Auth in a Custom Tab, the system's browser sheet, and the
  * sign-in returns to the app. What went wrong last is said beneath them in the danger ink.
  */
@@ -44,7 +45,6 @@ fun SignInButtons(modifier: Modifier = Modifier) {
   val context = LocalContext.current
   val error by account.error.collectAsStateWithLifecycle()
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-    AppleButton { context.openSignIn(account.signInAddress(Provider.Apple)) }
     GlassAction(
       stringResource(R.string.continue_with_google),
       R.drawable.google_mark,
@@ -52,6 +52,7 @@ fun SignInButtons(modifier: Modifier = Modifier) {
       modifier = Modifier.fillMaxWidth(),
       large = true,
     )
+    AppleButton { context.openSignIn(account.signInAddress(Provider.Apple)) }
     error?.let {
       RoleText(
         it,

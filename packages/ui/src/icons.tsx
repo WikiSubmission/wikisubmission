@@ -46,7 +46,6 @@ import {
   ListBulletIcon as ListBulletIconDrawn,
   MagnifyingGlassIcon as MagnifyingGlassIconDrawn,
   MapPinIcon as MapPinIconDrawn,
-  MicrophoneIcon as MicrophoneIconDrawn,
   MinusIcon as MinusIconDrawn,
   MoonIcon as MoonIconDrawn,
   MusicalNoteIcon as MusicalNoteIconDrawn,
@@ -174,7 +173,6 @@ const LanguageIcon = sprite("language", LanguageIconDrawn);
 const ListBulletIcon = sprite("list-bullet", ListBulletIconDrawn);
 const MagnifyingGlassIcon = sprite("magnifying-glass", MagnifyingGlassIconDrawn);
 const MapPinIcon = sprite("map-pin", MapPinIconDrawn);
-const MicrophoneIcon = sprite("microphone", MicrophoneIconDrawn);
 const CalendarIcon = sprite("calendar", CalendarIconDrawn);
 const MinusIcon = sprite("minus", MinusIconDrawn);
 const MoonIcon = sprite("moon", MoonIconDrawn);
@@ -635,15 +633,13 @@ export function DocumentGlyph({ color, className, ...props }: GlyphProps) {
   );
 }
 
-/** A microphone: who recites, the voice a recitation is heard in. */
+/**
+ * A person: who recites, the voice a recitation is heard in, as the app marks the reciter with a
+ * person speaking. A microphone read as recording, not as a voice to choose.
+ */
 export function ReciterGlyph({ color, className, ...props }: GlyphProps) {
   return (
-    <MicrophoneIcon
-      className={colorClass(color, className)}
-      width={SIZE}
-      height={SIZE}
-      {...props}
-    />
+    <UserIcon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />
   );
 }
 

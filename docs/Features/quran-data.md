@@ -127,7 +127,7 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     one), with Play all and a row a sura, each playing only the
     recorded verses from there on through every recorded sura after it, and opening the reader
     at the verse it starts with, so the page follows from there; the full player, if up, stays
-    up. The reciter menu marks it with a compact In progress pill beside the name. Clearing the flag requires every verse before it can stay
+    up. The reciter menu marks it with an In progress pill beside the name. Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
   - `pnpm db quran:audio <dir>` uploads a directory of folders with the service role, twelve at
@@ -143,7 +143,7 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   - While it plays, the row above the dock is the mini player (`DockMiniPlayer` in
     `RecitationRow`). It belongs to the frame, not to a sura's page, so it stays when the sheet
     is lowered and wherever the reader goes: the sura's painting, "Verse 2:255", the reciter
-    with their language's two letters boxed (`DockMark`), the reciter menu as a microphone
+    with their language's two letters boxed (`DockMark`), the reciter menu as a person
     (`ReciterGlyph`), play or pause and the verse after (the verse before too, on a desk), a
     hairline of how far through the verse it is, and the x that stops it.
   - A press on it opens the full player (`RecitationSheet`): the sura's painting with the verse
@@ -286,8 +286,8 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
   while verses are chosen: the app hides it with Select, the site hides it while the selection bar
   stands (`data-choosing`).
 
-- 2026-12-11: A reciter still being recorded is marked in every reciter menu by its name and a
-  compact In progress pill, not the words after the name, on the site, in the app and on
+- 2026-12-11: A reciter still being recorded is marked in every reciter menu by its name and an
+  In progress pill, not the words after the name, on the site, in the app and on
   Android; screen readers still hear "Tina, in progress". The site sets an outlined `Pill`
   beside the name, since the menu's rows sit on the fill. The app's menus are native and set only
   text and an image, so `ReciterChoices` draws `TagPill` as the item's image, which the system
@@ -295,7 +295,7 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 - 2026-12-11: The mini player carries the reciter menu, an icon button just before play or
   pause, on the site, in the app and on Android, so a listener changes the voice without opening
   the player; the verse playing starts again in the new voice, as from the full player. The app
-  shows `person.wave.2`, as its reader's menu does; the site shows a microphone, since its glyph
+  shows `person.wave.2`, as its reader's menu does; the site shows a person, since its glyph
   set (Heroicons) has no person with waves. On a desk the site's step back stands between it and
   play, keeping the steps around play. Both players on the site share one menu (`ReciterMenu`),
   and the mini player's glyph is drawn as its other controls (`DockMiniControl`).

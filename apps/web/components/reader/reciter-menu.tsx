@@ -76,14 +76,13 @@ export function ReciterMenu({
                   key={r.id}
                   title={
                     r.in_progress ? (
-                      // The name and a compact pill on one line, as the app's menu sets them; a
-                      // screen reader hears "Tina, in progress".
+                      // The name and a pill on one line, as the app's menu sets them, the pill at
+                      // its regular size, as the app's stands beside a name: the small one left
+                      // the name towering over it. A screen reader hears "Tina, in progress".
                       <span className="inline-flex flex-wrap items-center gap-xs">
                         {shortName(r)}
                         <span className="sr-only">, </span>
-                        <Pill size="small" tone="outline">
-                          In progress
-                        </Pill>
+                        <Pill tone="outline">In progress</Pill>
                       </span>
                     ) : (
                       shortName(r)

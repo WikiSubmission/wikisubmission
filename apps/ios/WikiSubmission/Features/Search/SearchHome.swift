@@ -162,6 +162,8 @@ struct SearchHome: View {
   private static let bestCount = 10
   /// How many of each body Best matches shows under Everything, past the top match.
   private static let bodyPreview = 2
+  /// How many of the word search's verses Best matches shows when they stand in for the ranked results.
+  private static let closestVerses = 5
   /// How many documents a search in Scripture asks for, as the site's results page does.
   private static let scriptureCount = 10
   /// How many works by name Best matches shows, as the site's results page does.
@@ -393,7 +395,7 @@ struct SearchHome: View {
         }
         .listSectionSpacing(0)
         if chosen == Self.best {
-          best(searched, hits: hits, failed: failed, works: outcome.works, suras: suras, topics: outcome.topics, bodies: bodies, sets: sets)
+          best(searched, hits: hits, closest: outcome.closest, failed: failed, works: outcome.works, suras: suras, topics: outcome.topics, bodies: bodies, sets: sets)
         } else if let body = bodies.first(where: { $0.body == chosen }) {
           let all = whole[body.body]?.value
           Section {
@@ -424,6 +426,8 @@ struct SearchHome: View {
     let suras: [Chapter]
     let topics: [LibraryAPI.Topic]
     let sets: [Segment]
+    /// The word search's closest verses, in Best matches where no ranked results stand.
+    let closest: [Hit]
     let failed: Bool
     let bodies: [(body: String, hits: [RankedHit])]
     let nothing: Bool
@@ -442,10 +446,13 @@ struct SearchHome: View {
     // matches stand: the sets show at once, the first of them chosen.
     let failed = sets.isEmpty && { if case .failed = ranked { true } else { false } }()
     let bodies = everything ? RankedHit.byBody(hits) : []
+    // With AI off, or the ranking out of reach, the word search's closest verses stand in Best
+    // matches for the ranked results, so a search answers before a set is chosen.
+    let closest = hits.isEmpty && sets.contains(.verses) ? Array((own.value?.verses ?? []).sorted { $0.score > $1.score }.prefix(Self.closestVerses)) : []
     let nothing = revealed && hits.isEmpty && !failed && works.isEmpty && suras.isEmpty && topics.isEmpty && sets.isEmpty
-    let options = filterOptions(hits: hits, failed: failed, works: works, named: suras.count + topics.count, bodies: bodies, sets: sets)
+    let options = filterOptions(hits: hits, failed: failed, works: works, named: suras.count + topics.count + closest.count, bodies: bodies, sets: sets)
     let chosen = filter.flatMap { id in options.contains { $0.id == id } ? id : nil } ?? options.first?.id ?? Self.best
-    return Results(hits: hits, works: works, suras: suras, topics: topics, sets: sets, failed: failed, bodies: bodies, nothing: nothing, options: options, chosen: chosen)
+    return Results(hits: hits, works: works, suras: suras, topics: topics, sets: sets, closest: closest, failed: failed, bodies: bodies, nothing: nothing, options: options, chosen: chosen)
   }
 
   /// A row of one stands for its count alone: how much the search found. With AI off the row also
@@ -563,7 +570,7 @@ struct SearchHome: View {
   /// alone and each body with its best few and the way to all of it, or in a scope the closest
   /// results as one list.
   @ViewBuilder
-  private func best(_ searched: String, hits: [RankedHit], failed: Bool, works: [Work], suras: [Chapter], topics: [LibraryAPI.Topic], bodies: [(body: String, hits: [RankedHit])], sets: [Segment]) -> some View {
+  private func best(_ searched: String, hits: [RankedHit], closest: [Hit], failed: Bool, works: [Work], suras: [Chapter], topics: [LibraryAPI.Topic], bodies: [(body: String, hits: [RankedHit])], sets: [Segment]) -> some View {
     if !works.isEmpty {
       TitledSection {
         SectionTitle(text: String(localized: "Works"))
@@ -606,6 +613,29 @@ struct SearchHome: View {
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: WSTokens.Space.sm, trailing: 0))
         .listRowSeparator(.hidden)
         .listRowBackground(WSTokens.Color.page)
+      }
+    }
+    if !closest.isEmpty, let found = own.value {
+      TitledSection {
+        SectionTitle(text: String(localized: "Verses"))
+      } rows: {
+        ForEach(closest) { hit in
+          HitRow(
+            hit: hit, segment: .verses, words: found.words, chosen: nil, toggle: {},
+            open: { open(.sura(hit.chapterNumber, verse: hit.verseNumber)) }
+          )
+          .arrives()
+          .contextMenu { verseMenu(hit.key, hit.body, choosable: false) }
+          .modifier(CardRow(margin: margin))
+        }
+        if found.count(.verses) > closest.count {
+          Button { choose(Segment.verses.rawValue) } label: {
+            Label("All \(found.count(.verses)) verses", systemImage: "arrow.right")
+              .labelStyle(TrailingIcon())
+          }
+          .glassAction(size: .small)
+          .modifier(AfterCards(margin: margin))
+        }
       }
     }
     if failed {

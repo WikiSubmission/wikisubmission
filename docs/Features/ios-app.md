@@ -217,7 +217,8 @@ in its own room.
   the overview its `overview` task. In Scripture the Quran's word search runs beside them
   (`search_quran`, `search_quran_documents`, matched on the phone once it holds the Quran) and
   stands in under Everything when the ranked search cannot be made. With AI off, the word search
-  alone runs.
+  alone runs, and Best matches holds its five closest verses with the way to all of them, so a
+  search answers before a set is chosen; Android does the same. The site always ranks.
 - The scope is Everything or one Library section (`library_shelves`, `Scopes`). A search is never
   narrowed to one sura, from the reader or anywhere else.
 - The service names an excerpt by its path on the site, which the router reads (`ResultLink`); the

@@ -262,6 +262,13 @@ The reader's cache (`lib/quran/index.ts`), the change log, the Library's AI chec
 the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 (`docs/Features/quran-reader.md`) and the dashboard's registry (`docs/Features/dashboard.md`).
 
+## Checking the reader on all three platforms
+
+Start a recitation. Scroll a line and let the next verse start. The reader should follow it.
+Scroll farther than twice the `xl` space (80 points) and wait for two verses. The page should stay where you left it.
+Tap the return control to follow again. Scroll away and start another recitation. The new
+recitation should take you to its verse.
+
 ## Decisions
 
 - 2026-12-11: A deliberate scroll while a recitation plays lets the page go for good, on the

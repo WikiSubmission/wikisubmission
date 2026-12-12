@@ -282,7 +282,19 @@ export async function mailPass(db: Db, now: Date, deps: MailDeps, tallied: Tally
     const { token, hash } = await unsubscribeToken();
     const claimed = await db
       .from("notification_emails")
-      .insert({ ...row, user_id: user, status: "sending", unsubscribe_hash: hash })
+      .insert({
+        ...row,
+        user_id: user,
+        status: "sending",
+        unsubscribe_hash: hash,
+        // The words it went with, as the log reads them: a verse ahead of the body, as a push
+        // carries it.
+        subject: content.subject,
+        title: content.title ?? null,
+        body: [content.verse ? `[${content.verse.key}] ${content.verse.text}` : "", content.body]
+          .filter(Boolean)
+          .join("\n\n"),
+      })
       .select("id");
     if (claimed.error) {
       if (claimed.error.code === "23505") return "skipped";

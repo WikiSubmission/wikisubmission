@@ -214,7 +214,10 @@ if (import.meta.main) {
     }
   }
   await Promise.all([
-    repeat("heartbeat", 30_000, () => heartbeat(db, bootedAt, Object.keys(send), dryRun)),
+    // Email is a sender too, once SES is set, so the dashboard can say each way that works.
+    repeat("heartbeat", 30_000, () =>
+      heartbeat(db, bootedAt, [...Object.keys(send), ...(mail ? ["email"] : [])], dryRun),
+    ),
     repeat("plan", 60_000, async (at, t) => planPass(db, at, await days(db, at), t)),
     repeat("deliver", 1000, async (at, t) =>
       deliverPass(

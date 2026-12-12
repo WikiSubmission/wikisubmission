@@ -236,6 +236,9 @@ Deno.test("an announcement emails everyone with an address who has not opted out
     ["u1@x.org"],
   );
   assertEquals(emails[0]?.status, "sent");
+  // The row keeps what the email said, so the log reads it as it went.
+  assertEquals(emails[0]?.subject, sent[0].subject);
+  assertEquals(typeof emails[0]?.body, "string");
   assertStringIncludes(sent[0].unsubscribe ?? "", "/email/unsubscribe/one-click?token=");
   assertStringIncludes(sent[0].html, 'href="https://wikisubmission.org/apps"');
   assertEquals(t.sent, 1);
@@ -313,7 +316,7 @@ Deno.test("the day's verse goes from 7 on the member's clock, as they chose, onc
     verse_id: "2:186",
     quran_verses: { english: "When My servants ask you about Me, I am always near." },
   };
-  const { db } = fakeDb({
+  const { db, emails } = fakeDb({
     people: [
       { id: "u1", email: "u1@x.org" },
       { id: "u2", email: "u2@x.org" },
@@ -342,6 +345,8 @@ Deno.test("the day's verse goes from 7 on the member's clock, as they chose, onc
   assertStringIncludes(sent[0].html, "[2:186]</span> When My servants");
   assertStringIncludes(sent[0].html, "New York");
   assertStringIncludes(sent[0].html, "Read 2:186");
+  // The verse leads the words kept, as the push carries it, so an edited day does not rewrite it.
+  assertStringIncludes(String(emails[0]?.body), "[2:186] When My servants");
   await mailPass(db, now, { config, brand, send, pauseMs: 0 }, tally());
   assertEquals(sent.length, 1);
 });

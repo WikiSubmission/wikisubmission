@@ -104,7 +104,9 @@ One endpoint table for every channel:
   `ANDROID_FCM_SENDER_ID`) and makes no device without them. `UNREGISTERED` lets the device go;
   `SENDER_ID_MISMATCH` is ours, as APNs' `DeviceTokenNotForTopic` is.
 
-Every platform sits behind one sender interface (`send.ts`).
+Every platform sits behind one sender interface (`send.ts`). Each email's row keeps the
+subject, heading and words it went with, the day's verse ahead of them, so the dashboard's log
+reads it as it was sent.
 
 **Staying in sync.** The app is the source of the device's state and reports it whenever it
 changes, through one call, `register_notification_device`: on launch, on the system's permission
@@ -192,7 +194,7 @@ runs before every platform is configured.
   the pass instead of hanging the worker.
 - Each pass that did something, or failed, writes to `notification_runs`, and each minute the
   worker says it is alive in `notification_worker` (when it started, which platforms it can send
-  to, whether it only logs). The Developer dashboard reads both and calls the worker Stopped when
+  to, `email` among them once SES is set, whether it only logs). The Developer dashboard reads both and calls the worker Stopped when
   it has not been seen for three minutes. A stream with no producer (`unfinished` in the registry)
   is not offered. Deliveries older than 30 days are pruned; a device unseen for 180 days is
   removed.

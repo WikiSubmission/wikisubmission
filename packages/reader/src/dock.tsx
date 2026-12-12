@@ -14,7 +14,14 @@ import {
   ThinkingStar,
   UI_COPY,
 } from "@ws/ui";
-import type { ComponentProps, CSSProperties, ElementType, ReactNode } from "react";
+import type {
+  ComponentProps,
+  CSSProperties,
+  ElementType,
+  PointerEventHandler,
+  ReactNode,
+  Ref,
+} from "react";
 import {
   cloneElement,
   createContext,
@@ -824,6 +831,7 @@ export function DockChipOption({
  * actions: over the line the pointer is on, at the pointer. The pointer may travel onto it.
  */
 export function FloatingBar({
+  ref,
   x,
   y,
   label,
@@ -831,17 +839,20 @@ export function FloatingBar({
   onPointerEnter,
   onPointerLeave,
 }: {
+  /** The bar's own box, for a caller that follows the pointer on its way to it. */
+  ref?: Ref<HTMLDivElement>;
   x: number;
   y: number;
   /** Names the group: "Verse 2:255". */
   label: string;
   children: ReactNode;
-  onPointerEnter?: () => void;
-  onPointerLeave?: () => void;
+  onPointerEnter?: PointerEventHandler<HTMLDivElement>;
+  onPointerLeave?: PointerEventHandler<HTMLDivElement>;
 }) {
   return createPortal(
     // biome-ignore lint/a11y/useSemanticElements: a group of a verse's actions, not a form
     <div
+      ref={ref}
       role="group"
       aria-label={label}
       className="verse-float glass-float h-hit-sm"

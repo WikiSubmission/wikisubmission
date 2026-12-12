@@ -2,11 +2,14 @@
 
 import { FloatingBar } from "@ws/reader";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { onTheWay, type Point } from "../../lib/reader/aim";
 import { VerseActions } from "./verse-actions";
 import { useVerseSelection } from "./verse-selection";
 
 /** How long the actions wait once the pointer leaves, so it can cross the gap onto them. */
 const LINGER_MS = 180;
+/** The give around the actions for a pointer on its way to them. */
+const SLACK = 8;
 /** The actions keep this far from the window's sides, so a verse at the edge keeps them whole. */
 const EDGE = 96;
 
@@ -34,7 +37,9 @@ function placeOf(el: HTMLElement, clientX: number, clientY: number) {
  * A click or a tap on a verse's words focuses it: its actions come up over the line pressed, at
  * the press, and stay until a press elsewhere, Escape or a scroll; a touch screen reaches them
  * this way. Under a mouse pointer they also come up as it passes, and go once it leaves both the
- * verse and them. A press on the verse number (its sheet) or a footnote's mark, and a press that
+ * verse and them. On its way from the verse to them the pointer crosses other verses' lines, the
+ * foot of the line above at the least: there the verse stays (`onTheWay`), and gives way to the
+ * verse beneath the pointer only once the pointer rests. A press on the verse number (its sheet) or a footnote's mark, and a press that
  * ends selecting words, do what they did. While verses are being chosen, every verse is offered
  * to the choosing (`VerseSelection`), a press on one chooses it, the chosen are highlighted
  * (`data-chosen`), and no actions float.
@@ -58,10 +63,21 @@ export function ReadingActions({
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   }, []);
-  const leave = useCallback(() => {
-    keep();
-    timer.current = setTimeout(() => setHovered((h) => (h?.pinned ? h : null)), LINGER_MS);
-  }, [keep]);
+  // The actions, and where the pointer last was on their verse: the two ends of its way to them.
+  const bar = useRef<HTMLDivElement>(null);
+  const from = useRef<Point | null>(null);
+  /** What the pointer is over takes the verse's place, or nothing does, once it has rested there. */
+  const settle = useCallback(
+    (next: Hovered | null, at: Point) => {
+      keep();
+      timer.current = setTimeout(() => {
+        if (next) from.current = at;
+        setHovered((h) => (h?.pinned ? h : next));
+      }, LINGER_MS);
+    },
+    [keep],
+  );
+  const leave = useCallback((at: Point) => settle(null, at), [settle]);
 
   // The verse hovered is highlighted while its actions are up.
   useEffect(() => {
@@ -130,6 +146,12 @@ export function ReadingActions({
 
   const byVerse = new Map(verses.map((v) => [v.verse, v]));
   const shown = hovered ? byVerse.get(hovered.verse) : undefined;
+  /** A verse's element as the one hovered, its actions placed for a pointer at `at`. */
+  const hoverOf = (el: HTMLElement, at: Point): Hovered | null => {
+    const verse = Number(el.id.split(":")[1]);
+    const place = byVerse.has(verse) ? placeOf(el, at.x, at.y) : null;
+    return place ? { id: el.id, verse, ...place } : null;
+  };
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: each verse's number is its keyboard way to the same actions, in its sheet
@@ -143,43 +165,48 @@ export function ReadingActions({
         const selection = window.getSelection();
         if (selection && !selection.isCollapsed) return;
         const el = at.closest<HTMLElement>(".book-verse");
-        if (!el) return;
-        const verse = Number(el.id.split(":")[1]);
-        if (!byVerse.has(verse)) return;
-        const place = placeOf(el, e.clientX, e.clientY);
-        if (!place) return;
+        const pressed = el ? hoverOf(el, { x: e.clientX, y: e.clientY }) : null;
+        if (!pressed) return;
         keep();
-        setHovered({ id: el.id, verse, ...place, pinned: true });
+        setHovered({ ...pressed, pinned: true });
       }}
       onPointerMove={(e) => {
         if (choosing || e.pointerType !== "mouse" || hovered?.pinned) return;
         // On the actions, or the menu one of them opened over the lines beneath: the verse they
         // belong to stays, and the menu with it.
         if ((e.target as Element).closest(".verse-float")) return keep();
+        const at = { x: e.clientX, y: e.clientY };
         const el = (e.target as Element).closest<HTMLElement>(".book-verse");
+        if (el && el.id === hovered?.id) {
+          from.current = at;
+          return keep();
+        }
+        const next = el ? hoverOf(el, at) : null;
+        // On its way to the actions, over the lines between: their verse stays while it moves.
+        const box = hovered ? bar.current?.getBoundingClientRect() : undefined;
+        if (box && from.current && onTheWay(at, from.current, box, SLACK)) return settle(next, at);
         if (!el) {
-          if (hovered) leave();
+          if (hovered) leave(at);
           return;
         }
         keep();
-        if (el.id === hovered?.id) return;
-        const verse = Number(el.id.split(":")[1]);
-        if (!byVerse.has(verse)) return;
-        const place = placeOf(el, e.clientX, e.clientY);
-        if (place) setHovered({ id: el.id, verse, ...place });
+        if (!next) return;
+        from.current = at;
+        setHovered(next);
       }}
       onPointerLeave={(e) => {
-        if (e.pointerType === "mouse" && !hovered?.pinned) leave();
+        if (e.pointerType === "mouse" && !hovered?.pinned) leave({ x: e.clientX, y: e.clientY });
       }}
     >
       {children}
       {hovered && shown && !choosing ? (
         <FloatingBar
+          ref={bar}
           x={hovered.x}
           y={hovered.y}
           label={`Verse ${hovered.id}`}
           onPointerEnter={keep}
-          onPointerLeave={leave}
+          onPointerLeave={(e) => leave({ x: e.clientX, y: e.clientY })}
         >
           <VerseActions chapter={chapter} verse={shown.verse} text={shown.text} href={shown.href} />
         </FloatingBar>

@@ -179,7 +179,7 @@ struct SettingsView: View {
         }
         Section {
           if let place = store.contents.place {
-            SettingRow(title: "City", systemImage: "mappin.and.ellipse", value: PracticesHome.names(place.label).city) { choosingCity = true }
+            SettingRow(title: "City", systemImage: "mappin.and.ellipse", value: AnyPlaceSheet.names(place.label).city) { choosingCity = true }
           } else {
             // No city yet: one quiet line and the way to choose one, not a row reading None.
             EmptyState("Prayer times and fasting are timed for your city.") {

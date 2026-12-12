@@ -819,7 +819,7 @@ struct Community: Decodable, Identifiable, Hashable {
   /// a keeper set (`position`), then by region and name, as the site lists them (`together`), so a
   /// vicinity stands where its first place does (Greater Toronto before Lower Mainland BC); what
   /// is in no area the rows name last, as Elsewhere.
-  @MainActor static func byArea(_ all: [Community]) -> [(title: String, items: [Community])] {
+  @MainActor static func byArea(_ all: [Community], areas: [Area]) -> [(title: String, items: [Community])] {
     // Words compared as the site's `localeCompare` does, where İstanbul sorts as Istanbul, before
     // Konya; compared by code point it came after.
     let together: (Community, Community) -> Bool = { a, b in
@@ -918,14 +918,14 @@ struct Community: Decodable, Identifiable, Hashable {
   /// within a drive, nearest first, then those in `country` nearest first (from Los Angeles the Bay
   /// Area before Tucson), then the rest in the order a keeper set (from Salt Lake, Greater Toronto
   /// still leads Canada), as the site's `nearFirst`. Without `place`, the keeper's order.
-  @MainActor static func byNearness(_ all: [Community], to place: PracticePlace?, own: String?, country: String?) -> [(title: String, items: [Community])] {
+  @MainActor static func byNearness(_ all: [Community], areas: [Area] = Community.areas, to place: PracticePlace?, own: String?, country: String?) -> [(title: String, items: [Community])] {
     let here = place.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude) }
     func distance(_ c: Community) -> CLLocationDistance {
       guard let here, let at = c.coordinate else { return .infinity }
       return here.distance(from: CLLocation(latitude: at.latitude, longitude: at.longitude))
     }
     typealias Rank = (own: Int, distance: CLLocationDistance, country: Int, order: Int)
-    let ranked = byArea(all).enumerated().map { index, group -> (title: String, items: [Community], rank: Rank) in
+    let ranked = byArea(all, areas: areas).enumerated().map { index, group -> (title: String, items: [Community], rank: Rank) in
       let items = group.items.enumerated().sorted { a, b in
         if (a.element.id == own) != (b.element.id == own) { return a.element.id == own }
         // A drive away, then the reader's own country, each nearest first; then the keeper's order.

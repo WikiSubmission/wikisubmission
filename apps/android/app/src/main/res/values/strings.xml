@@ -191,6 +191,12 @@
   <string name="offline_downloading">Downloading</string>
   <string name="offline_not_yet">Not downloaded yet</string>
   <string name="offline_needs_connection">Needs a connection</string>
+  <string name="offline_waiting">Waiting for Wi-Fi</string>
+  <string name="offline_on_phone">On this phone</string>
+  <string name="offline_some">%1$d of %2$d</string>
+  <string name="offline_download_now">Download now</string>
+  <string name="offline_library_texts">Library texts</string>
+  <string name="offline_footer">Recitations, music and Library files need a connection.</string>
   <string name="religion">Religion</string>
   <string name="religion_yours">It is yours to give, and you can change or remove it any time.</string>
   <string name="religion_remove_question">Remove your religion?</string>

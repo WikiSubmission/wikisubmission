@@ -22,7 +22,10 @@ class Connection {
   /** True until the system says otherwise, so nothing is held back before its first answer. */
   val online: StateFlow<Boolean> = state
 
-  private var costly = false
+  @Volatile private var costly = false
+
+  /** Whether the connection is metered (cellular, a hotspot), where the Library's text waits for Wi-Fi. */
+  val metered: Boolean get() = costly
   private val back = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
   /** A connection returned, or a metered one gave way to one that is not. */

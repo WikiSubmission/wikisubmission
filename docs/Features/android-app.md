@@ -36,7 +36,7 @@ What it has, against the iOS app:
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress, the reciters a glyph away left of play; Now Playing opening on the sura's Verses lit as they are recited, then the scrubber, back and on, Verses, the reciter, Repeat the sura and Open in reader; a voice still being recorded marked by an In progress pill; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front, with Browse All of what the voice has recorded, which plays it and opens the reader where it starts; the way back to the verse recited, or to it in another sura, which opens the reader there | The same, with AirPlay, the sheet tinted with the sura's tone, and the music and library players |
 | Bookmarks | Verses, suras and appendices, kept on the phone and, signed in, on the account, by period; a note and tags on each, written from the row's menu, the note under its rule and the tags as chips; found by words, note or tag, and narrowed by kind and tag; More selects some or all of those shown to delete together, once asked | Every kind; the sheet raised on a bookmark just added |
 | Communities | Every community by region, nearest first from the city kept, on its picture shaded by the picture's own light; a vicinity's members as one card; the search over them with its chips; Physical and Online; the full list; a community's page with its gatherings, soonest first and counted down, in its time and yours, the places (exact or approximate, with Google Maps and Copy address), the contact persons, its groups online and the communities also nearby; a vicinity's page with its members and agenda; a group's page with its request to join; Yours, kept on the account; the listing notice | The same, with prayer times and sun-timed gatherings in clock time, Apple Maps, the town drawing behind the page, the editor for those who manage a community, and Request to manage and Suggest |
-| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Practices, the city; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account | The same, with the picture's editor, Permissions, Notices, notifications, SubmissionAI, the Offline page, Open in App Store and Write a review |
+| Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Practices, the city; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account; the Offline page, each kind of content as held, coming, waiting for Wi-Fi or not here yet, with Download now | The same, with the picture's editor, Permissions, Notices, notifications, SubmissionAI and its consent, Communities on the Offline page, Open in App Store and Write a review |
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account; the first launch's onboarding (the welcome, the religion and community for an account, the city, Ready) | The same, Apple's sheet native, the onboarding's backdrop, the earlier app's step, notifications, SubmissionAI and the arrival; what follows an account (bookmarks, history, settings) |
 | History | What was read, listened to and searched, the phone's for a guest and the account's when signed in, by period with each period folding, filtered (All, Reading, Listening, Searches) and found within; a row opens where the reader left it or runs its search again, a swipe forgets it, the menu pauses or forgets the last hour, today or everything | The same, with the questions asked of SubmissionAI |
 | A topic's page | Its title folding into the bar, Overview (the account or the Library's entry, then its passages, a verse opening its sheet), Library (each work's statements with their quotes numbered beneath, each ending in its place), Works, the last two narrowed by kind of work, a work opening on its own screen | The same |
@@ -44,9 +44,10 @@ What it has, against the iOS app:
 | Music | Its own room: the featured tracks as cards (Featured or Playing, a note where there is no artwork), Favorites and Shuffle; Tracks six to a column, Genres, Artists; the field finding tracks and artists; Tracks, Artists, an artist (Featured, Tracks, About, Collaborators), a genre, Favorites (on the phone and the account); a track held or its row's menu offering Play Next, Favorite, each artist and Share; Now Playing with the heart, Lyrics, shuffle, repeat and Playing Next | The same, with AirPlay and the lyrics turned off staying off |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks, History, the introduction and appendices (with `?block=`), the Daily reading on a day, a topic, Music's pages, the Library, a section and a work | Every route |
 
-Not there yet: the rest of what follows an account (settings), the packs other than the Quran's and the Library's,
-SubmissionAI, Practices, the communities, notifications,
-widgets, and the parts of Settings those hold.
+Not there yet: the Practices tab (a placeholder; the city it times by is kept), SubmissionAI with
+its consent and Ask, the communities' packs (Communities reads the network), notifications,
+widgets, and the parts of Settings those hold, with Permissions, Notices and the picture's
+editor.
 
 ## Where it lives
 
@@ -104,8 +105,11 @@ license. `scripts/icons.mjs` draws the launcher icon from the mark.
   screens decode one shape either way. A pack's version follows its tables, so a change on the
   server comes down at the next check, and the Library's screens read again as it lands
   (`LibraryReads.revision`). The Library's packs hold what anyone may see, so a member signed in
-  reads the network first and the phone's copy only where it fails, as on iOS. Settings says Offline with Ready, Downloading, Not downloaded yet or Needs a
-  connection.
+  reads the network first and the phone's copy only where it fails, as on iOS. The Library's text
+  (about 17 MB) is taken only off a metered connection, as on iOS; on one it waits for Wi-Fi.
+  Settings' Offline row says the whole (Ready, Downloading, Waiting for Wi-Fi, how many of the
+  kinds, Not downloaded yet or Needs a connection) and opens a page of each kind, where Download
+  now takes the Library's text on a metered connection (`features/settings/OfflineSection.kt`).
 - **The text.** A sura's rows are assembled as on iOS (`SuraText.assemble`): verse 0 is the
   Basmalah and is not a numbered verse, a subtitle and a footnote belong to their verse, and the
   `±` in a translation is the footnote's mark, drawn as an asterisk in the accent. The Arabic is
@@ -258,6 +262,12 @@ The tokens (`packages/tokens`), the site's Quran face and the mark's icon script
 geocoder and fused location, and Google's map where the build has its key (`ANDROID_MAPS_KEY`).
 
 ## Decisions
+
+- 2026-12-11: The Library's text waits for Wi-Fi, as on iOS: `Packs` takes `library-text` only
+  off a metered connection, its state Waiting for Settings to say, and a connection that is not
+  metered checks at once. The Offline row opens a page of each kind, as iOS's does, without its
+  Communities row until Android takes those packs. SubmissionAI's consent waits for SubmissionAI:
+  asked now, it would ask leave for answers and searches by meaning the app cannot give yet.
 
 - 2026-12-11: Communities is the iOS app's (`features/communities`), read from the same tables:
   the room, its search, a community, a vicinity and a group, and a section on Explore between the

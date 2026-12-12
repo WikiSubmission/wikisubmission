@@ -29,11 +29,13 @@ import okhttp3.Request
 class Packs(
   private val store: ContentStore,
   private val site: String,
+  /** Whether the connection is metered, where the Library's text waits for one that is not. */
+  private val metered: () -> Boolean = { false },
   private val http: OkHttpClient = OkHttpClient(),
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   /** What the phone holds of each pack this app takes, for Settings to say. */
-  enum class State { Held, Fetching, Missing }
+  enum class State { Held, Fetching, Waiting, Missing }
 
   // Missing until `read` or a check says otherwise, so nothing reads the store on the main thread.
   private val states = MutableStateFlow(TAKEN.associateWith { State.Missing })
@@ -58,13 +60,17 @@ class Packs(
     for (id in TAKEN) if (state.value[id] == State.Missing && id in held) set(id, State.Held)
   }
 
-  /** A check, unless one is running or the last complete one is recent; `now` asks whatever the interval. */
-  suspend fun refresh(now: Boolean = false) {
-    if (!now && this.now() - checked < INTERVAL) return
-    if (!running.tryLock()) return
+  /**
+   * A check, unless one is running or the last complete one is recent; `now` asks whatever the
+   * interval. `anyNetwork` takes the Library's text on a metered connection too, where the reader
+   * asked for it (Settings' Download now), and waits for a check running to end rather than skip.
+   */
+  suspend fun refresh(now: Boolean = false, anyNetwork: Boolean = false) {
+    if (!now && !anyNetwork && this.now() - checked < INTERVAL) return
+    if (anyNetwork) running.lock() else if (!running.tryLock()) return
     try {
       read()
-      if (sync()) checked = this.now()
+      if (sync(anyNetwork)) checked = this.now()
     } finally {
       running.unlock()
     }
@@ -74,8 +80,12 @@ class Packs(
 
   @Serializable private data class Entry(val id: String, val version: String, val path: String)
 
-  /** One check: whether every pack this app takes is now current. */
-  private suspend fun sync(): Boolean =
+  /**
+   * One check: whether every pack this app takes is now current. The Library's text (about 17 MB)
+   * is taken only off a metered connection, as on iOS; on one it waits, and the check is not
+   * complete, so the next one, or a connection that is not metered, takes it.
+   */
+  private suspend fun sync(anyNetwork: Boolean = false): Boolean =
     withContext(Dispatchers.IO) {
       val manifest =
         runCatching {
@@ -95,6 +105,11 @@ class Packs(
         }
         if (held[id] == entry.version) {
           set(id, State.Held)
+          continue
+        }
+        if (id in FRUGAL && !anyNetwork && metered()) {
+          set(id, State.Waiting)
+          complete = false
           continue
         }
         set(id, State.Fetching)
@@ -135,6 +150,9 @@ class Packs(
 
     /** The packs this app takes, in the contract's order. */
     val TAKEN = listOf("quran", "library", "library-text")
+
+    /** The packs taken only off a metered connection unless asked for, as the iOS app's `frugal` session. */
+    val FRUGAL = setOf("library-text")
 
     /** The tables each pack carries (`PACK_TABLES`), which a pack is held to whole. */
     val TABLES: Map<String, Set<String>> =

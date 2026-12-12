@@ -143,7 +143,7 @@ class WikiSubmissionApp : Application() {
     super.onCreate()
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
     val content = ContentStore.at(this)
-    packs = Packs(content, AppConfig.siteUrl)
+    packs = Packs(content, AppConfig.siteUrl, metered = { connection.metered })
     val tables = PackedTables(content, packs, rest) { this::account.isInitialized && account.user.value != null }
     quran = TableQuran(tables)
     days = DayVerses(rest)

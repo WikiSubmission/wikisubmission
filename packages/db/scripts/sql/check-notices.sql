@@ -22,6 +22,7 @@ declare
   guests uuid;
   developers uuid;
   web_only uuid;
+  android_only uuid;
   app_range uuid;
   later uuid;
   ended uuid;
@@ -39,6 +40,7 @@ begin
   guests := public.save_notice('Check guests', 'For guests.', 'low', '{"who":"guests"}');
   developers := public.save_notice('Check developers', 'For developers.', 'low', '{"role":"developer"}');
   web_only := public.save_notice('Check web', 'The site alone.', 'high', '{"platforms":["web"]}');
+  android_only := public.save_notice('Check android', 'The Android app alone.', 'normal', '{"platforms":["android"]}');
   app_range := public.save_notice('Check versions', 'Update the app.', 'normal',
     '{"platforms":["ios"],"versions":{"min":"4.0","max":"4.1"}}', 'Update', 'https://apps.apple.com/app/id1');
   later := public.save_notice('Check later', 'Not yet.', 'low', '{}', null, null, true, now() + interval '1 day');
@@ -49,7 +51,7 @@ begin
   -- A new notice begins hidden; shown, it starts now, or later where it is set to.
   select count(*) into n from public.notices_for('web') where title like 'Check %';
   if n <> 0 then raise exception 'a new notice was shown before it was turned on'; end if;
-  foreach kept.id in array array[everyone, members, guests, developers, web_only, app_range, later, ended, named] loop
+  foreach kept.id in array array[everyone, members, guests, developers, web_only, android_only, app_range, later, ended, named] loop
     perform public.set_notice_published(kept.id, true);
   end loop;
   select * into kept from public.notices where id = later;
@@ -71,7 +73,7 @@ begin
   execute 'set local role anon';
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   select array_agg(id) into seen from public.notices_for('web') where title like 'Check %';
-  if not (seen @> array[everyone, guests, web_only]) or seen && array[members, developers, app_range, later, ended, named] then
+  if not (seen @> array[everyone, guests, web_only]) or seen && array[members, developers, android_only, app_range, later, ended, named] then
     raise exception 'a guest on the site saw the wrong notices';
   end if;
   select id into kept.id from public.notices_for('web') where title like 'Check %' limit 1;
@@ -96,9 +98,17 @@ begin
   end loop;
   select count(*) into n from public.notices_for('ios') where id = app_range;
   if n <> 0 then raise exception 'an app that gave no version saw a ranged notice'; end if;
+  select array_agg(id) into seen from public.notices_for('ios', '4.0') where title like 'Check %';
+  if seen && array[android_only] then raise exception 'the iPhone app saw an Android notice'; end if;
+
+  -- The Android app reads its own and everyone's; the iPhone app's versions do not narrow it.
+  select array_agg(id) into seen from public.notices_for('android', '0.1') where title like 'Check %';
+  if not seen @> array[everyone, guests, android_only] or seen && array[web_only, app_range] then
+    raise exception 'the Android app saw the wrong notices';
+  end if;
   refused := false;
   begin
-    perform public.notices_for('android');
+    perform public.notices_for('windows');
   exception when invalid_parameter_value then refused := true;
   end;
   if not refused then raise exception 'an unknown platform was answered'; end if;
@@ -124,7 +134,7 @@ begin
   if not seen @> array[developers, members] then raise exception 'a developer missed their notice'; end if;
   if seen && array[named] then raise exception 'a notice for one member reached another'; end if;
   select count(*) into n from public.notices where title like 'Check %';
-  if n <> 9 then raise exception 'a developer did not read every notice'; end if;
+  if n <> 10 then raise exception 'a developer did not read every notice'; end if;
   refused := false;
   begin
     perform public.set_notice_published(everyone, false);
@@ -165,7 +175,7 @@ begin
 
   for bad in select * from (values
     ('{"who":"nobody"}'::jsonb), ('{"role":"king"}'), ('{"who":"guests","role":"member"}'),
-    ('{"platforms":["android"]}'), ('{"platforms":"web"}'), ('{"regions":["europe"]}'),
+    ('{"platforms":["windows"]}'), ('{"platforms":"web"}'), ('{"regions":["europe"]}'),
     ('{"versions":{"min":"four"}}'), ('{"versions":{"min":"4.2","max":"4.1"}}'), ('{"versions":{"at":"4"}}'), ('[]'),
     ('{"people":[]}'), ('{"people":["someone"]}'),
     ('{"who":"guests","people":["00000000-0000-4000-8000-000000000071"]}')

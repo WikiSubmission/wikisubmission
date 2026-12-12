@@ -321,9 +321,11 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   google-services plugin. Not yet: the sound (Android's channels own theirs), the emails page,
   an announcement opening in its own sheet (it opens its path), and an audience for Android alone
   (`AUDIENCE_PLATFORMS` names iPhones and browsers; an announcement for every device reaches it).
-  Run on an emulator: allowing, the switches, the step and a tapped path. Not run: a token
-  registered and a message delivered, which wait on the worker's service account and, for a
-  guest locally, `GUEST_REGISTRAR_KEY`.
+  Run on an emulator: allowing, the switches, the step, a tapped path, and against production a
+  guest registered and a test delivered. A debug build takes a test from adb without an account,
+  which the site's test needs (`app/src/debug/kotlin/org/wikisubmission/android/debug/NotificationTest.kt`):
+  `adb shell am broadcast -a org.wikisubmission.debug.TEST_NOTIFICATION --es stream verse -n
+  org.wikisubmission.app/org.wikisubmission.android.debug.NotificationTest`.
 
 - 2026-12-11: Explore holds what follows the book until the suras are read, so a cold launch no
   longer shows the foot's card alone under the greeting for a moment.

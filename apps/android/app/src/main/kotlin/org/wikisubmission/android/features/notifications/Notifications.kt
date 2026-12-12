@@ -340,6 +340,22 @@ class Notifications(
       }
     }
 
+  /**
+   * Asks the worker to send one stream to this phone now, as the site's test does: `verse` or
+   * `prayer`. A guest proves the device with its secret. Null once asked, else what stopped it.
+   */
+  suspend fun requestTest(stream: String): String? {
+    val device = now().device ?: return "no device registered"
+    val signed = account.signedTables()
+    val arguments =
+      buildJsonObject {
+        put("p_device", device)
+        put("p_stream", stream)
+        if (signed == null) put("p_secret", vault.read(SECRET)?.let(::JsonPrimitive) ?: JsonNull)
+      }
+    return runCatching { (signed ?: rest).perform("send_test_notification", arguments) }.exceptionOrNull()?.let { it.message ?: it.toString() }
+  }
+
   private suspend fun sent(signed: Rest, key: String, value: JsonElement): Boolean =
     runCatching { signed.perform("set_preference", buildJsonObject { put("p_key", key); put("p_value", value) }) }.isSuccess
 

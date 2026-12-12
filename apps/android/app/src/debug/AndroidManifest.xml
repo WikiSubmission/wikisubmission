@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- A debug build reads the local stack over plain HTTP; a release build has no such leave. -->
-  <application android:networkSecurityConfig="@xml/network_security_config" />
+  <application android:networkSecurityConfig="@xml/network_security_config">
+    <!-- A test notification asked for from adb; see NotificationTest. -->
+    <receiver android:name="org.wikisubmission.android.debug.NotificationTest" android:exported="true">
+      <intent-filter>
+        <action android:name="org.wikisubmission.debug.TEST_NOTIFICATION" />
+      </intent-filter>
+    </receiver>
+  </application>
 </manifest>

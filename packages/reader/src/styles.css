@@ -1443,7 +1443,8 @@
     margin: 0;
     /* A note's paragraphs stand as the book sets them. */
     white-space: pre-line;
-    text-align: justify;
+    /* Ragged: at a note's size a justified line gaps, and a short note has few lines to hide it. */
+    text-align: start;
     hyphens: auto;
     -webkit-hyphens: auto;
   }
@@ -1869,7 +1870,10 @@
   .verse-card :is(.text-verse, .text-arabic, .text-subhead, .text-caption) {
     text-wrap-style: auto;
   }
-  /* Reading's ragged lines on a phone fill plainly for the same reason. */
+  /* Reading's ragged lines fill plainly for the same reason: its notes, and on a phone its text. */
+  .book-flow-note {
+    text-wrap-style: auto;
+  }
   @variant max-md {
     .book-flow-para {
       text-wrap-style: auto;

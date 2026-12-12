@@ -33,7 +33,7 @@ translation's subtitles and footnotes.
   one that opens a section flush. A section's verses are one paragraph (a long section broken into
   paragraphs of a comfortable length, at a verse with notes where one falls, so a paragraph is
   never a lone verse), with a drop initial only when the opening paragraph can fill its two
-  lines, and a verse's footnotes beneath the paragraph its mark is in under a short rule. Verse
+  lines, and a verse's footnotes beneath the paragraph its mark is in under a short rule, ragged. Verse
   numbers are small raised old-style figures set against their first word; subtitles and the
   first line after each are in small caps. A click or a tap on a verse's words focuses it: it
   takes the highlight and its actions float in glass over the line pressed, until a press

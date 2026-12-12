@@ -949,6 +949,7 @@
   <string name="or_try">Or try</string>
   <string name="top_match">Top match</string>
   <string name="all_of">All of %1$s</string>
+  <string name="all_verses">All %1$d verses</string>
   <string name="more_in">More in %1$s</string>
   <string name="every_result_in_quran">Every result in the Quran</string>
   <string name="more_in_appendices">More in the appendices</string>

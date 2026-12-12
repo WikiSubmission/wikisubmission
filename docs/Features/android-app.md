@@ -337,7 +337,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   carry a count and a trailing glyph (`Chip`); Ask a follow-up opens the chat on the overview as
   its first answer, sent as a guest's first turns or kept at once for an account (`?task=open`),
   its seal going with it. Where the ranked search cannot be made, the word search stands in, as on
-  iOS with the Quran held; Android does not first ask whether the pack is held. Not ported: Select
+  iOS with the Quran held, its five closest verses in Best matches with All of them; Android does not first ask whether the pack is held. Not ported: Select
   in the results, a result's long press, the places searched pulsing in the bar (the results'
   shapes stand in), and History noting a result opened from a search. Run on an emulator against
   a stand-in service, as a guest; not run: an account's kept follow-up, or the real service.

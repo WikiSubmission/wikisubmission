@@ -146,6 +146,8 @@ private class Outcome(
   val topics: List<Subject>,
   val words: SearchResults?,
   val sets: List<Segment>,
+  /** The word search's closest verses, in Best matches where no ranked results stand. */
+  val closest: List<Hit>,
   val failed: Boolean,
   val bodies: List<Pair<String, List<RankedHit>>>,
   val nothing: Boolean,
@@ -359,17 +361,20 @@ fun SearchScreen(
       // A search that could not be made says so where nothing else stands.
       val failed = sets.isEmpty() && (run.ranked is Load.Failed || (wordSearch && load is Load.Failed))
       val bodies = if (everything) RankedHit.byBody(hits) else emptyList()
+      // With AI off, or the ranking out of reach, the word search's closest verses stand in Best
+      // matches for the ranked results, so a search answers before a set is chosen.
+      val closest = if (hits.isEmpty() && Segment.Verses in sets) words?.verses.orEmpty().sortedByDescending { it.score }.take(CLOSEST_VERSES) else emptyList()
       val nothing = run.revealed && hits.isEmpty() && !failed && works.isEmpty() && suras.isEmpty() && named.isEmpty() && sets.isEmpty()
       val options = buildList {
-        if (works.isNotEmpty() || suras.isNotEmpty() || named.isNotEmpty() || hits.isNotEmpty() || failed || sets.isEmpty()) {
-          val best = works.size + suras.size + named.size + hits.size
+        if (works.isNotEmpty() || suras.isNotEmpty() || named.isNotEmpty() || hits.isNotEmpty() || closest.isNotEmpty() || failed || sets.isEmpty()) {
+          val best = works.size + suras.size + named.size + hits.size + closest.size
           add(FilterOption(BEST, bestLabel, best.takeIf { it > 0 }))
         }
         for ((body, _) in bodies) add(FilterOption(BODY + body, bodyTitle(body), opens = true))
         for (set in sets) add(FilterOption(SET + set.name, setLabels.getValue(set), opens = true))
       }
       val chosen = picked?.takeIf { id -> options.any { it.id == id } } ?: options.firstOrNull()?.id ?: BEST
-      Outcome(hits, works, suras, named, words, sets, failed, bodies, nothing, options, chosen)
+      Outcome(hits, works, suras, named, words, sets, closest, failed, bodies, nothing, options, chosen)
     }
   // Scripture under Everything is every result in the Quran, so choosing it searches the Quran itself.
   fun choose(id: String) {
@@ -494,6 +499,9 @@ private const val TICK = 50L
 /** How many of everything's results Best matches shows, and how many of each body past the top match. */
 private const val BEST_COUNT = 10
 private const val BODY_PREVIEW = 2
+
+/** How many of the word search's verses Best matches shows when they stand in for the ranked results. */
+private const val CLOSEST_VERSES = 5
 
 /** How many documents a search in Scripture asks for, as the site's results page does. */
 private const val SCRIPTURE_COUNT = 10
@@ -742,6 +750,20 @@ private fun Results(
           item(key = "topics") {
             CardShelf(outcome.topics, wide = false) { subject, modifier ->
               TopicTile(subject.title, subject.kind.tone(outcome.topics.indexOf(subject)), modifier) { onTopic(subject.slug) }
+            }
+          }
+        }
+        val words = outcome.words
+        if (outcome.closest.isNotEmpty() && words != null) {
+          item(key = "closest-title") { SectionTitle(stringResource(R.string.verses), modifier = inset) }
+          items(outcome.closest, key = { "c${it.key}" }) { hit ->
+            Box(inset) { HitCard(hit, Segment.Verses, words.words, translation) { onVerse(hit.key) } }
+          }
+          if (words.count(Segment.Verses) > outcome.closest.size) {
+            item(key = "closest-all") {
+              Box(inset) {
+                GlassAction(stringResource(R.string.all_verses, words.count(Segment.Verses)), R.drawable.arrow_forward, { choose(SET + Segment.Verses.name) }, after = true)
+              }
             }
           }
         }

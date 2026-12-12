@@ -154,6 +154,17 @@ class DocumentReads(private val rest: Tables) {
     rest.rows("quran_documents", "select" to "source_pdf", "key" to "eq.$key", "limit" to "1")
       .firstOrNull()?.jsonObject?.text("source_pdf")?.takeIf { it.startsWith("http") }
 
+  /**
+   * The overview written ahead of a document (`quran_overviews`), which its menu's Overview opens
+   * the chat on, as the iOS app's `QuranAPI.overview("document", key)`; null where there is none.
+   */
+  suspend fun overview(key: String): org.wikisubmission.android.features.search.Overview? {
+    val row = rest.rows("quran_overviews", "select" to "text,sources", "kind" to "eq.document", "name" to "eq.$key", "limit" to "1").firstOrNull()?.jsonObject ?: return null
+    val text = row.text("text")?.takeIf { it.isNotEmpty() } ?: return null
+    val sources = (row["sources"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(org.wikisubmission.android.features.assistant.AssistantClient.Source::of) }
+    return org.wikisubmission.android.features.search.Overview(text, sources, seal = null)
+  }
+
   private companion object {
     const val PAGE = 1000
   }

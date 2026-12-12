@@ -1,5 +1,8 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.app.Route
+import org.wikisubmission.android.design.MenuWidth
+import org.wikisubmission.android.design.MenuRow
 import org.wikisubmission.android.features.history.ReadingVisit
 import org.wikisubmission.android.features.history.Reach
 import org.wikisubmission.android.features.history.HistoryKind
@@ -96,6 +99,7 @@ fun DocumentScreen(
     value = Load.of { reads.blocks(key) }
   }
   val pdf by produceState<String?>(null, key) { value = runCatching { reads.pdf(key) }.getOrNull() }
+  val overview by produceState<org.wikisubmission.android.features.search.Overview?>(null, key) { value = runCatching { reads.overview(key) }.getOrNull() }
   LaunchedEffect(Unit) { catalog.loadDocuments() }
 
   val list = rememberLazyListState()
@@ -138,7 +142,7 @@ fun DocumentScreen(
       StackBar(
         onBack,
         title = { RoleText(name, WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1) },
-        actions = { DocumentActions(key, appendix, document, name, pdf, bookmarks) },
+        actions = { DocumentActions(key, appendix, document, name, pdf, overview, bookmarks) },
         overCover = overCover,
       )
     },
@@ -218,9 +222,21 @@ private fun room(blocks: List<DocBlock>, index: Int) =
     }
   }
 
-/** Keep an appendix, share the document's page, and open the printed original where there is one. */
+/**
+ * Keep an appendix, share the document's page, and under More, as the iOS app's menu: Overview,
+ * which opens the chat on the question it answers with the overview as the answer, and the
+ * printed original, each where there is one.
+ */
 @Composable
-private fun DocumentActions(key: String, appendix: Int?, document: BookDocument?, name: String, pdf: String?, bookmarks: Bookmarks) {
+private fun DocumentActions(
+  key: String,
+  appendix: Int?,
+  document: BookDocument?,
+  name: String,
+  pdf: String?,
+  overview: org.wikisubmission.android.features.search.Overview?,
+  bookmarks: Bookmarks,
+) {
   val context = LocalContext.current
   val list by bookmarks.list.collectAsStateWithLifecycle()
   val added = LocalBookmarkAdded.current
@@ -238,8 +254,34 @@ private fun DocumentActions(key: String, appendix: Int?, document: BookDocument?
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${AppConfig.siteUrl.trimEnd('/')}/$path").putExtra(Intent.EXTRA_SUBJECT, subject)
     context.startActivity(Intent.createChooser(send, null))
   }
-  if (pdf != null) {
-    BarGlyph(R.drawable.document_glyph, stringResource(R.string.open_pdf)) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pdf))) }
+  val route = LocalOpen.current
+  val asked = overview?.takeIf { route != null }
+  if (asked != null || pdf != null) {
+    var more by remember { mutableStateOf(false) }
+    // The question the overview answers, as the site asks it.
+    val question =
+      when {
+        appendix == null -> stringResource(R.string.overview_introduction)
+        document?.title != null -> stringResource(R.string.overview_appendix_titled, appendix, document.title)
+        else -> stringResource(R.string.overview_appendix, appendix)
+      }
+    Box {
+      BarGlyph(R.drawable.more_horiz, stringResource(R.string.more)) { more = true }
+      Popover(more, onClose = { more = false }, width = MenuWidth, trailing = true) {
+        if (asked != null && route != null) {
+          MenuRow(stringResource(R.string.overview), R.drawable.sparkle_glyph, onClick = {
+            more = false
+            route(Route.Chat(scope = "everything", typing = true, opening = asked.opening(question)))
+          })
+        }
+        if (pdf != null) {
+          MenuRow(stringResource(R.string.open_pdf), R.drawable.document_glyph, onClick = {
+            more = false
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pdf)))
+          })
+        }
+      }
+    }
   }
 }
 

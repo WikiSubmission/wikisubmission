@@ -43,7 +43,11 @@ translation's subtitles and footnotes.
   sets the same book through TextKit (`apps/ios/WikiSubmission/Features/Quran/BookText.swift`):
   ragged on a phone held upright and justified beyond it, a word broken only with three letters
   each side, a paragraph that opens a section flush, notes ragged, and the space before a
-  verse's number part of the number's target.
+  verse's number part of the number's target. The Android app sets it in Compose
+  (`apps/android/app/src/main/kotlin/org/wikisubmission/android/features/quran/Book.kt`) the
+  same way, with two differences that are the platform's: its hyphenator takes no limit, so a
+  word breaks where the system breaks it, and a tap anywhere on a verse opens it, so its number
+  needs no target of its own.
 - **Word by word**, a choice of Verses' Show: every verse word by word on its card, the Arabic
   large over its gloss, right to left, the word's transliteration between them, the translation
   beneath, then what the reader has on with each verse. A word opens its root's sheet; the info
@@ -238,4 +242,6 @@ sheet opens with "Explain verse 2:255."
 - 2026-12-11: Reading's typesetting after a review the owner approved: ragged on a phone, a word
   broken only with three letters each side, the paragraph under a subtitle flush, notes ragged,
   and a larger target for a verse's number. The documents keep their justified page on a phone.
+- 2026-12-11: The apps carry the same typesetting. Android cannot hold the hyphen limit: Compose
+  hands hyphenation to the system, which offers a switch and no minimum.
 None yet.

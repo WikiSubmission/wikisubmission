@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -103,10 +104,14 @@ private const val VERSE = "verse"
 
 /**
  * A paragraph of the book, as the iOS app's `Book.paragraph` and the site's Reading set it: the
- * voice's serif at the reading role, justified and hyphenated, its first line indented unless it
- * is the sura's first or reads from the right; each verse's number small, raised and in the accent
- * before it, its footnote marks raised in the accent; the verse picked washed. `original` sets the
- * Arabic, from the right in the Quran face at the Arabic's size. A tap on a verse names it.
+ * voice's serif at the reading role, hyphenated, justified from the narrow breakpoint's width and
+ * ragged on a phone, where a line holds too few words to justify and the gaps between them open
+ * into rivers; its first line indented unless it is `flush` (one that opens the sura or a
+ * section) or reads from the right; each verse's number small, raised and in the accent before
+ * it, its footnote marks raised in the accent; the verse picked washed. `original` sets the
+ * Arabic, from the right in the Quran face at the Arabic's size, justified at every width. A tap
+ * on a verse names it. Words break where the system's hyphenator breaks them: it takes no limit,
+ * so the site's and the iOS app's three letters each side are not kept here.
  *
  * A paragraph that `opens` the sura or a section sets its first line in the face's small caps, as
  * print does and the iOS app's `BookText`, found by setting it in them and reading where its first
@@ -134,10 +139,12 @@ fun BookParagraph(
   val dropping = drops && !rightToLeft
   val text = remember(paragraph, original, marked, accent, wash, dropping) { setParagraph(paragraph, original, marked, accent, wash, dropping) }
   val base = if (original) WSTokens.Role.arabic.style().copy(fontFamily = LocalQuranFace.current) else WSTokens.Role.reading.style()
+  // A phone, as the roles tell one (`TextRole.style`): below the site's narrow breakpoint.
+  val phone = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < WSTokens.Breakpoint.md
   val style =
     base.copy(
       color = ink,
-      textAlign = TextAlign.Justify,
+      textAlign = if (phone && !original) TextAlign.Start else TextAlign.Justify,
       hyphens = Hyphens.Auto,
       lineBreak = LineBreak.Paragraph,
       // A right to left script keeps its first line at the edge: the indent read as a slip.
@@ -311,7 +318,8 @@ private const val HEADING_TRACKING = 0.08f
 
 /**
  * A paragraph's footnotes, after it under a short rule, as the site's `.book-flow-note`: each
- * "*2:255 The note" at the subhead's size in the second ink, the mark and its key in the accent.
+ * "*2:255 The note" at the subhead's size in the second ink, the mark and its key in the accent,
+ * ragged, since at a note's size a justified line gaps.
  */
 @Composable
 fun BookNotes(notes: List<Pair<VerseKey, String>>, translation: Translation, modifier: Modifier = Modifier) {
@@ -323,7 +331,7 @@ fun BookNotes(notes: List<Pair<VerseKey, String>>, translation: Translation, mod
           footnoteText(key, note),
           Modifier.fillMaxWidth(),
           color = WSTokens.Color.ink2.color,
-          style = WSTokens.Role.subhead.style().copy(fontFamily = WSTokens.Role.reading.style().fontFamily, textAlign = TextAlign.Justify, hyphens = Hyphens.Auto),
+          style = WSTokens.Role.subhead.style().copy(fontFamily = WSTokens.Role.reading.style().fontFamily, textAlign = TextAlign.Start, hyphens = Hyphens.Auto),
         )
       }
     }

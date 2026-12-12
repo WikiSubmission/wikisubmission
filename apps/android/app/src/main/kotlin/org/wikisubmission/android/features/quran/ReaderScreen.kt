@@ -464,7 +464,8 @@ private fun SuraPage(
             paragraph,
             choices.primary,
             original,
-            flush = index == 0,
+            // One that opens the sura or a section is flush, as print sets it.
+            flush = index == 0 || paragraph.subtitle != null,
             marked = (chosen ?: setOfNotNull(picked)) + setOfNotNull(live),
             onVerse = tap,
             opens = index == 0 || paragraph.subtitle != null,

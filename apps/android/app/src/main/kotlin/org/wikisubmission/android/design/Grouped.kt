@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -144,32 +145,52 @@ fun ChoiceRow(label: String, chosen: Boolean, onClick: () -> Unit, detail: Strin
 }
 
 /**
- * A switch in a grouped section, as the iOS app's `Toggle` in a list: its name, a line beneath
- * where there is one, and the switch at the end in the accent while on. The whole row turns it.
+ * A switch in a grouped section, as the iOS app's `Toggle` in a list: its glyph in the accent
+ * where it has one, its name, a line beneath where there is one, and the switch at the end in the
+ * accent while on. The whole row turns it. A way out (`tone`) sets its name and switch in that ink;
+ * a row at rest (`enabled` off) dims and does not turn.
  */
 @Composable
-fun SwitchRow(label: String, on: Boolean, detail: String? = null, onToggle: () -> Unit) {
+fun SwitchRow(
+  label: String,
+  on: Boolean,
+  detail: String? = null,
+  @DrawableRes glyph: Int? = null,
+  enabled: Boolean = true,
+  tone: Tone? = null,
+  onToggle: () -> Unit,
+) {
+  val lead = tone ?: WSTokens.Color.accent
   Row(
     Modifier.fillMaxWidth()
-      .toggleable(value = on, role = Role.Switch, onValueChange = { onToggle() })
+      .toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = { onToggle() })
       .heightIn(min = WSTokens.Space.hit)
-      .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs),
+      .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs)
+      .alpha(if (enabled) 1f else WSTokens.Opacity.disabled),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
+    if (glyph != null) {
+      Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = lead.color)
+    }
     Column(Modifier.weight(1f)) {
-      RoleText(label, WSTokens.Role.body)
+      RoleText(label, WSTokens.Role.body, tone = tone ?: WSTokens.Color.ink1)
       if (!detail.isNullOrEmpty()) RoleText(detail, WSTokens.Role.caption, tone = WSTokens.Color.ink3)
     }
     Switch(
       checked = on,
       onCheckedChange = null,
+      enabled = enabled,
       colors =
         SwitchDefaults.colors(
-          checkedTrackColor = WSTokens.Color.accent.color,
-          checkedBorderColor = WSTokens.Color.accent.color,
+          checkedTrackColor = lead.color,
+          checkedBorderColor = lead.color,
           uncheckedTrackColor = WSTokens.Color.fill.color,
           uncheckedBorderColor = WSTokens.Color.fill.color,
+          disabledCheckedTrackColor = lead.color,
+          disabledCheckedBorderColor = lead.color,
+          disabledUncheckedTrackColor = WSTokens.Color.fill.color,
+          disabledUncheckedBorderColor = WSTokens.Color.fill.color,
         ),
     )
   }

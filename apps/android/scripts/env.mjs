@@ -71,9 +71,18 @@ try {
 
 // Google's map takes a key of its own, restricted to the Android app; without one the city has no map.
 const mapsKey = (production ? env.PROD_ANDROID_MAPS_KEY : env.ANDROID_MAPS_KEY)?.trim() ?? "";
+// Firebase, for notifications: the Android app's public identifiers in the Firebase project the
+// notify worker sends through. Without them the app makes no device for notifications.
+const fcm = {
+  WS_FCM_PROJECT_ID: env.FCM_PROJECT_ID,
+  WS_FCM_APP_ID: env.ANDROID_FCM_APP_ID,
+  WS_FCM_API_KEY: env.ANDROID_FCM_API_KEY,
+  WS_FCM_SENDER_ID: env.ANDROID_FCM_SENDER_ID,
+};
 const body = [
   ...Object.entries(values).map(([k, v]) => `${k}=${v}`),
   `WS_MAPS_KEY=${mapsKey}`,
+  ...Object.entries(fcm).map(([k, v]) => `${k}=${v?.trim() ?? ""}`),
   `WS_BUILD_ENV=${production ? "production" : "development"}`,
   `WS_VERSION_CODE=${build}`,
 ].join("\n");

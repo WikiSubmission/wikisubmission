@@ -39,6 +39,11 @@ android {
     val mapsKey = env.getProperty("WS_MAPS_KEY").orEmpty()
     manifestPlaceholders["mapsKey"] = mapsKey
     buildConfigField("boolean", "HAS_MAPS", "${mapsKey.isNotBlank()}")
+    // Firebase, for notifications: optional, as the map's key is; with none the app makes no
+    // device for the notify worker (`Notifications.available`).
+    for (name in listOf("PROJECT_ID", "APP_ID", "API_KEY", "SENDER_ID")) {
+      buildConfigField("String", "FCM_$name", "\"${env.getProperty("WS_FCM_$name").orEmpty()}\"")
+    }
   }
 
   buildTypes {
@@ -119,6 +124,7 @@ dependencies {
   implementation(libs.maps.compose)
   implementation(libs.location)
   implementation(libs.adhan)
+  implementation(libs.firebase.messaging)
 
   testImplementation(libs.junit)
   testImplementation(libs.coroutines.test)

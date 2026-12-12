@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.onboarding
 
+import org.wikisubmission.android.features.notifications.NotificationsStep
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -38,14 +40,14 @@ import org.wikisubmission.tokens.color
  * What stands before the app, as the iOS app's `GateView`: the onboarding, a sequence of stages.
  * On a first launch it sets the phone up, whoever is holding it: the welcome (a sign-in or a
  * guest), then for an account that has not given its religion the question; then the city, the
- * community for a Submitter who gave it (after the city, as on iOS), and Ready, a summary every
- * path ends on. A sign-in made later, from Settings, puts in the account's stages alone. Between
+ * community for a Submitter who gave it (after the city, as on iOS), notifications, and Ready, a
+ * summary every path ends on. A sign-in made later, from Settings, puts in the account's stages alone. Between
  * stages the words fade out and the next fade in. Back passes over the stage in view, as Not now
  * and Skip do, except on the welcome, which is the way in. `finish` is called once the last
  * stage is done.
  *
- * Left out until their features come: the earlier app's step, the arrival, notifications and
- * SubmissionAI, and the iOS app's backdrop (`docs/Features/android-app.md`).
+ * Left out until their features come: the earlier app's step, the arrival, SubmissionAI, and the
+ * iOS app's backdrop (`docs/Features/android-app.md`).
  */
 @Composable
 fun Gate(firstRun: Boolean, finish: () -> Unit) {
@@ -60,7 +62,7 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
   var asksCommunity by rememberSaveable { mutableStateOf(false) }
 
   /** The phone's own stages, on a first launch: the city while there is none, then Ready. A later sign-in goes into the app. */
-  fun setup(): Stage? = if (!firstRun) null else if (city.place.value == null) Stage.City else Stage.Ready
+  fun setup(): Stage? = if (!firstRun) null else if (city.place.value == null) Stage.City else Stage.Notifications
 
   /** The words fade while the next stage is worked out; none left, the gate is done. */
   fun move(next: suspend () -> Stage?) {
@@ -82,11 +84,12 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
         asksCommunity = gave == Religion.Submitter && profile?.communityId == null
         move { setup() ?: if (asksCommunity) Stage.Community else null }
       }
-      Stage.City -> move { if (asksCommunity) Stage.Community else Stage.Ready }
+      Stage.City -> move { if (asksCommunity) Stage.Community else Stage.Notifications }
       Stage.Community -> {
         asksCommunity = false
-        move { if (firstRun) Stage.Ready else null }
+        move { if (firstRun) Stage.Notifications else null }
       }
+      Stage.Notifications -> move { Stage.Ready }
       Stage.Ready -> move { null }
     }
   }
@@ -120,6 +123,7 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
         Stage.Religion -> ReligionStep(profile) { go(Stage.Religion, it) }
         Stage.Community -> CommunityStep(profile) { go(Stage.Community) }
         Stage.City -> CityStep { go(Stage.City) }
+        Stage.Notifications -> NotificationsStep { go(Stage.Notifications) }
         Stage.Ready -> ReadyStep { go(Stage.Ready) }
         null -> Box(Modifier.fillMaxSize())
       }
@@ -143,7 +147,7 @@ private suspend fun afterWelcome(account: Account, setup: () -> Stage?): Stage? 
   return if (profile.religion == null) Stage.Religion else setup()
 }
 
-private enum class Stage { Welcome, Religion, Community, City, Ready }
+private enum class Stage { Welcome, Religion, Community, City, Notifications, Ready }
 
 private const val PROFILE_WAIT = 4_000
 private const val STEP = 100L

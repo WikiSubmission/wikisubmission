@@ -25,6 +25,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.design.WSTheme
+import org.wikisubmission.android.features.notifications.MessagingService
+import org.wikisubmission.android.features.settings.open
 
 /** The links opened from outside, each handed to the screens once, across a turn of the screen. */
 class Links : ViewModel() {
@@ -82,6 +84,15 @@ class MainActivity : ComponentActivity() {
    * link that names no screen only brings the app to the front where the reader left it.
    */
   private fun open(intent: Intent?) {
+    // A notification tapped: its path on the site, opened where the app has a screen for it and
+    // in the browser where it has none, as the iOS app's router does.
+    if (intent?.action == MessagingService.OPEN) {
+      val path = intent.getStringExtra(MessagingService.PATH) ?: return
+      val link = runCatching { URI(AppConfig.siteUrl + path) }.getOrNull() ?: return
+      val route = Route.of(link, siteHost = runCatching { URI(AppConfig.siteUrl).host }.getOrNull())
+      if (route != null) links.open(route) else open(Uri.parse(link.toString()))
+      return
+    }
     if (intent?.action != Intent.ACTION_VIEW) return
     // A sign-in back from the browser: its code, or the provider's refusal, handed to the account.
     val data = intent.data

@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.settings
 
+import org.wikisubmission.android.features.notifications.NotificationsSection
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -76,6 +78,7 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
       Spacer(Modifier.size(WSTokens.Space.xs))
       AccountSections()
       CitySection()
+      NotificationsSection()
       AIConsentSection()
       OfflineSection()
       GroupedSection(

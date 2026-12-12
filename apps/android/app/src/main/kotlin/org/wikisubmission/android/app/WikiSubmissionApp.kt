@@ -95,6 +95,10 @@ class WikiSubmissionApp : Application() {
 
   lateinit var account: Account
 
+  /** This phone as a device the notify worker sends to, and the person's choices. */
+  lateinit var notifications: org.wikisubmission.android.features.notifications.Notifications
+    private set
+
   /** Whether SubmissionAI may be used on this phone. */
   lateinit var aiConsent: AIConsent
 
@@ -166,6 +170,7 @@ class WikiSubmissionApp : Application() {
     ordering.reset()
     history.signedOut()
     city.reset()
+    notifications.reset()
     // The welcome only once the account has gone, so the gate never reads the one signed out.
     scope.launch {
       account.signOut()
@@ -227,6 +232,8 @@ class WikiSubmissionApp : Application() {
     aiConsent = AIConsent(store)
     chatQuestions = ChatQuestions(rest, store)
     account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history, favorites = favorites)
+    notifications = org.wikisubmission.android.features.notifications.Notifications(this, store, vault, rest, account, city, scope)
+    notifications.start()
     val assistant = AssistantClient(AppConfig.aiUrl, AppConfig.supabaseAnonKey, aiConsent, token = { account.accessToken() })
     chats = Chats(assistant, scope, ChatPreferences(store))
     conversations = org.wikisubmission.android.features.assistant.Conversations({ account.signedTables() }, AppConfig.siteUrl)

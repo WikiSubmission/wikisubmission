@@ -10,6 +10,8 @@
   <!-- The city prayer times are timed for, where the person asks for their location: the city
        alone is wanted, so the approximate location, as the iOS app asks for reduced accuracy. -->
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <!-- Notifications, asked for from the onboarding and Settings, as on iOS. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
   <application
     android:name=".app.WikiSubmissionApp"
@@ -128,6 +130,14 @@
       android:foregroundServiceType="mediaPlayback">
       <intent-filter>
         <action android:name="androidx.media3.session.MediaSessionService" />
+      </intent-filter>
+    </service>
+    <!-- FCM's way in: new tokens and the notify worker's messages. -->
+    <service
+      android:name=".features.notifications.MessagingService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
       </intent-filter>
     </service>
       <!-- Hands a kept book edition to the app it is shared with. -->

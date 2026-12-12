@@ -15,6 +15,7 @@ maps = "20.1.0"
 maps-compose = "6.6.0"
 location = "21.4.0"
 adhan = "1.2.1"
+firebase-messaging = "26.0.3"
 junit = "4.13.2"
 
 [libraries]
@@ -39,6 +40,7 @@ maps = { module = "com.google.android.gms:play-services-maps", version.ref = "ma
 maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "maps-compose" }
 location = { module = "com.google.android.gms:play-services-location", version.ref = "location" }
 adhan = { module = "com.batoulapps.adhan:adhan", version.ref = "adhan" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

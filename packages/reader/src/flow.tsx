@@ -123,7 +123,6 @@ export function BookFlow({ blocks, footnoteMark, label, arabic, className }: Boo
           // role's utility would override them (utilities outrank components).
           className={cn("book-flow-para text-ink-1", !arabic && "text-reading")}
           data-opens={opens || undefined}
-          data-first={piece === opening || undefined}
         >
           {verses.map((v) => {
             const drop = v.id === initial ? splitInitial(v.text) : null;

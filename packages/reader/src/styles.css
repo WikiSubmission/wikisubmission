@@ -1380,11 +1380,12 @@
       text-align: justify;
     }
   }
-  /* Paragraphs run on, each indented as print sets them; only the sura's opening one is flush. */
+  /* Paragraphs run on, each indented as print sets them; one that opens a section, the sura's
+     first or the one under a subtitle, is flush. */
   .book-flow-para {
     text-indent: 1.5em;
   }
-  .book-flow-para[data-first] {
+  .book-flow-para[data-opens] {
     text-indent: 0;
   }
   /* A section opens on a line of small caps, as the page sets it. */

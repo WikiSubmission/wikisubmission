@@ -1,5 +1,15 @@
 package org.wikisubmission.android.features.search
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.DisposableEffect
+import org.wikisubmission.android.design.BarWord
+import org.wikisubmission.android.design.LocalFrame
+import org.wikisubmission.android.design.StackBar
+import org.wikisubmission.android.design.TABULAR
+import org.wikisubmission.android.features.quran.SelectionMark
+import org.wikisubmission.android.features.quran.TextSheet
+import org.wikisubmission.android.features.quran.VerseCopy
+import org.wikisubmission.android.features.quran.VerseSelectionBar
 import org.wikisubmission.android.features.topics.ExploreGrid
 import org.wikisubmission.android.features.topics.TopicReads
 import org.wikisubmission.android.features.history.History
@@ -207,6 +217,23 @@ fun SearchScreen(
   var scope by rememberSaveable { mutableStateOf(Scope.EVERYTHING) }
   var tries by remember { mutableIntStateOf(0) }
   var consenting by rememberSaveable { mutableStateOf(false) }
+  // Verses chosen among the results, each with its words, as the iOS app's Select in Search.
+  var selecting by remember { mutableStateOf(false) }
+  val chosen = remember { mutableStateMapOf<VerseKey, String>() }
+  var shownText by remember { mutableStateOf<Pair<String, String>?>(null) }
+  val endSelecting = {
+    selecting = false
+    chosen.clear()
+  }
+  // A new search, or none, ends the choosing.
+  LaunchedEffect(searched) { endSelecting() }
+  // The tab bar steps aside while choosing, as the reader's does, so the actions stand clear.
+  val frame = LocalFrame.current
+  DisposableEffect(selecting) {
+    frame.hideBars(selecting)
+    onDispose { frame.hideBars(false) }
+  }
+  BackHandler(enabled = selecting) { endSelecting() }
   val everything = scope == Scope.EVERYTHING
   val scripture = scope == RankedHit.SCRIPTURE
   val scopeLabel = scopes.firstOrNull { it.id == scope }?.label ?: scope
@@ -385,12 +412,35 @@ fun SearchScreen(
   // The field belongs to the bar, as the iOS app's searchable field does, and so do the results'
   // chips, as its scope bar does, so they stand on the bar's ground and the list passes under them.
   val opens = org.wikisubmission.android.features.quran.LocalOpen.current
-  val bar: @Composable () -> Unit = {
+  // Whether the results hold a verse to choose, so Select stands in the bar.
+  val hasVerses =
+    passages != null || outcome?.closest?.isNotEmpty() == true || outcome?.words?.verses?.isNotEmpty() == true ||
+      outcome?.hits?.any { it.kind == ResultKind.Verse } == true
+  val selectable = searched != null && !typing && hasVerses && !selecting
+  val bar: @Composable () -> Unit = if (selecting) {
+    {
+      StackBar(
+        endSelecting,
+        title = {
+          RoleText(
+            if (chosen.isEmpty()) stringResource(R.string.select_verses) else stringResource(R.string.selected_count, chosen.size),
+            WSTokens.Role.label,
+            Modifier.semantics { heading() },
+            features = TABULAR,
+            maxLines = 1,
+          )
+        },
+        actions = { BarWord(stringResource(R.string.done), endSelecting) },
+      )
+    }
+  } else {
+    {
     RoomBar(
       stringResource(R.string.search),
       // SubmissionAI and what was read and searched, as the iPhone app's Search bar carries them.
       actions = opens?.let { open ->
         {
+          if (selectable) BarGlyph(R.drawable.select_glyph, stringResource(R.string.select)) { selecting = true }
           BarGlyph(R.drawable.sparkle_glyph, stringResource(R.string.submission_ai)) { open(Route.Chat()) }
           BarGlyph(R.drawable.clock_glyph, stringResource(R.string.history)) { open(Route.History()) }
         }
@@ -429,11 +479,26 @@ fun SearchScreen(
         }
       }
     }
+    }
   }
   // The lists take the bar's height as their own padding and scroll beneath it, as Bookmarks'
   // does, rather than being cut off at its edge.
+  val choosing =
+    Choosing(
+      selecting,
+      chosen,
+      pick = { key, text -> if (key in chosen) chosen.remove(key) else chosen[key] = text },
+      start = { key, text ->
+        selecting = true
+        chosen.clear()
+        chosen[key] = text
+      },
+      about = onCite,
+      onText = { shownText = it },
+    )
   RoomScaffold(bar = bar) { padding ->
-    CompositionLocalProvider(LocalBars provides padding) {
+    CompositionLocalProvider(LocalBars provides padding, LocalChoosing provides choosing) {
+     Box(Modifier.fillMaxSize()) {
       Column(Modifier.fillMaxSize()) {
         when {
           typing -> Suggestions(Suggestion.list(field, chapters).filter { route != null || it !is Suggestion.Ask }, catalog, translation, ::take)
@@ -490,9 +555,38 @@ fun SearchScreen(
           }
         }
       }
+      if (selecting) {
+        val keys = chosen.keys.sortedWith(compareBy({ it.chapter }, { it.verse }))
+        VerseSelectionBar(
+          keys,
+          words = { VerseCopy.pairs(chosen.toList()) },
+          onText = { shownText = it },
+          onDone = endSelecting,
+          Modifier.align(Alignment.BottomCenter),
+        )
+      }
+     }
     }
   }
+  shownText?.let { (title, words) -> TextSheet(title, words, onClose = { shownText = null }) }
   if (consenting) AIConsentSheet(onClose = { consenting = false })
+}
+
+/**
+ * A ranked result with its long press: a verse's own menu, which can choose it, where the card is
+ * a verse; else Open, Copy and, where it lives on the web, Share.
+ */
+@Composable
+private fun HeldCard(hit: RankedHit, open: (AssistantClient.Source) -> Unit) {
+  val place = hit.places.firstOrNull()
+  val key = place?.at?.verseKey
+  if (hit.kind == ResultKind.Verse && place != null && key != null) {
+    HeldVerse(key, SearchQuery.unmarked(SearchQuery.versePreview(place.text).first), choosable = true, open = { open(place.at) }) { press, chosen ->
+      ResultCard(hit, open, press = press, chosen = chosen)
+    }
+  } else {
+    HeldResult(hit.title, place?.text.orEmpty(), hit.url, open = place?.let { { open(it.at) } }) { press -> ResultCard(hit, open, press = press) }
+  }
 }
 
 /** Filter ids: Best matches, a body of the ranked search, a set of the word search. */
@@ -651,7 +745,9 @@ private fun Passages(refs: List<SearchQuery.Reference>, quran: QuranSource, tran
           }
         }
         items(verses, key = { "${ref.label}-${it.number}" }) { verse ->
-          VerseBody(verse, Modifier.fillMaxWidth().glassSurface().clickable { onVerse(verse.key) }.padding(WSTokens.Space.md))
+          HeldVerse(verse.key, verse.text, choosable = true, open = { onVerse(verse.key) }) { press, chosen ->
+            VerseBody(verse, Modifier.fillMaxWidth().glassSurface().then(press).padding(WSTokens.Space.md), chosen = chosen)
+          }
         }
       }
     }
@@ -704,7 +800,7 @@ private fun Results(
   val top = if (overview != null) 1 else 0
   LaunchedEffect(outcome.chosen) { if (list.firstVisibleItemIndex > top) list.scrollToItem(top) }
   val card: LazyListScope.(String, List<RankedHit>) -> Unit = { prefix, hits ->
-    itemsIndexed(hits, key = { i, _ -> "$prefix$i" }) { _, hit -> Box(inset) { ResultCard(hit, open) } }
+    itemsIndexed(hits, key = { i, _ -> "$prefix$i" }) { _, hit -> Box(inset) { HeldCard(hit, open) } }
   }
   fun LazyListScope.caption(key: String, words: Int) {
     item(key = key) { RoleText(stringResource(words), WSTokens.Role.caption, inset, tone = WSTokens.Color.ink3) }
@@ -768,7 +864,11 @@ private fun Results(
         if (outcome.closest.isNotEmpty() && words != null) {
           item(key = "closest-title") { SectionTitle(stringResource(R.string.verses), modifier = inset) }
           items(outcome.closest, key = { "c${it.key}" }) { hit ->
-            Box(inset) { HitCard(hit, Segment.Verses, words.words, translation) { onVerse(hit.key) } }
+            Box(inset) {
+              HeldVerse(hit.key, hit.body, choosable = true, open = { onVerse(hit.key) }) { press, chosen ->
+                HitCard(hit, Segment.Verses, words.words, translation, press = press, chosen = chosen) { onVerse(hit.key) }
+              }
+            }
           }
           if (words.count(Segment.Verses) > outcome.closest.size) {
             item(key = "closest-all") {
@@ -829,7 +929,15 @@ private fun Results(
               else -> words.verses
             }
           items(if (order == Order.Verses) hits.sortedBy { it.key } else hits, key = { "${chosenSet.name}${it.key}" }) { hit ->
-            Box(inset) { HitCard(hit, chosenSet, words.words, translation) { onVerse(hit.key) } }
+            Box(inset) {
+              if (chosenSet == Segment.Verses) {
+                HeldVerse(hit.key, hit.body, choosable = true, open = { onVerse(hit.key) }) { press, chosen ->
+                  HitCard(hit, chosenSet, words.words, translation, press = press, chosen = chosen) { onVerse(hit.key) }
+                }
+              } else {
+                HitCard(hit, chosenSet, words.words, translation) { onVerse(hit.key) }
+              }
+            }
           }
         }
       }
@@ -920,10 +1028,18 @@ private fun highlighted(text: String, words: List<String>, lead: String? = null)
  * a footnote's window around the words, the words washed. A tap opens the verse in its sura.
  */
 @Composable
-private fun HitCard(hit: Hit, segment: Segment, words: List<String>, translation: Translation, open: () -> Unit) {
+private fun HitCard(
+  hit: Hit,
+  segment: Segment,
+  words: List<String>,
+  translation: Translation,
+  press: Modifier? = null,
+  chosen: Boolean? = null,
+  open: () -> Unit,
+) {
   val action = stringResource(R.string.open_in_sura, hit.key.toString())
   Column(
-    Modifier.fillMaxWidth().glassSurface().clickable(onClickLabel = action, role = Role.Button, onClick = open).padding(WSTokens.Space.md),
+    Modifier.fillMaxWidth().glassSurface().then(press ?: Modifier.clickable(onClickLabel = action, role = Role.Button, onClick = open)).padding(WSTokens.Space.md),
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
@@ -932,7 +1048,7 @@ private fun HitCard(hit: Hit, segment: Segment, words: List<String>, translation
         RoleText(stringResource(if (segment == Segment.Footnotes) R.string.footnote else R.string.subtitle), WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
       }
       Box(Modifier.weight(1f))
-      Chevron()
+      if (chosen != null) SelectionMark(chosen) else Chevron()
     }
     Directed(translation) {
       if (segment == Segment.Footnotes) {

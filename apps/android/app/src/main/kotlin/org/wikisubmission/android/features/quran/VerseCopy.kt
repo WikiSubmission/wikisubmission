@@ -29,6 +29,10 @@ object VerseCopy {
       parts.filter { it.isNotBlank() }.joinToString("\n\n")
     }
 
+  /** Verses known by their words alone, as a search finds them: each its key and its words, plain, in the book's order. */
+  fun pairs(verses: Collection<Pair<VerseKey, String>>): String =
+    verses.sortedWith(compareBy({ it.first.chapter }, { it.first.verse })).joinToString("\n\n") { (key, text) -> "[$key] ${Marks.plain(text)}" }
+
   /** The verses as the site names a passage: a run in one sura as "2:255-257", the runs listed. */
   fun label(keys: Collection<VerseKey>): String {
     val runs = mutableListOf<Triple<Int, Int, Int>>()

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import org.wikisubmission.android.R
+import org.wikisubmission.android.features.quran.SelectionMark
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.PrimaryAction
 import org.wikisubmission.android.design.RoleText
@@ -82,26 +83,26 @@ fun marked(text: String, lead: String? = null): AnnotatedString {
  * opens its first place, and a tap on a later place's words opens that place.
  */
 @Composable
-fun ResultCard(hit: RankedHit, open: (AssistantClient.Source) -> Unit) {
+fun ResultCard(hit: RankedHit, open: (AssistantClient.Source) -> Unit, press: Modifier? = null, chosen: Boolean? = null) {
   val first = hit.places.firstOrNull()
   val kind = hit.kind
   Column(
     Modifier.fillMaxWidth().glassSurface()
-      .clickable(enabled = first != null, onClickLabel = first?.let { action(hit, it) }, role = Role.Button) { first?.let { open(it.at) } }
+      .then(press ?: Modifier.clickable(enabled = first != null, onClickLabel = first?.let { action(hit, it) }, role = Role.Button) { first?.let { open(it.at) } })
       .padding(WSTokens.Space.md),
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
   ) {
     if (kind != ResultKind.Footnote) {
       Row(verticalAlignment = Alignment.Top) {
         Box(Modifier.weight(1f)) { Head(hit, kind) }
-        if (first != null) Chevron()
+        if (chosen != null) SelectionMark(chosen) else if (first != null) Chevron()
       }
     }
     for ((index, place) in hit.places.withIndex()) {
       if (kind == ResultKind.Footnote && index == 0) {
         Row(verticalAlignment = Alignment.Top) {
           Box(Modifier.weight(1f)) { Words(kind, place) }
-          Chevron()
+          if (chosen != null) SelectionMark(chosen) else Chevron()
         }
       } else if (index > 0) {
         // A later place's words open that place rather than the card's first.

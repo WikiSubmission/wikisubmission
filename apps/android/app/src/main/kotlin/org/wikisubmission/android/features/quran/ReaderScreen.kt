@@ -55,6 +55,7 @@ import org.wikisubmission.android.features.history.ReadingVisit
 import org.wikisubmission.android.features.history.Reach
 import org.wikisubmission.android.features.history.HistoryKind
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -317,6 +318,10 @@ fun ReaderScreen(
         chosen = chosen.takeIf { selecting }?.toSet(),
         onChoose = { chosen = it.sorted() },
         onEndSelecting = endSelecting,
+        onSelect = {
+          selecting = true
+          chosen = listOf(it)
+        },
       )
     }
   }
@@ -340,12 +345,15 @@ private fun SuraPage(
   chosen: Set<Int>?,
   onChoose: (Set<Int>) -> Unit,
   onEndSelecting: () -> Unit,
+  onSelect: (Int) -> Unit,
 ) {
   val verses = text.numbered
   var picked by rememberSaveable { mutableStateOf<Int?>(null) }
   // A tap while choosing chooses the verse or lets it go; otherwise it opens its sheet.
   val tap = { number: Int -> if (chosen != null) onChoose(if (number in chosen) chosen - number else chosen + number) else picked = number }
   var shownText by remember { mutableStateOf<Pair<String, String>?>(null) }
+  // The verse whose menu is open, held down.
+  var held by remember { mutableStateOf<Int?>(null) }
   val choices by LocalReaderSettings.current.choices.collectAsStateWithLifecycle()
   val reading = choices.mode == ReadingMode.Reading
   val paragraphs = remember(text, reading) { if (reading) Paragraph.gather(text) else emptyList() }
@@ -482,15 +490,28 @@ private fun SuraPage(
     } else items(verses, key = { it.number }) { verse ->
       Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         if (choices.subtitles) text.subtitles[verse.number]?.let { SubtitleLine(it) }
-        VerseBody(
-          verse,
-          Modifier.fillMaxWidth()
-            .glassSurface(tint = if ((chosen?.contains(verse.number) ?: (picked == verse.number)) || live == verse.number) WSTokens.Color.accentWash else null)
-            .clickable { tap(verse.number) }
-            .padding(WSTokens.Space.md),
-          words = words[verse.number].orEmpty(),
-          chosen = chosen?.contains(verse.number),
-        )
+        // Held, the verse offers its menu (`VerseMenu`), as the iOS app's long press; not while choosing.
+        Box {
+          VerseBody(
+            verse,
+            Modifier.fillMaxWidth()
+              .glassSurface(tint = if ((chosen?.contains(verse.number) ?: (picked == verse.number)) || live == verse.number) WSTokens.Color.accentWash else null)
+              .combinedClickable(onLongClick = { if (chosen == null) held = verse.number }) { tap(verse.number) }
+              .padding(WSTokens.Space.md),
+            words = words[verse.number].orEmpty(),
+            chosen = chosen?.contains(verse.number),
+          )
+          VerseMenu(
+            verse.key,
+            VerseCopy.text(listOf(verse), text, choices, reading),
+            open = held == verse.number,
+            onClose = { held = null },
+            onText = { shownText = it },
+            bookmarks = bookmarks,
+            about = { picked = verse.number },
+            select = { onSelect(verse.number) },
+          )
+        }
         // A note stands under its verse rather than within it, in line with the verse's number.
         if (choices.footnotes) text.footnotes[verse.number]?.let { Footnotes(verse.key, it, Modifier.padding(horizontal = WSTokens.Space.md)) }
       }
@@ -525,14 +546,15 @@ private fun SuraPage(
     )
   }
   if (chosen != null) {
-    SelectionBar(
-      verses,
-      chosen,
-      onChoose,
+    val whole = verses.isNotEmpty() && chosen.size == verses.size
+    VerseSelectionBar(
+      verses.filter { it.number in chosen }.map { it.key },
       words = { VerseCopy.text(verses.filter { it.number in chosen }, text, choices, reading) },
       onText = { shownText = it },
       onDone = onEndSelecting,
       Modifier.align(Alignment.BottomCenter),
+      all = { onChoose(if (whole) emptySet() else verses.map { it.number }.toSet()) },
+      whole = whole,
     )
   }
   }
@@ -553,57 +575,6 @@ private fun SuraPage(
       onRead = onVerse,
       onClose = { picked = null },
     )
-  }
-}
-
-/**
- * The foot while choosing verses, as the iOS app's selection bar: the whole sura chosen or let go,
- * then what is done with the verses chosen, copy, share (the same words), read them as plain
- * text, and ask SubmissionAI: one verse is the chat's subject, several a question about them.
- */
-@Composable
-private fun SelectionBar(
-  verses: List<Verse>,
-  chosen: Set<Int>,
-  onChoose: (Set<Int>) -> Unit,
-  words: () -> String,
-  onText: (Pair<String, String>) -> Unit,
-  onDone: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val context = LocalContext.current
-  var copied by remember(chosen) { mutableStateOf(false) }
-  val whole = verses.isNotEmpty() && chosen.size == verses.size
-  val some = chosen.isNotEmpty()
-  Row(
-    modifier.fillMaxWidth()
-      .windowInsetsPadding(WindowInsets.navigationBars)
-      .padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.sm),
-    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    GlassAction(stringResource(if (whole) R.string.deselect_all else R.string.select_all), null, {
-      onChoose(if (whole) emptySet() else verses.map { it.number }.toSet())
-    })
-    Box(Modifier.weight(1f))
-    val keys = verses.filter { it.number in chosen }.map { it.key }
-    GlassAction(null, if (copied) R.drawable.check else R.drawable.content_copy, {
-      context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(VerseCopy.label(keys), words()))
-      copied = true
-    }, description = stringResource(if (copied) R.string.copied else R.string.copy), enabled = some)
-    GlassAction(null, R.drawable.share, {
-      val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, words())
-      context.startActivity(Intent.createChooser(send, null))
-    }, description = stringResource(R.string.share), enabled = some)
-    GlassAction(null, R.drawable.text_glyph, { onText(VerseCopy.label(keys) to words()) }, description = stringResource(R.string.text), enabled = some)
-    val open = LocalOpen.current
-    if (open != null) {
-      val question = stringResource(if (keys.size == 1) R.string.explain_verse else R.string.explain_verses, VerseCopy.label(keys))
-      GlassAction(null, R.drawable.sparkle_glyph, {
-        open(if (keys.size == 1) Route.Chat(verse = keys[0]) else Route.Chat(draft = question))
-        onDone()
-      }, description = stringResource(R.string.ask), enabled = some)
-    }
   }
 }
 

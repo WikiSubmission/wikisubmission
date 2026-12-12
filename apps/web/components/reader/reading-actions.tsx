@@ -3,6 +3,7 @@
 import { FloatingBar } from "@ws/reader";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { onTheWay, type Point } from "../../lib/reader/aim";
+import { useOverlay } from "../../lib/reader/overlay";
 import { VerseActions } from "./verse-actions";
 import { useVerseSelection } from "./verse-selection";
 
@@ -40,7 +41,8 @@ function placeOf(el: HTMLElement, clientX: number, clientY: number) {
  * verse and them. On its way from the verse to them the pointer crosses other verses' lines, the
  * foot of the line above at the least: there the verse stays (`onTheWay`), and gives way to the
  * verse beneath the pointer only once the pointer rests. A press on the verse number (its sheet) or a footnote's mark, and a press that
- * ends selecting words, do what they did. While verses are being chosen, every verse is offered
+ * ends selecting words, do what they did. The actions go as a sheet rises over the lines, so one
+ * they raised is never beneath them. While verses are being chosen, every verse is offered
  * to the choosing (`VerseSelection`), a press on one chooses it, the chosen are highlighted
  * (`data-chosen`), and no actions float.
  */
@@ -94,6 +96,12 @@ export function ReadingActions({
     document.addEventListener("scroll", lower, { passive: true, capture: true });
     return () => document.removeEventListener("scroll", lower, { capture: true });
   }, [hovered]);
+
+  // A sheet rising over the lines (the verse's own, from About; the chat, from Ask) would rise
+  // beneath the actions, which float above every sheet: they go as it comes.
+  const sheets = useOverlay().stack.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the count is the event, not a value read
+  useEffect(() => setHovered(null), [sheets]);
 
   // A focused verse lets go on a press anywhere but on it or its actions, and on Escape.
   const pinned = Boolean(hovered?.pinned);

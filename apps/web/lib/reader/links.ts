@@ -135,8 +135,10 @@ export function useReaderLinks(
       if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
       // A link the page draws elsewhere through a portal (the deck over the Daily reading)
       // stands over every sheet, so a sheet it raised would rise unseen beneath it: the
-      // browser follows it as any link.
-      if (!e.currentTarget.contains(a)) return;
+      // browser follows it as any link. A verse's floating actions are drawn elsewhere too
+      // (`FloatingBar`), but they are the page's own and lower as a sheet rises, so their links
+      // are the page's: followed by the router instead, the page would start again at its top.
+      if (!e.currentTarget.contains(a) && !a.closest(".verse-float")) return;
       const action = linkAction(
         work,
         new URL(a.href),

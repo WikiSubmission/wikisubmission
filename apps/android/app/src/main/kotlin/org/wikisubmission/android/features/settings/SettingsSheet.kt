@@ -53,7 +53,7 @@ import org.wikisubmission.tokens.color
  * Settings, a sheet from the avatar at the top of every room, as the iOS app's `SettingsView`,
  * holding what Android has of it: the account, or the ways in (`AccountSections`); About (the
  * version; Contact, a letter to us with the app's version in it; the privacy policy, the terms
- * and the website, each leaving the app); Support us (Share the app, Donate); then the ways out in
+ * and the website, each leaving the app); Support us (Share the app, Write a review, Donate); then the ways out in
  * the danger ink: Sign out while signed in, and apart, Reset app and, while signed in, Delete
  * account, each confirmed first. The city, notifications, SubmissionAI and offline join it as each
  * comes to Android. `onReset` clears the phone, after a reset or a deleted account.
@@ -98,7 +98,7 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit, follow: (String) -> 
           modifier = Modifier.padding(horizontal = WSTokens.Space.md),
         )
       }
-      AccountSections()
+      AccountSections(followed)
       // Notices holds What's New's newest editions too, so it stands while either is there and
       // counts the edition not yet seen with the notices.
       if (notices.notices.isNotEmpty() || app.whatsNew.recent(editions).isNotEmpty()) {
@@ -134,6 +134,8 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit, follow: (String) -> 
         rows =
           listOf(
             { GroupedRow(stringResource(R.string.share_app), R.drawable.share, marked = false) { context.shareApp(site) } },
+            // The app's page in Google Play, with its reviews; the Play app where the phone has it.
+            { GroupedRow(stringResource(R.string.write_review), R.drawable.star_glyph, leaves = true) { context.writeReview() } },
             { GroupedRow(stringResource(R.string.donate), R.drawable.donate_glyph, leaves = true) { context.open(Uri.parse("$site/donate")) } },
           ),
       )
@@ -225,6 +227,16 @@ internal fun supportLetter(context: Context): Uri {
   val subject = Uri.encode(context.getString(R.string.help_with_app))
   val body = Uri.encode("\n\n${context.getString(R.string.version)} $version, Android ${Build.VERSION.RELEASE}")
   return Uri.parse("mailto:${org.wikisubmission.android.backend.AppConfig.contactEmail}?subject=$subject&body=$body")
+}
+
+/** The app's listing in Google Play, where a review is written: the Play app's, else the web's. */
+internal fun Context.writeReview() {
+  val market = Uri.parse("market://details?id=$packageName")
+  try {
+    startActivity(Intent(Intent.ACTION_VIEW, market).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+  } catch (none: ActivityNotFoundException) {
+    open(Uri.parse("https://play.google.com/store/apps/details?id=$packageName"))
+  }
 }
 
 /** An address in whatever the phone opens it with; nothing happens where nothing can. */

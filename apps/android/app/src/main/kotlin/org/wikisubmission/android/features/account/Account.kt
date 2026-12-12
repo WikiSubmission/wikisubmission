@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -79,9 +81,11 @@ data class Profile(
   val religion: String? = null,
   /** The physical community, a Submitter's alone. */
   val communityId: String? = null,
+  /** What a made picture was made from, so the editor reopens on it; none for a photo or none chosen. */
+  val avatarStyle: AvatarStyle? = null,
 ) {
   companion object {
-    const val COLUMNS = "display_name,email,avatar_url,avatar_path,role,created_at,religion,community_id"
+    const val COLUMNS = "display_name,email,avatar_url,avatar_path,role,created_at,religion,community_id,avatar_style"
 
     fun from(row: JsonObject): Profile {
       fun text(name: String) = row[name]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }?.takeIf { it.isNotEmpty() }
@@ -94,6 +98,7 @@ data class Profile(
         text("created_at"),
         text("religion"),
         text("community_id"),
+        (row["avatar_style"] as? JsonObject)?.let(AvatarStyle::from),
       )
     }
 
@@ -577,12 +582,50 @@ class Account(
     signOut()
   }
 
+  /**
+   * A picture chosen: the file put in `avatars` under the account's own folder at a new path, then
+   * `set_avatar` points the profile at it (with what a made picture was made from) and answers the
+   * file it replaced, which goes. A file the profile never took goes at once, rather than wait for
+   * a sweep. As the iOS app's `setAvatar`.
+   */
+  suspend fun setAvatar(bytes: ByteArray, kind: AvatarFile, style: AvatarStyle?) {
+    val id = auth.session.value?.user?.id ?: return
+    val signed = signedTables() ?: throw IOException("signed out")
+    val path = "${id.lowercase()}/${java.util.UUID.randomUUID().toString().lowercase()}.${kind.ext}"
+    signed.upload(AVATARS, path, bytes, kind.contentType)
+    val arguments = buildJsonObject {
+      put("p_path", path)
+      if (style == null) put("p_style", JsonNull) else put("p_style", style.json())
+    }
+    val previous =
+      try {
+        previousPath(signed.rpc("set_avatar", arguments))
+      } catch (refused: IOException) {
+        runCatching { signed.remove(AVATARS, listOf(path)) }
+        throw refused
+      }
+    if (previous != null && previous != path) runCatching { signed.remove(AVATARS, listOf(previous)) }
+    loadProfile()
+  }
+
+  /** Back to the provider's picture or the monogram, through `clear_avatar`, and the chosen file goes. */
+  suspend fun clearAvatar() {
+    val signed = signedTables() ?: throw IOException("signed out")
+    previousPath(signed.rpc("clear_avatar", JsonObject(emptyMap())))?.let { runCatching { signed.remove(AVATARS, listOf(it)) } }
+    loadProfile()
+  }
+
+  /** The path an avatar call answers, or none; the profile has changed by then, so anything else reads as none. */
+  private fun previousPath(answer: JsonElement): String? = (answer as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
+
   /** The picture's address: the one chosen, kept in `avatars`, else the provider's. */
   fun pictureUrl(profile: Profile?): String? =
     profile?.avatarPath?.let { "${supabaseUrl.trimEnd('/')}/storage/v1/object/public/avatars/$it" } ?: profile?.avatarUrl
 
 
   private companion object {
+    /** The bucket pictures are kept in. */
+    const val AVATARS = "avatars"
     /** The vault's name for the profile's copy. */
     const val PROFILE = "profile"
     /** The afternoon's method among an account's preferences (`MIDPOINT_PREFERENCE`). */

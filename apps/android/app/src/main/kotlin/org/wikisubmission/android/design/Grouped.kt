@@ -14,6 +14,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,11 +93,19 @@ fun GroupedRow(
   marked: Boolean = true,
   /** What stands before the chevron in place of a value: Notices' count of what is new. */
   badge: (@Composable () -> Unit)? = null,
+  /** What a long press does, as Android keeps a row's other actions: its menu. */
+  onLongClick: (() -> Unit)? = null,
   onClick: (() -> Unit)? = null,
 ) {
   Row(
     Modifier.fillMaxWidth()
-      .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+      .then(
+        when {
+          onLongClick != null -> Modifier.combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick ?: onLongClick)
+          onClick != null -> Modifier.clickable(role = Role.Button, onClick = onClick)
+          else -> Modifier
+        },
+      )
       .heightIn(min = WSTokens.Space.hit)
       .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),

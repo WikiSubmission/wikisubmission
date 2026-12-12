@@ -208,6 +208,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
   var pendingMusic by remember { mutableStateOf<Route?>(null) }
   // A link to the fasting month waits the same way for the Practices room.
   var pendingFasting by remember { mutableStateOf(false) }
+  // The person's permissions, where a notification of one leads, open over the room in view.
+  var accessOpen by rememberSaveable { mutableStateOf(false) }
   // A route that belongs to a room of its own (Music, Practices, Search) opens in that room,
   // whether a link from outside named it or a link within a screen.
   val toRoom: (Route) -> Boolean = {
@@ -220,6 +222,11 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
       it is Route.Search -> {
         asked = it.query
         room = Room.Search
+        true
+      }
+      it == Route.Access -> {
+        settings = false
+        accessOpen = true
         true
       }
       it == Route.Practices || it == Route.Fasting -> {
@@ -387,6 +394,12 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
       )
     }
     if (noticesOpen) org.wikisubmission.android.features.notices.NoticesSheet(follow, onClose = { noticesOpen = false })
+    if (accessOpen) {
+      org.wikisubmission.android.features.settings.EditAccessSheet(onClose = { accessOpen = false }, openCommunity = {
+        accessOpen = false
+        follow("/communities/$it")
+      })
+    }
     if (nowPlaying) {
       NowPlaying(
         app.catalog,

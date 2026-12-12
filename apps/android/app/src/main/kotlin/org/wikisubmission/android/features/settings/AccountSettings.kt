@@ -4,6 +4,13 @@ import org.wikisubmission.android.features.account.CommunitySheet
 import org.wikisubmission.android.features.account.ReligionSheet
 import org.wikisubmission.android.features.account.Religion
 import androidx.compose.runtime.produceState
+import org.wikisubmission.android.features.account.Contribute
+import org.wikisubmission.android.design.glassSurface
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,17 +73,30 @@ import org.wikisubmission.tokens.style
  * The account's sections of Settings, as the iOS app's: signed in, who it is (their picture, their
  * name, the address with the provider it signs in with, a role above member beneath at the
  * trailing end), then Name, Religion and, for a Submitter, Community, with since when beneath;
- * signed out, the two ways in on the page's ground. The picture and Permissions are not on
- * Android yet.
+ * Permissions while the person holds or asked for any; signed out, the two ways in on the page's
+ * ground. The picture opens its editor. `follow` lowers Settings onto a page of the site.
  */
 @Composable
-fun AccountSections() {
+fun AccountSections(follow: (String) -> Unit) {
   val account = LocalAccount.current
   val user by account.user.collectAsStateWithLifecycle()
   val profile by account.profile.collectAsStateWithLifecycle()
   var naming by rememberSaveable { mutableStateOf(false) }
   var choosingReligion by rememberSaveable { mutableStateOf(false) }
   var choosingCommunity by rememberSaveable { mutableStateOf(false) }
+  var editingPicture by rememberSaveable { mutableStateOf(false) }
+  var permissionsOpen by rememberSaveable { mutableStateOf(false) }
+  val app = LocalContext.current.applicationContext as org.wikisubmission.android.app.WikiSubmissionApp
+  val all = stringResource(R.string.all_short)
+  val requested = stringResource(R.string.requested)
+  // Permissions' glance: how many, never the names, and whether there is any record to open.
+  val glance by produceState<Pair<String, Boolean>?>(null, user?.id, profile?.role, permissionsOpen) {
+    if (user == null || permissionsOpen) return@produceState
+    val grants = runCatching { app.contribute.access() }.getOrNull().orEmpty()
+    val open = runCatching { app.contribute.requests() }.getOrNull().orEmpty().filter { it.isOpen }
+    val everything = (profile?.role ?: Role.Member) >= Role.Developer
+    value = Contribute.summary(grants.size, open.size, everything, all, requested) to (grants.isNotEmpty() || open.isNotEmpty())
+  }
   // The community's name, read by its id, since the profile holds the id alone.
   val communityName by produceState<String?>(null, profile?.communityId) {
     value = profile?.communityId?.let { id -> runCatching { account.communityName(id) }.getOrNull() }
@@ -89,7 +109,7 @@ fun AccountSections() {
   val role = profile?.role ?: Role.Member
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
     Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-      GroupedSection(rows = listOf({ Who(signedIn, profile) }))
+      GroupedSection(rows = listOf({ Who(signedIn, profile) { editingPicture = true } }))
       if (role > Role.Member) RoleSeal(role)
     }
     GroupedSection(
@@ -106,23 +126,44 @@ fun AccountSections() {
           } else {
             null
           },
+          // What the person may edit, asked for and was answered, while there is any of it.
+          glance?.takeIf { (value, record) -> record || value.isNotEmpty() || role > Role.Member }?.let { (value, _) ->
+            { GroupedRow(stringResource(R.string.permissions), value = value) { permissionsOpen = true } }
+          },
         ),
     )
   }
   if (naming) NameSheet(profile?.displayName.orEmpty(), onClose = { naming = false })
   if (choosingReligion) ReligionSheet(profile, onClose = { choosingReligion = false })
   if (choosingCommunity) CommunitySheet(profile, onClose = { choosingCommunity = false })
+  if (editingPicture) org.wikisubmission.android.features.account.AvatarEditor(onClose = { editingPicture = false })
+  if (permissionsOpen) {
+    EditAccessSheet(onClose = { permissionsOpen = false }, openCommunity = {
+      permissionsOpen = false
+      follow("/communities/$it")
+    })
+  }
 }
 
 /** Who is signed in: the picture, the name, and the address with the provider's mark before it. */
 @Composable
-private fun Who(user: AuthUser, profile: Profile?) {
+private fun Who(user: AuthUser, profile: Profile?, editPicture: () -> Unit) {
   Row(
     Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.sm),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Avatar(WSTokens.Space.hitLg)
+    // The pencil over the picture's corner says it changes, as the site's profile card has it.
+    val change = stringResource(R.string.change_picture)
+    Box(Modifier.clickable(onClickLabel = change, role = androidx.compose.ui.semantics.Role.Button, onClick = editPicture).semantics { contentDescription = change }) {
+      Avatar(WSTokens.Space.hitLg)
+      Box(
+        Modifier.align(Alignment.BottomEnd).offset(x = WSTokens.Space.xs, y = WSTokens.Space.xs).size(WSTokens.Icon.lg).glassSurface(WSTokens.Radius.pill),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(painterResource(R.drawable.edit_glyph), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink1.color)
+      }
+    }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
       RoleText(profile?.displayName ?: stringResource(R.string.signed_in), WSTokens.Role.heading, maxLines = 1)
       Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {

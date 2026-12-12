@@ -72,6 +72,12 @@ class RouteTest {
     assertTrue(!claims("/library/captions/a-work"))
   }
 
+  @Test fun opensThePermissionsAlone() {
+    assertEquals(Route.Access, Route.of("/dashboard/member/access"))
+    assertEquals(null, Route.of("/dashboard"))
+    assertEquals(null, Route.of("/dashboard/member/notifications"))
+  }
+
   @Test fun opensPractices() {
     assertEquals(Route.Practices, Route.of("/practices"))
     assertEquals(Route.Practices, Route.of("/practices/prayer-times"))

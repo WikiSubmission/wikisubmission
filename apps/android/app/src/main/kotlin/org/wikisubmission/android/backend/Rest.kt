@@ -15,7 +15,11 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /** The backend answered, and refused. */
-class RestException(val status: Int, body: String) : IOException("The backend answered $status: ${body.take(200)}")
+class RestException(val status: Int, val body: String) : IOException("The backend answered $status: ${body.take(200)}") {
+  /** The database's own words for a refusal, as a function raised them. */
+  val refusal: String?
+    get() = runCatching { ((Json.parseToJsonElement(body) as JsonObject)["message"] as? kotlinx.serialization.json.JsonPrimitive)?.content }.getOrNull()
+}
 
 /** The tables as a reader asks for them, so a test can stand where the backend does. */
 interface Tables {
@@ -78,6 +82,41 @@ class Rest(
         Json.parseToJsonElement(body).jsonArray
       }
     }
+
+  /**
+   * A file put in a Storage bucket at `path`, as the account this carries, which the bucket's
+   * policies answer to; kept by browsers a year, since a new picture takes a new path.
+   */
+  suspend fun upload(bucket: String, path: String, bytes: ByteArray, contentType: String) {
+    withContext(Dispatchers.IO) {
+      val request =
+        Request.Builder().url("$base/storage/v1/object/$bucket/$path")
+          .header("apikey", key)
+          .header("Authorization", "Bearer $token")
+          .header("cache-control", "max-age=31536000")
+          .post(bytes.toRequestBody(contentType.toMediaType()))
+          .build()
+      http.newCall(request).execute().use { response ->
+        if (!response.isSuccessful) throw RestException(response.code, response.body.string())
+      }
+    }
+  }
+
+  /** Files taken out of a Storage bucket; one already gone is no failure. */
+  suspend fun remove(bucket: String, paths: List<String>) {
+    withContext(Dispatchers.IO) {
+      val body = JsonObject(mapOf("prefixes" to JsonArray(paths.map { kotlinx.serialization.json.JsonPrimitive(it) })))
+      val request =
+        Request.Builder().url("$base/storage/v1/object/$bucket")
+          .header("apikey", key)
+          .header("Authorization", "Bearer $token")
+          .delete(body.toString().toRequestBody("application/json".toMediaType()))
+          .build()
+      http.newCall(request).execute().use { response ->
+        if (!response.isSuccessful) throw RestException(response.code, response.body.string())
+      }
+    }
+  }
 
   override suspend fun call(function: String, arguments: JsonObject): JsonArray = value(function, arguments).jsonArray
 

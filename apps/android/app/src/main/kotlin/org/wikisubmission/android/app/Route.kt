@@ -51,6 +51,12 @@ sealed interface Route {
   /** A community, or a vicinity's places where its id holds a hyphen. */
   data class Community(val id: String) : Route
 
+  /**
+   * The person's own permissions, where a notification of one leads (`/dashboard/member/access`);
+   * the rest of the dashboard is the site's.
+   */
+  data object Access : Route
+
   data object Music : Route
 
   /** A track, played from every track with Now Playing open, as the site's track page. */
@@ -134,6 +140,7 @@ sealed interface Route {
         // The old site's `/practices/ramadan` is the fasting month.
         return if (parts.getOrNull(1) in setOf("fasting", "ramadan")) Fasting else Practices
       }
+      if (parts.firstOrNull() == "dashboard") return if (parts == listOf("dashboard", "member", "access")) Access else null
       if (parts.firstOrNull() == "communities") {
         // A region's page and the groups online open the list, which holds them, as the iOS app's router has it.
         return if (parts.size >= 2 && parts[1] !in setOf("online", "areas")) Community(parts[1]) else Communities

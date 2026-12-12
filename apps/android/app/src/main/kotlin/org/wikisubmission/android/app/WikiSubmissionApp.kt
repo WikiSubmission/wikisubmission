@@ -105,6 +105,10 @@ class WikiSubmissionApp : Application() {
   /** Whether SubmissionAI may be used on this phone. */
   lateinit var aiConsent: AIConsent
 
+  /** Permissions and the edits they allow: asking, withdrawing, leaving, and the site's edits. */
+  lateinit var contribute: org.wikisubmission.android.features.account.Contribute
+    private set
+
   /** The notices this reader sees, read while the app is in front. */
   lateinit var notices: org.wikisubmission.android.features.notices.NoticesStore
     private set
@@ -254,6 +258,24 @@ class WikiSubmissionApp : Application() {
     conversations = org.wikisubmission.android.features.assistant.Conversations({ account.signedTables() }, AppConfig.siteUrl)
     allowance = org.wikisubmission.android.features.assistant.AllowanceStore(assistant, { account.signedTables() })
     scopes = org.wikisubmission.android.features.assistant.Scopes(library, getString(R.string.everything))
+    contribute =
+      org.wikisubmission.android.features.account.Contribute(
+        account,
+        AppConfig.siteUrl,
+        org.wikisubmission.android.features.account.Contribute.Words(
+          signIn = getString(R.string.contribute_sign_in),
+          already = getString(R.string.contribute_already),
+          notOpen = getString(R.string.contribute_not_open),
+          tooMany = getString(R.string.contribute_too_many),
+          noScope = getString(R.string.contribute_no_scope),
+          noRequest = getString(R.string.contribute_no_request),
+          noGrant = getString(R.string.contribute_no_grant),
+          notRequested = getString(R.string.not_requested),
+          tryAgain = getString(R.string.try_again_sentence),
+          notSaved = getString(R.string.not_saved_short),
+          siteNotReady = getString(R.string.contribute_site_not_ready),
+        ),
+      )
     notices = org.wikisubmission.android.features.notices.NoticesStore(store, rest, { account.signedTables() }, BuildConfig.VERSION_NAME)
     whatsNew = org.wikisubmission.android.features.notices.WhatsNewStore(store, rest, { account.signedTables() }, BuildConfig.VERSION_NAME, onboarding.done.value)
     // Read again as who is signed in changes: a notice may be for members, a role or one person.

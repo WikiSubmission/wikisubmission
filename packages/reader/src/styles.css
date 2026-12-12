@@ -1355,6 +1355,11 @@
     font-variant-numeric: oldstyle-nums proportional-nums;
     hanging-punctuation: first allow-end last;
     text-rendering: optimizeLegibility;
+    /* A word breaks only where it leaves three letters on each line, and a short word never
+       does: "to-tally" and "absolute-ly" read as slips. Safari takes the two sides alone. */
+    hyphenate-limit-chars: 8 3 3;
+    -webkit-hyphenate-limit-before: 3;
+    -webkit-hyphenate-limit-after: 3;
   }
   .book-flow {
     font-family: var(--font-voice);

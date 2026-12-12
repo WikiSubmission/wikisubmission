@@ -28,8 +28,8 @@ translation's subtitles and footnotes.
   and selects as text.
 - **Reading**, the sura as a printed book: one continuous column read by scrolling, in the voice
   with its figures, hyphenated lines with hanging punctuation, justified from a desk's width and
-  ragged on a phone, where a line holds too few words to justify, paragraphs run on
-  with the next indented. A section's verses are one paragraph (a long section broken into
+  ragged on a phone, where a line holds too few words to justify, a word broken only where it
+  leaves three letters on each line, paragraphs run on with the next indented. A section's verses are one paragraph (a long section broken into
   paragraphs of a comfortable length, at a verse with notes where one falls, so a paragraph is
   never a lone verse), with a drop initial only when the opening paragraph can fill its two
   lines, and a verse's footnotes beneath the paragraph its mark is in under a short rule. Verse

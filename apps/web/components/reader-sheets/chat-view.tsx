@@ -611,9 +611,10 @@ export function ChatView({
           into the room the sheet keeps for the dock, so it reads as the composer's own. First,
           before anything is asked, what the chat was begun about as an attachment waiting to be
           sent, its dismiss letting the subject go; then what Fast off costs. Where a chat is kept
-          goes without saying. */}
+          goes without saying. It keeps the composer's width, the reading column, narrower than
+          the chat's own: the attachment's edge is the composer's edge. */}
       {(!history && count === 0 && attached) || !(fast || whoLoading) ? (
-        <VStack spacing="sm" className="-mb-sm mt-auto">
+        <VStack spacing="sm" width="reading" className="-mb-sm mx-auto mt-auto w-full">
           {!history && count === 0 && attached ? (
             <ChatAttachment subject={attached} onDismiss={releaseUnaskedSubject} />
           ) : null}

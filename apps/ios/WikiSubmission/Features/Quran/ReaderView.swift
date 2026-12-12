@@ -389,15 +389,20 @@ struct ReaderView: View {
             .accessibilityAddTraits(.isHeader)
         }
         let drops = !original && index == 0 && Book.drops(paragraph.verses, in: settings.primary)
+        // A paragraph that opens the sura or a section is flush, as print sets it, and takes its
+        // first line in small caps.
+        let opens = index == 0 || paragraph.subtitle != nil
         OpenVerse.Reader(open: about) { open in
           // The open verse is washed while choosing is not under way, as a picked row is.
           let washed = !selecting ? open.map { marked.union([$0.description]) } ?? marked : marked
           BookText(
-            text: book.text(of: paragraph, marked: washed, flush: index == 0, dropping: drops) {
-              Book.paragraph(paragraph.verses, in: settings.primary, marked: $0, flush: index == 0, dropping: drops, arabic: original)
+            text: book.text(of: paragraph, marked: washed, flush: opens, dropping: drops) {
+              Book.paragraph(paragraph.verses, in: settings.primary, marked: $0, flush: opens, dropping: drops, arabic: original)
             },
             initial: drops ? paragraph.verses.first?.text(settings.primary).first : nil,
-            opens: index == 0 || paragraph.subtitle != nil,
+            opens: opens,
+            // The original keeps its justified page at every width, as the site's does.
+            loose: !original,
             press: { press($0, in: paragraph) },
             pages: pages
           )

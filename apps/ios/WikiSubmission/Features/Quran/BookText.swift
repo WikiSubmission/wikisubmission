@@ -4,9 +4,11 @@ import WSTokens
 
 /// The book's type, as the site sets its Reading mode (`.book-flow` in
 /// `packages/reader/src/styles.css`): the voice's serif with old-style, proportional figures and
-/// common ligatures; paragraphs justified and hyphenated, each indented but the sura's first; a
-/// section's first line in small caps; verse numbers small, raised and in the accent against
-/// their first word; headings and notes in the voice, smaller. SwiftUI's text can do none of
+/// common ligatures; paragraphs hyphenated, a word broken only where three letters stand each
+/// side (`HyphenLimits`), justified but on a phone held upright, where they are ragged
+/// (`BookText.loose`), each indented but one that opens the sura or a section; a section's first
+/// line in small caps; verse numbers small, raised and in the accent against their first word;
+/// headings and notes in the voice, smaller, the notes ragged. SwiftUI's text can do none of
 /// justify, hyphenate, a first line or a drop initial, so the book is set through TextKit.
 @MainActor
 enum Book {
@@ -41,11 +43,11 @@ enum Book {
     return UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: font)
   }
 
-  /// A paragraph's style: justified, hyphenated, its first line indented an em and a half unless
-  /// `flush`, at the role's leading.
-  static func paragraph(_ font: UIFont, leading: CGFloat, flush: Bool, rightToLeft: Bool) -> NSParagraphStyle {
+  /// A paragraph's style: justified unless told otherwise, hyphenated, its first line indented
+  /// an em and a half unless `flush`, at the role's leading.
+  static func paragraph(_ font: UIFont, leading: CGFloat, flush: Bool, rightToLeft: Bool, justified: Bool = true) -> NSParagraphStyle {
     let style = NSMutableParagraphStyle()
-    style.alignment = .justified
+    style.alignment = justified ? .justified : .natural
     style.hyphenationFactor = 1
     style.baseWritingDirection = rightToLeft ? .rightToLeft : .leftToRight
     // A right-to-left script keeps its first line at the edge: the indent read as a slip.
@@ -155,7 +157,8 @@ enum Book {
 
   /// A paragraph's footnotes, each "*2:255 The note", in the voice at the subhead's size and the
   /// second ink, the mark and its key in the accent, and again before each further note a footnote
-  /// holds (`footnoteParagraphs`), justified as the text is. The verses, appendices and
+  /// holds (`footnoteParagraphs`), ragged: at a note's size a justified line gaps, and a short
+  /// note has few lines to hide it. The verses, appendices and
   /// introduction a note names are links in the accent, as Verses sets them (`footnoteText`), which
   /// the text view hands to the screen's `openURL` (`CitationLinks`).
   static func note(_ key: VerseKey, _ note: String, in translation: Translation) -> NSAttributedString {
@@ -178,7 +181,7 @@ enum Book {
     }
     result.addAttribute(
       .paragraphStyle,
-      value: paragraph(font, leading: WSTokens.Role.subhead.lineHeight, flush: true, rightToLeft: translation.rightToLeft),
+      value: paragraph(font, leading: WSTokens.Role.subhead.lineHeight, flush: true, rightToLeft: translation.rightToLeft, justified: false),
       range: NSRange(location: 0, length: result.length)
     )
     return result
@@ -208,12 +211,15 @@ enum Book {
 
 /// A paragraph set by TextKit at the width given, its height its own: the opening letter dropped
 /// two lines beside it where `initial` is given, its first line in small caps where it `opens` a
-/// section. Its words can be selected, as any text can; a press on them tells `press` which verse
-/// it fell on, or nil for none.
+/// section. One that is `loose` sets its lines ragged on a phone held upright, as the site's
+/// Reading does below its narrow breakpoint: a line there holds too few words to justify, and
+/// the gaps between them open into rivers. Its words can be selected, as any text can; a press
+/// on them tells `press` which verse it fell on, or nil for none.
 struct BookText: UIViewRepresentable {
   let text: NSAttributedString
   var initial: Character?
   var opens = false
+  var loose = false
   var press: ((Book.Press?) -> Void)?
   /// The sura's pages, where this paragraph is one, so Listen can find the verse being read.
   var pages: BookPages?
@@ -227,7 +233,7 @@ struct BookText: UIViewRepresentable {
   func updateUIView(_ view: BookTextView, context: Context) {
     view.press = press
     view.links.open = context.environment.openURL
-    view.set(text, initial: initial, opens: opens)
+    view.set(text, initial: initial, opens: opens, ragged: loose && context.environment.screenWidth == .narrow)
   }
 
   func sizeThatFits(_ proposal: ProposedViewSize, uiView: BookTextView, context: Context) -> CGSize? {
@@ -243,6 +249,8 @@ final class BookTextView: UITextView {
   private var source = NSAttributedString()
   private var initial: Character?
   private var opens = false
+  private var ragged = false
+  private let limits = HyphenLimits()
   /// The width the text was last set at; zero when it must be set again.
   private var setWidth: CGFloat = 0
   private let initialLabel = UILabel()
@@ -260,6 +268,7 @@ final class BookTextView: UITextView {
     storage.addLayoutManager(layout)
     layout.addTextContainer(container)
     super.init(frame: .zero, textContainer: container)
+    layout.delegate = limits
     isEditable = false
     isSelectable = true
     isScrollEnabled = false
@@ -279,14 +288,15 @@ final class BookTextView: UITextView {
 
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-  func set(_ text: NSAttributedString, initial: Character?, opens: Bool) {
-    guard !text.isEqual(to: source) || initial != self.initial || opens != self.opens else { return }
+  func set(_ text: NSAttributedString, initial: Character?, opens: Bool, ragged: Bool = false) {
+    guard !text.isEqual(to: source) || initial != self.initial || opens != self.opens || ragged != self.ragged else { return }
     // The same words with only a verse's wash changed (recited, picked, landed on) cross-fade, so
     // the wash comes and goes softly rather than switching; new words are simply set.
-    let washOnly = bounds.width > 0 && text.string == source.string && initial == self.initial && opens == self.opens
+    let washOnly = bounds.width > 0 && text.string == source.string && initial == self.initial && opens == self.opens && ragged == self.ragged
     source = text
     self.initial = initial
     self.opens = opens
+    self.ragged = ragged
     setWidth = 0
     guard bounds.width > 0 else { return }
     if washOnly, !UIAccessibility.isReduceMotionEnabled {
@@ -332,16 +342,29 @@ final class BookTextView: UITextView {
       initialLabel.frame.origin = CGPoint(x: 0, y: -line * 0.12)
       textContainer.exclusionPaths = [UIBezierPath(rect: CGRect(x: 0, y: 0, width: initialLabel.frame.width + line * 0.12, height: line * 1.9))]
     }
-    guard opens, source.length > 0 else {
-      textStorage.setAttributedString(source)
+    let text = ragged ? loosened(source) : source
+    limits.text = text.string as NSString
+    guard opens, text.length > 0 else {
+      textStorage.setAttributedString(text)
       return
     }
-    textStorage.setAttributedString(capped(source, upTo: source.length))
+    textStorage.setAttributedString(capped(text, upTo: text.length))
     layoutManager.ensureLayout(for: textContainer)
     var first = NSRange()
     layoutManager.lineFragmentRect(forGlyphAt: 0, effectiveRange: &first)
     let end = layoutManager.characterRange(forGlyphRange: first, actualGlyphRange: nil).upperBound
-    textStorage.setAttributedString(capped(source, upTo: end))
+    textStorage.setAttributedString(capped(text, upTo: end))
+  }
+
+  /// The text with its lines ragged: each paragraph's style as it was, but for its alignment.
+  private func loosened(_ text: NSAttributedString) -> NSAttributedString {
+    let result = NSMutableAttributedString(attributedString: text)
+    result.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: result.length)) { value, range, _ in
+      guard let style = (value as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle else { return }
+      style.alignment = .natural
+      result.addAttribute(.paragraphStyle, value: style, range: range)
+    }
+    return result
   }
 
   /// The text with its words up to `end` in small caps; numbers and marks keep their own type.
@@ -381,7 +404,14 @@ final class BookTextView: UITextView {
     let glyph = layoutManager.glyphIndex(for: at, in: textContainer)
     let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
     let used = layoutManager.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
-    let index = layoutManager.characterIndexForGlyph(at: glyph)
+    var index = layoutManager.characterIndexForGlyph(at: glyph)
+    // A number is a small thing to press: the space before it, which belongs to no verse, is its
+    // target too, as the site's number reaches over the spaces either side of it.
+    if index + 1 < textStorage.length,
+      textStorage.attribute(Book.verseKey, at: index, effectiveRange: nil) == nil,
+      textStorage.attribute(Book.leadKey, at: index + 1, effectiveRange: nil) as? Bool == true {
+      index += 1
+    }
     guard used.insetBy(dx: 0, dy: -1).contains(at), index < textStorage.length,
       let verse = textStorage.attribute(Book.verseKey, at: index, effectiveRange: nil) as? String
     else {
@@ -390,6 +420,29 @@ final class BookTextView: UITextView {
     }
     let lead = textStorage.attribute(Book.leadKey, at: index, effectiveRange: nil) as? Bool ?? false
     press?(Book.Press(verse: verse, lead: lead, point: CGPoint(x: at.x, y: fragment.minY)))
+  }
+}
+
+/// Hyphenation held to the site's limits (`hyphenate-limit-chars: 8 3 3`): a word breaks only if
+/// it has eight letters and leaves three on each line, so none is cut to a stub ("to-tally",
+/// "absolute-ly"). It keeps the words it judges itself, given by the view as it sets them, so it
+/// asks nothing of the layout manager while a line is being broken.
+private final class HyphenLimits: NSObject, NSLayoutManagerDelegate {
+  static let word = 8
+  static let side = 3
+  var text: NSString = ""
+
+  func layoutManager(_ layoutManager: NSLayoutManager, shouldBreakLineByHyphenatingBeforeCharacterAt charIndex: Int) -> Bool {
+    guard charIndex > 0, charIndex < text.length else { return true }
+    var before = 0
+    while charIndex - before > 0, Self.letter(text.character(at: charIndex - before - 1)) { before += 1 }
+    var after = 0
+    while charIndex + after < text.length, Self.letter(text.character(at: charIndex + after)) { after += 1 }
+    return before >= Self.side && after >= Self.side && before + after >= Self.word
+  }
+
+  private static func letter(_ unit: unichar) -> Bool {
+    Unicode.Scalar(unit).map(\.properties.isAlphabetic) ?? false
   }
 }
 

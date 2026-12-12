@@ -39,7 +39,11 @@ translation's subtitles and footnotes.
   first line after each are in small caps. A click or a tap on a verse's words focuses it: it
   takes the highlight and its actions float in glass over the line pressed, until a press
   elsewhere, Escape or a scroll (`components/reader/reading-actions.tsx`). Select verses in the
-  sheet's menu chooses several, with the same bar as Verses (`verse-selection.tsx`).
+  sheet's menu chooses several, with the same bar as Verses (`verse-selection.tsx`). The iOS app
+  sets the same book through TextKit (`apps/ios/WikiSubmission/Features/Quran/BookText.swift`):
+  ragged on a phone held upright and justified beyond it, a word broken only with three letters
+  each side, a paragraph that opens a section flush, notes ragged, and the space before a
+  verse's number part of the number's target.
 - **Word by word**, a choice of Verses' Show: every verse word by word on its card, the Arabic
   large over its gloss, right to left, the word's transliteration between them, the translation
   beneath, then what the reader has on with each verse. A word opens its root's sheet; the info

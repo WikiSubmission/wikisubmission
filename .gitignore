@@ -44,3 +44,7 @@ next-env.d.ts
 /scripts/check-hosts.mjs
 /scripts/check-hosts.test.mjs
 /packages/ui/assets/app-store/
+
+# Android signing keys live in 1Password, never in the repository.
+*.jks
+*.keystore

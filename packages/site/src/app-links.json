@@ -1,6 +1,11 @@
 {
   "appID": "JFXD8KFLFK.com.motoread.QuranicLabs",
-  "android": { "package": "org.wikisubmission.app", "fingerprints": [] },
+  "android": {
+    "package": "org.wikisubmission.app",
+    "fingerprints": [
+      "B0:C9:79:A4:8D:3C:5A:E9:F2:07:48:95:30:B0:F0:67:E4:FF:E0:A1:72:73:F0:1C:87:BB:C2:98:40:91:1A:09"
+    ]
+  },
   "components": [
     { "/": "/quran" },
     { "/": "/quran/chapters" },

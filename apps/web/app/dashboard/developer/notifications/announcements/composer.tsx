@@ -52,7 +52,7 @@ import { PeopleTable } from "../../../_frame/people-table";
 import { Group } from "../../../_frame/tab-page";
 import {
   type AnnouncementPerson,
-  announcementAppVersions,
+  announcementIosVersions,
   announcementPeople,
   announcementReach,
   publishAnnouncement,
@@ -258,7 +258,7 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
     sessionStore.writeJson(draftKey(viewer), draft);
   }, [restored, viewer, request, step, to, chosen, where, devices, min, max, push, mail]);
   useEffect(() => {
-    announcementAppVersions()
+    announcementIosVersions()
       .then(setInUse)
       .catch(() => setInUse([]));
   }, []);

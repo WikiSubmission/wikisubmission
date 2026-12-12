@@ -1,7 +1,7 @@
 # Notifications
 
 Reminders and notices sent to a person's phones, browsers and inbox, chosen per stream, from one
-worker and one schema for iOS and the web. Android is not built: a device is an iPhone (`apns`) or
+worker and one schema for iOS and the web. Android push is not wired up yet. A device is an iPhone (`apns`) or
 a browser (`web`). Update this file in the same change that makes it stale.
 
 ## What it is

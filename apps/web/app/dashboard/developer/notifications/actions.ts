@@ -281,7 +281,7 @@ export async function announcementReach(
  * The versions of the app that iPhones taking announcements run now, newest first, each with how
  * many, so the composer's versions are written against them. Empty when it cannot say.
  */
-export async function announcementAppVersions(): Promise<{ version: string; devices: number }[]> {
+export async function announcementIosVersions(): Promise<{ version: string; devices: number }[]> {
   await requireViewer(toolById("notification-announcements").minimum);
   const db = await authClient();
   const { data, error } = await db.rpc("announcement_app_versions");

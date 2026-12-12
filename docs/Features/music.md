@@ -259,3 +259,10 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
   them, since a stop forgets the kept place every tab shares.
 - 2026-12-05: The app fetches a recitation's next three verses ahead and holds the loading
   spinner back until a wait has lasted, so verse runs into verse without it.
+
+## Trying the shelves locally
+
+On a local sample database, open Music before adding anything. With FFmpeg installed, run
+`sh packages/db/scripts/sample-music.sh 1` from the root and try the track. Run
+`sh packages/db/scripts/sample-music.sh 13` for twelve more tracks, including a
+long title. Each plays a quiet five-second tone. The script skips tracks it already added.

@@ -607,7 +607,8 @@ fun OnlineGroupScreen(reads: CommunityReads, id: String, onBack: () -> Unit, onV
 /**
  * Communities that share a vicinity, as the iOS app's `VicinityPage`: each place's card; the
  * gatherings that next meet across them as an agenda by day; the people to reach with the places
- * each answers for; the footnote.
+ * each answers for; Help with these listings, folded, each place's Request to manage and Suggest a
+ * change, or the seal and Edit for one the reader keeps; the footnote.
  */
 @Composable
 fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: (String) -> Unit, onVerse: (VerseKey) -> Unit) {
@@ -664,6 +665,18 @@ fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: 
             }
           }
         }
+        VicinitySection(stringResource(R.string.cm_help_listings), startsOpen = false) {
+          Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
+            for (c in all) {
+              // Each place's standing read as its own page reads it, without the pencil in the bar.
+              val ways = communityHelp(c.id, c) { context.open(Uri.parse(AppConfig.siteUrl.trimEnd('/') + "/dashboard/contributor/communities/physical/${c.id}")) }
+              Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+                RoleText(c.city, WSTokens.Role.body, weight = FontWeight.Medium)
+                ways?.let { HelpRows(it) }
+              }
+            }
+          }
+        }
         CommunitiesNotice(NoticeScope.Directory, onVerse = onVerse)
       }
     }
@@ -672,10 +685,10 @@ fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: 
 
 /** A section of a vicinity's page: apart under a hairline, its title folding it. */
 @Composable
-private fun VicinitySection(title: String, content: @Composable () -> Unit) {
+private fun VicinitySection(title: String, startsOpen: Boolean = true, content: @Composable () -> Unit) {
   Column(Modifier.padding(top = WSTokens.Space.sm), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
     Hairline()
-    Section(title, content = content)
+    Section(title, startsOpen = startsOpen, content = content)
   }
 }
 

@@ -1062,6 +1062,7 @@
   <string name="cm_request_send">Request</string>
   <string name="cm_withdraw_request">Withdraw request</string>
   <string name="cm_help_listing">Help with this listing</string>
+  <string name="cm_help_listings">Help with these listings</string>
   <string name="cm_you_can_edit">You can edit %1$s</string>
   <string name="cm_suggest_change">Suggest a change</string>
   <string name="cm_sign_in_manage">Sign in to request to manage %1$s.</string>

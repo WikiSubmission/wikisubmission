@@ -217,10 +217,10 @@ struct NoticeCard: View {
   }
 }
 
-/// A notice's card, whatever it tells: its title on one line with how long it has shown at the
-/// trailing end, as a notification sets them (the title gives way, never the time), then its words
-/// as written and what it leads to; the close glyph after the time where it may be closed. Glass,
-/// as every container in the app.
+/// A notice's card, whatever it tells: its title on one line with the close glyph at the trailing
+/// end where it may be closed, then its words as written, then what it leads to with how long it
+/// has shown at the trailing end of the same row (the time alone on it where it leads nowhere).
+/// Glass, as every container in the app.
 struct NoticeFace<Action: View>: View {
   let title: String
   let started: Date?
@@ -237,15 +237,6 @@ struct NoticeFace<Action: View>: View {
           .foregroundStyle(WSTokens.Color.ink1)
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
-        if let started {
-          TimelineView(.everyMinute) { context in
-            Text(NoticesStore.ago(started, now: context.date))
-              .role(WSTokens.Role.caption)
-              .foregroundStyle(WSTokens.Color.ink3)
-              .lineLimit(1)
-              .fixedSize()
-          }
-        }
         if let close {
           Button(action: close) {
             Image(systemName: "xmark")
@@ -260,7 +251,19 @@ struct NoticeFace<Action: View>: View {
         }
       }
       NoticeText(text: text, follow: follow)
-      action()
+      HStack(alignment: .center, spacing: WSTokens.Space.sm) {
+        action()
+        Spacer(minLength: 0)
+        if let started {
+          TimelineView(.everyMinute) { context in
+            Text(NoticesStore.ago(started, now: context.date))
+              .role(WSTokens.Role.caption)
+              .foregroundStyle(WSTokens.Color.ink3)
+              .lineLimit(1)
+              .fixedSize()
+          }
+        }
+      }
     }
     .padding(WSTokens.Space.md)
     .frame(maxWidth: .infinity, alignment: .leading)

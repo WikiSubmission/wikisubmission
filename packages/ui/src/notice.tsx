@@ -92,19 +92,21 @@ export function NoticeCard({ title, body, action, onDismiss, when, className }: 
         <Text as="h3" font="label" color="primary" className="min-w-0 flex-1 truncate">
           {title}
         </Text>
-        {when ? (
-          <Text as="span" font="caption" className="shrink-0" suppressHydrationWarning>
-            {when}
-          </Text>
-        ) : null}
         {onDismiss ? <Dismiss onDismiss={onDismiss} className="-my-xs -me-xs" /> : null}
       </div>
       <MarkdownText text={body} />
-      {action ? (
-        <div>
-          <ButtonLink href={action.href} size="small" {...away(action.href)}>
-            {action.label}
-          </ButtonLink>
+      {action || when ? (
+        <div className="flex items-center gap-sm">
+          {action ? (
+            <ButtonLink href={action.href} size="small" {...away(action.href)}>
+              {action.label}
+            </ButtonLink>
+          ) : null}
+          {when ? (
+            <Text as="span" font="caption" className="ms-auto shrink-0" suppressHydrationWarning>
+              {when}
+            </Text>
+          ) : null}
         </div>
       ) : null}
     </section>

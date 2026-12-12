@@ -137,9 +137,9 @@ private fun Ago(started: Instant) {
 
 /**
  * A notice as a card, as the site's `NoticeCard` and the iPhone app's: its title on one line with
- * how long it has shown at the trailing end (the title gives way, never the time), the close glyph
- * after the time where it may be closed, then its words and its call to action as the small glass
- * button. Glass, as every card.
+ * the close glyph at the trailing end where it may be closed, then its words, then its call to
+ * action as the small glass button with how long it has shown at the trailing end of the same row
+ * (the time alone on it where there is no action). Glass, as every card.
  */
 @Composable
 fun NoticeCard(notice: Notice, follow: (String) -> Unit, close: (() -> Unit)? = null, modifier: Modifier = Modifier) {
@@ -149,7 +149,6 @@ fun NoticeCard(notice: Notice, follow: (String) -> Unit, close: (() -> Unit)? = 
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm), verticalAlignment = Alignment.CenterVertically) {
       RoleText(notice.title, WSTokens.Role.label, Modifier.weight(1f), maxLines = 1)
-      notice.started?.let { Ago(it) }
       if (close != null) {
         Box(Modifier.padding(start = WSTokens.Space.xs)) {
           BarGlyph(R.drawable.close, stringResource(R.string.close_notice), tint = WSTokens.Color.ink3, onClick = close)
@@ -157,7 +156,15 @@ fun NoticeCard(notice: Notice, follow: (String) -> Unit, close: (() -> Unit)? = 
       }
     }
     NoticeText(notice.body, follow)
-    notice.action?.let { (label, href) -> GlassAction(label, null, { follow(href) }) }
+    val started = notice.started
+    val action = notice.action
+    if (action != null || started != null) {
+      Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm), verticalAlignment = Alignment.CenterVertically) {
+        action?.let { (label, href) -> GlassAction(label, null, { follow(href) }) }
+        Spacer(Modifier.weight(1f))
+        started?.let { Ago(it) }
+      }
+    }
   }
 }
 

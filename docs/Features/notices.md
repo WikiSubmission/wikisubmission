@@ -17,9 +17,10 @@ audience. Its priority decides where it stands, and each priority also does what
 
 A strip or a card that may be closed has a close glyph; closing it hides it for that reader on
 that browser or phone, by id, and it stays listed under Notices. A notice that may not be closed
-stays until it ends or is hidden. A card's title stands on one line with how long it has shown
-at its trailing end ("now", "5m ago", "2h ago", "3d ago", then the day): the title gives way,
-never the time (`shortAgo` on the site, `NoticesStore.ago` in the app).
+stays until it ends or is hidden. A card's title stands on one line, the close glyph at its
+trailing end; how long it has shown ("now", "5m ago", "2h ago", "3d ago", then the day) stands at
+the trailing end of the call to action's row, or alone on that row where there is no call to
+action (`shortAgo` on the site, `NoticesStore.ago` in the apps).
 
 On the site the profile's Notices group lists what is not on a card (low notices and closed
 ones). In the app:
@@ -118,6 +119,10 @@ overview, the app's Settings and its router, and the dashboard's registry
 (`lib/dashboard/tools.ts`). Notifications are apart: a notice is never pushed.
 
 ## Decisions
+
+- 2026-12-12: A card's time moved from beside its title to the foot, at the trailing end of the
+  call to action's row, on the site and both apps, so the title has the line and the close glyph
+  stands alone at its end.
 
 - 2026-12-12: Notices reach the Android app: `notices_for` and `notice_audience` take `android`
   (migration `20261212150000_notices_android.sql`), and the composer offers "Android app" beside

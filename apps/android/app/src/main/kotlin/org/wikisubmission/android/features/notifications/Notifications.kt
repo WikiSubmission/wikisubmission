@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -126,6 +127,10 @@ class Notifications(
   /** Each stream's own switch, as turned here or read from the account. */
   val streams: StateFlow<Map<String, Boolean>> = streamsNow
 
+  private val soundNow = MutableStateFlow(initial.sound)
+  /** The sound every notification plays: one of `SOUNDS` by id, or null for the phone's own (`notify.sound`). */
+  val sound: StateFlow<String?> = soundNow
+
   private val allowedNow = MutableStateFlow(false)
   /** Whether Android lets the app notify. */
   val allowed: StateFlow<Boolean> = allowedNow
@@ -152,7 +157,7 @@ class Notifications(
           .build(),
       )
     }
-    Channels.make(app)
+    Channels.make(app, soundNow.value)
     refreshStatus()
     scope.launch { account.user.map { it?.id }.distinctUntilChanged().collect { renew() } }
     // A guest's city or afternoon changed is written with the device's other settings.
@@ -265,6 +270,29 @@ class Notifications(
     write(LEAD)
   }
 
+  /** A sound chosen here: the channels remade to play it, and the choice kept where the backend keeps it. */
+  suspend fun setSound(id: String?) {
+    val sound = id?.takeIf { s -> SOUNDS.any { it.id == s } }
+    soundNow.value = sound
+    update { copy(sound = sound) }
+    Channels.make(app, sound)
+    write(SOUND)
+  }
+
+  /** An account's own choices of email, by key (`email.` in `preferences`); null for a guest or when they cannot be read. */
+  suspend fun readEmails(): Map<String, Boolean>? {
+    val id = account.user.value?.id ?: return null
+    val signed = account.signedTables() ?: return null
+    val rows = runCatching { signed.rows("preferences", "select" to "key,value", "user_id" to "eq.$id", "key" to "like.email.*") }.getOrNull() ?: return null
+    return rows.mapNotNull { row -> (row.jsonObject["value"] as? JsonPrimitive)?.booleanOrNull?.let { row.jsonObject["key"]!!.jsonPrimitive.content to it } }.toMap()
+  }
+
+  /** One kind of email turned on or off for the account, at once; false when it was not saved. */
+  suspend fun setEmail(key: String, on: Boolean): Boolean {
+    val signed = account.signedTables() ?: return false
+    return sent(signed, key, JsonPrimitive(on))
+  }
+
   suspend fun setPaused(on: Boolean) {
     pausedNow.value = on
     update { copy(paused = on) }
@@ -290,7 +318,11 @@ class Notifications(
     pausedNow.value = read.paused
     leadNow.value = read.lead
     streamsNow.value = read.streams
-    update { copy(choices = read.choices, paused = read.paused, lead = read.lead, streams = read.streams) }
+    if (read.sound != soundNow.value) {
+      soundNow.value = read.sound
+      Channels.make(app, read.sound)
+    }
+    update { copy(choices = read.choices, paused = read.paused, lead = read.lead, streams = read.streams, sound = read.sound) }
   }
 
   /**
@@ -323,7 +355,7 @@ class Notifications(
           put("p_device", device)
           put("p_secret", vault.read(SECRET)?.let(::JsonPrimitive) ?: JsonNull)
           put("p_enabled", true)
-          put("p_settings", Choices.guestSettings(chosen.value, ::stream, pausedNow.value, leadNow.value, city.midpoint.value))
+          put("p_settings", Choices.guestSettings(chosen.value, ::stream, pausedNow.value, leadNow.value, city.midpoint.value, soundNow.value))
           if (place != null) {
             put("p_place", buildJsonObject {
               put("label", place.label)
@@ -370,6 +402,7 @@ class Notifications(
     when (key) {
       MASTER -> JsonPrimitive(!pausedNow.value)
       LEAD -> JsonPrimitive(leadNow.value)
+      SOUND -> JsonPrimitive(soundNow.value ?: "default")
       else -> JsonPrimitive(stream(key) && (NotifyGroup.entries.firstOrNull { key in it.keys }?.let { chosen.value[it] ?: true } ?: true))
     }
 
@@ -382,6 +415,8 @@ class Notifications(
     pausedNow.value = fresh.paused
     leadNow.value = fresh.lead
     streamsNow.value = fresh.streams
+    soundNow.value = fresh.sound
+    Channels.make(app, fresh.sound)
   }
 
   /** What the phone keeps of all this, in one record. */
@@ -390,6 +425,7 @@ class Notifications(
     val streams: Map<String, Boolean> = emptyMap(),
     val lead: Int = DEFAULT_LEAD,
     val paused: Boolean = false,
+    val sound: String? = null,
     val pending: Set<String> = emptySet(),
     val pendingStreams: Set<String> = emptySet(),
     val placePending: Boolean = false,
@@ -412,6 +448,7 @@ class Notifications(
         put("streams", JsonObject(k.streams.mapValues { JsonPrimitive(it.value) }))
         put("lead", k.lead)
         put("paused", k.paused)
+        k.sound?.let { put("sound", it) }
         put("pending", kotlinx.serialization.json.JsonArray(k.pending.map(::JsonPrimitive)))
         put("pending_streams", kotlinx.serialization.json.JsonArray(k.pendingStreams.map(::JsonPrimitive)))
         put("place_pending", k.placePending)
@@ -430,6 +467,7 @@ class Notifications(
       streams = (o["streams"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.booleanOrNull?.let { k to it } }.toMap(),
       lead = (o["lead"] as? JsonPrimitive)?.intOrNull?.takeIf { it in LEADS } ?: DEFAULT_LEAD,
       paused = (o["paused"] as? JsonPrimitive)?.booleanOrNull ?: false,
+      sound = (o["sound"] as? JsonPrimitive)?.contentOrNull?.takeIf { s -> SOUNDS.any { it.id == s } },
       pending = strings("pending"),
       pendingStreams = strings("pending_streams"),
       placePending = (o["place_pending"] as? JsonPrimitive)?.booleanOrNull ?: false,
@@ -443,6 +481,7 @@ class Notifications(
     private const val SECRET = "notify.secret"
     const val MASTER = "notify.all"
     const val LEAD = "notify.prayer.lead"
+    const val SOUND = "notify.sound"
     const val MIDPOINT = "practice.midpoint"
     const val DAILY_VERSE = "notify.day.verse"
     const val CONTRIBUTIONS = "notify.account"
@@ -451,12 +490,42 @@ class Notifications(
     const val DEFAULT_LEAD = 10
     /** The streams off until turned on (`default: false` in the contract). */
     val OFF_BY_DEFAULT = setOf("notify.sunrise")
+
+    /** `NOTIFICATION_SOUNDS` in the contract, each the file the app keeps in `res/raw`. */
+    val SOUNDS =
+      listOf(
+        Sound("brass-chime", R.string.sound_brass_chime, R.raw.notify_brass_chime),
+        Sound("courtyard-bell", R.string.sound_courtyard_bell, R.raw.notify_courtyard_bell),
+        Sound("gentle-daf", R.string.sound_gentle_daf, R.raw.notify_gentle_daf),
+        Sound("lantern-bells", R.string.sound_lantern_bells, R.raw.notify_lantern_bells),
+        Sound("oud-and-bells", R.string.sound_oud_and_bells, R.raw.notify_oud_and_bells),
+        Sound("oud-reminder", R.string.sound_oud_reminder, R.raw.notify_oud_reminder),
+      )
+
+    /** `EMAIL_STREAMS` in the contract, in the notifications' order, each on or off until chosen. */
+    val EMAILS =
+      listOf(
+        EmailKind("email.prayer", R.string.notify_prayer, R.drawable.sunset_glyph, false),
+        EmailKind("email.fasting", R.string.notify_fasting, R.drawable.moon_glyph, false),
+        EmailKind("email.day.verse", R.string.daily_verse, R.drawable.book_outline, false),
+        EmailKind("email.announcements", R.string.notify_announcements, R.drawable.megaphone_glyph, true),
+        EmailKind("email.account", R.string.notify_contributions, R.drawable.edit_glyph, true),
+      )
+
+    /** How many kinds of email are on, each chosen or at its default. */
+    fun emailsOn(chosen: Map<String, Boolean>): Int = EMAILS.count { chosen[it.key] ?: it.on }
   }
 }
 
+/** One of the app's notification sounds: its id in the contract, its name, and its file. */
+data class Sound(val id: String, @StringRes val title: Int, @RawRes val raw: Int)
+
+/** One kind of email an account may take: its preference key, name, glyph, and whether it is on until chosen. */
+data class EmailKind(val key: String, @StringRes val title: Int, @DrawableRes val glyph: Int, val on: Boolean)
+
 /** The account's switches read from its rows, and a guest device's settings written whole. */
 object Choices {
-  data class Read(val choices: Map<NotifyGroup, Boolean>, val paused: Boolean, val lead: Int, val streams: Map<String, Boolean>)
+  data class Read(val choices: Map<NotifyGroup, Boolean>, val paused: Boolean, val lead: Int, val streams: Map<String, Boolean>, val sound: String? = null)
 
   /** The account's `notify.` rows: each group on where nothing is stored, as the contract's defaults are. */
   fun of(rows: List<Pair<String, JsonElement>>): Read {
@@ -467,6 +536,7 @@ object Choices {
       paused = !(switches[Notifications.MASTER] ?: true),
       lead = lead,
       streams = switches,
+      sound = rows.firstOrNull { it.first == Notifications.SOUND }?.second?.let { (it as? JsonPrimitive)?.contentOrNull }?.takeIf { s -> Notifications.SOUNDS.any { it.id == s } },
     )
   }
 
@@ -474,11 +544,12 @@ object Choices {
    * A guest's device holds all its switches together, so they go as one: the master switch, each
    * group's keys, each stream under its group, the lead and the afternoon.
    */
-  fun guestSettings(choices: Map<NotifyGroup, Boolean>, stream: (String) -> Boolean, paused: Boolean, lead: Int, midpoint: Boolean): JsonObject =
+  fun guestSettings(choices: Map<NotifyGroup, Boolean>, stream: (String) -> Boolean, paused: Boolean, lead: Int, midpoint: Boolean, sound: String? = null): JsonObject =
     buildJsonObject {
       put(Notifications.MASTER, !paused)
       for ((group, on) in choices) for (key in group.keys) put(key, on && stream(key))
       put(Notifications.LEAD, lead)
       put(Notifications.MIDPOINT, midpoint)
+      put(Notifications.SOUND, sound ?: "default")
     }
 }

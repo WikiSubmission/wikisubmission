@@ -61,7 +61,7 @@ fun OfflineSection() {
       held == 0 -> stringResource(if (online) R.string.offline_not_yet else R.string.offline_needs_connection)
       else -> stringResource(R.string.offline_some, held, kinds.size)
     }
-  GroupedSection(rows = listOf({ GroupedRow(stringResource(R.string.offline), R.drawable.offline_glyph, value = summary, leaves = true) { open = true } }))
+  GroupedSection(rows = listOf({ GroupedRow(stringResource(R.string.offline), R.drawable.offline_glyph, value = summary) { open = true } }))
   if (open) OfflineList(app, onClose = { open = false })
 }
 

@@ -1037,4 +1037,16 @@
   <string name="contribute_no_grant">You no longer edit this.</string>
   <string name="contribute_site_not_ready">The site cannot take edits from the app yet.</string>
   <string name="write_review">Write a review</string>
+  <string name="sound">Sound</string>
+  <string name="sound_default">Default</string>
+  <string name="sound_footer">Default is the phone\'s own sound. A browser plays its own.</string>
+  <string name="sound_brass_chime">Brass chime</string>
+  <string name="sound_courtyard_bell">Courtyard bell</string>
+  <string name="sound_gentle_daf">Gentle daf</string>
+  <string name="sound_lantern_bells">Lantern bells</string>
+  <string name="sound_oud_and_bells">Oud and bells</string>
+  <string name="sound_oud_reminder">Oud reminder</string>
+  <string name="emails">Emails</string>
+  <string name="emails_on">%1$d on</string>
+  <string name="emails_address">The email linked to your account is %1$s.</string>
 </resources>

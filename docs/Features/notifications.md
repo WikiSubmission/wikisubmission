@@ -34,11 +34,13 @@ A stream goes out only when the master switch (`notify.all`), its group's switch
 fasting have one) and its own are all on.
 
 - Lead: one lead time for the prayers (`PRAYER_LEADS`: 0, 5, 10, 15 or 30 minutes; 10 by default).
-- Sound: one optional sound for every notification on the iPhone (`NOTIFICATION_SOUNDS`), kept as
+- Sound: one optional sound for every notification on the phones (`NOTIFICATION_SOUNDS`), kept as
   `notify.sound`, an account's in its preferences and a guest's in its device's settings. The
   planner stamps it on each delivery's payload, and the APNs body names the file the app bundles
-  (`<id>.caf`, in `apps/ios/WikiSubmission/Resources/Sounds`). Anything else is the system's
-  sound; a browser plays its own.
+  (`<id>.caf`, in `apps/ios/WikiSubmission/Resources/Sounds`). Android plays it through the
+  channel the app made for it (`Channels` in `Messages.kt`, the files in
+  `apps/android/app/src/main/res/raw`), so its own choice decides, not the payload. Anything else
+  is the system's sound; a browser plays its own.
 - Words: a timed notification says what is coming as the title and "10m left (5:33 AM)" as the
   body. Titles and bodies are `TEMPLATES` in the contract; an admin may set either on the
   Developer dashboard, kept in `notification_templates` over the default. Each stream names the

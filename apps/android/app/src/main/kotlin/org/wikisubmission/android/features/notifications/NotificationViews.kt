@@ -1,5 +1,20 @@
 package org.wikisubmission.android.features.notifications
 
+import android.media.MediaPlayer
+import android.media.Ringtone
+import android.media.RingtoneManager
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import org.wikisubmission.android.design.BarWord
+import org.wikisubmission.android.design.ChoiceRow
+import org.wikisubmission.android.design.Detents
+import org.wikisubmission.android.design.Sheet
+import org.wikisubmission.android.design.SheetBar
+import org.wikisubmission.android.design.groundOfGroups
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -87,7 +102,8 @@ private fun rememberAsk(notifications: Notifications, after: (Boolean) -> Unit =
  * page set it: Prayer times with how long before, Fasting, the Daily verse, Announcements, and for
  * an account its Contributions, each a switch kept with the account or the device; until Android
  * allows them, the section is the way to allow them alone. Then, apart, Pause all notifications,
- * which stops everything at once, the switches resting while it is on.
+ * which stops everything at once, the switches resting while it is on. The sound every
+ * notification plays and, for an account, the same kinds by email are a page away each.
  */
 @Composable
 fun NotificationsSection() {
@@ -99,7 +115,19 @@ fun NotificationsSection() {
   val paused by notifications.paused.collectAsStateWithLifecycle()
   val streams by notifications.streams.collectAsStateWithLifecycle()
   val lead by notifications.lead.collectAsStateWithLifecycle()
+  val sound by notifications.sound.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
+  var soundOpen by rememberSaveable { mutableStateOf(false) }
+  var emailsOpen by rememberSaveable { mutableStateOf(false) }
+  var emails by remember { mutableStateOf(emptyMap<String, Boolean>()) }
+  LaunchedEffect(user?.id, emailsOpen) { if (user != null && !emailsOpen) emails = notifications.readEmails() ?: emails }
+  if (soundOpen) SoundSheet(sound, onClose = { soundOpen = false }) { scope.launch { notifications.setSound(it) } }
+  if (emailsOpen) EmailsSheet(emails, paused, onClose = { emailsOpen = false }) { emails = it }
+  // An account's emails, a page away, with how many are on, as Sound says what it is set to.
+  val emailsRow: @Composable () -> Unit = {
+    val on = Notifications.emailsOn(emails)
+    GroupedRow(stringResource(R.string.emails), R.drawable.mail_glyph, value = if (on == 0) stringResource(R.string.off) else stringResource(R.string.emails_on, on)) { emailsOpen = true }
+  }
   val ask = rememberAsk(notifications)
   // Back from the system's settings, what Android allows is read again.
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { notifications.refreshStatus() }
@@ -112,6 +140,8 @@ fun NotificationsSection() {
         GlassAction(stringResource(R.string.allow_notifications), R.drawable.bell_glyph, onClick = ask)
       }
     }
+    // Email needs no permission from Android, so it stays in reach while notifications are off.
+    if (user != null) GroupedSection(rows = listOf(emailsRow))
     return
   }
 
@@ -136,6 +166,11 @@ fun NotificationsSection() {
         group(NotifyGroup.Announcements),
         // News of the account's own edit access, which a guest never has.
         if (user != null) stream(Notifications.CONTRIBUTIONS, R.string.notify_contributions, R.drawable.edit_glyph) else null,
+        {
+          val title = Notifications.SOUNDS.firstOrNull { it.id == sound }?.title ?: R.string.sound_default
+          GroupedRow(stringResource(R.string.sound), R.drawable.speaker_glyph, value = stringResource(title)) { soundOpen = true }
+        },
+        if (user != null) emailsRow else null,
       ),
   )
   GroupedSection(
@@ -282,5 +317,103 @@ fun NotificationsStep(done: () -> Unit) {
         }
       }
     }
+  }
+}
+
+/**
+ * The sound every notification plays, as the iPhone app's list and Android's own ringtone picker:
+ * the phone's own, then the app's, the one chosen checked. Choosing one plays it, so it is heard
+ * before it is kept.
+ */
+@Composable
+private fun SoundSheet(sound: String?, onClose: () -> Unit, choose: (String?) -> Unit) {
+  val context = LocalContext.current
+  var chosen by remember { mutableStateOf(sound) }
+  var player by remember { mutableStateOf<MediaPlayer?>(null) }
+  var ringtone by remember { mutableStateOf<Ringtone?>(null) }
+  DisposableEffect(Unit) {
+    onDispose {
+      player?.release()
+      ringtone?.stop()
+    }
+  }
+  fun play(id: String?) {
+    player?.release()
+    player = null
+    ringtone?.stop()
+    val raw = Notifications.SOUNDS.firstOrNull { it.id == id }?.raw
+    if (raw == null) {
+      ringtone = RingtoneManager.getRingtone(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))?.also { it.play() }
+    } else {
+      player = MediaPlayer.create(context, raw)?.also { it.start() }
+    }
+  }
+  fun row(id: String?, title: Int): @Composable () -> Unit = {
+    ChoiceRow(stringResource(title), chosen == id, onClick = {
+      play(id)
+      if (chosen != id) {
+        chosen = id
+        choose(id)
+      }
+    })
+  }
+  Sheet(onDismiss = onClose, detents = Detents.Large, ground = groundOfGroups) {
+    SheetBar(stringResource(R.string.sound), trailing = { BarWord(stringResource(R.string.done), onClose) })
+    Spacer(Modifier.size(WSTokens.Space.sm))
+    GroupedSection(
+      footer = stringResource(R.string.sound_footer),
+      rows = listOf(row(null, R.string.sound_default)) + Notifications.SOUNDS.map { row(it.id, it.title) },
+    )
+  }
+}
+
+/**
+ * What an account takes by email, as the notifications list them and the site's Your emails offers
+ * them: each kind a switch with its glyph, kept in `preferences` under `email.` keys, read as the
+ * page opens and written at once; a kind never chosen takes its default. A switch whose write
+ * failed goes back, and says so.
+ */
+@Composable
+private fun EmailsSheet(chosen: Map<String, Boolean>, paused: Boolean, onClose: () -> Unit, changed: (Map<String, Boolean>) -> Unit) {
+  val notifications = rememberNotifications()
+  val account = LocalAccount.current
+  val profile by account.profile.collectAsStateWithLifecycle()
+  val user by account.user.collectAsStateWithLifecycle()
+  val scope = rememberCoroutineScope()
+  var held by remember { mutableStateOf(chosen) }
+  var notSaved by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) { notifications.readEmails()?.let { held = it; changed(it) } }
+  val address = profile?.email ?: user?.email
+  Sheet(onDismiss = onClose, detents = Detents.Large, ground = groundOfGroups) {
+    SheetBar(stringResource(R.string.emails), trailing = { BarWord(stringResource(R.string.done), onClose) })
+    Spacer(Modifier.size(WSTokens.Space.sm))
+    GroupedSection(
+      footer = address?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.emails_address, it) },
+      rows =
+        Notifications.EMAILS.map { kind ->
+          {
+            val on = held[kind.key] ?: kind.on
+            SwitchRow(stringResource(kind.title), on, glyph = kind.glyph, enabled = !paused) {
+              val was = held
+              held = held + (kind.key to !on)
+              changed(held)
+              scope.launch {
+                if (!notifications.setEmail(kind.key, !on)) {
+                  held = was
+                  changed(was)
+                  notSaved = true
+                }
+              }
+            }
+          }
+        },
+    )
+  }
+  if (notSaved) {
+    AlertDialog(
+      onDismissRequest = { notSaved = false },
+      title = { Text(stringResource(R.string.not_saved_short)) },
+      confirmButton = { TextButton(onClick = { notSaved = false }) { Text(stringResource(R.string.ok)) } },
+    )
   }
 }

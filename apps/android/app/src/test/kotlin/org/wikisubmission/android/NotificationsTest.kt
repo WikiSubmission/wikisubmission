@@ -9,7 +9,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.wikisubmission.android.features.notifications.Channels
 import org.wikisubmission.android.features.notifications.Choices
+import org.wikisubmission.android.features.notifications.Notifications
 import org.wikisubmission.android.features.notifications.Message
 import org.wikisubmission.android.features.notifications.NotifyGroup
 
@@ -61,5 +63,34 @@ class NotificationsTest {
     assertNull(Message.of(mapOf("body" to "x")))
     assertEquals("announcements", Message.of(mapOf("title" to "x", "group" to "nope", "path" to ""))!!.group)
     assertNull(Message.of(mapOf("title" to "x", "path" to ""))!!.path)
+  }
+
+  @Test
+  fun anAccountsSoundIsOneOfTheAppsOrThePhones() {
+    assertEquals("oud-reminder", Choices.of(listOf("notify.sound" to JsonPrimitive("oud-reminder"))).sound)
+    assertNull(Choices.of(listOf("notify.sound" to JsonPrimitive("default"))).sound)
+    assertNull(Choices.of(listOf("notify.sound" to JsonPrimitive("trumpet"))).sound)
+    assertNull(Choices.of(emptyList()).sound)
+  }
+
+  @Test
+  fun aGuestsSettingsCarryTheSoundAndThePhonesIsDefault() {
+    val choices = NotifyGroup.entries.associateWith { true }
+    assertEquals("gentle-daf", Choices.guestSettings(choices, { true }, false, 10, false, "gentle-daf")["notify.sound"]!!.jsonPrimitive.content)
+    assertEquals("default", Choices.guestSettings(choices, { true }, false, 10, false, null)["notify.sound"]!!.jsonPrimitive.content)
+  }
+
+  @Test
+  fun aSoundHasItsOwnChannelsAndThePhonesKeepsThePlainIds() {
+    assertEquals("prayer", Channels.id("prayer", null))
+    assertEquals("prayer.brass-chime", Channels.id("prayer", "brass-chime"))
+    assertEquals(listOf("brass-chime", "courtyard-bell", "gentle-daf", "lantern-bells", "oud-and-bells", "oud-reminder"), Notifications.SOUNDS.map { it.id })
+  }
+
+  @Test
+  fun emailsCountAsOnByTheirDefaultsUntilChosen() {
+    assertEquals(2, Notifications.emailsOn(emptyMap()))
+    assertEquals(3, Notifications.emailsOn(mapOf("email.prayer" to true)))
+    assertEquals(0, Notifications.emailsOn(mapOf("email.announcements" to false, "email.account" to false)))
   }
 }

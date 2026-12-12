@@ -23,6 +23,12 @@ export interface GuestDevice {
  * new token, on signing out. The database's cap on new guest devices across everyone stays. */
 export const GUEST_REGISTRATIONS_PER_HOUR = 30;
 
+const DEFAULT_LABEL: Record<DeviceKind, string> = {
+  apns: "iPhone",
+  fcm: "Android",
+  web: "Browser",
+};
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (value: unknown, most: number) =>
   typeof value === "string" && value.length > 0 && value.length <= most ? value : undefined;
@@ -39,7 +45,7 @@ export function guestDevice(input: unknown): GuestDevice | { error: string } {
   const device: GuestDevice = {
     kind,
     address,
-    label: text(body.label, 200)?.trim().slice(0, 60) || (kind === "web" ? "Browser" : "iPhone"),
+    label: text(body.label, 200)?.trim().slice(0, 60) || DEFAULT_LABEL[kind],
     hour12: typeof body.hour12 === "boolean" ? body.hour12 : true,
   };
   if (kind === "web") {
@@ -49,7 +55,7 @@ export function guestDevice(input: unknown): GuestDevice | { error: string } {
     if (!isWebPushEndpoint(address) || !p256dh || !auth)
       return { error: "This browser's push service is not one we send to." };
     device.keys = { p256dh, auth };
-  } else {
+  } else if (kind === "apns") {
     if (body.environment !== "production" && body.environment !== "sandbox")
       return { error: "An app's environment, production or sandbox." };
     device.environment = body.environment;

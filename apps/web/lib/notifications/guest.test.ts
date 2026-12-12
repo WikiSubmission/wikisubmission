@@ -31,7 +31,7 @@ test("a phone's registration reads as the database takes it", () => {
 
 test("what is not a device is refused, and a malformed id is dropped", () => {
   assert.ok("error" in guestDevice(null));
-  assert.ok("error" in guestDevice({ kind: "fcm", address: "x" }));
+  assert.ok("error" in guestDevice({ kind: "gcm", address: "x" }));
   assert.ok("error" in guestDevice({ kind: "apns", address: "x" }));
   assert.ok(
     "error" in
@@ -74,4 +74,11 @@ test("callers with nothing in the hour are swept", () => {
   for (let i = 0; i < 50; i++) limit.take(`caller-${i}`, 0);
   limit.take("later", 3_600_001);
   assert.equal(limit.size, 1);
+});
+
+test("an Android phone registers by its token, with no environment", () => {
+  const device = guestDevice({ kind: "fcm", address: "fcm-token", app_version: "1.0 (1)" });
+  assert.ok(!("error" in device));
+  assert.equal(device.label, "Android");
+  assert.equal(device.environment, undefined);
 });

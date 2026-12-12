@@ -5,7 +5,7 @@
 # passes them as build arguments, so each is declared here as an ARG.
 
 # Node pinned by version and digest, as the Deno images are; move both lines together.
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS base
+FROM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS base
 WORKDIR /repo
 # pnpm at the version packageManager names in the root package.json, installed with npm: Node
 # stops bundling corepack from 25 on.
@@ -45,7 +45,7 @@ COPY --from=prune /repo/out/full/ ./
 COPY tsconfig.base.json tsconfig.react.json ./
 RUN pnpm --filter @ws/web build
 
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS run
+FROM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS run
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0

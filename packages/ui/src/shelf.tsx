@@ -21,13 +21,15 @@ const SIZE = { extraLarge: "shelf-xl", large: "shelf-lg", regular: "", fit: "she
  * `rows` lays the cards in that many rows that scroll as one, filled a row at a time in the order
  * given (the suras, 1 to 38 across the first row), the arrows at the middle of them all. With
  * `flow="column"` they fill a column at a time instead (1 to 4 down the first), for rows short
- * enough that a column reads as one glance and a swipe moves on through the order.
+ * enough that a column reads as one glance and a swipe moves on through the order. `close` sets
+ * the cards nearer one another than a row's own gap, as Music's featured cards stand.
  */
 export function Shelf({
   label,
   size = "regular",
   rows = 1,
   flow = "row",
+  close = false,
   children,
   className,
 }: {
@@ -38,6 +40,8 @@ export function Shelf({
   rows?: number;
   /** Whether several rows fill across a row at a time or down a column at a time. */
   flow?: "row" | "column";
+  /** The cards nearer one another than a row's own gap. */
+  close?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -75,6 +79,7 @@ export function Shelf({
         className={cn(
           "shelf-row scroll-quiet",
           SIZE[size],
+          close && "shelf-close",
           rows > 1 && "shelf-rows",
           rows > 1 && flow === "column" && "shelf-rows-down",
         )}

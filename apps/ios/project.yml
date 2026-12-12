@@ -34,7 +34,7 @@ settings:
     # App Store requires. Raised past each version Apple has approved, which closes that version to
     # new builds. The build number, CURRENT_PROJECT_VERSION, comes from Config/Env.xcconfig,
     # which scripts/env.mjs writes from the commit count, through the configFiles above.
-    MARKETING_VERSION: "4.16"
+    MARKETING_VERSION: "4.17"
 
 targets:
   WikiSubmission:

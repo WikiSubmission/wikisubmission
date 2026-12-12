@@ -118,7 +118,9 @@ the conversation that follows draw on the same material.
   searching" past three seconds, `SEARCH_STATUS`) are said to a screen reader alone. A failed
   ranked search says "Matches by meaning are unavailable right now" where the word matches are
   in and "Search is unavailable right now" where nothing is, in the results' place as the
-  site's empty state with Try again, as every failed read is said. The results wait up
+  site's empty state with Try again, as every failed read is said. A read still out at 15
+  seconds counts as failed and stops, on both platforms, so a connection that trickles ends in
+  Try again rather than placeholders that never leave. The results wait up
   to 1.2 seconds from the start for the overview, so one written ahead arrives with them; one
   being written unfolds into place above them later, and one with nothing useful to say never
   shows. A search that found nothing is a state of its own (`WaysOn`): what was searched and
@@ -203,6 +205,8 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-11: A search gives up at 15 seconds: on a poor connection a read never errors, and
+  the placeholders stood for good.
 - 2026-12-06: Recent holds the latest chats among the rest; Chats alone stands beside Ask.
 - 2026-12-06: Where a passage is reads as written ("Sura 15, The Hijr Valley"), not in small
   capitals.

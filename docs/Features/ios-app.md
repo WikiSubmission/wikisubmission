@@ -254,7 +254,8 @@ in its own room.
 - One `Player` for the app, with the lock screen's controls. On iOS 26.1 the mini player rides the
   tab bar as its bottom accessory; before that it floats above. A ring in the accent round its
   artwork (`PlayRing`) shows how far it has played: a recitation over its whole queue, anything
-  else over the one item. A call or another app's audio
+  else over the one item. While a verse plays, a reciter menu stands before play or pause and
+  changes the voice from the verse playing (`quran-data.md`). A call or another app's audio
   pauses it and it resumes when the system says to; headphones taken out pause it.
 - Audio comes from the public `quran-audio` bucket (`<reciter>/<chapter>-<verse>.mp3`) and the
   public `music` bucket.

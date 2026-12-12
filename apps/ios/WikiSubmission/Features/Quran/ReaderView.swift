@@ -53,8 +53,8 @@ struct ReaderView: View {
   @State private var following: Task<Void, Never>?
   /// When the page's last glide comes to rest, so the next move waits for it.
   @State private var glide = Glide()
-  /// Whether the page follows the verse recited, let go once the reader moves the page by hand,
-  /// and which way the verse recited lies while it is out of sight (`JumpToLive`).
+  /// Whether the page follows the verse recited, let go once the reader moves the page by hand
+  /// past a nudge, and which way the verse recited lies while it is out of sight (`JumpToLive`).
   @State private var follow = Follow()
   /// The bookmarks, raised over the page once one is added here.
   @State private var bookmarking = false
@@ -94,6 +94,9 @@ struct ReaderView: View {
   /// the same place verse after verse, as Music holds the line sung, so the eye stays put and the
   /// page moves beneath it.
   private static let steady = UnitPoint(x: 0.5, y: 0.12)
+  /// How far the reader's hand moves the page before it is let go: a line or two read on is a
+  /// nudge, past this a move away.
+  private static let deliberate = WSTokens.Space.xl * 2
 
   /// What is read and in what; a change reads it again.
   private var reading: [String] {
@@ -147,9 +150,10 @@ struct ReaderView: View {
           // A place chosen by hand is the reader's: the recitation no longer pulls the page.
           letGo()
         }
-        // The page moved by hand lets the recitation go on without pulling it back, until the
-        // reader asks for the verse again or it comes back into view.
-        .onScrollTouched { letGo() }
+        // The page moved by hand, past a nudge, lets the recitation go on without pulling it back,
+        // until the reader asks for the verse again or a new recitation begins. A nudge of a few
+        // points to read a line is not a move away, and the page's own glide is never a hand.
+        .onScrollTaken(beyond: Self.deliberate) { letGo() }
         // Where a link or a step landed, once the sura is laid out: the scroll's own position
         // first, which a lazy stack honors before it has built the rows, then the reader's.
         .task(id: landing) {
@@ -207,7 +211,9 @@ struct ReaderView: View {
         // the reader with it. A verse in the paragraph already followed leaves the page where it
         // is, and so does the first verse of a recitation begun on the screen, so Listen never
         // pulls the opening away. Once the reader moves the page by hand it is let go (`follow`):
-        // the page stays where they took it and the way back to the verse is offered over it.
+        // the page stays where they took it, verse after verse, and the way back to the verse is
+        // offered over it while the verse is out of sight. The recitation running on keeps it let
+        // go; a new one, or a step to a verse that is not the next, takes the page up again.
         .onChange(of: player.current?.id) { old, id in
           guard let id, let key = VerseKey(id) else {
             follow.take()
@@ -217,6 +223,7 @@ struct ReaderView: View {
             let place = anchor(for: key, in: text)
             follow.live = place
             let was = old.flatMap(VerseKey.init).map { anchor(for: $0, in: text) }
+            if follow.letGo, let old, !Self.runsOn(from: old, to: id, in: player.queue) { follow.take() }
             guard place != was else { return }
             // One move at a time: the next verse's move replaces this one's.
             following?.cancel()
@@ -230,8 +237,9 @@ struct ReaderView: View {
               guard !Task.isCancelled, player.current?.id == id else { return }
               let shown = inView.ids.contains(place)
               if follow.letGo {
-                // Let go, the page stays; the verse coming back into sight takes the page up again.
-                if shown { follow.take() } else { follow.away = Self.side(of: place, in: inView, sura: chapter.chapterNumber) }
+                // Let go, the page stays where the reader took it, the verse in sight or not; the
+                // way back stands only while it is out of sight.
+                follow.away = shown ? nil : Self.side(of: place, in: inView, sura: chapter.chapterNumber)
                 return
               }
               if was == nil, shown { return }
@@ -241,9 +249,14 @@ struct ReaderView: View {
             router.replaceSura(chapter.chapterNumber, with: .sura(key.chapter))
           }
         }
-        // The way back to the verse recited, while the page has been taken elsewhere by hand.
+        // The way back to the verse recited, while the page has been taken elsewhere by hand, or
+        // the way to it while it is recited in another sura, which opens the reader there.
         .overlay(alignment: .bottom) {
-          JumpToLive(follow: follow, verse: player.current.flatMap { VerseKey($0.id) }.flatMap { $0.chapter == chapter.chapterNumber ? $0 : nil }) { key in
+          JumpToLive(follow: follow, verse: player.current.flatMap { VerseKey($0.id) }, sura: chapter.chapterNumber, hidden: selecting) { key in
+            guard key.chapter == chapter.chapterNumber else {
+              router.read(key)
+              return
+            }
             follow.take()
             following?.cancel()
             following = Task { @MainActor in
@@ -254,19 +267,16 @@ struct ReaderView: View {
           }
           .padding(.bottom, WSTokens.Space.sm)
         }
-        // The verse recited coming back into sight under the reader's hand takes the page up
-        // again; leaving it, the way back is offered at once.
+        // While let go, the way back stands only while the verse recited is out of sight: it
+        // goes as the reader's hand brings the verse into view and comes back as it leaves. The
+        // page still stays theirs; only the way back or a new recitation takes it up again.
         .onAppear {
           let sura = chapter.chapterNumber
           let follow = self.follow
           let rows = inView
           rows.seen = { place, visible in
-            guard place == follow.live else { return }
-            if visible {
-              follow.take()
-            } else if follow.letGo {
-              follow.away = Self.side(of: place, in: rows, sura: sura)
-            }
+            guard place == follow.live, follow.letGo else { return }
+            follow.away = visible ? nil : Self.side(of: place, in: rows, sura: sura)
           }
         }
       }
@@ -541,11 +551,23 @@ struct ReaderView: View {
     }
   }
 
+  /// Whether the recitation ran on from `old` to `id`, the item after it in the list playing, as a
+  /// recitation goes verse by verse, rather than starting anew or stepping elsewhere. A list
+  /// without `old` is the next sura run on into.
+  private static func runsOn(from old: String, to id: String, in queue: [Player.Item]) -> Bool {
+    guard let i = queue.firstIndex(where: { $0.id == old }) else { return queue.first?.id == id }
+    return queue.indices.contains(i + 1) && queue[i + 1].id == id
+  }
+
   /// The reader took the page by hand while this sura is recited: the page is theirs until they
-  /// ask for the verse again or it comes back into sight.
+  /// ask for the verse again or a new recitation begins.
   private func letGo() {
     guard player.current.flatMap({ VerseKey($0.id) })?.chapter == chapter.chapterNumber else { return }
     follow.letGo = true
+    // A verse already gone from sight as the hand passed the nudge offers the way back at once.
+    if let live = follow.live, !inView.ids.contains(live) {
+      follow.away = Self.side(of: live, in: inView, sura: chapter.chapterNumber)
+    }
   }
 
   /// Which way a row or paragraph lies from what stands on the screen: below where it comes after
@@ -759,7 +781,7 @@ private struct Opening: View {
       CoverHead(
         visual: "sura-\(chapter.chapterNumber)", tone: ChapterTile.tone(chapter.chapterNumber), space: space, up: $heroUp,
         name: chapter.title, subtitle: chapter.titleTransliterated, facts: chapter.facts,
-        choices: Chapter.choices, recent: Chapter.recentChoices, current: "\(chapter.chapterNumber)",
+        choices: Chapter.choices, current: "\(chapter.chapterNumber)",
         choose: { id in if let n = Int(id) { router.replaceTop(with: .sura(n)) } }
       )
       if let basmalah = text.basmalah {
@@ -978,41 +1000,89 @@ final class Follow {
 }
 
 extension View {
-  /// Calls `touched` as the person puts a finger on this scroll, from iOS 18, where a scroll
-  /// reports its phase; before, a hand cannot be told from the app's own glide.
+  /// Calls `taken` once the person's hand has moved this scroll more than `beyond` points, from
+  /// iOS 18, where a scroll reports its phase; before, a hand cannot be told from the app's own
+  /// glide. A drag and the coast after it are one move, measured from where the finger first
+  /// took the page; the app's own scroll (`animating`) is never a hand.
   @ViewBuilder
-  func onScrollTouched(_ touched: @escaping () -> Void) -> some View {
+  func onScrollTaken(beyond: CGFloat, _ taken: @escaping () -> Void) -> some View {
     if #available(iOS 18, *) {
-      onScrollPhaseChange { _, phase in
-        if phase == .interacting { touched() }
-      }
+      modifier(ScrollTaken(beyond: beyond, taken: taken))
     } else {
       self
     }
   }
 }
 
-/// The way back to the verse recited, while the reader has taken the page elsewhere: a small glass
-/// capsule at the page's foot, above the bars, with the verse and which way it lies. Gone once the
-/// page follows again.
+@available(iOS 18, *)
+private struct ScrollTaken: ViewModifier {
+  let beyond: CGFloat
+  let taken: () -> Void
+  /// Where the hand took the page, while it moves it. A class, so a write redraws nothing.
+  @State private var hand = Hand()
+
+  @MainActor
+  final class Hand {
+    var from: CGFloat?
+  }
+
+  func body(content: Content) -> some View {
+    content
+      .onScrollPhaseChange { _, phase, context in
+        switch phase {
+        case .tracking, .interacting:
+          if hand.from == nil { hand.from = context.geometry.contentOffset.y }
+        case .decelerating:
+          break
+        default:
+          hand.from = nil
+        }
+      }
+      .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { _, y in
+        guard let from = hand.from, abs(y - from) > beyond else { return }
+        hand.from = nil
+        taken()
+      }
+  }
+}
+
+/// The way back to the verse recited, while the reader has taken the page elsewhere and the verse
+/// is out of sight: a small glass capsule at the page's foot, above the bars, with the verse and
+/// which way it lies. Gone once the page follows again or the verse is back in sight. With the verse recited in another sura, the same capsule stands with that
+/// verse and an arrow forward, and opens the reader there. Never while verses are chosen.
 private struct JumpToLive: View {
   let follow: Follow
+  /// The verse recited, in whatever sura.
   let verse: VerseKey?
+  /// The sura on the page.
+  let sura: Int
+  let hidden: Bool
   let jump: (VerseKey) -> Void
+
+  /// The arrow the capsule shows, none while it is gone.
+  private var arrow: String? {
+    guard !hidden, let verse else { return nil }
+    if verse.chapter != sura { return "arrow.forward" }
+    return follow.away.map { $0 == .below ? "arrow.down" : "arrow.up" }
+  }
 
   var body: some View {
     Group {
-      if let side = follow.away, let verse {
+      if let arrow, let verse {
         Button { jump(verse) } label: {
-          Label(verse.description, systemImage: side == .below ? "arrow.down" : "arrow.up")
+          Label(verse.description, systemImage: arrow)
             .monospacedDigit()
         }
         .glassAction(size: .small)
-        .accessibilityLabel("Back to verse \(verse.description)")
+        .accessibilityLabel(
+          verse.chapter == sura
+            ? String(localized: "Back to verse \(verse.description)")
+            : String(localized: "Go to verse \(verse.description)")
+        )
         .transition(.scale(scale: 0.8).combined(with: .opacity))
       }
     }
-    .animation(.easeOut(duration: WSTokens.Motion.fast), value: follow.away)
+    .animation(.easeOut(duration: WSTokens.Motion.fast), value: arrow)
   }
 }
 

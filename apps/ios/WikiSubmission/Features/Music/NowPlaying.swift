@@ -710,20 +710,43 @@ private struct AirPlayButton: UIViewRepresentable {
 /// The voices in a menu, each language a section of its own under its name ("English", "Arabic"),
 /// in the order the catalog keeps, the chosen voice checked. Each voice is a toggle in its
 /// language's section: an inline picker there makes a section of its own, which drops the name.
+/// A voice still being recorded carries a compact "In progress" pill on its line, `TagPill` drawn
+/// as the item's image, since a menu sets only text and an image; VoiceOver hears "Tina, in
+/// progress".
 struct ReciterChoices: View {
   @Binding var selection: String
   let reciters: [Reciter]
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.displayScale) private var scale
 
   var body: some View {
+    let pill = inProgressPill
     ForEach(languages, id: \.self) { language in
       Section(NowPlaying.languageLabel(language)) {
         ForEach(reciters.filter { $0.language == language }) { r in
           Toggle(isOn: Binding(get: { selection == r.id }, set: { if $0 { selection = r.id } })) {
-            Text(r.isInProgress ? "\(r.shown), in progress" : r.shown)
+            if r.isInProgress, let pill {
+              Label {
+                Text(r.shown)
+              } icon: {
+                Image(uiImage: pill).renderingMode(.original)
+              }
+              .accessibilityLabel("\(r.shown), in progress")
+            } else {
+              Text(r.isInProgress ? "\(r.shown), in progress" : r.shown)
+            }
           }
         }
       }
     }
+  }
+
+  /// The pill as a picture in the menu's appearance, drawn once for every voice that needs it.
+  @MainActor private var inProgressPill: UIImage? {
+    guard reciters.contains(where: \.isInProgress) else { return nil }
+    let renderer = ImageRenderer(content: TagPill(tag: "In progress").environment(\.colorScheme, scheme))
+    renderer.scale = scale
+    return renderer.uiImage
   }
 
   private var languages: [String] {

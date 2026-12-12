@@ -1,7 +1,9 @@
 "use client";
 
+import { designTokens } from "@ws/tokens";
 import { useToast } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   type ReactNode,
@@ -33,10 +35,26 @@ const STEADY = 0.25;
 const INTENT_MS = 600;
 /** How long a scroll rests before the page asks whether the reader has left the verse playing. */
 const SETTLED_MS = 150;
+/**
+ * How far the reader's own scroll moves the page before it lets the verse playing go: a line or
+ * two read on is a nudge, past this a move away.
+ */
+const DELIBERATE = designTokens.space.xl * 2;
 /** The keys that scroll a page. */
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
 type Place = { chapter: number; verse: number };
+
+/**
+ * A sura's page at a verse, which it lands on, keeping the reader's query but a verse or chat
+ * raised over it. A sura's opening (verse 0, the Basmalah) lands at its first verse.
+ */
+export function suraAt({ chapter, verse }: Place) {
+  const query = new URLSearchParams(window.location.search);
+  for (const k of ["open", "ask"]) query.delete(k);
+  query.set("verse", String(Math.max(1, verse)));
+  return `/quran/${chapter}?${query}`;
+}
 
 /** What a verse scrolls in, the sheet's body it is drawn in or the window, and the part in view. */
 function viewOf(el: HTMLElement) {
@@ -81,18 +99,21 @@ export interface RecitationValue {
   /**
    * Recite only the verses a recitation in progress has, from a sura on (the first where none
    * is named) through every recorded sura after it, passing over its gaps. `suras` maps each
-   * recorded sura to its verses, in order. Playing from a verse (`play`) ends it.
+   * recorded sura to its verses, in order. Playing from a verse (`play`) ends it. Returns the
+   * verse it starts at, null where there is none.
    */
-  playRecorded: (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => void;
+  playRecorded: (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => Place | null;
   toggle: () => void;
   /** The verse before or after. */
   step: (by: 1 | -1) => void;
   stop: () => void;
   /**
-   * Whether the page keeps the verse playing in view. Scrolling away from it lets it go; playing
-   * from a press, a new sura, or bringing the verse back into view takes it up again.
+   * Whether the page has been let go and the verse playing is out of view, so the way back to it
+   * shows. The reader's own scroll past a nudge lets the page go, and it stays let go verse after
+   * verse, the verse in view or not; playing from a press, a new sura, or the way back takes it up
+   * again.
    */
-  following: boolean;
+  away: boolean;
   /** Back to the verse playing, followed again. False where it is not on the page. */
   rejoin: () => boolean;
 }
@@ -145,8 +166,9 @@ const write = (key: string, value: string) => {
  * after the last), or, with repeat on, starts the sura again. The verse playing is marked on the
  * page (`data-recited`, the highlight in every mode): when playing starts, or reaches a new sura,
  * the page glides to it, and after that it follows, keeping each verse at a steady place in the
- * upper part of the view rather than letting it drift to the foot. A reader who scrolls away from
- * it is left there, with a way back (`rejoin`). The system's controls (a lock screen, a headset)
+ * upper part of the view rather than letting it drift to the foot. A reader who scrolls the page
+ * past a nudge is left there, verse after verse, with a way back (`rejoin`) while the verse playing
+ * is out of view. The system's controls (a lock screen, a headset)
  * pause it and step it. The reciter and repeat are the reader's choices,
  * kept in this browser; Callum (DEFAULT_RECITER) until one is chosen. Files stream straight
  * from Storage's public bucket. It shares the sound with the site's music: whichever begins, the
@@ -180,11 +202,15 @@ export function RecitationProvider({
   const only = useRef<ReadonlyMap<number, readonly number[]> | null>(null);
   const [browsing, setBrowsing] = useState(false);
   const { toast, show } = useToast();
+  const router = useRouter();
   // Set when playing starts from a press, so the page glides to that verse whatever is in view.
   const started = useRef(false);
   const [following, setFollowing] = useState(true);
   const followingNow = useRef(true);
   followingNow.current = following;
+  // Let go, whether the verse playing is out of view.
+  const [outOfView, setOutOfView] = useState(false);
+  const away = !following && outOfView;
 
   useEffect(() => {
     setChosen(read(KEPT_RECITER));
@@ -315,10 +341,12 @@ export function RecitationProvider({
     (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => {
       const from = chapter ?? suras.keys().next().value;
       const verse = from === undefined ? undefined : suras.get(from)?.[0];
-      if (from === undefined || verse === undefined) return;
+      if (from === undefined || verse === undefined) return null;
       only.current = suras;
       started.current = true;
-      load({ chapter: from, verse });
+      const place = { chapter: from, verse };
+      load(place);
+      return place;
     },
     [load],
   );
@@ -403,7 +431,10 @@ export function RecitationProvider({
     metReturn.current = returned;
     const glide = started.current || back || shownIn.current !== current.chapter;
     started.current = false;
-    if (glide) setFollowing(true);
+    if (glide) {
+      setFollowing(true);
+      setOutOfView(false);
+    }
     const follow = glide || followingNow.current;
     let el: HTMLElement | null = null;
     let frame = 0;
@@ -417,6 +448,7 @@ export function RecitationProvider({
       shownIn.current = current.chapter;
       el.setAttribute("data-recited", "");
       if (follow) bringToSteady(el);
+      else setOutOfView(!inView(el));
     };
     mark();
     return () => {
@@ -425,28 +457,45 @@ export function RecitationProvider({
     };
   }, [current, returned]);
 
-  // A scroll of the reader's own (a wheel, a touch, a key) that leaves the verse playing out of
-  // view lets it go; one that brings it back into view follows it again. The page's own glides
-  // come with no wheel, touch or key, so they never count.
+  // A scroll of the reader's own (a wheel, a touch, a key) that moves the page past a nudge lets
+  // the verse playing go; the page then stays where the reader takes it until the way back or a
+  // new recitation. A nudge of a few lines is measured from where the reader's scroll began, and
+  // the page's own glides come with no wheel, touch or key, so they never count. Once a scroll
+  // rests, the page notes whether the verse playing is out of view, which the way back shows for.
   const playing = current !== null;
   useEffect(() => {
     if (!playing) return;
     let intent = 0;
     let timer = 0;
+    // Each scroller's last place, so a scroll by hand is measured from where it stood before.
+    const last = new Map<EventTarget, number>();
+    let from: { target: EventTarget; y: number } | null = null;
     const mine = () => {
       intent = performance.now();
     };
     const onKey = (e: KeyboardEvent) => {
       if (SCROLL_KEYS.has(e.key)) mine();
     };
-    const onScroll = () => {
-      if (performance.now() - intent > INTENT_MS) return;
+    const settle = () => {
+      from = null;
+      if (followingNow.current) return;
+      const place = at.current;
+      const el = place && document.getElementById(`${place.chapter}:${place.verse}`);
+      setOutOfView(el ? !inView(el) : true);
+    };
+    const onScroll = (e: Event) => {
+      const target = e.target ?? document;
+      const y = target instanceof HTMLElement ? target.scrollTop : window.scrollY;
+      const before = last.get(target) ?? y;
+      last.set(target, y);
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const place = at.current;
-        const el = place && document.getElementById(`${place.chapter}:${place.verse}`);
-        if (el) setFollowing(inView(el));
-      }, SETTLED_MS);
+      timer = window.setTimeout(settle, SETTLED_MS);
+      if (performance.now() - intent > INTENT_MS) return;
+      if (from?.target !== target) from = { target, y: before };
+      if (followingNow.current && Math.abs(y - from.y) > DELIBERATE) {
+        followingNow.current = false;
+        setFollowing(false);
+      }
     };
     const quiet = { passive: true, capture: true } as const;
     window.addEventListener("wheel", mine, quiet);
@@ -466,6 +515,7 @@ export function RecitationProvider({
   const rejoin = useCallback(() => {
     const place = at.current;
     setFollowing(true);
+    setOutOfView(false);
     const el = place && document.getElementById(`${place.chapter}:${place.verse}`);
     if (!el) return false;
     bringToSteady(el);
@@ -513,7 +563,7 @@ export function RecitationProvider({
       toggle,
       step,
       stop,
-      following,
+      away,
       rejoin,
     }),
     [
@@ -531,7 +581,7 @@ export function RecitationProvider({
       toggle,
       step,
       stop,
-      following,
+      away,
       rejoin,
     ],
   );
@@ -548,7 +598,10 @@ export function RecitationProvider({
           titles={titles}
           onPlay={(suras, chapter) => {
             setBrowsing(false);
-            playRecorded(suras, chapter);
+            // The reader goes where the recitation starts, so the page follows it from there; the
+            // full player, if up, stays up.
+            const from = playRecorded(suras, chapter);
+            if (from) router.push(suraAt(from));
           }}
         />
       ) : null}

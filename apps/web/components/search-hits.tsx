@@ -166,6 +166,11 @@ export interface NamedSura {
 const READING_MS = 350;
 /** How long a search runs before the status says it is still searching. */
 const SLOW_MS = 3000;
+/**
+ * How long a search runs before it counts as failed: on a connection that trickles a read never
+ * errors, and the results' shapes would stand for good.
+ */
+const GIVE_UP_MS = 15000;
 /** The least the stages stand, so the results never flash in over them. */
 const STAGED_MS = 900;
 /**
@@ -432,12 +437,20 @@ export function StagedSearch({
   // biome-ignore lint/correctness/useExhaustiveDependencies: a retry repeats the same search
   useEffect(() => {
     const asking = new AbortController();
+    const deadline = setTimeout(() => {
+      setFailed(true);
+      asking.abort();
+    }, GIVE_UP_MS);
     searchEverything(query, scope, { ...(count ? { count } : {}), signal: asking.signal })
       .then((r) => setHits(r.hits))
       .catch(() => {
         if (!asking.signal.aborted) setFailed(true);
-      });
-    return () => asking.abort();
+      })
+      .finally(() => clearTimeout(deadline));
+    return () => {
+      clearTimeout(deadline);
+      asking.abort();
+    };
   }, [query, scope, count, attempt]);
 
   useEffect(() => {
@@ -503,6 +516,10 @@ export function StagedSearch({
   useEffect(() => {
     if (!wanted || whole[wanted]) return;
     const asking = new AbortController();
+    const deadline = setTimeout(() => {
+      setWhole((w) => ({ ...w, [wanted]: "failed" }));
+      asking.abort();
+    }, GIVE_UP_MS);
     searchEverything(query, wanted, { signal: asking.signal })
       // A section's search reaches what everything shows apart (the Quran's appendices).
       .then((r) =>
@@ -510,8 +527,12 @@ export function StagedSearch({
       )
       .catch(() => {
         if (!asking.signal.aborted) setWhole((w) => ({ ...w, [wanted]: "failed" }));
-      });
-    return () => asking.abort();
+      })
+      .finally(() => clearTimeout(deadline));
+    return () => {
+      clearTimeout(deadline);
+      asking.abort();
+    };
   }, [wanted, whole, query]);
   // Nothing anywhere, said in the status rather than as a page of its own.
   const nothing =

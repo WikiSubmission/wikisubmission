@@ -107,6 +107,7 @@ export {
   PlayGlyph,
   PlusGlyph,
   QueueGlyph,
+  ReciterGlyph,
   RecordingGlyph,
   RefreshGlyph,
   RepeatGlyph,

@@ -2,9 +2,9 @@ import SwiftUI
 import WSTokens
 
 /// The head of a Music page, as the Quran tab opens (`QuranHead`): the featured tracks as a row of
-/// cards that swipes, each the width of the page less a little so the next shows at the edge;
-/// then the ways in that need no choosing, in glass: Favorites, on all of Music, and Shuffle,
-/// every track in an order of chance. The site's Music page opens the same (`MusicHead`).
+/// cards that swipes, close together, each the width of the page less a little so the next shows
+/// at the edge; then the ways in that need no choosing, in glass: Favorites, on all of Music, and
+/// Shuffle, every track in an order of chance. The site's Music page opens the same (`MusicHead`).
 struct MusicHead: View {
   let featured: [Track]
   let tracks: [Track]
@@ -18,7 +18,7 @@ struct MusicHead: View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       if !featured.isEmpty {
         ScrollView(.horizontal) {
-          HStack(spacing: WSTokens.Space.sm) {
+          HStack(spacing: WSTokens.Space.xs / 2) {
             ForEach(featured) { track in
               FeaturedCard(track: track, list: featured)
                 .containerRelativeFrame(.horizontal) { length, _ in length - WSTokens.Space.lg }
@@ -52,10 +52,11 @@ struct MusicHead: View {
 }
 
 /// A featured track on its card, as the Quran tab's day card stands (`DailyCard`): its artwork
-/// fills the card, shaded toward its foot (else its tone over its pixels), Featured in a clear
-/// capsule (Playing while it plays), the title and who it is by. The card itself is the press,
-/// with no Play of its own: it plays the featured tracks on from it, or plays and pauses the one
-/// already playing, as the site's card does; held, it offers the track's menu (`TrackMenu`).
+/// fills the card, shaded toward its foot; a card without artwork is its tone over its pixels,
+/// unshaded, with a note at its top trailing corner. Featured in a clear capsule (Playing while
+/// it plays), the title and who it is by. The card itself is the press, with no Play of its own:
+/// it plays the featured tracks on from it, or plays and pauses the one already playing, as the
+/// site's card does; held, it offers the track's menu (`TrackMenu`).
 struct FeaturedCard: View {
   let track: Track
   let list: [Track]
@@ -88,6 +89,15 @@ struct FeaturedCard: View {
     .frame(maxWidth: .infinity, alignment: .bottomLeading)
     .frame(height: WSTokens.Figure.hero, alignment: .bottomLeading)
     .background { art }
+    .overlay(alignment: .topTrailing) {
+      if track.artwork == nil {
+        Image(systemName: "music.note")
+          .role(WSTokens.Role.heading)
+          .foregroundStyle(WSTokens.Color.accentInk)
+          .padding(WSTokens.Space.md + WSTokens.Space.xs)
+          .accessibilityHidden(true)
+      }
+    }
     .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
     .environment(\.colorScheme, .dark)
     .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
@@ -101,7 +111,8 @@ struct FeaturedCard: View {
     .accessibilityHint(playing ? "Pauses" : "Plays")
   }
 
-  /// The artwork filling the card over its tone, or the tone's pixels where it has none.
+  /// The artwork filling the card over its tone, shaded toward its foot for the words; where it
+  /// has none, the tone's pixels with no shade.
   private var art: some View {
     ChapterTile.tone(seed: track.id)
       .overlay {
@@ -112,13 +123,15 @@ struct FeaturedCard: View {
           if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
         }
       }
-      .overlay { DailyArt.foot }
+      .overlay {
+        if track.artwork != nil { DailyArt.foot }
+      }
       .clipped()
       .accessibilityHidden(true)
   }
 }
 
-/// Tracks as the Quran tab sets its appendices (`DocumentRows`): compact rows, four to a column,
+/// Tracks as the Quran tab sets its appendices (`DocumentRows`): compact rows, six to a column,
 /// filled a column at a time and scrolling a column at a time, the columns wide enough for a
 /// title on one line, so every row is one height and the columns' rows stand level; each its
 /// artwork, its title and who it is by; a press plays it and the list on from it, a press on the
@@ -129,7 +142,7 @@ struct TrackShelf: View {
   @Environment(Player.self) private var player
 
   var body: some View {
-    RowShelf(items: tracks, size: .cards) { track in
+    RowShelf(items: tracks, rows: 6, size: .cards) { track in
       Button {
         if player.current?.id == track.id { player.toggle() } else { Music.play(track, in: tracks, on: player) }
       } label: {

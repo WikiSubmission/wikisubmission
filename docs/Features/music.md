@@ -15,13 +15,14 @@ sign in.
 ## Where it lives
 
 - /music: set as the Quran's front is. At its head the featured tracks as a row of cards that
-  swipes, each its artwork in the day card's frame (`DayCover`), the card itself the press that
+  swipes, set close together, each its artwork in the day card's frame (`DayCover`), or without
+  artwork its tone unshaded with a note at its top trailing corner, the card itself the press that
   plays it (or pauses it, its capsule reading Playing), then Favorites and Shuffle in glass
-  (`MusicHead`). Then Tracks, the newest first, as compact rows four to a column on the
+  (`MusicHead`). Then Tracks, the newest first, as compact rows six to a column on the
   appendices' wider shelf, each title on one line so the rows stand level across the columns, a
   swipe settling a column on the margin (`TrackShelf`), its heading the way to every track;
-  Genres the same way; and Artists as a row of pictures. Every artwork and genre tile stands inside
-  a hairline rim (`Artwork`, `artworkEdge`).
+  Genres the same way, four to a column; and Artists as a row of pictures. Every artwork and
+  genre tile stands inside a hairline rim (`Artwork`, `artworkEdge`).
 - /music/tracks: every track, the newest first, as a list with Play and Shuffle; the app's
   Tracks page (`TracksView`) is the same.
 - /music/<genre>: the same for one genre, with Shuffle alone beneath its featured cards and no
@@ -224,6 +225,13 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-11: At the owner's request, on every platform, Tracks holds six rows to a column in
+  place of eight, and the featured cards stand closer still, half of `xs` apart.
+- 2026-12-11: At the owner's request, on both platforms, a featured card without artwork of its
+  own stands on its tone unshaded, the foot's darkening kept for artwork, with a note at its top
+  trailing corner; the featured cards stand closer together (`xs` in place of `sm`, the site's
+  `Shelf` taking `close`); and Tracks holds eight rows to a column in place of four, Genres
+  keeping four.
 - 2026-12-10: At the owner's request, the mini player goes once nothing has played for an hour,
   on both platforms, rather than coming back on every visit however long ago the track was
   heard. The hour counts from the last play, pause or choice, so a return soon after still finds

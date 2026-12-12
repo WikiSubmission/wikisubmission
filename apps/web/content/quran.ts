@@ -39,6 +39,9 @@ export const ASK_ABOUT_VERSE = "Ask";
  */
 export const backToRecited = (key: string) => `Back to ${key}`;
 
+/** The same way to the verse being recited while it is in another sura than the one shown. */
+export const goToRecited = (key: string) => `Go to verse ${key}`;
+
 /**
  * A recitation in progress reaching a verse its reciter has not recorded: it pauses there and says
  * so, offering to go on, and says when the verses after are missing too. The app says the same.

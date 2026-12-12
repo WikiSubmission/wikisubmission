@@ -312,6 +312,14 @@ final class Router {
     paths[room, default: []].append(route)
   }
 
+  /// The reader at a verse, as a recitation in another sura asks: in place of the sura on top of
+  /// the room shown, so the way back leads where the reader came from, else on top of that room.
+  /// Now Playing and other sheets stay as they are, over it.
+  func read(_ key: VerseKey) {
+    let route = Route.sura(key.chapter, verse: key.verse)
+    if case .sura = paths[room]?.last { replaceTop(with: route) } else { show(route) }
+  }
+
   /// A sura on top of a room's stack replaced by the next, as a recitation running on into it
   /// does: in the room shown where that sura is on top, else in the room where it is. Where no
   /// room has it on top (the reader is covered by another screen) nothing moves, so a recitation

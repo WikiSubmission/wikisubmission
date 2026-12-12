@@ -11,45 +11,27 @@ import WSTokens
 /// height what follows it stands on: a lazy row knows only the cards it has drawn, so in a list
 /// that lays it out again it can come out shorter than its cards and let what is under it ride up
 /// over them. A row is otherwise drawn lazily, as it comes into view.
-/// `paged` settles each swipe with an item's leading edge on the margin, as Apple Music's columns
-/// of songs do: for rows in columns (`RowShelf`), where a column stopped partway read as a list
-/// out of line.
 struct Shelf<Content: View>: View {
   /// The items' kind, which sets the gap between them; each item takes the same in `shelfItem`.
   var size: ShelfSize = .cards
   var even = false
-  var paged = false
   @ViewBuilder var content: Content
   @Environment(\.pageMargin) private var margin
 
   var body: some View {
-    settled(
-      ScrollView(.horizontal) {
-        Group {
-          if even {
-            HStack(alignment: .top, spacing: size.spacing) { content }
-              .fixedSize(horizontal: false, vertical: true)
-              .scrollTargetLayout(isEnabled: paged)
-          } else {
-            LazyHStack(alignment: .top, spacing: size.spacing) { content }
-              .scrollTargetLayout(isEnabled: paged)
-          }
+    ScrollView(.horizontal) {
+      Group {
+        if even {
+          HStack(alignment: .top, spacing: size.spacing) { content }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+          LazyHStack(alignment: .top, spacing: size.spacing) { content }
         }
       }
-      .contentMargins(.horizontal, margin, for: .scrollContent)
-      .scrollIndicators(.hidden)
-      .scrollClipDisabled()
-    )
-  }
-
-  /// The row paged by its items where `paged` asks, and free otherwise.
-  @ViewBuilder
-  private func settled<Row: View>(_ row: Row) -> some View {
-    if paged {
-      row.scrollTargetBehavior(.viewAligned)
-    } else {
-      row
     }
+    .contentMargins(.horizontal, margin, for: .scrollContent)
+    .scrollIndicators(.hidden)
+    .scrollClipDisabled()
   }
 }
 

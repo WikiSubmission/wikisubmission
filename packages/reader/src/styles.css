@@ -304,6 +304,13 @@
   .page-sheet-subbar:empty {
     display: none;
   }
+  /* Shown only where the row shares the bar's one row, on a wide page; the row's own copy otherwise. */
+  .page-sheet-row-trail {
+    display: none;
+  }
+  .page-sheet-row-own {
+    display: contents;
+  }
   /*
  * The footer holds a page's main action at the sheet's foot, the bar's fill and gloss above a
  * hairline, the page scrolling beneath it. The room kept for the dock goes, since the footer is
@@ -518,12 +525,21 @@
   /*
    * A cover's painting runs the sheet's whole width, past the column the words keep to: held to
    * the column, it left the page's black standing at each side of it. The sheet spans the window
-   * here and its body clips what passes sideways.
+   * here and its body clips what passes sideways. The dark ground it fades into runs as wide,
+   * behind the head's words: held to the column, a light page showed the painting fading into
+   * white at each side and into black within, cut straight at the column's edges.
    */
   .page-sheet[data-presentation="page"] .cover-head-art {
     --cover-max: none;
     width: 100vw;
     margin-inline: calc(50% - 50vw);
+  }
+  .page-sheet[data-presentation="page"] .cover-head:has(> .cover-head-art)::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    background-color: var(--color-page);
   }
   .reader-base[data-covered="true"] {
     transform: translateX(calc(-1 * var(--spacing-xl)));
@@ -562,6 +578,13 @@
     .page-sheet[data-presentation="page"] .page-sheet-trail {
       flex: 1 1 0;
       justify-content: flex-end;
+    }
+    /* The row's trailing controls move to the bar's trailing end (`PageSheetRowTrail`). */
+    .page-sheet[data-presentation="page"] .page-sheet-row-trail {
+      display: contents;
+    }
+    .page-sheet[data-presentation="page"] .page-sheet-row-own {
+      display: none;
     }
   }
   /*
@@ -1741,6 +1764,16 @@
     :is(.bar-float, .glass-edge):not(.segmented, .popover *) {
     background: none;
     box-shadow: none;
+  }
+  /*
+   * A bare control with words keeps the inset a bare glyph's circle gives its glyph, not its
+   * capsule's: kept, Show's chevron stood short of the menu's dots above it, and the language
+   * stood a capsule's breadth from Show with nothing drawn between them.
+   */
+  .page-sheet[data-presentation="page"]
+    .page-sheet-bar
+    .glass-edge:not(.segmented, .segmented *, .popover *) {
+    padding-inline: calc((var(--spacing-hit-sm) - var(--spacing-icon-sm)) / 2);
   }
   @media (hover: hover) {
     .page-sheet[data-presentation="page"]

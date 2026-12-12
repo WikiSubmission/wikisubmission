@@ -67,6 +67,12 @@ struct WikiSubmissionApp: App {
           do { try await Task.sleep(for: .seconds(30)) } catch { return }
         }
       }
+      // A recitation started away from the reader (Browse All) opens the reader where it begins.
+      .onChange(of: player.opening) { _, key in
+        guard let key else { return }
+        player.opening = nil
+        router.read(key)
+      }
       // A link to the site opens its screen where the app has one, the browser otherwise
       // (universal links, from the association file the site serves).
       .onOpenURL { router.open(url: $0) }

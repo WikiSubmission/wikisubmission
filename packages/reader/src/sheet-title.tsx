@@ -39,13 +39,12 @@ export function SheetTitlePicker({
   const anchor = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  // Opened on the open page's row in the whole run, centered, rather than at the top of the list
-  // or on its row under Recent.
+  // Opened on the open page's row, centered, rather than at the top of the list.
   useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() =>
-      [...(list.current?.querySelectorAll("[aria-current=page], [aria-selected=true]") ?? [])]
-        .find((row) => !row.closest("[data-recent]"))
+      list.current
+        ?.querySelector("[aria-current=page], [aria-selected=true]")
         ?.scrollIntoView({ block: "center" }),
     );
     return () => cancelAnimationFrame(frame);

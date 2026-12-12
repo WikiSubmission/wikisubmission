@@ -42,7 +42,15 @@ struct LibraryHome: View {
           .scrollIndicators(.hidden)
         }
         .task { if catalog.value == nil { await load() } }
-        .refreshable { await load() }
+        // A pull asks for a newer copy of the Library first, so an edit on the site shows.
+        .refreshable {
+          await Packs.refreshNow()
+          await load()
+        }
+        // A newer Library pack read again as it lands, the page standing as it was meanwhile.
+        .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
+          if note.object as? String == "library" { Task { await load() } }
+        }
       }
     }
     .background(WSTokens.Color.page.ignoresSafeArea())
@@ -313,6 +321,11 @@ private struct LibrarySectionView: View {
     .navigationTitle(section.value?.shelf.title ?? "")
     .navigationBarTitleDisplayMode(.large)
     .task { if section.value == nil { await load() } }
+    // A newer Library pack: the shelf shown read again, keeping the series, order and filters chosen.
+    .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in
+      guard note.object as? String == "library", let section = section.value else { return }
+      Task { await read(section) }
+    }
   }
 
   private func choose(_ shelf: LibraryShelf) {

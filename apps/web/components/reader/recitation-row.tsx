@@ -1,14 +1,15 @@
 "use client";
 
-import { DockAccessory, DockMark, DockMiniPlayer } from "@ws/reader";
-import { Artwork, Button } from "@ws/ui";
+import { DockAccessory, DockMark, DockMiniControl, DockMiniPlayer } from "@ws/reader";
+import { ArrowGlyph, Artwork, Button, ReciterGlyph } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { usePathname, useRouter } from "next/navigation";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
-import { backToRecited } from "../../content/quran";
+import { backToRecited, goToRecited } from "../../content/quran";
 import { languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
-import { useRecitation, useRecitationProgress } from "./recitation";
+import { suraAt, useRecitation, useRecitationProgress } from "./recitation";
 import { RecitationSheet } from "./recitation-sheet";
+import { ReciterMenu } from "./reciter-menu";
 
 /** A sura's own page: `/quran/2`, with its number. */
 const SURA_PATH = /^\/quran\/(\d{1,3})$/;
@@ -16,14 +17,16 @@ const SURA_PATH = /^\/quran\/(\d{1,3})$/;
 /**
  * The recitation's mini player above the dock, as the app sets it and as music's stands
  * (`DockMiniPlayer`): the sura's painting, the verse playing, and the reciter with their
- * language's letters boxed; play or pause and the verse after (the verse before too, on a desk);
- * the x that stops it. A press on it opens the full player (`RecitationSheet`), which holds the
- * reciter and Repeat. It belongs to the frame, not a page, so it stays wherever the reader goes
+ * language's letters boxed; the reciter menu, play or pause and the verse after (the verse before
+ * too, on a desk); the x that stops it. A press on it opens the full player (`RecitationSheet`),
+ * which holds the reciter too, and Repeat. It belongs to the frame, not a page, so it stays wherever the reader goes
  * while something plays: over a sura, and on the front page once the sheet is lowered. When
  * playing goes on into the next sura while the reader is on the sura that ended, the page goes on
- * with it. Once the reader scrolls away from the verse playing, a quiet glass button floats above
- * the player to go back to it, and to follow it again; where the verse is not on the page, it
- * opens the sura at the verse.
+ * with it. Once the reader has scrolled the page away, past a nudge, and the verse playing is out
+ * of view, a quiet glass button floats above the player to go back to it, and to follow it again; where the verse is not on the page, it
+ * opens the sura at the verse. On a sura's page while the verse playing is in another sura, the
+ * same button stands with that verse and an arrow on, and opens the reader there. Neither shows
+ * while verses are chosen (`data-choosing`).
  */
 export function RecitationRow() {
   const recitation = useRecitation();
@@ -50,12 +53,11 @@ export function RecitationRow() {
   if (!recitation?.reciter || !current) return null;
   const reciter = recitation.reciter;
   const key = `${current.chapter}:${current.verse}`;
+  const shown = SURA_PATH.exec(path);
+  const elsewhere = shown !== null && Number(shown[1]) !== current.chapter;
   const back = () => {
-    if (recitation.rejoin()) return;
-    const query = new URLSearchParams(window.location.search);
-    for (const k of ["open", "ask"]) query.delete(k);
-    query.set("verse", String(current.verse));
-    router.push(`/quran/${current.chapter}?${query}`);
+    if (!elsewhere && recitation.rejoin()) return;
+    router.push(suraAt(current));
   };
   return (
     <>
@@ -63,14 +65,23 @@ export function RecitationRow() {
         {/* The frame's, as the player is, so it stays over a raised sheet; it floats above the
             player rather than taking a row of its own, so nothing beneath it moves. */}
         <div data-dock-player="" className="relative w-full">
-          {recitation.following ? null : (
+          {!recitation.away && !elsewhere ? null : (
             <Button
               variant="glass"
               size="small"
               onClick={back}
-              className="enter absolute inset-x-0 bottom-full mx-auto mb-sm w-fit"
+              aria-label={elsewhere ? goToRecited(key) : undefined}
+              // Steps aside while verses are chosen, wherever the selection's bar stands.
+              className="enter absolute inset-x-0 bottom-full mx-auto mb-sm w-fit tabular-nums [:root:has([data-choosing])_&]:hidden"
             >
-              {backToRecited(key)}
+              {elsewhere ? (
+                <>
+                  <ArrowGlyph aria-hidden />
+                  {key}
+                </>
+              ) : (
+                backToRecited(key)
+              )}
             </Button>
           )}
           <Gliding
@@ -87,6 +98,20 @@ export function RecitationRow() {
               <DockMark label={languageLabel(reciter.language)}>
                 {languageMark(reciter.language)}
               </DockMark>
+            }
+            choice={
+              <ReciterMenu side="above">
+                {({ open: choosing, toggle }) => (
+                  <DockMiniControl
+                    label="Reciter"
+                    aria-haspopup="menu"
+                    aria-expanded={choosing}
+                    onClick={toggle}
+                  >
+                    <ReciterGlyph />
+                  </DockMiniControl>
+                )}
+              </ReciterMenu>
             }
             paused={recitation.paused}
             onOpen={() => setOpen(true)}

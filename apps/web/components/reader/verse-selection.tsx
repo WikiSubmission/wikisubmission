@@ -264,7 +264,12 @@ function SelectionBar({
     <>
       {/* Above the capsule, where the steps to the neighboring suras stand while nothing is chosen. */}
       <DockAccessory>
-        <div role="toolbar" aria-label="Chosen verses" className="flex w-full flex-col gap-xs">
+        <div
+          role="toolbar"
+          aria-label="Chosen verses"
+          data-choosing=""
+          className="flex w-full flex-col gap-xs"
+        >
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-xs">
             <Button variant="glass" className="justify-self-start" onClick={onDone}>
               Done

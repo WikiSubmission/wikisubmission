@@ -772,8 +772,9 @@
  */
   .shelf-row {
     --shelf-n: 2.4;
+    --shelf-gap: var(--spacing-sm);
     display: flex;
-    gap: var(--spacing-sm);
+    gap: var(--shelf-gap);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     margin-inline: calc(-1 * var(--spacing-page-margin));
@@ -793,7 +794,7 @@
       calc(-1 * max(var(--focus-width) + var(--focus-offset), var(--spacing-card-lift-below)));
   }
   .shelf-row > * {
-    flex: 0 0 calc((100% - (var(--shelf-n) - 1) * var(--spacing-sm)) / var(--shelf-n));
+    flex: 0 0 calc((100% - (var(--shelf-n) - 1) * var(--shelf-gap)) / var(--shelf-n));
     /* A card keeps its share however long a title it cuts short, so a long one never widens it
        (and a square artwork with it) and stretches the whole row. */
     min-width: 0;
@@ -803,15 +804,19 @@
   }
   /*
    * Several rows that scroll as one: a grid filled a row at a time, each column a card's share of
-   * the width as a single row's, so the rows' cards stand in columns and snap together.
+   * the width as a single row's, so the rows' cards stand in columns and scroll together, freely.
    */
   .shelf-rows {
     display: grid;
     grid-template-columns: repeat(
         var(--shelf-cols),
-        calc((100% - (var(--shelf-n) - 1) * var(--spacing-sm)) / var(--shelf-n))
+        calc((100% - (var(--shelf-n) - 1) * var(--shelf-gap)) / var(--shelf-n))
       );
-    gap: var(--spacing-sm);
+    gap: var(--shelf-gap);
+  }
+  /* Cards set closer than a row's own gap: Music's featured cards. */
+  .shelf-close {
+    --shelf-gap: calc(var(--spacing-xs) / 2);
   }
   /* Filled down a column at a time: the cards stand in as many rows as asked, and each new
      column takes its share of the width as the row's would. */
@@ -819,12 +824,6 @@
     grid-auto-flow: column;
     grid-template-rows: repeat(var(--shelf-row-count), auto);
     row-gap: 0;
-    /* A swipe settles a column on the margin, as the app's `RowShelf` pages, so a column never
-       stops partway, which read as a list out of line. */
-    scroll-snap-type: x mandatory;
-  }
-  .shelf-rows-down > * {
-    scroll-snap-align: start;
   }
   /* Each card its own width, as close as a row of people stands, the first on the column's edge. */
   .shelf-fit {

@@ -404,6 +404,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-11: The sura chooser under a sura's name lists every sura, opened on the one open,
+  without the suras read lately above them, on the site, the app and Android, as Sarim asked.
+  Recent under the Chapters shelf stays.
 - 2026-12-10: At the owner's request, a sura's second row leads with the modes and keeps the
   language and Show together at its trailing end (the modes centered from the narrow breakpoint
   up); the sheet's menu stands after play, at the very end of the bar, as the app's already

@@ -106,7 +106,7 @@ export function List<T extends ElementType = "div">({
 }
 
 export interface RowProps {
-  /** A leading number in a 20 column, in `subhead` with tabular figures and the third ink. */
+  /** A leading number in a column at least `lg` wide, as the apps set it, in `subhead` with tabular figures and the third ink. */
   leading?: ReactNode;
   /**
    * A small picture after the number, 44 square at the control radius inside its rim
@@ -160,7 +160,7 @@ export function Row({
     leading !== undefined ? (
       <span
         className={cn(
-          "text-subhead w-icon-md shrink-0 tabular-nums",
+          "text-subhead min-w-lg shrink-0 tabular-nums",
           live ? "text-accent" : "text-ink-3",
         )}
       >

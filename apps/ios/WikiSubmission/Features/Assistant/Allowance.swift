@@ -173,8 +173,13 @@ struct UsageSheet: View {
             }
           } else {
             ThinkingStar()
+              .frame(maxWidth: .infinity)
+              .padding(.top, WSTokens.Space.xl)
           }
         }
+        // The column fills the sheet whatever it holds: sized to the star alone while the usage
+        // loads, the page shrank to a strip down the sheet's middle.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .pageMargins()
         .padding(.vertical, WSTokens.Space.md)
       }

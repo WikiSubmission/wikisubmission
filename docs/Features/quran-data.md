@@ -65,7 +65,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   `apps/web/components/reader/verse-actions.tsx`, the sura's play in
   `apps/web/components/reader/sura-listen.tsx`, the mini player in
   `apps/web/components/reader/recitation-row.tsx`, the full player in
-  `apps/web/components/reader/recitation-sheet.tsx`, and the choice of reciter in
+  `apps/web/components/reader/recitation-sheet.tsx`, the reciter menu both players hang from
+  their controls in `apps/web/components/reader/reciter-menu.tsx`, and the choice of reciter in
   `apps/web/components/reader/settings-sheet.tsx`. Addresses and names are in
   `apps/web/lib/quran/recitations.ts`.
 - Bulk upload is `pnpm db quran:audio <dir>` (`packages/db/scripts/quran-audio.sh`, running
@@ -124,7 +125,9 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     sheet of every sura with any verse recorded and how many (`quran_recorded`, which answers
     for a published recitation alone, each verse once, the opening as verse 0 where the sura has
     one), with Play all and a row a sura, each playing only the
-    recorded verses from there on through every recorded sura after it. The reciter menu says In progress. Clearing the flag requires every verse before it can stay
+    recorded verses from there on through every recorded sura after it, and opening the reader
+    at the verse it starts with, so the page follows from there; the full player, if up, stays
+    up. The reciter menu marks it with a compact In progress pill beside the name. Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
   - `pnpm db quran:audio <dir>` uploads a directory of folders with the service role, twelve at
@@ -140,9 +143,9 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   - While it plays, the row above the dock is the mini player (`DockMiniPlayer` in
     `RecitationRow`). It belongs to the frame, not to a sura's page, so it stays when the sheet
     is lowered and wherever the reader goes: the sura's painting, "Verse 2:255", the reciter
-    with their language's two letters boxed (`DockMark`), play or pause and the verse after (the
-    verse before too, on a desk), a hairline of how far through the verse it is, and the x that
-    stops it.
+    with their language's two letters boxed (`DockMark`), the reciter menu as a microphone
+    (`ReciterGlyph`), play or pause and the verse after (the verse before too, on a desk), a
+    hairline of how far through the verse it is, and the x that stops it.
   - A press on it opens the full player (`RecitationSheet`): the sura's painting with the verse
     and the sura's name; the sura's verses in the reader's translation (`/api/sura`), with the
     Arabic beneath each only when the reader has Arabic on, the one playing kept in view, each a
@@ -154,7 +157,17 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     every mode. When playing starts, the page glides to the verse, later whenever it is out of
     view, and again when the page comes back from out of sight (a hidden page runs no frames, so
     it misses verses). The system's media controls pause and step it.
-  - The reciter is chosen from the player or the reader's settings under Recitation, by short
+  - The reader's own scroll past a nudge (twice the `xl` space, 80 points) lets the page go: it
+    stays where they took it as each verse starts, the verse in view or not, until the way back
+    or a new recitation takes it up again. A smaller scroll, and the page's own glide, change
+    nothing. While let go and the verse playing is out of view, a glass button above the mini
+    player ("Back to 2:3"; the app's `JumpToLive`, "2:3" with an arrow up or down) takes the
+    page back to it and follows again. On a sura
+    while the verse playing is in another, the same button stands with that verse and an arrow
+    on ("1:3"), named "Go to verse 1:3", and opens the reader there. Neither shows while verses
+    are chosen.
+  - The reciter is chosen from the mini player, the full player or the reader's settings under
+    Recitation, by short
     name, grouped by language. It and repeat are kept in this browser. Until one is chosen it is
     `DEFAULT_RECITER` in `apps/web/lib/quran/recitations.ts`. Files stream from
     `<backend>/storage/v1/object/public/quran-audio/<id>/<c>-<v>.mp3`.
@@ -251,6 +264,41 @@ the dock's accessory row (`docs/Features/dock.md`), the reader's settings
 
 ## Decisions
 
+- 2026-12-11: A deliberate scroll while a recitation plays lets the page go for good, on the
+  site and in the app (Android on `feat/android`): the next verse starting no longer moves it,
+  and the way back shows while the verse is out of view. Before, the page took the verse up
+  again whenever it was in view (the app on a row coming whole into sight or the next verse
+  being on the screen, the site whenever any of the verse was in view once a scroll rested),
+  so the verse after that glided the page back under the reader; and the app let go on any
+  touch. A scroll under twice `xl` (80 points) is a nudge and counts for nothing; the app
+  measures it from where the finger took the page (`onScrollTaken`), the site from where the
+  scroller stood before the wheel, touch or key. A new recitation takes the page up again; in
+  the app so does a step to a verse that is not the next, which the site leaves let go.
+- 2026-12-11: Play all or a sura in Browse all opens the reader at the verse the recitation
+  starts with, on the site, in the app and on Android, so the page follows it rather than
+  staying on the sura where the gap was met; the full player, if up, stays up. The app hands
+  the verse from the sheet to the root through `Player.opening`, which `Router.read` opens in
+  place of a sura on top of the room shown, or over what is there; the site pushes the sura's
+  address with its verse (`suraAt`).
+- 2026-12-11: The way back to the verse recited also stands while that verse is in another sura
+  than the one shown, with its key and an arrow on, and opens the reader there, on the site, in
+  the app and on Android; it was shown only for a verse of the sura on screen. It steps aside
+  while verses are chosen: the app hides it with Select, the site hides it while the selection bar
+  stands (`data-choosing`).
+
+- 2026-12-11: A reciter still being recorded is marked in every reciter menu by its name and a
+  compact In progress pill, not the words after the name, on the site, in the app and on
+  Android; screen readers still hear "Tina, in progress". The site sets an outlined `Pill`
+  beside the name, since the menu's rows sit on the fill. The app's menus are native and set only
+  text and an image, so `ReciterChoices` draws `TagPill` as the item's image, which the system
+  sets at the row's trailing end.
+- 2026-12-11: The mini player carries the reciter menu, an icon button just before play or
+  pause, on the site, in the app and on Android, so a listener changes the voice without opening
+  the player; the verse playing starts again in the new voice, as from the full player. The app
+  shows `person.wave.2`, as its reader's menu does; the site shows a microphone, since its glyph
+  set (Heroicons) has no person with waves. On a desk the site's step back stands between it and
+  play, keeping the steps around play. Both players on the site share one menu (`ReciterMenu`),
+  and the mini player's glyph is drawn as its other controls (`DockMiniControl`).
 - 2026-12-10: `quran_recorded` lists a sura's opening once. It joined the files to the verses,
   which hold each opening as verse 0, and to a verse 0 the chapters add for every sura but the
   first and the ninth, with `union all`, so verse 0 came back twice and a recitation in progress

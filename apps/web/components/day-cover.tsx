@@ -28,7 +28,7 @@ export function DayCover({
   /** A picture of its own where no sura's cover stands, filling the card (a track's artwork). */
   art?: ReactNode;
   /** The Daily reading's card, or one that fills the row it stands in (the Quran front's). */
-  size?: "large" | "fill" | "compact";
+  size?: "large" | "fill";
   /** It fades in as it is drawn: a card that stands only once its day is read. */
   enter?: boolean;
   /** How wide the card stands, as an image hint for the browser. */

@@ -81,13 +81,7 @@ function trackOf(backend: string, r: TrackRow): Track {
  * an artist's, the featured, or those named (in the order named).
  */
 export async function tracks(
-  only: {
-    genre?: string;
-    artist?: string;
-    featured?: boolean;
-    ids?: string[];
-    recentlyAdded?: number;
-  } = {},
+  only: { genre?: string; artist?: string; featured?: boolean; ids?: string[] } = {},
   db: WsClient = publicLibrary(),
 ): Promise<Track[]> {
   let ids = only.ids;
@@ -104,9 +98,9 @@ export async function tracks(
   if (only.genre) q = q.eq("genre_id", only.genre);
   if (only.featured) q = q.eq("featured", true);
   if (ids) q = q.in("id", ids);
-  if (only.recentlyAdded) q = q.limit(only.recentlyAdded);
-  else q = q.order("released", { ascending: false, nullsFirst: false });
-  const { data, error } = await q.order("created_at", { ascending: false }).order("id");
+  const { data, error } = await q
+    .order("released", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
   if (error) throw error;
   const backend = supabaseEnv().url;
   const list = data.map((r) => trackOf(backend, r));

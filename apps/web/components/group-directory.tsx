@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
- * A site-map group's links as large cards, its own page's directory (Scripture, Nonprofit): each
+ * A site-map group's links as large cards, its own page's directory (Scripture, Media, Nonprofit): each
  * live link a door in a tone of its own, the pixels drifting behind its words as the Library's
  * cards have them, with what it is beneath its name. A planned link is not
  * shown until it is live. `foot` sets a line at a card's foot, such as when a document was last

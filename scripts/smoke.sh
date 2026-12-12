@@ -36,7 +36,7 @@ SECRET="${REVALIDATE_SECRET:-smoke-only}"
 REVALIDATE_SECRET="$SECRET" STRIPE_SECRET_KEY="" HOSTNAME=localhost PORT=$PORT \
   node "$APP/server.js" >"$LOG" 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null || true; rm -f "$LOG"' EXIT
+trap 'kill $SERVER 2>/dev/null || true; rm -f "$LOG" "$LOG.page"' EXIT
 
 for _ in $(seq 1 60); do
   if curl -sf "$BASE/health" >/dev/null 2>&1; then break; fi
@@ -48,7 +48,18 @@ failed=0
 expect() {
   want="$1"; shift
   path="$1"; shift
-  got=$(curl -s -o /dev/null -w "%{http_code}" "$@" "$BASE$path")
+  output=/dev/null
+  if [ "${1:-}" = --link ]; then
+    shift
+    link=$1; shift
+    output="$LOG.page"
+  fi
+  got=$(curl -s -o "$output" -w "%{http_code}" "$@" "$BASE$path")
+  if [ "$output" != /dev/null ] && ! node scripts/main-link.mjs "$output" "$link"; then
+    echo "FAIL $path lacks a link to $link in its main content"
+    failed=1
+    return
+  fi
   if [ "$got" = "$want" ]; then
     echo "ok   $got $path"
   else
@@ -119,7 +130,7 @@ expect 404 /music/nope
 expect 404 /music/artist/nope
 expect 404 /music/track/nope
 expect 200 /music/sitemap.xml
-expect 200 /library
+expect 200 /library --link /library/work/
 expect 200 "/library?q=nine"
 expect 200 /library/sitemap.xml
 expect 404 /library/work/nope
@@ -127,8 +138,8 @@ expect 404 /library/work/nope
 expect 404 /library/file/nope
 expect 404 /library/file/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
 expect 404 /library/file/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b -I
-expect 200 /scripture
-expect 200 /media
+expect 200 /scripture --link /quran
+expect 200 /media --link /music
 expect 200 /nonprofit
 expect 200 /apps
 expect 200 /contact
@@ -410,7 +421,7 @@ sql() { docker exec -i "$db" psql -U postgres -d postgres -q -At -v ON_ERROR_STO
 TAG="smoke-$$"
 SESSIONS=$(mktemp -d "${TMPDIR:-/tmp}/ws-smoke-sessions.XXXXXX")
 forget() { sql "delete from auth.users where email like '$TAG-%@example.com'" >/dev/null || true; }
-trap 'kill $SERVER 2>/dev/null || true; rm -f "$LOG"; rm -rf "$SESSIONS"; forget; unkeep' EXIT
+trap 'kill $SERVER 2>/dev/null || true; rm -f "$LOG" "$LOG.page"; rm -rf "$SESSIONS"; forget; unkeep' EXIT
 
 # A kept recording seeks through the built server as a player asks it to: HEAD answers its whole
 # length, a first range 206 with its Content-Range, a range from the middle exactly those bytes

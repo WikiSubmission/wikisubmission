@@ -75,7 +75,10 @@ app implements the same thing against the same server.
   they open, read again when a newer communities pack lands (`Packs.changed`), and their pull to
   refresh checks at once (`Packs.refreshNow`) before it reads again. A newer Quran pack is read
   again too as it lands: the sura that is open, and the sura names, reciters and documents the app
-  holds in memory, which had kept a corrected title until the app was closed. The Library's text is
+  holds in memory, which had kept a corrected title until the app was closed. So is a newer
+  Library pack: the Library's front, the shelf open, a work and Explore's Library rows read again
+  as it lands, and the front's pull to refresh checks first. Android does the same
+  (`LibraryReads.revision`). The Library's text is
   fetched only off cellular and outside Low Data Mode, and waits for the next check otherwise. A pack is read as it is sent, a line at a time from the
   downloaded file (the gzip is undone by the HTTP layer, which the answer's
   `Content-Encoding: gzip` tells it to), each table into `<table>__new` in batches, then swapped in with its

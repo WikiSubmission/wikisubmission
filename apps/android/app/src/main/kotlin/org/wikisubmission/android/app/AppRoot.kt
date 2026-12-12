@@ -474,6 +474,7 @@ private fun androidx.navigation.NavGraphBuilder.quranStack(app: WikiSubmissionAp
         onBack = { nav.popBackStack() },
         onOpen = { openVisit(it, app, nav, context) },
         onSearch = frame.runSearch,
+        onChat = { nav.show(Route.Chat(conversation = it)) },
       )
     }
     composable<DailyPage> { entry ->

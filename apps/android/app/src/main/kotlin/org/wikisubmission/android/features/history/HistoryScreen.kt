@@ -1,5 +1,11 @@
 package org.wikisubmission.android.features.history
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import java.util.UUID
+import org.wikisubmission.android.app.WikiSubmissionApp
+import org.wikisubmission.android.features.assistant.Conversations
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -74,12 +80,13 @@ import org.wikisubmission.android.features.quran.title
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
-/** What the list holds: everything, the visits, the visits listened to, or the searches. */
+/** What the list holds: everything, the visits, the visits listened to, the searches, or the questions asked of SubmissionAI. */
 enum class HistoryPart(val label: Int) {
   All(R.string.all),
   Reading(R.string.reading),
   Listening(R.string.listening),
   Searches(R.string.searches),
+  Questions(R.string.questions),
 }
 
 /** How much the menu forgets. */
@@ -96,7 +103,7 @@ private enum class Span(val label: Int, val question: Int) {
     }
 }
 
-/** A row of the list: a visit or a search, by when it was last made. */
+/** A row of the list: a visit, a search, or a chat's questions on a day, by when it was last made. */
 private sealed interface Row {
   val id: String
   val at: Instant
@@ -110,6 +117,11 @@ private sealed interface Row {
     override val id get() = search.id
     override val at get() = search.searchedAt
   }
+
+  data class Asked(val questions: Conversations.Questions) : Row {
+    override val id get() = questions.id
+    override val at get() = questions.at
+  }
 }
 
 /**
@@ -120,7 +132,8 @@ private sealed interface Row {
  * field. A visit's row names the thing, when, for how long and how far, and opens where the
  * reader left it; a search's row runs it again. A row is forgotten by a swipe; the bar's menu
  * forgets the last hour, today or everything (asked first) and pauses history or takes it up
- * again. Questions to SubmissionAI join the list with the chat.
+ * again. Signed in, the questions asked of SubmissionAI join it, a chat's on one day as one row
+ * resuming the chat; a swipe on one deletes the chat, asked first.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -132,7 +145,9 @@ fun HistoryScreen(
   onBack: () -> Unit,
   onOpen: (Visit) -> Unit,
   onSearch: (String) -> Unit,
+  onChat: (UUID) -> Unit,
 ) {
+  val app = LocalContext.current.applicationContext as WikiSubmissionApp
   val visits by history.visits.collectAsStateWithLifecycle()
   val runs by history.searches.collectAsStateWithLifecycle()
   val paused by history.paused.collectAsStateWithLifecycle()
@@ -143,7 +158,19 @@ fun HistoryScreen(
   var managing by remember { mutableStateOf(false) }
   var forgetting by remember { mutableStateOf<Span?>(null) }
   val frame = LocalFrame.current
+  // The account's questions to SubmissionAI; a guest's chats are kept nowhere to read back.
+  var questions by remember { mutableStateOf(emptyList<Conversations.Questions>()) }
+  var deleting by remember { mutableStateOf<Conversations.Questions?>(null) }
+  val coroutines = rememberCoroutineScope()
+  suspend fun loadQuestions() {
+    if (history.isGuest) {
+      questions = emptyList()
+      return
+    }
+    runCatching { app.conversations.questions() }.onSuccess { questions = it }
+  }
   LaunchedEffect(Unit) {
+    loadQuestions()
     catalog.load()
     catalog.loadDocuments()
     history.refresh()
@@ -161,18 +188,21 @@ fun HistoryScreen(
   val kept = if (part == HistoryPart.Listening) visits.filter { it.listened } else visits
   val shownVisits = if (words.isEmpty()) kept else kept.filter { holds(listOf(it.ref, it.verseRange.orEmpty(), readableSlug(it.ref), texts[it.ref].orEmpty(), catalog.chapter(it.ref.toIntOrNull() ?: 0)?.titleEnglish.orEmpty()).joinToString(" ")) }
   val shownSearches = if (words.isEmpty()) runs else runs.filter { holds(it.query) }
+  val shownQuestions = if (words.isEmpty()) questions else questions.filter { holds(it.latest) }
   val shown: List<Row> =
     when (part) {
       HistoryPart.Reading, HistoryPart.Listening -> shownVisits.map(Row::Look)
       HistoryPart.Searches -> shownSearches.map(Row::Searched)
-      HistoryPart.All -> (shownVisits.map(Row::Look) + shownSearches.map(Row::Searched)).sortedByDescending { it.at }
+      HistoryPart.Questions -> shownQuestions.map(Row::Asked)
+      HistoryPart.All -> (shownVisits.map(Row::Look) + shownSearches.map(Row::Searched) + shownQuestions.map(Row::Asked)).sortedByDescending { it.at }
     }
   val isEmpty =
     when (part) {
-      HistoryPart.All -> visits.isEmpty() && runs.isEmpty()
+      HistoryPart.All -> visits.isEmpty() && runs.isEmpty() && questions.isEmpty()
       HistoryPart.Reading -> visits.isEmpty()
       HistoryPart.Listening -> visits.none { it.listened }
       HistoryPart.Searches -> runs.isEmpty()
+      HistoryPart.Questions -> questions.isEmpty()
     }
   val zone = ZoneId.systemDefault()
   val now = Instant.now()
@@ -212,6 +242,7 @@ fun HistoryScreen(
           prompt = stringResource(
             when (part) {
               HistoryPart.Searches -> R.string.searches
+              HistoryPart.Questions -> R.string.questions
               HistoryPart.All -> R.string.history
               else -> R.string.history_prompt_reading
             },
@@ -248,15 +279,18 @@ fun HistoryScreen(
         stickyHeader(key = "h$period") { PeriodHeader(period, open) { folded = if (open) folded + period else folded - period } }
         if (open) {
           items(rows, key = { it.id }) { row ->
-            Forgettable(onForget = {
+            // A chat's questions are its own, so they go only with the chat and its answers, asked first.
+            Forgettable(asks = row is Row.Asked, onForget = {
               when (row) {
                 is Row.Look -> history.forget(row.visit)
                 is Row.Searched -> history.forget(row.search)
+                is Row.Asked -> deleting = row.questions
               }
             }) {
               when (row) {
                 is Row.Look -> VisitRow(row.visit, catalog, texts, ago(row.at, now, zone)) { onOpen(row.visit) }
                 is Row.Searched -> SearchRow(row.search, ago(row.at, now, zone)) { onSearch(row.search.query) }
+                is Row.Asked -> QuestionsRow(row.questions, ago(row.at, now, zone)) { onChat(row.questions.conversation) }
               }
             }
           }
@@ -275,6 +309,23 @@ fun HistoryScreen(
         }
       }
     }
+  }
+
+  deleting?.let { asked ->
+    AlertDialog(
+      onDismissRequest = { deleting = null },
+      title = { Text(stringResource(R.string.delete_chat_question)) },
+      text = { Text(stringResource(R.string.questions_deleted_everywhere)) },
+      confirmButton = {
+        TextButton(onClick = {
+          deleting = null
+          // Gone from the list at once, every day of it; read again where the deletion fails.
+          questions = questions.filter { it.conversation != asked.conversation }
+          coroutines.launch { if (runCatching { app.conversations.remove(asked.conversation) }.isFailure) loadQuestions() }
+        }) { Text(stringResource(R.string.delete_chat), color = WSTokens.Color.danger.color) }
+      },
+      dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
+    )
   }
 
   forgetting?.let { span ->
@@ -300,6 +351,7 @@ private fun emptyNote(part: HistoryPart): Int =
     HistoryPart.Reading -> R.string.history_empty_reading
     HistoryPart.Listening -> R.string.history_empty_listening
     HistoryPart.Searches -> R.string.history_empty_searches
+    HistoryPart.Questions -> R.string.history_empty_questions
   }
 
 @Composable
@@ -331,14 +383,17 @@ internal fun PeriodHeader(period: When, open: Boolean, toggle: () -> Unit) {
   }
 }
 
-/** A row a swipe from its trailing end forgets. */
+/**
+ * A row a swipe from its trailing end forgets. One that `asks` first springs back while the
+ * question is put, and goes only once it is answered.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Forgettable(onForget: () -> Unit, content: @Composable () -> Unit) {
+internal fun Forgettable(onForget: () -> Unit, asks: Boolean = false, content: @Composable () -> Unit) {
   val state =
     rememberSwipeToDismissBoxState(confirmValueChange = {
       if (it == SwipeToDismissBoxValue.EndToStart) onForget()
-      it == SwipeToDismissBoxValue.EndToStart
+      it == SwipeToDismissBoxValue.EndToStart && !asks
     })
   SwipeToDismissBox(
     state,
@@ -374,12 +429,25 @@ private fun SearchRow(search: SearchEntry, ago: String, run: () -> Unit) {
   Line(R.drawable.search, ago, run) { RoleText(search.query, WSTokens.Role.label, maxLines = 2) }
 }
 
+/** A chat's questions on a day: the latest, and how many were asked, resuming the chat. */
+@Composable
+private fun QuestionsRow(asked: Conversations.Questions, ago: String, resume: () -> Unit) {
+  Line(R.drawable.sparkle_glyph, ago, resume, onClickLabel = stringResource(R.string.resumes_chat)) {
+    RoleText(asked.latest, WSTokens.Role.label, maxLines = 2)
+    RoleText(
+      if (asked.count > 1) stringResource(R.string.ai_questions_count, asked.count) else stringResource(R.string.submission_ai),
+      WSTokens.Role.caption,
+      tone = WSTokens.Color.ink3,
+    )
+  }
+}
+
 /** A row of the list: its glyph, what it is, and how long ago at its trailing end. */
 @Composable
-private fun Line(glyph: Int, ago: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun Line(glyph: Int, ago: String, onClick: () -> Unit, onClickLabel: String? = null, content: @Composable () -> Unit) {
   Row(
     Modifier.fillMaxWidth()
-      .rowPress(bleeds = false, onClick = onClick)
+      .rowPress(bleeds = false, onClickLabel = onClickLabel, onClick = onClick)
       .padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.sm),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
     verticalAlignment = Alignment.Top,

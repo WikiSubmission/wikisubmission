@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.quran
 
+import org.wikisubmission.android.features.assistant.AskSection
+import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.design.DRAWN_GONE
 import org.wikisubmission.android.design.risenOf
 import org.wikisubmission.android.design.drawnHead
@@ -63,8 +65,8 @@ import org.wikisubmission.tokens.WSTokens
  * The Quran's front, as the iOS app's `QuranHome` opens: the head (the day's verse, where the
  * reader is, Bookmarks and Random) on the page, then Chapters on the band, every sura a row with
  * its cover, four to a column that swipes; then Appendices on the page, the introduction and the
- * appendices as rows in the same way, in wider columns for their titles. Explore and Ask follow on
- * iOS and wait here for their screens; Search stands beside the avatar.
+ * appendices as rows in the same way, in wider columns for their titles; Explore's subjects on the
+ * band, and last Ask SubmissionAI. Search stands beside the avatar.
  */
 @Composable
 fun QuranHome(
@@ -126,6 +128,7 @@ fun QuranHome(
     LoadView(chapters, retry = { scope.launch { catalog.load() } }) { list ->
       // The sections run to the screen's edges, each row keeping the page's margin inside it.
       val direction = LocalLayoutDirection.current
+      val opener = LocalOpen.current
       LazyColumn(
         state = scroll,
         contentPadding =
@@ -170,6 +173,12 @@ fun QuranHome(
         // What the book teaches by subject, in the band, so the rows keep alternating.
         item(key = "explore") {
           PageSection(band = true) { ExploreGrid(topics, onTopic, onAll = onTopics) }
+        }
+        // The card says what it is: no heading over it. Where nothing opens a chat, there is none.
+        opener?.let { open ->
+          item(key = "ask") {
+            PageSection(band = false) { AskSection { draft -> open(Route.Chat(draft = draft)) } }
+          }
         }
       }
     }

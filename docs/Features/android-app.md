@@ -28,7 +28,7 @@ What it has, against the iOS app:
 | --- | --- | --- |
 | The frame | The five tabs floating as on iOS 26, each room's title with Search and the avatar, which opens Settings | The same, notices and History in the bars |
 | Explore | The greeting for the hour typed over the turning globe, once a launch; the Final Testament with Chapters, Appendices and Explore as chips, the suras' order, the languages, Bookmarks and Random, the day's row and Recent; Communities, nearest first, with its groups online; the Library's shelves with its search; the work's card on a window's light, Donate, Contact, Share and the version; SubmissionAI's card with questions to ask drifting under it; what it opens on its own stack | The same, with Review |
-| The Quran's front | The Daily reading's card (opening the Daily reading, Learn the day's study, Flashcards its deck), the day's verse, where the reader is on its cover, the languages read (raising their sheet: the translation, more translations, what each verse carries, and a preview of 2:20), Bookmarks and Random, Chapters as a shelf of rows with their covers in the book's order or as revealed, Recent beneath them, Appendices the same in wider columns; each heading opens its shelf whole in a sheet, found by number or name; Explore, two dozen subjects drawn on toned tiles, shuffled, and every subject found by name and kind | The same, with Ask |
+| The Quran's front | The Daily reading's card (opening the Daily reading, Learn the day's study, Flashcards its deck), the day's verse, where the reader is on its cover, the languages read (raising their sheet: the translation, more translations, what each verse carries, and a preview of 2:20), Bookmarks and Random, Chapters as a shelf of rows with their covers in the book's order or as revealed, Recent beneath them, Appendices the same in wider columns; each heading opens its shelf whole in a sheet, found by number or name; Explore, two dozen subjects drawn on toned tiles, shuffled, and every subject found by name and kind; Ask SubmissionAI last, the deck's cards each with Ask | The same |
 | The introduction and appendices | Each on its cover, its title opening every document, "Appendix 19 · 12 min read"; headings, prose with its citations aside, display lines, lists with their dot leaders, quotes, notes between rules, tables ruled and scrolled where wide, figures (inverted in dark), dividers; the document before and after at its foot; the bar keeps an appendix, shares it and opens the printed PDF; a link lands on a block; the list of every document | The same, with Overview in the menu and Ask |
 | The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with the Arabic, its words, the transliteration and other translations beneath in the order chosen, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it; the verses a footnote cites open their sheets, from the reader and from a sheet, and the appendices and the introduction it names open in the app; Listen in the bar, the verse recited washed and followed, on into the next sura, and once the page is taken elsewhere by hand, the way back to it at the foot; the sura's first paragraph with its initial dropped, the opening lines in small caps; Select in the menu, verses chosen by a tap with the tab bar stepping aside, then copied, shared, read as text or asked of SubmissionAI; the sura before and after at the foot as glass steps; the menu's Book, the whole Quran as a PDF in the edition the choices name, fetched once per build and kept, read in a sheet and shared; Ask in the menu, a chat about the sura | The same |
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Recite, Copy, Share, Bookmark, Ask; the verse as the reader's card sets it; Word by word; Related verses with their gists, each opening its own sheet; Topics, each running its search; a word's glance and its root's sheet | Text |
@@ -39,14 +39,14 @@ What it has, against the iOS app:
 | Practices | The day's head typed over the dawn in the amber, the bar from the moment it is to the next, today's five prayers (the next 30 days a sheet away), the city with Use live location and the midpoint's line; Prayer direction (the bearing by the Worldwide or North American method, the dial turned by the phone's compass and felt at each mark, the map turned as the phone is held), Fasting (where the month stands, its first and last fast, the Night of Destiny, every day from dawn to sunset), the city on the map, a Submitter's community, the afternoon's method and Any place, shared as the site's page | The same, with How to pray, the prayers' notifications and the widget's tip |
 | Settings | The account (the picture or monogram, the name, the address with its provider, a role above member, Name, Religion, a Submitter's Community, Member since) or the ways in; Practices, the city; SubmissionAI, turned on or, once asked, off; Offline; About (the version, Contact, the privacy policy, the terms, the website), Support us (Share the app, Donate), Sign out, Reset app and Delete account; the Offline page, each kind of content as held, coming, waiting for Wi-Fi or not here yet, with Download now | The same, with the picture's editor, Permissions, Notices, notifications, Communities on the Offline page, Open in App Store and Write a review |
 | Accounts | Continue with Apple and with Google through Auth in a Custom Tab, the session kept sealed on the phone and renewed, the avatar in every bar, the name, religion and community changed from Settings and asked after a sign-in, Sign out and Delete account; the first launch's onboarding (the welcome, the religion and community for an account, the city, Ready) | The same, Apple's sheet native, the onboarding's backdrop, the earlier app's step, notifications and the arrival; what follows an account (bookmarks, history, settings) |
-| History | What was read, listened to and searched, the phone's for a guest and the account's when signed in, by period with each period folding, filtered (All, Reading, Listening, Searches) and found within; a row opens where the reader left it or runs its search again, a swipe forgets it, the menu pauses or forgets the last hour, today or everything | The same, with the questions asked of SubmissionAI |
+| History | What was read, listened to and searched, the phone's for a guest and the account's when signed in, by period with each period folding, filtered (All, Reading, Listening, Searches, Questions) and found within; a row opens where the reader left it or runs its search again, a swipe forgets it, the menu pauses or forgets the last hour, today or everything; signed in, the questions asked of SubmissionAI, a chat's on one day as one row resuming it, a swipe deleting the chat, asked first | The same |
 | SubmissionAI | Its consent, asked once at the root after the onboarding, again before a question while it is off, and in Settings; the chat from Explore's card or a question under it: the invitation with the questions drifting in rows, the question waiting in the field, Fast and Deeper for an account, the answer written as it streams with its footnotes, links and citations, Verses, Documents and the Library's excerpts, Copy, Related, Stop, Try again, Still working, the move to Fast once the deeper answers are spent, and each refusal with its reset and Sign in; New chat; the bar's usage gauge in its level's tone, opening Usage (messages and, for an account, deeper answers left, and when the day turns); More, with Chats for an account, the answer mode, Answers from (Everything or a Library section) before anything is said, then Share Chat and Delete Chat, asked first; Share under the last answer, a kept conversation's link made, copied, shared, opened or taken back, a guest's a sealed copy; Chats, an account's conversations by period, each period folding, a row carrying it on, a swipe deleting it, held Rename and Share, and More deleting the last day, week, month or all, asked first ; a chat about one verse, sura or work, named in its title with its own questions, the subject an attachment over the field and then above the question that carried it, opening the verse or the sura | The same, with the search's overview to follow up |
 | A topic's page | Its title folding into the bar, Overview (the account or the Library's entry, then its passages, a verse opening its sheet), Library (each work's statements with their quotes numbered beneath, each ending in its place), Works, the last two narrowed by kind of work, a work opening on its own screen | The same |
 | The Library | Its front with a door to each section and each shelf's works in a row; a section with its series as chips, found by words, ordered and narrowed by kind and year in Options, and Show more; the search sheet, grouped by section; a work's page with its title, credit and about, a recording or a video played in the app's player, the video in Now Playing and full screen from a citation's moment, a PDF read in place and whole from Open the PDF, shared, Read in the reader, Download, Also at, an issue's articles at their pages, its topics, a post's text with its verses linked and Arabic set right to left, a long work's contents a page at a time, About this work and Identifiers; Ask, a chat about the work alone; kept as a bookmark and counted in History | The same |
 | Music | Its own room: the featured tracks as cards (Featured or Playing, a note where there is no artwork), Favorites and Shuffle; Tracks six to a column, Genres, Artists; the field finding tracks and artists; Tracks, Artists, an artist (Featured, Tracks, About, Collaborators), a genre, Favorites (on the phone and the account); a track held or its row's menu offering Play Next, Favorite, each artist and Share; Now Playing with the heart, Lyrics, shuffle, repeat and Playing Next | The same, with AirPlay and the lyrics turned off staying off |
 | Links | A sura, a verse, the front, the list of suras, Bookmarks, History, the introduction and appendices (with `?block=`), the Daily reading on a day, a topic, Music's pages, the Library, a section and a work | Every route |
 
-Not there yet: How to pray, the questions asked of SubmissionAI in History and Recent, the search's ranked results and overview, the communities' packs
+Not there yet: How to pray, the search's ranked results and overview, the communities' packs
 (Communities reads the network), notifications (the prayers' among them), widgets, and the parts of Settings those hold, with Permissions, Notices and the picture's
 editor.
 
@@ -70,7 +70,7 @@ project is committed.
 | `app/src/main/kotlin/org/wikisubmission/android/features/player/` | The player over Media3 (`Player.kt`), the service the system's controls reach (`PlaybackService.kt`), the mini player (`MiniPlayer.kt`), Now Playing (`NowPlaying.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/settings/` | Settings, the sheet from the avatar (`SettingsSheet.kt`) |
 | `app/src/main/kotlin/org/wikisubmission/android/features/search/` | The query read as the site reads it (`SearchQuery.kt`), the word search's sets (`SearchResults.kt`), the room (`SearchScreen.kt`), whose recent searches are History's |
-| `app/src/main/kotlin/org/wikisubmission/android/features/history/` | The visits and searches and their rules (`History.kt`), the counting (`VisitTracker.kt`), Recent and how a visit is named and opened (`Recent.kt`), the screen (`HistoryScreen.kt`) |
+| `app/src/main/kotlin/org/wikisubmission/android/features/history/` | The visits and searches and their rules (`History.kt`), the counting (`VisitTracker.kt`), Recent, with the account's latest chats, and how a visit is named and opened (`Recent.kt`), the screen (`HistoryScreen.kt`) |
 | `app/src/main/res/` | The words (`values/strings.xml`), the glyphs, the launcher icon |
 | `app/src/test/` | Unit tests of the links, the bookmarks and the text |
 | `scripts/env.mjs` | Writes the addresses and the build number into `env.properties` |
@@ -307,12 +307,20 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-11: SubmissionAI's last pieces outside Search, as the iOS app's: History's Questions
+  (the account's questions, a chat's on one day as one row, read from `ai_messages`), the
+  account's latest eight chats in Recent, also while history is paused, Ask on a flashcard's
+  back raising the chat over the deck, so lowering it returns to the same card, Ask SubmissionAI
+  closing the Quran's front, and SubmissionAI's row on Ready, On or Off. The composer puts the
+  cursor at the end of words it is given. A swipe on a question's row springs back while the
+  deletion is asked. Not run on a phone: History's and Recent's rows signed in, and Ready.
+
 - 2026-12-11: SubmissionAI's third step is Ask from other screens: a verse's sheet, the reader's
   menu (a sura) and its chosen verses (one verse, or a question about several), a Library work
   that allows it, and Search's card and typed row, as the iOS app's. Ask on a verse shows no card
   of the verse, on every platform, at the owner's request (`ai.md`). The reader's menu sets Ask as
   a row under its three cells. Search's ranked results, its overview and the scopes are not
-  ported, so Search asks in Everything. The questions asked in History and Recent wait. Not run on
+  ported, so Search asks in Everything. Not run on
   a phone: the work page's Ask and the reader's chosen verses.
 
 - 2026-12-11: SubmissionAI's second step is the iOS app's Chats, Share, Usage and Answers from.
@@ -441,15 +449,13 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   `android` in `client`, which the tables take from migration `20261211150000`, so that
   migration reaches production before a build that sends it. Search's recent searches became
   History's, the phone's old list taken in once. Any touch in the frame counts as the reader
-  being with the page, where iOS reads a scroll's movement. The questions asked of SubmissionAI and Recent's chats wait for
-  the chat. A row is forgotten by a swipe from its trailing end; the menu is the app's popover.
+  being with the page, where iOS reads a scroll's movement. A row is forgotten by a swipe from its trailing end; the menu is the app's popover.
 
 - 2026-12-11: The Daily reading is the iOS app's: its card leads the Quran's row, dark in both
   appearances, opening the Daily reading (`features/daily/DailyScreen.kt`), a strip of the days'
   covers seven to a width with Month in a sheet, and the day chosen as its cover with Learn and
   Flashcards. The deck (`Deck.kt`) is a full-screen dialog over every room, where iOS raises a
-  cover from its root; it has no Ask until SubmissionAI is ported, and no zoom out of the day's
-  cover. The study's Read on is a list of rows with each sura's cover, its name, range and reason
+  cover from its root; it has no zoom out of the day's cover. The study's Read on is a list of rows with each sura's cover, its name, range and reason
   stacked as iOS's posters stack them, where iOS sets a shelf of posters. Its foot stands on the
   dock surface (`Modifier.dockSurface`), as iOS's `dockSurface`. A glass button with a glyph
   alone is a circle, as iOS's `buttonBorderShape(.circle)`, and a media action stands the primary
@@ -515,8 +521,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 - 2026-12-10: The first launch's onboarding is the iOS app's gate (`features/onboarding/`): the
   welcome with the typed line and the ways in, then for an account the religion, the city, a
   Submitter's community and Ready, as one sequence over the page. Its steps for the earlier app,
-  notifications and SubmissionAI wait for those features, and Ready leaves their rows out until
-  then. Without Google's map the city step offers Choose a city, kept at once, where the map
+  notifications wait for that feature, and Ready leaves its row out until then. Without Google's map the city step offers Choose a city, kept at once, where the map
   would stand. `onboarded` in the kept file marks it done, and Reset leaves it, as iOS leaves
   `ws.onboarded`.
 - 2026-12-10: Left out of accounts for now: the arrival, the

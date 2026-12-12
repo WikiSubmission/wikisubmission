@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.assistant
 
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -662,9 +664,16 @@ private fun Composer(
       }
       Box(Modifier.weight(1f).heightIn(min = WSTokens.Space.hit).padding(vertical = WSTokens.Space.sm), contentAlignment = Alignment.CenterStart) {
         if (value.isEmpty()) RoleText(prompt, WSTokens.Role.body, tone = WSTokens.Color.ink3, maxLines = 1)
+        // Words put in from outside (a draft, a question pressed) leave the cursor at their end,
+        // ready to send or carry on; what is typed keeps its own place.
+        var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+        val shown = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
         BasicTextField(
-          value,
-          onField,
+          shown,
+          { next ->
+            held = next
+            if (next.text != value) onField(next.text)
+          },
           Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged {
             focused = it.isFocused
             onFocus(it.isFocused)

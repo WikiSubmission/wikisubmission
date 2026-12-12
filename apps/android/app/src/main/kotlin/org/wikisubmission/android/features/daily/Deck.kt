@@ -1,5 +1,9 @@
 package org.wikisubmission.android.features.daily
 
+import org.wikisubmission.android.features.quran.LocalOpen
+import org.wikisubmission.android.features.assistant.ChatScreen
+import org.wikisubmission.android.app.Route
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -98,6 +102,11 @@ fun DeckCover(
   var place by remember { mutableIntStateOf(0) }
   var turned by remember { mutableStateOf(setOf<Int>()) }
   var about by remember { mutableStateOf<VerseKey?>(null) }
+  // The question Ask puts to SubmissionAI, in its chat over the deck.
+  var asking by rememberSaveable { mutableStateOf<String?>(null) }
+  // What opens a screen from the deck closes it first; with nothing to open one, there is no Ask.
+  val outer = LocalOpen.current
+  val open: ((Route) -> Unit)? = outer?.let { go -> { route -> onClose(); go(route) } }
   val last = place >= cards.size - 1
   fun step(by: Int) {
     place = (place + by).coerceIn(0, maxOf(0, cards.size - 1))
@@ -108,7 +117,7 @@ fun DeckCover(
   }
 
   Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-    CompositionLocalProvider(LocalDarkAppearance provides true) {
+    CompositionLocalProvider(LocalDarkAppearance provides true, LocalOpen provides open) {
       Box(Modifier.fillMaxSize().background(WSTokens.Color.page.color)) {
         // The painting blurred past recognition and darkened, so the cards stand in its colors.
         DailyArt(day, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f }.blur(WSTokens.Space.xl), pixels = 400, shade = Shade.None)
@@ -127,6 +136,7 @@ fun DeckCover(
               onTurn = ::turn,
               quran = quran,
               onAbout = { about = it },
+              onAsk = if (open == null) null else { question -> asking = question },
             )
             Row(
               Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin).padding(top = WSTokens.Space.md, bottom = WSTokens.Space.sm),
@@ -143,6 +153,26 @@ fun DeckCover(
               GlassAction(null, R.drawable.chevron_forward, ::forward, description = stringResource(if (last) R.string.done else R.string.next), large = true)
             }
           }
+        }
+      }
+    }
+    // SubmissionAI rises over the deck with the card's question ready to send, as the verse does,
+    // so lowering it returns to the same card on the same side.
+    asking?.let { question ->
+      Dialog(onDismissRequest = { asking = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        CompositionLocalProvider(LocalOpen provides open) {
+          ChatScreen(
+            question,
+            null,
+            scope = null,
+            typing = true,
+            work = null,
+            verse = null,
+            sura = null,
+            onBack = { asking = null },
+            onVerse = { about = it },
+            onRoute = { route -> open?.invoke(route) },
+          )
         }
       }
     }
@@ -204,6 +234,7 @@ private fun Stack(
   onTurn: (Int) -> Unit,
   quran: QuranSource,
   onAbout: (VerseKey) -> Unit,
+  onAsk: ((String) -> Unit)?,
 ) {
   val cards = day.cards
   val drag = remember { Animatable(0f) }
@@ -254,7 +285,7 @@ private fun Stack(
                 alpha = shows
               },
           ) {
-            DeckCardView(cards[index], day, held, index in turned, { onTurn(index) }, quran, onAbout)
+            DeckCardView(cards[index], day, held, index in turned, { onTurn(index) }, quran, onAbout, onAsk?.let { ask -> { ask(cards[index].front) } })
           }
         }
       }
@@ -278,6 +309,7 @@ private fun DeckCardView(
   turn: () -> Unit,
   quran: QuranSource,
   open: (VerseKey) -> Unit,
+  ask: (() -> Unit)?,
 ) {
   val angle by animateFloatAsState(if (turned) 180f else 0f, tween(WSTokens.Motion.Duration.turn, easing = FastOutSlowInEasing), label = "turn")
   val shape = RoundedCornerShape(WSTokens.Radius.card)
@@ -303,7 +335,7 @@ private fun DeckCardView(
         }
       }
     } else {
-      Back(card, Modifier.fillMaxSize().graphicsLayer { rotationY = angle - 180f; cameraDistance = depth }.clip(shape), held, quran, open)
+      Back(card, Modifier.fillMaxSize().graphicsLayer { rotationY = angle - 180f; cameraDistance = depth }.clip(shape), held, quran, open, ask)
     }
   }
 }
@@ -312,7 +344,7 @@ private fun DeckCardView(
 private fun answerRole(answer: String) = if (answer.length <= 140) WSTokens.Role.heading else WSTokens.Role.lead
 
 @Composable
-private fun Back(card: DeckCard, modifier: Modifier, held: Boolean, quran: QuranSource, open: (VerseKey) -> Unit) {
+private fun Back(card: DeckCard, modifier: Modifier, held: Boolean, quran: QuranSource, open: (VerseKey) -> Unit, ask: (() -> Unit)?) {
   var seeing by remember { mutableStateOf(false) }
   var opened by remember { mutableStateOf(setOf<Int>()) }
   Column(
@@ -324,13 +356,20 @@ private fun Back(card: DeckCard, modifier: Modifier, held: Boolean, quran: Quran
   ) {
     RoleText(card.front, WSTokens.Role.labelSm, tone = WSTokens.Color.ink3, weight = FontWeight.SemiBold)
     SelectionContainer { RoleText(card.back, answerRole(card.back), Modifier.fillMaxWidth()) }
-    if (card.verses.isNotEmpty()) {
-      // Folded to begin with, so the answer reads alone until its verses are asked for.
-      GlassAction(
-        stringResource(if (card.verses.size == 1) R.string.verse_word else R.string.verses_word),
-        if (seeing) R.drawable.chevron_up else R.drawable.chevron_down,
-        { seeing = !seeing },
-      )
+    // Ask first after the answer, the card's own question to carry on, then the fold over its
+    // verses, in one row.
+    if (ask != null || card.verses.isNotEmpty()) {
+      Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+        if (ask != null) GlassAction(stringResource(R.string.ask), R.drawable.sparkle_glyph, ask)
+        if (card.verses.isNotEmpty()) {
+          // Folded to begin with, so the answer reads alone until its verses are asked for.
+          GlassAction(
+            stringResource(if (card.verses.size == 1) R.string.verse_word else R.string.verses_word),
+            if (seeing) R.drawable.chevron_up else R.drawable.chevron_down,
+            { seeing = !seeing },
+          )
+        }
+      }
     }
     AnimatedVisibility(seeing, enter = fadeIn(), exit = fadeOut()) { Verses(card.verses, quran, open) }
     for ((index, more) in card.deeper.withIndex()) {

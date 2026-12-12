@@ -103,6 +103,29 @@ class Conversations(private val signed: suspend () -> Rest?, private val site: S
   }
 
   /** The conversation's link as it stands, or null where it is not shared. */
+  /**
+   * A chat's questions on one day, as History lists them: the latest asked, when, and how many.
+   * Questions alone: History holds what the reader asked, and the chat holds the answers.
+   */
+  data class Questions(val conversation: UUID, val day: java.time.LocalDate, val latest: String, val at: Instant, val count: Int) {
+    val id: String get() = "$conversation-$day"
+  }
+
+  /** The account's latest questions to SubmissionAI, a chat's on one day gathered as one, the latest first. */
+  suspend fun questions(limit: Int = 500, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<Questions> {
+    val rows =
+      rest().rows("ai_messages", "select" to "conversation_id,text,created_at", "role" to "eq.user", "order" to "created_at.desc", "limit" to "$limit")
+    return gather(
+      rows.mapNotNull { row ->
+        val json = row as? JsonObject ?: return@mapNotNull null
+        val id = json.text("conversation_id")?.let(::uuid) ?: return@mapNotNull null
+        val at = json.text("created_at")?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() } ?: return@mapNotNull null
+        Triple(id, json.text("text").orEmpty(), at)
+      },
+      zone,
+    )
+  }
+
   /** The Library work a conversation was asked about, if any, with its title, as the iOS app's `work(of:)`. */
   suspend fun work(id: UUID): WorkScope? {
     val rest = rest()
@@ -152,6 +175,17 @@ class Conversations(private val signed: suspend () -> Rest?, private val site: S
     const val TITLE_LIMIT = 120
 
     /** A title's runs of space as one, as the service keeps it. */
+    /** Questions as they came, the latest first, a chat's on one day gathered as one row. */
+    fun gather(asked: List<Triple<UUID, String, Instant>>, zone: java.time.ZoneId): List<Questions> {
+      val gathered = LinkedHashMap<String, Questions>()
+      for ((conversation, text, at) in asked) {
+        val one = Questions(conversation, at.atZone(zone).toLocalDate(), text, at, 1)
+        val had = gathered[one.id]
+        gathered[one.id] = had?.copy(count = had.count + 1) ?: one
+      }
+      return gathered.values.toList()
+    }
+
     fun tidy(title: String): String = title.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").take(TITLE_LIMIT)
 
     private val UUID.wire: String get() = toString().lowercase()

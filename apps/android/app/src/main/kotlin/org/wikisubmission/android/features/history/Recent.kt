@@ -1,5 +1,11 @@
 package org.wikisubmission.android.features.history
 
+import org.wikisubmission.android.features.quran.LocalOpen
+import org.wikisubmission.android.features.assistant.Conversations
+import org.wikisubmission.android.app.WikiSubmissionApp
+import java.time.Instant
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -121,34 +127,41 @@ val Visit.glyph: Int
       HistoryKind.Work -> R.drawable.library_glyph
     }
 
-/** A thing looked at, or a search, in Recent. */
+/** A thing looked at, a search, or a chat, in Recent. */
 sealed interface RecentEntry {
   val id: String
+  val at: Instant
 
   data class Look(val visit: Visit) : RecentEntry {
     override val id get() = visit.id
+    override val at get() = visit.lastAt
   }
 
   data class Searched(val search: SearchEntry) : RecentEntry {
     override val id get() = search.id
+    override val at get() = search.searchedAt
+  }
+
+  data class Chatted(val chat: Conversations.Row) : RecentEntry {
+    override val id get() = chat.id.toString()
+    override val at get() = chat.updatedAt
   }
 
   companion object {
     /** How many the row offers before History holds the rest. */
     const val SHOWN = 8
 
-    /** The latest of every kind, each thing and each search once; nothing while paused. */
-    fun latest(visits: List<Visit>, searches: List<SearchEntry>, paused: Boolean): List<RecentEntry> {
-      if (paused) return emptyList()
+    /**
+     * The latest of every kind, each thing and each search once; paused, the chats alone, which
+     * the pause does not keep.
+     */
+    fun latest(visits: List<Visit>, searches: List<SearchEntry>, paused: Boolean, chats: List<Conversations.Row> = emptyList()): List<RecentEntry> {
+      val talks = chats.take(SHOWN).map(::Chatted)
+      if (paused) return talks
       val seen = mutableSetOf<String>()
       val looks = visits.filter { seen.add("${it.kind.wire} ${it.ref}") }.take(SHOWN).map(::Look)
       val runs = searches.filter { seen.add("search ${it.query.lowercase()}") }.take(SHOWN).map(::Searched)
-      return (looks + runs).sortedByDescending {
-        when (it) {
-          is Look -> it.visit.lastAt
-          is Searched -> it.search.searchedAt
-        }
-      }.take(SHOWN)
+      return (looks + runs + talks).sortedByDescending { it.at }.take(SHOWN)
     }
   }
 }
@@ -158,15 +171,22 @@ sealed interface RecentEntry {
  * front, as the iOS app's `RecentShelf`: its name the way to all of History, over the latest few,
  * each once, as a row of low cards that swipes, each what it is from its top, up to two lines,
  * and its glyph at the foot's trailing end. A sura opens at the verses read, a verse by its key,
- * a document where the reader left it, a search runs again. Nothing while History is empty. A
- * card held offers to forget it. SubmissionAI's chats join it once the chat is ported.
+ * a document where the reader left it, a search runs again, and a chat with SubmissionAI is
+ * picked up where it was left. Nothing while History is empty; paused, the chats alone. A visit's
+ * or a search's card held offers to forget it; a chat is deleted from History, which asks first.
  */
 @Composable
 fun RecentShelf(history: History, catalog: Catalog, onOpen: (Visit) -> Unit, onSearch: (String) -> Unit, onMore: () -> Unit) {
+  val app = LocalContext.current.applicationContext as WikiSubmissionApp
   val visits by history.visits.collectAsStateWithLifecycle()
   val searches by history.searches.collectAsStateWithLifecycle()
   val paused by history.paused.collectAsStateWithLifecycle()
-  val shown = RecentEntry.latest(visits, searches, paused)
+  val chats by history.chats.collectAsStateWithLifecycle()
+  // A chat opens on the room's own stack; where nothing opens one, the chats stay out.
+  val open = LocalOpen.current
+  // Each time the row is shown, so a chat just had leads it.
+  LaunchedEffect(Unit) { history.refreshChats { app.conversations.list(count = RecentEntry.SHOWN) } }
+  val shown = RecentEntry.latest(visits, searches, paused, if (open == null) emptyList() else chats)
   if (shown.isEmpty()) return
   Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     SectionHeader(stringResource(R.string.recent), more = onMore)
@@ -186,6 +206,13 @@ fun RecentShelf(history: History, catalog: Catalog, onOpen: (Visit) -> Unit, onS
               ShelfCard(entry.visit.glyph, entry.visit.title(catalog), width, onClick = { onOpen(entry.visit) }, onForget = { history.forget(entry.visit) })
             is RecentEntry.Searched ->
               ShelfCard(R.drawable.search, entry.search.query, width, onClick = { onSearch(entry.search.query) }, onForget = { history.forget(entry.search) })
+            is RecentEntry.Chatted ->
+              ShelfCard(
+                R.drawable.message_glyph,
+                entry.chat.title.trim().ifEmpty { stringResource(R.string.untitled_chat) },
+                width,
+                onClick = { open?.invoke(Route.Chat(conversation = entry.chat.id)) },
+              )
           }
         }
       }

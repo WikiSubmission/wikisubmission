@@ -309,6 +309,14 @@ class History(
   /** Whether history is paused: the account's setting, or the phone's for a guest. */
   val paused: StateFlow<Boolean> = pausedState
 
+  /**
+   * The account's latest chats with SubmissionAI, which Recent holds with the rest; none for a
+   * guest, whose chats are kept nowhere to read back. A pause leaves them, as they are the
+   * account's conversations.
+   */
+  private val chatState = MutableStateFlow<List<org.wikisubmission.android.features.assistant.Conversations.Row>>(emptyList())
+  val chats: StateFlow<List<org.wikisubmission.android.features.assistant.Conversations.Row>> = chatState
+
   /** A change the account refused or could not take, said until the next. */
   val failed = MutableStateFlow(false)
 
@@ -372,6 +380,18 @@ class History(
     visitState.value = emptyList()
     searchState.value = emptyList()
     pausedState.value = false
+    chatState.value = emptyList()
+  }
+
+  /** The account's latest chats read again, kept as they were where the read fails. */
+  suspend fun refreshChats(read: suspend () -> List<org.wikisubmission.android.features.assistant.Conversations.Row>) {
+    val to = account
+    if (to == null) {
+      chatState.value = emptyList()
+      return
+    }
+    val got = runCatching { read() }.getOrNull() ?: return
+    if (account === to) chatState.value = got
   }
 
   /** The account's history read again, what the phone still holds for it over it; a guest's from the phone. */

@@ -20,6 +20,7 @@ import org.junit.rules.TemporaryFolder
 import org.wikisubmission.android.app.LocalStore
 import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.backend.RestException
+import org.wikisubmission.android.features.assistant.Conversations
 import org.wikisubmission.android.features.history.Ago
 import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.history.HistoryAccount
@@ -93,6 +94,30 @@ class HistoryTest {
     val again = SearchEntry("t", "mercy", "", clock.minusSeconds(500))
     assertEquals(listOf("s", "1"), RecentEntry.latest(listOf(a, b), listOf(s, again), paused = false).map { it.id })
     assertTrue(RecentEntry.latest(listOf(a), listOf(s), paused = true).isEmpty())
+  }
+
+  @Test fun recentHoldsTheChatsAmongTheRestAndAlonePaused() {
+    val a = visit(HistoryKind.Chapter, "2", clock.minusSeconds(100), "1")
+    val id = java.util.UUID.fromString("00000000-0000-0000-0000-000000000001")
+    val chat = Conversations.Row(id, "Mercy", clock.minusSeconds(10), null)
+    assertEquals(listOf(id.toString(), "1"), RecentEntry.latest(listOf(a), emptyList(), paused = false, chats = listOf(chat)).map { it.id })
+    assertEquals(listOf(id.toString()), RecentEntry.latest(listOf(a), emptyList(), paused = true, chats = listOf(chat)).map { it.id })
+  }
+
+  @Test fun aChatsQuestionsOnADayAreOneRowTheLatestFirst() {
+    val one = java.util.UUID.fromString("00000000-0000-0000-0000-000000000001")
+    val two = java.util.UUID.fromString("00000000-0000-0000-0000-000000000002")
+    val zone = ZoneId.of("UTC")
+    val day = Instant.parse("2026-12-11T12:00:00Z")
+    val asked = listOf(
+      Triple(one, "And then?", day),
+      Triple(two, "Why fast?", day.minusSeconds(60)),
+      Triple(one, "What is mercy?", day.minusSeconds(120)),
+      Triple(one, "Yesterday's", day.minusSeconds(86_400)),
+    )
+    val rows = Conversations.gather(asked, zone)
+    assertEquals(listOf("And then?", "Why fast?", "Yesterday's"), rows.map { it.latest })
+    assertEquals(listOf(2, 1, 1), rows.map { it.count })
   }
 
   @Test fun aGuestsHistoryStaysOnThePhoneAndForgets() {

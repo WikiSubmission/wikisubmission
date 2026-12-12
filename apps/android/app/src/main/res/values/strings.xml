@@ -923,4 +923,13 @@
     <item>What it asks of the reader</item>
     <item>How it ties to the Quran</item>
   </string-array>
+  <!-- History's questions to SubmissionAI -->
+  <string name="questions">Questions</string>
+  <string name="history_empty_questions">The questions you ask SubmissionAI are kept here, each opening its chat.</string>
+  <string name="ai_questions_count">SubmissionAI, %1$d questions</string>
+  <string name="questions_deleted_everywhere">Its questions and answers are deleted on every device.</string>
+  <string name="resumes_chat">Resumes the chat</string>
+  <string name="untitled_chat">Untitled chat</string>
+  <string name="on">On</string>
+  <string name="off">Off</string>
 </resources>

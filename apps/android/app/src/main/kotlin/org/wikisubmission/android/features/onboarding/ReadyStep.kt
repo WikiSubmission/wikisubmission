@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.onboarding
 
+import org.wikisubmission.android.features.assistant.AIConsent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,9 +47,9 @@ import org.wikisubmission.tokens.color
 /**
  * The onboarding's last stage on a first launch, the same for every path, as the iOS app's
  * `ReadyStep`: what the phone is now set up with, a row each (who is signed in or that they came
- * as a guest, their religion, the city, and the bookmarks when there are some), then Continue into
- * the app. What was left for later says so, and Settings changes any of it. Notifications and
- * SubmissionAI join the rows with their features.
+ * as a guest, their religion, the city, SubmissionAI, and the bookmarks when there are some), then
+ * Continue into the app. What was left for later says so, and Settings changes any of it.
+ * Notifications join the rows with their feature.
  */
 @Composable
 fun ReadyStep(done: () -> Unit) {
@@ -58,6 +59,7 @@ fun ReadyStep(done: () -> Unit) {
   val profile by account.profile.collectAsStateWithLifecycle()
   val place by LocalCity.current.place.collectAsStateWithLifecycle()
   val bookmarks by app.bookmarks.list.collectAsStateWithLifecycle()
+  val ai by app.aiConsent.permission.collectAsStateWithLifecycle()
   var appeared by remember { mutableStateOf(false) }
   LaunchedEffect(Unit) { appeared = true }
 
@@ -71,6 +73,9 @@ fun ReadyStep(done: () -> Unit) {
       add(Line(stringResource(R.string.account), stringResource(R.string.ready_guest), set = true))
     }
     add(Line(stringResource(R.string.city), place?.label ?: stringResource(R.string.not_set), set = place != null))
+    // On or Off, plainly: what it is on for is the feature's own to say.
+    val on = ai == AIConsent.ALLOWED
+    add(Line(stringResource(R.string.submission_ai), stringResource(if (on) R.string.on else R.string.off), set = on))
     // Only when some came; none is nothing to report.
     if (bookmarks.isNotEmpty()) add(Line(stringResource(R.string.bookmarks), pluralStringResource(R.plurals.bookmarks_kept, bookmarks.size, bookmarks.size), set = true))
   }

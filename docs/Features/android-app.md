@@ -319,8 +319,9 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   on a channel a group (prayers and fasts at high importance), a tap opening the path's screen or
   the site. Firebase is started from the build's values (`pnpm android env`), not the
   google-services plugin. Not yet: the sound (Android's channels own theirs), the emails page,
-  an announcement opening in its own sheet (it opens its path), and an audience for Android alone
-  (`AUDIENCE_PLATFORMS` names iPhones and browsers; an announcement for every device reaches it).
+  an announcement opening in its own sheet (it opens its path), and app versions in an
+  announcement's audience, which narrow the iPhone app alone. The composer offers the Android
+  app as a device choice (2026-12-12).
   Run on an emulator: allowing, the switches, the step, a tapped path, and against production a
   guest registered and a test delivered. A debug build takes a test from adb without an account,
   which the site's test needs (`app/src/debug/kotlin/org/wikisubmission/android/debug/NotificationTest.kt`):

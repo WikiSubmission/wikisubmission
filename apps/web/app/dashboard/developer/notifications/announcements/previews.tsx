@@ -137,7 +137,40 @@ export function BrowserPreview({ title, body, action }: Push) {
   );
 }
 
-/** Every place a notification is seen: the lock screen, the app once it is opened, a browser. */
+/**
+ * The notification on an Android phone, as the app draws it: the app's name over the title and
+ * the message cut short. The app adds no button; a tap opens the link.
+ */
+export function AndroidPreview({ title, body }: Push) {
+  return (
+    <Card>
+      <HStack spacing="sm" alignment="top">
+        <Mark size={28} />
+        <VStack spacing="xs" className="min-w-0 flex-1">
+          <HStack spacing="sm">
+            <Text as="span" font="caption">
+              {site.name}
+            </Text>
+            <Text as="span" font="caption">
+              now
+            </Text>
+          </HStack>
+          <Text as="span" font="label" color="primary" className="line-clamp-1">
+            {title || "Title"}
+          </Text>
+          <Text as="span" font="subhead" className="line-clamp-2">
+            {body || "The message"}
+          </Text>
+        </VStack>
+      </HStack>
+    </Card>
+  );
+}
+
+/**
+ * Every place a notification is seen: the lock screen, the app once it is opened, an Android
+ * phone, a browser.
+ */
 export function PushPreviews(push: Push) {
   return (
     <VStack spacing="md">
@@ -146,6 +179,9 @@ export function PushPreviews(push: Push) {
       </Seen>
       <Seen where="Opened in the iPhone app">
         <AppSheetPreview {...push} />
+      </Seen>
+      <Seen where="On an Android phone">
+        <AndroidPreview {...push} />
       </Seen>
       <Seen where="In a browser">
         <BrowserPreview {...push} />

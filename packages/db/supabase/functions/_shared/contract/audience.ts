@@ -1,6 +1,6 @@
 // Who an announcement reaches, beside each person's own switches: everyone, or the people an admin
 // chose by name; then, as filters on either, members or guests; members at or above a role;
-// iPhones or browsers; the iPhone app's versions; and the regions their city is in, by its time
+// iPhones, Android phones or browsers; the iPhone app's versions; and the regions their city is in, by its time
 // zone. The worker and the composer apply the same rule here; the database's announcement_reach
 // and time_zone_region count by it for the composer's estimate.
 
@@ -13,7 +13,11 @@ export const AUDIENCE_WHO = {
 } as const;
 export type AudienceWho = keyof typeof AUDIENCE_WHO;
 
-export const AUDIENCE_PLATFORMS = { ios: "iPhone app", web: "Browsers" } as const;
+export const AUDIENCE_PLATFORMS = {
+  ios: "iPhone app",
+  android: "Android app",
+  web: "Browsers",
+} as const;
 export type AudiencePlatform = keyof typeof AUDIENCE_PLATFORMS;
 
 export const AUDIENCE_REGIONS = {
@@ -165,8 +169,6 @@ export function inAudience(audience: Audience | null | undefined, target: Audien
   if (who === "guests" && target.member) return false;
   if (a.role && rank(target.role) < rank(a.role)) return false;
   if (a.platforms?.length && target.kind) {
-    // An Android phone is none of the platforms an audience may name yet, so it is reached only
-    // by an announcement for every device.
     const platform =
       target.kind === "apns" ? "ios" : target.kind === "fcm" ? "android" : target.kind;
     if (!(a.platforms as string[]).includes(platform)) return false;

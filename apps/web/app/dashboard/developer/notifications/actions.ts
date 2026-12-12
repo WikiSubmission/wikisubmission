@@ -294,7 +294,7 @@ export async function announcementIosVersions(): Promise<{ version: string; devi
 
 /**
  * A person the composer's table offers: who they are, and what an announcement can reach of them,
- * their iPhones and browsers that take announcements, whether they turned announcements off, and
+ * their iPhones, Android phones and browsers that take announcements, whether they turned announcements off, and
  * whether the announcement email is on.
  */
 export interface AnnouncementPerson {
@@ -303,6 +303,7 @@ export interface AnnouncementPerson {
   email: string | null;
   role: Role;
   ios: number;
+  android: number;
   web: number;
   muted: boolean;
   emailed: boolean;
@@ -341,6 +342,7 @@ export async function announcementPeople(
       email: p.email,
       role: p.role,
       ios: p.ios,
+      android: p.android,
       web: p.web,
       muted: p.muted,
       emailed: p.emailed,

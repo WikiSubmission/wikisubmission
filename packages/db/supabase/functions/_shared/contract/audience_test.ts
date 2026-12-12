@@ -35,10 +35,13 @@ Deno.test("an audience names its versions", () => {
   );
 });
 
-Deno.test("an Android phone takes an announcement for every device, not one for iPhones or browsers", () => {
+Deno.test("an Android phone takes an announcement for every device or for Android, not one for iPhones or browsers", () => {
   const android = { user: null, member: false, role: null, kind: "fcm" as const, zone: null };
   assertEquals(inAudience({}, android), true);
   assertEquals(inAudience({ platforms: ["ios"] }, android), false);
   assertEquals(inAudience({ platforms: ["web"] }, android), false);
   assertEquals(inAudience({ versions: { max: "4.5" } }, android), true);
+  assertEquals(inAudience({ platforms: ["android"] }, android), true);
+  const iphone = { ...android, kind: "apns" as const, version: "4.5" };
+  assertEquals(inAudience({ platforms: ["android"] }, iphone), false);
 });

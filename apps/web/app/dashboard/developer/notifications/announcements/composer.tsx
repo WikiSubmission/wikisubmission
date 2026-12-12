@@ -174,6 +174,7 @@ function reachOf(p: AnnouncementPerson) {
   if (p.muted) return "Announcements off";
   const parts = [
     p.ios ? `${p.ios} ${p.ios === 1 ? "iPhone" : "iPhones"}` : null,
+    p.android ? `${p.android} Android` : null,
     p.web ? `${p.web} ${p.web === 1 ? "browser" : "browsers"}` : null,
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : "No device";
@@ -359,7 +360,7 @@ export function Composer({ done, viewer }: { done: string; viewer: string }) {
         <Option
           leading={<PlusGlyph aria-hidden />}
           title="Push notification"
-          subtitle="To the iPhone app and browsers that take announcements"
+          subtitle="To the apps and browsers that take announcements"
           disabled={pending}
           onClick={() => setPush(NEW_PUSH)}
         />

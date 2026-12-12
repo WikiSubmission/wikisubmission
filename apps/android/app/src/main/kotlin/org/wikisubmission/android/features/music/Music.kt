@@ -102,10 +102,11 @@ fun seedTone(seed: String): Tone {
 private val SEEDED: List<Tone> = WSTokens.Color.run { listOf(tileIndigo, tileTeal, tileSage, tileAmber, tileRose, tilePlum) }
 
 /**
- * The catalog, read once a launch and shared, as the iOS app's `Music`: every published track the
- * newest first, the genres with a track, and the artists of the tracks in the contributors' order.
- * The last copy read is kept in a file (`kept`), so the lists open with no connection; a track
- * still needs the network to play.
+ * The catalog, read once a launch and again each time Music's front comes onto the screen
+ * (`engaged`), and shared, as the iOS app's `Music`: every published track the newest first, the
+ * genres with a track, and the artists of the tracks in the contributors' order. The last copy
+ * read is kept in a file (`kept`), so the lists open with no connection; a track still needs the
+ * network to play.
  */
 class MusicCatalog(private val tables: Tables, private val storage: String, private val kept: File) {
   private val state = MutableStateFlow<Load<List<Track>>>(Load.Waiting)
@@ -140,6 +141,15 @@ class MusicCatalog(private val tables: Tables, private val storage: String, priv
         Load.Waiting -> Unit
       }
     }
+
+  /**
+   * The catalog read again as the reader turns to Music, once the launch's own read has landed,
+   * as the iOS app's `Music.engaged`: a track published since shows without a restart. A read
+   * that fails leaves the lists as they stand.
+   */
+  suspend fun engaged() {
+    if (state.value is Load.Ready && !reading.isLocked) load(again = true)
+  }
 
   private suspend fun readKept(): JsonObject? =
     withContext(Dispatchers.IO) { runCatching { Json.parseToJsonElement(kept.readText()) as? JsonObject }.getOrNull() }

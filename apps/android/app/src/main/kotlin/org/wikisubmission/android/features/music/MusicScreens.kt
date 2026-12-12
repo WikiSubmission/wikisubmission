@@ -109,6 +109,8 @@ fun MusicHome() {
   val words = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
   val list = rememberLazyListState()
   val risen by risenOf(list)
+  // Read again each time the front comes onto the screen, so a track published since shows.
+  LaunchedEffect(Unit) { music.catalog.engaged() }
   val drawn = words.isEmpty()
   RoomScaffold(
     bar = {

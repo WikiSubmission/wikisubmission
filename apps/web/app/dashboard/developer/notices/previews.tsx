@@ -41,7 +41,7 @@ export function NoticePreviews({ title, body, priority, action, dismissible, whe
   const close = dismissible ? () => {} : undefined;
   const card = priority !== "low";
   const listed = <NoticeCard title={words.title} body={words.body} action={action} when="now" />;
-  const site = where !== "ios";
+  const site = where === "all" || where === "web";
   const app = where !== "web";
   return (
     <VStack spacing="lg">

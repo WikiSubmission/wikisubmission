@@ -50,6 +50,7 @@ import {
   type NoticePerson,
   PRIORITIES,
   type To,
+  takesVersions,
   toOf,
   WHERE,
   type Where,
@@ -100,7 +101,7 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
   const action = actionOf(link.href, link.label);
   // Versions narrow the app alone, so they are judged only while the app is shown to.
   const versionsOk =
-    where === "web" || [min, max].every((v) => !v.trim() || APP_VERSION.test(v.trim()));
+    !takesVersions(where) || [min, max].every((v) => !v.trim() || APP_VERSION.test(v.trim()));
   // Versions are judged on leaving the step, not as they are typed (`flow.go`).
   const done1 = !people || chosen.size > 0;
   const done2 = Boolean(title.trim() && body.trim());
@@ -156,11 +157,11 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
               <SettingRow title="Shows on" value={where} choices={WHERE} onChange={setWhere} />
             </OptionList>
           </VStack>
-          {where === "web" ? null : (
+          {!takesVersions(where) ? null : (
             <VStack spacing="xs">
               <HStack spacing="sm" wrap alignment="top">
                 <div className="min-w-0 flex-1">
-                  <Labeled id={`${id}-min`} label="App from, optional">
+                  <Labeled id={`${id}-min`} label="iPhone app from, optional">
                     <Input
                       id={`${id}-min`}
                       value={min}
@@ -172,7 +173,7 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
                   </Labeled>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <Labeled id={`${id}-max`} label="App up to, optional">
+                  <Labeled id={`${id}-max`} label="iPhone app up to, optional">
                     <Input
                       id={`${id}-max`}
                       value={max}
@@ -185,7 +186,7 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
                 </div>
               </HStack>
               <Text font="caption">
-                The site is always its latest; versions narrow the app alone. Up to 4.1 takes 4.1.3.
+                Versions narrow the iPhone app alone. Up to 4.1 takes 4.1.3.
               </Text>
             </VStack>
           )}

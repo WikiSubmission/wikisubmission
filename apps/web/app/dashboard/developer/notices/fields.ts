@@ -36,8 +36,19 @@ export type Group = keyof typeof GROUPS;
 export type To = Group | "people";
 
 /** Where a notice shows, as its setting names it. */
-export const WHERE = { all: "Site and app", web: "Site", ios: "App" } as const;
+export const WHERE = {
+  all: "Site and apps",
+  web: "Site",
+  ios: "iPhone app",
+  android: "Android app",
+} as const;
 export type Where = keyof typeof WHERE;
+
+/**
+ * Whether versions narrow a notice shown here: the iPhone app's alone, since the Android app
+ * numbers its builds apart and the site is always its latest.
+ */
+export const takesVersions = (where: Where) => where === "all" || where === "ios";
 
 /** The choice an audience reads as: people where it names them, else the group it is. */
 export function toOf(a: NoticeAudience): To {
@@ -55,7 +66,7 @@ export function whereOf(a: NoticeAudience): Where {
   return a.platforms?.length === 1 ? (a.platforms[0] as Where) : "all";
 }
 
-/** An audience from its parts as the composer holds them. Versions narrow the app alone. */
+/** An audience from its parts as the composer holds them. Versions narrow the iPhone app alone. */
 export function audienceOf(
   to: To,
   people: readonly string[],
@@ -67,7 +78,7 @@ export function audienceOf(
   return {
     ...(to === "people" ? { who: "members" as const, people: [...people] } : GROUPS[to].audience),
     ...(where === "all" ? {} : { platforms: [where] }),
-    ...(where !== "web" && (min || max)
+    ...(takesVersions(where) && (min || max)
       ? { versions: { ...(min ? { min } : {}), ...(max ? { max } : {}) } }
       : {}),
   };

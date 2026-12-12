@@ -84,6 +84,7 @@ import org.wikisubmission.android.design.motionReduced
 import org.wikisubmission.android.design.risenOf
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.history.History
+import org.wikisubmission.android.features.assistant.AskSection
 import org.wikisubmission.android.features.history.RecentShelf
 import org.wikisubmission.android.features.history.Visit
 import org.wikisubmission.android.features.quran.BookRow
@@ -130,6 +131,8 @@ class ExploreWays(
   val onCommunities: () -> Unit,
   val onCommunity: (String) -> Unit,
   val onGroup: (String) -> Unit,
+  /** SubmissionAI's chat, a question waiting in its field where one was pressed. */
+  val onChat: (String?) -> Unit = {},
 )
 
 /** Which of the book the Final Testament's row holds, as the iOS app's `BookShelf` there. */
@@ -270,8 +273,8 @@ private fun Opening(line: GreetingLine, typed: Int) {
 
 /**
  * The Final Testament: the suras, the appendices or the subjects, chosen by the chips, the suras'
- * order at their end while they show; then the languages, Bookmarks and Random; the day's row a
- * little lower; and what was read lately.
+ * order at their end while they show; then the languages, Bookmarks and Random; SubmissionAI's
+ * way in with the day's questions; the day's row a little lower; and what was read lately.
  */
 @Composable
 private fun BookSection(
@@ -315,6 +318,8 @@ private fun BookSection(
         BookChoice.Subjects -> SubjectWall(topics, ways)
       }
       BookRow(all, quran, ways.onBookmarks, ways.onVerse)
+      // SubmissionAI within the book's section rather than a section of its own, its card saying what it is.
+      Box(Modifier.padding(top = WSTokens.Space.sm)) { AskSection(ways.onChat) }
       Box(Modifier.padding(top = WSTokens.Space.sm)) {
         QuranToday(all, quran, catalog, days, daily, bookmarks, places, ways.onVerse, ways.onDaily, history, ways.onVisit, compact = true)
       }

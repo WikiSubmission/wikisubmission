@@ -205,7 +205,7 @@ fun GlassAction(
 
 /**
  * The one action that leads, as the iOS app's `primaryAction`: the accent's tinted glass across
- * the width given it, a large hit tall, its label white and semibold, after its glyph where it
+ * the width given it, a large hit tall (or `small`, at its own width), its label white and semibold, after its glyph where it
  * has one. While `busy` a spinner stands where the label was, so the button keeps its size.
  */
 @Composable
@@ -216,23 +216,25 @@ fun PrimaryAction(
   enabled: Boolean = true,
   busy: Boolean = false,
   @DrawableRes glyph: Int? = null,
+  /** A small control's height and words, at its own width, as an action within a notice. */
+  small: Boolean = false,
 ) {
   val on = enabled && !busy
   Box(
-    modifier.fillMaxWidth()
-      .heightIn(min = WSTokens.Space.hitLg)
+    modifier.then(if (small) Modifier else Modifier.fillMaxWidth())
+      .heightIn(min = if (small) WSTokens.Space.hitSm else WSTokens.Space.hitLg)
       .clip(CircleShape)
       .background(WSTokens.Color.tinted.color.copy(alpha = if (enabled || busy) 1f else DIMMED))
       .clickable(enabled = on, onClickLabel = label, role = Role.Button, onClick = onClick)
-      .padding(horizontal = WSTokens.Space.md),
+      .padding(horizontal = if (small) WSTokens.Space.controlXSm else WSTokens.Space.md),
     contentAlignment = Alignment.Center,
   ) {
     if (busy) {
       CircularProgressIndicator(Modifier.size(WSTokens.Icon.md), color = WSTokens.Color.accentInk.color, strokeWidth = WSTokens.hairline * 2)
     } else {
       Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm), verticalAlignment = Alignment.CenterVertically) {
-        if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.accentInk.color)
-        RoleText(label, WSTokens.Role.lead, tone = WSTokens.Color.accentInk, weight = FontWeight.SemiBold, maxLines = 1)
+        if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(if (small) WSTokens.Icon.sm else WSTokens.Icon.md), tint = WSTokens.Color.accentInk.color)
+        RoleText(label, if (small) WSTokens.Role.labelSm else WSTokens.Role.lead, tone = WSTokens.Color.accentInk, weight = FontWeight.SemiBold, maxLines = 1)
       }
     }
   }

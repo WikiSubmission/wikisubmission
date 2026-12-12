@@ -1,5 +1,24 @@
 package org.wikisubmission.android.features.assistant
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import org.wikisubmission.android.R
+import org.wikisubmission.android.design.floatingGlass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -23,6 +43,7 @@ import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.android.features.quran.LocalCitations
 import org.wikisubmission.android.features.quran.NoteReference
+import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
@@ -79,39 +100,96 @@ object AiText {
     return blocks
   }
 
-  /** A run of the text and whether it is bold or italic. */
-  data class Run(val text: String, val bold: Boolean, val italic: Boolean)
+  /** A run of the text, whether it is bold or italic, and where it links, as a sentence naming a Library work does. */
+  data class Run(val text: String, val bold: Boolean, val italic: Boolean, val link: String? = null)
 
-  private val marks = Regex("""\*\*(.+?)\*\*|__(.+?)__|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])""")
+  private val marks = Regex("""\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|__(.+?)__|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])""")
 
-  /** The inline marks: `**bold**`, `__bold__`, `*italic*` and `_italic_`; the rest plain. */
+  /**
+   * The inline marks: `**bold**`, `__bold__`, `*italic*`, `_italic_` and a link
+   * (`[Submitters Perspective](/library/work/...)`); the rest plain.
+   */
   fun runs(text: String): List<Run> {
     val out = mutableListOf<Run>()
     var at = 0
     for (m in marks.findAll(text)) {
       if (m.range.first > at) out += Run(text.substring(at, m.range.first), bold = false, italic = false)
-      val bold = m.groups[1] ?: m.groups[2]
-      out += if (bold != null) Run(bold.value, bold = true, italic = false) else Run((m.groups[3] ?: m.groups[4])!!.value, bold = false, italic = true)
+      val linked = m.groups[1]
+      val bold = m.groups[3] ?: m.groups[4]
+      out +=
+        when {
+          linked != null -> Run(linked.value, bold = false, italic = false, link = m.groups[2]!!.value)
+          bold != null -> Run(bold.value, bold = true, italic = false)
+          else -> Run((m.groups[5] ?: m.groups[6])!!.value, bold = false, italic = true)
+        }
       at = m.range.last + 1
     }
     if (at < text.length) out += Run(text.substring(at), bold = false, italic = false)
     return out
   }
+
+  /** The superscript digits a footnote is written in, zero to nine, as the service writes them. */
+  private const val SUPERSCRIPTS = "\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079"
+  private val footnote = Regex("[$SUPERSCRIPTS]+")
+
+  /** A piece of a run: plain words, or a footnote's number and the number it reads as. */
+  data class Piece(val text: String, val note: Int?)
+
+  /** A run cut at its footnotes, each the superscript number after a claim, as the site's are. */
+  fun footnotes(text: String): List<Piece> {
+    val out = mutableListOf<Piece>()
+    var at = 0
+    for (m in footnote.findAll(text)) {
+      if (m.range.first > at) out += Piece(text.substring(at, m.range.first), null)
+      out += Piece(m.value, m.value.map { SUPERSCRIPTS.indexOf(it) }.joinToString("").toIntOrNull())
+      at = m.range.last + 1
+    }
+    if (at < text.length) out += Piece(text.substring(at), null)
+    return out
+  }
 }
 
-/** A line of AI text with its marks, and its citations links in the accent where they open. */
+/** Opens what a footnote or a linked work names; none leaves them plain. */
+val LocalSourceOpen = staticCompositionLocalOf<((AssistantClient.Source) -> Unit)?> { null }
+
+/** Opens a path on the site an answer linked, a Library work in the app; none leaves the link plain. */
+val LocalPathOpen = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+/**
+ * A line of AI text with its marks, and its citations links in the accent where they open: a
+ * verse, an appendix or the introduction it names, a Library work it links, and each footnote,
+ * bold at its sentence's size, opening the source it numbers (`sources`).
+ */
 @Composable
-fun aiText(text: String): AnnotatedString {
+fun aiText(text: String, sources: List<AssistantClient.Source> = emptyList()): AnnotatedString {
   val open = LocalCitations.current
+  val openSource = LocalSourceOpen.current
+  val openPath = LocalPathOpen.current
   val accent = SpanStyle(color = WSTokens.Color.accent.color)
   return buildAnnotatedString {
     for (run in AiText.runs(text)) {
       val style = SpanStyle(fontWeight = if (run.bold) FontWeight.SemiBold else null, fontStyle = if (run.italic) FontStyle.Italic else null)
       withStyle(style) {
-        // No sura is named for a bare "verse 4", so only full keys, appendices and the introduction link.
-        for (piece in NoteReference.cut(run.text, chapter = 0)) {
-          if (open == null || piece is NoteReference.Plain) append(piece.text)
-          else withLink(LinkAnnotation.Clickable(piece.text, TextLinkStyles(accent)) { open(piece) }) { append(piece.text) }
+        if (run.link != null) {
+          if (openPath == null) append(run.text)
+          else withLink(LinkAnnotation.Clickable(run.link, TextLinkStyles(accent)) { openPath(run.link) }) { append(run.text) }
+          return@withStyle
+        }
+        for (part in AiText.footnotes(run.text)) {
+          if (part.note != null) {
+            // The superscript digits are small already; bold keeps them seen.
+            val source = sources.firstOrNull { it.footnote == part.note }
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+              if (source == null || openSource == null) append(part.text)
+              else withLink(LinkAnnotation.Clickable("note-${part.note}", TextLinkStyles(accent)) { openSource(source) }) { append(part.text) }
+            }
+            continue
+          }
+          // No sura is named for a bare "verse 4", so only full keys, appendices and the introduction link.
+          for (piece in NoteReference.cut(part.text, chapter = 0)) {
+            if (open == null || piece is NoteReference.Plain) append(piece.text)
+            else withLink(LinkAnnotation.Clickable(piece.text, TextLinkStyles(accent)) { open(piece) }) { append(piece.text) }
+          }
         }
       }
     }
@@ -123,14 +201,14 @@ fun aiText(text: String): AnnotatedString {
  * and lists at the lead's size in the regular weight, a step apart, list markers hanging.
  */
 @Composable
-fun AiBlocks(text: String, modifier: Modifier = Modifier) {
+fun AiBlocks(text: String, modifier: Modifier = Modifier, sources: List<AssistantClient.Source> = emptyList(), ink: Tone = WSTokens.Color.ink1) {
   val weight = FontWeight.Normal
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     for (block in AiText.blocks(text)) {
       when (block) {
         is AiText.Block.Heading ->
-          RoleText(aiText(block.text), WSTokens.Role.heading, Modifier.padding(top = WSTokens.Space.md).semantics { heading() })
-        is AiText.Block.Paragraph -> RoleText(aiText(block.text), WSTokens.Role.lead, weight = weight)
+          RoleText(aiText(block.text, sources), WSTokens.Role.heading, Modifier.padding(top = WSTokens.Space.md).semantics { heading() }, tone = ink)
+        is AiText.Block.Paragraph -> RoleText(aiText(block.text, sources), WSTokens.Role.lead, tone = ink, weight = weight)
         is AiText.Block.Items ->
           Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
             for ((index, item) in block.items.withIndex()) {
@@ -143,11 +221,93 @@ fun AiBlocks(text: String, modifier: Modifier = Modifier) {
                   weight = weight,
                   features = TABULAR,
                 )
-                RoleText(aiText(item), WSTokens.Role.lead, Modifier.weight(1f), weight = weight)
+                RoleText(aiText(item, sources), WSTokens.Role.lead, Modifier.weight(1f), tone = ink, weight = weight)
               }
             }
           }
       }
     }
+  }
+}
+
+/**
+ * What an answer drew on, as the iOS app's `AiSourceRows`: a group a kind, each under its label.
+ * Verses and Documents are rails of small glass chips that scroll sideways, reaching `bleed` past
+ * the column to the page's edge; the Library's excerpts follow one a line, each with its glyph (a
+ * recording or a page), its work and where in it. A source a footnote numbers carries its number.
+ */
+@Composable
+fun AiSourceRows(sources: List<AssistantClient.Source>, open: (AssistantClient.Source) -> Unit, bleed: Dp = 0.dp) { // tokens-allow: no reach past the column unless asked
+  val verses = sources.filter { it.verseKey != null }
+  val documents = sources.filter { it.kind == "introduction" } + sources.filter { it.kind == "appendix" }
+  val excerpts = sources.filter { it.kind == "excerpt" }
+  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+    if (verses.isNotEmpty()) SourceRail(stringResource(R.string.verses), verses, open, bleed)
+    if (documents.isNotEmpty()) SourceRail(stringResource(R.string.documents), documents, open, bleed)
+    if (excerpts.isNotEmpty()) {
+      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+        RoleText(stringResource(R.string.library), WSTokens.Role.caption, tone = WSTokens.Color.ink3)
+        for (source in excerpts) Excerpt(source, open)
+      }
+    }
+  }
+}
+
+@Composable
+private fun SourceRail(label: String, items: List<AssistantClient.Source>, open: (AssistantClient.Source) -> Unit, bleed: Dp) {
+  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+    RoleText(label, WSTokens.Role.caption, tone = WSTokens.Color.ink3)
+    Row(
+      Modifier.layout { measurable, constraints ->
+        // Out to the page's edge on either side, so a long rail scrolls under it and never past it.
+        val reach = bleed.roundToPx()
+        val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + reach * 2, maxWidth = constraints.maxWidth + reach * 2))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-reach, 0) }
+      }.horizontalScroll(rememberScrollState()).padding(horizontal = bleed),
+      horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+    ) {
+      for (source in items) {
+        val spoken = source.footnote?.let { stringResource(R.string.source_numbered, it, source.label) } ?: source.label
+        Row(
+          Modifier.heightIn(min = WSTokens.Space.hitSm)
+            .clip(CircleShape)
+            .floatingGlass(CircleShape)
+            .clickable(role = Role.Button, onClick = { open(source) })
+            .padding(horizontal = WSTokens.Space.controlXSm)
+            .clearAndSetSemantics { contentDescription = spoken },
+          horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          source.footnote?.let { RoleText("$it", WSTokens.Role.caption, tone = WSTokens.Color.ink3, features = TABULAR) }
+          RoleText(source.label, WSTokens.Role.labelSm, weight = FontWeight.SemiBold, maxLines = 1, features = TABULAR)
+        }
+      }
+    }
+  }
+}
+
+/** One excerpt: its glyph, its work, where in it, and an arrow out when it leaves the app. */
+@Composable
+private fun Excerpt(source: AssistantClient.Source, open: (AssistantClient.Source) -> Unit) {
+  val leaves = source.url?.let { it.startsWith("http://") || it.startsWith("https://") } == true
+  val spoken = listOfNotNull(source.footnote?.let { stringResource(R.string.source_number, it) }, source.label, source.detail).joinToString(", ")
+  Row(
+    Modifier.fillMaxWidth()
+      .heightIn(min = WSTokens.Space.hitSm)
+      .then(if (source.url != null) Modifier.clickable(role = Role.Button, onClick = { open(source) }) else Modifier)
+      .clearAndSetSemantics { contentDescription = spoken },
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    source.footnote?.let { RoleText("$it", WSTokens.Role.caption, tone = WSTokens.Color.ink3, features = TABULAR) }
+    Icon(
+      painterResource(if (source.from == "recording") R.drawable.waveform_glyph else R.drawable.document_glyph),
+      contentDescription = null,
+      Modifier.size(WSTokens.Icon.sm),
+      tint = WSTokens.Color.ink3.color,
+    )
+    RoleText(source.label, WSTokens.Role.labelSm, Modifier.weight(1f, fill = false), maxLines = 1)
+    source.detail?.let { RoleText(it, WSTokens.Role.labelSm, tone = WSTokens.Color.ink3, maxLines = 1, features = TABULAR) }
+    if (leaves) Icon(painterResource(R.drawable.open_external_glyph), contentDescription = null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
   }
 }

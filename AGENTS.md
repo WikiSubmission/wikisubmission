@@ -133,8 +133,8 @@ The corrections made most often, in every kind of session:
   on the site, in the iOS app and in the Android app in the same change, and the report says for
   each what changed, what was checked and why a difference is meant. "Android does not have this
   feature yet" is an honest answer while it is true; a lasting difference is written in the
-  feature's document. Three things stay on one side on purpose: the site's graphics, the iOS
-  app's AI consent, and passkeys on the site.
+  feature's document. Three things stay on one side on purpose: the site's graphics, the apps'
+  AI consent, and passkeys on the site.
 - Fix the primitive, not the screen. A flaw in how a thing looks or behaves is fixed in the
   shared component, and its siblings are checked for the same flaw. No exception hardcoded for
   one case, no copy of a component rebuilt beside it, no token made for one use.

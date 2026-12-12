@@ -41,6 +41,7 @@ import org.wikisubmission.android.design.GroupedSection
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.groundOfGroups
+import org.wikisubmission.android.features.assistant.AIConsentSection
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
@@ -75,6 +76,7 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit) {
       Spacer(Modifier.size(WSTokens.Space.xs))
       AccountSections()
       CitySection()
+      AIConsentSection()
       OfflineSection()
       GroupedSection(
         header = stringResource(R.string.about),

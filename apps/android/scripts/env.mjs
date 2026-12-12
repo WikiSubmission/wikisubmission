@@ -42,11 +42,13 @@ const values = production
       WS_SUPABASE_URL: env.PROD_SUPABASE_URL,
       WS_SUPABASE_ANON_KEY: env.PROD_SUPABASE_ANON_KEY,
       WS_SITE_URL: env.PROD_WEB_URL,
+      WS_AI_URL: env.PROD_AI_URL,
     }
   : {
       WS_SUPABASE_URL: fromEmulator(env.NEXT_PUBLIC_SUPABASE_URL),
       WS_SUPABASE_ANON_KEY: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
       WS_SITE_URL: fromEmulator(env.ANDROID_DEV_WEB_URL || "http://127.0.0.1:3000"),
+      WS_AI_URL: fromEmulator(env.NEXT_PUBLIC_AI_URL || "http://127.0.0.1:54330"),
     };
 
 const missing = Object.entries(values).filter(([, v]) => !v);

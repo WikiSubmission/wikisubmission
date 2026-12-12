@@ -105,6 +105,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.wikisubmission.android.features.assistant.AIConsentSheet
+import org.wikisubmission.android.features.assistant.ChatScreen
 import org.wikisubmission.tokens.WSTokens
 
 /** The Quran room's screens as the system's navigation keeps them on its stack. A verse of 0 is none. */
@@ -164,6 +166,9 @@ import org.wikisubmission.tokens.WSTokens
 @Serializable private data class ArtistPage(val slug: String)
 
 @Serializable private data class GenrePage(val slug: String)
+
+/** SubmissionAI's chat, `draft` standing in its field where it is not empty. */
+@Serializable private data class ChatPage(val draft: String = "")
 
 /**
  * The app's frame, as the iOS app's root: the rooms behind a floating tab bar, Explore first, each
@@ -273,6 +278,10 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>) {
         )
       }
     }
+    // SubmissionAI's choice, asked once the rooms show, as the iOS app's root asks it; it stays
+    // until a choice is made.
+    val aiPermission by app.aiConsent.permission.collectAsStateWithLifecycle()
+    if (onboarded && !arriving && aiPermission.isEmpty()) AIConsentSheet(onClose = {}, held = true)
     if (nowPlaying) {
       NowPlaying(
         app.catalog,
@@ -422,6 +431,7 @@ private fun ExploreRoom(app: WikiSubmissionApp, again: Int, onQuran: () -> Unit)
           onCommunities = { nav.show(Route.Communities) },
           onCommunity = { nav.show(Route.Community(it)) },
           onGroup = { nav.navigate(OnlineGroupPage(it)) },
+          onChat = { nav.show(Route.Chat(it)) },
         ),
       )
     }
@@ -484,6 +494,17 @@ private fun androidx.navigation.NavGraphBuilder.quranStack(app: WikiSubmissionAp
     }
     documents(app, nav)
     topics(app, nav)
+    chat(app, nav)
+}
+
+/** SubmissionAI's chat on a room's stack, a verse it cites opening its sheet over it. */
+private fun androidx.navigation.NavGraphBuilder.chat(app: WikiSubmissionApp, nav: NavController) {
+  composable<ChatPage> { entry ->
+    val page = entry.toRoute<ChatPage>()
+    VerseHost(app, nav) { onVerse ->
+      ChatScreen(page.draft.ifEmpty { null }, onBack = { nav.popBackStack() }, onVerse = onVerse, onRoute = { nav.show(it) })
+    }
+  }
 }
 
 /** The document screen on a room's stack: one opened from another takes its place. */
@@ -659,6 +680,7 @@ private fun SearchRoom(app: WikiSubmissionApp, again: Int, asked: String?, onAsk
     }
     documents(app, nav)
     topics(app, nav)
+    chat(app, nav)
   }
   }
 }
@@ -693,6 +715,11 @@ private fun NavController.show(route: Route) {
     is Route.Work -> navigate(WorkPage(route.slug, route.page ?: -1, route.at ?: -1, route.part ?: -1))
     Route.Communities -> navigate(CommunityList) { launchSingleTop = true }
     is Route.Community -> navigate(CommunityOne(route.id))
+    // A chat opened over the chat takes its place.
+    is Route.Chat -> {
+      val overChat = currentDestination?.hasRoute<ChatPage>() == true
+      navigate(ChatPage(route.draft.orEmpty())) { if (overChat) popUpTo<ChatPage> { inclusive = true } }
+    }
     is Route.Document -> {
       val overDocument = currentDestination?.hasRoute<Doc>() == true
       navigate(Doc(BookDocument.key(route.appendix), route.block ?: -1)) { if (overDocument) popUpTo<Doc> { inclusive = true } }

@@ -1,0 +1,230 @@
+package org.wikisubmission.android.features.assistant
+
+import java.io.IOException
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.wikisubmission.android.features.quran.VerseKey
+
+/**
+ * SubmissionAI's service as the iOS app's `AssistantClient` asks it: a question sent with what was
+ * said before it, and the answer read as it is written, line by line (`ndjson`). Every request
+ * asks the consent first (`AIConsent`); a signed-in reader's carries their token, a guest's the anon key.
+ */
+class AssistantClient(
+  private val aiUrl: String,
+  private val anonKey: String,
+  private val consent: AIConsent,
+  private val token: suspend () -> String?,
+  // An answer can take a minute to begin; the read waits on each line rather than the whole.
+  private val http: OkHttpClient = OkHttpClient.Builder().readTimeout(150, TimeUnit.SECONDS).build(),
+) {
+  /** What an answer drew on, as the service names it, kept whole beside its fields to share as it came. */
+  data class Source(
+    val kind: String,
+    val label: String,
+    val chapter: Int? = null,
+    val verse: Int? = null,
+    val number: Int? = null,
+    val block: Int? = null,
+    val detail: String? = null,
+    val from: String? = null,
+    val url: String? = null,
+    val footnote: Int? = null,
+    val raw: JsonObject = JsonObject(emptyMap()),
+  ) {
+    val verseKey: VerseKey? get() = if (kind == "verse" && chapter != null && verse != null) VerseKey(chapter, verse) else null
+
+    companion object {
+      fun of(json: JsonObject): Source? {
+        fun text(name: String) = (json[name] as? JsonPrimitive)?.contentOrNull
+        fun number(name: String) = (json[name] as? JsonPrimitive)?.intOrNull
+        val kind = text("kind") ?: return null
+        return Source(kind, text("label").orEmpty(), number("chapter"), number("verse"), number("number"), number("block"), text("detail"), text("from"), text("url"), number("footnote"), json)
+      }
+    }
+  }
+
+  /**
+   * Why the service did not answer, as the iOS app's `Refusal`: its words, and what a reader can
+   * do about it.
+   */
+  data class Refusal(
+    val error: String? = null,
+    val reason: String? = null,
+    val retryAfter: Double? = null,
+    val resetsAt: String? = null,
+    val message: String? = null,
+  ) {
+    /** When the allowance resets, where the service said. */
+    val reset: Instant? get() = resetsAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
+    /** A guest who has had the day's share: signing in gives more. */
+    val asksSignIn: Boolean get() = reason == "guest_daily"
+
+    /** The day's deeper answers are spent; a quick one would still answer. */
+    val deepSpent: Boolean get() = reason == "deep_daily"
+
+    /** Asking again a little later would answer. */
+    val retryable: Boolean get() = reason == "burst" || reason == "busy" || (reason == null && error != "input" && error != "declined")
+
+    /** Whether the words are about an allowance, which the reset follows. */
+    val limited: Boolean get() = reason != null && reason != "busy" && reason != "burst"
+
+    companion object {
+      val unanswered = Refusal()
+
+      fun of(json: JsonObject?): Refusal {
+        if (json == null) return unanswered
+        fun text(name: String) = (json[name] as? JsonPrimitive)?.contentOrNull
+        return Refusal(text("error"), text("reason"), (json["retryAfter"] as? JsonPrimitive)?.doubleOrNull, text("resetsAt"), text("message"))
+      }
+    }
+  }
+
+  /** One part of an answer as it comes. */
+  sealed interface Part {
+    data class Text(val text: String) : Part
+
+    /** What was written so far is withdrawn; the answer starts again. */
+    data object Reset : Part
+
+    data class Done(val text: String, val sources: List<Source>, val sealed: String?) : Part
+
+    data class FollowUps(val questions: List<String>) : Part
+
+    data class Refused(val refusal: Refusal) : Part
+  }
+
+  /** A turn of a guest's conversation, which the phone holds and sends. */
+  data class Turn(val role: String, val text: String)
+
+  /**
+   * Asks `message` in `scope`, or about one Library `work` alone; `deep` asks for the deeper model,
+   * which the service gives a signed-in reader alone. A signed-in reader's conversation is named by
+   * `conversation` and this send by `request`, and the service holds the turns; a guest sends `turns`.
+   * A stream that ends before the answer does is a refusal, never an answer cut silently short.
+   */
+  fun chat(message: String, turns: List<Turn>, scope: String, work: String? = null, deep: Boolean = false, conversation: UUID?, request: UUID?): Flow<Part> =
+    flow {
+      // Nothing leaves the phone before the person has turned SubmissionAI on.
+      if (!consent.allowed) {
+        emit(Part.Refused(Refusal.unanswered))
+        return@flow
+      }
+      val signedIn = token()
+      val body =
+        buildJsonObject {
+          put("message", message)
+          put("deep", deep)
+          put("scope", scope)
+          put("followUps", true)
+          if (work != null) put("work", work)
+          if (signedIn != null && conversation != null && request != null) {
+            put("conversation", conversation.toString().lowercase())
+            put("request", request.toString().lowercase())
+          } else {
+            putJsonArray("turns") {
+              for (turn in turns.takeLast(MAX_TURNS)) addJsonObject {
+                put("role", turn.role)
+                put("text", turn.text.take(MAX_TURN_CHARS))
+              }
+            }
+          }
+        }
+      val url = aiUrl.toHttpUrl().newBuilder().addQueryParameter("task", "chat").addQueryParameter("stream", "1").build()
+      val call =
+        http.newCall(
+          Request.Builder().url(url)
+            .header("authorization", "Bearer ${signedIn ?: anonKey}")
+            .header("apikey", anonKey)
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .build(),
+        )
+      val response = try { call.execute() } catch (failed: IOException) { emit(Part.Refused(Refusal.unanswered)); return@flow }
+      response.use {
+        val type = it.header("content-type").orEmpty()
+        if (!it.isSuccessful || !type.contains("ndjson")) {
+          val raw = runCatching { Json.parseToJsonElement(it.body.string()).jsonObject }.getOrNull()
+          emit(Part.Refused(Refusal.of(raw)))
+          return@flow
+        }
+        val source = it.body.source()
+        var finished = false
+        try {
+          while (true) {
+            currentCoroutineContext().ensureActive()
+            val line = source.readUtf8Line() ?: break
+            val part = part(line) ?: continue
+            if (part is Part.Done || part is Part.Refused) finished = true
+            emit(part)
+          }
+        } catch (cut: IOException) {
+          // The connection ended under the answer: said below, as an answer that never finished.
+        }
+        if (!finished) emit(Part.Refused(Refusal.unanswered))
+      }
+    }.flowOn(Dispatchers.IO)
+
+  companion object {
+    /** `MAX_TURNS` and `MAX_TURN_CHARS` in the contract. */
+    const val MAX_TURNS = 8
+    const val MAX_TURN_CHARS = 1500
+
+    /** One line of the stream as a part, or null for a line that says nothing this build reads. */
+    fun part(line: String): Part? {
+      if (line.isBlank()) return null
+      val json = runCatching { Json.parseToJsonElement(line).jsonObject }.getOrNull() ?: return null
+      fun text(name: String) = (json[name] as? JsonPrimitive)?.contentOrNull
+      return when (text("type")) {
+        "text" -> Part.Text(text("text").orEmpty())
+        "reset" -> Part.Reset
+        "done" ->
+          Part.Done(
+            text("text").orEmpty(),
+            (json["sources"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(Source::of) },
+            text("seal"),
+          )
+        "followups" -> Part.FollowUps((json["questions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
+        "error" ->
+          Part.Refused(
+            Refusal.of(
+              buildJsonObject {
+                text("error")?.let { put("error", it) }
+                text("reason")?.let { put("reason", it) }
+                (json["retryAfter"] as? JsonPrimitive)?.let { put("retryAfter", it) }
+                text("resetsAt")?.let { put("resetsAt", it) }
+                text("message")?.let { put("message", it) }
+              },
+            ),
+          )
+        else -> null
+      }
+    }
+  }
+}

@@ -64,6 +64,9 @@ sealed interface Route {
 
   data object Favorites : Route
 
+  /** SubmissionAI's chat, `draft` standing in its field, never sent for the reader. */
+  data class Chat(val draft: String? = null) : Route
+
   /** Whether it is one of Music's, which opens in the Music room. */
   val inMusic: Boolean get() = this is Music || this is Track || this is Artist || this is Genre || this is Tracks || this is Favorites
 
@@ -102,10 +105,10 @@ sealed interface Route {
       }
       if (parts.firstOrNull() != "quran") return null
 
-      // The site's sheets over the reader: a verse's own lands on the verse. The chat's has no
-      // screen in this build, and its path is the front's, which the app claims, so it opens the
-      // front rather than nothing.
+      // The site's sheets over the reader: the chat, with the question it was asked to hold, and
+      // a verse's own, which lands on the verse.
       val open = values.filter { it.first == "open" }.map { it.second }
+      if ("chat" in open) return Chat(value("ask")?.ifBlank { null })
       open.firstNotNullOfOrNull(::verseSheet)?.let { return it }
       if (parts.size < 2) return Quran
 

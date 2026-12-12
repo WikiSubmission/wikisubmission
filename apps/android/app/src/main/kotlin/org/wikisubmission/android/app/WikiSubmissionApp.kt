@@ -5,6 +5,12 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import java.io.File
+import org.wikisubmission.android.R
+import org.wikisubmission.android.features.assistant.AIConsent
+import org.wikisubmission.android.features.assistant.AssistantClient
+import org.wikisubmission.android.features.assistant.ChatPreferences
+import org.wikisubmission.android.features.assistant.ChatQuestions
+import org.wikisubmission.android.features.assistant.Chats
 import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.history.VisitTracker
 import kotlinx.serialization.json.JsonArray
@@ -88,6 +94,15 @@ class WikiSubmissionApp : Application() {
     private set
 
   lateinit var account: Account
+
+  /** Whether SubmissionAI may be used on this phone. */
+  lateinit var aiConsent: AIConsent
+
+  /** The conversation with SubmissionAI, kept apart from the screen that shows it. */
+  lateinit var chats: Chats
+
+  /** The questions the chat opens on. */
+  lateinit var chatQuestions: ChatQuestions
     private set
 
   lateinit var music: MusicCatalog
@@ -133,6 +148,9 @@ class WikiSubmissionApp : Application() {
    */
   fun reset() {
     player.stop()
+    // SubmissionAI's choice is asked again, as the iOS app's Reset clears it.
+    aiConsent.reset()
+    chats.reset(getString(R.string.chat_stopped))
     settings.reset()
     recent.reset()
     ordering.reset()
@@ -196,7 +214,10 @@ class WikiSubmissionApp : Application() {
         if (it == "library" || it == "library-text") library.changed()
       }
     }
+    aiConsent = AIConsent(store)
+    chatQuestions = ChatQuestions(rest, store)
     account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history, favorites = favorites)
+    chats = Chats(AssistantClient(AppConfig.aiUrl, AppConfig.supabaseAnonKey, aiConsent, token = { account.accessToken() }), scope, ChatPreferences(store))
     registerActivityLifecycleCallbacks(
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {

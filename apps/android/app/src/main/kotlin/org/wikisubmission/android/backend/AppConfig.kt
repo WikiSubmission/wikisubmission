@@ -10,6 +10,9 @@ object AppConfig {
   /** The site: shared links and the app's own API. */
   const val siteUrl: String = BuildConfig.SITE_URL
 
+  /** SubmissionAI's service: the chat and its allowance, as the iOS app's `aiURL`. */
+  const val aiUrl: String = BuildConfig.AI_URL
+
   /** Where a reader writes to us, as the iOS app's `contactEmail`. */
   const val contactEmail: String = "contact@wikisubmission.org"
 }

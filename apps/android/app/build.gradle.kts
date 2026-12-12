@@ -32,6 +32,7 @@ android {
     buildConfigField("String", "SUPABASE_URL", "\"${env("WS_SUPABASE_URL")}\"")
     buildConfigField("String", "SUPABASE_ANON_KEY", "\"${env("WS_SUPABASE_ANON_KEY")}\"")
     buildConfigField("String", "SITE_URL", "\"${env("WS_SITE_URL")}\"")
+    buildConfigField("String", "AI_URL", "\"${env("WS_AI_URL")}\"")
     buildConfigField("String", "BUILD_ENV", "\"${env("WS_BUILD_ENV")}\"")
     // Google's map, as the iOS app has Apple's: the key is optional, and with none the city is
     // chosen by its name and the phone's location alone (`PlaceMap.available`).
@@ -76,7 +77,7 @@ android {
 }
 
 // A release build stops before it compiles when an address is local or not https.
-val releaseAddresses = listOf("WS_SUPABASE_URL", "WS_SITE_URL").associateWith { env.getProperty(it).orEmpty() }
+val releaseAddresses = listOf("WS_SUPABASE_URL", "WS_SITE_URL", "WS_AI_URL").associateWith { env.getProperty(it).orEmpty() }
 val checkReleaseEnv = tasks.register("checkReleaseEnv") {
   val addresses = releaseAddresses
   doLast {

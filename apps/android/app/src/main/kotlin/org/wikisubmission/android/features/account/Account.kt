@@ -147,6 +147,9 @@ class Account(
   /** Whether the last sync of what the account keeps fell short, so a returning connection tries again. */
   @Volatile private var missed = false
   val user: StateFlow<AuthUser?> = auth.session.map { it?.user }.stateIn(scope, SharingStarted.Eagerly, auth.session.value?.user)
+
+  /** The token a request to our own services carries, renewed first where it is about to run out; null for a guest. */
+  suspend fun accessToken(): String? = auth.accessToken()
   private val held = MutableStateFlow(auth.session.value?.user?.id?.let { Profile.fromKept(it, vault?.read(PROFILE)) })
   val profile: StateFlow<Profile?> = held
 

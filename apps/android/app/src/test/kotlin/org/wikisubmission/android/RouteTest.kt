@@ -77,7 +77,6 @@ class RouteTest {
     assertEquals(Route.Sura(114), Route.of("/quran/114/"))
     assertEquals(Route.Quran, Route.of("/quran"))
     assertEquals(Route.Quran, Route.of("/quran/chapters"))
-    assertEquals(Route.Quran, Route.of("/quran?open=chat"))
     assertEquals(Route.Bookmarks, Route.of("/quran/bookmarks"))
   }
 
@@ -95,6 +94,12 @@ class RouteTest {
     assertEquals(Route.Sura(1), Route.of("/quran/1?verse=8"))
     assertEquals(Route.Sura(9), Route.of("/quran/9/128"))
     assertEquals(Route.Sura(2), Route.of("/quran/2?verse=0"))
+  }
+
+  @Test fun opensTheChatWithItsQuestionInTheField() {
+    assertEquals(Route.Chat(), Route.of("/quran?open=chat"))
+    assertEquals(Route.Chat("Who was Abraham"), Route.of("/quran?open=chat&ask=Who%20was%20Abraham"))
+    assertEquals(Route.Chat(), Route.of("/quran/2?open=chat&ask="))
   }
 
   @Test fun opensTheFrontForAShortPathThatNamesNoSura() {
@@ -171,8 +176,7 @@ class RouteTest {
     }
     val opens = paths("opens")
     for (path in opens.filter(::claims)) assertNotNull("$path is claimed, so it opens", Route.of(path))
-    // What this build opens of the list: the Quran's front (a link to the chat's sheet over it
-    // among them, until the chat is built), its suras, Bookmarks, History, the introduction and appendices, a topic, the Library's pages and Music's.
+    // What this build opens of the list: the Quran's front, the chat, its suras, Bookmarks, History, the introduction and appendices, a topic, the Library's pages and Music's.
     assertEquals(
       listOf(
         "/quran",

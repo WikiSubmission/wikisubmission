@@ -75,6 +75,8 @@ project is committed.
 | `app/src/main/res/` | The words (`values/strings.xml`), the glyphs, the launcher icon |
 | `app/src/test/` | Unit tests of the links, the bookmarks and the text |
 | `scripts/env.mjs` | Writes the addresses and the build number into `env.properties` |
+| `scripts/bundle.mjs` | The release for Play: a bundle against production's addresses, signed with the upload key under `pnpm secrets run` |
+| `app/proguard-rules.pro` | What R8 must keep in a release that the libraries' own rules do not |
 
 Outside it: `packages/tokens/kotlin` is the design values (`Tokens.kt`, generated) and their
 primitives (`Primitives.kt`), compiled as a source folder of the app. The Quran face is the
@@ -314,6 +316,15 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-13: A release is proved before Play sees it. The `minified` build type is the release as
+  R8 shrinks it, signed with the debug key and reaching the local stack, so `assembleMinified`
+  shows a shrinker fault on the emulator. Its first run found one: Glance brings WorkManager 2.7,
+  whose Room database R8 emptied of its constructor, so the app stopped at launch; WorkManager 2.10
+  is pinned and `proguard-rules.pro` keeps every Room database's constructor. Built against
+  production, the reader, the rooms, Search, Settings and a recitation then worked. Signing in and
+  notifications were not tried in it. The release is signed with the upload key only when
+  `pnpm android bundle` runs under `pnpm secrets run`, which writes the key for the one build and
+  removes it; the build number stays the commit count and the version 0.1.
 - 2026-12-12: The Prayer times widget, as the iOS app's, in Glance (`PrayerWidget.kt`), worked out
   from the city the app keeps by Practices' own `PrayerDay`, its words from `standingWords`, so the
   widget and the page agree. A receiver's alarm draws it at each minute, not a wake-up, and stops

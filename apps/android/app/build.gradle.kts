@@ -46,11 +46,31 @@ android {
     }
   }
 
+  // Play's upload key, which only `pnpm android bundle` gives, under `pnpm secrets run`. A release
+  // built without it is unsigned, and Play refuses it.
+  val uploadKey = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
+  if (!uploadKey.isNullOrBlank()) {
+    signingConfigs.create("upload") {
+      storeFile = file(uploadKey)
+      storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+      keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+      keyPassword = storePassword
+    }
+  }
+
   buildTypes {
     release {
+      signingConfig = signingConfigs.findByName("upload")
       isMinifyEnabled = true
       isShrinkResources = true
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
+    // The release as R8 shrinks it, against the local stack and signed with the debug key, so a
+    // shrinker fault shows on the emulator before a release reaches Play: `assembleMinified`.
+    create("minified") {
+      initWith(getByName("release"))
+      signingConfig = signingConfigs.getByName("debug")
+      matchingFallbacks += "release"
     }
   }
 
@@ -65,6 +85,11 @@ android {
   }
 
   sourceSets {
+    // The minified build reaches the local stack as the debug build does, over its one plain host.
+    getByName("minified") {
+      manifest.srcFile("src/debug/AndroidManifest.xml")
+      res.directories += "src/debug/res"
+    }
     getByName("main") {
       // The design values, generated from packages/tokens/tokens.json, and what draws with them.
       kotlin.directories += "../../../packages/tokens/kotlin"
@@ -125,6 +150,8 @@ dependencies {
   implementation(libs.location)
   implementation(libs.adhan)
   implementation(libs.glance.appwidget)
+  // Glance brings WorkManager 2.7, whose Room database R8 strips in a release; later ones keep it.
+  implementation(libs.work.runtime)
   implementation(libs.firebase.messaging)
 
   testImplementation(libs.junit)

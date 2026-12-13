@@ -10,6 +10,7 @@
     "compile": "node scripts/env.mjs && ./gradlew --quiet assembleDebug",
     "unit": "node scripts/env.mjs && ./gradlew --quiet testDebugUnitTest",
     "launch": "node scripts/env.mjs && ./gradlew --quiet launchDebug",
+    "bundle": "node scripts/bundle.mjs",
     "zones": "node scripts/zones.mjs"
   },
   "devDependencies": {

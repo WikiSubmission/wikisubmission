@@ -203,8 +203,7 @@ in its own room.
   can be asked, it passes over them, and three in a row stop it.
 - The suras' names come once from `Catalog`, which every row and the reader share.
 - Arabic scripture is set in Amiri Quran, bundled from
-  `apps/web/app/fonts/AmiriQuran-Regular.ttf` with its license
-  (`apps/web/app/fonts/Amiri-OFL.txt`); the tokens name it (`WSTokens.quranFace`). SwiftUI cannot
+  `apps/web/app/fonts/AmiriQuran-Regular.ttf`; the tokens name it (`WSTokens.quranFace`). SwiftUI cannot
   set a line shorter than its face's, so the Arabic stands taller than the web's. The one-glyph
   Basmalah stays in the system's Arabic, since Amiri draws it the width of the page.
 

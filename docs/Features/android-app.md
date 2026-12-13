@@ -78,8 +78,7 @@ project is committed.
 
 Outside it: `packages/tokens/kotlin` is the design values (`Tokens.kt`, generated) and their
 primitives (`Primitives.kt`), compiled as a source folder of the app. The Quran face is the
-site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asset with its
-license. `scripts/icons.mjs` draws the launcher icon from the mark.
+site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asset. `scripts/icons.mjs` draws the launcher icon from the mark.
 
 ## How it works
 
@@ -367,7 +366,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   channel's sound once it has it, so each sound has its own set of channels (`prayer.oud-reminder`;
   the phone's own keeps the plain ids), and choosing one deletes the other set, with any change
   the person made to those channels in the system's settings. The six sounds are kept as AAC in
-  `apps/android/app/src/main/res/raw`, made from the iPhone app's files. The Offline row's arrow
+  `apps/android/app/src/main/res/raw`. The Offline row's arrow
   became a chevron, since its page is in the app. Seen on the emulator as a guest; the Emails page,
   which needs an account, was not.
 
@@ -548,9 +547,8 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   Arabic stacks the glyph where Apple's runs as one line, so it is drawn in the Quran face, one
   line as Apple's, measured by its ink, since the face's tall line box stood as a wide gap. Sarim
   chose the line over the stacked glyph.
-- 2026-12-11: The book's voice is Source Serif 4, bundled (`res/font`, its license in
-  `assets/SourceSerif4-OFL.txt`), since New York cannot ship and the system's Noto Serif read
-  unlike the iOS app; Sarim chose it over Literata. It carries true small capitals and old style
+- 2026-12-11: The book's voice is Source Serif 4, bundled (`res/font`), since the system's Noto Serif read unlike the
+  iOS app; Sarim chose it over Literata. It carries true small capitals and old style
   figures. Persian and Urdu are set in the system's Naskh a step over the role's size wherever a
   translation is (`LocalNaskh`, which `Directed` provides), as the iOS app's `TranslationFace`:
   the token's scale over how much larger Noto Naskh draws than Geeza Pro.
@@ -709,8 +707,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   replaces the earlier rule that a room with no screen has no tab. Explore is the default room,
   as on iOS. Android has no Liquid Glass and nothing here blurs what passes beneath, so a card is
   drawn as the site draws `card-surface` and floating glass takes the near opaque glass tone the
-  iOS app uses before iOS 26. The glyphs are Material Symbols, since SF Symbols may not ship on
-  Android. The reader's bar holds Back and "Sura 2" over the sura's name, as the iOS title does;
+  iOS app uses before iOS 26. The glyphs are Material Symbols. The reader's bar holds Back and "Sura 2" over the sura's name, as the iOS title does;
   its list of suras and its menu come with what they hold.
 
 - 2026-12-10: The owner reviewed the first build on an emulator: the flow works and the look is

@@ -325,6 +325,8 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   notifications were not tried in it. The release is signed with the upload key only when
   `pnpm android bundle` runs under `pnpm secrets run`, which writes the key for the one build and
   removes it; the build number stays the commit count and the version 0.1.
+  It ships as its own listing, `org.wikisubmission.app`, beside the old app's
+  `com.wikisubmission.app`, which stays as it is; the first build went to internal testing.
 - 2026-12-12: The Prayer times widget, as the iOS app's, in Glance (`PrayerWidget.kt`), worked out
   from the city the app keeps by Practices' own `PrayerDay`, its words from `standingWords`, so the
   widget and the page agree. A receiver's alarm draws it at each minute, not a wake-up, and stops
@@ -599,8 +601,8 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 - 2026-12-10: Links to the site open in the app without asking once the site vouches for it: the
   manifest's filter is `autoVerify`, and the site serves its asset links statement from the package and
   fingerprints in `app-links.json`, on every host the filter names, as it serves Apple's file.
-  The fingerprints are empty until the owner adds the release signing key's (Play app signing)
-  and, to test, the upload key's; until then the statement is empty and links ask as before.
+  It holds two fingerprints: Play's app signing key, which signs what Play installs, and the
+  upload key, which signs what is built and installed by hand.
   Signing in needs no Android key: Google and Apple go through Auth in a Custom Tab, as iOS goes
   through its web session, to the callback iOS already uses.
 - 2026-12-10: The languages sheet is the iOS app's `LanguagesSheet`, its lists as pages within

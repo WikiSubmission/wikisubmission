@@ -91,6 +91,7 @@ export const plainState: ReaderState = {
   notes: true,
   words: false,
   original: false,
+  pairs: [],
 };
 
 /** The sura a state is reading, if any. Not book.ts's `chapterOf`, which reads a verse's id. */

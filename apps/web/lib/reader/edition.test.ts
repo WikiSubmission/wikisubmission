@@ -15,10 +15,15 @@ test("the book follows the translation, and the Arabic when it is on the page", 
   });
 });
 
-test("in Reading the Arabic is in the book only when the original is read", () => {
+test("in Reading the Arabic is in the book when the original is read or set beside it", () => {
   // The switch for the Arabic with each verse is not Reading's, so it does not count there.
   assert.equal(bookEdition({ ...plainState, arabic: true, original: false }, true).arabic, false);
   assert.equal(bookEdition({ ...plainState, arabic: false, original: true }, true).arabic, true);
+  assert.equal(bookEdition({ ...plainState, arabic: false, pairs: ["arabic"] }, true).arabic, true);
+  assert.equal(
+    bookEdition({ ...plainState, arabic: false, pairs: ["french"] }, true).arabic,
+    false,
+  );
 });
 
 test("the other translations on the page are not in the book", () => {

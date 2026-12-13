@@ -15,6 +15,7 @@ import {
 } from "@ws/ui";
 import { useEffect, useRef, useState } from "react";
 import { type Place, type ReaderState, readerHref, withSettings } from "../../lib/reader/href";
+import { readsPaired } from "../../lib/reader/params";
 import type { SettingsScreen } from "../../lib/reader/settings";
 import { LanguagesPreview } from "./languages-preview";
 
@@ -45,13 +46,18 @@ export const languagesLabel = (state: ReaderState, place: Place | { kind: "chat"
   return `${shown.slice(0, -1).join(", ")} & ${shown.at(-1)}`;
 };
 
-/** What is on the page, in reading order: in Reading, the primary alone. */
+/** What is on the page, in reading order: in Reading, the primary and the texts beside it. */
 export const languageNames = (
-  { primary, also, arabic, translit }: ReaderState,
+  { primary, also, arabic, translit, pairs, original }: ReaderState,
   reading: boolean,
 ): string[] =>
   reading
-    ? [TRANSLATIONS[primary].label]
+    ? [
+        TRANSLATIONS[primary].label,
+        ...(readsPaired({ pairs, original }) ? pairs : []).map((p) =>
+          p === "arabic" ? "Arabic" : p === "translit" ? "Transliteration" : TRANSLATIONS[p].label,
+        ),
+      ]
     : [
         TRANSLATIONS[primary].label,
         ...also.map((id) => TRANSLATIONS[id].label),

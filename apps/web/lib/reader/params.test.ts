@@ -239,7 +239,16 @@ describe("settings", () => {
       notes: true,
       words: false,
       original: false,
+      pairs: [],
     });
+  });
+
+  test("Reading's pairs stand in one order, each once, and never the primary", () => {
+    const s = settingsFrom(
+      quranQuery({ t: "french", with: "turkish,translit,french,arabic,nope,arabic" }),
+    );
+    assert.deepEqual(s.pairs, ["arabic", "translit", "turkish"]);
+    assert.equal(settingsParams(s).get("with"), "arabic,translit,turkish");
   });
 
   test("English alone is a bare address", () => {
@@ -256,6 +265,7 @@ describe("settings", () => {
       "notes",
       "words",
       "original",
+      "with",
       "mode",
     ]);
     assert.deepEqual(keysOf("page"), ["q", "n"]);

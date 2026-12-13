@@ -6,10 +6,11 @@ import type { ControlSize } from "./size.ts";
 import { WIDTH as STACK_WIDTH } from "./stack.tsx";
 import { Text } from "./text.tsx";
 
-/* The stack's widths that a page column takes, and the full column. */
+/* The stack's widths that a page column takes, a page sheet's whole width, and the full column. */
 const WIDTH = {
   reading: STACK_WIDTH.reading,
   narrow: STACK_WIDTH.narrow,
+  wide: "max-w-wide",
   full: "max-w-max-width",
 } as const;
 export type ShellWidth = keyof typeof WIDTH;

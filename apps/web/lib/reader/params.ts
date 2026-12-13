@@ -10,6 +10,7 @@ import {
   parseVerseRefs,
   rootFromSlug,
   rootSlug,
+  TRANSLATIONS,
   type Translation,
 } from "@ws/quran";
 
@@ -87,6 +88,24 @@ export const savedLayout = () => keptLayout(keptValue());
 
 export const isReaderMode = (value: unknown): value is ReaderMode =>
   READER_MODES.some((m) => m.id === value);
+
+/**
+ * What Reading sets beside each paragraph of the translation: the same verses in the Arabic, in
+ * its transliteration, or in another translation. Reading keeps this set apart from what Verses
+ * shows with each verse, and it starts empty: the Arabic is on with every card, and a set shared
+ * with Verses would make every book a parallel text. The ids are wire values in `?with=`.
+ */
+export type ReadingPair = "arabic" | "translit" | Translation;
+
+/** The order the pairs stand in, whatever order an address names them in. */
+const PAIR_ORDER: readonly string[] = ["arabic", "translit", ...Object.keys(TRANSLATIONS)];
+
+const isReadingPair = (value: string): value is ReadingPair =>
+  value === "arabic" || value === "translit" || isTranslation(value);
+
+/** A set of pairs in their standing order, each once. */
+export const orderedPairs = (pairs: readonly ReadingPair[]): ReadingPair[] =>
+  [...new Set(pairs)].sort((a, b) => PAIR_ORDER.indexOf(a) - PAIR_ORDER.indexOf(b));
 
 /**
  * A sheet over the page. Sheets stack: whatever is opened from inside a sheet (a verse, a root,
@@ -191,6 +210,8 @@ export interface QuranQuery {
   words?: boolean;
   /** Read the sura in the original Arabic, in Reading. */
   original?: boolean;
+  /** What Reading sets beside each paragraph: `with=arabic,french`. */
+  with?: ReadingPair[];
   /** How a sura is laid out, when the address names it; absent, the mode last chosen. */
   mode?: ReaderMode;
   /** The query on the results page. */
@@ -284,6 +305,20 @@ export const PARAMS: { [K in ParamKey]-?: Param<NonNullable<QuranQuery[K]>> } = 
     max: 1,
     parse: first((s) => (s === "1" ? true : undefined)),
     serialize: (on) => (on ? "1" : undefined),
+  },
+  with: {
+    class: "setting",
+    max: 240,
+    parse: first((s) => {
+      const list = orderedPairs(
+        s
+          .split(",")
+          .map((p) => p.trim())
+          .filter(isReadingPair),
+      );
+      return list.length ? list : undefined;
+    }),
+    serialize: (list) => (list.length ? orderedPairs(list).join(",") : undefined),
   },
   mode: {
     class: "setting",
@@ -446,6 +481,8 @@ export interface Settings {
   words: boolean;
   /** Read the sura in the original Arabic rather than the translation, in Reading. Off unless asked. */
   original: boolean;
+  /** What Reading sets beside each paragraph of the translation. None unless asked. */
+  pairs: ReadingPair[];
   /**
    * How a sura is laid out; when absent, the mode last chosen (MODE_COOKIE), else DEFAULT_MODE
    * (Verses). It rides along on every reader URL, so a search or a document opened from a sura
@@ -466,13 +503,14 @@ export function settingsFrom(query: QuranQuery): Settings {
     notes: query.notes !== false,
     words: query.words === true,
     original: query.original === true,
+    pairs: (query.with ?? []).filter((p) => p !== primary),
     ...(query.mode ? { mode: query.mode } : {}),
   };
 }
 
 /** The settings as parameters, into a query; defaults stay out. */
 export const settingsParams = (
-  { primary, also, arabic, translit, subtitles, notes, words, original, mode }: Settings,
+  { primary, also, arabic, translit, subtitles, notes, words, original, pairs, mode }: Settings,
   into = new URLSearchParams(),
 ) =>
   writeParams(
@@ -485,6 +523,7 @@ export const settingsParams = (
       notes,
       words,
       original,
+      with: pairs,
       ...(mode ? { mode } : {}),
     },
     into,
@@ -504,3 +543,24 @@ export function samePage(a: URL, b: URL) {
       .join("&");
   return a.pathname === b.pathname && key(a) === key(b);
 }
+
+/** The translations Reading sets beside the primary, in their standing order. */
+export const pairTranslations = (pairs: readonly ReadingPair[]): Translation[] =>
+  pairs.filter(isTranslation);
+
+/**
+ * Whether Reading sets anything beside its paragraphs: some pair chosen, and the translation
+ * being read. The book in the original Arabic stands alone.
+ */
+export const readsPaired = (s: { pairs: readonly ReadingPair[]; original: boolean }) =>
+  s.pairs.length > 0 && !s.original;
+
+/**
+ * The translations a sura is read in besides the primary, by its layout: the ones Verses shows
+ * with each verse, or the ones Reading sets beside each paragraph.
+ */
+export const translationsBeside = (
+  s: { also: Translation[]; pairs: readonly ReadingPair[]; original: boolean },
+  mode: ReaderMode,
+): Translation[] =>
+  mode === "reading" ? (readsPaired(s) ? pairTranslations(s.pairs) : []) : s.also;

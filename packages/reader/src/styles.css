@@ -1462,6 +1462,82 @@
     hyphens: auto;
     -webkit-hyphens: auto;
   }
+  /*
+   * The book with texts beside it: each paragraph stands flush with the same verses in each text
+   * after it, and a section's room before the next, since paragraphs read against one another
+   * cannot run on. In one column the notes come last, under every text; from a wide page two
+   * columns face, the book's own text with its notes in the first and the texts across in the
+   * second, their first lines level.
+   */
+  .book-flow[data-paired] .book-flow-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin-block-end: var(--spacing-lg);
+  }
+  .book-flow[data-paired] .book-flow-para {
+    text-indent: 0;
+  }
+  /* In one column the parallel text keeps the page's measure; its wide column is for two. */
+  .book-flow[data-paired] {
+    max-width: var(--container-reading);
+    margin-inline: auto;
+  }
+  @variant lg {
+    .book-flow[data-paired] {
+      max-width: none;
+    }
+  }
+  .book-pair-side {
+    display: contents;
+  }
+  .book-flow[data-paired] .book-flow-notes {
+    order: 1;
+    margin-top: 0;
+    padding-bottom: 0;
+  }
+  @variant lg {
+    .book-flow[data-paired] .book-flow-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--spacing-xl);
+      align-items: start;
+    }
+    .book-pair-side {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      min-width: 0;
+    }
+    .book-flow[data-paired] .book-flow-notes {
+      margin-top: var(--spacing-xs);
+    }
+  }
+  /* The Arabic beside the book, set as the book in the original is. */
+  .book-pair-arabic {
+    font-family: var(--font-arabic);
+    font-size: var(--text-arabic);
+    line-height: 2.2;
+    word-spacing: 0.1em;
+    text-align: justify;
+    hyphens: none;
+    -webkit-hyphens: none;
+  }
+  @variant lg {
+    /* The Arabic's leading leaves room above its first line that the translation's does not:
+       taken back where the two face, so their first lines stand level. */
+    .book-pair-side > .book-pair-arabic:first-child {
+      margin-block-start: -0.8em;
+    }
+  }
+  /* A reading aid has no hyphenation of its own to justify with: ragged, as the notes are. */
+  .book-pair-aid {
+    text-align: start;
+  }
+  /* A verse's number in a text beside the book is a mark to find it by, not a link. */
+  .book-pair .book-number {
+    font-family: var(--font-voice);
+  }
 
   /*
  * The documents: the introduction and the appendices, set as the book's prose is, in one

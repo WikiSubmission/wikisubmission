@@ -74,10 +74,25 @@ describe("selection", () => {
       }),
       "[2:5] These are guided by their Lord.",
     );
-    // Reading shows the primary alone: its subtitle and notes still come where they are on.
+    // Reading with nothing beside it: the primary, its subtitle and notes where they are on.
     assert.equal(
-      verseCopy(VERSE, readingShown({ subtitles: true, notes: false })),
+      verseCopy(VERSE, readingShown({ subtitles: true, notes: false, pairs: [], original: false })),
       "The Believers\n\n[2:5] These are guided by their Lord.",
+    );
+    // The texts set beside the book come with the verse; the original read alone brings none.
+    assert.equal(
+      verseCopy(
+        VERSE,
+        readingShown({ subtitles: false, notes: false, pairs: ["arabic"], original: false }),
+      ),
+      `[2:5] These are guided by their Lord.\n\n${VERSE.arabic}`,
+    );
+    assert.equal(
+      verseCopy(
+        VERSE,
+        readingShown({ subtitles: false, notes: false, pairs: ["arabic"], original: true }),
+      ),
+      "[2:5] These are guided by their Lord.",
     );
   });
 

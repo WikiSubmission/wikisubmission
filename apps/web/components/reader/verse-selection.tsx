@@ -1,6 +1,6 @@
 "use client";
 
-import { DockAccessory } from "@ws/reader";
+import { DockAccessory, PAIR_OF } from "@ws/reader";
 import {
   Button,
   CheckGlyph,
@@ -142,11 +142,13 @@ export function VerseSelection({ page, children }: { page: string; children: Rea
     // A verse in Reading has no check of its own: the press chooses it by its words, offered as
     // the page reads them (`ReadingActions`), whether on its number or its text.
     const prose = e.target.closest<HTMLElement>(".book-verse");
-    const words = prose ? offered.current.get(prose.id) : undefined;
+    // In a text set beside the book the verse is named by the one it stands for.
+    const key = prose ? prose.id || prose.getAttribute(PAIR_OF) || "" : "";
+    const words = prose ? offered.current.get(key) : undefined;
     if (prose && words !== undefined) {
       e.preventDefault();
       e.stopPropagation();
-      toggle({ key: prose.id, text: words });
+      toggle({ key, text: words });
       return;
     }
     const check = e.target

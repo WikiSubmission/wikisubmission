@@ -1,5 +1,6 @@
 "use client";
 
+import { markVerse } from "@ws/reader";
 import { designTokens } from "@ws/tokens";
 import { useToast } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
@@ -446,14 +447,15 @@ export function RecitationProvider({
         return;
       }
       shownIn.current = current.chapter;
-      el.setAttribute("data-recited", "");
+      // In Reading with texts beside it, the verse recited is marked in each.
+      markVerse(el, "data-recited", true);
       if (follow) bringToSteady(el);
       else setOutOfView(!inView(el));
     };
     mark();
     return () => {
       cancelAnimationFrame(frame);
-      el?.removeAttribute("data-recited");
+      if (el) markVerse(el, "data-recited", false);
     };
   }, [current, returned]);
 

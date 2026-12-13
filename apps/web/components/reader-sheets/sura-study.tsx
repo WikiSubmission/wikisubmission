@@ -7,7 +7,13 @@ import { useRef, useState } from "react";
 import { browserQuran } from "../../lib/quran/browser";
 import { bookEdition } from "../../lib/reader/edition";
 import { type ReaderState, readerHref, verseHref } from "../../lib/reader/href";
-import { DEFAULT_MODE, type ReaderMode, savedMode } from "../../lib/reader/params";
+import {
+  DEFAULT_MODE,
+  type ReaderMode,
+  readsPaired,
+  savedMode,
+  translationsBeside,
+} from "../../lib/reader/params";
 import { quranWork } from "../../lib/reader/work";
 import { useAsync } from "../../lib/use-async";
 import { SuraVisit } from "../history/visits";
@@ -44,10 +50,13 @@ export function SuraStudy({
   const mode = chosen ?? state.mode ?? savedMode() ?? DEFAULT_MODE;
   // A failed read is forgotten by the cache; asking again under a new key reads afresh.
   const [attempt, setAttempt] = useState(0);
+  // The translations read with the primary: Verses' with each verse, Reading's beside each paragraph.
+  const also = translationsBeside(state, mode);
+  const paired = mode === "reading" && readsPaired(state);
   const read = useAsync(
-    `sura:${chapter}:${state.primary}:${state.also.join(",")}:${attempt}`,
+    `sura:${chapter}:${state.primary}:${also.join(",")}:${attempt}`,
     async () => {
-      const reading = await browserQuran().reading(chapter, state.primary, state.also);
+      const reading = await browserQuran().reading(chapter, state.primary, also);
       if (!reading) throw new Error(`no sura ${chapter}`);
       return reading;
     },
@@ -108,8 +117,11 @@ export function SuraStudy({
       {row}
       <SuraVisit chapter={sura.number} verses={sura.verses} landed={verse ?? null} />
       <SuraCover chapter={sura} as="h2" />
-      {/* Reading keeps a page's measure; the rest read at the column. */}
-      <Shell width={mode === "reading" ? "reading" : "narrow"} className="pt-md">
+      {/* Reading keeps a page's measure, or two of them facing; the rest read at the column. */}
+      <Shell
+        width={mode === "reading" ? (paired ? "wide" : "reading") : "narrow"}
+        className="pt-md"
+      >
         <KeepPlace
           chapter={sura.number}
           verses={sura.verses}

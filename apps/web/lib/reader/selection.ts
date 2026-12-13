@@ -10,6 +10,7 @@ import {
 } from "@ws/quran";
 import { starredNote } from "@ws/reader/book";
 import { askAbout } from "./href.ts";
+import { pairTranslations, type ReadingPair, readsPaired } from "./params.ts";
 
 /** A verse chosen in a sheet: its key, and the verse as Copy takes it (`verseCopy`), key first. */
 export interface ChosenVerse {
@@ -70,14 +71,25 @@ export function verseCopy(
   return parts.filter((p): p is string => Boolean(p?.trim())).join("\n\n");
 }
 
-/** What a copied verse carries in Reading, which shows the primary alone: its subtitle and notes. */
-export const readingShown = (s: { subtitles: boolean; notes: boolean }): CopyShown => ({
-  arabic: false,
-  also: [],
-  translit: false,
-  subtitles: s.subtitles,
-  notes: s.notes,
-});
+/**
+ * What a copied verse carries in Reading: the texts set beside the book, its subtitle and its
+ * notes. The book in the original Arabic stands alone, so its copy is the verse and those two.
+ */
+export const readingShown = (s: {
+  subtitles: boolean;
+  notes: boolean;
+  pairs: readonly ReadingPair[];
+  original: boolean;
+}): CopyShown => {
+  const pairs = readsPaired(s) ? s.pairs : [];
+  return {
+    arabic: pairs.includes("arabic"),
+    also: pairTranslations(pairs),
+    translit: pairs.includes("translit"),
+    subtitles: s.subtitles,
+    notes: s.notes,
+  };
+};
 
 /**
  * The chosen verses as one text for Copy, Share and Text: each as a single verse is copied

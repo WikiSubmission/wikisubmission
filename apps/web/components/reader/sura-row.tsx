@@ -16,7 +16,7 @@ import {
 } from "@ws/ui";
 import { useRef, useState } from "react";
 import type { ReaderState } from "../../lib/reader/href";
-import type { ReaderMode } from "../../lib/reader/params";
+import type { ReaderMode, ReadingPair } from "../../lib/reader/params";
 import { applySettings, openSettings } from "../../lib/reader/settings";
 import { ModeSwitch } from "./mode-switch";
 import { entries, native } from "./settings-sheet";
@@ -24,8 +24,8 @@ import { entries, native } from "./settings-sheet";
 /**
  * A sura's second row: the modes at the leading end, as a toolbar's first item, in line with the
  * name above; then at the trailing end, together, the language the verses are read in and Show,
- * what each verse carries besides (in Verses; Reading sets the language alone, so it has no
- * Show). Where the row has room (from the narrow breakpoint up) the modes stand at its center
+ * what each verse carries besides, or in Reading what stands beside each paragraph (the book in
+ * the original Arabic stands alone, so it has no Show). Where the row has room (from the narrow breakpoint up) the modes stand at its center
  * instead, the other two still together at the trailing end; where it shares the bar's one row
  * (a wide page) those two stand at the bar's trailing end, a capsule beside Play and the menu.
  * One height throughout.
@@ -47,7 +47,13 @@ export function SuraRow({
   const settings = (
     <>
       <LanguageButton state={state} original={mode === "reading" && state.original} />
-      {mode === "reading" ? null : <ShowMenu state={state} />}
+      {mode === "reading" ? (
+        state.original ? null : (
+          <ShowMenu state={state} reading />
+        )
+      ) : (
+        <ShowMenu state={state} />
+      )}
     </>
   );
   return (
@@ -109,24 +115,41 @@ function LanguageButton({ state, original }: { state: ReaderState; original: boo
  * footnotes; and more translations beneath. The button is the eye, as the language's is the globe,
  * with Show beside it on a desk, and counts every switch that is on (the Arabic once however it is
  * set, each more translation once), so the number matches what the menu shows.
+ *
+ * In Reading the same menu holds what stands beside each paragraph, a set of its own that starts
+ * empty (`pairs`): the Arabic, its transliteration and more translations, with the subtitles and
+ * the footnotes, which the two layouts share. Word by word is Verses' alone.
  */
-function ShowMenu({ state }: { state: ReaderState }) {
+function ShowMenu({ state, reading = false }: { state: ReaderState; reading?: boolean }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   // The other translations unfold in the menu, as the app's menu unfolds them.
   const [unfolded, setUnfolded] = useState(false);
-  const toggleAlso = (id: Translation) =>
+  const pair = (id: ReadingPair, on: boolean) =>
     applySettings({
       ...state,
-      also: state.also.includes(id) ? state.also.filter((x) => x !== id) : [...state.also, id],
+      pairs: on ? [...state.pairs, id] : state.pairs.filter((x) => x !== id),
     });
-  const more = state.also.map((id) => TRANSLATIONS[id].label).join(", ") || "None";
+  const others = reading
+    ? state.pairs.filter((p) => p !== "arabic" && p !== "translit")
+    : state.also;
+  const toggleAlso = (id: Translation) =>
+    reading
+      ? pair(id, !state.pairs.includes(id))
+      : applySettings({
+          ...state,
+          also: state.also.includes(id) ? state.also.filter((x) => x !== id) : [...state.also, id],
+        });
+  const arabic = reading ? state.pairs.includes("arabic") : state.arabic;
+  const translit = reading ? state.pairs.includes("translit") : state.translit;
+  const more = others.map((id) => TRANSLATIONS[id].label).join(", ") || "None";
+  const heading = reading ? "With each paragraph" : "With each verse";
   const on = [
-    state.arabic && (state.words ? "Arabic word by word" : "Arabic"),
-    state.translit && "Transliteration",
+    arabic && (!reading && state.words ? "Arabic word by word" : "Arabic"),
+    translit && "Transliteration",
     state.subtitles && "Subtitles",
     state.notes && "Footnotes",
-    ...state.also.map((id) => TRANSLATIONS[id].label),
+    ...others.map((id) => TRANSLATIONS[id].label),
   ].filter((x): x is string => Boolean(x));
   return (
     <>
@@ -135,7 +158,7 @@ function ShowMenu({ state }: { state: ReaderState }) {
         <Button
           variant="glass"
           aria-label={on.length ? `Show: ${on.join(", ")}` : "Show"}
-          title="What each verse shows"
+          title={reading ? "What each paragraph shows" : "What each verse shows"}
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
@@ -158,18 +181,20 @@ function ShowMenu({ state }: { state: ReaderState }) {
           // Reopened, the menu starts folded, as it first opened.
           setUnfolded(false);
         }}
-        aria-label="With each verse"
+        aria-label={heading}
         trailing
         wide
       >
         <OptionList>
-          <OptionGroup heading="With each verse">
+          <OptionGroup heading={heading}>
             <OptionSwitch
               title="Arabic"
-              checked={state.arabic}
-              onChange={(arabic) => applySettings({ ...state, arabic })}
+              checked={arabic}
+              onChange={(on) =>
+                reading ? pair("arabic", on) : applySettings({ ...state, arabic: on })
+              }
             />
-            {state.arabic ? (
+            {!reading && state.arabic ? (
               <OptionSwitch
                 title="Word by word"
                 subtitle="Each Arabic word over its meaning"
@@ -179,8 +204,10 @@ function ShowMenu({ state }: { state: ReaderState }) {
             ) : null}
             <OptionSwitch
               title="Transliteration"
-              checked={state.translit}
-              onChange={(translit) => applySettings({ ...state, translit })}
+              checked={translit}
+              onChange={(on) =>
+                reading ? pair("translit", on) : applySettings({ ...state, translit: on })
+              }
             />
             <OptionSwitch
               title="Subtitles"
@@ -207,7 +234,7 @@ function ShowMenu({ state }: { state: ReaderState }) {
                       key={id}
                       title={t.label}
                       subtitle={native(t)}
-                      selected={state.also.includes(id)}
+                      selected={others.includes(id)}
                       multiple
                       className="ps-lg"
                       onClick={() => toggleAlso(id)}

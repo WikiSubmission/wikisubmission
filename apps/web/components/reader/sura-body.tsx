@@ -3,11 +3,13 @@ import {
   FOOTNOTE_MARK,
   type Verse as QuranVerse,
   type VerseWords as QuranVerseWords,
+  TRANSLATIONS,
 } from "@ws/quran";
-import { Basmalah, type BookBlock, BookFlow, Verse } from "@ws/reader";
+import { Basmalah, type BookBlock, BookFlow, type BookPair, Verse } from "@ws/reader";
 import { Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { type ReaderState, studyHref } from "../../lib/reader/href";
+import { type ReadingPair, readsPaired } from "../../lib/reader/params";
 import { readingShown, verseCopy } from "../../lib/reader/selection";
 import { verseView } from "../../lib/reader/verse-view";
 import { ReadingActions } from "./reading-actions";
@@ -115,11 +117,53 @@ export function VersesBody({
 }
 
 /**
+ * A text Reading sets beside the book, as the book takes it. The Arabic and its transliteration
+ * stand across from the translation where two columns face; another translation stands across
+ * only when neither is there (`script`), and otherwise follows the primary on its side.
+ */
+function bookPair(pair: ReadingPair, script: boolean): BookPair {
+  if (pair === "arabic")
+    return { id: pair, face: "arabic", dir: "rtl", lang: "ar", side: "across" };
+  if (pair === "translit")
+    return {
+      id: pair,
+      face: "voice",
+      dir: "ltr",
+      lang: "ar-Latn",
+      side: "across",
+      aid: true,
+    };
+  const t = TRANSLATIONS[pair];
+  return {
+    id: pair,
+    face: "voice",
+    dir: t.dir,
+    lang: t.lang,
+    side: script ? "own" : "across",
+  };
+}
+
+/** A verse in each text set beside the book. */
+const pairTexts = (v: QuranVerse, pairs: readonly ReadingPair[]) =>
+  Object.fromEntries(
+    pairs.map((p) => [
+      p,
+      p === "arabic"
+        ? v.arabic
+        : p === "translit"
+          ? v.transliterated
+          : (v.alternates.find((a) => a.translation === p)?.text ?? ""),
+    ]),
+  );
+
+/**
  * The sura as a printed book: the Basmalah under any subtitle of its own, then each
- * section under its subtitle, in the primary language alone, as one scrolling column. In the
- * original Arabic (`original`) the verses run on in the Arabic, right to left, and the
- * translation's subtitles and footnotes, which the Arabic does not carry, are left out. A number opens the verse's sheet;
- * a verse under the pointer is highlighted with its actions floating over it (reading-actions.tsx).
+ * section under its subtitle, in the primary language, as one scrolling column, with the
+ * subtitles and footnotes the reader has on. In the original Arabic (`original`) the verses run
+ * on in the Arabic, right to left, and the translation's subtitles and footnotes, which the
+ * Arabic does not carry, are left out. With texts chosen to stand beside it (`pairs`) each
+ * paragraph is followed by the same verses in each. A number opens the verse's sheet; a verse
+ * under the pointer is highlighted with its actions floating over it (reading-actions.tsx).
  */
 export function ReadingBody({
   state,
@@ -131,9 +175,17 @@ export function ReadingBody({
 }: BodyProps) {
   // The cover above names the sura; the book opens on the Basmalah or the first verse.
   const arabic = state.original;
+  const pairs = readsPaired(state) ? state.pairs : [];
+  // The Arabic or its transliteration takes the facing column; without them a translation does.
+  const script = pairs.some((p) => p === "arabic" || p === "translit");
+  // Subtitles off, a section still opens where its subtitle stood, as a new paragraph.
+  const heading = (v: QuranVerse): BookBlock => ({
+    kind: "heading",
+    id: `subtitle-${v.key}`,
+    text: state.subtitles ? (v.subtitle ?? "") : "",
+  });
   const blocks: BookBlock[] = [];
-  if (opening?.subtitle && !arabic)
-    blocks.push({ kind: "heading", id: `subtitle-${opening.key}`, text: opening.subtitle });
+  if (opening?.subtitle && !arabic && state.subtitles) blocks.push(heading(opening));
   if (opening)
     blocks.push({
       kind: "opening",
@@ -142,16 +194,17 @@ export function ReadingBody({
       text: arabic ? "" : opening.plain,
     });
   for (const v of verses) {
-    if (v.subtitle && !arabic)
-      blocks.push({ kind: "heading", id: `subtitle-${v.key}`, text: v.subtitle });
+    if (v.subtitle && !arabic) blocks.push(heading(v));
     blocks.push({
       kind: "verse",
       id: v.key,
       number: v.verse,
-      text: arabic ? v.arabic : v.text,
-      notes: arabic ? [] : v.footnotes,
+      // Footnotes off, the text is set without their marks, which would point at nothing.
+      text: arabic ? v.arabic : state.notes ? v.text : v.plain,
+      notes: arabic || !state.notes ? [] : v.footnotes,
       live: v.verse === focused,
       href: link(state, chapter.number, v.verse),
+      ...(pairs.length ? { pairs: pairTexts(v, pairs) } : {}),
     });
   }
   const label = `Sura ${chapter.number}, ${chapter.title}`;
@@ -160,12 +213,18 @@ export function ReadingBody({
       chapter={chapter.number}
       verses={verses.map((v) => ({
         verse: v.verse,
-        // Reading shows the primary alone; a copy keeps its subtitle and notes where they are on.
+        // A copy carries what the book shows: the texts beside it, the subtitle and the notes.
         text: verseCopy(v, readingShown(state)),
         href: link(state, chapter.number, v.verse),
       }))}
     >
-      <BookFlow blocks={blocks} footnoteMark={FOOTNOTE_MARK} label={label} arabic={arabic} />
+      <BookFlow
+        blocks={blocks}
+        footnoteMark={FOOTNOTE_MARK}
+        label={label}
+        arabic={arabic}
+        pairs={pairs.map((p) => bookPair(p, script))}
+      />
     </ReadingActions>
   );
 }

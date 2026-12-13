@@ -14,7 +14,6 @@ import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
 import { suraMeta } from "../../../lib/meta/scripture";
 import {
-  alsoFrom,
   getChapters,
   getReading,
   getWords,
@@ -23,7 +22,12 @@ import {
 } from "../../../lib/quran";
 import { bookEdition } from "../../../lib/reader/edition";
 import { readerHref, readerStateFrom, suraHref } from "../../../lib/reader/href";
-import { DEFAULT_MODE, type QuranQuery } from "../../../lib/reader/params";
+import {
+  DEFAULT_MODE,
+  type QuranQuery,
+  readsPaired,
+  translationsBeside,
+} from "../../../lib/reader/params";
 import { quranWork } from "../../../lib/reader/work";
 import { QuranFrame } from "../_shell/frame";
 import { KeptMode } from "./kept-mode";
@@ -42,11 +46,14 @@ export async function readerMetadata(n: number | null, query: QuranQuery): Promi
  */
 export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
   const translation = translationFrom(query.t);
-  const also = alsoFrom(query.also, translation);
   const state = readerStateFrom(query, { kind: "chapter", chapter: n });
   // The address's mode, else the default. The mode the reader last chose is the browser's to
   // read (`KeptMode`), so the page stays one page whoever asks for it.
   const mode = state.mode ?? DEFAULT_MODE;
+  // The translations read with the primary: Verses' with each verse, Reading's beside each paragraph.
+  const also = translationsBeside(state, mode);
+  // Reading with texts beside it takes a page's whole width, for two columns to face.
+  const paired = mode === "reading" && readsPaired(state);
   const tiles = mode === "verses" && state.arabic && state.words;
   const [reading, words, chapters, meta] = await Promise.all([
     getReading(n, translation, also),
@@ -115,8 +122,11 @@ export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
         {/* The sura opens on its cover, which names it, as the app's reader does. */}
         {/* One column for the head in every mode, so the name stands in one place as modes change. */}
         <SuraCover chapter={chapter} />
-        {/* Reading keeps a page's measure; the rest read at the column. */}
-        <Shell width={mode === "reading" ? "reading" : "narrow"} className="pt-md">
+        {/* Reading keeps a page's measure, or two of them facing; the rest read at the column. */}
+        <Shell
+          width={mode === "reading" ? (paired ? "wide" : "reading") : "narrow"}
+          className="pt-md"
+        >
           {landing ? <ScrollTo target={landing} /> : null}
           <KeepPlace
             chapter={chapter.number}

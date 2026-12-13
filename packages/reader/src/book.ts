@@ -14,9 +14,55 @@ export interface BookVerse {
   live?: boolean | undefined;
   /** Where its number goes: the verse's own sheet. */
   href?: string | undefined;
+  /** The verse in each text set beside the book's (`BookPair`), by the pair's id. */
+  pairs?: Readonly<Record<string, string>> | undefined;
 }
 
-/** A line set apart: the work's title, the Basmalah, or a subtitle opening a section. */
+/**
+ * A text set beside each paragraph of the book: the same verses in the original, in its
+ * transliteration or in another translation. Where two columns face (a wide page) the book's own
+ * text and the pairs on its side stand in the first, the pairs across in the second; in one
+ * column they follow the paragraph in order.
+ */
+export interface BookPair {
+  id: string;
+  /** The face it is set in: the Arabic's, or the voice the book reads in. */
+  face: "arabic" | "voice";
+  dir: "ltr" | "rtl";
+  lang: string;
+  /** The column it stands in where two face: the book's own, or the one across. */
+  side: "own" | "across";
+  /** A reading aid rather than a text of its own (a transliteration): set in the secondary ink. */
+  aid?: boolean | undefined;
+}
+
+/** The attribute a paired verse names its verse by, the verse's id on the page. */
+export const PAIR_OF = "data-pair-of";
+
+/**
+ * A verse's counterparts in the texts set beside the book: marked as it is (hovered, chosen,
+ * recited), so the eye finds the same verse in each.
+ */
+export const pairsOf = (verse: Element): Element[] => {
+  const flow = verse.closest(".book-flow");
+  return flow && verse.id
+    ? [...flow.querySelectorAll(`[${PAIR_OF}="${CSS.escape(verse.id)}"]`)]
+    : [];
+};
+
+/** Sets or clears a mark on a verse and on its counterparts. */
+export function markVerse(verse: Element, mark: string, on: boolean) {
+  for (const el of [verse, ...pairsOf(verse)]) {
+    if (on) el.setAttribute(mark, "");
+    else el.removeAttribute(mark);
+  }
+}
+
+/**
+ * A line set apart: the work's title, the Basmalah, or a subtitle opening a section. A heading
+ * with no text still opens its section, a new paragraph with nothing drawn above it, for a reader
+ * who has the subtitles off.
+ */
 interface BookLine {
   kind: "title" | "opening" | "heading";
   id: string;

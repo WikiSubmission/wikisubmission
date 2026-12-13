@@ -1,6 +1,9 @@
 export { BASMALAH, Basmalah } from "./basmalah.tsx";
 export {
   type BookBlock,
+  type BookPair,
+  markVerse,
+  PAIR_OF,
   splitInitial,
   starredNote,
 } from "./book.ts";

@@ -11,9 +11,11 @@ opens the list of translations; its name on a desk, its code on a phone) and Sho
 what each verse carries besides its translation (Arabic, on unless turned off, with Word by word
 beneath it while it is on; Transliteration; Subtitles; Footnotes; and More translations, which unfolds its list in the menu), with a
 count of every switch that is on and each more translation. On a phone Show is the eye and the
-count alone. Reading has no Show; its language list offers the original Arabic
-first (`original=1`), which sets the book right to left in the Arabic face, without the
-translation's subtitles and footnotes.
+count alone. Reading's Show holds what stands beside each paragraph, a set of its own that starts
+empty (`with=arabic,translit,french`): Arabic, Transliteration and More translations, with the
+Subtitles and Footnotes switches the two modes share. Reading's language list offers the original
+Arabic first (`original=1`), which sets the book right to left in the Arabic face, without the
+translation's subtitles and footnotes; the book in the original stands alone and has no Show.
 
 - **Verses**, the reference: every verse a soft card headed by its full key ("44:31") on a row
   that also holds its actions (`components/reader/verse-actions.tsx`): recite from it (where a
@@ -48,6 +50,16 @@ translation's subtitles and footnotes.
   same way, with two differences that are the platform's: its hyphenator takes no limit, so a
   word breaks where the system breaks it, and a tap anywhere on a verse opens it, so its number
   needs no target of its own.
+- **Reading with texts beside it**, on the site: with anything chosen in Reading's Show, each
+  paragraph is followed by the same verses in each text, every verse under its number. On a phone
+  they stack (the translation, more translations, the Arabic, its transliteration, then the
+  notes); from the wide breakpoint two columns face, the translation with more translations and
+  the notes in the first, the Arabic and its transliteration in the second, their first lines
+  level (a second translation faces the first when no Arabic is on). Paragraphs are shorter
+  (30 to 80 words), stand flush with room beneath, and the opening takes no drop initial. A
+  verse hovered, pressed, chosen or recited is marked in every text. With Subtitles off a
+  section still opens a new paragraph; with Footnotes off the marks go with the notes. The apps
+  do not have it yet: their Reading is the translation or the original alone.
 - **Word by word**, a choice of Verses' Show: every verse word by word on its card, the Arabic
   large over its gloss, right to left, the word's transliteration between them, the translation
   beneath, then what the reader has on with each verse. A word opens its root's sheet; the info
@@ -159,7 +171,8 @@ tab, so it can be found once lowered. The dock is the chat's composer while the 
   anchor. Its hook changes its state only when the verse does, so a scroll re-renders nothing
   until a verse is passed.
 - Reading's scroll is `BookFlow` in `packages/reader/src/flow.tsx`; the blocks it is set from are
-  in `book.ts`.
+  in `book.ts`, with the texts set beside it (`BookPair`) and the marks a verse shares with them
+  (`markVerse`). Reading's own set is `pairs` in `apps/web/lib/reader/params.ts`.
 - When a sheet page has nothing to show, `sheet-state.tsx` draws it: `error.tsx` and
   `not-found.tsx` both use it.
 - Domain: `packages/quran/src/words.ts` and `quran.words`, `quran.root`, `quran.rootVerses` in
@@ -214,7 +227,8 @@ One cookie: `ws.quran.mode` (`MODE_COOKIE`), holding the mode last chosen from t
 is in, and the server never does, so a sura is one kept page for everyone. A kept `words` opens
 Verses word by word. Its name and values are a compatibility surface. `mode`,
 `open` and `ask` are URL state and wire values; so are the `open` entries (`verse:`, `root:`,
-`sura:`, `document:`, `chat`, `bookmarks`, `history`).
+`sura:`, `document:`, `chat`, `bookmarks`, `history`) and the ids `with` lists (`arabic`,
+`translit`, a translation's key).
 
 Reads `quran_words` through three functions (`packages/db/supabase/migrations/20261011233000_baseline.sql`),
 each granted to the browser roles by name:
@@ -244,4 +258,9 @@ sheet opens with "Explain verse 2:255."
   and a larger target for a verse's number. The documents keep their justified page on a phone.
 - 2026-12-11: The apps carry the same typesetting. Android cannot hold the hyphen limit: Compose
   hands hyphenation to the system, which offers a switch and no minimum.
-None yet.
+- 2026-12-12: Reading with texts beside it, as a prototype on the site for the owner to judge
+  (branch `exp/reading-pairs`). Reading keeps its own set, apart from Verses' Show, so the Arabic
+  that is on with every card does not turn every book into a parallel text. Word by word stays
+  Verses' alone. `docs/Rules/tried-and-retired.md` retired a paragraph per section with its notes
+  after it as a long web page; the plain book is still what Reading is with nothing beside it.
+  The apps follow once the look is approved.

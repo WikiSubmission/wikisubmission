@@ -4,10 +4,11 @@ import WSTokens
 /// The reader's languages in a sheet, raised from the button on the Quran's front, as the site's
 /// Languages sheet (`SettingsSheet` in `apps/web/components/reader/settings-sheet.tsx`) sets them:
 /// Translations, the one read (a list of the twelve with their own names, in Reading the original
-/// Arabic first) and in Verses More translations, a list to add and remove; then in Verses, With
-/// each verse, the Arabic (with Word by word beneath it while it is on), the transliteration, the
-/// subtitles and the footnotes as switches, and a Preview, one verse as the reader draws it in
-/// these settings (`LanguagesPreview`). The same settings as the reader's menu (`ReaderMenu`), so
+/// Arabic first) and More translations, a list to add and remove; then With each verse, the
+/// Arabic (with Word by word beneath it while it is on), the transliteration, the subtitles and
+/// the footnotes as switches, and in Verses a Preview, one verse as the reader draws it in these
+/// settings (`LanguagesPreview`). Reading has the same switches as With each paragraph, over
+/// its own set and without the word by word; read in the original it has the translation alone. The same settings as the reader's menu (`ReaderMenu`), so
 /// a choice here is the reader's too.
 struct LanguagesSheet: View {
   @Environment(\.dismiss) private var dismiss
@@ -24,19 +25,20 @@ struct LanguagesSheet: View {
             } label: {
               LabeledContent("Translation", value: settings.readsOriginal ? String(localized: "Arabic") : settings.primary.label)
             }
-            if settings.mode == .verses {
+            if !settings.readsOriginal {
               NavigationLink {
                 MoreTranslationsList()
               } label: {
-                let more = settings.additional.compactMap { if case .translation(let t) = $0 { t.label } else { nil } }
+                let more = (settings.mode == .reading ? settings.beside : settings.additional)
+                  .compactMap { if case .translation(let t) = $0 { t.label } else { nil } }
                 LabeledContent("More translations", value: more.isEmpty ? String(localized: "None") : more.formatted(.list(type: .and)))
               }
             }
           }
-          if settings.mode == .verses {
-            Section("With each verse") {
+          if !settings.readsOriginal {
+            Section(settings.mode == .reading ? LocalizedStringKey("With each paragraph") : LocalizedStringKey("With each verse")) {
               Toggle("Arabic", isOn: shown(.arabic))
-              if settings.additional.contains(.arabic) {
+              if settings.mode == .verses, settings.additional.contains(.arabic) {
                 Toggle(isOn: shown(.words)) {
                   Text("Word by word")
                   Text("Each Arabic word over its meaning")
@@ -73,9 +75,10 @@ struct LanguagesSheet: View {
     }
   }
 
-  /// A switch for one thing each verse carries, on while it is shown.
+  /// A switch for one thing each verse carries, or each paragraph has beside it, on while it is
+  /// shown in the mode read.
   private func shown(_ language: Additional) -> Binding<Bool> {
-    Binding(get: { settings.additional.contains(language) }, set: { _ in settings.toggle(language) })
+    Binding(get: { settings.shows(language) }, set: { _ in settings.toggleShown(language) })
   }
 }
 
@@ -184,8 +187,9 @@ private struct TranslationList: View {
   }
 }
 
-/// The other translations each verse carries beneath the one read, in the order chosen: a list
-/// to add to and take from, which stays open for several at once.
+/// The other translations each verse carries beneath the one read, in the order chosen, or in
+/// Reading each paragraph has beside it: a list to add to and take from, which stays open for
+/// several at once.
 private struct MoreTranslationsList: View {
   private let settings = ReaderSettings.shared
 
@@ -193,8 +197,8 @@ private struct MoreTranslationsList: View {
     List {
       Group {
         ForEach(Translation.allCases.filter { $0 != settings.primary }) { t in
-          LanguageRow(title: t.label, detail: t.native, chosen: settings.additional.contains(.translation(t)), several: true) {
-            settings.toggle(.translation(t))
+          LanguageRow(title: t.label, detail: t.native, chosen: settings.shows(.translation(t)), several: true) {
+            settings.toggleShown(.translation(t))
           }
         }
       }

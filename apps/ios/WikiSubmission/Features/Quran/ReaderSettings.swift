@@ -169,7 +169,8 @@ enum ReadingMode: String, CaseIterable, Identifiable, Codable {
 /// The reader's settings, the site's (`PARAMS` in `apps/web/lib/reader/params.ts`, the mode cookie,
 /// the reciter and repeat it keeps in the browser), kept on this phone: the mode (Verses by
 /// default), the primary language (English), the languages beneath it in Verses mode, in the
-/// order chosen (the Arabic by default), the reciter, and whether a sura repeats at its end.
+/// order chosen (the Arabic by default), what Reading sets beside each paragraph (nothing by
+/// default), the reciter, and whether a sura repeats at its end.
 @MainActor @Observable
 final class ReaderSettings {
   static let shared = ReaderSettings()
@@ -178,17 +179,24 @@ final class ReaderSettings {
   var primary: Translation {
     didSet {
       additional.removeAll { $0 == .translation(primary) }
+      pairs.removeAll { $0 == .translation(primary) }
       save()
     }
   }
   var additional: [Additional] { didSet { save() } }
+  /// What Reading sets beside each paragraph of the translation, the site's `with`: the Arabic,
+  /// its transliteration, other translations. A set of its own, apart from what Verses shows with
+  /// each verse, and empty unless chosen: the Arabic is on with every card, and one set for both
+  /// would make every book a parallel text. Never the word by word, which is Verses' alone.
+  var pairs: [Additional] { didSet { save() } }
   /// Reading in the original Arabic, as the site's Reading offers it first among the translations:
   /// the primary stays chosen beneath it, for Verses and for when it is turned back.
   var original: Bool { didSet { save() } }
   var reciter: String { didSet { save() } }
   var repeats: Bool { didSet { save() } }
-  /// With each verse, in Verses: the subtitle that stands before it and its footnotes, shown and
-  /// taken with it when it is copied or shared. Both on unless turned off.
+  /// With each verse in Verses and each paragraph in Reading: the subtitle that stands before it
+  /// and its footnotes, shown and taken with it when it is copied or shared. Both on unless
+  /// turned off.
   var subtitles: Bool { didSet { save() } }
   var footnotes: Bool { didSet { save() } }
 
@@ -199,6 +207,7 @@ final class ReaderSettings {
     var mode: ReadingMode?
     var primary: Translation?
     var additional: [Additional]
+    var pairs: [Additional]
     var reciter: String?
     var repeats: Bool?
     var original: Bool?
@@ -209,13 +218,14 @@ final class ReaderSettings {
     var wordsMode = false
 
     enum CodingKeys: String, CodingKey {
-      case mode, primary, additional, reciter, repeats, original, subtitles, footnotes, defaults
+      case mode, primary, additional, pairs, reciter, repeats, original, subtitles, footnotes, defaults
     }
 
-    init(mode: ReadingMode, primary: Translation, additional: [Additional], reciter: String, repeats: Bool, original: Bool, subtitles: Bool, footnotes: Bool, defaults: Int) {
+    init(mode: ReadingMode, primary: Translation, additional: [Additional], pairs: [Additional], reciter: String, repeats: Bool, original: Bool, subtitles: Bool, footnotes: Bool, defaults: Int) {
       self.mode = mode
       self.primary = primary
       self.additional = additional
+      self.pairs = pairs
       self.reciter = reciter
       self.repeats = repeats
       self.original = original
@@ -232,6 +242,7 @@ final class ReaderSettings {
       primary = try? c.decodeIfPresent(Translation.self, forKey: .primary)
       // A language this build does not know is left out, not the list.
       additional = ((try? c.decodeIfPresent([String].self, forKey: .additional)) ?? []).compactMap(Additional.init(id:))
+      pairs = ((try? c.decodeIfPresent([String].self, forKey: .pairs)) ?? []).compactMap(Additional.init(id:))
       reciter = try? c.decodeIfPresent(String.self, forKey: .reciter)
       repeats = try? c.decodeIfPresent(Bool.self, forKey: .repeats)
       original = try? c.decodeIfPresent(Bool.self, forKey: .original)
@@ -260,6 +271,7 @@ final class ReaderSettings {
     if !current, !languages.contains(.arabic) { languages.insert(.arabic, at: 0) }
     if stored?.wordsMode == true, !languages.contains(.words) { languages.insert(.words, at: 0) }
     additional = Self.withArabic(languages)
+    pairs = (stored?.pairs ?? []).filter { $0 != .words && $0 != .translation(stored?.primary ?? .english) }
     reciter = stored?.reciter ?? QuranAPI.defaultReciter
     repeats = stored?.repeats ?? false
     original = stored?.original ?? false
@@ -272,7 +284,7 @@ final class ReaderSettings {
 
   private func save() {
     let stored = Stored(
-      mode: mode, primary: primary, additional: additional, reciter: reciter, repeats: repeats, original: original,
+      mode: mode, primary: primary, additional: additional, pairs: pairs, reciter: reciter, repeats: repeats, original: original,
       subtitles: subtitles, footnotes: footnotes, defaults: Self.defaults
     )
     if let data = try? JSONEncoder().encode(stored) { UserDefaults.standard.set(data, forKey: Self.key) }
@@ -280,6 +292,23 @@ final class ReaderSettings {
 
   func toggle(_ language: Additional) {
     if let i = additional.firstIndex(of: language) { additional.remove(at: i) } else { additional.append(language) }
+  }
+
+  /// Sets a text beside Reading's paragraphs, or takes it away.
+  func toggle(pair: Additional) {
+    if let i = pairs.firstIndex(of: pair) { pairs.remove(at: i) } else { pairs.append(pair) }
+  }
+
+  /// Whether the mode read carries `language` with the translation: beneath each verse in
+  /// Verses, beside each paragraph in Reading. One question for the menu and the sheet, whose
+  /// switches are the same in both modes over two sets.
+  func shows(_ language: Additional) -> Bool {
+    (mode == .reading ? pairs : additional).contains(language)
+  }
+
+  /// Turns `language` on or off in the mode read.
+  func toggleShown(_ language: Additional) {
+    if mode == .reading { toggle(pair: language) } else { toggle(language) }
   }
 
   /// Turns on beneath the verses the language a voice recites in, where the reader does not show
@@ -339,9 +368,17 @@ final class ReaderSettings {
     return languages
   }
 
-  /// The translations a sura is read in: the primary, then the others beneath it in Verses mode.
-  var translations: [Translation] {
-    [primary] + (mode == .verses ? additional.compactMap { if case .translation(let t) = $0 { t } else { nil } } : [])
+  /// The translations a sura is read in: the primary, then the others beneath it in Verses mode
+  /// or beside it in Reading.
+  var translations: [Translation] { [primary] + besides }
+
+  /// What Reading sets beside each paragraph, in the order it stands: the other translations as
+  /// the menu lists them, then the Arabic and its transliteration, as the site's one column has
+  /// them. Nothing in Verses, and nothing when Reading is in the original, which stands alone.
+  var beside: [Additional] {
+    guard mode == .reading, !original else { return [] }
+    let others = Translation.allCases.filter { pairs.contains(.translation($0)) && $0 != primary }.map(Additional.translation)
+    return others + [Additional.arabic, .transliteration].filter { pairs.contains($0) }
   }
 
   /// The Arabic beneath each verse.
@@ -351,9 +388,10 @@ final class ReaderSettings {
   /// Reading's book in the original Arabic.
   var readsOriginal: Bool { mode == .reading && original }
 
-  /// The other translations shown beside the one read, in Verses.
+  /// The other translations shown with the one read: beneath each verse in Verses, beside each
+  /// paragraph in Reading.
   private var besides: [Translation] {
-    mode == .verses ? additional.compactMap { if case .translation(let t) = $0 { t } else { nil } } : []
+    (mode == .verses ? additional : beside).compactMap { if case .translation(let t) = $0 { t } else { nil } }
   }
 
   /// The languages as the Quran's front names them on its button, in little room: the one read (the

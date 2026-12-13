@@ -12,8 +12,8 @@ enum VerseCopy {
   /// the transliteration as the settings turn them on, then the verse's footnotes as the book
   /// prints them (with Footnotes on). The word by word is a way of setting the Arabic and adds
   /// nothing. `subtitles` and `footnotes` are by verse; a verse with neither has none. In `reading`
-  /// the verse carries only what Reading shows, the primary text with its subtitle and footnotes,
-  /// as the site's Reading copies it (`readingShown`).
+  /// the verse carries what Reading shows, the primary text with the texts set beside it, its
+  /// subtitle and its footnotes, as the site's Reading copies it (`readingShown`).
   @MainActor
   static func text(
     _ verses: [Verse], settings: ReaderSettings = .shared,
@@ -21,15 +21,16 @@ enum VerseCopy {
   ) -> String {
     verses.sorted { $0.key < $1.key }
       .map { verse in
-        let others = reading ? [] : settings.additional.compactMap { language -> String? in
+        let shown = reading ? settings.beside : settings.additional
+        let others = shown.compactMap { language -> String? in
           if case .translation(let t) = language { verse.plain(t) } else { nil }
         }
         var parts: [String] = []
         if settings.subtitles, let subtitle = subtitles[verse.key] { parts.append(subtitle) }
         parts.append("[\(verse.key)] \(verse.plain(settings.primary))")
-        if !reading, settings.additional.contains(.arabic) { parts.append(verse.arabic) }
+        if shown.contains(.arabic) { parts.append(verse.arabic) }
         parts += others
-        if !reading, settings.additional.contains(.transliteration) { parts.append(verse.transliterated) }
+        if shown.contains(.transliteration) { parts.append(verse.transliterated) }
         if settings.footnotes { parts += (footnotes[verse.key] ?? []).map { footnotePlain(verse.key, $0) } }
         return parts
           .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

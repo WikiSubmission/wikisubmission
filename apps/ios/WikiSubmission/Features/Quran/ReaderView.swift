@@ -5,7 +5,8 @@ import WSTokens
 /// are the page, and its options stand behind one menu. Three modes, the site's
 /// (`docs/Features/reading-modes.md`): Reading, the sura as running prose in the voice's serif;
 /// Verses, each verse as text with its languages, the Arabic (or with word by word its words, each
-/// over its meaning) and its footnotes. Reading may be read in the original Arabic. A tap on a verse opens
+/// over its meaning) and its footnotes. Reading may be read in the original Arabic, or with the
+/// Arabic, its transliteration and other translations set beside each paragraph. A tap on a verse opens
 /// its sheet, on its actions; a long press offers them as a menu. Select, in the bar's menu or a
 /// verse's, chooses several to copy, share, read as text or ask about at once.
 /// The verse recited is marked and kept in view; the place read is remembered; the sura after
@@ -75,6 +76,7 @@ struct ReaderView: View {
   @State private var heroUp = true
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.colorScheme) private var scheme
+  @Environment(\.screenWidth) private var width
   private let settings = ReaderSettings.shared
   private let catalog = Catalog.shared
 
@@ -97,6 +99,11 @@ struct ReaderView: View {
   /// How far the reader's hand moves the page before it is let go: a line or two read on is a
   /// nudge, past this a move away.
   private static let deliberate = WSTokens.Space.xl * 2
+
+  /// Whether Reading's texts face each other, the translation and what is set beside it in two
+  /// columns: on an iPad, as the site's Reading does from its wide breakpoint. On a phone they
+  /// stand in its one column, under each paragraph.
+  private var facing: Bool { settings.mode == .reading && !settings.beside.isEmpty && width == .wide }
 
   /// What is read and in what; a change reads it again.
   private var reading: [String] {
@@ -127,7 +134,7 @@ struct ReaderView: View {
           .id(settings.mode)
           .pageMargins()
           .padding(.bottom, WSTokens.Space.xl)
-          .frame(maxWidth: WSTokens.Screen.reading)
+          .frame(maxWidth: facing ? WSTokens.Screen.wide : WSTokens.Screen.reading)
           .frame(maxWidth: .infinity)
           .animation(.easeOut(duration: WSTokens.Motion.fast), value: chosen)
           // The verse recited is washed as it is reached, softly, never switched.
@@ -373,17 +380,27 @@ struct ReaderView: View {
   /// but the first, whose opening letter drops two lines where it is long enough; a section's
   /// heading in small caps, centered, and its first line in small caps; footnotes after their
   /// paragraph under a short rule. Its words can be selected; a press on a verse offers its
-  /// actions and a press on its number opens its sheet.
+  /// actions and a press on its number opens its sheet. With texts set beside it
+  /// (`ReaderSettings.beside`) each paragraph is shorter and flush, without the initial, and the
+  /// same verses follow it in each: under it on a phone, the translation first; on an iPad in two
+  /// facing columns, the Arabic and its transliteration across from the translation, or with
+  /// neither on, the other translations. The subtitles and the footnotes are the reader's
+  /// switches here as in Verses.
   @ViewBuilder
   private func prose(_ text: SuraText) -> some View {
-    let paragraphs = book.paragraphs(of: text, size: typeSize, scheme: scheme)
+    let beside = settings.beside
+    let facing = self.facing
+    let paragraphs = book.paragraphs(
+      of: text, size: typeSize, scheme: scheme,
+      shape: beside.map(\.id).joined(separator: ",") + "|\(settings.footnotes)"
+    )
     let marked = Set([player.current?.id, landed?.description].compactMap { $0 } + (selecting ? chosen.map(\.description) : []))
     // In the original Arabic the verses run on alone: the translation's subtitles and footnotes,
     // which the Arabic does not carry, are left out, as the site's Arabic book leaves them.
     let original = settings.readsOriginal
     ForEach(Array(paragraphs.enumerated()), id: \.element.id) { index, paragraph in
       VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-        if !original, let subtitle = paragraph.subtitle {
+        if !original, settings.subtitles, let subtitle = paragraph.subtitle {
           Text(subtitle)
             .font(Font(Book.small(caps: true)))
             .tracking(WSTokens.Role.subhead.size * 0.08)
@@ -393,53 +410,117 @@ struct ReaderView: View {
             .padding(.top, WSTokens.Space.lg)
             .accessibilityAddTraits(.isHeader)
         }
-        let drops = !original && index == 0 && Book.drops(paragraph.verses, in: settings.primary)
+        // The initial drops beside a paragraph that stands alone, never one with texts beside it.
+        let drops = !original && beside.isEmpty && index == 0 && Book.drops(paragraph.verses, in: settings.primary)
         // A paragraph that opens the sura or a section is flush, as print sets it, and takes its
         // first line in small caps.
         let opens = index == 0 || paragraph.subtitle != nil
         OpenVerse.Reader(open: about) { open in
           // The open verse is washed while choosing is not under way, as a picked row is.
           let washed = !selecting ? open.map { marked.union([$0.description]) } ?? marked : marked
-          BookText(
-            text: book.text(of: paragraph, marked: washed, flush: opens, dropping: drops) {
-              Book.paragraph(paragraph.verses, in: settings.primary, marked: $0, flush: opens, dropping: drops, arabic: original)
-            },
-            initial: drops ? paragraph.verses.first?.text(settings.primary).first : nil,
-            opens: opens,
-            // The original keeps its justified page at every width, as the site's does.
-            loose: !original,
-            press: { press($0, in: paragraph) },
-            pages: pages
-          )
-        }
-        // Read with each verse's number, and a verse acted on as a tap would, one action each:
-        // the paragraph is one element, and its taps fall on the words a finger lands on.
-        .accessibilityLabel(book.label(of: paragraph) {
-          paragraph.verses.map { verse in
-            String(localized: "Verse \(verse.verseNumber). \(original ? verse.arabic : verse.plain(settings.primary))")
-          }.joined(separator: " ")
-        })
-        .accessibilityActions {
-          ForEach(paragraph.verses) { verse in
-            Button(selecting ? "Verse \(verse.key.description)" : "About verse \(verse.key.description)") { pick(verse.key) }
+          if beside.isEmpty {
+            passage(paragraph, washed: washed, opens: opens, flush: opens, drops: drops)
+          } else if facing {
+            let across = Self.across(beside)
+            HStack(alignment: .top, spacing: WSTokens.Space.xl) {
+              VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+                passage(paragraph, washed: washed, opens: opens, flush: true, drops: false)
+                ForEach(beside.filter { !across.contains($0) }) { pair($0, of: paragraph, washed: washed) }
+                notes(of: paragraph)
+              }
+              .frame(maxWidth: .infinity, alignment: .topLeading)
+              VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+                ForEach(across) { pair($0, of: paragraph, washed: washed) }
+              }
+              .frame(maxWidth: .infinity, alignment: .topLeading)
+              // The Arabic's first line level with the translation's (`Book.arabicDrop`).
+              .padding(.top, across.first == .arabic && !settings.primary.rightToLeft ? -Book.arabicDrop : 0)
+            }
+          } else {
+            VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+              passage(paragraph, washed: washed, opens: opens, flush: true, drops: false)
+              ForEach(beside) { pair($0, of: paragraph, washed: washed) }
+            }
           }
         }
-        if !original, !paragraph.footnotes.isEmpty {
-          Rectangle().fill(WSTokens.Color.hairline2).frame(width: WSTokens.Space.hit * 2, height: WSTokens.hairline)
-            .padding(.top, WSTokens.Space.xs)
-          ForEach(paragraph.footnotes, id: \.note) { foot in
-            BookText(text: book.note(foot.key, foot.note) { Book.note(foot.key, foot.note, in: settings.primary) })
-          }
-          // A footnote's references, as in Verses: a verse opens its sheet; an appendix or the
-          // introduction opens over the reader.
-          .modifier(CitationLinks(openVerse: { about.show($0) }, openDocument: { router.show($0) }))
-          Spacer().frame(height: WSTokens.Space.xs)
-        }
+        // Facing, the notes stand in the translation's column, under it.
+        if !facing { notes(of: paragraph) }
       }
+      // Paragraphs with texts beside them stand apart, each with its own: run on, as the book
+      // alone is, one's Arabic met the next one's translation.
+      .padding(.bottom, beside.isEmpty ? 0 : WSTokens.Space.lg)
       .id(paragraph.id)
       .landingMark(paragraph.id)
       .watchesView(paragraph.id, in: inView)
     }
+  }
+
+  /// A paragraph in the translation read, or in the original: the book's own text, which Listen
+  /// finds its place by (`pages`).
+  private func passage(_ paragraph: Paragraph, washed: Set<String>, opens: Bool, flush: Bool, drops: Bool) -> some View {
+    let original = settings.readsOriginal
+    let notes = settings.footnotes
+    return BookText(
+      text: book.text(of: paragraph, marked: washed, flush: flush, dropping: drops) {
+        Book.paragraph(paragraph.verses, in: settings.primary, marked: $0, flush: flush, dropping: drops, arabic: original, notes: notes)
+      },
+      initial: drops ? paragraph.verses.first?.text(settings.primary).first : nil,
+      opens: opens,
+      // The original keeps its justified page at every width, as the site's does.
+      loose: !original,
+      press: { press($0, in: paragraph) },
+      pages: pages
+    )
+    // Read with each verse's number, and a verse acted on as a tap would, one action each:
+    // the paragraph is one element, and its taps fall on the words a finger lands on.
+    .accessibilityLabel(book.label(of: paragraph) {
+      paragraph.verses.map { verse in
+        String(localized: "Verse \(verse.verseNumber). \(original ? verse.arabic : verse.plain(settings.primary))")
+      }.joined(separator: " ")
+    })
+    .accessibilityActions {
+      ForEach(paragraph.verses) { verse in
+        Button(selecting ? "Verse \(verse.key.description)" : "About verse \(verse.key.description)") { pick(verse.key) }
+      }
+    }
+  }
+
+  /// One of the texts beside a paragraph, the same verses in it (`Book.beside`): a press on a
+  /// verse there is a press on the verse, and its wash is the verse's.
+  private func pair(_ text: Additional, of paragraph: Paragraph, washed: Set<String>) -> some View {
+    BookText(
+      text: book.text(of: paragraph, part: text.id, marked: washed, flush: true, dropping: false) {
+        Book.beside(paragraph.verses, text, marked: $0)
+      },
+      // The Arabic keeps its justified lines at every width, as the original's book does.
+      loose: text != .arabic,
+      press: { press($0, in: paragraph) }
+    )
+  }
+
+  /// A paragraph's footnotes under a short rule; none in the original, which does not carry them,
+  /// or with Footnotes off, when the paragraphs are gathered without them.
+  @ViewBuilder
+  private func notes(of paragraph: Paragraph) -> some View {
+    if !settings.readsOriginal, !paragraph.footnotes.isEmpty {
+      Rectangle().fill(WSTokens.Color.hairline2).frame(width: WSTokens.Space.hit * 2, height: WSTokens.hairline)
+        .padding(.top, WSTokens.Space.xs)
+      ForEach(paragraph.footnotes, id: \.note) { foot in
+        BookText(text: book.note(foot.key, foot.note) { Book.note(foot.key, foot.note, in: settings.primary) })
+      }
+      // A footnote's references, as in Verses: a verse opens its sheet; an appendix or the
+      // introduction opens over the reader.
+      .modifier(CitationLinks(openVerse: { about.show($0) }, openDocument: { router.show($0) }))
+      Spacer().frame(height: WSTokens.Space.xs)
+    }
+  }
+
+  /// The texts that stand across from the translation where the two face each other: the Arabic
+  /// and its transliteration, the other translations then under the translation's own; with
+  /// neither on, the other translations, as the site's columns have them (`bookPair`).
+  private static func across(_ beside: [Additional]) -> [Additional] {
+    let script = beside.filter { $0 == .arabic || $0 == .transliteration }
+    return script.isEmpty ? beside : script
   }
 
   /// A press on the book, on a verse's number or its words: its sheet, or while choosing, the
@@ -488,7 +569,8 @@ struct ReaderView: View {
   /// The chosen verses as Copy takes them, in the book's order (`VerseCopy`).
   private var chosenText: String {
     let verses = text.value?.numbered.filter { chosen.contains($0.key) } ?? []
-    // Reading shows the primary alone, so its copy carries that, its subtitles and its notes.
+    // Reading's copy carries what it shows: the primary, the texts beside it, its subtitles and
+    // its notes.
     return VerseCopy.text(verses, in: text.value, settings: settings, reading: settings.mode == .reading)
   }
 
@@ -846,6 +928,9 @@ final class BookCache {
   private var notes: [String: NSAttributedString] = [:]
   /// The type size and appearance the text was set in; either changing sets it again.
   private var look: String?
+  /// What the paragraphs were gathered for (the texts beside them, the footnotes); a change
+  /// gathers and sets them again.
+  private var shape: String?
 
   /// Forgets everything, for a text newly loaded (a sura, a language).
   func reset() {
@@ -855,7 +940,11 @@ final class BookCache {
     notes = [:]
   }
 
-  func paragraphs(of text: SuraText, size: DynamicTypeSize, scheme: ColorScheme) -> [Paragraph] {
+  func paragraphs(of text: SuraText, size: DynamicTypeSize, scheme: ColorScheme, shape: String) -> [Paragraph] {
+    if self.shape != shape {
+      self.shape = shape
+      reset()
+    }
     let now = "\(size)|\(scheme)"
     if look != now {
       look = now
@@ -868,10 +957,11 @@ final class BookCache {
     return made
   }
 
-  /// A paragraph's text with the washes that fall in it, set by `make` the first time.
-  func text(of paragraph: Paragraph, marked: Set<String>, flush: Bool, dropping: Bool, make: (Set<String>) -> NSAttributedString) -> NSAttributedString {
+  /// A paragraph's text with the washes that fall in it, set by `make` the first time. `part`
+  /// names one of the texts beside it, each kept apart from the paragraph's own.
+  func text(of paragraph: Paragraph, part: String = "", marked: Set<String>, flush: Bool, dropping: Bool, make: (Set<String>) -> NSAttributedString) -> NSAttributedString {
     let here = marked.filter { key in paragraph.verses.contains { $0.id == key } }
-    let key = "\(paragraph.id)|\(here.sorted().joined(separator: ","))|\(flush)|\(dropping)"
+    let key = "\(paragraph.id)|\(part)|\(here.sorted().joined(separator: ","))|\(flush)|\(dropping)"
     if let kept = texts[key] { return kept }
     let made = make(here)
     texts[key] = made
@@ -901,9 +991,14 @@ struct Paragraph: Identifiable {
   var id: String { verses.first?.id ?? "" }
 
   /// The site's rules (`gather()`): a subtitle starts a paragraph; one ends after a verse with
-  /// footnotes once it holds 60 words or more, and after 170 in any case.
+  /// footnotes once it holds 60 words or more, and after 170 in any case. With texts set beside
+  /// it a paragraph is 30 to 80 words: each stands with its own in every text, and a long one
+  /// sent the eye too far to find its place in the next. With Footnotes off none is kept, and
+  /// only the length ends a paragraph, as the site gathers a book without its notes.
   static let fewest = 60
   static let most = 170
+  static let pairedFewest = 30
+  static let pairedMost = 80
 
   @MainActor
   static func gather(_ text: SuraText) -> [Paragraph] {
@@ -912,7 +1007,12 @@ struct Paragraph: Identifiable {
     var subtitle: String?
     var notes: [(key: VerseKey, note: String)] = []
     var count = 0
-    let primary = ReaderSettings.shared.primary
+    let settings = ReaderSettings.shared
+    let primary = settings.primary
+    let paired = !settings.beside.isEmpty
+    let fewest = paired ? pairedFewest : Self.fewest
+    let most = paired ? pairedMost : Self.most
+    let noted = settings.footnotes
 
     func close() {
       guard !verses.isEmpty else { return }
@@ -930,7 +1030,7 @@ struct Paragraph: Identifiable {
       }
       verses.append(verse)
       count += verse.text(primary).split(separator: " ").count
-      let own = text.footnotes[verse.verseNumber] ?? []
+      let own = noted ? text.footnotes[verse.verseNumber] ?? [] : []
       notes += own.map { (key: verse.key, note: $0) }
       if (!own.isEmpty && count >= fewest) || count >= most { close() }
     }

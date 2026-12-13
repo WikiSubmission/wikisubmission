@@ -24,10 +24,10 @@ struct BookEdition: Identifiable, Hashable {
 
 extension ReaderSettings {
   /// The edition that matches what the reader shows, as the site's `bookEdition` picks it: the
-  /// translation, with the Arabic when it is on the page (Reading in the original, or the Arabic
-  /// with each verse). The other translations a reader adds are not in it: a book holds one.
+  /// translation, with the Arabic when it is on the page (Reading in the original or with the
+  /// Arabic beside each paragraph, or the Arabic with each verse). The other translations a reader adds are not in it: a book holds one.
   var book: BookEdition {
-    BookEdition(language: primary, arabic: mode == .reading ? original : additional.contains(.arabic))
+    BookEdition(language: primary, arabic: mode == .reading ? original || beside.contains(.arabic) : additional.contains(.arabic))
   }
 }
 

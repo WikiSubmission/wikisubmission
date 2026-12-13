@@ -63,14 +63,23 @@ enum Book {
   /// Marks a verse's number, which opens its sheet rather than its actions.
   static let leadKey = NSAttributedString.Key("ws.lead")
 
+  /// The Quran face at the Arabic's size, scaled with Dynamic Type.
+  static func quran() -> UIFont {
+    UIFontMetrics(forTextStyle: .title2).scaledFont(for: UIFont(name: WSTokens.quranFace, size: WSTokens.Role.arabic.size) ?? text())
+  }
+
   /// A paragraph of the sura: each verse's number raised, small and in the accent before it, its
   /// footnote marks raised in the accent, the verse recited or picked highlighted. `dropping`
   /// leaves the first letter out, for the initial set beside it. `arabic` sets the original, right
   /// to left in the Quran face at the Arabic's size and leading, as the site's Arabic book is.
-  static func paragraph(_ verses: [Verse], in translation: Translation, marked: Set<String>, flush: Bool, dropping: Bool, arabic: Bool = false) -> NSAttributedString {
-    let font = arabic
-      ? UIFontMetrics(forTextStyle: .title2).scaledFont(for: UIFont(name: WSTokens.quranFace, size: WSTokens.Role.arabic.size) ?? text())
-      : translation.rightToLeft ? naskh(WSTokens.Role.reading.size) ?? text() : text()
+  /// Without `notes` the verses carry no footnote marks, for a book whose footnotes are off.
+  /// `beside` is a text set beside the translation's paragraph (`beside(_:_:marked:)`): its
+  /// numbers in the second ink, since the accent's are the translation's own.
+  static func paragraph(
+    _ verses: [Verse], in translation: Translation, marked: Set<String>, flush: Bool, dropping: Bool,
+    arabic: Bool = false, notes: Bool = true, beside: Bool = false
+  ) -> NSAttributedString {
+    let font = arabic ? quran() : translation.rightToLeft ? naskh(WSTokens.Role.reading.size) ?? text() : text()
     let style = paragraph(
       font,
       leading: arabic
@@ -78,19 +87,59 @@ enum Book {
         : WSTokens.Role.reading.lineHeight * (translation.rightToLeft ? Translation.naskhScale : 1),
       flush: flush, rightToLeft: arabic || translation.rightToLeft
     )
-    let ink = UIColor(WSTokens.Color.ink1)
+    return typeset(
+      verses, font: font, style: style, ink: UIColor(WSTokens.Color.ink1),
+      number: UIColor(beside ? WSTokens.Color.ink2 : WSTokens.Color.accent), marked: marked, dropping: dropping
+    ) { verse in
+      arabic ? verse.arabic : notes ? verse.text(translation) : verse.plain(translation)
+    }
+  }
+
+  /// A text set beside a paragraph of the translation, the same verses in it, as the site's
+  /// Reading sets its pairs (`PairParagraph`): the Arabic in the Quran face, another translation
+  /// as the book's own type, the transliteration in the voice in the second ink and ragged, an aid
+  /// to the Arabic rather than a text to read through. Flush, each verse under its number, and
+  /// washed with its verse as the translation is.
+  static func beside(_ verses: [Verse], _ text: Additional, marked: Set<String>) -> NSAttributedString {
+    switch text {
+    case .translation(let translation):
+      return paragraph(verses, in: translation, marked: marked, flush: true, dropping: false, notes: false, beside: true)
+    case .arabic, .words:
+      return paragraph(verses, in: .english, marked: marked, flush: true, dropping: false, arabic: true, beside: true)
+    case .transliteration:
+      let font = Book.text()
+      let ink = UIColor(WSTokens.Color.ink2)
+      let style = paragraph(font, leading: WSTokens.Role.reading.lineHeight, flush: true, rightToLeft: false, justified: false)
+      return typeset(verses, font: font, style: style, ink: ink, number: ink, marked: marked, dropping: false) { $0.transliterated }
+    }
+  }
+
+  /// How far below the translation's first line the Arabic's stands where the two face each
+  /// other: each line is set at its role's leading with its type at its foot, so the Arabic's
+  /// taller line carries its words lower by the difference in leading, less what its deeper
+  /// descent takes back. The facing column is raised by this, so the first lines stand level.
+  static var arabicDrop: CGFloat {
+    let leading = UIFontMetrics(forTextStyle: .body).scaledValue(for: WSTokens.Role.arabic.lineHeight - WSTokens.Role.reading.lineHeight)
+    return max(0, leading - (text().descender - quran().descender))
+  }
+
+  /// Verses run on as one paragraph in `font`, each under its number, its words from `words`.
+  private static func typeset(
+    _ verses: [Verse], font: UIFont, style: NSParagraphStyle, ink: UIColor, number: UIColor,
+    marked: Set<String>, dropping: Bool, words: (Verse) -> String
+  ) -> NSAttributedString {
     let accent = UIColor(WSTokens.Color.accent)
     let raised = font.pointSize * 0.36
     let result = NSMutableAttributedString()
     for (index, verse) in verses.enumerated() {
       if index > 0 { result.append(NSAttributedString(string: " ", attributes: [.font: font])) }
       let start = result.length
-      var body = arabic ? verse.arabic : verse.text(translation)
+      var body = words(verse)
       // The opening verse with its initial dropped leaves its number out, as print does.
       if !(dropping && index == 0) {
         let small = text(WSTokens.Role.reading.size * 0.65)
         result.append(NSAttributedString(string: "\(verse.verseNumber)", attributes: [
-          .font: small, .foregroundColor: accent, .baselineOffset: raised, leadKey: true,
+          .font: small, .foregroundColor: number, .baselineOffset: raised, leadKey: true,
         ]))
         // The number keeps 0.3em of its own size from its word.
         result.append(NSAttributedString(string: "\u{2009}", attributes: [

@@ -5,7 +5,8 @@ import WSTokens
 /// Bookmark, Share and Select (several verses to act on at once) side by side at its top, then
 /// Ask, the chat about the sura with the questions to ask of it, as the site's `SuraMenu` does, then
 /// the reading style, the translation and the others beside it, what each card carries in Verses
-/// (the Arabic, the words, the transliteration), the whole Quran as a book in the edition those
+/// (the Arabic, the words, the transliteration) or each paragraph has beside it in Reading (the
+/// Arabic, the transliteration), the whole Quran as a book in the edition those
 /// choices name (`EditionSheet`), and who recites. Whether the sura repeats is the now playing bar's,
 /// beside the recitation it governs. Each is the site's setting (`PARAMS`), kept on the phone.
 struct ReaderMenu: View {
@@ -70,14 +71,15 @@ struct ReaderMenu: View {
           Label(settings.readsOriginal ? "Arabic" : settings.primary.label, systemImage: "character.book.closed")
         }
         .menuActionDismissBehavior(.disabled)
-        // The others beside it, each verse carrying them under its own, in Verses only: Reading is
-        // the one translation alone.
-        if settings.mode == .verses {
+        // The others with it: each verse carrying them under its own in Verses, each paragraph
+        // beside its own in Reading. Not in the original, which stands alone.
+        if !settings.readsOriginal {
           Menu {
             ForEach(Translation.allCases.filter { $0 != settings.primary }) { shown(.translation($0)) }
           } label: {
             // The ones shown, where any are, as the row's own name, so it reads in one line.
-            let on = settings.additional.compactMap { if case .translation(let t) = $0 { t.label } else { nil } }
+            let on = (settings.mode == .reading ? settings.beside : settings.additional)
+              .compactMap { if case .translation(let t) = $0 { t.label } else { nil } }
             Label(on.isEmpty ? "More translations" : on.formatted(.list(type: .and)), systemImage: "plus.square.on.square")
           }
           .menuActionDismissBehavior(.disabled)
@@ -85,13 +87,15 @@ struct ReaderMenu: View {
       }
       .menuActionDismissBehavior(.disabled)
       // What each card carries besides the translations, each a switch of its own at the menu's
-      // first level, then the subtitles before verses and the footnotes beneath them. Verses only:
-      // Reading is the translation alone.
-      if settings.mode == .verses {
-        Section("With each verse") {
+      // first level, then the subtitles before verses and the footnotes beneath them. Reading
+      // has the same switches over a set of its own, for what stands beside each paragraph, but
+      // for the word by word; read in the original it has none.
+      if !settings.readsOriginal {
+        let heading: LocalizedStringKey = settings.mode == .reading ? "With each paragraph" : "With each verse"
+        Section(heading) {
           shown(.arabic)
           // A way of setting the Arabic, so offered only beneath it, as the site's is.
-          if settings.additional.contains(.arabic) { shown(.words) }
+          if settings.mode == .verses, settings.additional.contains(.arabic) { shown(.words) }
           shown(.transliteration)
           Toggle(isOn: $settings.subtitles) { Label("Subtitles", systemImage: "text.line.first.and.arrowtriangle.forward") }
           Toggle(isOn: $settings.footnotes) { Label("Footnotes", systemImage: "asterisk") }
@@ -132,9 +136,10 @@ struct ReaderMenu: View {
     .sheet(item: $book) { EditionSheet(edition: $0) }
   }
 
-  /// A switch for one thing a card can carry, on while it is shown.
+  /// A switch for one thing a card can carry, or a paragraph can have beside it, on while it is
+  /// shown in the mode read.
   private func shown(_ language: Additional) -> some View {
-    Toggle(isOn: Binding(get: { settings.additional.contains(language) }, set: { _ in settings.toggle(language) })) {
+    Toggle(isOn: Binding(get: { settings.shows(language) }, set: { _ in settings.toggleShown(language) })) {
       Label(language.label, systemImage: language.symbol)
     }
   }

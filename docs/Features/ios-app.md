@@ -169,7 +169,11 @@ in its own room.
 - Two modes, Verses (the default, with the Arabic beneath) and Reading; word by word is a switch
   on Verses (`ReaderSettings.showsWords`). Settings kept with Words as a mode read as Verses with
   the Arabic and its words (`ReaderSettings.withArabic`). Reading can show the original Arabic in
-  place of the translation.
+  place of the translation, or set the Arabic, its transliteration and other translations beside
+  each paragraph (`ReaderSettings.pairs`, a set of its own that starts empty; `Book.beside`):
+  under it on a phone, in two facing columns on an iPad, the paragraphs shorter (30 to 80 words)
+  and flush. Subtitles and Footnotes are switches in both modes
+  (`docs/Features/reading-modes.md`).
 - Verses is a lazy column; Reading lays the sura out whole for its paragraphs' true heights and is
   set by TextKit (`Features/Quran/BookText.swift`) as the site's `.book-flow` is. Reading gathers
   verses into paragraphs by the site's rules (a subtitle starts one; one ends after a verse with
@@ -178,7 +182,8 @@ in its own room.
   washes, so opening a sheet does not redraw the sura.
 - A verse landed on is first set just at the page's foot without animation, then glided the last
   screen, since a glide over rows a lazy stack has not built jitters.
-- A copy from Reading carries only what Reading shows.
+- A copy from Reading carries only what Reading shows: the translation, the texts beside it, its
+  subtitle and its notes.
 - Book in the reader menu raises the Quran as a PDF over the reader (`Features/Quran/EditionSheet.swift`),
   in the edition the menu's choices name: the translation, with the Arabic when it is on the
   page. The table says which build is current (`quran_editions`, its file's hash); the file is
@@ -491,6 +496,8 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-13: Reading sets texts beside each paragraph, as the site's does. The set is kept as
+  `pairs` in the reader's settings; an earlier build reads the rest and, saving, drops the set.
 - 2026-12-12: In Reading the reader's header names the sura alone, without the verse count: a
   line holds several verses, so the count guessed and could stand short of the last verse at the
   sura's end. Verses keeps it. Android does the same.

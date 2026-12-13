@@ -319,7 +319,10 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   widget and the page agree. A receiver's alarm draws it at each minute, not a wake-up, and stops
   with the last widget; the system's half hour starts the ticks again after a restart. The medium
   layout begins at four cells, iOS's medium width, in even halves, each at its own height with
-  iOS's gaps and centered, since two Android cells stand taller than iOS's medium; at three cells, where iOS has
+  iOS's gaps, set at the foot; two Android cells stand taller than iOS's medium, so Practices' dawn
+  in the amber fills a band above the lines, as the page types its head over it. A widget cannot
+  run the shader, so `drawnPicture` (`design/Drawing.kt`) draws it once on the GPU as a picture,
+  light or dark, and a phone before Android 13 shows the plain panel; at three cells, where iOS has
   no size, the small layout widens, since a widget cannot shrink its text to fit as iOS does.
   Android has no Lock Screen widgets. The tip
   (`PrayerWidgetTip.kt`) stands where iOS puts its own, its closing kept with the city. Seen on

@@ -1,5 +1,9 @@
 package org.wikisubmission.android.features.practices
 
+import org.wikisubmission.android.design.drawnPicture
+import org.wikisubmission.android.design.Drawing
+import androidx.glance.layout.ContentScale
+import android.content.res.Configuration
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -134,6 +138,14 @@ class PrayerWidget : GlanceAppWidget() {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
       )
 
+    private val dawns = mutableMapOf<Boolean, android.graphics.Bitmap?>()
+
+    /** Practices' dawn in the amber, drawn once for each appearance at a medium widget's shape. */
+    fun dawn(light: Boolean): android.graphics.Bitmap? =
+      synchronized(dawns) {
+        dawns.getOrPut(light) { drawnPicture(Drawing.Dawn, 640, 200, light, WSTokens.Color.tileAmber, prominence = 1.5f) } // tokens-allow: the picture's pixels, cropped to the widget
+      }
+
     fun opening(context: Context): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRACTICES), context, MainActivity::class.java)
   }
 }
@@ -174,6 +186,9 @@ class PrayerWidgetReceiver : GlanceAppWidgetReceiver() {
   }
 }
 
+/** The dawn's band at the top of a medium widget. */
+private val DAWN_BAND = 120.dp // tokens-allow: the band above a medium widget's lines
+
 private fun ink(tone: Tone) = ColorProvider(day = tone.light, night = tone.dark)
 
 private fun style(role: TextRole, tone: Tone, bold: Boolean = false) =
@@ -191,22 +206,28 @@ private fun style(role: TextRole, tone: Tone, bold: Boolean = false) =
 private fun Content(place: PracticePlace?, midpoint: Boolean, now: Instant) {
   val context = LocalContext.current
   val medium = LocalSize.current.width >= 300.dp // tokens-allow: the medium size's width
+  val day = place?.let { PrayerDay.of(it, now, midpoint) }
+  val next = day?.next
+  val light = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
+  // The medium stands taller than iOS's, so Practices' dawn takes the room above its lines, as the
+  // page types its head over the dawn.
+  val dawn = if (medium && day != null && next != null) PrayerWidget.dawn(light) else null
   Box(
     GlanceModifier.fillMaxSize()
       .appWidgetBackground()
       .background(ink(WSTokens.Color.panel))
       .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-      .padding(WSTokens.Space.md)
       .clickable(actionStartActivity(PrayerWidget.opening(context))),
   ) {
-    val day = place?.let { PrayerDay.of(it, now, midpoint) }
-    val next = day?.next
+    // A band across the top, as wide as Practices' own, fading out above the lines.
+    if (dawn != null) Image(ImageProvider(dawn), null, GlanceModifier.fillMaxWidth().height(DAWN_BAND), contentScale = ContentScale.Crop)
+    Box(GlanceModifier.fillMaxSize().padding(WSTokens.Space.md), contentAlignment = if (dawn != null) Alignment.BottomStart else Alignment.TopStart) {
     when {
       place == null -> Absent(context.getString(R.string.pw_choose_city))
       day == null || next == null -> Absent(context.getString(R.string.pr_cannot, place.label))
       medium ->
-        Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-          // Each half at its own height, centered, as close as iOS's shorter medium sets them.
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+          // Each half at its own height, as close as iOS's shorter medium sets them, at the foot.
           Standing(day, day.upcoming ?: next, now, place, GlanceModifier.defaultWeight(), compact = true)
           Spacer(GlanceModifier.width(WSTokens.Space.md))
           // Even halves, as iOS sets them.
@@ -214,6 +235,7 @@ private fun Content(place: PracticePlace?, midpoint: Boolean, now: Instant) {
         }
       // The head's line and bar run to sunrise while it is dawn (`upcoming`).
       else -> Standing(day, day.upcoming ?: next, now, place, GlanceModifier)
+    }
     }
   }
 }

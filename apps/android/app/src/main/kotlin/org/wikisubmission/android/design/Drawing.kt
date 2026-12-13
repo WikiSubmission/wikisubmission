@@ -468,6 +468,72 @@ fun Backdrop(drawing: Drawing, modifier: Modifier = Modifier, hue: Tone = WSToke
   Box(modifier.drawing(drawing, accent, amber, light, rtl, prominence, time, still, fade))
 }
 
+/**
+ * A room's drawing as a still picture, settled, for a surface that cannot run a shader, as a Home
+ * screen widget: in `light` or dark, its foot fading out as `Backdrop`'s does. Null before Android
+ * 13, where `Backdrop` draws nothing either.
+ */
+fun drawnPicture(drawing: Drawing, width: Int, height: Int, light: Boolean, hue: Tone = WSTokens.Color.accent, prominence: Float = 1f): android.graphics.Bitmap? =
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) null
+  // A picture the phone cannot draw leaves the surface its plain tone, as `Backdrop` does.
+  else runCatching { picture(drawing, width, height, light, hue, prominence) }.getOrNull()
+
+/**
+ * Drawn on the GPU, since a runtime shader draws nowhere else: recorded into a render node, drawn
+ * into an image's buffer, and copied out as an ordinary bitmap another process can show.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun picture(drawing: Drawing, width: Int, height: Int, light: Boolean, hue: Tone, prominence: Float): android.graphics.Bitmap {
+  val accent = if (light) hue.light else hue.dark
+  val amber = WSTokens.Color.tileAmber.let { if (light) it.light else it.dark }
+  val shader = RuntimeShader(DRAWING)
+  shader.setFloatUniform("view", width.toFloat(), height.toFloat())
+  shader.setFloatUniform("accent", linear(accent.red), linear(accent.green), linear(accent.blue))
+  shader.setFloatUniform("amber", linear(amber.red), linear(amber.green), linear(amber.blue))
+  shader.setFloatUniform("rtl", 0f)
+  shader.setFloatUniform("scene", drawing.ordinal.toFloat())
+  shader.setFloatUniform("look", SETTLED, 1f, 6f * prominence, if (light) 1f else 0f)
+  val fade =
+    android.graphics.Paint().apply {
+      this.shader =
+        android.graphics.LinearGradient(
+          0f, 0f, 0f, height.toFloat(),
+          intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT),
+          floatArrayOf(0f, 0.55f, 1f),
+          android.graphics.Shader.TileMode.CLAMP,
+        )
+      xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+    }
+  val reader =
+    android.media.ImageReader.newInstance(
+      width, height, android.graphics.PixelFormat.RGBA_8888, 1,
+      android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or android.hardware.HardwareBuffer.USAGE_GPU_COLOR_OUTPUT,
+    )
+  val renderer = android.graphics.HardwareRenderer()
+  try {
+    val node = android.graphics.RenderNode("drawing").apply { setPosition(0, 0, width, height) }
+    val canvas = node.beginRecording()
+    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), android.graphics.Paint().apply { this.shader = shader })
+    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fade)
+    node.endRecording()
+    renderer.isOpaque = false
+    renderer.setSurface(reader.surface)
+    renderer.setContentRoot(node)
+    renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+    val image = reader.acquireNextImage() ?: error("No frame")
+    image.use {
+      val buffer = it.hardwareBuffer ?: error("No buffer")
+      buffer.use { b ->
+        val drawn = android.graphics.Bitmap.wrapHardwareBuffer(b, android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB)) ?: error("No bitmap")
+        return drawn.copy(android.graphics.Bitmap.Config.ARGB_8888, false).also { drawn.recycle() }
+      }
+    }
+  } finally {
+    renderer.destroy()
+    reader.close()
+  }
+}
+
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.drawing(drawing: Drawing, accent: Color, amber: Color, light: Boolean, rtl: Boolean, prominence: Float, time: State<Float>, still: Boolean, fade: Boolean): Modifier =
   graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

@@ -287,7 +287,8 @@ fun ReaderScreen(
       } else {
         StackBar(
           onBack,
-          title = { SuraTitle(chapter, named[chapter], reached, all, onSura) },
+          // In Reading a line holds several verses, so the count would guess: the name stands alone.
+          title = { SuraTitle(chapter, named[chapter], reached.takeIf { choices.mode != ReadingMode.Reading }, all, onSura) },
           actions = {
             ListenButton(chapter) { reached }
             ReaderMenu(chapter, named[chapter], bookmarks, onSelect = { selecting = true })

@@ -299,7 +299,10 @@ struct ReaderView: View {
     .navigationTitle("")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      TitleItem(chapter: chapter, shown: !heroUp && !selecting, progress: progress) { verseInView()?.verse }
+      // In Reading a line holds several verses, so the count would guess: the name stands alone.
+      TitleItem(chapter: chapter, shown: !heroUp && !selecting, progress: progress) {
+        settings.mode == .reading ? nil : verseInView()?.verse
+      }
       if !selecting {
         ToolbarItemGroup(placement: .topBarTrailing) {
           if !catalog.reciters.isEmpty {

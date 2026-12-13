@@ -236,23 +236,36 @@ export function DocumentItem({
   );
 }
 
+/** The longest cell, in characters, a table can hold and still keep its figures on one line. */
+const SHORT_CELL = 14;
+
+/**
+ * Whether a table's cells wrap: they do once any cell is longer than a short one, as the apps
+ * set it, so a column of long references wraps within the measure rather than running past it.
+ */
+export const tableWraps = (cells: readonly (readonly string[])[]) =>
+  cells.some((row) => row.some((c) => c.length > SHORT_CELL));
+
 /**
  * A table as print rules one: a rule above and below, a heavier one under the column names,
- * hairlines between rows. `figures` marks the columns of figures, which sit to the right. It
- * scrolls sideways when it is wider than the measure.
+ * hairlines between rows. `figures` marks the columns of figures, which sit to the right. A
+ * table of short cells keeps each figure whole and scrolls sideways when it is wider than the
+ * measure; one that `wraps` (`tableWraps`) wraps every cell within it.
  */
 export function DocumentTable({
   head,
   body,
   figures,
+  wraps,
 }: {
   head: ReactNode[][];
   body: ReactNode[][];
   figures: boolean[];
+  wraps: boolean;
 }) {
   const side = (k: number) => (figures[k] ? "text-end" : "text-start");
-  // A figure never wraps: a column of them keeps its numbers whole and the table scrolls instead.
-  const cellSide = (k: number) => (figures[k] ? "text-end whitespace-nowrap" : "text-start");
+  const cellSide = (k: number) =>
+    figures[k] ? (wraps ? "text-end" : "text-end whitespace-nowrap") : "text-start";
   return (
     <Rail className="block">
       <table className="document-table">

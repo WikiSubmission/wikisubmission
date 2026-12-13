@@ -1,5 +1,5 @@
 import type { Row } from "@ws/db";
-import { DocumentTable } from "@ws/reader";
+import { DocumentTable, tableWraps } from "@ws/reader";
 import { Text, VStack } from "@ws/ui";
 import { Fragment } from "react";
 import { scriptureOf, spansOf } from "../../../../components/reader-sheets/ai-markup";
@@ -67,6 +67,7 @@ function TablePart({ part, scripture }: { part: Part; scripture: "quran" | "bibl
         head={rows.slice(0, head).map((r) => r.map(cell))}
         body={body.map((r) => Array.from({ length: columns }, (_, k) => cell(r[k] ?? "")))}
         figures={figures}
+        wraps={tableWraps(rows)}
       />
     </div>
   );

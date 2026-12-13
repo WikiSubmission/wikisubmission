@@ -15,6 +15,7 @@ import {
   DocumentSignature,
   DocumentTable,
   DocumentTotal,
+  tableWraps,
 } from "@ws/reader";
 import { ArabicInline, Text, type TextProps } from "@ws/ui";
 import type { ReactNode } from "react";
@@ -186,6 +187,7 @@ function Table({ block }: { block: Extract<Block, { kind: "table" }> }) {
               head={headCells}
               body={run.map((row) => row.map((c) => inline(plainCell(c), ENTRY)))}
               figures={figures}
+              wraps={false}
             />
           ))}
         </div>
@@ -199,6 +201,7 @@ function Table({ block }: { block: Extract<Block, { kind: "table" }> }) {
         head={headCells}
         body={body.map((row) => row.map((c) => inline(plainCell(c), ENTRY)))}
         figures={figures}
+        wraps={tableWraps(block.rows.map((r) => r.map(cellText)))}
       />
       {(block.notes ?? []).map((n, i) =>
         isFormula(n) ? (

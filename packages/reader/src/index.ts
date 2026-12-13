@@ -41,6 +41,7 @@ export {
   DocumentTable,
   DocumentTitle,
   DocumentTotal,
+  tableWraps,
 } from "./document.tsx";
 export { BookFlow } from "./flow.tsx";
 export { glossTerms } from "./gloss-terms.ts";

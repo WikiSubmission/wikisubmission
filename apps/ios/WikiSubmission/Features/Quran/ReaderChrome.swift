@@ -54,13 +54,11 @@ struct ReaderMenu: View {
       .menuActionDismissBehavior(.disabled)
       Section("Translation") {
         // Reading may be read in the original Arabic, first, as the site offers it; the
-        // translation stays chosen beneath it.
+        // translation stays chosen beneath it. One line, as Android's: a menu sets a second line
+        // under the first with a wide gap no style can close.
         Menu {
           if settings.mode == .reading {
-            Toggle(isOn: Binding(get: { settings.original }, set: { if $0 { settings.original = true } })) {
-              Text("Arabic")
-              Text("The original")
-            }
+            Toggle("Arabic", isOn: Binding(get: { settings.original }, set: { if $0 { settings.original = true } }))
           }
           ForEach(Translation.allCases) { t in
             Toggle(t.label, isOn: Binding(

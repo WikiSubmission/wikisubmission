@@ -12,17 +12,15 @@ Every route is an agent on the asking person's own seat, reading `AGENTS.md`, ru
 `scripts/agent-setup.sh` in the cloud and ending in a pull request:
 
 - a cloud session on this repository at `claude.ai/code`, on a Claude Team seat;
-- a cloud task in ChatGPT, or `@ChatGPT` in the team's requests channel in Slack, on a ChatGPT
-  Business seat.
+- a cloud task in ChatGPT, on a ChatGPT Business seat.
 
 Nobody shares a login, and no request draws on a pay-as-you-go balance: extra usage stays off, so
 a seat at its limit stops, and the request goes to another route.
 
 ## A request, start to finish
 
-1. **Ask.** On any route, say what should be different, and for whom, in your own words. In
-   Slack the work stays in the thread, where the team can follow it; a request with a long back
-   and forth suits a cloud session instead. Every route ends the same way.
+1. **Ask.** On any route, say what should be different, and for whom, in your own words. Every
+   route ends the same way.
 2. **Agree.** The agent restates the request as the change a visitor or member will see, names
    the feature document and rules it read, and says at once when the request needs a guarded
    path, a decision on the look, or runs against a recorded decision.

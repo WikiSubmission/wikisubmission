@@ -162,8 +162,8 @@ The corrections made most often, in every kind of session:
 
 Nobody edits source by hand: a change is asked of an agent and lands through a pull request
 (`docs/Rules/team-workflow.md`). A session is a team session unless it runs in the owner's own
-checkout: every cloud session and every request in Slack is one, whichever agent takes it. The
-person asking may not read code and judges by the result. In a team session:
+checkout: every cloud session is one, whichever agent takes it. The person asking may not read
+code and judges by the result. In a team session:
 
 - Restate the request as what a visitor or member will see, and read the feature document and
   the rules it touches before writing. When a request runs against a rule or a recorded decision,

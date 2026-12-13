@@ -1,7 +1,8 @@
 # WikiSubmission
 
 WikiSubmission builds free tools for scripture study, prayer, and community. This monorepo holds
-the Next.js website, the SwiftUI app, the Supabase schema and services, and their shared packages.
+the Next.js website, the SwiftUI iOS app, the Kotlin Android app, the Supabase schema and services,
+and their shared packages.
 
 ## Start
 

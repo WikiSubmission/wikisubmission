@@ -13,7 +13,7 @@ extension Community {
 /// Every community in one sheet, whichever screen raised it: All and each region as the app's
 /// filter (`RowChips`) under a field that finds one by city, state, country or name, and beneath
 /// them a section a region, its flag beside its title where it is one country's own, so no row
-/// repeats it. It opens on the region its caller was showing (`focus`): See all under a row on
+/// repeats it, and its chevron at the end that folds it. It opens on the region its caller was showing (`focus`): See all under a row on
 /// Communities or Explore opens on that row's region; the list button and Explore's search open
 /// on All. Each row is set as the suras' sheet sets one (`SuraRow` with its painting): the
 /// community's picture as its card has it, the city or vicinity, where it is beneath, and
@@ -29,6 +29,8 @@ struct CommunitySearch: View {
   @State private var query = ""
   /// The region the list narrows to, by area id ("" for Elsewhere); nil for All.
   @State private var chosen: String?
+  /// The regions folded under their heading's chevron, by area id; every region starts open.
+  @State private var folded: Set<String> = []
 
   /// `focus`, the region to open on, by area id; nil opens on All.
   init(communities: [Community], focus: String? = nil, own: String? = nil, pick: @escaping (String) -> Void) {
@@ -68,14 +70,35 @@ struct CommunitySearch: View {
     let near = Set(LocalStore.shared.contents.place.map { Community.near(communities, to: $0) }?.map(\.id) ?? [])
     NavigationStack {
       List {
+        // The filters as the list's first row, not a bar pinned over it, as History sets them: a
+        // sideways scroll standing in a bar from the screen's first layout, under the search
+        // field's drawer, drew as an empty band, the navigation bar taking it for the page.
+        if regions.count > 1 {
+          Section {
+            RowChips(
+              choices: [RowChoice(id: String?.none, title: String(localized: "All"))]
+                + regions.map { RowChoice(id: Optional($0.id), title: $0.title) },
+              chosen: chosen
+            ) { region in
+              withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { chosen = region }
+            }
+            .padding(.vertical, WSTokens.Space.xs)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+          }
+        }
         // Every row on the panel's tone, alike at every height of the sheet (`panelRows`).
         Group {
           ForEach(shown, id: \.id) { region in
             let named = !Community.isCountryArea(of: region.items)
+            let open = !folded.contains(region.id)
             Section {
-              ForEach(Community.listed(region.items)) { listed in row(listed, near: near, named: named) }
+              if open {
+                ForEach(Community.listed(region.items)) { listed in row(listed, near: near, named: named) }
+              }
             } header: {
-              header(region)
+              header(region, open: open)
             }
           }
         }
@@ -86,18 +109,6 @@ struct CommunitySearch: View {
       .overlay {
         if !query.isEmpty, shown.isEmpty { ContentUnavailableView.search(text: query) }
       }
-      .pinnedBar {
-        if regions.count > 1 {
-          RowChips(
-            choices: [RowChoice(id: String?.none, title: String(localized: "All"))]
-              + regions.map { RowChoice(id: Optional($0.id), title: $0.title) },
-            chosen: chosen
-          ) { region in
-            withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { chosen = region }
-          }
-          .padding(.vertical, WSTokens.Space.xs)
-        }
-      }
       .navigationTitle("Communities")
       .navigationBarTitleDisplayMode(.inline)
       .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "City, state or country")
@@ -107,16 +118,28 @@ struct CommunitySearch: View {
     }
   }
 
-  /// A region's title in the heading's role, its flag before it where it is one country's own.
-  private func header(_ region: Region) -> some View {
-    HStack(spacing: WSTokens.Space.sm) {
-      if let code = Community.flagCountry(of: region.items) {
-        FlagImage(url: Community.flag(code), width: WSTokens.Icon.lg)
+  /// A region's title in the heading's role, its flag before it where it is one country's own, and
+  /// at its end the chevron that folds its communities away and opens them again, as Communities
+  /// sets its regions.
+  private func header(_ region: Region, open: Bool) -> some View {
+    Button {
+      withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
+        if open { folded.insert(region.id) } else { folded.remove(region.id) }
       }
-      Text(region.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1).textCase(nil)
+    } label: {
+      HStack(spacing: WSTokens.Space.sm) {
+        if let code = Community.flagCountry(of: region.items) {
+          FlagImage(url: Community.flag(code), width: WSTokens.Icon.lg)
+        }
+        Text(region.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1).textCase(nil)
+        Spacer(minLength: WSTokens.Space.sm)
+        FoldChevron(open: open)
+      }
+      .contentShape(Rectangle())
     }
-    .accessibilityElement(children: .combine)
+    .buttonStyle(.plain)
     .accessibilityAddTraits(.isHeader)
+    .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
   }
 
   /// A community, or a vicinity with the ones it holds, as a row. `named`, in a region of many

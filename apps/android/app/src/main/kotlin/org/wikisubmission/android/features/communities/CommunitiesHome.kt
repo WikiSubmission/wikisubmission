@@ -127,9 +127,18 @@ fun SeeAll(onClick: () -> Unit) {
   GlassAction(stringResource(R.string.see_all), R.drawable.chevron_forward, onClick, Modifier.padding(horizontal = WSTokens.Space.pageMargin), after = true)
 }
 
-/** A region's name with the chevron at its row's end that folds it away and opens it again, as the site's area titles stand. */
+/**
+ * A region's name with the chevron at its row's end that folds it away and opens it again, as the
+ * site's area titles stand; `leading` before the name where it has one, the region's flag.
+ */
 @Composable
-fun RegionHeader(title: String, open: Boolean, role: org.wikisubmission.tokens.TextRole = WSTokens.Role.title, toggle: () -> Unit) {
+fun RegionHeader(
+  title: String,
+  open: Boolean,
+  role: org.wikisubmission.tokens.TextRole = WSTokens.Role.title,
+  leading: (@Composable () -> Unit)? = null,
+  toggle: () -> Unit,
+) {
   val state = stringResource(if (open) R.string.expanded else R.string.collapsed)
   Row(
     Modifier.fillMaxWidth().rowPress(onClick = toggle).padding(horizontal = WSTokens.Space.pageMargin).clearAndSetSemantics {
@@ -138,8 +147,10 @@ fun RegionHeader(title: String, open: Boolean, role: org.wikisubmission.tokens.T
       stateDescription = state
       onClick { toggle(); true }
     },
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
+    leading?.invoke()
     RoleText(title, role, Modifier.weight(1f))
     Icon(painterResource(R.drawable.chevron_down), null, Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f), tint = WSTokens.Color.accent.color)
   }
@@ -352,6 +363,8 @@ fun CommunitySearch(
 ) {
   var query by rememberSaveable { mutableStateOf("") }
   var chosen by rememberSaveable { mutableStateOf(focus) }
+  // The regions folded under their heading's chevron, by area id; every region starts open.
+  var turned by rememberSaveable { mutableStateOf(setOf<String>()) }
   val elsewhere = stringResource(R.string.elsewhere)
   val keys = remember { FocusRequester() }
   val regions = remember(all, ref, own, point) { regions(all, ref, elsewhere, own, point).map { (title, items) -> Triple(Community.areaId(items, ref.areas), title, items) } }
@@ -381,17 +394,18 @@ fun CommunitySearch(
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = WSTokens.Space.xl)) {
       for ((id, title, items) in shown) {
         val named = !Community.isCountryArea(items, ref.areas)
+        val open = id !in turned
         item(key = "h$id$title") {
-          Row(
-            Modifier.padding(horizontal = WSTokens.Space.pageMargin).padding(top = WSTokens.Space.lg, bottom = WSTokens.Space.xs).semantics(mergeDescendants = true) { heading() },
-            horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Community.flagCountry(items, ref.areas)?.let { FlagImage(Community.flag(it), WSTokens.Icon.lg) }
-            RoleText(title, WSTokens.Role.heading)
+          Column(Modifier.padding(top = WSTokens.Space.lg, bottom = WSTokens.Space.xs)) {
+            RegionHeader(
+              title,
+              open,
+              WSTokens.Role.heading,
+              leading = Community.flagCountry(items, ref.areas)?.let { code -> { FlagImage(Community.flag(code), WSTokens.Icon.lg) } },
+            ) { turned = if (open) turned + id else turned - id }
           }
         }
-        items(Community.listed(items, ref.vicinities), key = { "l$id" + it.id }) { listed ->
+        if (open) items(Community.listed(items, ref.vicinities), key = { "l$id" + it.id }) { listed ->
           when (listed) {
             is Community.Listed.One -> {
               val c = listed.community

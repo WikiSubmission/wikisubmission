@@ -1012,12 +1012,7 @@ struct FoldTitle: View {
     Button(action: toggle) {
       HStack(spacing: WSTokens.Space.sm) {
         Text(title).role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
-        Image(systemName: "chevron.down")
-          .role(WSTokens.Role.heading, weight: .semibold)
-          .imageScale(.small)
-          .foregroundStyle(WSTokens.Color.accent)
-          .rotationEffect(.degrees(open ? 0 : -90))
-          .offset(y: drop)
+        FoldChevron(open: open).offset(y: drop)
       }
       .contentShape(Rectangle())
     }
@@ -1025,6 +1020,20 @@ struct FoldTitle: View {
     .accessibilityAddTraits(.isHeader)
     .accessibilityLabel(title)
     .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
+  }
+}
+
+/// The chevron that folds a section, in the accent: down while it is open, turned to the side once
+/// folded. `FoldTitle` sets it after a title's words; a region's heading at the row's end.
+struct FoldChevron: View {
+  let open: Bool
+
+  var body: some View {
+    Image(systemName: "chevron.down")
+      .role(WSTokens.Role.heading, weight: .semibold)
+      .imageScale(.small)
+      .foregroundStyle(WSTokens.Color.accent)
+      .rotationEffect(.degrees(open ? 0 : -90))
   }
 }
 

@@ -1364,11 +1364,7 @@ struct CommunitiesHome: View {
       HStack {
         Text(title).role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
         Spacer(minLength: WSTokens.Space.sm)
-        Image(systemName: "chevron.down")
-          .role(WSTokens.Role.heading, weight: .semibold)
-          .imageScale(.small)
-          .foregroundStyle(WSTokens.Color.accent)
-          .rotationEffect(.degrees(open ? 0 : -90))
+        FoldChevron(open: open)
       }
       .contentShape(Rectangle())
     }

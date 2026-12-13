@@ -327,7 +327,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   production, the reader, the rooms, Search, Settings and a recitation then worked. Signing in and
   notifications were not tried in it. The release is signed with the upload key only when
   `pnpm android bundle` runs under `pnpm secrets run`, which writes the key for the one build and
-  removes it; the build number stays the commit count and the version 0.1.
+  removes it; the build number stays the commit count and the version 1.0.
   It ships as its own listing, `org.wikisubmission.app`, beside the old app's
   `com.wikisubmission.app`, which stays as it is; the first build went to internal testing.
 - 2026-12-12: The Prayer times widget, as the iOS app's, in Glance (`PrayerWidget.kt`), worked out
@@ -417,7 +417,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   The Quran's and Search's bars carry History, and Search's SubmissionAI, as on iOS. Run on an
   emulator against the local stack: the raise, its button, the bell's dot, Notices, a card
   closed, an announcement's sheet, both appearances. What's New is unseen there: the Android
-  app's version, 0.1, is under every edition so far, which are the iPhone app's.
+  app's version, 1.0, is under every edition so far, which are the iPhone app's.
 
 - 2026-12-11: Notifications, as the iOS app's, through the one notify worker: the phone is a
   device of kind `fcm` (migration `20261211170000_android_devices.sql`), registered by its FCM

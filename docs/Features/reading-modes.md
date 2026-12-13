@@ -50,7 +50,7 @@ translation's subtitles and footnotes; the book in the original stands alone and
   same way, with two differences that are the platform's: its hyphenator takes no limit, so a
   word breaks where the system breaks it, and a tap anywhere on a verse opens it, so its number
   needs no target of its own.
-- **Reading with texts beside it**, on the site: with anything chosen in Reading's Show, each
+- **Reading with texts beside it**: with anything chosen in Reading's Show, each
   paragraph is followed by the same verses in each text, every verse under its number. On a phone
   they stack (the translation, more translations, the Arabic, its transliteration, then the
   notes); from the wide breakpoint two columns face, the translation with more translations and
@@ -59,7 +59,12 @@ translation's subtitles and footnotes; the book in the original stands alone and
   (30 to 80 words), stand flush with room beneath, and the opening takes no drop initial. A
   verse hovered, pressed, chosen or recited is marked in every text. With Subtitles off a
   section still opens a new paragraph; with Footnotes off the marks go with the notes. The apps
-  do not have it yet: their Reading is the translation or the original alone.
+  have the same, from the reader's menu and the Languages sheet under With each paragraph, the set
+  kept on the phone as `pairs` beside Verses' `additional` (`ReaderSettings`): the iOS app sets
+  each text through TextKit (`Book.beside`) and faces the columns on an iPad, the Android app in
+  Compose (`BookPair`) from the wide breakpoint's width. A press on a verse in any text opens
+  the verse, as a press on the translation does. On Android the facing first lines are not
+  leveled.
 - **Word by word**, a choice of Verses' Show: every verse word by word on its card, the Arabic
   large over its gloss, right to left, the word's transliteration between them, the translation
   beneath, then what the reader has on with each verse. A word opens its root's sheet; the info
@@ -258,9 +263,10 @@ sheet opens with "Explain verse 2:255."
   and a larger target for a verse's number. The documents keep their justified page on a phone.
 - 2026-12-11: The apps carry the same typesetting. Android cannot hold the hyphen limit: Compose
   hands hyphenation to the system, which offers a switch and no minimum.
-- 2026-12-12: Reading with texts beside it, as a prototype on the site for the owner to judge
-  (branch `exp/reading-pairs`). Reading keeps its own set, apart from Verses' Show, so the Arabic
-  that is on with every card does not turn every book into a parallel text. Word by word stays
-  Verses' alone. `docs/Rules/tried-and-retired.md` retired a paragraph per section with its notes
-  after it as a long web page; the plain book is still what Reading is with nothing beside it.
-  The apps follow once the look is approved.
+- 2026-12-12: Reading with texts beside it, on the site. Reading keeps its own set, apart from
+  Verses' Show, so the Arabic that is on with every card does not turn every book into a parallel
+  text. Word by word stays Verses' alone. `docs/Rules/tried-and-retired.md` retired a paragraph
+  per section with its notes after it as a long web page; the plain book is still what Reading
+  is with nothing beside it.
+- 2026-12-13: The apps carry it, as the owner asked. In the apps Reading's Subtitles and
+  Footnotes switches now act on the book too; before, Reading showed both whatever they said.

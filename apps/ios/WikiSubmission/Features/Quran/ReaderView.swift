@@ -134,6 +134,8 @@ struct ReaderView: View {
           .animation(.easeInOut(duration: WSTokens.Motion.settle), value: player.current?.id)
         }
         .scrollPosition(id: $position, anchor: .top)
+        // Kept where the way back reads it, as a write that redraws nothing.
+        .onChange(of: position, initial: true) { _, top in inView.top = top }
         .scrollTicks(ticks, idType: String.self)
         .tracksProgress(progress)
         .countsReading()
@@ -577,10 +579,14 @@ struct ReaderView: View {
   }
 
   /// Which way a row or paragraph lies from what stands on the screen: below where it comes after
-  /// the first verse in view, or where nothing is in view yet (the opening).
+  /// the verse at the top of the scroll, or where nothing is in view yet (the opening). The scroll's
+  /// own top row comes first: a row with the Arabic and two translations is taller than what a
+  /// phone shows whole, so the rows standing whole can be none at all, and the way back then
+  /// pointed down to a verse above.
   private static func side(of place: String, in rows: VisibleRows, sura: Int) -> Follow.Side {
+    let atTop = rows.top.flatMap(VerseKey.init).flatMap { $0.chapter == sura ? $0.verse : nil }
     guard let verse = VerseKey(place)?.verse,
-      let top = rows.ids.compactMap(VerseKey.init).filter({ $0.chapter == sura }).map(\.verse).min()
+      let top = atTop ?? rows.ids.compactMap(VerseKey.init).filter({ $0.chapter == sura }).map(\.verse).min()
     else { return .below }
     return verse > top ? .below : .above
   }
@@ -983,6 +989,8 @@ final class Glide {
 @MainActor
 final class VisibleRows {
   var ids: Set<String> = []
+  /// The row at the top of the scroll, as its position names it, whole on the screen or not.
+  var top: String?
   /// Told each time a row comes whole into sight or leaves it.
   var seen: (@MainActor (String, Bool) -> Void)?
 }

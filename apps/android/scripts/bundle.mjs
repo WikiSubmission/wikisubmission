@@ -5,7 +5,7 @@
 // `pnpm android env` writes it, so the next debug build reads what it read before.
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const here = new URL("..", import.meta.url).pathname;
@@ -20,6 +20,13 @@ if (missing.length) {
   );
   process.exit(1);
 }
+
+// Gradle needs a Java; a shell without JAVA_HOME takes the one Android Studio carries.
+const studioJava = "/Applications/Android Studio.app/Contents/jbr/Contents/Home";
+if (!process.env.JAVA_HOME && existsSync(studioJava)) process.env.JAVA_HOME = studioJava;
+// And the SDK where Android Studio puts it, when neither the shell nor local.properties names one.
+const sdk = join(homedir(), "Library/Android/sdk");
+if (!process.env.ANDROID_HOME && existsSync(sdk)) process.env.ANDROID_HOME = sdk;
 
 const run = (command, args, env = process.env) =>
   execFileSync(command, args, { cwd: here, stdio: "inherit", env });

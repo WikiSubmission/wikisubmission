@@ -35,10 +35,11 @@ struct PracticesHome: View {
     .pageBackground()
     .navigationTitle("Practices")
     // Looking at the prayers is when a followed city matters, so it is checked as Practices opens
-    // or comes back to the front, at most every five minutes (`PlaceFollower`).
+    // or comes back to the front, whenever the last look was: opening it is the person asking
+    // (`PlaceFollower`).
     .task(id: scenePhase == .active) {
       guard scenePhase == .active else { return }
-      await PlaceFollower.refresh(session: session)
+      await PlaceFollower.refresh(session: session, now: true)
     }
     .sheet(isPresented: $choosing) {
       CitySheet { keep($0) }.environment(session)

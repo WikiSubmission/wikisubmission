@@ -504,8 +504,9 @@ struct CitySearch: View {
 
 /// Keeps a city that came from where the phone is in step with where the person now is, for
 /// someone who travels or moves, at the moments the city matters: a sign-in (`look()`, from
-/// `Session`), the app or Practices brought to the front, at most every five minutes, and Your
-/// city opened, at once (`refresh`).
+/// `Session`) and the app brought to the front, at most every five minutes, and Practices or Your
+/// city opened, at once (`refresh`), as `Packs.engaged` checks the packs: the person looking is
+/// the one the city should be right for, and the five minutes then count from that look.
 /// Only where location is already allowed (it never asks), one approximate fix; a move past
 /// `moved` becomes the city, kept with the account and, for a guest, on the device's notification
 /// record (`Session.placeChanged`). A city chosen by name is left alone.
@@ -513,16 +514,24 @@ struct CitySearch: View {
 enum PlaceFollower {
   private static let checkedKey = Preferences.Key.placeChecked
   /// How often a look may be taken as the app comes to the front: often enough that a drive to
-  /// the next city is caught as Practices is opened there, where half an hour kept the one left.
+  /// the next city is caught soon after, where half an hour kept the one left.
   static let every: TimeInterval = 5 * 60
   /// How far counts as a move rather than a drift within the same place.
   private static let moved: CLLocationDistance = 20_000
   private static let locator = Locator()
+  /// The look under way. The app coming to the front and Practices opening ask together, and
+  /// a sign-in may ask too; they share one look, so a move is told to the account once.
+  private static var under: Task<PracticePlace?, Never>?
 
-  /// The look as the app or Practices comes to the front, at most every five minutes, or at once
-  /// where `now` (Your city opened); a move goes to the account, or for a guest, to the device's
-  /// notification record.
+  /// The look as the app comes to the front, at most every five minutes, or at once where `now`
+  /// (Practices or Your city opened); a move goes to the account, or for a guest, to the
+  /// device's notification record. A look already under way answers for this one, and whoever
+  /// asked for it tells the account.
   static func refresh(session: Session, now: Bool = false) async {
+    if let under {
+      _ = await under.value
+      return
+    }
     let last = UserDefaults.standard.double(forKey: checkedKey)
     guard now || Date.now.timeIntervalSince1970 - last > every else { return }
     let kept = LocalStore.shared.contents.place
@@ -534,11 +543,21 @@ enum PlaceFollower {
   /// moved or is named better. The kept place after a look; nil when none was taken.
   @discardableResult
   static func look() async -> PracticePlace? {
+    if let under { return await under.value }
+    let taking = Task { await take() }
+    under = taking
+    defer { under = nil }
+    return await taking.value
+  }
+
+  private static func take() async -> PracticePlace? {
     let store = LocalStore.shared
     guard store.contents.followsLocation, let kept = store.contents.place else { return nil }
     guard LocationAccess.shared.allowed else { return nil }
-    UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: checkedKey)
     guard let place = await locator.locate() else { return nil }
+    // The five minutes count from a look that found the phone; one that found nothing is taken
+    // again the next time the app or Practices comes to the front.
+    UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: checkedKey)
     store.update { $0.locatedAt = .now }
     let distance = CLLocation(latitude: kept.latitude, longitude: kept.longitude)
       .distance(from: CLLocation(latitude: place.latitude, longitude: place.longitude))

@@ -220,7 +220,8 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   and the iOS app name it ("Tucson, AZ"), and its clock comes from the zones bundled in the app
   (`assets/zones.bin`, read by `Zones.kt`). `City.kt` keeps it in the kept file; `Account.kt`
   sends it to `practice_places` and reads it at a sign-in, as the iOS app's `Session` does, and a
-  city that follows the phone is looked at again as the app comes to the front (`Follower`).
+  city that follows the phone is looked at again as the app comes to the front, at most every
+  five minutes, and at once as Practices opens or comes back to the front (`Follower`).
 - **Practices.** `Prayers.kt` works the times with adhan-java, as `PrayerSchedule.swift` does
   with Adhan Swift: Karachi's angles, the seventh of the night beyond 48 degrees of latitude, the
   date-line shift, each time cut to its minute, and the midpoint's afternoon rounded the same way;

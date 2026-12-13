@@ -3,15 +3,15 @@
 import type { PracticePlace } from "@ws/db/contract";
 import { useEffect, useState } from "react";
 import { kilometersBetween } from ".";
-import { follow, followedAt, locateHere, locationAllowed, lookDue, onFollowChange } from "./locate";
+import { follow, followedAt, locateHere, locationAllowed, onFollowChange } from "./locate";
 
 /** How far counts as a move rather than a drift within the same place, as the app counts it. */
 const MOVED_KM = 20;
 
 /**
  * The city that follows this browser's location, as the app's `PlaceFollower` keeps one in step:
- * as Practices opens, at most every five minutes and only where the location is already allowed (it
- * never asks), one coarse look; a move past twenty kilometers, or the same place named better,
+ * as Practices opens, whenever the last look was, since opening it is the person asking, and only
+ * where the location is already allowed (it never asks), one coarse look; a move past twenty kilometers, or the same place named better,
  * becomes the city. A city chosen by name is left alone. `use` is the tap that starts it: the
  * location as the city at once, then followed. `at` is when the location last set the city, null
  * while the city does not follow it.
@@ -37,7 +37,7 @@ export function useFollow({
     if (!city || !followedAt()) return;
     let gone = false;
     void (async () => {
-      if (!(await locationAllowed()) || !lookDue()) return;
+      if (!(await locationAllowed())) return;
       const found = await locateHere();
       if (gone || "error" in found) return;
       const moved = kilometersBetween(city, found.place) > MOVED_KM;

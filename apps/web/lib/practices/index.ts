@@ -46,12 +46,8 @@ export const MIDPOINT_STORE = "ws.practices.midpoint";
  * under the key the app keeps it by; until then the city decides.
  */
 export const QIBLA_STORE = "ws.qibla.method";
-/**
- * Whether the city follows this browser's location, kept as when it was last taken (an ISO time),
- * and when a look was last made (milliseconds), so Practices looks at most every five minutes.
- */
+/** Whether the city follows this browser's location, kept as when it was last taken (an ISO time). */
 export const FOLLOW_STORE = "ws.practices.follows";
-export const FOLLOW_CHECKED_STORE = "ws.practices.followChecked";
 
 /** Kilometers between two points on the earth, along its surface. */
 export function kilometersBetween(

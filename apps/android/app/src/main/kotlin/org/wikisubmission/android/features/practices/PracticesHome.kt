@@ -55,7 +55,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -127,8 +130,10 @@ fun PracticesHome(reads: CommunityReads, ways: PracticesWays) {
   val list = rememberLazyListState()
   val risen by risenOf(list)
   rememberClockSetting()
-  // Looking at the prayers is when a followed city matters, so it is checked as Practices opens.
-  LaunchedEffect(Unit) { account.followPlace() }
+  // Looking at the prayers is when a followed city matters, so it is checked as Practices opens
+  // or comes back to the front, whenever the last look was: opening it is the person asking.
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { account.followPlace(now = true) } }
   RoomScaffold(bar = { RoomBar(stringResource(R.string.practices), ground = risen > 0f, notices = true) }) { bars ->
     if (risen < DRAWN_GONE) {
       Backdrop(

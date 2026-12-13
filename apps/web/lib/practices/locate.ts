@@ -3,7 +3,7 @@
 import type { PracticePlace } from "@ws/db/contract";
 import { CITY_SEARCH_FAILED, LOCATION } from "../../content/practices";
 import { localStore } from "../storage";
-import { FOLLOW_CHECKED_STORE, FOLLOW_STORE } from ".";
+import { FOLLOW_STORE } from ".";
 import { placeAt } from "./actions";
 
 /** Told when the city starts or stops following the location, so every card says it at once. */
@@ -49,10 +49,7 @@ export function followedAt(): Date | null {
 export function follow(at: Date | null) {
   // Without storage the city still serves this visit; it only stops following.
   if (at) localStore.write(FOLLOW_STORE, at.toISOString());
-  else {
-    localStore.remove(FOLLOW_STORE);
-    localStore.remove(FOLLOW_CHECKED_STORE);
-  }
+  else localStore.remove(FOLLOW_STORE);
   window.dispatchEvent(new Event(FOLLOW_EVENT));
 }
 
@@ -67,12 +64,4 @@ export function onFollowChange(callback: () => void): () => void {
     window.removeEventListener(FOLLOW_EVENT, callback);
     window.removeEventListener("storage", storage);
   };
-}
-
-/** Whether a look is due, at most every five minutes as the app's `PlaceFollower` looks; marks it taken. */
-export function lookDue(now = Date.now()): boolean {
-  const last = localStore.read(FOLLOW_CHECKED_STORE, (raw) => Number(raw ?? 0));
-  if (now - last < 5 * 60 * 1000) return false;
-  // A look that storage cannot mark as taken is not due: it would be due again at once.
-  return localStore.write(FOLLOW_CHECKED_STORE, String(now));
 }

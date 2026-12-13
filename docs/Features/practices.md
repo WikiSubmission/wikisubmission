@@ -23,8 +23,8 @@ from the browser, only ever from a tap, and asks the server for its city (`place
 `lib/practices/actions.ts`): the point rounded to about a kilometer, named by Google's reverse
 geocoding (`lib/practices/reverse.ts`, or "Your location" where nothing is named), its zone from
 `geo-tz`. The city then follows the location as the app's `PlaceFollower` does: as Practices
-opens, at most every five minutes, and only where the browser already allows the location, one
-coarse look; a move past 20 km, or the same place named better, becomes the city. A city chosen
+opens, whenever the last look was, since opening it is the person asking, and only where the
+browser already allows the location, one coarse look; a move past 20 km, or the same place named better, becomes the city. A city chosen
 by name, kept from Any place, or removed, stops the following.
 
 Signed out, a caption at the foot says the city is kept in this browser and links Sign in to
@@ -214,6 +214,11 @@ group, the privacy policy, the communities' chooser and the web deployment's wat
 
 ## Decisions
 
+- 2026-12-12: Opening Practices looks where the phone or browser is whenever the last look was,
+  as opening a screen checks the offline packs (`Packs.engaged`): someone who opened it in a new
+  city could be shown the old one, where the app coming to the front had just taken the five
+  minutes' look. The app's own look as it comes to the front stays at most every five minutes,
+  counted from the last look that found the phone.
 - 2026-12-11: The Android app has Practices, built as the iOS app's room on adhan-java with the
   same parameters, and held to the site's references and first fasts in `PracticesTest.kt`. How
   to pray, the prayers' notifications and the widget's tip are not on Android yet

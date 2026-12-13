@@ -20,6 +20,8 @@ import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -169,30 +171,43 @@ class Places(private val context: Context, private val zones: suspend () -> Zone
 /**
  * The city kept moving with the person where it came from the phone's location, as the iOS app's
  * `PlaceFollower`: a look as the app comes to the front, at most every five minutes, or at once
- * where Your city is opened; a move of more than twenty kilometers, or the same place named
- * better, replaces the city, and the account is told.
+ * where Practices or Your city is opened, since the person looking is the one the city should be
+ * right for, and the five minutes then count from that look. A move of more than twenty
+ * kilometers, or the same place named better, replaces the city, and the account is told.
  */
 class Follower(private val city: City, private val places: Places) {
+  /** When a look last found the phone; one that found nothing is taken again at the next chance. */
   private var lastLook = 0L
+  /**
+   * One look at a time. The app coming to the front and Practices opening ask together; the one
+   * that waited is answered by the look that ended meanwhile, so a move is told to the account once.
+   */
+  private val lock = Mutex()
 
   /** Looks where the phone is when the city follows it; the place kept after, or nil when no look was taken. */
-  suspend fun look(): PracticePlace? {
+  suspend fun look(): PracticePlace? = lock.withLock { take() }
+
+  /** A look unless one was taken lately, or at once where `now`; true where it moved the city. */
+  suspend fun refresh(now: Boolean = false): Boolean {
+    val asked = System.currentTimeMillis()
+    return lock.withLock {
+      if (lastLook >= asked) return@withLock false
+      if (!now && System.currentTimeMillis() - lastLook < EVERY) return@withLock false
+      val before = city.place.value
+      val after = take() ?: return@withLock false
+      after != before
+    }
+  }
+
+  private suspend fun take(): PracticePlace? {
     val kept = city.place.value ?: return null
     if (!city.follows.value || !places.allowed) return null
-    lastLook = System.currentTimeMillis()
     val found = (places.locate() as? Places.Found.Place)?.place ?: return null
-    city.located(System.currentTimeMillis())
+    lastLook = System.currentTimeMillis()
+    city.located(lastLook)
     if (found.distanceTo(kept) <= MOVED && found.label == kept.label) return kept
     city.keep(found)
     return found
-  }
-
-  /** A look unless one was taken lately; true where it moved the city. */
-  suspend fun refresh(now: Boolean = false): Boolean {
-    if (!now && System.currentTimeMillis() - lastLook < EVERY) return false
-    val before = city.place.value
-    val after = look() ?: return false
-    return after != before
   }
 
   private companion object {

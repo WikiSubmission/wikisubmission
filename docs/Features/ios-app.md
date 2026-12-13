@@ -242,8 +242,9 @@ in its own room.
   until the account, or a guest's device record, has it, sends it again when the connection
   returns, and holds it over the account's older row at a sync.
 - A city that came from the phone's location follows the person (`PlaceFollower`): at a sign-in,
-  when the app or Practices comes to the front (at most every five minutes), and when Your city
-  opens. It uses one approximate fix, only where location is already allowed, and a move past
+  when the app comes to the front (at most every five minutes), and at once when Practices opens
+  or comes back to the front and when Your city opens; the five minutes count from the last look
+  that found the phone. It uses one approximate fix, only where location is already allowed, and a move past
   20 km becomes the city. A city chosen by name stands still.
 - Within the hour before a prayer the Practices tab carries the time left as its badge
   (`PrayerStanding`), and Now for five minutes once it has begun.

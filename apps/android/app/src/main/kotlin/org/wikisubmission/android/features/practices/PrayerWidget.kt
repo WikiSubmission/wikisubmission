@@ -206,7 +206,8 @@ private fun Content(place: PracticePlace?, midpoint: Boolean, now: Instant) {
       day == null || next == null -> Absent(context.getString(R.string.pr_cannot, place.label))
       medium ->
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-          Standing(day, day.upcoming ?: next, now, place, GlanceModifier.defaultWeight())
+          // Each half at its own height, centered, as close as iOS's shorter medium sets them.
+          Standing(day, day.upcoming ?: next, now, place, GlanceModifier.defaultWeight(), compact = true)
           Spacer(GlanceModifier.width(WSTokens.Space.md))
           // Even halves, as iOS sets them.
           Times(day, now, GlanceModifier.defaultWeight())
@@ -223,20 +224,22 @@ private fun Content(place: PracticePlace?, midpoint: Boolean, now: Instant) {
  * present prayer's time to the next one's, with both times at its ends.
  */
 @Composable
-private fun Standing(day: PrayerDay, next: PrayerMoment, now: Instant, place: PracticePlace, modifier: GlanceModifier) {
+private fun Standing(day: PrayerDay, next: PrayerMoment, now: Instant, place: PracticePlace, modifier: GlanceModifier, compact: Boolean = false) {
   val context = LocalContext.current
   val (lead, rest) = standingWords(context.resources, day, next, now)
   val caption = style(WSTokens.Role.caption, WSTokens.Color.ink3)
-  Column(modifier.fillMaxHeight()) {
+  Column(if (compact) modifier else modifier.fillMaxHeight()) {
+    // The small size spreads over its square, as iOS's does; the medium keeps to its own height.
+    val gap = if (compact) GlanceModifier.height(WSTokens.Space.sm) else GlanceModifier.defaultWeight()
     Row(verticalAlignment = Alignment.CenterVertically) {
       Image(ImageProvider(R.drawable.location_glyph), null, GlanceModifier.size(WSTokens.Icon.sm), colorFilter = ColorFilter.tint(ink(WSTokens.Color.ink3)))
       Spacer(GlanceModifier.width(WSTokens.Space.xs))
       Text(place.city, style = caption, maxLines = 1)
     }
-    Spacer(GlanceModifier.defaultWeight())
+    Spacer(gap)
     Text(lead, style = style(WSTokens.Role.heading, WSTokens.Color.ink1), maxLines = 2)
     Text(rest, style = style(WSTokens.Role.heading, WSTokens.Color.ink2), maxLines = 2)
-    Spacer(GlanceModifier.defaultWeight())
+    Spacer(gap)
     day.current?.let { current ->
       val whole = maxOf(1L, Duration.between(current.at, next.at).toMillis())
       val run = (Duration.between(current.at, now).toMillis().toFloat() / whole).coerceIn(0f, 1f)
@@ -258,26 +261,22 @@ private fun Standing(day: PrayerDay, next: PrayerMoment, now: Instant, place: Pr
 @Composable
 private fun Times(day: PrayerDay, now: Instant, modifier: GlanceModifier) {
   val context = LocalContext.current
-  Column(modifier.fillMaxHeight()) {
-    // A widget's column holds at most ten children, so each row takes an even share of the height
-    // in its own box rather than a spacer between rows.
+  Column(modifier) {
     PrayerEvent.entries.forEach { event ->
       val at = day.times[event]
       // Each row is today's: the present one is marked only when it is today's time for the row.
       val live = day.current?.let { it.event == event && it.at == at } ?: false
       val passed = !live && at != null && at.isBefore(now)
       val words = style(WSTokens.Role.subhead, if (passed) WSTokens.Color.ink3 else WSTokens.Color.ink1)
-      Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.CenterStart) {
       Row(
         GlanceModifier.fillMaxWidth()
           .then(if (live) GlanceModifier.background(ink(WSTokens.Color.accentWash)).cornerRadius(WSTokens.Radius.control) else GlanceModifier)
-          .padding(horizontal = WSTokens.Space.xs),
+          .padding(horizontal = WSTokens.Space.xs, vertical = 1.dp), // tokens-allow: iOS's row inset
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(context.getString(event.label), style = words, maxLines = 1)
         Spacer(GlanceModifier.defaultWeight())
         Text(at?.let { Clock.time(it, day.zone) }.orEmpty(), style = words, maxLines = 1)
-      }
       }
     }
   }

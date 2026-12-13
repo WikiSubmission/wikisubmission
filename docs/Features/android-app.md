@@ -318,7 +318,8 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   from the city the app keeps by Practices' own `PrayerDay`, its words from `standingWords`, so the
   widget and the page agree. A receiver's alarm draws it at each minute, not a wake-up, and stops
   with the last widget; the system's half hour starts the ticks again after a restart. The medium
-  layout begins at four cells, iOS's medium width, in even halves; at three cells, where iOS has
+  layout begins at four cells, iOS's medium width, in even halves, each at its own height with
+  iOS's gaps and centered, since two Android cells stand taller than iOS's medium; at three cells, where iOS has
   no size, the small layout widens, since a widget cannot shrink its text to fit as iOS does.
   Android has no Lock Screen widgets. The tip
   (`PrayerWidgetTip.kt`) stands where iOS puts its own, its closing kept with the city. Seen on

@@ -319,11 +319,16 @@ struct NoticesView: View {
             standing: WhatsNew.parts(edition.version) == WhatsNew.parts(Bundle.main.shortVersion) ? .current : nil
           )
         }
-        // Every edition, after the last shown, where there are more than these.
+        // Every edition, after the last shown, where there are more than these: a section of its
+        // own at the list's full spacing, apart from the editions, its name in the accent as the
+        // way on.
         if whatsNew.editions.count > editions.count {
           Section {
-            NavigationLink("All updates") { WhatsNewView(open: follow) }
+            NavigationLink { WhatsNewView(open: follow) } label: {
+              Text("All updates").foregroundStyle(WSTokens.Color.accent)
+            }
           }
+          .listSectionSpacing(.default)
         }
       }
       .panelRows()

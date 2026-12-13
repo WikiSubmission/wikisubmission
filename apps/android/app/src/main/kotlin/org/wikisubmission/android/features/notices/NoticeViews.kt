@@ -246,7 +246,7 @@ fun NoticesSheet(follow: (String) -> Unit, onClose: () -> Unit) {
         WhatsNewSection(edition, follow, current = WhatsNew.parts(edition.version) == WhatsNew.parts(app.whatsNew.build))
       }
       if (editions.editions.size > recent.size) {
-        GroupedSection(rows = listOf({ GroupedRow(stringResource(R.string.all_updates)) { allUpdates = true } }))
+        GroupedSection(rows = listOf({ GroupedRow(stringResource(R.string.all_updates), tone = WSTokens.Color.accent) { allUpdates = true } }))
       }
       if (notices.notices.isEmpty() && recent.isEmpty()) EmptyState(stringResource(R.string.no_notices))
       Spacer(Modifier.size(WSTokens.Space.lg))

@@ -86,6 +86,7 @@
   <string name="word_by_word_detail">Each Arabic word over its meaning</string>
   <string name="verse_unreadable">The verse could not be read.</string>
   <string name="with_each_verse">With each verse</string>
+  <string name="with_each_paragraph">With each paragraph</string>
   <string name="arabic">Arabic</string>
   <string name="transliteration">Transliteration</string>
   <string name="subtitles">Subtitles</string>

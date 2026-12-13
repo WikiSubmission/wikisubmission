@@ -67,19 +67,32 @@ data class Paragraph(val verses: List<Verse>, val subtitle: String?, val footnot
     /** And after this many in any case. */
     const val MOST = 170
 
-    /** A sura gathered into paragraphs: a subtitle starts one, and the counts above end one. */
-    fun gather(text: SuraText): List<Paragraph> {
+    /**
+     * The same two for a paragraph with texts set beside it: each stands with its own in every
+     * text, and a long one sent the eye too far to find its place in the next.
+     */
+    const val PAIRED_FEWEST = 30
+    const val PAIRED_MOST = 80
+
+    /**
+     * A sura gathered into paragraphs: a subtitle starts one, and the counts above end one, the
+     * shorter two where it is `paired`. Without `notes` none is kept and only the length ends a
+     * paragraph, as the site gathers a book whose footnotes are off.
+     */
+    fun gather(text: SuraText, paired: Boolean = false, notes: Boolean = true): List<Paragraph> {
+      val fewest = if (paired) PAIRED_FEWEST else FEWEST
+      val most = if (paired) PAIRED_MOST else MOST
       val result = mutableListOf<Paragraph>()
       var verses = mutableListOf<Verse>()
       var subtitle: String? = null
-      var notes = mutableListOf<Pair<VerseKey, String>>()
+      var kept = mutableListOf<Pair<VerseKey, String>>()
       var count = 0
       fun close() {
         if (verses.isEmpty()) return
-        result += Paragraph(verses, subtitle, notes)
+        result += Paragraph(verses, subtitle, kept)
         verses = mutableListOf()
         subtitle = null
-        notes = mutableListOf()
+        kept = mutableListOf()
         count = 0
       }
       for (verse in text.numbered) {
@@ -89,9 +102,9 @@ data class Paragraph(val verses: List<Verse>, val subtitle: String?, val footnot
         }
         verses += verse
         count += Marks.plain(verse.text).split(' ').count { it.isNotEmpty() }
-        val own = text.footnotes[verse.number].orEmpty()
-        notes += own.map { verse.key to it }
-        if ((own.isNotEmpty() && count >= FEWEST) || count >= MOST) close()
+        val own = if (notes) text.footnotes[verse.number].orEmpty() else emptyList()
+        kept += own.map { verse.key to it }
+        if ((own.isNotEmpty() && count >= fewest) || count >= most) close()
       }
       close()
       return result
@@ -118,7 +131,8 @@ private const val VERSE = "verse"
  * line ends. One that `drops` its initial (`drops`) sets its first letter two lines deep beside
  * them, leaving the first verse's number out, as print does; Compose flows no text around a shape,
  * so those two lines are set narrowed, drawn beside the initial, and the rest runs on beneath at
- * the full width.
+ * the full width. Without `notes` the verses carry no footnote marks, for a book whose footnotes
+ * are off.
  */
 @Composable
 fun BookParagraph(
@@ -131,13 +145,16 @@ fun BookParagraph(
   modifier: Modifier = Modifier,
   opens: Boolean = false,
   drops: Boolean = false,
+  notes: Boolean = true,
 ) {
   val accent = WSTokens.Color.accent.color
   val wash = WSTokens.Color.accentHighlight.color
   val ink = WSTokens.Color.ink1.color
   val rightToLeft = original || translation.rightToLeft
   val dropping = drops && !rightToLeft
-  val text = remember(paragraph, original, marked, accent, wash, dropping) { setParagraph(paragraph, original, marked, accent, wash, dropping) }
+  val text = remember(paragraph, original, marked, accent, wash, dropping, notes) {
+    setVerses(paragraph.verses, marked, accent, accent, wash, dropping) { if (original) it.arabic else if (notes) it.text else it.plain }
+  }
   val base = if (original) WSTokens.Role.arabic.style().copy(fontFamily = LocalQuranFace.current) else WSTokens.Role.reading.style()
   // A phone, as the roles tell one (`TextRole.style`): below the site's narrow breakpoint.
   val phone = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < WSTokens.Breakpoint.md
@@ -226,6 +243,65 @@ fun BookParagraph(
   }
 }
 
+/**
+ * One of the texts set beside a paragraph of the translation, the same verses in it, as the iOS
+ * app's `Book.beside` and the site's Reading set its pairs: the Arabic from the right in the Quran
+ * face, justified at every width; another translation as the book's own type, without its footnote
+ * marks, since the notes shown are the translation's; the transliteration in the second ink and
+ * ragged, an aid to the Arabic rather than a text to read through. Flush, each verse under its
+ * number in the second ink, since the accent's are the translation's own; a verse picked or
+ * recited is washed here as it is there, and a tap on a verse names it.
+ */
+@Composable
+fun BookPair(paragraph: Paragraph, pair: Additional, marked: Set<Int>, onVerse: (Int) -> Unit, modifier: Modifier = Modifier) {
+  val other = (pair as? Additional.Other)?.translation
+  val aid = pair == Additional.Transliteration
+  val arabic = other == null && !aid
+  val rightToLeft = arabic || other?.rightToLeft == true
+  val accent = WSTokens.Color.accent.color
+  val wash = WSTokens.Color.accentHighlight.color
+  val second = WSTokens.Color.ink2.color
+  val text = remember(paragraph, pair, marked, accent, wash, second) {
+    setVerses(paragraph.verses, marked, second, accent, wash, dropping = false) { verse ->
+      when {
+        arabic -> verse.arabic
+        aid -> verse.transliterated
+        else -> Marks.plain(other?.let { verse.others[it] }.orEmpty())
+      }
+    }
+  }
+  val base = if (arabic) WSTokens.Role.arabic.style().copy(fontFamily = LocalQuranFace.current) else WSTokens.Role.reading.style()
+  val phone = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < WSTokens.Breakpoint.md
+  val style =
+    base.copy(
+      color = if (aid) second else WSTokens.Color.ink1.color,
+      textAlign = if (aid || (phone && !arabic)) TextAlign.Start else TextAlign.Justify,
+      hyphens = Hyphens.Auto,
+      lineBreak = LineBreak.Paragraph,
+    )
+  var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+  CompositionLocalProvider(LocalLayoutDirection provides if (rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+    Text(
+      text,
+      modifier.fillMaxWidth().pointerInput(text) {
+        detectTapGestures { at -> layout?.let { verseAt(text, it.getOffsetForPosition(at)) }?.let(onVerse) }
+      },
+      style = style,
+      onTextLayout = { layout = it },
+    )
+  }
+}
+
+/**
+ * The texts that stand across from the translation where the two face each other, as the site's
+ * columns have them (`bookPair`): the Arabic and its transliteration, the other translations then
+ * under the translation's own; with neither on, the other translations.
+ */
+fun across(beside: List<Additional>): List<Additional> {
+  val script = beside.filter { it == Additional.Arabic || it == Additional.Transliteration }
+  return script.ifEmpty { beside }
+}
+
 /** The verse a place in the paragraph's text belongs to, by its tag. */
 private fun verseAt(text: AnnotatedString, offset: Int): Int? = text.getStringAnnotations(VERSE, offset, offset).firstOrNull()?.item?.toIntOrNull()
 
@@ -259,18 +335,27 @@ private const val INITIAL_LINES_HELD = 2
 private const val INITIAL_AIR = 0.12f
 private const val INITIAL_RISE = 0.12f
 
-private fun setParagraph(paragraph: Paragraph, original: Boolean, marked: Set<Int>, accent: Color, wash: Color, dropping: Boolean): AnnotatedString =
+/** Verses run on as one paragraph, each under its number in `number`, its words from `words`. */
+private fun setVerses(
+  verses: List<Verse>,
+  marked: Set<Int>,
+  number: Color,
+  accent: Color,
+  wash: Color,
+  dropping: Boolean,
+  words: (Verse) -> String,
+): AnnotatedString =
   buildAnnotatedString {
     val raised = BaselineShift(RAISE)
-    for ((index, verse) in paragraph.verses.withIndex()) {
+    for ((index, verse) in verses.withIndex()) {
       if (index > 0) append(" ")
       val start = length
-      var body = if (original) verse.arabic else verse.text
+      var body = words(verse)
       // The opening verse with its initial dropped leaves its number out, as print does.
       if (dropping && index == 0) {
         body = body.drop(1)
       } else {
-        withStyle(SpanStyle(fontSize = TextUnit(NUMBER_SIZE, TextUnitType.Em), color = accent, baselineShift = raised)) {
+        withStyle(SpanStyle(fontSize = TextUnit(NUMBER_SIZE, TextUnitType.Em), color = number, baselineShift = raised)) {
           append("${verse.number} ")
         }
       }

@@ -86,6 +86,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -357,7 +358,13 @@ private fun SuraPage(
   var held by remember { mutableStateOf<Int?>(null) }
   val choices by LocalReaderSettings.current.choices.collectAsStateWithLifecycle()
   val reading = choices.mode == ReadingMode.Reading
-  val paragraphs = remember(text, reading) { if (reading) Paragraph.gather(text) else emptyList() }
+  // What Reading sets beside each paragraph, and whether the two face each other: side by side
+  // from the site's wide breakpoint, under each paragraph in a phone's one column.
+  val beside = choices.beside
+  val facing = beside.isNotEmpty() && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= WSTokens.Breakpoint.lg
+  val paragraphs = remember(text, reading, beside.isNotEmpty(), choices.footnotes) {
+    if (reading) Paragraph.gather(text, paired = beside.isNotEmpty(), notes = choices.footnotes) else emptyList()
+  }
   // A verse of another sura a footnote cites, whose sheet opens over the reader.
   var cited by remember { mutableStateOf<VerseKey?>(null) }
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
@@ -471,21 +478,51 @@ private fun SuraPage(
       // In the original Arabic the verses run on alone: the subtitles and footnotes, which the
       // Arabic does not carry, are left out, as the site's Arabic book leaves them.
       val original = choices.readsOriginal
+      // Paragraphs with texts beside them stand apart, each with its own: run on, as the book
+      // alone is, one's Arabic met the next one's translation.
+      val block = if (beside.isEmpty()) inset else inset.padding(bottom = WSTokens.Space.lg)
       itemsIndexed(paragraphs, key = { _, p -> "p${p.first}-${p.verses.last().number}" }) { index, paragraph ->
-        Column(inset, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-          if (!original) paragraph.subtitle?.let { BookHeading(it) }
+        val marked = (chosen ?: setOfNotNull(picked)) + setOfNotNull(live)
+        val opens = index == 0 || paragraph.subtitle != null
+        val own = @Composable {
           BookParagraph(
             paragraph,
             choices.primary,
             original,
-            // One that opens the sura or a section is flush, as print sets it.
-            flush = index == 0 || paragraph.subtitle != null,
-            marked = (chosen ?: setOfNotNull(picked)) + setOfNotNull(live),
+            // One that opens the sura or a section is flush, as print sets it, and so is every
+            // one with texts beside it, which stands without the initial too.
+            flush = opens || beside.isNotEmpty(),
+            marked = marked,
             onVerse = tap,
-            opens = index == 0 || paragraph.subtitle != null,
-            drops = !original && index == 0 && drops(paragraph, choices.primary),
+            opens = opens,
+            drops = !original && beside.isEmpty() && index == 0 && drops(paragraph, choices.primary),
+            notes = choices.footnotes,
           )
+        }
+        val notes = @Composable {
           if (!original && paragraph.footnotes.isNotEmpty()) BookNotes(paragraph.footnotes, choices.primary, Modifier.padding(top = WSTokens.Space.xs))
+        }
+        Column(block, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+          if (!original && choices.subtitles) paragraph.subtitle?.let { BookHeading(it) }
+          if (facing) {
+            // The Arabic and its transliteration across from the translation, the notes in the
+            // translation's column under it.
+            val across = across(beside)
+            Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xl)) {
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+                own()
+                for (pair in beside - across.toSet()) BookPair(paragraph, pair, marked, tap)
+                notes()
+              }
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+                for (pair in across) BookPair(paragraph, pair, marked, tap)
+              }
+            }
+          } else {
+            own()
+            for (pair in beside) BookPair(paragraph, pair, marked, tap)
+            notes()
+          }
         }
       }
     } else items(verses, key = { it.number }) { verse ->

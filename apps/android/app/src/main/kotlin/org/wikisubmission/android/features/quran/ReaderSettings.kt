@@ -58,6 +58,8 @@ enum class ReadingMode(val id: String) {
 /**
  * The reader's choices, as the iOS app's `ReaderSettings` holds them: the mode (Verses), the
  * translation read (English), the languages beneath it in Verses in the order chosen (the Arabic),
+ * what Reading sets beside each paragraph (`pairs`, nothing unless chosen: a set of its own, since
+ * the Arabic is on with every card and one set for both would make every book a parallel text),
  * Reading in the original Arabic, the subtitles and footnotes (both on), who recites, and whether
  * a sura recited starts again at its end rather than going on to the next.
  */
@@ -65,15 +67,40 @@ data class ReaderChoices(
   val mode: ReadingMode = ReadingMode.Verses,
   val primary: Translation = Translation.English,
   val additional: List<Additional> = listOf(Additional.Arabic),
+  val pairs: List<Additional> = emptyList(),
   val original: Boolean = false,
   val subtitles: Boolean = true,
   val footnotes: Boolean = true,
   val reciter: String = DEFAULT_RECITER,
   val repeats: Boolean = false,
 ) {
-  /** The other translations shown beside the one read, in Verses. */
+  /**
+   * What Reading sets beside each paragraph, in the order it stands, as the iOS app's `beside`:
+   * the other translations as the menu lists them, then the Arabic and its transliteration.
+   * Nothing in Verses, and nothing when Reading is in the original, which stands alone; never the
+   * word by word, which is Verses' alone.
+   */
+  val beside: List<Additional>
+    get() {
+      if (mode != ReadingMode.Reading || original) return emptyList()
+      val others: List<Additional> = Translation.entries.filter { it != primary && Additional.Other(it) in pairs }.map { Additional.Other(it) }
+      return others + listOf(Additional.Arabic, Additional.Transliteration).filter { it in pairs }
+    }
+
+  /** The other translations shown with the one read: beneath each verse in Verses, beside each paragraph in Reading. */
   val besides: List<Translation>
-    get() = if (mode == ReadingMode.Verses) additional.filterIsInstance<Additional.Other>().map { it.translation } else emptyList()
+    get() = (if (mode == ReadingMode.Verses) additional else beside).filterIsInstance<Additional.Other>().map { it.translation }
+
+  /**
+   * Whether the mode read carries `language` with the translation: one question for the menu and
+   * the sheet, whose switches are the same in both modes over two sets.
+   */
+  fun shows(language: Additional): Boolean = language in (if (mode == ReadingMode.Reading) pairs else additional)
+
+  /** `language` turned on or off in the mode read. */
+  fun togglingShown(language: Additional): ReaderChoices =
+    if (mode != ReadingMode.Reading) toggling(language)
+    else copy(pairs = if (language in pairs) pairs - language else pairs + language)
 
   /** The Arabic beneath each verse. */
   val showsArabic: Boolean get() = mode == ReadingMode.Verses && Additional.Arabic in additional
@@ -103,7 +130,12 @@ data class ReaderChoices(
 
   /** Another translation read; it leaves the languages beside it, where it stood among them. */
   fun reading(translation: Translation): ReaderChoices =
-    copy(primary = translation, original = false, additional = additional.filter { it != Additional.Other(translation) })
+    copy(
+      primary = translation,
+      original = false,
+      additional = additional.filter { it != Additional.Other(translation) },
+      pairs = pairs.filter { it != Additional.Other(translation) },
+    )
 
   companion object {
     /**
@@ -145,11 +177,13 @@ class ReaderSettings(private val store: LocalStore) {
     fun flag(name: String) = runCatching { kept[name]?.jsonPrimitive?.booleanOrNull }.getOrNull()
     val defaults = ReaderChoices()
     // A language this build does not know is left out, not the list.
-    val languages = (kept["additional"] as? JsonArray)?.mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()?.let(Additional::of) }
+    fun languages(name: String) = (kept[name] as? JsonArray)?.mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()?.let(Additional::of) }
+    val languages = languages("additional")
     return ReaderChoices(
       mode = ReadingMode.entries.firstOrNull { it.id == text("mode") } ?: defaults.mode,
       primary = text("primary")?.let(Translation::of) ?: defaults.primary,
       additional = languages?.let(ReaderChoices::withArabic) ?: defaults.additional,
+      pairs = languages("pairs")?.filter { it != Additional.Words } ?: defaults.pairs,
       original = flag("original") ?: defaults.original,
       subtitles = flag("subtitles") ?: defaults.subtitles,
       footnotes = flag("footnotes") ?: defaults.footnotes,
@@ -164,6 +198,7 @@ class ReaderSettings(private val store: LocalStore) {
         "mode" to JsonPrimitive(choices.mode.id),
         "primary" to JsonPrimitive(choices.primary.column),
         "additional" to JsonArray(choices.additional.map { JsonPrimitive(it.id) }),
+        "pairs" to JsonArray(choices.pairs.map { JsonPrimitive(it.id) }),
         "original" to JsonPrimitive(choices.original),
         "subtitles" to JsonPrimitive(choices.subtitles),
         "footnotes" to JsonPrimitive(choices.footnotes),

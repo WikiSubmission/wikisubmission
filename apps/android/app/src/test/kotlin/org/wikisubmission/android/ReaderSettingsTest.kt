@@ -59,6 +59,41 @@ class ReaderSettingsTest {
   }
 
   @Test
+  fun `reading's own set starts empty and stands in one order, never the translation read`() {
+    val reading = ReaderChoices(mode = ReadingMode.Reading)
+    assertTrue(reading.beside.isEmpty())
+    val chosen =
+      reading
+        .togglingShown(Additional.Transliteration)
+        .togglingShown(Additional.Other(Translation.Turkish))
+        .togglingShown(Additional.Arabic)
+        .togglingShown(Additional.Other(Translation.French))
+    // The other translations as the menu lists them, then the Arabic and its transliteration.
+    val others = Translation.entries.filter { it == Translation.Turkish || it == Translation.French }.map { Additional.Other(it) }
+    assertEquals(others + listOf(Additional.Arabic, Additional.Transliteration), chosen.beside)
+    assertEquals(others.map { it.translation }, chosen.besides)
+    // Verses' own set is as it was, and Reading's shows nothing there.
+    assertEquals(listOf(Additional.Arabic), chosen.additional)
+    assertTrue(chosen.copy(mode = ReadingMode.Verses).beside.isEmpty())
+    // The translation read leaves the set; the original stands alone.
+    assertFalse(Additional.Other(Translation.French) in chosen.reading(Translation.French).beside)
+    assertTrue(chosen.copy(original = true).beside.isEmpty())
+    assertTrue(chosen.togglingShown(Additional.Arabic).beside.none { it == Additional.Arabic })
+  }
+
+  @Test
+  fun `reading's set is kept under its own name`() {
+    ReaderSettings(LocalStore(file)).update {
+      it.copy(mode = ReadingMode.Reading).togglingShown(Additional.Arabic).togglingShown(Additional.Other(Translation.Urdu))
+    }
+    val again = ReaderSettings(LocalStore(file)).choices.value
+    assertEquals(listOf(Additional.Arabic, Additional.Other(Translation.Urdu)), again.pairs)
+    assertEquals(listOf(Additional.Arabic), again.additional)
+    val kept = Json.parseToJsonElement(file.readText()).toString()
+    assertTrue(kept.contains("\"pairs\":[\"arabic\",\"urdu\"]"))
+  }
+
+  @Test
   fun `the choices are kept across a restart in the ios shape`() {
     ReaderSettings(LocalStore(file)).update {
       it.reading(Translation.Turkish).toggling(Additional.Transliteration).copy(footnotes = false)

@@ -2,6 +2,12 @@ package org.wikisubmission.android
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.wikisubmission.android.features.quran.Additional
+import org.wikisubmission.android.features.quran.ReaderChoices
+import org.wikisubmission.android.features.quran.ReadingMode
+import org.wikisubmission.android.features.quran.SuraText
+import org.wikisubmission.android.features.quran.Translation
+import org.wikisubmission.android.features.quran.Verse
 import org.wikisubmission.android.features.quran.VerseCopy
 import org.wikisubmission.android.features.quran.VerseKey
 
@@ -17,5 +23,15 @@ class VerseCopyTest {
   fun versesFoundBySearchCopyInTheBooksOrder() {
     val found = listOf(VerseKey(43, 32) to "The mercy from your Lord", VerseKey(2, 157) to "blessings and mercy")
     assertEquals("[2:157] blessings and mercy\n\n[43:32] The mercy from your Lord", VerseCopy.pairs(found))
+  }
+
+  @Test
+  fun `reading copies what it shows, the texts beside the translation among them`() {
+    val verse = Verse(2, 1, "ARABIC", "The words", "Translit", mapOf(Translation.French to "Les mots"))
+    val sura = SuraText(listOf(verse), emptyMap(), emptyMap())
+    val alone = ReaderChoices(mode = ReadingMode.Reading)
+    assertEquals("[2:1] The words", VerseCopy.text(listOf(verse), sura, alone, reading = true))
+    val paired = alone.copy(pairs = listOf(Additional.Arabic, Additional.Other(Translation.French)))
+    assertEquals("[2:1] The words\n\nLes mots\n\nARABIC", VerseCopy.text(listOf(verse), sura, paired, reading = true))
   }
 }

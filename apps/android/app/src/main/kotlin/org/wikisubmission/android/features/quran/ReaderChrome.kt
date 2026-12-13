@@ -168,7 +168,8 @@ private fun ChoiceRow(chapter: Chapter, current: Boolean, choose: (Int) -> Unit)
  * The reader's one menu, as the iOS app's `ReaderMenu`: what is most often done here side by side
  * at its head, keep the sura and send it; then the translation and the others beside it, and what
  * each card carries in Verses (the Arabic, its words, the transliteration, the subtitles and the
- * footnotes), each kept on the phone. A choice keeps the menu open, so several are made in one
+ * footnotes) or each paragraph has beside it in Reading (the same but for the words, over a set of
+ * its own), each kept on the phone. A choice keeps the menu open, so several are made in one
  * visit. The whole Quran as a book (`EditionSheet`) in the edition those choices name, then who
  * recites. Select chooses verses to act on; Ask opens a chat about the sura.
  */
@@ -248,33 +249,36 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
             MenuChoice(t.label, null, !choices.readsOriginal && t == choices.primary, { settings.update { it.reading(t) } }, indent = true)
           }
         }
-        // The others beside it, each verse carrying them under its own, in Verses only.
-        if (choices.mode == ReadingMode.Verses) {
+        // The others with it: each verse carrying them under its own in Verses, each paragraph
+        // beside its own in Reading. Not in the original, which stands alone.
+        if (!choices.readsOriginal) {
           val shown = choices.besides.map { it.label }
           val name = if (shown.isEmpty()) stringResource(R.string.more_translations) else listed(shown)
           MenuDisclosure(name, R.drawable.more_translations, unfolded == "besides", { unfolded = if (unfolded == "besides") null else "besides" }) {
             for (t in Translation.entries.filter { it != choices.primary }) {
               val other = Additional.Other(t)
-              MenuChoice(t.label, null, other in choices.additional, { settings.update { it.toggling(other) } }, indent = true)
+              MenuChoice(t.label, null, choices.shows(other), { settings.update { it.togglingShown(other) } }, indent = true)
             }
           }
         }
       }
       // What each card carries besides the translations, then the subtitles before verses and the
-      // footnotes beneath them. Verses only: Reading is the translation alone.
-      if (choices.mode == ReadingMode.Verses) {
-        MenuSection(stringResource(R.string.with_each_verse)) {
-          MenuChoice(stringResource(R.string.arabic), R.drawable.arabic_glyph, Additional.Arabic in choices.additional, {
-            settings.update { it.toggling(Additional.Arabic) }
+      // footnotes beneath them. Reading has the same switches over a set of its own, for what
+      // stands beside each paragraph, but for the word by word; read in the original it has none.
+      if (!choices.readsOriginal) {
+        val verses = choices.mode == ReadingMode.Verses
+        MenuSection(stringResource(if (verses) R.string.with_each_verse else R.string.with_each_paragraph)) {
+          MenuChoice(stringResource(R.string.arabic), R.drawable.arabic_glyph, choices.shows(Additional.Arabic), {
+            settings.update { it.togglingShown(Additional.Arabic) }
           })
           // A way of setting the Arabic, so offered only beneath it, as the site's is.
-          if (Additional.Arabic in choices.additional) {
+          if (verses && Additional.Arabic in choices.additional) {
             MenuChoice(stringResource(R.string.word_by_word), R.drawable.words_glyph, Additional.Words in choices.additional, {
               settings.update { it.toggling(Additional.Words) }
             })
           }
-          MenuChoice(stringResource(R.string.transliteration), R.drawable.transliteration_glyph, Additional.Transliteration in choices.additional, {
-            settings.update { it.toggling(Additional.Transliteration) }
+          MenuChoice(stringResource(R.string.transliteration), R.drawable.transliteration_glyph, choices.shows(Additional.Transliteration), {
+            settings.update { it.togglingShown(Additional.Transliteration) }
           })
           MenuChoice(stringResource(R.string.subtitles), R.drawable.subtitles_glyph, choices.subtitles, {
             settings.update { it.copy(subtitles = !it.subtitles) }

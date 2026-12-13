@@ -19,6 +19,7 @@ class BookEditionTest {
     assertEquals(BookEdition(Translation.English, true), ReaderChoices(mode = ReadingMode.Verses, additional = listOf(Additional.Arabic)).book)
     assertEquals(BookEdition(Translation.English, false), ReaderChoices(mode = ReadingMode.Verses, additional = emptyList()).book)
     assertEquals(BookEdition(Translation.English, false), ReaderChoices(mode = ReadingMode.Reading, additional = listOf(Additional.Arabic)).book)
+    assertEquals(BookEdition(Translation.English, true), ReaderChoices(mode = ReadingMode.Reading, pairs = listOf(Additional.Arabic)).book)
     assertEquals(BookEdition(Translation.French, true), ReaderChoices(mode = ReadingMode.Reading, primary = Translation.French, original = true).book)
   }
 }

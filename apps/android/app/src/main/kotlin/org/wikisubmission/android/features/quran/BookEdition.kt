@@ -91,8 +91,8 @@ data class BookEdition(val language: Translation, val arabic: Boolean) {
 
 /**
  * The edition that matches what the reader shows, as the site's `bookEdition` picks it: the
- * translation, with the Arabic when it is on the page (Reading in the original, or the Arabic with
- * each verse). The other translations a reader adds are not in it: a book holds one.
+ * translation, with the Arabic when it is on the page (Reading in the original or with the Arabic
+ * beside each paragraph, or the Arabic with each verse). The other translations a reader adds are not in it: a book holds one.
  */
 val ReaderChoices.book: BookEdition
-  get() = BookEdition(primary, if (mode == ReadingMode.Reading) original else Additional.Arabic in additional)
+  get() = BookEdition(primary, if (mode == ReadingMode.Reading) original || Additional.Arabic in beside else Additional.Arabic in additional)

@@ -6,8 +6,8 @@ package org.wikisubmission.android.features.quran
  * order they were chosen in, a blank line between its parts and between verses: the subtitle that
  * stands before it (with Subtitles on), the key and the primary text, the Arabic, the other
  * translations and the transliteration as the settings turn them on, then its footnotes as the
- * book prints them (with Footnotes on). In `reading` a verse carries only what Reading shows, the
- * primary text with its subtitle and footnotes.
+ * book prints them (with Footnotes on). In `reading` a verse carries what Reading shows, the
+ * primary text with the texts set beside it, its subtitle and its footnotes.
  */
 object VerseCopy {
   fun text(verses: List<Verse>, sura: SuraText, choices: ReaderChoices, reading: Boolean): String =
@@ -15,14 +15,12 @@ object VerseCopy {
       val parts = mutableListOf<String>()
       if (choices.subtitles) sura.subtitles[verse.number]?.let(parts::add)
       parts += "[${verse.key}] ${verse.plain}"
-      if (!reading) {
-        for (language in choices.additional) {
-          when (language) {
-            Additional.Arabic -> parts += verse.arabic
-            Additional.Transliteration -> parts += verse.transliterated
-            is Additional.Other -> parts += Marks.plain(verse.others[language.translation].orEmpty())
-            Additional.Words -> Unit
-          }
+      for (language in if (reading) choices.beside else choices.additional) {
+        when (language) {
+          Additional.Arabic -> parts += verse.arabic
+          Additional.Transliteration -> parts += verse.transliterated
+          is Additional.Other -> parts += Marks.plain(verse.others[language.translation].orEmpty())
+          Additional.Words -> Unit
         }
       }
       if (choices.footnotes) parts += sura.footnotes[verse.number].orEmpty().map { Marks.notePlain(verse.key, it) }

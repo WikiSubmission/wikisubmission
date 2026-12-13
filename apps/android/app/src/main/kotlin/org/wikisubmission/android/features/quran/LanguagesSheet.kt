@@ -39,10 +39,12 @@ private enum class LanguagesPage { Main, Translation, More }
 
 /**
  * The reader's languages in a sheet, raised from the button on the Quran's front, as the iOS app's
- * `LanguagesSheet`: Translations, the one read (in Reading the original Arabic first) and in Verses
- * More translations, each a list on a page of its own; in Verses, With each verse, the Arabic (Word
- * by word beneath it while it is on), the transliteration, the subtitles and the footnotes as
- * switches; and a Preview, one verse as the reader draws it. The reader's own settings, so a choice
+ * `LanguagesSheet`: Translations, the one read (in Reading the original Arabic first) and More
+ * translations, each a list on a page of its own; With each verse, the Arabic (Word by word
+ * beneath it while it is on), the transliteration, the subtitles and the footnotes as switches;
+ * and in Verses a Preview, one verse as the reader draws it. Reading has the same switches as With
+ * each paragraph, over its own set and without the word by word; read in the original it has the
+ * translation alone. The reader's own settings, so a choice
  * here is the reader's too.
  */
 @Composable
@@ -79,21 +81,21 @@ fun LanguagesSheet(quran: QuranSource, onClose: () -> Unit) {
             rows =
               listOfNotNull(
                 { GroupedRow(stringResource(R.string.translation), value = if (choices.readsOriginal) arabic else choices.primary.label) { page = LanguagesPage.Translation } },
-                if (verses) {
+                if (!choices.readsOriginal) {
                   { GroupedRow(stringResource(R.string.more_translations), value = if (more.isEmpty()) stringResource(R.string.none) else listed(more)) { page = LanguagesPage.More } }
                 } else {
                   null
                 },
               ),
           )
-          if (verses) {
-            val has = { language: Additional -> language in choices.additional }
+          if (!choices.readsOriginal) {
+            val has = { language: Additional -> choices.shows(language) }
             GroupedSection(
-              stringResource(R.string.with_each_verse),
+              stringResource(if (verses) R.string.with_each_verse else R.string.with_each_paragraph),
               rows =
                 listOfNotNull(
-                  { SwitchRow(arabic, has(Additional.Arabic)) { settings.update { it.toggling(Additional.Arabic) } } },
-                  if (has(Additional.Arabic)) {
+                  { SwitchRow(arabic, has(Additional.Arabic)) { settings.update { it.togglingShown(Additional.Arabic) } } },
+                  if (verses && has(Additional.Arabic)) {
                     {
                       SwitchRow(stringResource(R.string.word_by_word), has(Additional.Words), detail = stringResource(R.string.word_by_word_detail)) {
                         settings.update { it.toggling(Additional.Words) }
@@ -102,11 +104,13 @@ fun LanguagesSheet(quran: QuranSource, onClose: () -> Unit) {
                   } else {
                     null
                   },
-                  { SwitchRow(stringResource(R.string.transliteration), has(Additional.Transliteration)) { settings.update { it.toggling(Additional.Transliteration) } } },
+                  { SwitchRow(stringResource(R.string.transliteration), has(Additional.Transliteration)) { settings.update { it.togglingShown(Additional.Transliteration) } } },
                   { SwitchRow(stringResource(R.string.subtitles), choices.subtitles) { settings.update { it.copy(subtitles = !it.subtitles) } } },
                   { SwitchRow(stringResource(R.string.footnotes), choices.footnotes) { settings.update { it.copy(footnotes = !it.footnotes) } } },
                 ),
             )
+          }
+          if (verses) {
             Column(Modifier.padding(horizontal = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
               // A heading of its own, stronger than the groups' names: the verse is the sheet's second part.
               RoleText(stringResource(R.string.preview), WSTokens.Role.heading, Modifier.padding(horizontal = WSTokens.Space.md).semantics { heading() })
@@ -141,7 +145,7 @@ fun LanguagesSheet(quran: QuranSource, onClose: () -> Unit) {
           GroupedSection(
             rows =
               Translation.entries.filter { it != choices.primary }.map { t ->
-                { ChoiceRow(t.label, Additional.Other(t) in choices.additional, detail = t.native, onClick = { settings.update { it.toggling(Additional.Other(t)) } }) }
+                { ChoiceRow(t.label, choices.shows(Additional.Other(t)), detail = t.native, onClick = { settings.update { it.togglingShown(Additional.Other(t)) } }) }
               },
           )
       }

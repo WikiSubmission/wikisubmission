@@ -97,7 +97,8 @@ class PrayerWidget : GlanceAppWidget() {
   companion object {
     /** Two cells square, and four by two, as Android's launchers size a widget. */
     private val SMALL = DpSize(110.dp, 110.dp) // tokens-allow: a launcher's two cells
-    private val MEDIUM = DpSize(250.dp, 110.dp) // tokens-allow: a launcher's four cells by two
+    // Four cells, the width of iOS's medium; at three the small layout widens, as no iOS size sits there.
+    private val MEDIUM = DpSize(300.dp, 110.dp) // tokens-allow: a launcher's four cells by two
 
     private const val MINUTE = 60_000L
     const val TICK = "org.wikisubmission.android.PRAYER_WIDGET_TICK"
@@ -189,7 +190,7 @@ private fun style(role: TextRole, tone: Tone, bold: Boolean = false) =
 @Composable
 private fun Content(place: PracticePlace?, midpoint: Boolean, now: Instant) {
   val context = LocalContext.current
-  val medium = LocalSize.current.width >= 250.dp // tokens-allow: the medium size's width
+  val medium = LocalSize.current.width >= 300.dp // tokens-allow: the medium size's width
   Box(
     GlanceModifier.fillMaxSize()
       .appWidgetBackground()
@@ -207,11 +208,8 @@ private fun Content(place: PracticePlace?, midpoint: Boolean, now: Instant) {
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
           Standing(day, day.upcoming ?: next, now, place, GlanceModifier.defaultWeight())
           Spacer(GlanceModifier.width(WSTokens.Space.md))
-          // Three fifths to the times, so a name and its time never meet at four cells; the head
-          // takes the rest, its two lines wrapping.
-          val room = LocalSize.current.width - WSTokens.Space.md * 3
-          val share = room * 0.6f
-          Times(day, now, share, GlanceModifier.width(share))
+          // Even halves, as iOS sets them.
+          Times(day, now, GlanceModifier.defaultWeight())
         }
       // The head's line and bar run to sunrise while it is dawn (`upcoming`).
       else -> Standing(day, day.upcoming ?: next, now, place, GlanceModifier)
@@ -236,8 +234,8 @@ private fun Standing(day: PrayerDay, next: PrayerMoment, now: Instant, place: Pr
       Text(place.city, style = caption, maxLines = 1)
     }
     Spacer(GlanceModifier.defaultWeight())
-    Text(lead, style = style(WSTokens.Role.label, WSTokens.Color.ink1, bold = true), maxLines = 2)
-    Text(rest, style = style(WSTokens.Role.label, WSTokens.Color.ink2, bold = true), maxLines = 2)
+    Text(lead, style = style(WSTokens.Role.heading, WSTokens.Color.ink1), maxLines = 2)
+    Text(rest, style = style(WSTokens.Role.heading, WSTokens.Color.ink2), maxLines = 2)
     Spacer(GlanceModifier.defaultWeight())
     day.current?.let { current ->
       val whole = maxOf(1L, Duration.between(current.at, next.at).toMillis())
@@ -258,11 +256,8 @@ private fun Standing(day: PrayerDay, next: PrayerMoment, now: Instant, place: Pr
  * the one whose time it is washed, as the day card washes it.
  */
 @Composable
-private fun Times(day: PrayerDay, now: Instant, width: androidx.compose.ui.unit.Dp, modifier: GlanceModifier) {
+private fun Times(day: PrayerDay, now: Instant, modifier: GlanceModifier) {
   val context = LocalContext.current
-  // iOS lets the list shrink to four fifths where it is tight; a widget here cannot shrink text,
-  // so a narrow column takes the caption role, about that size.
-  val role = if (width >= 140.dp) WSTokens.Role.subhead else WSTokens.Role.caption // tokens-allow: room for "Afternoon" and its time at subhead
   Column(modifier.fillMaxHeight()) {
     // A widget's column holds at most ten children, so each row takes an even share of the height
     // in its own box rather than a spacer between rows.
@@ -271,7 +266,7 @@ private fun Times(day: PrayerDay, now: Instant, width: androidx.compose.ui.unit.
       // Each row is today's: the present one is marked only when it is today's time for the row.
       val live = day.current?.let { it.event == event && it.at == at } ?: false
       val passed = !live && at != null && at.isBefore(now)
-      val words = style(role, if (passed) WSTokens.Color.ink3 else WSTokens.Color.ink1)
+      val words = style(WSTokens.Role.subhead, if (passed) WSTokens.Color.ink3 else WSTokens.Color.ink1)
       Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.CenterStart) {
       Row(
         GlanceModifier.fillMaxWidth()

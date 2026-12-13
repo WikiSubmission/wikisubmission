@@ -1149,4 +1149,12 @@
   <string name="ce_no_address">No address found.</string>
   <string name="ce_move_up">Move up</string>
   <string name="ce_move_down">Move down</string>
+  <!-- The Prayer times widget and its tip -->
+  <string name="pw_name">Prayer times</string>
+  <string name="pw_description">The next prayer and the day\'s times for your city.</string>
+  <string name="pw_choose_city">Choose a city in WikiSubmission</string>
+  <string name="pw_tip">Tip</string>
+  <string name="pw_tip_title">Add the Prayer times widget</string>
+  <string name="pw_tip_steps">Touch and hold the Home screen, tap Widgets, and choose WikiSubmission.</string>
+  <string name="pw_add">Add</string>
 </resources>

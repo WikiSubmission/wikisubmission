@@ -106,6 +106,15 @@ class City(private val store: LocalStore) {
     store.keep(QIBLA_METHOD, JsonPrimitive(method.id))
   }
 
+  private val tipClosed = MutableStateFlow(flag(WIDGET_TIP_CLOSED))
+  /** Whether the way to the Prayer times widget was closed, which puts it away for good (`PrayerWidgetTip`). */
+  val widgetTipClosed: StateFlow<Boolean> = tipClosed
+
+  fun closeWidgetTip() {
+    tipClosed.value = true
+    store.keep(WIDGET_TIP_CLOSED, JsonPrimitive(true))
+  }
+
   /** Whether the place, or its removal, has yet to reach the account. */
   var pending: Boolean
     get() = flag(PENDING)
@@ -133,8 +142,9 @@ class City(private val store: LocalStore) {
 
   /** Back to a fresh install's: no city. */
   fun reset() {
-    store.forget(PLACE, FOLLOWS, LOCATED_AT, PENDING, MIDPOINT, MIDPOINT_PENDING, QIBLA_METHOD)
+    store.forget(PLACE, FOLLOWS, LOCATED_AT, PENDING, MIDPOINT, MIDPOINT_PENDING, QIBLA_METHOD, WIDGET_TIP_CLOSED)
     held.value = null
+    tipClosed.value = false
     halfway.value = false
     qibla.value = null
     following.value = false
@@ -155,5 +165,7 @@ class City(private val store: LocalStore) {
     const val MIDPOINT = "midpoint"
     const val MIDPOINT_PENDING = "midpoint_pending"
     const val QIBLA_METHOD = "qibla_method"
+    // Android's own: the iOS app keeps its tip's state in TipKit.
+    const val WIDGET_TIP_CLOSED = "prayer_widget_tip_closed"
   }
 }

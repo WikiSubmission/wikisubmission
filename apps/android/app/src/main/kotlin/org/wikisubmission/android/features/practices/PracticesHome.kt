@@ -175,7 +175,7 @@ private object PracticesEntrance {
 /**
  * A day's prayers at the kept city, as the iOS app's `PrayerTimesView`: the head, today as one
  * card with its footnote, Prayer direction, Fasting, the city on the map, a Submitter's community,
- * the afternoon's method and Any place.
+ * the afternoon's method, Any place and the way to the Prayer times widget.
  */
 @Composable
 private fun PrayerTimes(place: PracticePlace, reads: CommunityReads, ways: PracticesWays, change: () -> Unit) {
@@ -214,6 +214,7 @@ private fun PrayerTimes(place: PracticePlace, reads: CommunityReads, ways: Pract
     ModuleCard(stringResource(R.string.pr_any_place), R.drawable.search, stringResource(R.string.pr_anywhere), stringResource(R.string.pr_without), { lookingUp = true }) {
       ModuleFigure(R.drawable.globe_glyph)
     }
+    PrayerWidgetTip()
     }
   }
   if (scheduling) ScheduleSheet(place, midpoint) { scheduling = false }

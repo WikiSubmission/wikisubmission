@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.practices
 
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -89,11 +91,18 @@ fun timeOf(at: Instant?, zone: ZoneId): String = at?.let { Clock.time(it, zone) 
  */
 @Composable
 fun standingOf(day: PrayerDay, next: PrayerMoment, now: Instant): Pair<String, String> {
+  // Read so the words follow a change of the phone's language, as `stringResource` does.
+  LocalConfiguration.current
+  return standingWords(LocalContext.current.resources, day, next, now)
+}
+
+/** The same words outside a screen, for the Prayer times widget (`PrayerWidget`). */
+fun standingWords(resources: Resources, day: PrayerDay, next: PrayerMoment, now: Instant): Pair<String, String> {
   val current = day.current
   val lead =
-    if (current != null && current.event.isPrayer) stringResource(R.string.pr_its, stringResource(current.event.label).lowercase(Locale.getDefault()))
-    else stringResource(R.string.pr_sun_up)
-  return lead to stringResource(R.string.pr_next_in, stringResource(next.event.label), Clock.span(Duration.between(now, next.at)))
+    if (current != null && current.event.isPrayer) resources.getString(R.string.pr_its, resources.getString(current.event.label).lowercase(Locale.getDefault()))
+    else resources.getString(R.string.pr_sun_up)
+  return lead to resources.getString(R.string.pr_next_in, resources.getString(next.event.label), Clock.span(Duration.between(now, next.at)))
 }
 
 /** The eight points of the compass in words: "East" for 98 degrees. */

@@ -1,5 +1,6 @@
 package org.wikisubmission.android.app
 
+import kotlinx.coroutines.flow.drop
 import org.wikisubmission.android.features.topics.TopicReads
 import android.app.Activity
 import android.app.Application
@@ -229,6 +230,12 @@ class WikiSubmissionApp : Application() {
       })
     visits = VisitTracker(history, scope)
     city = City(store)
+    // The Prayer times widget follows the city and the afternoon's method as they change.
+    scope.launch {
+      kotlinx.coroutines.flow.combine(city.place, city.midpoint) { place, midpoint -> place to midpoint }
+        .drop(1)
+        .collect { runCatching { org.wikisubmission.android.features.practices.PrayerWidget.refresh(this@WikiSubmissionApp) } }
+    }
     onboarding = Onboarding(store)
     places = Places(this, ::zones)
     communities = org.wikisubmission.android.features.communities.CommunityReads(rest, org.wikisubmission.android.offline.PackedCommunities(content, packs)) { lat, lon -> places.zone(lat, lon) }

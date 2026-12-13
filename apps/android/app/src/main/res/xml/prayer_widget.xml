@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Prayer times widget (`PrayerWidget`): two cells square, widened to four for the day's six
+     times. Drawn again each minute by its own tick; the half hour is only a heartbeat that starts
+     the ticks again after the phone restarts. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:minWidth="110dp"
+  android:minHeight="110dp"
+  android:targetCellWidth="2"
+  android:targetCellHeight="2"
+  android:maxResizeWidth="400dp"
+  android:maxResizeHeight="220dp"
+  android:resizeMode="horizontal|vertical"
+  android:widgetCategory="home_screen"
+  android:updatePeriodMillis="1800000"
+  android:initialLayout="@layout/glance_default_loading_layout"
+  android:description="@string/pw_description"
+  android:widgetFeatures="reconfigurable" />

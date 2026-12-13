@@ -142,6 +142,18 @@
         <action android:name="com.google.firebase.MESSAGING_EVENT" />
       </intent-filter>
     </service>
+    <!-- The Prayer times widget on the Home screen, and its minute's tick. -->
+    <receiver
+      android:name=".features.practices.PrayerWidgetReceiver"
+      android:exported="true"
+      android:label="@string/pw_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/prayer_widget" />
+    </receiver>
       <!-- Hands a kept book edition to the app it is shared with. -->
     <provider
       android:name="androidx.core.content.FileProvider"

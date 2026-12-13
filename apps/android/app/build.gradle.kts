@@ -124,6 +124,7 @@ dependencies {
   implementation(libs.maps.compose)
   implementation(libs.location)
   implementation(libs.adhan)
+  implementation(libs.glance.appwidget)
   implementation(libs.firebase.messaging)
 
   testImplementation(libs.junit)

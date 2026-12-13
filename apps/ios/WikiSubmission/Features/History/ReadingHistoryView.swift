@@ -184,12 +184,13 @@ struct ReadingHistoryView: View {
         }
       }
       entries
-      if history.isGuest, !isEmpty {
+      // Shown with rows alone: under a search that finds nothing, the empty state takes the screen.
+      if history.isGuest, !shown.isEmpty {
         Section {
           VStack(alignment: .center, spacing: WSTokens.Space.sm) {
             Text("Kept on this phone. Sign in to keep your history with your account.")
               .role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3).multilineTextAlignment(.center)
-            Button("Sign in") { signingIn = true }.glassAction(size: .small)
+            Button("Sign in") { signingIn = true }.tintedAction(size: .small)
           }
           .frame(maxWidth: .infinity)
           .listRowBackground(Color.clear)

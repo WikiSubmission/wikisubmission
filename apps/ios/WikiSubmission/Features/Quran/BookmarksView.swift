@@ -158,14 +158,15 @@ struct BookmarksView: View {
             .textCase(nil)
         }
       }
-      if session.user == nil, !store.contents.bookmarks.isEmpty {
+      // Shown with rows alone: under a search that finds nothing, the empty state takes the screen.
+      if session.user == nil, !shown.isEmpty {
         Section {
           VStack(alignment: .center, spacing: WSTokens.Space.sm) {
             Text("Kept on this phone. Sign in to keep them with your account.")
               .role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3).multilineTextAlignment(.center)
             // A button, not a link: in a list a link is drawn as a row with a chevron, never as the
             // glass button the other footers have.
-            Button("Sign in") { signingIn = true }.glassAction(size: .small)
+            Button("Sign in") { signingIn = true }.tintedAction(size: .small)
           }
           .frame(maxWidth: .infinity)
           .listRowBackground(Color.clear)

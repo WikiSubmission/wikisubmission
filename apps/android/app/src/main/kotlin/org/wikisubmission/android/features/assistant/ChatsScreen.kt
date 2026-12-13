@@ -207,7 +207,7 @@ fun ChatsScreen(onBack: () -> Unit, onOpen: (UUID) -> Unit) {
     when {
       user == null ->
         Column(Modifier.fillMaxSize().padding(bars).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.md)) {
-          EmptyState(stringResource(R.string.chats_with_account)) { GlassAction(stringResource(R.string.sign_in), null, frame.openSettings) }
+          EmptyState(stringResource(R.string.chats_with_account)) { GlassAction(stringResource(R.string.sign_in), null, frame.openSettings, tone = WSTokens.Color.accent) }
         }
       list == null && failed ->
         Column(Modifier.fillMaxSize().padding(bars).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.md)) {

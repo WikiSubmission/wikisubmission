@@ -83,7 +83,7 @@ struct HistoryView: View {
     Group {
       if session.user == nil {
         EmptyState("Chats are kept with your account.") {
-          Button("Sign in") { showsSettings = true }.glassAction(size: .small)
+          Button("Sign in") { showsSettings = true }.tintedAction(size: .small)
         }
         .pageMargins().padding(.top, WSTokens.Space.md)
         .frame(maxHeight: .infinity, alignment: .top)

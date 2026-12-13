@@ -296,7 +296,8 @@ fun HistoryScreen(
           }
         }
       }
-      if (history.isGuest && !isEmpty) {
+      // With rows alone, as the iOS app: under a search that finds nothing, the empty note stands alone.
+      if (history.isGuest && shown.isNotEmpty()) {
         item(key = "guest") {
           Column(
             Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.lg),
@@ -304,7 +305,7 @@ fun HistoryScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
             RoleText(stringResource(R.string.history_on_phone), WSTokens.Role.caption, tone = WSTokens.Color.ink3, align = TextAlign.Center)
-            GlassAction(stringResource(R.string.sign_in), null, frame.openSettings)
+            GlassAction(stringResource(R.string.sign_in), null, frame.openSettings, tone = WSTokens.Color.accent)
           }
         }
       }

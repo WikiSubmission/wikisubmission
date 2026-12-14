@@ -33,6 +33,7 @@ import { communityStanding } from "../../../lib/dashboard/contributions-server";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { fitting, type PageMeta } from "../../../lib/meta/page-meta";
 import { CommunitiesNotice } from "../parts";
+import { TrailBack } from "../trail-back";
 import { ContactPersons } from "./details";
 import { VicinityHelp } from "./help";
 
@@ -205,7 +206,12 @@ export async function VicinityPage({ id }: { id: string }) {
   const picture = vicinity.image_url || members.find((c) => c.image_url)?.image_url;
   return (
     <Page
-      header={<PageHeader title={vicinity.title} onPicture={Boolean(picture)} />}
+      header={
+        <VStack spacing="md" alignment="leading">
+          <TrailBack path={vicinityHref(vicinity.id)} />
+          <PageHeader title={vicinity.title} onPicture={Boolean(picture)} />
+        </VStack>
+      }
       {...(picture ? { picture } : { backdrop: "meridians" as const })}
     >
       <JsonLd page={vicinityMeta(vicinity, members.map(cityOf))} />

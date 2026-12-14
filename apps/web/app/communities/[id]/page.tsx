@@ -47,6 +47,7 @@ import { JsonLd } from "../../../lib/meta/json-ld";
 import { fitting, type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { ChooseCommunity } from "../../dashboard/contributor/communities/physical/choose-community";
 import { CommunitiesNotice } from "../parts";
+import { TrailBack } from "../trail-back";
 import { CommunityDetails } from "./details";
 import { CommunityEditAccess } from "./edit-access";
 import { CommunityHelp } from "./help";
@@ -214,9 +215,10 @@ export default async function CommunityPage({ params }: Params) {
     <Page
       header={
         <VStack spacing="md" alignment="leading">
-          {/* The community's own actions at the trailing end, as the app's bar has them; the way
-              back is the Communities bar's. */}
-          <HStack spacing="sm" className="w-full justify-end">
+          {/* The way back just above the title, and the community's own actions at the trailing
+              end, as the app's bar has them. */}
+          <HStack spacing="sm" className="w-full justify-between">
+            <TrailBack path={`/communities/${c.id}`} />
             <HStack spacing="sm">
               {/* Whether it is the reader's own: the plus opens the chooser, where they choose;
                   the seal once it is theirs opens it to change; a stranger signs in. */}

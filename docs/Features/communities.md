@@ -132,8 +132,9 @@ views it is the choice between them. Beneath them it is the way down to the page
 (`lib/communities/trail.ts`): an area under Communities, a vicinity under its area, a place under
 its area, its country where the area holds many (Europe, then Sweden, which has no page), and its
 vicinity where it shares one; each step back a link, the page last. A phone shows the step just
-above and the page. The pages' own back buttons went with it. The app's tab has its own
-navigation, so it has no bar.
+above and the page. An area, a vicinity and a place also have a back pill just above the title
+(`trail-back.tsx`), naming the nearest step above with a page of its own, as the app's bar names
+its back button. The app's tab has its own navigation, so it has no bar.
 The iOS Communities list uses the same lit town behind both views. On iOS 18 and later it fades
 as the list scrolls.
 
@@ -384,6 +385,9 @@ and Time Zone APIs, the home page, the navbar's Communities panel (`docs/Feature
 metadata, and the iOS app.
 
 ## Decisions
+
+- 2026-12-13: At Sarim's request, a back pill stands just above the title of an area, a vicinity
+  and a place, beside the Communities bar's trail, as the apps' back button stands.
 
 - 2026-12-10: At the owner's request, the site's community cards stand as wide as the app's,
   a little over one to a phone where they had stood one and a half, on the Communities page and

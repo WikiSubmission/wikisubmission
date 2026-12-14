@@ -18,6 +18,7 @@ import { JsonLd } from "../../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import { AreaGrid } from "../../area-grid";
 import { CommunitiesNotice } from "../../parts";
+import { TrailBack } from "../../trail-back";
 
 type Params = { params: Promise<{ area: string }> };
 
@@ -60,7 +61,15 @@ export default async function AreaPage({ params }: Params) {
   const title = areaTitle(area, areas);
   const meta = metaFor(area, areas);
   return (
-    <Page header={<PageHeader title={title} />} backdrop="town">
+    <Page
+      header={
+        <VStack spacing="md" alignment="leading">
+          <TrailBack path={areaHref(area)} />
+          <PageHeader title={title} />
+        </VStack>
+      }
+      backdrop="town"
+    >
       <JsonLd page={meta} />
       <VStack spacing="xl">
         <AreaGrid

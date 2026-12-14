@@ -3,7 +3,7 @@
 // A community on the dashboard: added from a city, a field of it set, its disclaimer, its removal,
 // and one of its edits taken back.
 
-import { COMMUNITY_ID, communityId, isUuid } from "@ws/db";
+import { COMMUNITY_ID, communityId, isUuid, type Json } from "@ws/db";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
 import { communityAreas } from "../../../../../lib/communities";
@@ -220,7 +220,16 @@ export async function revertEdit(community: unknown, id: unknown): Promise<strin
   const undo = await undoOf(community, id);
   if (!undo) return "Changed since; not reverted.";
   const db = await authClient();
-  const { error } = await db.rpc(undo.fn as "save_community", undo.args as never);
+  // The check and the undo are one transaction: another contributor's change that landed since
+  // the log was read is refused there (40001) rather than undone with this edit.
+  const { error } = await db.rpc("revert_community_edit", {
+    p_table: undo.table,
+    p_key: undo.key,
+    p_expect: undo.expect,
+    p_fn: undo.fn,
+    p_args: undo.args as Json,
+  });
+  if (error?.code === "40001") return "Changed since; not reverted.";
   if (error) return said(error);
   refresh();
   return null;

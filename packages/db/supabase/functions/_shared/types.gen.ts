@@ -2540,6 +2540,9 @@ isOneToOne: false
 "return_ai_service_allowance":
 { Args: { "p_allowance": string }; Returns: undefined
                            },
+"revert_community_edit":
+{ Args: { "p_args": Json,"p_expect": Json,"p_fn": string,"p_key": Json,"p_table": string }; Returns: undefined
+                           },
 "revoke_contribution":
 { Args: { "p_concern": string,"p_note"?: string,"p_notify"?: boolean,"p_profile": string,"p_scope"?: string }; Returns: undefined
                            },

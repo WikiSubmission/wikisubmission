@@ -309,16 +309,39 @@ export type Undo =
     };
 
 /**
+ * An edit to take back, as `revert_community_edit` takes it: the row it touched, what it left
+ * there, which the database compares under a lock before it undoes anything, and the undo.
+ */
+export type Reversal = Undo & {
+  table: string;
+  key: Record<string, Json>;
+  expect: Record<string, Json>;
+};
+
+/**
  * The undo for one of a community's edits, named by its first change, or null where it cannot go
  * back (it is not the community's, it no longer stands, or it is not an edit that goes back). The
  * edit is read again here rather than trusted from the page.
  */
-export async function undoOf(community: string, id: string): Promise<Undo | null> {
+export async function undoOf(community: string, id: string): Promise<Reversal | null> {
   const found = gather(await changesOf(community)).find((e) => (e.group[0] as Change).id === id);
   if (!found?.revertible) return null;
   const first = found.group[0] as Change;
   const key = (first.row_key ?? {}) as Record<string, Json>;
-  const patch = Object.fromEntries(found.group.map((c) => [c.column_name, c.old_value]));
+  const expect = Object.fromEntries(
+    found.group.flatMap((c) => (c.column_name ? [[c.column_name, c.new_value]] : [])),
+  ) as Record<string, Json>;
+  const undo = undoFor(first, key, community, found.group);
+  return undo ? { ...undo, table: first.table_name, key, expect } : null;
+}
+
+function undoFor(
+  first: Change,
+  key: Record<string, Json>,
+  community: string,
+  group: readonly Change[],
+): Undo | null {
+  const patch = Object.fromEntries(group.map((c) => [c.column_name, c.old_value]));
   switch (first.table_name) {
     case "communities":
       return { fn: "save_community", args: { p_id: community, p_patch: patch } };

@@ -386,6 +386,11 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-14: Taking back a community's edit is one database decision
+  (`revert_community_edit`): the row is locked and compared with what the edit left, and the undo
+  goes through the same save or link in the same transaction, refused with "Changed since" when
+  another contributor changed it in between. The dashboard had checked and saved in two requests,
+  so a change published between them was undone too.
 - 2026-12-14: An address whose lookup failed (the map unreachable, a refused key) is not saved,
   and the community keeps the place it had. It had saved the new words with no coordinates beside
   the old city, country and zone, a place made of two.

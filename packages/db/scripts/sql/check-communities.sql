@@ -658,4 +658,40 @@ begin
   update public.communities set vicinity = '' where id = 'zzpub';
   delete from public.community_vicinities where id = 'zz-greater-check';
 end $$;
+-- Taking an edit back is one decision: it goes back while the edit stands, and once another
+-- contributor has changed the field since, it is refused and nothing is written.
+do $$
+declare
+  contributor constant uuid := '00000000-0000-4000-8000-000000000055';
+  refused boolean;
+begin
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', contributor), true);
+  perform public.save_community('zzpub', '{"description": "first edit"}');
+  -- Undoing the first edit while it stands.
+  perform public.revert_community_edit('communities', '{"id": "zzpub"}', '{"description": "first edit"}',
+    'save_community', '{"p_id": "zzpub", "p_patch": {"description": "before"}}');
+  if (select description from public.communities where id = 'zzpub') <> 'before' then
+    raise exception 'an edit that still stood was not taken back';
+  end if;
+  -- Another contributor changes the field; the undo of the first edit is refused.
+  perform public.save_community('zzpub', '{"description": "second edit"}');
+  refused := false;
+  begin
+    perform public.revert_community_edit('communities', '{"id": "zzpub"}', '{"description": "before"}',
+      'save_community', '{"p_id": "zzpub", "p_patch": {"description": "first edit"}}');
+  exception when serialization_failure then refused := true;
+  end;
+  if not refused or (select description from public.communities where id = 'zzpub') <> 'second edit' then
+    raise exception 'an undo wrote over a change made since';
+  end if;
+  -- Nothing but an edit that goes back, and no one signed out.
+  refused := false;
+  begin
+    perform public.revert_community_edit('profiles', '{"id": "x"}', '{}', 'save_community', '{}');
+  exception when invalid_parameter_value then refused := true;
+  end;
+  if not refused then raise exception 'revert_community_edit took a table that is no community''s'; end if;
+  execute 'reset role';
+end $$;
 rollback;

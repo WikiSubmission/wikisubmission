@@ -89,18 +89,71 @@ const searchArgs = (s: SearchEntry) => ({
   p_client: "web",
 });
 
-/** A guest's history sent up to the account, each entry under its own id; false unless all went. */
+/** The most entries one batch carries (`record_history_batch`'s own most). */
+export const GUEST_BATCH = 500;
+
+/**
+ * A guest's history sent up to the account, a batch of `GUEST_BATCH` at a time, each entry under
+ * its own id; what is left is what did not arrive, for the next sign-in to send. An entry the
+ * account answered for is not left, whether kept, refused (removed, cleared, or history paused,
+ * which keeps none) or invalid. A batch that failed in transit is left whole, and the batches
+ * after it are not sent, so a guest's history is never sent past what failed.
+ */
 export async function recordGuest(guest: {
   visits: readonly Visit[];
   searches: readonly SearchEntry[];
-}) {
+}): Promise<{ visits: Visit[]; searches: SearchEntry[] }> {
   const db = browserAuth();
-  const sent = await Promise.all([
-    ...guest.visits.map((v) => db.rpc("record_reading", readingArgs(v))),
-    ...guest.searches.map((s) => db.rpc("record_search", searchArgs(s))),
-  ]);
-  return sent.every((r) => !r.error);
+  const entries = [
+    ...guest.visits.map((v) => ({ visit: v })),
+    ...guest.searches.map((s) => ({ search: s })),
+  ];
+  for (let at = 0; at < entries.length; at += GUEST_BATCH) {
+    const batch = entries.slice(at, at + GUEST_BATCH);
+    const visits = batch.flatMap((e) => ("visit" in e ? [e.visit] : []));
+    const searches = batch.flatMap((e) => ("search" in e ? [e.search] : []));
+    const { error } = await db
+      .rpc("record_history_batch", {
+        p_visits: visits.map(batchVisit),
+        p_searches: searches.map(batchSearch),
+      })
+      .then(
+        (r) => r,
+        (e: unknown) => ({ error: e }),
+      );
+    if (error) {
+      const left = entries.slice(at);
+      return {
+        visits: left.flatMap((e) => ("visit" in e ? [e.visit] : [])),
+        searches: left.flatMap((e) => ("search" in e ? [e.search] : [])),
+      };
+    }
+  }
+  return { visits: [], searches: [] };
 }
+
+const batchVisit = (v: Visit) => ({
+  id: v.id,
+  kind: v.kind,
+  ref: v.ref,
+  started_at: v.started_at,
+  last_at: v.last_at,
+  seconds: v.seconds,
+  progress: v.progress,
+  reached: v.reached,
+  began: v.began,
+  listened: v.listened,
+  client: "web",
+});
+
+const batchSearch = (s: SearchEntry) => ({
+  id: s.id,
+  query: s.query,
+  scope: s.scope,
+  searched_at: s.searched_at,
+  opened: s.opened,
+  client: "web",
+});
 
 /** A request to the database that outlives the page, for the sends as it goes away. */
 function beacon(token: string | null, fn: string, args: Record<string, unknown>) {

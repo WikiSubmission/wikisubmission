@@ -228,7 +228,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     (async () => {
       const guest = readGuest();
       if (guest.visits.length || guest.searches.length) {
-        if (await recordGuest(guest)) writeGuest([], []);
+        const left = await recordGuest(guest);
+        writeGuest(left.visits, left.searches);
       }
       const account = await readAccount();
       if (!live) return;

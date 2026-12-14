@@ -386,6 +386,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-14: An address whose lookup failed (the map unreachable, a refused key) is not saved,
+  and the community keeps the place it had. It had saved the new words with no coordinates beside
+  the old city, country and zone, a place made of two.
 - 2026-12-13: At Sarim's request, a back pill stands just above the title of an area, a vicinity
   and a place, beside the Communities bar's trail, as the apps' back button stands.
 

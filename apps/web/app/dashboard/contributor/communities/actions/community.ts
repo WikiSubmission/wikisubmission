@@ -83,11 +83,21 @@ export async function setCommunity(
         : null
       : refused(COMMUNITY_FIELDS, key, value);
   if (wrong) return wrong;
+  // A map that could not be reached is not an address that matched nothing: the community keeps
+  // the place it had, whole, rather than take the new words beside the old city and zone.
+  const placed =
+    key === "address"
+      ? await geocode(value).then(
+          (g) => ({ g }),
+          () => null,
+        )
+      : { g: null };
+  if (!placed) return "The map could not be reached, so the address was not changed. Try again.";
   const db = await authClient();
   const patch =
     key === "address"
       ? await (async () => {
-          const g = await geocode(value).catch(() => null);
+          const g = placed.g;
           return g
             ? {
                 address: g.address,

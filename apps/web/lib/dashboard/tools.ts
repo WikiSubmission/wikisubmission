@@ -109,7 +109,7 @@ export const TABS = [
   },
   {
     id: "notices",
-    // What the site and the app tell readers; a reader's own list of them is their Notices.
+    // What the site and the apps tell readers; a reader's own list of them is their Notices.
     title: "Alerts",
     href: section("developer", "notices"),
     minimum: "developer",
@@ -117,7 +117,7 @@ export const TABS = [
   },
   {
     id: "whats-new",
-    // What a version of the app brought, shown once after updating; an alert is for a span of time.
+    // What a version of the apps brought, shown once after updating; an alert is for a span of time.
     title: "What's New",
     href: section("developer", "whats-new"),
     minimum: "developer",
@@ -484,7 +484,7 @@ export const TOOLS = [
     root: true,
     title: "Alerts",
     description:
-      "What the site and the app tell readers: the strip atop the site, cards on the account, and the list. Admins write, change and retire them.",
+      "What the site and the apps tell readers: the strip atop the site, cards on the account, and the list. Admins write, change and retire them.",
     tab: "notices",
     minimum: "developer",
     changes: "admin",
@@ -495,7 +495,7 @@ export const TOOLS = [
     root: true,
     title: "What's New",
     description:
-      "What each version of the app brought: an edition of a few features, shown once after updating and kept in Settings. Admins write and publish them.",
+      "What each version of the apps brought: an edition of a few features, shown once after updating and kept in Settings. Admins write and publish them.",
     tab: "whats-new",
     minimum: "developer",
     changes: "admin",

@@ -18,7 +18,7 @@ export function EditionPreview({
   features: Feature[];
 }) {
   return (
-    <Group id="preview-app" title="In the app">
+    <Group id="preview-app" title="In the apps">
       <VStack width="status" spacing="xs" className="w-full">
         <Text as="p" font="caption" color="secondary">
           Version {version}

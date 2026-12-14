@@ -38,7 +38,7 @@ const draftOf = (f: Feature): FeatureDraft => ({
 });
 
 /**
- * An edition's features as a table, in the order the app draws them, dragged into place by their
+ * An edition's features as a table, in the order the apps draw them, dragged into place by their
  * grips: each row opens its dialog (its name, its line, its symbol with the app's usual ones
  * beneath, a picture's address and the page it opens), where it is also removed; the pill adds
  * one, in the cutout while there are none and beneath the table after, until the edition is full.
@@ -167,7 +167,7 @@ export function FeatureList({
                 spellCheck={false}
                 onChange={(e) => set("symbol")(e.target.value)}
               />
-              <OptionList aria-label="Symbols the app uses">
+              <OptionList aria-label="Symbols the iPhone app uses">
                 {SYMBOLS.map((s) => (
                   <Option
                     key={s.name}

@@ -66,7 +66,7 @@ import type { NoticeRow } from "./reads";
  * page within the sheet; then where it shows, and for the app its versions. Message is its title,
  * its message in a little Markdown, its link and button, its priority (where it stands) and
  * whether readers may close it. Review says who sees it and where, whether it is shown and when it
- * holds, with every place it is seen on the site and in the app. The foot holds Back and Next, and
+ * holds, with every place it is seen on the site and in the apps. The foot holds Back and Next, and
  * on the last step Add notice or Save; a refusal says why in a toast. Versions are judged when
  * Next is pressed, and the foot says why the step holds, so nothing swaps as they are typed.
  */

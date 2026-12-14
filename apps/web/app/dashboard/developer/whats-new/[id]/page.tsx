@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Params) {
     kind: "page",
     title: "Edition",
     description:
-      "One edition of What's New: its version, its title, whether it is published, and its features in the order the app draws them.",
+      "One edition of What's New: its version, its title, whether it is published, and its features in the order the apps draw them.",
     path: editionHref((await params).id),
     index: false,
   });
@@ -49,7 +49,7 @@ export default async function EditionSheet({ params }: Params) {
           <div className="me-auto">
             <RemoveRecord
               label="Remove edition"
-              note={`Version ${e.version}'s edition will be gone from the app and this list.`}
+              note={`Version ${e.version}'s edition will be gone from the apps and this list.`}
               remove={removeEdition.bind(null, e.id)}
               back={tool.href}
             />

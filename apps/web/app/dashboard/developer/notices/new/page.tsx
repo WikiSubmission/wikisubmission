@@ -10,7 +10,7 @@ export const metadata = pageMeta({
   kind: "page",
   title: "New alert",
   description:
-    "A notice for a group or for people chosen by name, on the site, in the app or both.",
+    "A notice for a group or for people chosen by name, on the site, in the apps or everywhere.",
   path: newNoticeHref(),
   index: false,
 });

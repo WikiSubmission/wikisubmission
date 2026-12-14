@@ -31,7 +31,7 @@ function Seen({ where, children }: { where: string; children: ReactNode }) {
 /**
  * Every place a notice is seen, by platform: on the site the strip atop every page for a high one,
  * the card at the head of the profile for a normal or high one, and the list under Notices for a
- * low one or one closed; in the app the card at the head of Settings and the list under Notices.
+ * low one or one closed; in the apps the card at the head of Settings and the list under Notices.
  * The app's card is the site's, and reads the same Markdown.
  */
 export function NoticePreviews({ title, body, priority, action, dismissible, where }: NoticeLook) {
@@ -81,7 +81,7 @@ export function NoticePreviews({ title, body, priority, action, dismissible, whe
         </Group>
       ) : null}
       {app ? (
-        <Group id="preview-app" title="In the app">
+        <Group id="preview-app" title="In the apps">
           <VStack spacing="md">
             {card ? (
               <Seen where="At the head of Settings">

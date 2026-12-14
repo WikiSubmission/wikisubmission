@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Params) {
 /**
  * One notice, in the sheet: Shown, the switch that puts it before readers; who it is for (each
  * person chosen by name opening their member card) and where; its priority, whether it may be
- * closed and when it holds; then every place it is seen, on the site and in the app; and, for an
+ * closed and when it holds; then every place it is seen, on the site and in the apps; and, for an
  * admin, the sheet's foot: Remove alert at its leading end, asked first, and Edit, which opens the
  * composer's steps filled in.
  */
@@ -54,7 +54,7 @@ export default async function NoticeSheet({ params }: Params) {
           <div className="me-auto">
             <RemoveRecord
               label="Remove alert"
-              note={`${n.title} will be gone from the site, the app and this list.`}
+              note={`${n.title} will be gone from the site, the apps and this list.`}
               remove={removeNotice.bind(null, n.id)}
               back={tool.href}
             />

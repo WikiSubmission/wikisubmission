@@ -111,7 +111,7 @@ export default async function TrackSheet({ params, searchParams }: Params & Sear
             name="Live"
             detail={
               ready || s.published
-                ? "Listeners hear it on the site and in the app."
+                ? "Listeners hear it on the site and in the apps."
                 : `Still needs ${listed.format(lacking)}.`
             }
           >

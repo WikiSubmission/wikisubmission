@@ -33,7 +33,13 @@ import { utcDay } from "../../lib/daily/days";
 import { libraryFront } from "../../lib/library/front";
 import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
 import { tracks } from "../../lib/music/catalog";
-import { getAppendices, getChapters, getChatOpenings, getSuggestions } from "../../lib/quran";
+import {
+  getAppendices,
+  getChapters,
+  getChatOpenings,
+  getDocuments,
+  getSuggestions,
+} from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
 import {
   bookmarksHref,
@@ -110,9 +116,10 @@ export async function BookSection({ treatment, ask = false }: Placed & { ask?: b
 /** The book section's heading, chips, rows, ways in, day's row and Recent, inside its band. */
 async function BookShelves({ ask = false }: { ask?: boolean }) {
   const day = utcDay();
-  const [chapters, appendices, subjects, chosen] = await Promise.all([
+  const [chapters, appendices, documents, subjects, chosen] = await Promise.all([
     getChapters(),
     getAppendices(),
+    getDocuments(),
     getTopicsOrNone(),
     getSuggestions(day),
   ]);
@@ -165,7 +172,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
             {
               id: "appendices",
               label: DOCUMENTS.appendices,
-              row: withActions(<DocumentShelf appendices={appendices} />),
+              row: withActions(<DocumentShelf documents={documents} />),
             },
             ...(kinds.length
               ? [

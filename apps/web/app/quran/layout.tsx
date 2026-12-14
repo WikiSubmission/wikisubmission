@@ -9,6 +9,7 @@ import {
   getAppendices,
   getChapters,
   getChatOpenings,
+  getDocuments,
   getReciters,
   getSuggestions,
 } from "../../lib/quran";
@@ -35,9 +36,10 @@ export default async function QuranLayout({ children }: { children: ReactNode })
   const day = utcDay();
   // The questions the daily run chose open the chat too, so its openers are the front page's,
   // read with them in one request.
-  const [chapters, appendices, chosen, openers, topics, reciters] = await Promise.all([
+  const [chapters, appendices, documents, chosen, openers, topics, reciters] = await Promise.all([
     getChapters("english"),
     getAppendices(),
+    getDocuments(),
     getSuggestions(day),
     getChatOpenings(day),
     getTopicsOrNone(),
@@ -62,6 +64,7 @@ export default async function QuranLayout({ children }: { children: ReactNode })
                 day={day}
                 chapters={chapters}
                 appendices={appendices}
+                documents={documents}
                 suggestions={suggestions}
                 topics={topics}
               />

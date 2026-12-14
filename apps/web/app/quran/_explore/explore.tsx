@@ -23,7 +23,12 @@ import {
   VStack,
 } from "@ws/ui";
 import type { ReactNode } from "react";
-import { DocumentShelf, SubjectExplore, subjectKinds } from "../../../components/book-shelves";
+import {
+  DocumentShelf,
+  type DocumentSummary,
+  SubjectExplore,
+  subjectKinds,
+} from "../../../components/book-shelves";
 import { LanguagesButton } from "../../../components/reader/languages-button";
 import { RandomVerseButton } from "../../../components/reader/random-verse";
 import { ShownSuraShelf } from "../../../components/reader/shown-sura-shelf";
@@ -91,6 +96,7 @@ export function Explore({
   day,
   chapters,
   appendices,
+  documents,
   suggestions,
   topics,
 }: {
@@ -99,6 +105,8 @@ export function Explore({
   /** With each one's place in revelation, so the shelf can stand as revealed. */
   chapters: (ChapterSummary & { revelationOrder?: number | null })[];
   appendices: ReadonlyArray<{ number: number; title: string }>;
+  /** The introduction and the appendices with their opening words, for their cards. */
+  documents: DocumentSummary[];
   suggestions: Omit<Suggestion, "generatedAt">[];
   /** The Library's topics with how many positions readers may see under each, most first. */
   topics: TopicSummary[];
@@ -198,7 +206,7 @@ export function Explore({
           list="Appendices as a list"
           listHref={withView(appendicesHref(plainState), "list")}
         >
-          <DocumentShelf appendices={appendices} />
+          <DocumentShelf documents={documents} />
         </BookRow>
       </Section>
       {kinds.length ? (

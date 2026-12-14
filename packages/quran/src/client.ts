@@ -628,6 +628,26 @@ export function createQuran(db: WsClient) {
   }
 
   /**
+   * The introduction and every appendix in the book's order, each with its opening words, for
+   * a shelf of their cards: the introduction has no number.
+   */
+  async function documents(): Promise<
+    Array<{ key: string; number: number | undefined; title: string; preview: string }>
+  > {
+    const { data, error } = await db
+      .from("quran_documents")
+      .select("key, appendix_number, title, preview")
+      .order("position");
+    if (error) throw fail("documents", error);
+    return data.map((d) => ({
+      key: d.key,
+      number: d.appendix_number ?? undefined,
+      title: withoutReference(d.title),
+      preview: stripSentinels(d.preview ?? ""),
+    }));
+  }
+
+  /**
    * A document's blocks in order, a page at a time: the API cuts every read to its row cap
    * without saying so, and a `.limit()` past the cap does not raise it. The count says when the
    * last page is in, whatever the cap is.
@@ -769,6 +789,7 @@ export function createQuran(db: WsClient) {
     verseNotes,
     verseTexts,
     appendices,
+    documents,
     document,
     figure,
   };

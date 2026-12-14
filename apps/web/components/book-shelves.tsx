@@ -1,4 +1,17 @@
-import { CoverLink, Grid, GridGlyph, MoreLink, Row, Shelf, shuffle, VStack } from "@ws/ui";
+import {
+  CoverLink,
+  cn,
+  focusRing,
+  Grid,
+  GridGlyph,
+  LinkElement,
+  MoreLink,
+  Row,
+  Shelf,
+  shuffle,
+  Text,
+  VStack,
+} from "@ws/ui";
 import { subjectTone } from "../lib/quran/chapter-tile";
 import type { TopicSummary } from "../lib/quran/topics";
 import {
@@ -49,51 +62,64 @@ export function SuraShelf({
   );
 }
 
+/** The introduction or an appendix as its card shows it; the introduction has no number. */
+export interface DocumentSummary {
+  key: string;
+  number: number | undefined;
+  title: string;
+  preview: string;
+}
+
 /**
- * The introduction, then every appendix by number, each number on its painting,
- * four to a column, the columns wider than the suras' for the longer titles,
- * scrolling sideways in order.
+ * The introduction, then every appendix by number, each a card shaped for an essay rather than a
+ * row: its painting wide with its number on it, its title, then its opening words, so a reader
+ * sees what it argues before opening it. One row that scrolls sideways, in order.
  */
-export function DocumentShelf({
-  appendices,
-}: {
-  appendices: ReadonlyArray<{ number: number; title: string }>;
-}) {
-  const documents = [
-    {
-      key: "introduction",
-      href: introductionHref(plainState),
-      title: DOCUMENTS.introduction,
-      number: undefined,
-    },
-    ...appendices.map((a) => ({
-      key: `appendix-${a.number}`,
-      href: appendixHref(plainState, a.number),
-      title: a.title,
-      number: a.number,
-    })),
-  ];
+export function DocumentShelf({ documents }: { documents: readonly DocumentSummary[] }) {
   return (
-    <Shelf
-      label={DOCUMENTS.documents}
-      size="extraLarge"
-      rows={4}
-      flow="column"
-      className="book-shelf"
-    >
+    <Shelf label={DOCUMENTS.documents} size="large">
       {documents.map((d) => (
-        <Row
-          key={d.key}
-          href={d.href}
-          size="large"
-          artworkNumber={d.number}
-          className="rounded-control px-xs py-sm"
-          artwork={<DocumentArtwork id={d.key} number={d.number} />}
-          title={d.title}
-          wrap
-        />
+        <DocumentCard key={d.key} document={d} />
       ))}
     </Shelf>
+  );
+}
+
+function DocumentCard({ document: d }: { document: DocumentSummary }) {
+  const href =
+    d.number === undefined ? introductionHref(plainState) : appendixHref(plainState, d.number);
+  return (
+    <LinkElement href={href} className={cn("group flex flex-col gap-sm rounded-card", focusRing)}>
+      <span className="artwork-edge relative aspect-video overflow-hidden rounded-card bg-fill">
+        <span aria-hidden className="absolute inset-0">
+          <DocumentArtwork
+            id={d.key}
+            number={d.number}
+            sizes="(min-width: 64rem) 25vw, (min-width: 48rem) 33vw, 66vw"
+          />
+        </span>
+        {d.number !== undefined ? (
+          <Text
+            as="span"
+            font="title"
+            color="on-tile"
+            className="artwork-number absolute inset-0 flex items-end justify-end px-md tabular-nums"
+          >
+            {d.number}
+          </Text>
+        ) : null}
+      </span>
+      <span className="flex flex-col gap-xs">
+        <Text as="span" font="heading" color="primary" className="line-clamp-2">
+          {d.title}
+        </Text>
+        {d.preview ? (
+          <Text as="span" font="subhead" color="secondary" className="line-clamp-3">
+            {d.preview}
+          </Text>
+        ) : null}
+      </span>
+    </LinkElement>
   );
 }
 

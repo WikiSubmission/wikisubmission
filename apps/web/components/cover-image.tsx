@@ -36,18 +36,17 @@ export function RowArtwork({
   seed,
   kind,
   tone,
+  sizes = "auto, 44px", // tokens-allow: a responsive image hint for the browser, not a visual value
 }: {
   art: Cover | undefined;
   seed: string;
   kind?: GeometryKind | undefined;
   tone?: GeometryTone | undefined;
+  /** How wide the painting is drawn, for the browser's choice of file; a row's square by default. */
+  sizes?: string;
 }) {
   return art ? (
-    <CoverImage
-      src={art}
-      className="object-cover"
-      sizes="auto, 44px" // tokens-allow: a responsive image hint for the browser, not a visual value
-    />
+    <CoverImage src={art} className="object-cover" sizes={sizes} />
   ) : (
     <Geometry
       seed={seed}
@@ -63,9 +62,18 @@ export const SuraArtwork = ({ number }: { number: number }) => (
   <RowArtwork art={cover("sura", number)} seed={`sura-${number}`} />
 );
 
-/** The introduction's or an appendix's painting at a row's size, on its tile until it is made. */
-export const DocumentArtwork = ({ id, number }: { id: string; number?: number | undefined }) => (
+/** The introduction's or an appendix's painting, at a row's size unless `sizes` says, on its tile until it is made. */
+export const DocumentArtwork = ({
+  id,
+  number,
+  sizes,
+}: {
+  id: string;
+  number?: number | undefined;
+  sizes?: string;
+}) => (
   <RowArtwork
+    {...(sizes ? { sizes } : {})}
     art={cover(id)}
     seed={DOCUMENT_TILE.seed}
     kind={DOCUMENT_TILE.pattern}

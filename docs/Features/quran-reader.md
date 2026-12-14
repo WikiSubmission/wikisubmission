@@ -11,15 +11,20 @@ reads verse by verse or as prose, with every word and root open to study; see
 `reading-modes.md`.
 
 On Home and the Quran front page, the 114 chapters fill six rows of nineteen, ordered down
-each column. The introduction and appendices keep four rows to allow for longer titles.
-Each number sits over the lower right of its painting. The introduction has no number.
-Pointing at a row gives it a soft fill while the surrounding rows stay unchanged.
-Wide screens show four chapter columns or two and a half appendix columns.
+each column. Each number sits over the lower right of its painting. Pointing at a row gives it
+a soft fill while the surrounding rows stay unchanged. Wide screens show four chapter columns.
 The shelves use larger paintings and titles than the full lists.
-The numbers stay legible. The iOS and Android apps' Quran tab and Explore set their shelves the
-same way: six chapters or four documents to a column, the larger painting with its number on it,
-the title in `lead`. An iPad pointer lights a row, as the site's hover does. The full directories
-and the apps' sheets and search keep their compact list rows.
+
+The introduction and the appendices are cards in one row, shaped for an essay
+(`DocumentShelf`): the painting wide with the appendix's number on it, the title, then the
+opening words (`preview`, read with `getDocuments`), four to a wide screen. The introduction
+has no number.
+
+The iOS and Android apps' Quran tab and Explore set the chapters' shelf the same way: six to a
+column, the larger painting with its number on it, the title in `lead`; their documents are
+still rows, four to a column, with the number on the painting. An iPad pointer lights a row, as
+the site's hover does. The full directories and the apps' sheets and search keep their compact
+list rows.
 
 ## Where it lives
 

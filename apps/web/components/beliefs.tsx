@@ -5,7 +5,7 @@ import { plainState, verseHref } from "../lib/reader/href";
 function Belief({ tenet }: { tenet: Tenet }) {
   const { title, body, more, graphic, chapter, verse } = tenet;
   return (
-    <Card padding="lg" className="flex flex-col gap-md pb-md md:gap-lg md:p-xl md:pb-lg">
+    <Card padding="md" className="flex flex-col gap-sm md:gap-md md:p-lg md:pb-md">
       {/* The title the card's whole width, so it breaks evenly; the drawing beside the summary,
           whose lines bear a narrower measure. Beside the title, it broke a title into three. */}
       <Text as="h3" font="title" className="text-balance">

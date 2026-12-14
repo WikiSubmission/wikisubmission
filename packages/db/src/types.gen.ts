@@ -707,6 +707,34 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"history_cleared": {
+                  Row: {
+                    "cleared_at": string,"since": string | null,"user_id": string,"what": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleared_at"?: string,"since"?: string | null,"user_id": string,"what": string
+                  }
+                  Update: {
+                    "cleared_at"?: string,"since"?: string | null,"user_id"?: string,"what"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"history_forgotten": {
+                  Row: {
+                    "forgotten_at": string,"id": string,"user_id": string,"what": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "forgotten_at"?: string,"id": string,"user_id": string,"what": string
+                  }
+                  Update: {
+                    "forgotten_at"?: string,"id"?: string,"user_id"?: string,"what"?: string
+                  }
+                  Relationships: [
+
+                  ]
                 },"legacy_accounts": {
                   Row: {
                     "apple_sub": string | null,"bookmarks": NonNullable<Json>,"claimed_at": string | null,"claimed_by": string | null,"created_at": string,"email": string,"google_sub": string | null,"id": string
@@ -2131,8 +2159,17 @@ isOneToOne: false
 "has_role":
 { Args: { "minimum": Database["public"]['Enums']["app_role"] }; Returns: boolean
                            },
+"history_memory":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "history_paused":
 { Args: { "p_user": string }; Returns: boolean
+                           },
+"history_reading_cut":
+{ Args: { "p_id": string,"p_last": string,"p_started": string,"p_user": string }; Returns: string
+                           },
+"history_search_refused":
+{ Args: { "p_id": string,"p_searched": string,"p_user": string }; Returns: boolean
                            },
 "import_ai_conversation":
 { Args: { "p_conversation": string,"p_messages": Json,"p_scope": string }; Returns: undefined
@@ -2357,6 +2394,9 @@ isOneToOne: false
                            },
 "recheck_ai_evidence":
 { Args: { "p_work": string }; Returns: undefined
+                           },
+"record_history_batch":
+{ Args: { "p_searches"?: Json,"p_visits"?: Json }; Returns: Json
                            },
 "record_offsite_copy":
 { Args: { "p_bytes": number,"p_name": string }; Returns: undefined

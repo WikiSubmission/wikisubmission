@@ -2,7 +2,8 @@
 -- a reader without a sign-in keeps none; a member's visit grows under its id and never shrinks; a
 -- search keeps the result it opened; nothing is kept while history is paused; forgetting takes
 -- what it names and no one else's; a browser writes none directly; a malformed reference is
--- refused; and an account keeps at most 50,000 visits. Its own rows only; everything is made for
+-- refused; an account keeps at most 50,000 visits; and what a member removed or cleared is not
+-- kept again from a late copy, while a visit still open at a clear keeps what came after it. Its own rows only; everything is made for
 -- the test and rolled back with it.
 begin;
 insert into auth.users (id, email, aud, role, instance_id) values
@@ -152,6 +153,120 @@ begin
   execute 'reset role';
   select count(*) into n from public.reading_history where user_id = member_id;
   if n <> 50000 then raise exception 'an account kept % visits', n; end if;
+end;
+$$;
+-- What a member let go stays gone: a late copy of a removed visit or search, or of anything a
+-- clear covered, is refused, a visit open across the clear keeps only what came after it, and a
+-- new visit is kept as ever. A clear is moved back in time by hand, since now() stands still in
+-- one transaction.
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-4000-8000-000000000073', 'history-forget@check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+do $$
+declare
+  me constant uuid := '00000000-0000-4000-8000-000000000073';
+  removed constant uuid := '00000000-0000-4000-8000-0000000007c1';
+  covered constant uuid := '00000000-0000-4000-8000-0000000007c2';
+  open_visit constant uuid := '00000000-0000-4000-8000-0000000007c3';
+  older constant uuid := '00000000-0000-4000-8000-0000000007c4';
+  gone_search constant uuid := '00000000-0000-4000-8000-0000000007c5';
+  kept public.reading_history;
+  ok boolean;
+begin
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', me, 'role', 'authenticated')::text, true);
+
+  perform public.record_reading(removed, 'chapter', '3', now() - interval '20 minutes', now() - interval '19 minutes', 60);
+  perform public.forget_history_entry('reading', removed);
+  ok := public.record_reading(removed, 'chapter', '3', now() - interval '20 minutes', now() - interval '18 minutes', 90);
+  if ok or exists (select 1 from public.reading_history where id = removed) then
+    raise exception 'a removed visit came back from a late copy';
+  end if;
+
+  perform public.record_search(gone_search, 'mercy', '', now() - interval '20 minutes');
+  perform public.forget_history_entry('searches', gone_search);
+  perform public.record_search(gone_search, 'mercy', '', now() - interval '20 minutes', '2:255');
+  if exists (select 1 from public.search_history where id = gone_search) then
+    raise exception 'a removed search came back from a late copy';
+  end if;
+
+  -- The last hour cleared, five minutes ago.
+  perform public.forget_history('all', now() - interval '1 hour');
+  execute 'reset role';
+  update public.history_cleared set cleared_at = now() - interval '5 minutes' where user_id = me;
+  execute 'set local role authenticated';
+
+  ok := public.record_reading(covered, 'chapter', '4', now() - interval '30 minutes', now() - interval '10 minutes', 600);
+  if ok or exists (select 1 from public.reading_history where id = covered) then
+    raise exception 'a visit inside a cleared span came back from a late copy';
+  end if;
+
+  ok := public.record_reading(open_visit, 'chapter', '5', now() - interval '30 minutes', now(), 1800);
+  select * into kept from public.reading_history where id = open_visit;
+  if not ok or kept.id is null then raise exception 'a visit read on past a clear was not kept'; end if;
+  if kept.started_at <> now() - interval '5 minutes' or kept.seconds > 300 then
+    raise exception 'a visit open at a clear kept what came before it: % %', kept.started_at, kept.seconds;
+  end if;
+
+  -- Older than the span cleared: not what the clear named.
+  ok := public.record_reading(older, 'chapter', '6', now() - interval '3 hours', now() - interval '2 hours', 60);
+  if not ok then raise exception 'a visit older than the span cleared was refused'; end if;
+
+  if public.record_search(gen_random_uuid(), 'light', '', now() - interval '20 minutes') then
+    raise exception 'a search inside a cleared span was kept';
+  end if;
+  if not public.record_reading(gen_random_uuid(), 'chapter', '7', now(), now(), 5)
+    or not public.record_search(gen_random_uuid(), 'peace') then
+    raise exception 'a new visit or search after the clear was refused';
+  end if;
+
+  -- Neither the browser's roles nor another member reads what was let go.
+  ok := false;
+  begin
+    perform 1 from public.history_forgotten;
+  exception when insufficient_privilege then ok := true;
+  end;
+  if not ok then raise exception 'a member could read history_forgotten'; end if;
+  execute 'reset role';
+end;
+$$;
+-- A guest's history in one call: each entry's outcome, kept, refused or invalid, a malformed one
+-- costing the rest nothing; a paused account keeps none and says so.
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-4000-8000-000000000074', 'history-batch@check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+do $$
+declare
+  me constant uuid := '00000000-0000-4000-8000-000000000074';
+  good constant uuid := '00000000-0000-4000-8000-0000000007d1';
+  bad constant uuid := '00000000-0000-4000-8000-0000000007d2';
+  gone constant uuid := '00000000-0000-4000-8000-0000000007d3';
+  asked constant uuid := '00000000-0000-4000-8000-0000000007d4';
+  answer jsonb;
+begin
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', me, 'role', 'authenticated')::text, true);
+  perform public.record_reading(gone, 'chapter', '9', now() - interval '1 hour', now() - interval '59 minutes', 30);
+  perform public.forget_history_entry('reading', gone);
+  answer := public.record_history_batch(
+    jsonb_build_array(
+      jsonb_build_object('id', good, 'kind', 'chapter', 'ref', '2', 'started_at', now() - interval '1 hour',
+        'last_at', now() - interval '50 minutes', 'seconds', 120, 'listened', false),
+      jsonb_build_object('id', bad, 'kind', 'chapter', 'ref', '999', 'started_at', now(), 'last_at', now(), 'seconds', 1),
+      jsonb_build_object('id', gone, 'kind', 'chapter', 'ref', '9', 'started_at', now() - interval '1 hour',
+        'last_at', now() - interval '58 minutes', 'seconds', 60)),
+    jsonb_build_array(jsonb_build_object('id', asked, 'query', 'mercy', 'searched_at', now() - interval '1 hour')));
+  if answer->'visits'->>good::text <> 'kept' or answer->'visits'->>bad::text <> 'invalid'
+    or answer->'visits'->>gone::text <> 'refused' or answer->'searches'->>asked::text <> 'kept' then
+    raise exception 'a batch said %', answer;
+  end if;
+  if not exists (select 1 from public.reading_history where id = good)
+    or exists (select 1 from public.reading_history where id in (bad, gone)) then
+    raise exception 'a batch kept the wrong visits';
+  end if;
+  perform public.set_preference('history.paused', 'true'::jsonb);
+  answer := public.record_history_batch(jsonb_build_array(jsonb_build_object('id', gen_random_uuid(),
+    'kind', 'chapter', 'ref', '3', 'started_at', now(), 'last_at', now(), 'seconds', 5)));
+  if answer <> '{"paused": true}'::jsonb then raise exception 'a paused batch said %', answer; end if;
+  execute 'reset role';
 end;
 $$;
 rollback;

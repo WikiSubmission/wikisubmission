@@ -152,6 +152,14 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
+- 2026-12-14: What a member removes or clears stays gone. The account keeps a removed visit's or
+  search's id alone (`history_forgotten`) and each cleared span as a boundary (`history_cleared`),
+  for 90 days (`history_memory`), longer than a device is expected to hold a copy offline; a late
+  copy of what they cover is refused at `record_reading` and `record_search`, so the 4.0 app is
+  held to it too. A visit still open when a span is cleared keeps only what was read after. A
+  guest's history goes up at a sign-in in batches of 500 (`record_history_batch`), one outcome an
+  entry, and the browser keeps only what did not arrive. A paused account still keeps none of it,
+  as before. The 90 days are Claude's default, for Sarim to change.
 - 2026-12-14: On iOS a history file that does not read is moved aside (`history.json.unreadable`),
   and one protected until the first unlock is never saved over until it reads.
 - 2026-12-11: The Android app keeps history as the iOS app does, under its own `client`,

@@ -288,6 +288,51 @@ Deno.test("a library search needs words", async () => {
   assertEquals(res.status, 400);
 });
 
+Deno.test("a failure on a document already kept writes no hash back over it", async () => {
+  const real = globalThis.fetch;
+  const patches: Array<Record<string, unknown>> = [];
+  const posts: Array<Record<string, unknown>> = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = new Request(input, init);
+    const url = req.url;
+    if (url.includes("/rest/v1/ai_sources")) {
+      return Response.json([{ id: "appendices", kind: "appendix", settings: {}, enabled: true }]);
+    }
+    if (url.includes("/rest/v1/ai_documents")) {
+      if (req.method === "PATCH") {
+        patches.push(await req.json());
+        return Response.json([{ id: "doc-1" }]);
+      }
+      if (req.method === "POST") {
+        posts.push(await req.json());
+        return new Response(null, { status: 201 });
+      }
+      // Kept before, its hash on it; a rewrite that began cleared it, which the row holds.
+      return Response.json([
+        { id: "doc-1", key: "appendix-1", content_hash: "", meta: {}, last_error: null },
+      ]);
+    }
+    if (url.includes("/rest/v1/quran_documents")) {
+      return Response.json([{ key: "appendix-1", appendix_number: 1, title: "One God" }]);
+    }
+    if (url.includes("/rest/v1/quran_document_blocks")) {
+      return Response.json({ message: "the blocks table is away" }, { status: 500 });
+    }
+    return new Response("unexpected", { status: 500 });
+  }) as typeof fetch;
+  try {
+    const db = createClient("http://db.test", "service", { auth: { persistSession: false } });
+    const result = await indexLibrary(db, {});
+    assertEquals(result.documentsFailed, 1);
+    assertEquals(posts.length, 0);
+    assertEquals(patches.length, 1);
+    assertEquals("content_hash" in (patches[0] ?? {}), false);
+    assertEquals(String(patches[0]?.last_error).includes("the blocks table is away"), true);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 Deno.test("a document whose passages cannot be read keeps the failure on its row", async () => {
   const real = globalThis.fetch;
   const writes: Array<Record<string, unknown>> = [];

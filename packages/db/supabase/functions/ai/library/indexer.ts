@@ -140,10 +140,11 @@ async function writeDocument(
   stored: Stored | undefined,
   options: IndexOptions,
 ): Promise<number> {
-  // The row exists before its passages do, so a failure has somewhere to be recorded. Its version
-  // marks (the hash, the fingerprint, the embedding model) are written last, with the passages
-  // all in: a run that dies halfway leaves the old marks, and the next run reads the document
-  // again and finishes it, embedding only what the dead run had not.
+  // The row exists before its passages do, so a failure has somewhere to be recorded. Its hash is
+  // cleared as the rewrite begins and written again last, with the passages all in: a document
+  // with no hash is being written or was left unfinished, which the searches leave out, so a run
+  // that dies halfway never serves old passages beside new ones, and the next run, finding no
+  // hash, writes it again, embedding only what the dead run had not.
   const [doc] = await must(
     db
       .from("ai_documents")
@@ -154,7 +155,7 @@ async function writeDocument(
           title: input.title,
           url: input.url ?? null,
           meta: json(stored?.meta ?? input.meta ?? {}),
-          content_hash: stored?.content_hash ?? "",
+          content_hash: "",
         },
         { onConflict: "source_id,key" },
       )
@@ -271,6 +272,9 @@ async function writeDocument(
 /**
  * Keeps a document's failure on its row, where the dashboard shows it. A document never written
  * gets a row with no passages and no hash, so the failure is visible and the next run tries again.
+ * The hash is left as the row has it: whole passages under their own hash when the failure came
+ * before any was rewritten, none when a rewrite had begun, so a half-written document is never
+ * marked finished again.
  */
 async function noteFailure(
   db: Db,
@@ -279,19 +283,26 @@ async function noteFailure(
   stored: Stored | undefined,
   message: string,
 ) {
-  const { error } = await db.from("ai_documents").upsert(
-    {
-      source_id: source.id,
-      key: input.key,
-      title: input.title,
-      url: input.url ?? null,
-      meta: json(stored?.meta ?? input.meta ?? {}),
-      content_hash: stored?.content_hash ?? "",
-      last_error: message.slice(0, 2000),
-      last_error_at: new Date().toISOString(),
-    },
-    { onConflict: "source_id,key" },
-  );
+  const failure = {
+    title: input.title,
+    url: input.url ?? null,
+    meta: json(stored?.meta ?? input.meta ?? {}),
+    last_error: message.slice(0, 2000),
+    last_error_at: new Date().toISOString(),
+  };
+  const updated = await db
+    .from("ai_documents")
+    .update(failure)
+    .eq("source_id", source.id)
+    .eq("key", input.key)
+    .select("id");
+  if (!updated.error && updated.data?.length) return;
+  const { error } = await db
+    .from("ai_documents")
+    .upsert(
+      { ...failure, source_id: source.id, key: input.key, content_hash: "" },
+      { onConflict: "source_id,key" },
+    );
   if (error) warn("ai index: the failure was not recorded", `${input.key}: ${error.message}`);
 }
 

@@ -44,7 +44,7 @@ export function MusicHead({
   return (
     <div className="flex flex-col gap-md">
       {featured.length ? (
-        <Shelf label="Featured" size="extraLarge" close>
+        <Shelf label="Featured" size="large" close>
           {featured.map((t) => (
             <FeaturedCard key={t.id} track={t} list={featured} />
           ))}
@@ -84,7 +84,7 @@ function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track
         <Artwork src={track.artwork} seed={track.id} size="fill" glyph={false} className="h-full" />
       }
       size="fill"
-      sizes="(min-width: 1280px) 595px, (min-width: 768px) 50vw, 83vw" // tokens-allow: a responsive image hint for the browser, not a visual value
+      sizes="(min-width: 1280px) 400px, (min-width: 768px) 33vw, 66vw" // tokens-allow: a responsive image hint for the browser, not a visual value
       label={track.title}
       shade={Boolean(track.artwork)}
       mark={track.artwork ? null : <MusicGlyph className="size-icon-lg" />}

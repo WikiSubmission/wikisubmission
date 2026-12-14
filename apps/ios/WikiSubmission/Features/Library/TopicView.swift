@@ -3,13 +3,14 @@ import WSTokens
 
 /// A topic's page, as the site's (`/quran/topics/<slug>`) sets it, one page for a Library topic, a
 /// theme and a figure, its title large, as the system sets a page's: its parts as chips pinned under the bar (`RowChips`), a
-/// switch opening the part at its top, each only where it holds something and each with how much ("Library 332"). Overview: a theme's or a figure's account,
+/// switch opening the part at its top, each only where it holds something, each with its glyph and how much it holds ("Library 332"). Overview: a theme's or a figure's account,
 /// as kept, and what the Library teaches where an admin approved an entry, then its passages,
 /// each verse on the reader's card, a tap opening its sheet. Library: the
 /// statements its works make on it, a card a work under its title, pinned as it scrolls (the way to it), each
 /// statement the line that matters with its quotes numbered as notes beneath, each note the way to
 /// its place in the work. Works: every work filed under it. Library and Works narrow by kind of
-/// work from the toolbar's menu, All by default.
+/// work from the toolbar's menu, All by default. The toolbar's list button opens every topic as
+/// rows, as Explore's heading does, to go on to another.
 struct TopicView: View {
   let slug: String
   @Environment(Router.self) private var router
@@ -19,6 +20,7 @@ struct TopicView: View {
   @State private var part: TopicAPI.Part = .library
   @State private var kind: String?
   @State private var about: VerseKey?
+  @State private var browsing = false
   private let catalog = Catalog.shared
 
   var body: some View {
@@ -42,13 +44,16 @@ struct TopicView: View {
       .pinnedBar {
         let parts = topic.parts
         if parts.count > 1 {
-          RowChips(choices: parts.map { RowChoice(id: $0, title: topic.label($0)) }, chosen: part) { p in
+          RowChips(choices: parts.map { RowChoice(id: $0, title: $0.title, systemImage: $0.symbol, count: topic.count($0)) }, chosen: part) { p in
             withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { part = p }
           }
           .padding(.vertical, WSTokens.Space.xs)
         }
       }
       .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("All topics", systemImage: "list.bullet") { browsing = true }
+        }
         let kinds = part == .library ? topic.statementKinds : part == .works ? topic.workKinds : []
         if kinds.count > 1 {
           ToolbarItem(placement: .topBarTrailing) {
@@ -73,6 +78,7 @@ struct TopicView: View {
     .sheet(item: $about) { key in
       NavigationStack { VerseSheet(key: key) }
     }
+    .sheet(isPresented: $browsing) { BookSheet(shelf: .subjects, listed: true).environment(router) }
     .task { if topic.value == nil { await load() } }
   }
 
@@ -246,6 +252,15 @@ enum TopicAPI {
       case .works: String(localized: "Works")
       }
     }
+    /// Its glyph on the chip: the overview's as the sparkle an overview carries elsewhere, the
+    /// Library's as Search's Library filter.
+    var symbol: String {
+      switch self {
+      case .overview: "sparkles"
+      case .library: "books.vertical"
+      case .works: "book.closed"
+      }
+    }
   }
 
   struct Entry: Decodable, Hashable {
@@ -353,12 +368,12 @@ enum TopicAPI {
         filed.isEmpty ? nil : .works,
       ].compactMap { $0 }
     }
-    /// A part's name with how much it holds: "Library 332"; the overview alone.
-    func label(_ part: Part) -> String {
+    /// How much a part holds, told on its chip after its name ("Library 332"); none for the overview.
+    func count(_ part: Part) -> Int? {
       switch part {
-      case .overview: part.title
-      case .library: "\(part.title) \(statements)"
-      case .works: "\(part.title) \(filed.count)"
+      case .overview: nil
+      case .library: statements
+      case .works: filed.count
       }
     }
     var statementKinds: [Kind] {

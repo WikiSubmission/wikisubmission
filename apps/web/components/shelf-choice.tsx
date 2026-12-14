@@ -25,6 +25,8 @@ export function ShelfChoice({
   shelves: ReadonlyArray<{
     id: string;
     label: string;
+    /** A glyph before the chip's label. */
+    icon?: ReactNode;
     row: ReactNode;
     /** A control of the row's own at the chips' end, shown while the row is. */
     control?: ReactNode;
@@ -41,6 +43,7 @@ export function ShelfChoice({
           key={shelf.id}
           {...(size ? { size } : {})}
           selected={shelf.id === shown}
+          icon={shelf.icon}
           onClick={() => {
             if (shelf.id === shown) return;
             setShown(shelf.id);

@@ -76,8 +76,9 @@ export interface DocumentSummary {
  */
 export function DocumentShelf({ documents }: { documents: readonly DocumentSummary[] }) {
   return (
-    // Two rows filled a column at a time, as the app's appendices stand.
-    <Shelf label={DOCUMENTS.documents} size="large" rows={2} flow="column" cards>
+    // Wide cards, so a title stands whole, in two rows read in order along the first and then
+    // the second, as the app's appendices stand.
+    <Shelf label={DOCUMENTS.documents} size="extraLarge" rows={2} cards>
       {documents.map((d) => (
         <DocumentCard key={d.key} document={d} />
       ))}
@@ -94,11 +95,7 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
           the same height on every card, whether the title takes one line or two. */}
       <span className="artwork-edge relative aspect-video overflow-hidden rounded-card bg-fill">
         <span aria-hidden className="absolute inset-0">
-          <DocumentArtwork
-            id={d.key}
-            number={d.number}
-            sizes="(min-width: 64rem) 25vw, (min-width: 48rem) 33vw, 66vw"
-          />
+          <DocumentArtwork id={d.key} number={d.number} sizes="(min-width: 48rem) 50vw, 85vw" />
         </span>
         <span className="artwork-shade appearance-dark absolute inset-0 flex items-end justify-between gap-sm px-md">
           <Text as="span" font="heading" color="on-tile" className="line-clamp-3">
@@ -112,7 +109,7 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
         </span>
       </span>
       {d.preview ? (
-        <Text as="span" font="subhead" color="secondary" className="line-clamp-3">
+        <Text as="span" font="subhead" color="tertiary" className="line-clamp-2">
           {d.preview}
         </Text>
       ) : null}

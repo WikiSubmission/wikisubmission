@@ -57,8 +57,8 @@ fun Chip(
   }
 }
 
-/** A count beside a chip's label, as the iOS app sets it at 0.7. */
-private const val COUNT_ALPHA = 0.7f
+/** A count beside a chip's label, a step quieter than the name, so the two read apart. */
+private const val COUNT_ALPHA = 0.55f
 
 /** The glyph after a label is small, as the iOS app's `.imageScale(.small)`. */
 private const val AFTER_SHARE = 0.8f

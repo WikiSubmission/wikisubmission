@@ -258,11 +258,9 @@ struct ExploreHome: View {
           VStack(alignment: .leading, spacing: WSTokens.Space.md) {
             HStack(spacing: WSTokens.Space.sm) {
               RowChips(
-                choices: [
-                  RowChoice(id: BookShelf.chapters, title: String(localized: "Chapters")),
-                  RowChoice(id: .documents, title: String(localized: "Appendices")),
-                  RowChoice(id: .subjects, title: String(localized: "Explore")),
-                ],
+                choices: [BookShelf.chapters, .documents, .subjects].map {
+                  RowChoice(id: $0, title: $0.title, systemImage: $0.symbol)
+                },
                 chosen: bookShelf
               ) { shelf in choose(.book) { bookShelf = shelf } }
               // The suras' order at the chips' trailing end while the row shows them, as the

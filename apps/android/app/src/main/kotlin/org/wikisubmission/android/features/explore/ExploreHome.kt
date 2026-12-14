@@ -138,7 +138,12 @@ class ExploreWays(
 )
 
 /** Which of the book the Final Testament's row holds, as the iOS app's `BookShelf` there. */
-private enum class BookChoice(val title: Int) { Chapters(R.string.chapters), Documents(R.string.appendices), Subjects(R.string.explore) }
+/** The book's chips, each with its glyph, as the iOS app's `BookShelf`. */
+private enum class BookChoice(val title: Int, val glyph: Int) {
+  Chapters(R.string.chapters, R.drawable.book_outline),
+  Documents(R.string.appendices, R.drawable.document_glyph),
+  Subjects(R.string.explore, R.drawable.grid_glyph),
+}
 
 /**
  * The front of the app, as the iOS app's `ExploreHome`: an opening over the turning meridians that
@@ -310,7 +315,7 @@ private fun BookSection(
           Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = WSTokens.Space.pageMargin, end = WSTokens.Space.sm),
           horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
         ) {
-          for (choice in BookChoice.entries) Chip(stringResource(choice.title), choice == shelf, { shelf = choice })
+          for (choice in BookChoice.entries) Chip(stringResource(choice.title), choice == shelf, { shelf = choice }, glyph = choice.glyph)
         }
         if (shelf == BookChoice.Chapters) SuraOrderButton(order, ordering::set, glass = true)
       }
@@ -318,7 +323,7 @@ private fun BookSection(
         BookChoice.Chapters -> RowShelf(order.ordered(all), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { ways.onSura(chapter.number) }, shelf = true) }
         BookChoice.Documents ->
           LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { found ->
-            CardShelf(found, wide = false) { document, mod -> DocumentCard(document, onClick = { ways.onDocument(document.key) }, mod) }
+            CardShelf(found, wide = true, rows = 2, across = true) { document, mod -> DocumentCard(document, onClick = { ways.onDocument(document.key) }, mod) }
           }
         BookChoice.Subjects -> SubjectWall(topics, ways)
       }

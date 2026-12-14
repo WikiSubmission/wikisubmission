@@ -1,11 +1,13 @@
 import SwiftUI
 import WSTokens
 
-/// One of a row's choices: what its chip says, and its glyph where it has one.
+/// One of a row's choices: what its chip says, its glyph where it has one, and how much it holds
+/// where that is told ("Library 96"), the count a step quieter than the name.
 struct RowChoice<ID: Hashable>: Identifiable {
   let id: ID
   let title: String
   var systemImage: String?
+  var count: Int?
 }
 
 /// A row's choices, the app's filter wherever a list or a shelf narrows: one at a time, drawn as the

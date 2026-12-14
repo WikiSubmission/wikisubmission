@@ -12,12 +12,14 @@ reads verse by verse or as prose, with every word and root open to study; see
 
 On Home and the Quran front page, the 114 chapters fill four rows, ordered down each column,
 each a list row: its painting with its number over the lower right, its name and its name as it
-is said. On a phone a column takes nearly the width, so every name reads whole and only the
-next column's paintings show at the edge. Pointing at a row gives it a soft fill.
+is said. On a phone a column takes a tile's share, the next column's names showing at the edge.
+Pointing at a row gives it a soft fill. The chips that choose the book's row (Chapters,
+Appendices, Explore) each carry a glyph: a book, a page, a grid.
 
-The introduction and the appendices are cards in two rows, filled a column at a time, shaped
-for an essay (`DocumentShelf`): the painting wide with the appendix's number on it, the title,
-then the opening words (`preview`, read with `getDocuments`), four columns to a wide screen. The title and number
+The introduction and the appendices are wide cards in two rows, read in order along the first
+row and then the second, shaped for an essay (`DocumentShelf`): the painting with the
+appendix's number on it, the title whole, then the opening words (`preview`, read with
+`getDocuments`) in the third ink on two lines, two columns to a wide screen. The title and number
 stand on the painting, so the opening words start level along the row. The introduction has no
 number, and with no stored preview it opens on its first paragraph.
 
@@ -431,11 +433,12 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   heading on the Quran tab is a section's title like Chapters and Appendices (it was a shelf's,
   a step smaller, in the iOS app), and on a phone the chapters' columns take nearly the width,
   since the share before cut the names at the screen's edge mid-word.
-- 2026-12-14: As Sarim asked, the iOS app tries the next step before the site and Android take
-  it: the chapters' columns back at a tile's share on a phone, since the near full width drew the
-  rows out; the appendices as wide cards so a title stands whole, their opening words in the third
-  ink on two lines, and the two rows read in order along the first row and then the second
-  (`RowShelf`'s `across`). The other platforms follow once Sarim approves it.
+- 2026-12-14: As Sarim asked, on all three platforms the chapters' columns stand at a tile's
+  share on a phone again, since the near full width drew the rows out; the appendices are wide
+  cards so a title stands whole, their opening words quieter, and the two rows read in order
+  along the first row and then the second. The book's chips and a topic's parts carry glyphs, a
+  part's count stands a step quieter than its name, and a topic's bar has a list button to every
+  topic. The iOS app tried it first.
 - 2026-12-13: Topics, themes and figures are never told apart on screen: no chips, rows or tones
   by kind on the site, the iOS app or Android, as Sarim asked, since we make no distinction.
 

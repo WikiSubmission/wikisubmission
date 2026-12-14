@@ -16,6 +16,16 @@ enum BookShelf: Hashable, Identifiable {
     }
   }
 
+  /// Its glyph on Explore's chips: the book, a document as Search's Appendices filter has it, and
+  /// the grid the subjects stand in.
+  var symbol: String {
+    switch self {
+    case .chapters: "book"
+    case .documents: "doc.text"
+    case .subjects: "square.grid.2x2"
+    }
+  }
+
   /// What the sheet's field asks for, where its cards are found by name or number.
   var prompt: LocalizedStringKey? {
     switch self {

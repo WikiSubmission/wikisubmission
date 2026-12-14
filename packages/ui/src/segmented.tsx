@@ -91,7 +91,10 @@ export type SegmentedItemProps<T extends ElementType = typeof LinkElement> = {
   /** The view on screen now. A link says so as the current page, a button as the checked radio. */
   selected: boolean;
   children: ReactNode;
-  /** A count after the label, in the tertiary ink unless chosen: "Contacts 4". */
+  /** A glyph before the label, in the label's ink: Library's, Overview's. */
+  icon?: ReactNode;
+  /** A count after the label, a step quieter than it: the tertiary ink, the secondary when chosen
+   * ("Contacts 4"), so the name and its number read apart. */
   count?: ReactNode;
   className?: string;
 } & Omit<ComponentProps<T>, "as" | "children" | "className">;
@@ -103,6 +106,7 @@ export type SegmentedItemProps<T extends ElementType = typeof LinkElement> = {
 export function SegmentedItem<T extends ElementType = typeof LinkElement>({
   as,
   selected,
+  icon,
   count,
   className,
   children,
@@ -130,14 +134,19 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
       className={cn(
         "text-label-sm inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-pill border border-transparent px-control-x-sm",
         selected ? "card-surface text-ink-1" : "text-ink-2 hover:text-ink-1",
-        count !== undefined && "gap-xs",
+        (icon !== undefined || count !== undefined) && "gap-xs",
         focusRing,
         className,
       )}
     >
+      {icon !== undefined ? (
+        <span aria-hidden className="inline-flex shrink-0">
+          {icon}
+        </span>
+      ) : null}
       {children}
       {count !== undefined ? (
-        <span className={cn("tabular-nums", !selected && "text-ink-3")}>{count}</span>
+        <span className={cn("tabular-nums", selected ? "text-ink-2" : "text-ink-3")}>{count}</span>
       ) : null}
     </Tag>
   );

@@ -880,12 +880,11 @@
   .book-shelf {
     margin-top: calc(-1 * var(--spacing-xs));
   }
-  /* On a phone a column of rows takes nearly the width, as a chart stands on Apple Music's
-     shelves: every name reads whole and only the next column's paintings show at the edge, where
-     a wider share cut the names there mid-word. */
+  /* On a phone a column of rows takes a tile's share, as the app's does: the next column's names
+     show at the edge, where nearly the whole width drew each row out. */
   @variant max-md {
     .book-shelf .shelf-lg {
-      --shelf-n: 1.2;
+      --shelf-n: 1.65;
     }
   }
   /*

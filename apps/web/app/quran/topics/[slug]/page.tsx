@@ -1,6 +1,21 @@
 import { parseVerseRefs, TRANSLATIONS } from "@ws/quran";
-import { ChipGroup, ChipLink, List, Row, Shell, Text, VStack } from "@ws/ui";
+import { PageSheetActions } from "@ws/reader";
+import {
+  BookGlyph,
+  ChipGroup,
+  ChipLink,
+  GlyphLink,
+  List,
+  ListGlyph,
+  OrganizationGlyph,
+  Row,
+  Shell,
+  SparkleGlyph,
+  Text,
+  VStack,
+} from "@ws/ui";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { DockPages } from "../../../../components/library/dock-pages";
 import { Passages } from "../../../../components/reader/passages";
 import { ResultsMenu } from "../../../../components/reader/results-menu";
@@ -37,6 +52,12 @@ const LABELS: Record<View, string> = {
   overview: "Overview",
   library: "Library",
   works: "Works",
+};
+/** Each part's glyph on its tab: the overview's sparkle, the Library's hall, a work's book. */
+const ICONS: Record<View, ReactNode> = {
+  overview: <SparkleGlyph />,
+  library: <OrganizationGlyph />,
+  works: <BookGlyph />,
 };
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<RawQuery> };
@@ -158,6 +179,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const tabs: TopicTab[] = views.map((v) => ({
     id: v,
     label: LABELS[v],
+    icon: ICONS[v],
     count: counts[v],
     href: link({ view: v }),
   }));
@@ -168,6 +190,17 @@ export default async function TopicPage({ params, searchParams }: Props) {
       {/* The passages read in the reader's languages, chosen from the sheet's menu as results are. */}
       {read ? <ResultsMenu state={state} place={place} verses /> : null}
       <TopicTabs tabs={tabs} selected={view} />
+      {/* Every topic, to go on to another, as the app's list button in a topic's toolbar. */}
+      <PageSheetActions>
+        <GlyphLink
+          href={topicsHref(plainState)}
+          variant="glass"
+          aria-label="All topics"
+          className="pointer-events-auto"
+        >
+          <ListGlyph />
+        </GlyphLink>
+      </PageSheetActions>
       <Shell width="narrow" className="pt-sm pb-lg">
         {/* The sheet's bar names the topic; the heading stays for a screen reader. */}
         <Text as="h1" font="title" className="sr-only">

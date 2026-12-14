@@ -430,7 +430,7 @@ export function KeyGlyph({ color, className, ...props }: GlyphProps) {
   return <KeyIcon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
 }
 
-/** A columned hall: the organization and its board. */
+/** A columned hall: the organization and its board, and the Library's part of a topic. */
 export function OrganizationGlyph({ color, className, ...props }: GlyphProps) {
   return (
     <BuildingLibraryIcon

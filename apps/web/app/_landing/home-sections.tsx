@@ -1,9 +1,11 @@
 import { site } from "@ws/site";
 import {
   ArrowGlyph,
+  BookGlyph,
   BookmarkGlyph,
   ButtonLink,
   ChevronGlyph,
+  DocumentGlyph,
   GlyphLink,
   GridGlyph,
   NavLink,
@@ -164,6 +166,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
             {
               id: "chapters",
               label: "Chapters",
+              icon: <BookGlyph />,
               // In the order chosen at the Quran front's Chapters heading, the menu that
               // sets it at the chips' end while the suras show, as the app's Explore has it.
               row: withActions(<ShownSuraShelf chapters={chapters} />),
@@ -172,6 +175,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
             {
               id: "appendices",
               label: DOCUMENTS.appendices,
+              icon: <DocumentGlyph />,
               row: withActions(<DocumentShelf documents={documents} />),
             },
             ...(drawn.length
@@ -181,6 +185,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
                     // as cards is the grid glyph at the chips' end, where the suras' order sits.
                     id: "explore",
                     label: "Explore",
+                    icon: <GridGlyph />,
                     row: withActions(<SubjectWall subjects={drawn} />),
                     control: (
                       <GlyphLink

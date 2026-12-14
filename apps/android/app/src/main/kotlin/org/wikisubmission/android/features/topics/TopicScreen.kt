@@ -76,8 +76,8 @@ import org.wikisubmission.tokens.style
 /**
  * A topic's page, as the site's (`/quran/topics/<slug>`) and the iOS app's `TopicView` set it, one
  * page for a Library topic, a theme and a figure: its title large, its parts as chips under it,
- * each only where it holds something and each with how much ("Library 332"), a switch opening the
- * part at its top. Overview: a theme's or a figure's account, or what the Library teaches where
+ * each only where it holds something, each with its glyph and how much it holds ("Library 332"),
+ * a switch opening the part at its top. The bar's list button opens every topic (`onTopics`). Overview: a theme's or a figure's account, or what the Library teaches where
  * an admin approved an entry, then its passages, each verse on the reader's card, a tap opening
  * its sheet. Library: the statements its works make on it, a card a work under its title, each
  * statement the line that matters with its quotes numbered as notes beneath, each note ending in
@@ -94,6 +94,7 @@ fun TopicScreen(
   onBack: () -> Unit,
   onVerse: (VerseKey) -> Unit,
   onSite: (String) -> Unit,
+  onTopics: () -> Unit,
 ) {
   var tries by remember { mutableIntStateOf(0) }
   val load by produceState<Load<TopicPage?>>(Load.Waiting, slug, tries) { value = Load.of { topics.page(slug) } }
@@ -116,6 +117,7 @@ fun TopicScreen(
         onBack,
         title = { if (folded) RoleText(page?.title.orEmpty(), WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1) },
         actions = {
+          BarGlyph(R.drawable.list_glyph, stringResource(R.string.all_topics), onClick = onTopics)
           val kinds = when (shown) {
             TopicPage.Part.Library -> page?.statementKinds
             TopicPage.Part.Works -> page?.workKinds
@@ -189,7 +191,7 @@ private fun TopicParts(
           Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = margin, vertical = WSTokens.Space.xs),
           horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
         ) {
-          for (each in page.parts) Chip(label(page, each), each == part, { onPart(each) })
+          for (each in page.parts) Chip(label(each), each == part, { onPart(each) }, glyph = glyph(each), count = count(page, each))
         }
       }
     }
@@ -298,13 +300,29 @@ private fun placeName(): (TopicPage.Quote) -> String {
   }
 }
 
-/** A part's name with how much it holds: "Library 332"; the overview alone. */
+/** A part's name on its chip. */
 @Composable
-private fun label(page: TopicPage, part: TopicPage.Part): String =
+private fun label(part: TopicPage.Part): String =
   when (part) {
     TopicPage.Part.Overview -> stringResource(R.string.overview)
-    TopicPage.Part.Library -> stringResource(R.string.library_count, page.statements)
-    TopicPage.Part.Works -> stringResource(R.string.works_count, page.filed.size)
+    TopicPage.Part.Library -> stringResource(R.string.library)
+    TopicPage.Part.Works -> stringResource(R.string.works)
+  }
+
+/** A part's glyph, as the iOS app's: the overview's sparkle, the Library's, a work's book. */
+private fun glyph(part: TopicPage.Part): Int =
+  when (part) {
+    TopicPage.Part.Overview -> R.drawable.sparkle_glyph
+    TopicPage.Part.Library -> R.drawable.library_glyph
+    TopicPage.Part.Works -> R.drawable.book_outline
+  }
+
+/** How much a part holds, after its name ("Library 332"); none for the overview. */
+private fun count(page: TopicPage, part: TopicPage.Part): Int? =
+  when (part) {
+    TopicPage.Part.Overview -> null
+    TopicPage.Part.Library -> page.statements
+    TopicPage.Part.Works -> page.filed.size
   }
 
 /** A kind of work as the menu names it. */

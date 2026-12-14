@@ -36,6 +36,8 @@ export interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
   children: ReactNode;
   /** The chip that holds the current state. */
   selected?: boolean;
+  /** A glyph before the label, in the label's ink: the book's Chapters, Appendices, Explore. */
+  icon?: ReactNode;
   /** A count after the label, in the secondary ink: "Verses 248". */
   count?: ReactNode;
   /** Adds a small dismiss control inside the chip. */
@@ -53,6 +55,7 @@ export interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
 export function Chip({
   children,
   selected,
+  icon,
   count,
   onDismiss,
   dismissLabel = UI_COPY.remove,
@@ -62,6 +65,12 @@ export function Chip({
   ...rest
 }: ChipProps) {
   const tone = selected ? SELECTED : CHIP_VARIANT.bordered;
+  const glyph =
+    icon !== undefined ? (
+      <span aria-hidden className="inline-flex shrink-0">
+        {icon}
+      </span>
+    ) : null;
   const figure =
     count !== undefined ? (
       <span className={cn("tabular-nums", !selected && "text-ink-3")}>{count}</span>
@@ -88,6 +97,7 @@ export function Chip({
               : "group-hover-tint border-hairline-1 bg-panel text-ink-2 group-hover:text-ink-1",
           )}
         >
+          {glyph}
           {children}
           {figure}
         </span>
@@ -111,6 +121,7 @@ export function Chip({
         aria-pressed={selected}
         {...rest}
       >
+        {glyph}
         {children}
         {figure}
       </button>

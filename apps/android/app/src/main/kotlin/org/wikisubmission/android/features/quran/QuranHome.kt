@@ -173,9 +173,7 @@ fun QuranHome(
                   SuraOrderButton(order, ordering::set, glass = true)
                   GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
                 }
-                // Columns nearly the width, as the iOS app's on a phone: every name reads whole,
-                // only the next column's paintings showing at the edge.
-                RowShelf(order.ordered(list), key = { it.number }, wide = true) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
+                RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
               }
               RecentShelf(history, catalog, onVisit, onSearch, onHistory)
             }
@@ -188,7 +186,7 @@ fun QuranHome(
                 GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Documents }, description = stringResource(R.string.list))
               }
               LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { all ->
-                CardShelf(all, wide = false, rows = 2) { document, mod -> DocumentCard(document, onClick = { onDocument(document.key) }, mod) }
+                CardShelf(all, wide = true, rows = 2, across = true) { document, mod -> DocumentCard(document, onClick = { onDocument(document.key) }, mod) }
               }
             }
           }
@@ -282,8 +280,8 @@ fun DocumentRow(document: BookDocument, onClick: () -> Unit, modifier: Modifier 
  * The introduction or an appendix as a card on the book's shelf, as the iOS app's `DocumentCard`
  * and the site's `DocumentShelf`: its painting at the video aspect, on a shade at its foot the
  * title in `heading` and the number in `title` in the secondary ink, both in their dark tones so
- * they read on the painting; under it the opening words, three lines at most. One element for a
- * screen reader.
+ * they read on the painting; under it the opening words in the third ink, two lines at most,
+ * quieter than the title. One element for a screen reader.
  */
 @Composable
 fun DocumentCard(document: BookDocument, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -321,7 +319,7 @@ fun DocumentCard(document: BookDocument, onClick: () -> Unit, modifier: Modifier
         document.appendixNumber?.let { RoleText(it.toString(), WSTokens.Role.title, tone = DARK_INK2, features = TABULAR, maxLines = 1) }
       }
     }
-    document.preview?.takeIf { it.isNotBlank() }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 3) }
+    document.preview?.takeIf { it.isNotBlank() }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 2) }
   }
 }
 

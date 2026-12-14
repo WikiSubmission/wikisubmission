@@ -23,6 +23,12 @@ struct Segmented<ID: Hashable>: View {
           HStack(spacing: WSTokens.Space.xs) {
             if let glyph = choice.systemImage { Image(systemName: glyph).imageScale(.small) }
             Text(choice.title)
+            // The count apart from the name by its ink alone, a step quieter, so the two read
+            // as a name and its number.
+            if let count = choice.count {
+              Text(count, format: .number).monospacedDigit()
+                .foregroundStyle(selected ? WSTokens.Color.ink2 : WSTokens.Color.ink3)
+            }
           }
           .role(WSTokens.Role.labelSm)
           .foregroundStyle(selected ? WSTokens.Color.ink1 : WSTokens.Color.ink2)

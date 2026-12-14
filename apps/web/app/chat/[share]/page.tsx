@@ -37,7 +37,9 @@ const meta = (share: string, title: string): PageMeta => ({
   title: titled(title),
   description: `A conversation with ${ASSISTANT}, shared from WikiSubmission. Ask your own question about scripture, religion, God, or what we believe.`,
   path: sharedChatHref(share),
-  image: { kind: "chat", share },
+  // The assistant's own card, never the chat's words: a preview cached by a messenger or a CDN
+  // would show the question after its owner stopped sharing it.
+  image: { kind: "page", p: "chat" },
   // A shared chat is reached by its link, never by search.
   index: false,
 });

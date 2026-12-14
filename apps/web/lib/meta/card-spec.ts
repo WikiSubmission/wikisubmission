@@ -1,4 +1,4 @@
-import { COMMUNITY_ID, isUuid } from "@ws/db";
+import { COMMUNITY_ID } from "@ws/db";
 import { SLUG } from "@ws/db/contract";
 import { CHAPTER_COUNT, isTranslation, parseChapter, type Translation } from "@ws/quran";
 import { VICINITY_ID } from "../communities/vicinities.ts";
@@ -28,9 +28,7 @@ export type CardSpec =
   | { kind: "work"; slug: string }
   | { kind: "community"; id: string }
   /** A vicinity, by its id: its name over its own picture, else its first place's. */
-  | { kind: "vicinity"; id: string }
-  /** A shared chat, by its link's id: its first question, as the chat opens on it. */
-  | { kind: "chat"; share: string };
+  | { kind: "vicinity"; id: string };
 
 /**
  * Changed when the card's design changes. Scrapers keep a card for good, so a new design needs
@@ -80,7 +78,6 @@ export function cardPath(spec: CardSpec): string {
   )
     q.set("s", spec.slug);
   if (spec.kind === "community" || spec.kind === "vicinity") q.set("s", spec.id);
-  if (spec.kind === "chat") q.set("s", spec.share);
   if (spec.kind === "page") q.set("p", spec.p);
   q.set("rev", CARD_VERSION);
   return `/og?${q}`;
@@ -127,10 +124,6 @@ export function parseCard(q: URLSearchParams): CardSpec | null {
     case "vicinity": {
       const s = q.get("s");
       return s && VICINITY_ID.test(s) ? { kind: "vicinity", id: s } : null;
-    }
-    case "chat": {
-      const s = q.get("s");
-      return s && isUuid(s) ? { kind: "chat", share: s } : null;
     }
     case "page": {
       const p = q.get("p");

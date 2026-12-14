@@ -101,7 +101,7 @@ optionally a language, a card spec, breadcrumbs, `index: false`, and dates. It e
 ### Cards
 
 `pageMeta` turns a card spec into `/og?k=...&rev=N`. The kinds: default, chapter, verse,
-document, track, artist, apps, page, topic, work, community, vicinity and chat.
+document, track, artist, apps, page, topic, work, community and vicinity.
 
 - A page with nothing of its own to show takes its area's card (`page`, from the closed table in
   `lib/meta/card-pages.ts`): the page's name, the site map's line for it, and the area's name
@@ -123,7 +123,8 @@ document, track, artist, apps, page, topic, work, community, vicinity and chat.
   amber and the sun, Music and Media the rose and the note, the Library the teal and its building,
   Communities the sage and the people, Nonprofit the plum and the heart, SubmissionAI the plum and
   the sparkle. A topic's card is the Quran's, a work's the Library's, a track's and an artist's
-  Music's, a shared chat's SubmissionAI's.
+  Music's. A shared chat takes SubmissionAI's own page card, never its words: a preview a
+  messenger or a cache keeps would show the question after its owner stopped sharing it.
 - A community's photograph fills its card, its words in white over a shade at the foot; one
   without a photograph takes the Communities' tone.
 - The site's own card is a wall of twelve of the book's paintings leaning off the trailing edge
@@ -172,6 +173,8 @@ its own, and pages that call `pageMeta` with the new kind.
 
 ## Decisions
 
+- 2026-12-14: A shared chat's card no longer quotes its first question. The card was kept a day
+  and served stale for a week, so a chat its owner stopped sharing kept its words in previews.
 - 2026-12-09: the cards are in color. Every card but a painted one was white words on black with
   the same faint globe, which read as bland and told no area from another. Two directions were
   drawn (the tone across the card, or the picture bleeding in from the trailing side on black)

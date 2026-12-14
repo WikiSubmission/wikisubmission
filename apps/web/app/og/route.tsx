@@ -132,13 +132,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
           .join(" · "),
       };
     }
-    case "chat": {
-      // The question the chat opens on, as its link reads it; a chat no longer shared draws none.
-      const { data } = await publicLibrary().rpc("ai_shared_conversation", { p_share: spec.share });
-      const asked = data?.find((m) => m.role === "user")?.text ?? data?.[0]?.title;
-      if (!asked?.trim()) return null;
-      return { kicker: "Shared chat", title: describe(asked, 140), quote: true, area: "ai" };
-    }
     case "community": {
       const c = await publishedCommunity(spec.id).catch(() => null);
       if (!c) return null;

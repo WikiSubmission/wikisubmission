@@ -316,6 +316,10 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-14: The release bundle hands each step only what it needs (`scripts/bundle.mjs`): the
+  toolchain's variables to both, the app's public addresses to `env.mjs`, and the signing password,
+  alias and key file to Gradle. It had handed both the whole of `pnpm secrets run`, every production
+  secret and the key's encoded copy among them.
 - 2026-12-14: The app reports its version to the account, as the iOS app's `reportApp`: `app:
   { android: "1.0" }` in the account's metadata beside iOS's, at launch and at sign-in, written
   only when it differs (`Auth.reportApp`). The dashboard's member list shows it with the Android

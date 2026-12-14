@@ -102,10 +102,10 @@ test("a pack reads and sends only the columns its sources name", async () => {
 });
 
 /**
- * A client that answers `content_versions` from a list of versions in turn, and each table with
+ * A client that answers `content_revisions` from a list of versions in turn, and each table with
  * what `rows` gives for it and the columns asked (no rows, without it), one page each.
  */
-function fakeDb(versions, rows = () => []) {
+function fakeDb(versions, rows = () => [], revisions = 0) {
   let asked = 0;
   const from = (table) => {
     let page = { data: [], error: null, count: 0 };
@@ -129,7 +129,7 @@ function fakeDb(versions, rows = () => []) {
   return {
     from,
     rpc: (name, args) => {
-      if (name !== "content_versions") {
+      if (name !== "content_revisions") {
         const answer = { data: [], error: null, count: 0 };
         const call = {
           order: () => call,
@@ -141,7 +141,7 @@ function fakeDb(versions, rows = () => []) {
       }
       const changed = versions[Math.min(asked++, versions.length - 1)];
       return Promise.resolve({
-        data: args.p_tables.map((t) => ({ table_name: t, changed })),
+        data: args.p_tables.map((t) => ({ table_name: t, revision: revisions, changed })),
         error: null,
       });
     },
@@ -151,15 +151,15 @@ function fakeDb(versions, rows = () => []) {
 test("the manifest's version is the newest change, then the definition", async () => {
   const manifest = await packManifest(fakeDb(["0193"]));
   const communities = manifest.packs.find((p) => p.id === "communities");
-  assert.equal(communities.version, `0193.${definitionHash("communities")}`);
+  assert.equal(communities.version, `0193-r0.${definitionHash("communities")}`);
   assert.equal(communities.path, `/api/packs/communities?v=${communities.version}`);
   const none = await packManifest(fakeDb([null]));
-  assert.equal(none.packs[0].version, `0.${definitionHash(none.packs[0].id)}`);
+  assert.equal(none.packs[0].version, `0-r0.${definitionHash(none.packs[0].id)}`);
 });
 
 test("a pack whose content changed while it was read is built again, and never mislabeled", async () => {
   const held = await buildCurrentPack(fakeDb(["a", "b", "b", "b"]), "communities");
-  assert.equal(held.version, `b.${definitionHash("communities")}`);
+  assert.equal(held.version, `b-r0.${definitionHash("communities")}`);
   await assert.rejects(
     buildCurrentPack(fakeDb(["a", "b", "c", "d", "e", "f"]), "communities"),
     /changed while it was built/,
@@ -191,4 +191,14 @@ test("a table read short of its count is refused, never sent as the whole", asyn
     return query;
   };
   await assert.rejects(buildCurrentPack(db, "community-reference"), /read 1 rows of 2/);
+});
+
+test("a commit that keeps the newest change id still moves the version, by its revision", async () => {
+  // An edit that took its id first and committed last leaves the newest id where it was.
+  const before = await packManifest(fakeDb(["0193"], () => [], 4));
+  const after = await packManifest(fakeDb(["0193"], () => [], 5));
+  const id = (m) => m.packs.find((p) => p.id === "quran").version;
+  assert.notEqual(id(before), id(after));
+  const tables = PACKS.quran.versionedBy.length;
+  assert.equal(id(after), `0193-r${5 * tables}.${definitionHash("quran")}`);
 });

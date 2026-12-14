@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # pnpm db check [name...]   runs the checks against the local database, all of them by default:
 #                           privileges, policies, communities, contributions,
-#                           names, audit, search, suggestions, content, ai, delete-account, quran-data, music, ai-chats, pictures and avatars (SQL, in scripts/sql) and admins (a shell
+#                           names, audit, revisions, search, suggestions, content, ai, delete-account, quran-data, music, ai-chats, pictures and avatars (SQL, in scripts/sql) and admins (a shell
 #                           script, since it needs two sessions).
 . "$(dirname "$0")/lib.sh"
 require_stack

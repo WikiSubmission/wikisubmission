@@ -569,6 +569,20 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"content_revisions": {
+                  Row: {
+                    "revision": number,"table_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "revision"?: number,"table_name": string
+                  }
+                  Update: {
+                    "revision"?: number,"table_name"?: string
+                  }
+                  Relationships: [
+
+                  ]
                 },"contribution_events": {
                   Row: {
                     "actor": string | null,"concern": string,"created_at": string,"id": string,"kind": string,"note": string,"profile_id": string,"request_id": string | null,"scope": string
@@ -2015,6 +2029,11 @@ isOneToOne: false
 "community_history":
 { Args: { "p_community": string,"p_max_rows"?: number }; Returns: {
               "actor": string,"actor_label": string,"actor_name": string,"actor_role": string,"changed_at": string,"column_name": string,"id": string,"new_value": Json,"old_value": Json,"operation": string,"row_key": Json,"subject": string,"table_name": string
+            }[]
+                           },
+"content_revisions":
+{ Args: { "p_tables": (string)[] }; Returns: {
+              "changed": string,"revision": number,"table_name": string
             }[]
                            },
 "content_versions":

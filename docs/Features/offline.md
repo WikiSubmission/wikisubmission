@@ -18,9 +18,9 @@ app implements the same thing against the same server.
   `PACK_TABLES`, the manifest, the pack's lines), which the apps follow.
 - What each pack holds and how it is read: `packages/db/src/packs.ts` (`PACKS`, `packManifest`,
   `buildCurrentPack`).
-- Versions: `content_versions`
-  (`packages/db/supabase/migrations/20261017030000_content_versions.sql`), over the content
-  change log.
+- Versions: `content_revisions`
+  (`packages/db/supabase/migrations/20261214120000_content_revisions.sql`), each content table's
+  revision and its newest change in the content change log.
 - Routes: `GET /api/packs`, the manifest (`apps/web/app/api/packs/route.ts`), and
   `GET /api/packs/<id>?v=<version>`, one pack (`apps/web/app/api/packs/[id]/route.ts`), both
   through `apps/web/lib/quran/packs.ts`.
@@ -38,14 +38,22 @@ app implements the same thing against the same server.
 - A pack is read through the public key, so it holds what a stranger may read and nothing more.
   A signed-in reader who may see more (a private source) sees it online.
 - A pack's version says what its bytes are: the newest change among the content tables it depends
-  on, the id of that change in `content_changes` (time ordered), which `content_versions` answers
-  without showing what changed, then a dot and a short hash of the pack's definition (its sources
+  on, the id of that change in `content_changes` (time ordered), and the sum of those tables'
+  revisions, which `content_revisions` answers without showing what changed, then a dot and a
+  short hash of the pack's definition (its sources
   in `PACKS` and the format), so a change to the columns or tables a pack reads makes a new
   version though no row changed. Every source names the columns it sends, checked against the
   generated types, and a pack carries those alone (`packTable`): a column a migration adds reaches
   a phone only once it is named there, which is a new version, never new bytes under a version a
   phone already holds. An edit in Studio, on the dashboard or through
   `pnpm db prod:run` is logged there, so it reaches the apps with nothing more to do.
+- A table's revision is raised once in each transaction that changes it, on its first changed
+  row, by `<table>_raise_revision` (`raise_content_revision`), even with the change log paused.
+  The raise holds the table's revision row until the transaction ends, so a second writer to the
+  table raises it only once the first commits: every commit moves the version. The change id
+  alone did not, since an edit takes its id as the row changes, and one that took its id first
+  and committed after a later edit left the newest id where it was, one version naming two
+  contents. The id stays in the version so one is new after a restore takes the revisions back.
 - A pack is read in many statements, so its version is asked before and after they run; one whose
   content changed between them may hold rows of both, and is built again, up to three times, then
   fails rather than go out under a version it is not (`buildCurrentPack`). Each table and each
@@ -196,6 +204,9 @@ the Library and the communities.
 
 ## Decisions
 
+- 2026-12-14: A pack's version carries the sum of its tables' revisions beside the newest change
+  id (`content_revisions`), so a commit that lands after a later id still moves it. The version
+  stays an opaque string to both apps.
 - 2026-12-14: The Library pack is versioned by `library_topic_passages` and
   `ai_position_evidence` too, which `library_topic_counts` reads: a figure's first passage, or the
   last evidence of a position withdrawn, had changed the answer without a new version. A pack read

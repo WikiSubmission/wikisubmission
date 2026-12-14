@@ -66,9 +66,10 @@ export const PACK_TABLES: Record<PackId, readonly string[]> = {
 export interface PackEntry {
   id: PackId;
   /**
-   * What its bytes are: the newest change among its tables, as `content_versions` answers ("0" for
-   * none yet), then a dot and a short hash of what the pack reads (`PACKS`), so a change to its
-   * columns or tables makes a new version though no row changed.
+   * What its bytes are: the newest change among its tables ("0" for none yet) and the sum of their
+   * revisions, as `content_revisions` answers, then a dot and a short hash of what the pack reads
+   * (`PACKS`), so a change to its columns or tables makes a new version though no row changed. An
+   * app compares it whole and never reads into it.
    */
   version: string;
   /**

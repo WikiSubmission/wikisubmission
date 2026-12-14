@@ -37,7 +37,7 @@ notification_templates notification_announcements notices whats_new_editions wha
 BLANKED_COLUMNS="contacts.email contacts.phone"
 
 # Every check `pnpm db check` runs, in order (scripts/check.sh).
-ALL_CHECKS="privileges policies communities names audit search suggestions content ai schema library practices bookmarks history legacy-accounts notifications jobs notices whats-new contributions delete-account member-activity quran-data music ai-chats pictures avatars admins prayers writers"
+ALL_CHECKS="privileges policies communities names audit revisions search suggestions content ai schema library practices bookmarks history legacy-accounts notifications jobs notices whats-new contributions delete-account member-activity quran-data music ai-chats pictures avatars admins prayers writers"
 
 # Production's content as of the last `pnpm db sync`, on this machine only (gitignored).
 SNAPSHOT=".snapshot/content.sql.gz"

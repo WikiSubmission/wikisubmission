@@ -450,25 +450,41 @@ export function definitionHash(id: PackId): string {
   return hash.toString(16).padStart(8, "0");
 }
 
-/** The newest change of each table named, as `content_versions` answers it. */
-async function changes(db: WsClient, tables: string[]): Promise<Map<string, string>> {
-  const { data, error } = await db.rpc("content_versions", { p_tables: tables });
+interface Revision {
+  revision: number;
+  changed: string;
+}
+
+/** Each named table's revision and newest change, as `content_revisions` answers them. */
+async function changes(db: WsClient, tables: string[]): Promise<Map<string, Revision>> {
+  const { data, error } = await db.rpc("content_revisions", { p_tables: tables });
   if (error) throw error;
-  return new Map((data ?? []).map((r) => [r.table_name, r.changed ?? ""]));
+  return new Map(
+    (data ?? []).map((r) => [
+      r.table_name,
+      { revision: Number(r.revision ?? 0), changed: r.changed ?? "" },
+    ]),
+  );
 }
 
 /**
- * A pack's version: the newest change among its tables, compared as time-ordered ids ("0" for
- * none), then a dot and the hash of its definition.
+ * A pack's version: the newest change among its tables ("0" for none), the sum of their
+ * revisions, then the hash of its definition. A revision is raised in the transaction that
+ * changes its table, and a second writer raises it only once the first commits, so every commit
+ * that changes a pack raises the sum: an edit that took its change id early and committed late
+ * still moves the version, which the newest id alone did not. The newest id keeps a version
+ * new after a restore takes the revisions back.
  */
-function versionOf(id: PackId, changed: Map<string, string>): string {
-  const content =
-    PACKS[id].versionedBy
-      .map((t) => changed.get(t) ?? "")
-      // The newest of ISO timestamps, compared as the strings they are: not numbers.
+function versionOf(id: PackId, changed: Map<string, Revision>): string {
+  const rows = PACKS[id].versionedBy.map((t) => changed.get(t) ?? { revision: 0, changed: "" });
+  const newest =
+    rows
+      .map((r) => r.changed)
+      // The newest of time-ordered ids, compared as the strings they are: not numbers.
       // biome-ignore lint/complexity/useMathMinMax: strings, not numbers
       .reduce((a, b) => (b > a ? b : a), "") || "0";
-  return `${content}.${definitionHash(id)}`;
+  const sum = rows.reduce((total, r) => total + r.revision, 0);
+  return `${newest}-r${sum}.${definitionHash(id)}`;
 }
 
 /** Each pack's version and the address of those bytes. */

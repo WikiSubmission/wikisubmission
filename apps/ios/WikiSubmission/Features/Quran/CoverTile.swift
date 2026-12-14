@@ -378,8 +378,8 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
   let items: [Item]
   var rows = 4
   var size: ShelfSize = .tiles
-  /// Cards rather than rows: a column's cards stand the shelf's gap apart, as a row of cards does,
-  /// where rows are padded to a row's height.
+  /// Cards rather than rows: a column's cards stand apart, further than a card's words from its
+  /// picture, so the words read as their own card's, where rows are padded to a row's height.
   var cards = false
   @ViewBuilder let row: (Item) -> Row
 
@@ -389,7 +389,7 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
     }
     Shelf(size: size, even: true) {
       ForEach(columns.indices, id: \.self) { c in
-        VStack(alignment: .leading, spacing: cards ? size.spacing : 0) {
+        VStack(alignment: .leading, spacing: cards ? WSTokens.Space.md : 0) {
           ForEach(columns[c]) { item in
             row(item).padding(.vertical, cards ? 0 : WSTokens.Space.xs)
           }

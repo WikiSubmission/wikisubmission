@@ -22,7 +22,9 @@ const SIZE = { extraLarge: "shelf-xl", large: "shelf-lg", regular: "", fit: "she
  * given (the suras, 1 to 38 across the first row), the arrows at the middle of them all. With
  * `flow="column"` they fill a column at a time instead (1 to 4 down the first), for rows short
  * enough that a column reads as one glance and a swipe moves on through the order. `close` sets
- * the cards nearer one another than a row's own gap, as Music's featured cards stand.
+ * the cards nearer one another than a row's own gap, as Music's featured cards stand. A column
+ * of list rows stands without a gap, each row padded to its height; `cards` sets a column of cards
+ * apart, so each card's words stay with its own picture (the appendices).
  */
 export function Shelf({
   label,
@@ -30,6 +32,7 @@ export function Shelf({
   rows = 1,
   flow = "row",
   close = false,
+  cards = false,
   children,
   className,
 }: {
@@ -42,6 +45,8 @@ export function Shelf({
   flow?: "row" | "column";
   /** The cards nearer one another than a row's own gap. */
   close?: boolean;
+  /** Several rows of cards rather than list rows: the rows stand apart. */
+  cards?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -82,6 +87,7 @@ export function Shelf({
           close && "shelf-close",
           rows > 1 && "shelf-rows",
           rows > 1 && flow === "column" && "shelf-rows-down",
+          rows > 1 && cards && "shelf-rows-cards",
         )}
         style={
           rows > 1

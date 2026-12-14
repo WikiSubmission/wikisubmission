@@ -149,9 +149,11 @@ fun <T> CardShelf(items: List<T>, wide: Boolean, rows: Int = 1, card: @Composabl
         for (item in items) card(item, Modifier.width(width).fillMaxHeight())
       } else {
         // Several rows filled a column at a time, as the iOS app's `RowShelf` with `cards`, each
-        // card its own height: a column split evenly would cut a card taller than its share.
+        // card its own height: a column split evenly would cut a card taller than its share. The
+        // rows stand further apart than a card's words from its picture, so the words read as
+        // their own card's.
         for (column in items.chunked(rows)) {
-          Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(gap)) {
+          Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
             for (item in column) card(item, Modifier.width(width))
           }
         }

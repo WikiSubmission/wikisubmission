@@ -835,6 +835,11 @@
     grid-template-rows: repeat(var(--shelf-row-count), auto);
     row-gap: 0;
   }
+  /* Rows of cards stand apart, further than a card's words from its picture, so the words read as
+     their own card's. */
+  .shelf-rows-cards {
+    row-gap: var(--spacing-md);
+  }
   /* Each card its own width, as close as a row of people stands, the first on the column's edge. */
   .shelf-fit {
     gap: var(--spacing-lg);

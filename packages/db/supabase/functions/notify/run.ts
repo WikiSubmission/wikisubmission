@@ -5,7 +5,8 @@
 // notification_runs, which the Developer dashboard reads; each minute it says it is alive in
 // notification_worker, so a quiet worker is told from a stopped one. The day's words come from
 // quran_days, read once a minute. A sender is built only from the keys that
-// are set, so the worker runs before every platform is; NOTIFY_DRY_RUN logs instead of sending.
+// are set, so the worker runs before every platform is; NOTIFY_DRY_RUN=disposable logs instead of
+// sending, on a queue it may use up (`dryRun`).
 
 import type { DeviceKind } from "../_shared/contract/index.ts";
 import { connect, type Db, retrying, within } from "../_shared/db.ts";
@@ -22,7 +23,7 @@ import { deliverPass, planPass, type Tally, tally } from "./worker.ts";
 
 /**
  * Email through Amazon SES, once its four settings are set, under SES_CONFIGURATION_SET when that
- * is set too; NOTIFY_DRY_RUN logs instead. The links in an email go to WEB_URL, the site's address.
+ * is set too; a dry run logs instead. The links in an email go to WEB_URL, the site's address.
  */
 function mailer() {
   const keyId = env("AWS_ACCESS_KEY_ID", "optional");
@@ -39,7 +40,7 @@ function mailer() {
     ...(configurationSet ? { configurationSet } : {}),
   };
   const brand = brandFor(env("WEB_URL", "optional"));
-  if (env("NOTIFY_DRY_RUN", "optional") !== "1") return { config, brand };
+  if (!dryRun()) return { config, brand };
   return {
     config,
     brand,
@@ -50,8 +51,22 @@ function mailer() {
   };
 }
 
+/**
+ * Whether this is a dry run, which logs what it would send. A dry run still claims, finishes and
+ * prunes, marking every delivery sent, so on a queue meant for delivery it would retire real work:
+ * it runs only where NOTIFY_DRY_RUN says the queue is disposable (the local stack's, from
+ * `pnpm db notify:serve`). Any other value is refused at start rather than read as either.
+ */
+function dryRun(): boolean {
+  const value = env("NOTIFY_DRY_RUN", "optional") ?? "";
+  if (value === "" || value === "disposable") return value === "disposable";
+  throw new Error(
+    `NOTIFY_DRY_RUN is "${value}": a dry run marks every delivery sent, so it runs only on a disposable queue, as NOTIFY_DRY_RUN=disposable`,
+  );
+}
+
 function senders(): Partial<Record<DeviceKind, Sender>> {
-  if (env("NOTIFY_DRY_RUN", "optional") === "1") {
+  if (dryRun()) {
     const log: Sender = {
       send(target, payload) {
         console.log(
@@ -175,6 +190,12 @@ if (import.meta.main) {
   }
   // Every call ends within 30 seconds, so a half-open connection fails the pass rather than
   // hanging it, and the next pass starts on time.
+  try {
+    dryRun();
+  } catch (error) {
+    console.error(`notify: ${error instanceof Error ? error.message : String(error)}`);
+    Deno.exit(64);
+  }
   const db = connect(url, key, within(retrying(), 30_000));
   const send = senders();
   const mail = mailer();
@@ -190,7 +211,7 @@ if (import.meta.main) {
     stopping = true;
   });
   const bootedAt = new Date();
-  const dryRun = env("NOTIFY_DRY_RUN", "optional") === "1";
+  const logging = dryRun();
   async function repeat(
     name: string,
     interval: number,
@@ -216,7 +237,7 @@ if (import.meta.main) {
   await Promise.all([
     // Email is a sender too, once SES is set, so the dashboard can say each way that works.
     repeat("heartbeat", 30_000, () =>
-      heartbeat(db, bootedAt, [...Object.keys(send), ...(mail ? ["email"] : [])], dryRun),
+      heartbeat(db, bootedAt, [...Object.keys(send), ...(mail ? ["email"] : [])], logging),
     ),
     repeat("plan", 60_000, async (at, t) => planPass(db, at, await days(db, at), t)),
     repeat("deliver", 1000, async (at, t) =>

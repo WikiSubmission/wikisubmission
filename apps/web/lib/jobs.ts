@@ -72,6 +72,11 @@ export interface JobFacts {
     oldest_overdue_at: string | null;
     /** Deliveries marked missed whose time fell in today, UTC. */
     missed_today: number;
+    /**
+     * The worker is logging rather than sending: alive, but nothing reaches a phone. Absent from a
+     * database before the field.
+     */
+    dry_run?: boolean | null;
   };
   /** `succeeded_at` is the last run that succeeded, or failed on single documents alone. */
   index: {
@@ -140,6 +145,7 @@ export function judgeJobs(facts: JobFacts): JobVerdict {
   const seen = age(facts.notify.seen_at);
   const lastFailed = age(facts.notify.last_failed_at);
   if (seen === null) outage("notify", "notify has never checked in");
+  else if (facts.notify.dry_run) outage("notify", "notify is logging, not sending");
   else if (seen > NOTIFY_SILENT_MS) outage("notify", `notify has not checked in for ${ago(seen)}`);
   else if (
     facts.notify.failed_in_a_row >= NOTIFY_FAILED_PASSES &&

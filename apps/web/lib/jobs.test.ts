@@ -28,6 +28,14 @@ const healthy = (): JobFacts => ({
   },
 });
 
+test("a notify worker that only logs is down, however recently it checked in", () => {
+  const facts = healthy();
+  facts.notify.dry_run = true;
+  const verdict = judgeJobs(facts);
+  assert.equal(verdict.ok, false);
+  assert.deepEqual(verdict.problems, ["notify is logging, not sending"]);
+});
+
 test("every job within its window and succeeding is ok", () => {
   const verdict = judgeJobs(healthy());
   assert.equal(verdict.ok, true);

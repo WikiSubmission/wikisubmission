@@ -8,7 +8,7 @@
 # WEB_PUSH_PRIVATE_KEY, WEB_PUSH_SUBJECT for browsers, and AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
 # AWS_REGION, NOTIFY_EMAIL_FROM for email through SES, whose links go to WEB_URL, and optionally
 # SES_CONFIGURATION_SET, the set whose event destination reports bounces and complaints.
-# NOTIFY_DRY_RUN=1 logs instead of sending.
+# NOTIFY_DRY_RUN=disposable logs instead of sending, on a queue it may use up; never in production.
 # Every variable the worker reads must be in the --allow-env list below: scripts/check-functions-env.mjs
 # fails the lint otherwise. The base is pinned as ai.Dockerfile's is.
 

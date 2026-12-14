@@ -313,4 +313,8 @@ both would send the same prayer. It goes with the old app.
 
 ## Decisions
 
+- 2026-12-14: The worker's dry run runs only as `NOTIFY_DRY_RUN=disposable`, the local stack's
+  (`pnpm db notify:serve`), and any other value stops it at start: a dry run marks every delivery
+  sent, so on a real queue it would retire work. The health check reads a worker that is logging
+  as down, since its heartbeat is as fresh as one that sends.
 None yet.

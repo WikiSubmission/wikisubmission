@@ -106,7 +106,7 @@ is no hosted Supabase project in play: nothing here links to one.
   a later run is not mistaken for one already applied.
 - `pnpm db functions:serve` serves the functions on the local stack's runtime with the repository
   `.env`, less `PROD_*`. `pnpm db ai:serve` runs the ai service on its own for the chat, and
-  `pnpm db notify:serve` the notify worker, which logs what it would send (`NOTIFY_DRY_RUN=1`).
+  `pnpm db notify:serve` the notify worker, which logs what it would send (`NOTIFY_DRY_RUN=disposable`).
 - `pnpm db diff` and `pnpm db migration:up` are the Supabase CLI's own: `migration:up` applies
   the migrations the local database lacks without the reset that wipes its accounts.
 

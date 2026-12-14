@@ -230,7 +230,9 @@ enum Bookmarks {
   }
 
   /// Sends a bookmark. `exact` sends its note and tags as they are, none included, as an edit
-  /// does; otherwise only those it has, so an add merged up never clears what the account holds.
+  /// does (`set_bookmark`); otherwise only those it has, and joined to what the account holds
+  /// (`import_bookmark`), so an add merged up, a guest's at a sign-in among them, never clears or
+  /// replaces a note written elsewhere.
   private static func up(_ bookmark: LocalStore.Bookmark, exact: Bool = false, db: PostgrestClient) async -> Bool {
     var params: [String: AnyJSON] = [
       "p_kind": .string(bookmark.kind.rawValue),
@@ -242,7 +244,7 @@ enum Bookmarks {
     }
     if exact || !bookmark.tags.isEmpty { params["p_tags"] = .array(bookmark.tags.map(AnyJSON.string)) }
     do {
-      _ = try await db.rpc("set_bookmark", params: params).execute()
+      _ = try await db.rpc(exact ? "set_bookmark" : "import_bookmark", params: params).execute()
       return true
     } catch {
       return false

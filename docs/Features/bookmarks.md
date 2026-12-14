@@ -170,6 +170,14 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 
 ## Decisions
 
+- 2026-12-14: A guest's bookmarks join the account's at a sign-in without taking anything away
+  (`import_bookmark`): one the account lacks is added, and on one both hold a different guest note
+  is kept beneath the account's, the tags are joined within ten and the earlier date stands. Every
+  add from the site and both apps goes through it; an edit still goes through `set_bookmark`, as the
+  4.0 app's every write does. On the site the guest's list moves under the account as the import
+  begins, so one that did not go up waits for that account and never reaches the next person who
+  signs in on the browser. Bringing a shared browser's history into an account by choice, rather
+  than at once, is still open.
 - 2026-12-14: A device's store that does not read is moved aside (`local.json.unreadable`) and
   never written over, on iOS and Android, where it had been read as empty and replaced at the next
   save. On iOS a store protected until the first unlock is not written until it reads. Android's

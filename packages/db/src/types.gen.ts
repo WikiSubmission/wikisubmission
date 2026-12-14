@@ -2175,6 +2175,9 @@ isOneToOne: false
 "import_ai_conversation":
 { Args: { "p_conversation": string,"p_messages": Json,"p_scope": string }; Returns: undefined
                            },
+"import_bookmark":
+{ Args: { "p_created_at"?: string,"p_kind": string,"p_note"?: string,"p_ref": string,"p_tags"?: (string)[] }; Returns: string
+                           },
 "import_library_work":
 { Args: { "p_data": Json,"p_key": string,"p_source": string }; Returns: string
                            },

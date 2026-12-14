@@ -150,4 +150,37 @@ begin
 
   raise notice 'a bookmark is its owner''s alone, kept, noted, tagged, merged and removed by them, its references hold, and an account keeps at most 5,000';
 end $$;
+-- A guest's bookmark joins the account's without taking anything away: added where the account
+-- has none; on one both hold, a different note kept beneath, the same note not twice, tags joined
+-- within ten, the earlier date standing.
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-4000-8000-0000000000b9', 'import@bookmarks.check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+do $$
+declare
+  me constant uuid := '00000000-0000-4000-8000-0000000000b9';
+  kept public.bookmarks;
+  said text;
+begin
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', me, 'role', 'authenticated')::text, true);
+  if public.import_bookmark('verse', '1:1', 'guest only', now() - interval '2 days') <> 'added' then
+    raise exception 'a guest bookmark the account lacked was not added';
+  end if;
+  perform public.set_bookmark('verse', '2:255', 'written on the phone', now() - interval '1 day',
+    array['throne', 'a', 'b', 'c', 'd', 'e', 'f', 'g']);
+  said := public.import_bookmark('verse', '2:255', 'written on a shared browser', now() - interval '5 days',
+    array['Throne', 'light', 'x', 'y']);
+  select * into kept from public.bookmarks where user_id = me and kind = 'verse' and ref = '2:255';
+  if said <> 'merged' or kept.note <> E'written on the phone\n\nwritten on a shared browser' then
+    raise exception 'a guest note replaced or lost the account''s: % %', said, kept.note;
+  end if;
+  if cardinality(kept.tags) <> 10 or kept.tags[1] <> 'throne' or not 'light' = any(kept.tags) then
+    raise exception 'tags were not joined within ten: %', kept.tags;
+  end if;
+  if kept.created_at > now() - interval '4 days' then raise exception 'the earlier date did not stand'; end if;
+  if public.import_bookmark('verse', '2:255', 'written on a shared browser') <> 'unchanged' then
+    raise exception 'the same guest note was kept twice';
+  end if;
+  execute 'reset role';
+end $$;
 rollback;

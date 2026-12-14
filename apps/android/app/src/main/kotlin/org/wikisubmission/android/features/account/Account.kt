@@ -452,9 +452,11 @@ class Account(
       return rest.signed(token)
     }
 
+    // An edit is sent as it is (`set_bookmark`); an add, a guest's at a sign-in among them, is joined
+    // to what the account holds (`import_bookmark`), never replacing a note written elsewhere.
     override suspend fun keep(bookmark: Bookmark, exact: Boolean) {
       signed().perform(
-        "set_bookmark",
+        if (exact) "set_bookmark" else "import_bookmark",
         buildJsonObject {
           put("p_kind", bookmark.kind.wire)
           put("p_ref", bookmark.ref)

@@ -110,7 +110,8 @@ function writeLocal(list: Bookmark[]) {
  * tabs; signed in, they are the account's, written through and read again when the page comes
  * back into view or is focused, and whenever Bookmarks opens, so one kept in the app or another
  * tab shows without a reload. On sign-in a guest's go up first, each keeping the time it was
- * kept, and the browser's copy keeps only those that did not go up. A first read that fails
+ * kept and joined to the account's rather than replacing it; those that did not go up wait under
+ * the account, not in the browser's guest list. A first read that fails
  * leaves the list unknown, never empty, and says so (`failed`), until a later read brings it. A
  * toggle whose write fails is put back and said in a toast, as the editor says a note that was
  * not saved.
@@ -165,12 +166,20 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
     let live = true;
     const db = browserAuth();
     (async () => {
-      const local = readLocal();
+      // The guest's bookmarks become this account's as the import begins: moved out of the
+      // browser's guest list into one kept under the account, so what does not go up now is tried
+      // again only at this account's next sign-in, never sent to the next person's.
+      const held = `${BOOKMARKS_KEY}:import:${id}`;
+      const local = [...localStore.read(held, parseBookmarks), ...readLocal()];
       if (local.length) {
+        localStore.writeJson(held, local);
+        writeLocal([]);
+        // Joined to the account's, never in place of it: a different note is kept beneath the
+        // account's own (`import_bookmark`).
         const sent = await Promise.all(
           local.map((b) =>
             db
-              .rpc("set_bookmark", {
+              .rpc("import_bookmark", {
                 p_kind: b.kind,
                 p_ref: b.ref,
                 ...(b.note ? { p_note: b.note } : {}),
@@ -183,9 +192,11 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
               ),
           ),
         );
-        // Only what did not go up stays for the next sign-in, so a bookmark that went up and was
-        // removed since is never sent again and brought back.
-        writeLocal(local.filter((_, i) => !sent[i]));
+        // Only what did not go up stays, so a bookmark that went up and was removed since is
+        // never sent again and brought back.
+        const left = local.filter((_, i) => !sent[i]);
+        if (left.length) localStore.writeJson(held, left);
+        else localStore.remove(held);
       }
       const rows = await readAccount();
       if (!live) return;

@@ -37,7 +37,10 @@ export function ShelfChoice({
   // Each choice draws its row anew, so it starts at its first card and its cards rise again.
   const [turn, setTurn] = useState(0);
   const chips = (
-    <ChipGroup label={label}>
+    // Raised over the row beneath, whose room for a card's ring and lift reaches up over the
+    // chips' foot and took their presses there; the row itself must take touches, or Safari
+    // will not scroll it.
+    <ChipGroup label={label} className="relative z-raised">
       {shelves.map((shelf) => (
         <Chip
           key={shelf.id}

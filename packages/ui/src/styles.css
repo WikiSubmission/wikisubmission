@@ -802,14 +802,8 @@
         max(var(--focus-width) + var(--focus-offset), var(--spacing-card-lift-above))
       )
       calc(-1 * max(var(--focus-width) + var(--focus-offset), var(--spacing-card-lift-below)));
-    /* That room reaches over what stands above and below the row, and the shelf, positioned for
-       its arrows, sits over it: the row's own empty space lets presses through to it (a chip's
-       foot under a book's shelf), and only its cards take them. A scroll begun on a card still
-       moves the row. */
-    pointer-events: none;
   }
   .shelf-row > * {
-    pointer-events: auto;
     flex: 0 0 calc((100% - (var(--shelf-n) - 1) * var(--shelf-gap)) / var(--shelf-n));
     /* A card keeps its share however long a title it cuts short, so a long one never widens it
        (and a square artwork with it) and stretches the whole row. */

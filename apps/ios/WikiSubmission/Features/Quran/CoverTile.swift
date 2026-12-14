@@ -231,13 +231,9 @@ extension CoverThumb {
 struct ChapterGrid: View {
   let chapters: [Chapter]
   @Environment(Router.self) private var router
-  @Environment(\.screenWidth) private var width
 
   var body: some View {
-    // On a phone held upright a column takes nearly the width, as a chart stands on Apple Music's
-    // shelves: every name reads whole and only the next column's paintings show at the edge, where
-    // a tile's share cut the names there mid-word. Wider screens keep a tile's share.
-    RowShelf(items: chapters, rows: 4, size: width == .narrow ? .cards : .tiles) { chapter in
+    RowShelf(items: chapters, rows: 4, size: .tiles) { chapter in
       Button { router.show(.sura(chapter.chapterNumber)) } label: {
         BookShelfRow(title: chapter.title, meta: chapter.titleTransliterated) {
           CoverThumb(chapter: chapter.chapterNumber, number: chapter.chapterNumber)
@@ -250,15 +246,16 @@ struct ChapterGrid: View {
   }
 }
 
-/// The introduction and the appendices as cards in two rows, filled a column at a time, as the
-/// site's `DocumentShelf` sets them: each its painting wide with its title and number on it, then
-/// its opening words, so a reader sees what it argues before opening it.
+/// The introduction and the appendices as wide cards in two rows, read in order along the first
+/// row and then the second, so the next number is always beside the last: each its painting with
+/// its title and number on it, whole, then its opening words, so a reader sees what it argues
+/// before opening it.
 struct DocumentCards: View {
   let documents: [BookDocument]
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: documents, rows: 2, size: .tiles, cards: true) { document in
+    RowShelf(items: documents, rows: 2, size: .cards, cards: true, across: true) { document in
       Button { router.show(document.route) } label: {
         DocumentCard(document: document)
       }
@@ -269,7 +266,8 @@ struct DocumentCards: View {
 
 /// One document's card: its painting at the video aspect, on a shade at its foot the title in
 /// `heading` and the number in `title` in the secondary ink, set in the dark appearance whatever
-/// the screen's, so they read on the painting; under it the opening words, three lines at most.
+/// the screen's, so they read on the painting; under it the opening words in the third ink, two
+/// lines at most, quieter than the title.
 struct DocumentCard: View {
   let document: BookDocument
   @State private var image: UIImage?
@@ -322,8 +320,8 @@ struct DocumentCard: View {
       if let preview = document.preview, !preview.isEmpty {
         Text(preview)
           .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink2)
-          .lineLimit(3)
+          .foregroundStyle(WSTokens.Color.ink3)
+          .lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
       }
     }
@@ -371,7 +369,9 @@ extension View {
 }
 
 /// Rows in columns that scroll sideways freely, a swipe stopping where it stops, filled a column
-/// at a time in the order given, as the site's `Shelf` with `flow="column"`: `rows` to a column, each column a share of the width by `size`.
+/// at a time in the order given, as the site's `Shelf` with `flow="column"`: `rows` to a column,
+/// each column a share of the width by `size`. With `across` they fill a row at a time instead,
+/// the first row holding the first part of the order and the next row the rest.
 /// Laid out whole (`even`): its titles wrap, so a lazy row measured only the columns it had drawn
 /// and stood the shelf lower than its heading's gap.
 struct RowShelf<Item: Identifiable, Row: View>: View {
@@ -381,12 +381,16 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
   /// Cards rather than rows: a column's cards stand apart, further than a card's words from its
   /// picture, so the words read as their own card's, where rows are padded to a row's height.
   var cards = false
+  var across = false
   @ViewBuilder let row: (Item) -> Row
 
   var body: some View {
-    let columns = stride(from: 0, to: items.count, by: max(1, rows)).map {
-      Array(items[$0..<min($0 + max(1, rows), items.count)])
-    }
+    let count = max(1, rows)
+    // Across, column c holds the c-th item of each row, so every row reads on in order.
+    let per = (items.count + count - 1) / count
+    let columns: [[Item]] = across
+      ? (0..<per).map { c in stride(from: c, to: items.count, by: per).map { items[$0] } }
+      : stride(from: 0, to: items.count, by: count).map { Array(items[$0..<min($0 + count, items.count)]) }
     Shelf(size: size, even: true) {
       ForEach(columns.indices, id: \.self) { c in
         VStack(alignment: .leading, spacing: cards ? WSTokens.Space.md : 0) {

@@ -427,6 +427,11 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   heading on the Quran tab is a section's title like Chapters and Appendices (it was a shelf's,
   a step smaller, in the iOS app), and on a phone the chapters' columns take nearly the width,
   since the share before cut the names at the screen's edge mid-word.
+- 2026-12-14: As Sarim asked, the iOS app tries the next step before the site and Android take
+  it: the chapters' columns back at a tile's share on a phone, since the near full width drew the
+  rows out; the appendices as wide cards so a title stands whole, their opening words in the third
+  ink on two lines, and the two rows read in order along the first row and then the second
+  (`RowShelf`'s `across`). The other platforms follow once Sarim approves it.
 - 2026-12-13: Topics, themes and figures are never told apart on screen: no chips, rows or tones
   by kind on the site, the iOS app or Android, as Sarim asked, since we make no distinction.
 

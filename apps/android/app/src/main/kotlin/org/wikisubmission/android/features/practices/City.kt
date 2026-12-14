@@ -90,7 +90,7 @@ class City(private val store: LocalStore) {
   /** Whether the afternoon's method has yet to reach the account. */
   var midpointPending: Boolean
     get() = flag(MIDPOINT_PENDING)
-    set(value) = store.keep(MIDPOINT_PENDING, JsonPrimitive(value))
+    set(value) { store.keep(MIDPOINT_PENDING, JsonPrimitive(value)) }
 
   fun keepMidpoint(on: Boolean) {
     halfway.value = on
@@ -118,7 +118,7 @@ class City(private val store: LocalStore) {
   /** Whether the place, or its removal, has yet to reach the account. */
   var pending: Boolean
     get() = flag(PENDING)
-    set(value) = store.keep(PENDING, JsonPrimitive(value))
+    set(value) { store.keep(PENDING, JsonPrimitive(value)) }
 
   /**
    * Keeps a place on the phone, or with nil forgets it. `follows` says whether it came from where

@@ -322,7 +322,7 @@ class ChatSession(
 class ChatPreferences(private val store: LocalStore) {
   var deep: Boolean
     get() = (store.record(DEEP) as? JsonPrimitive)?.booleanOrNull ?: false
-    set(value) = store.keep(DEEP, JsonPrimitive(value))
+    set(value) { store.keep(DEEP, JsonPrimitive(value)) }
 
   fun reset() = store.forget(DEEP)
 

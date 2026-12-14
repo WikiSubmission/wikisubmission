@@ -170,6 +170,11 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 
 ## Decisions
 
+- 2026-12-14: A device's store that does not read is moved aside (`local.json.unreadable`) and
+  never written over, on iOS and Android, where it had been read as empty and replaced at the next
+  save. On iOS a store protected until the first unlock is not written until it reads. Android's
+  writes no longer throw on a full disk; the change holds for the launch and says it was not
+  written.
 - 2026-12-14: The site reads an account's bookmarks a page at a time, ordered by the time kept,
   then kind and reference, as both apps do: one read stopped at the API's thousand rows, so an
   account with more saw part of its list. Each bookmark's writes go one after another, and only

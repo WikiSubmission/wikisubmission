@@ -70,7 +70,8 @@ export function SuraStudy({
     browserQuran().words(chapter),
   );
   const count = read.state === "done" ? read.value.chapter.verses : 0;
-  const at = useVerseInView(chapter, count) ?? verse ?? 1;
+  // The sheet's own verses: the page under it may hold the same sura, whose ids come first.
+  const at = useVerseInView(chapter, count, ref) ?? verse ?? 1;
 
   // The modes and settings are the sheet's second row, there to change from whatever state the body is in.
   const row = (

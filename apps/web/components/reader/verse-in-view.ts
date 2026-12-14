@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import { quranWork } from "../../lib/reader/work";
 import { localStore } from "../../lib/storage";
 
@@ -115,8 +115,14 @@ export function lastVerseRead(): { chapter: number; verse: number } | null {
  * verses are found once and found again only when the page has let them go (a mode laid out
  * anew), and the reader's place changes only when the verse does, so a scroll re-renders nothing
  * until a verse is passed. The first measure waits for the first frame, past the page's hydration.
+ * `within` keeps it to the reader it is given (a sheet's sura over the page's, where the same verse
+ * ids stand twice and the page's come first); without it, the page.
  */
-export function useVerseInView(chapter: number | null, count: number) {
+export function useVerseInView(
+  chapter: number | null,
+  count: number,
+  within?: RefObject<HTMLElement | null>,
+) {
   const [reading, setReading] = useState<{ chapter: number; verse: number } | null>(null);
   useEffect(() => {
     if (chapter === null) return;
@@ -126,7 +132,7 @@ export function useVerseInView(chapter: number | null, count: number) {
     const measure = () => {
       frame = 0;
       if (!verses[0]?.el.isConnected || !verses.at(-1)?.el.isConnected)
-        verses = versesOf(chapter, count, document);
+        verses = versesOf(chapter, count, within?.current ?? document);
       const at = inViewAmong(verses);
       if (!at) return;
       const place = `${chapter}:${at.verse}`;
@@ -148,7 +154,7 @@ export function useVerseInView(chapter: number | null, count: number) {
       document.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", onScroll);
     };
-  }, [chapter, count]);
+  }, [chapter, count, within]);
   // A verse measured in another sura is not this sura's.
   return reading && reading.chapter === chapter ? reading.verse : null;
 }

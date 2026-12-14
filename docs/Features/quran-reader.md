@@ -423,6 +423,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-14: A sura read in a sheet follows its own verses (`useVerseInView` takes the sheet's
+  reader), where it had found the page's: with the same sura open under the sheet, the page's verse
+  ids came first, so the sheet's place, the verse Listen starts from and the verse Continue keeps
+  stayed where the page was.
 - 2026-12-14: As Sarim asked, the appendices stand in two rows on all three platforms, Explore's
   heading on the Quran tab is a section's title like Chapters and Appendices (it was a shelf's,
   a step smaller, in the iOS app), and on a phone the chapters' columns take nearly the width,

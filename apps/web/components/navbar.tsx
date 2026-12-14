@@ -245,6 +245,9 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
             <span className="flex-1 lg:hidden" />
             {/* Pulled in by the glyphs' own inset so the last glyph, not its hit box, sits on the margin as the wordmark does. */}
             <HStack spacing="xs" className="-me-xs">
+              <Tooltip label="Search">
+                <SearchButton className={glyph} onOpen={closeAll} />
+              </Tooltip>
               {aiConfigured ? (
                 <Tooltip label={ASK_ACTION}>
                   <NavLink
@@ -264,9 +267,6 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                   </NavLink>
                 </Tooltip>
               ) : null}
-              <Tooltip label="Search">
-                <SearchButton className={glyph} onOpen={closeAll} />
-              </Tooltip>
               <Tooltip label="Appearance">
                 <NavLink
                   color="primary"

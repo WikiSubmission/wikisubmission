@@ -4,6 +4,8 @@ import {
   BookmarkGlyph,
   ButtonLink,
   ChevronGlyph,
+  GlyphLink,
+  GridGlyph,
   NavLink,
   Rail,
   Section,
@@ -168,20 +170,19 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
             ...(kinds.length
               ? [
                   {
-                    // Every kind mixed in one wall, as the app's Explore sets it, under View
-                    // all, a shelf's name with its chevron, the way to every subject as cards.
+                    // Every kind mixed in one wall, as the app's Explore sets it; every subject
+                    // as cards is the grid glyph at the chips' end, where the suras' order sits.
                     id: "explore",
                     label: "Explore",
-                    row: withActions(
-                      <VStack as="section" spacing="sm" aria-labelledby="subjects-all">
-                        <ShelfName
-                          id="subjects-all"
-                          href={withView(topicsHref(plainState), "grid")}
-                          title="View all"
-                          font="heading"
-                        />
-                        <SubjectWall kinds={kinds} />
-                      </VStack>,
+                    row: withActions(<SubjectWall kinds={kinds} />),
+                    control: (
+                      <GlyphLink
+                        href={withView(topicsHref(plainState), "grid")}
+                        variant="glass"
+                        aria-label="Every subject"
+                      >
+                        <GridGlyph aria-hidden />
+                      </GlyphLink>
                     ),
                   },
                 ]

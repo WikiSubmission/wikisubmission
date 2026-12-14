@@ -54,7 +54,7 @@ export function ShelfChoice({
   );
   const control = shelves.find((shelf) => shelf.id === shown)?.control;
   return (
-    <VStack spacing="xs">
+    <VStack spacing="sm">
       {control ? (
         <HStack spacing="sm" className="justify-between">
           {chips}

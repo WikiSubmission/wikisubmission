@@ -6,9 +6,14 @@ function Belief({ tenet }: { tenet: Tenet }) {
   const { title, body, more, graphic, chapter, verse } = tenet;
   return (
     <Card padding="lg" className="flex flex-col gap-md pb-md md:gap-lg md:p-xl md:pb-lg">
-      <HStack spacing="sm" className="justify-between">
-        <Text as="h3" font="title" className="min-w-0 text-balance">
-          {title}
+      {/* The title the card's whole width, so it breaks evenly; the drawing beside the summary,
+          whose lines bear a narrower measure. Beside the title, it broke a title into three. */}
+      <Text as="h3" font="title" className="text-balance">
+        {title}
+      </Text>
+      <HStack spacing="md" className="items-start justify-between">
+        <Text font="lead" className="min-w-0 flex-1">
+          {body}
         </Text>
         {graphic ? (
           // biome-ignore lint/performance/noImgElement: a stored ink drawing from the artwork bucket
@@ -19,11 +24,10 @@ function Belief({ tenet }: { tenet: Tenet }) {
             height={graphic.height}
             loading="lazy"
             decoding="async"
-            className="h-auto w-1/4 shrink-0 lg:w-1/3 dark:invert"
+            className="h-auto w-1/4 shrink-0 dark:invert"
           />
         ) : null}
       </HStack>
-      <Text font="lead">{body}</Text>
       <Disclosure
         className="mt-auto border-t border-hairline-1 pt-xs"
         summary={

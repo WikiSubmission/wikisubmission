@@ -180,7 +180,11 @@ export function SubjectWall({ kinds }: { kinds: ReturnType<typeof subjectKinds> 
   const shown = mixed(kinds);
   if (!shown.length) return null;
   return (
-    <Shelf label="Subjects" rows={Math.min(TOPIC_ROWS, Math.ceil(shown.length / TOPICS_A_ROW))}>
+    <Shelf
+      label="Subjects"
+      size="large"
+      rows={Math.min(TOPIC_ROWS, Math.ceil(shown.length / TOPICS_A_ROW))}
+    >
       {shown.map((t, i) => (
         <CoverLink
           key={t.slug}

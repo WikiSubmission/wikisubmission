@@ -182,9 +182,9 @@ code and judges by the result. In a team session:
   commit that lands: a conventional subject of at most 64 characters. The `pull-request` check
   fails on either until it is.
 - A cloud session cannot compile Swift. Say so on a pull request that touches `apps/ios`, and
-  dispatch the `ios` workflow on the branch once, when the work is finished. No workflow builds
-  the Android app: a pull request that touches `apps/android` says whether `pnpm android compile`
-  and `pnpm android unit` ran, and where.
+  dispatch the `ios` workflow on the branch once, when the work is finished. The `check` workflow
+  compiles the Android app and runs its unit tests when a change touches it; a pull request that
+  changes a screen there still shows it on an emulator.
 - Production is out of reach and stays so: no `prod:` or `secrets` script, no production key,
   no bulk job against an AI provider's API. When a request needs one, stop and say it is the
   owner's.

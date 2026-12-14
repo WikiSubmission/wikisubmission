@@ -139,11 +139,14 @@ jobs:
           flag DB "^packages/db/(supabase/migrations/|supabase/config\.toml|scripts/|package\.json|src/types\.gen\.ts|supabase/functions/_shared/types\.gen\.ts)|$root"
           # The Deno services and their images are no part of the site; only the contract and the
           # types under _shared are, which the web app imports.
+          # The Android app, and what it reads from beside it: its tokens, the link list, the wire
+          # contract its tests hold it to and the fasting fixture.
+          flag ANDROID "^apps/android/|^packages/tokens/(kotlin/|tokens\.json)|^packages/site/src/app-links\.json|^packages/db/supabase/functions/_shared/contract/|^packages/practices/src/"
           flag SITE "^apps/web/|^packages/|^scripts/smoke(\.sh|-session\.mjs)$|$root|$ts" \
             "^packages/db/(supabase/functions/(ai|notify|quran|suggest)/|supabase/functions/deno\.|[^/]*Dockerfile)|README\.md$"
           # The commits to scan, as git log takes them (two dots, where the diff above took three).
           [ -n "$range" ] && echo "RANGE=${range/.../..}" >> "$GITHUB_ENV"
-          cat "$GITHUB_ENV" | grep -E '^(CODE|FUNCTIONS|DB|SITE)='
+          cat "$GITHUB_ENV" | grep -E '^(CODE|FUNCTIONS|DB|SITE|ANDROID)='
       # Every commit of the range, not the whole history, which earlier runs scanned: a key that was
       # ever committed is a key to rotate. Without a range, the whole history. The plain binary
       # needs no license; the action does.
@@ -202,3 +205,18 @@ jobs:
       - name: Built site answers a reader, a malformed URL and each signed-in role
         if: env.SITE == 'true'
         run: pnpm smoke
+      # The Android app compiles and its unit tests pass, on the runner's own Java and Android SDK,
+      # against the local values `.env.example` holds. A public repository's minutes cost nothing;
+      # Gradle's downloads are kept between runs so most of the time is the build itself.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.ANDROID == 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle/**') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: The Android app compiles and its unit tests pass
+        if: env.ANDROID == 'true'
+        run: pnpm android compile && pnpm android unit

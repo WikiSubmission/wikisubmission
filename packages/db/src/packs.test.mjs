@@ -129,7 +129,16 @@ function fakeDb(versions, rows = () => []) {
   return {
     from,
     rpc: (name, args) => {
-      if (name !== "content_versions") return Promise.resolve({ data: [], error: null });
+      if (name !== "content_versions") {
+        const answer = { data: [], error: null, count: 0 };
+        const call = {
+          order: () => call,
+          range: () => Promise.resolve(answer),
+          // biome-ignore lint/suspicious/noThenProperty: a call is awaited as PostgREST's builder is.
+          then: (resolve) => resolve(answer),
+        };
+        return call;
+      }
       const changed = versions[Math.min(asked++, versions.length - 1)];
       return Promise.resolve({
         data: args.p_tables.map((t) => ({ table_name: t, changed })),
@@ -163,4 +172,23 @@ test("every pack names the tables that version it, and only packs are packs", ()
     assert.ok(pack.sources.length > 0 && pack.versionedBy.length > 0, id);
   }
   assert.equal(isPackId("profiles"), false);
+});
+
+test("a table read short of its count is refused, never sent as the whole", async () => {
+  const db = fakeDb(["a"], (table) => (table === "community_areas" ? [{ id: "x" }] : []));
+  const from = db.from;
+  db.from = (table) => {
+    const query = from(table);
+    const select = query.select;
+    query.select = (columns, options) => {
+      select(columns, options);
+      // The count says two rows; every page holds one, as a server capping its pages would send.
+      const page = options?.head ? { data: null, error: null, count: 2 } : null;
+      // biome-ignore lint/suspicious/noThenProperty: a query is awaited as PostgREST's builder is.
+      if (page) query.then = (resolve) => resolve(page);
+      return query;
+    };
+    return query;
+  };
+  await assert.rejects(buildCurrentPack(db, "community-reference"), /read 1 rows of 2/);
 });

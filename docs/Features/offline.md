@@ -48,7 +48,10 @@ app implements the same thing against the same server.
   `pnpm db prod:run` is logged there, so it reaches the apps with nothing more to do.
 - A pack is read in many statements, so its version is asked before and after they run; one whose
   content changed between them may hold rows of both, and is built again, up to three times, then
-  fails rather than go out under a version it is not (`buildCurrentPack`).
+  fails rather than go out under a version it is not (`buildCurrentPack`). Each table and each
+  function's answer is read in pages against the count the same read gives, and a pack that holds
+  fewer rows than its source is refused, so a server's page cap can never send a whole-looking pack
+  with part of its book missing; the phone keeps the pack it has.
 - The manifest lists each pack, its version and its path, which carries the version. The web
   service asks the versions at most once a minute and keeps each pack's newest build gzipped in
   its one process, so an app's download reads nothing of the database. A pack asked at its current
@@ -193,6 +196,12 @@ the Library and the communities.
 
 ## Decisions
 
+- 2026-12-14: The Library pack is versioned by `library_topic_passages` and
+  `ai_position_evidence` too, which `library_topic_counts` reads: a figure's first passage, or the
+  last evidence of a position withdrawn, had changed the answer without a new version. A pack read
+  short of its source's count is refused rather than sent. iOS lists a theme or a figure with
+  passages alone, offline and online, as the site and Android do; Android reads the subjects from
+  its pack when offline.
 - 2026-12-11: Turning to what a pack carries checks at once, past the two minutes, and the two
   minutes count from that check, on both apps. A community listed on the site had waited for a
   pull where the last check in passing was recent: the screens asked as they opened but kept to

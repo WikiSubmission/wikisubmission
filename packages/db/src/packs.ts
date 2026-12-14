@@ -36,6 +36,8 @@ interface CallSource {
   call: string;
   args: Record<string, unknown>;
   columns: readonly string[];
+  /** The columns the answer is paged in, which together name one row. */
+  order: string[];
 }
 
 type Source = TableSource | CallSource;
@@ -64,7 +66,8 @@ const call = <F extends keyof Calls & string>(
   columns: ReadonlyArray<
     keyof (Calls[F]["Returns"] extends ReadonlyArray<infer R> ? R : never) & string
   >,
-): CallSource => ({ table, call: name, args: args as Record<string, unknown>, columns });
+  order: Array<keyof (Calls[F]["Returns"] extends ReadonlyArray<infer R> ? R : never) & string>,
+): CallSource => ({ table, call: name, args: args as Record<string, unknown>, columns, order });
 
 /** The translations a verse, a footnote and a subtitle carry, in one order. */
 const LANGUAGES = [
@@ -272,16 +275,20 @@ export const PACKS: Record<PackId, PackDefinition> = {
       ),
       read("library_topics", ["id", "slug", "title", "revision", "kind"], ["id"]),
       read("library_work_topics", ["work_id", "topic_id"], ["work_id", "topic_id"]),
-      call("library_counts", "library_counts", { p_query: "" }, ["shelf_id", "total"]),
-      call("library_topic_counts", "library_topic_counts", {}, [
-        "topic_id",
-        "slug",
-        "title",
-        "kind",
-        "positions",
-        "works",
-        "passages",
-      ]),
+      call(
+        "library_counts",
+        "library_counts",
+        { p_query: "" },
+        ["shelf_id", "total"],
+        ["shelf_id"],
+      ),
+      call(
+        "library_topic_counts",
+        "library_topic_counts",
+        {},
+        ["topic_id", "slug", "title", "kind", "positions", "works", "passages"],
+        ["topic_id"],
+      ),
     ],
     versionedBy: [
       "library_shelves",
@@ -289,10 +296,12 @@ export const PACKS: Record<PackId, PackDefinition> = {
       "library_resources",
       "library_topics",
       "library_work_topics",
+      "library_topic_passages",
       "library_authors",
       "library_work_authors",
       "ai_positions",
       "ai_position_topics",
+      "ai_position_evidence",
     ],
   },
   communities: {
@@ -502,21 +511,31 @@ async function readTable(
   db: SupabaseClient,
   source: TableSource,
 ): Promise<Record<string, unknown>[]> {
+  const counted = await (() => {
+    let q = db.from(source.table).select("*", { count: "exact", head: true });
+    if (source.where) q = q.eq(source.where[0], source.where[1]);
+    return q;
+  })();
+  if (counted.error) throw counted.error;
+  const expected = counted.count ?? 0;
   const [key, ...rest] = source.order;
   if (key && rest.length === 0) {
     const rows: Record<string, unknown>[] = [];
     let after: unknown = null;
-    for (;;) {
+    // A short page ends the read only once the count is reached: a server that caps a page below
+    // PAGE would otherwise end it early and leave the pack whole in form but missing rows.
+    while (rows.length < expected) {
       let q = db.from(source.table).select(source.columns.join(", "));
       if (source.where) q = q.eq(source.where[0], source.where[1]);
       if (after !== null) q = q.gt(key, after as string);
       const { data, error } = await q.order(key).limit(PAGE);
       if (error) throw error;
       const page = (data ?? []) as unknown as Record<string, unknown>[];
+      if (!page.length) break;
       rows.push(...page);
-      if (page.length < PAGE) return rows;
       after = page[page.length - 1]?.[key] ?? null;
     }
+    return complete(source.table, rows, expected);
   }
   const base = () => {
     let q = db.from(source.table).select(source.columns.join(", "));
@@ -524,13 +543,7 @@ async function readTable(
     for (const column of source.order) q = q.order(column);
     return q;
   };
-  const counted = await (() => {
-    let q = db.from(source.table).select("*", { count: "exact", head: true });
-    if (source.where) q = q.eq(source.where[0], source.where[1]);
-    return q;
-  })();
-  if (counted.error) throw counted.error;
-  const pages = Math.ceil((counted.count ?? 0) / PAGE);
+  const pages = Math.ceil(expected / PAGE);
   const out: Record<string, unknown>[][] = new Array(pages);
   for (let first = 0; first < pages; first += AT_ONCE) {
     await Promise.all(
@@ -542,7 +555,44 @@ async function readTable(
       }),
     );
   }
-  return out.flat();
+  return complete(source.table, out.flat(), expected);
+}
+
+/**
+ * A function's answer read whole, in pages ordered by the columns that name a row, so the
+ * server's page cap cannot cut it short unseen.
+ */
+async function readCall(
+  db: SupabaseClient,
+  source: CallSource,
+): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = [];
+  let expected = Number.POSITIVE_INFINITY;
+  while (rows.length < expected) {
+    let q = db.rpc(source.call, source.args, { count: "exact" });
+    for (const column of source.order) q = q.order(column);
+    const { data, error, count } = await q.range(rows.length, rows.length + PAGE - 1);
+    if (error) throw error;
+    if (count !== null && count !== undefined) expected = count;
+    const page = (data ?? []) as unknown as Record<string, unknown>[];
+    if (!page.length) break;
+    rows.push(...page);
+  }
+  return complete(source.table, rows, Number.isFinite(expected) ? expected : rows.length);
+}
+
+/**
+ * Rows read against the count the same read gave: a pack that holds fewer rows than its source
+ * is refused, so the phone keeps the pack it has rather than take one missing part of its book.
+ */
+function complete(
+  table: string,
+  rows: Record<string, unknown>[],
+  expected: number,
+): Record<string, unknown>[] {
+  if (rows.length !== expected)
+    throw new Error(`pack table ${table}: read ${rows.length} rows of ${expected}`);
+  return rows;
 }
 
 /** One pack, read whole through the client it is given (the public key, for an app's pack). */
@@ -551,9 +601,7 @@ async function buildPack(db: WsClient, id: PackId, version: string): Promise<Pac
   const tables: Record<string, PackTable> = {};
   for (const source of PACKS[id].sources) {
     if ("call" in source) {
-      const { data, error } = await untyped.rpc(source.call, source.args);
-      if (error) throw error;
-      tables[source.table] = packTable((data ?? []) as Record<string, unknown>[], source.columns);
+      tables[source.table] = packTable(await readCall(untyped, source), source.columns);
     } else {
       tables[source.table] = packTable(await readTable(untyped, source), source.columns);
     }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -41,12 +42,19 @@ class PackedTables(
     }
   }
 
+  /** A function's one value is never packed: the network answers it. */
+  override suspend fun value(function: String, arguments: JsonObject): JsonElement = network.value(function, arguments)
+
   override suspend fun call(function: String, arguments: JsonObject): JsonArray {
     if (function == "library_counts") {
       // The pack holds the counts with nothing searched, the one way the screens ask.
       val searched = (arguments["p_query"] as? JsonPrimitive)?.contentOrNull.orEmpty().isNotEmpty()
       if (searched) return network.call(function, arguments)
       return answer("library", { network.call(function, arguments) }) { store.rows("library_counts", "select shelf_id, total from library_counts") }
+    }
+    if (function == "library_topic_counts") {
+      // Every column the pack holds, so a pack from before `passages` still reads.
+      return answer("library", { network.call(function, arguments) }) { store.rows("library_topic_counts", "select * from library_topic_counts") }
     }
     return local("quran") {
       fun text(name: String) = (arguments[name] as? JsonPrimitive)?.contentOrNull.orEmpty()

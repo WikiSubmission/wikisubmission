@@ -210,7 +210,7 @@ class WikiSubmissionApp : Application() {
     quran = TableQuran(tables)
     days = DayVerses(rest)
     daily = DailyReads(rest)
-    topics = TopicReads(rest)
+    topics = TopicReads(tables)
     library = org.wikisubmission.android.features.library.LibraryReads(tables)
     catalog = Catalog(quran, DocumentReads(tables))
     val store = LocalStore(File(filesDir, "local.json"))

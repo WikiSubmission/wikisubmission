@@ -28,10 +28,8 @@ import { SubjectChoice } from "./subject-choice";
 const SHELF_ROWS = 4;
 
 /**
- * Every sura as a row, its number, a small square of its painting, its name and its
- * transliteration, four to a column and the columns scrolling sideways in order (1 to 4, then 5
- * to 8), so the whole book is a few swipes long and a screen's height holds a column whole. The
- * posters stand at the head of a sura's own page.
+ * Four chapters to a column, in reading order. The artwork leads so the names line up
+ * even when the chapter number reaches three digits.
  */
 export function SuraShelf({
   chapters,
@@ -39,16 +37,16 @@ export function SuraShelf({
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
-    <Shelf label="Suras" size="large" rows={SHELF_ROWS} flow="column">
+    <Shelf label="Suras" size="large" rows={SHELF_ROWS} flow="column" spotlight>
       {chapters.map((c) => (
         <Row
           key={c.number}
           href={suraHref(plainState, c.number)}
-          leading={c.number}
+          trailing={c.number}
+          className="rounded-control px-xs"
           artwork={<SuraArtwork number={c.number} />}
           title={c.title}
           meta={c.transliterated}
-          className="rounded-control px-xs"
         />
       ))}
     </Shelf>
@@ -56,9 +54,8 @@ export function SuraShelf({
 }
 
 /**
- * The introduction, then every appendix by number, each a row as the suras stand: its number, a
- * small square of its painting (on appendix 4's waves in a tone by number until it is made) and
- * its title, whole, four to a column, the columns wider than the suras' for the longer titles,
+ * The introduction, then every appendix by number, each a row as the suras stand: its painting,
+ * title and number, four to a column, the columns wider than the suras' for the longer titles,
  * scrolling sideways in order.
  */
 export function DocumentShelf({
@@ -81,16 +78,16 @@ export function DocumentShelf({
     })),
   ];
   return (
-    <Shelf label={DOCUMENTS.documents} size="extraLarge" rows={SHELF_ROWS} flow="column">
+    <Shelf label={DOCUMENTS.documents} size="extraLarge" rows={SHELF_ROWS} flow="column" spotlight>
       {documents.map((d) => (
         <Row
           key={d.key}
           href={d.href}
-          leading={d.number ?? ""}
+          trailing={d.number}
+          className="rounded-control px-xs"
           artwork={<DocumentArtwork id={d.key} number={d.number} />}
           title={d.title}
           wrap
-          className="rounded-control px-xs"
         />
       ))}
     </Shelf>

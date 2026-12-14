@@ -2205,6 +2205,22 @@
    panel stays a panel over a picture. `bg-hover` alone swapped the panel for a 4% tint and the
    control went see-through. `group-hover-tint` is the same when its card or row is hovered. */
 @layer utilities {
+  /* Keep the text legible and leave a keyboard selection alone while the mouse rests nearby. */
+  @media (hover: hover) and (pointer: fine) {
+    .shelf-spotlight:has(> :hover):not(:has(> :focus-visible)) {
+      & > :hover {
+        background-color: var(--color-fill);
+      }
+      & > :not(:hover) .artwork-edge {
+        opacity: 0.45;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shelf-spotlight .artwork-edge {
+      transition: opacity var(--duration-fast) var(--ease-standard);
+    }
+  }
   .hover-tint:hover,
   .group:hover .group-hover-tint {
     /* The press's light first, as `.press` draws it, so a hover never puts it out. */

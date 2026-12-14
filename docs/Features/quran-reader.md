@@ -10,6 +10,11 @@ to their verses, in twelve translations. Search by word, phrase, verse key, or c
 reads verse by verse or as prose, with every word and root open to study; see
 `reading-modes.md`.
 
+On the web, Home and the Quran front page show chapters and documents four to a column.
+The painting leads each row and the number sits at the far end. Pointing at a row gives it
+a soft fill and fades the other pictures on that shelf. The full directories and native apps
+keep their compact list rows.
+
 ## Where it lives
 
 Routes, all under `apps/web/app/quran/`:

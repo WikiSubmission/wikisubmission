@@ -90,7 +90,7 @@ function Heading({
 /**
  * The Final Testament, as the app's Explore sets it: its name with a chevron, the way to the Quran's
  * front page, then chips that choose what the row holds, every sura or the introduction and the
- * appendices, each a poster as the front page draws them (on its tile until its painting is made),
+ * appendices, each a row with its painting as on the Quran front page,
  * or the subjects. Beneath the row, the languages it is read in, Bookmarks, a verse at random and
  * History; then, with `ask`, SubmissionAI folded in (`AskSection`); then the day's row
  * (`QuranHead`, `compact`), the Quran front's cards a little lower, as the app's Explore sets its

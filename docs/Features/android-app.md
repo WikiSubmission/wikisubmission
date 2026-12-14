@@ -316,6 +316,9 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-14: A process started out of sight (the Prayer times widget, a push) does no network work
+  of the app's own: the packs are checked when a screen first comes to the front, and the notices
+  read then, where both had run at every start. Notifications still register as they start.
 - 2026-12-14: The release bundle hands each step only what it needs (`scripts/bundle.mjs`): the
   toolchain's variables to both, the app's public addresses to `env.mjs`, and the signing password,
   alias and key file to Gradle. It had handed both the whole of `pnpm secrets run`, every production

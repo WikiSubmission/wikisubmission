@@ -201,6 +201,9 @@ class WikiSubmissionApp : Application() {
   /** Activities started and not stopped: none means the app is out of sight. */
   private var started = 0
 
+  /** The notices were not read while the app was out of sight, so the first screen reads them. */
+  private var noticesWaiting = false
+
   override fun onCreate() {
     super.onCreate()
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
@@ -245,10 +248,11 @@ class WikiSubmissionApp : Application() {
     val vault = KeystoreVault(File(noBackupFilesDir, "vault"))
     val auth = Auth(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey, vault)
     connection.start(this)
-    // The packs at launch, on each coming to the front, and at once when a connection returns,
-    // as the iOS app checks them; a newer Quran has the names and voices read again.
-    scope.launch { packs.refresh() }
-    scope.launch { connection.returned.collect { packs.refresh(now = true) } }
+    // The packs on each coming to the front, and at once when a connection returns while the app
+    // is in sight, as the iOS app checks them; a newer Quran has the names and voices read again.
+    // Not at launch: a process started for the widget or a push alone has no screen to bring
+    // them to, and the first screen's coming to the front checks them.
+    scope.launch { connection.returned.collect { if (started > 0) packs.refresh(now = true) } }
     scope.launch {
       packs.changed.collect {
         if (it == "quran") catalog.refresh()
@@ -291,10 +295,15 @@ class WikiSubmissionApp : Application() {
     notices = org.wikisubmission.android.features.notices.NoticesStore(store, rest, { account.signedTables() }, BuildConfig.VERSION_NAME)
     whatsNew = org.wikisubmission.android.features.notices.WhatsNewStore(store, rest, { account.signedTables() }, BuildConfig.VERSION_NAME, onboarding.done.value)
     // Read again as who is signed in changes: a notice may be for members, a role or one person.
+    // Out of sight (the widget's process, a push's), they wait for the first screen.
     scope.launch {
       account.user.map { it?.id }.distinctUntilChanged().collect {
-        notices.load()
-        whatsNew.load()
+        if (started > 0) {
+          notices.load()
+          whatsNew.load()
+        } else {
+          noticesWaiting = true
+        }
       }
     }
     registerActivityLifecycleCallbacks(
@@ -303,6 +312,13 @@ class WikiSubmissionApp : Application() {
           if (started++ == 0) {
             visits.scene(active = true)
             scope.launch { packs.refresh() }
+            if (noticesWaiting) {
+              noticesWaiting = false
+              scope.launch {
+                notices.load()
+                whatsNew.load()
+              }
+            }
             // A city that follows the phone is looked at again as the app comes to the front.
             scope.launch { account.followPlace() }
             following = scope.launch { notices.follow() }

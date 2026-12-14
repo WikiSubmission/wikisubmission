@@ -204,6 +204,13 @@ the Library and the communities.
 
 ## Decisions
 
+- 2026-12-14: Measured before changing how packs are served: production's packs are 17.2 MB
+  gzipped (Quran), 1.17 MB (Library), 7.7 KB and 1 KB, with 0.7 to 2.2 seconds to the first byte;
+  undoing the kept gzip and compressing again per request runs at about 239 MB/s of text, so it is
+  not what a slow download waits on. A download's speed could not be measured from a connection
+  that took 147 KB/s from Cloudflare itself. Publishing packs ahead to Storage waits on a measure
+  from a fast connection; a Cloudflare cache rule on the versioned pack addresses, which never hold
+  other bytes, would take every repeat download off the web process, and is Sarim's to set.
 - 2026-12-14: On iOS a signed-in reader's kept copies (a topic, a work's record, the profile) are
   filed under their account (`Kept/Account/<id>`), and each read takes its owner as it starts: an
   answer that lands after a sign-out or a switch of account is neither kept nor shown, where it

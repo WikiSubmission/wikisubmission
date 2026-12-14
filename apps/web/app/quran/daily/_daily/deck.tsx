@@ -92,7 +92,7 @@ const TILT = 24;
 /** An answer short enough to stand at the heading's size; a longer one reads at the lead's. */
 const SHORT_ANSWER = 140;
 
-/** An answer's font, the card's and a deeper question's alike: the heading's where it is short. */
+/** The card's answer's font, its deeper answers set at it too: the heading's where it is short. */
 const answerFont = (answer: string) => (answer.length <= SHORT_ANSWER ? "heading" : "lead");
 
 /** The verses an answer rests on, each the reader's own verse card, as Learn sets its verses. */
@@ -142,14 +142,25 @@ function AnswerActions({ question, keys }: { question: string; keys: readonly st
 /**
  * A deeper question as a fold in the accent (`Fold`), its chevron after its last word so the words
  * line up with the answer's, pointing on while folded and turned down once open. Quieter than the glass of Verses, so the one control in the glass stands apart:
- * pressed, its answer, set as the card's is, settles open close beneath it on the card itself,
+ * pressed, its answer, at the card's answer's size, settles open close beneath it on the card itself,
  * its verses with it, and pressed again they fold.
  */
-function Deeper({ card, open, onToggle }: { card: CardData; open: boolean; onToggle: () => void }) {
+function Deeper({
+  card,
+  font,
+  open,
+  onToggle,
+}: {
+  card: CardData;
+  /** The card's own answer's font, so every answer on the back reads at one size. */
+  font: ReturnType<typeof answerFont>;
+  open: boolean;
+  onToggle: () => void;
+}) {
   return (
     <Fold title={card.front} color="accent" weight="semibold" open={open} onToggle={onToggle}>
       <VStack spacing="sm">
-        <Text font={answerFont(card.back)} color="primary">
+        <Text font={font} color="primary">
           {card.back}
         </Text>
         {open ? <VerseCards keys={card.verses} /> : null}
@@ -242,9 +253,16 @@ function Back({
       </Text>
       <AnswerActions question={card.front} keys={card.verses} />
       {card.deeper.length ? (
-        <VStack spacing="sm">
+        // A hairline sets the deeper questions apart from the card's own answer and its actions.
+        <VStack spacing="sm" className="border-t border-hairline-1 pt-md">
           {card.deeper.map((d, i) => (
-            <Deeper key={d.front} card={d} open={open(i)} onToggle={() => onToggle(i)} />
+            <Deeper
+              key={d.front}
+              card={d}
+              font={answerFont(card.back)}
+              open={open(i)}
+              onToggle={() => onToggle(i)}
+            />
           ))}
         </VStack>
       ) : null}

@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -372,6 +373,8 @@ private fun Back(card: DeckCard, modifier: Modifier, held: Boolean, quran: Quran
       }
     }
     AnimatedVisibility(seeing, enter = fadeIn(), exit = fadeOut()) { Verses(card.verses, quran, open) }
+    // A hairline sets the deeper questions apart from the card's own answer and its actions.
+    if (card.deeper.isNotEmpty()) HorizontalDivider(thickness = WSTokens.hairline, color = WSTokens.Color.hairline1.color)
     for ((index, more) in card.deeper.withIndex()) {
       val shown = index in opened
       Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
@@ -385,7 +388,8 @@ private fun Back(card: DeckCard, modifier: Modifier, held: Boolean, quran: Quran
         }
         AnimatedVisibility(shown, enter = fadeIn(), exit = fadeOut()) {
           Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-            SelectionContainer { RoleText(more.back, answerRole(more.back), Modifier.fillMaxWidth()) }
+            // At the card's own answer's size, so every answer on the back reads alike.
+            SelectionContainer { RoleText(more.back, answerRole(card.back), Modifier.fillMaxWidth()) }
             Verses(more.verses, quran, open)
           }
         }

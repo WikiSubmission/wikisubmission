@@ -299,7 +299,7 @@ private struct DeckCardView: View {
   /// An answer short enough to stand at the heading's size; a longer one reads at the lead's.
   private static let shortAnswer = 140
 
-  /// An answer's role, the card's and a deeper question's alike: the heading's where it is short.
+  /// The card's answer's role, its deeper answers set at it too: the heading's where it is short.
   private static func answerRole(_ answer: String) -> WSTokens.TextRole {
     answer.count <= shortAnswer ? WSTokens.Role.heading : WSTokens.Role.lead
   }
@@ -404,6 +404,8 @@ private struct DeckCardView: View {
           if !card.verses.isEmpty { seeVerses }
         }
         if seeing { verses(card.verses).transition(.opacity) }
+        // A hairline sets the deeper questions apart from the card's own answer and its actions.
+        if !card.deeper.isEmpty { Divider() }
         ForEach(Array(card.deeper.enumerated()), id: \.offset) { index, more in
           question(more, at: index)
         }
@@ -468,7 +470,8 @@ private struct DeckCardView: View {
       if shown {
         VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
           Text(verbatim: more.back)
-            .role(Self.answerRole(more.back))
+            // At the card's own answer's size, so every answer on the back reads alike.
+            .role(Self.answerRole(card.back))
             .foregroundStyle(WSTokens.Color.ink1)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

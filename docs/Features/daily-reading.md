@@ -221,10 +221,10 @@ neither app calls them. Deleted with the account.
   which hides while it is up, always dark on the day's painting blurred behind it. The bar holds
   the close and a segment a card. The cards stand as a stack: the one in hand with the next two
   showing beneath it. A front is the painting with the question over it; a tap on it, or Show
-  answer, turns it over. The question on the front is set in the title role. The back holds the question small, the answer, then Ask and
+  answer, turns it over. The question on the front is set in the title role. The back holds the question small, the answer, from the card's head, then Ask and
   Verses, folded at first, which drops open the reader's own verse cards, read while the card is
-  in hand so they open whole, then each deeper question, which drops
-  its answer and verse cards open beneath it. The back scrolls inside the card. Ask raises
+  in hand so they open whole, then, under a hairline, each deeper question, which drops
+  its answer, at the card's answer's size, and verse cards open beneath it. The back scrolls inside the card. Ask raises
   SubmissionAI as a sheet over the deck with the card's question in the composer (`openOverlay`),
   lowering back to the same card. The deck is a non-modal dialog, so the dock's field and the
   sheet's Escape still answer over it; while it is open it holds the dock's tabs away
@@ -251,6 +251,9 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-14: As Sarim asked, a card's back starts at its head on the site as in the app, a
+  hairline stands over the deeper questions, and a deeper answer takes the card's answer's size
+  rather than its own, on all three platforms.
 - 2026-12-05: Learn leads the day's card and the deck is called Flashcards, on the site and in
   the app; a deeper question folds in the accent, its chevron after its words.
 - 2026-12-05: See the verses sets its chevron before its words, on the site and in the app.

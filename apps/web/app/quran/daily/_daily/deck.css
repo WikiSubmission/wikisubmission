@@ -262,8 +262,7 @@ dialog.deck[open] {
 }
 .deck-back-body {
   flex: 1 0 auto;
-  /* A short answer stands in the card's middle; a long one starts at its head and scrolls. */
-  justify-content: safe center;
+  /* The answer starts at the card's head, as the app's does; a long one scrolls. */
   padding: calc(var(--spacing-md) + var(--spacing-xs));
 }
 

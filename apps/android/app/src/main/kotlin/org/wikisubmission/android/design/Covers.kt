@@ -8,13 +8,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -68,20 +74,38 @@ fun rememberCover(visual: String, pixels: Int): ImageBitmap? {
 /**
  * A cover at a row's size, as the iOS app's `CoverThumb`: the painting cropped to its middle in a
  * square a hit wide at the control radius, inside its rim; the plain fill until it loads. The row
- * names it, so it says nothing to a screen reader.
+ * names it, so it says nothing to a screen reader. On the book's shelves it stands at `hitLg` with
+ * its `number` over the lower end corner, as the iOS app's.
  */
 @Composable
-fun CoverThumb(visual: String, modifier: Modifier = Modifier) {
+fun CoverThumb(visual: String, modifier: Modifier = Modifier, size: Dp = WSTokens.Space.hit, number: Int? = null) {
   val shape = RoundedCornerShape(WSTokens.Radius.control)
   // Three times the square, for the sharpest screen.
   val image = rememberCover(visual, THUMB_PIXELS)
   Box(
-    modifier.size(WSTokens.Space.hit)
+    modifier.size(size)
       .clip(shape)
       .background(WSTokens.Color.fill.color)
       .border(WSTokens.hairline, WSTokens.Color.cardEdge.color, shape),
   ) {
     if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    if (number != null) {
+      // The site's `.artwork-number`: the figure over the lower corner, on a shade so it reads on a light painting.
+      Box(
+        Modifier.fillMaxSize().background(
+          Brush.verticalGradient(0.22f to Color.Transparent, 0.6f to Color.Black.copy(alpha = 0.58f), 1f to Color.Black.copy(alpha = 0.85f)),
+        ),
+      )
+      RoleText(
+        number.toString(),
+        WSTokens.Role.label,
+        Modifier.align(Alignment.BottomEnd).padding(horizontal = WSTokens.Space.xs).padding(bottom = WSTokens.Space.xs),
+        tone = WSTokens.Color.accentInk,
+        weight = FontWeight.SemiBold,
+        features = TABULAR,
+        maxLines = 1,
+      )
+    }
   }
 }
 

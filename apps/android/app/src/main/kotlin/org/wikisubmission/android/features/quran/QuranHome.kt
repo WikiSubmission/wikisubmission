@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -157,7 +158,7 @@ fun QuranHome(
                   SuraOrderButton(order, ordering::set, glass = true)
                   GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
                 }
-                RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }) }
+                RowShelf(order.ordered(list), key = { it.number }, rows = 6) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
               }
               RecentShelf(history, catalog, onVisit, onSearch, onHistory)
             }
@@ -170,7 +171,7 @@ fun QuranHome(
                 GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Documents }, description = stringResource(R.string.list))
               }
               LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { all ->
-                RowShelf(all, key = { it.key }, wide = true) { document -> DocumentRow(document, onClick = { onDocument(document.key) }) }
+                RowShelf(all, key = { it.key }, wide = true) { document -> DocumentRow(document, onClick = { onDocument(document.key) }, shelf = true) }
               }
             }
           }
@@ -192,11 +193,12 @@ fun QuranHome(
 
 /**
  * A sura as a row, as the iOS app's `SuraRow` with its thumb: its number in the third ink, its
- * cover, its name, and beneath it the name as it is said, each on one line. One element for a
- * screen reader, which says it whole.
+ * cover, its name, and beneath it the name as it is said, each on one line. On the book's shelves
+ * (`shelf`), as the iOS app's `BookShelfRow`: the larger cover with the number on it, the name in
+ * `lead`, free to wrap. One element for a screen reader, which says it whole.
  */
 @Composable
-fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier, shelf: Boolean = false) {
   val title = chapter.title(readingIn())
   val label = stringResource(R.string.sura_row, chapter.number, title, chapter.titleTransliterated)
   Row(
@@ -210,16 +212,21 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    RoleText(
-      chapter.number.toString(),
-      WSTokens.Role.subhead,
-      Modifier.widthIn(min = WSTokens.Space.lg),
-      tone = WSTokens.Color.ink3,
-      features = TABULAR,
-    )
-    CoverThumb("sura-${chapter.number}")
+    if (shelf) {
+      CoverThumb("sura-${chapter.number}", size = WSTokens.Space.hitLg, number = chapter.number)
+    } else {
+      RoleText(
+        chapter.number.toString(),
+        WSTokens.Role.subhead,
+        Modifier.widthIn(min = WSTokens.Space.lg),
+        tone = WSTokens.Color.ink3,
+        features = TABULAR,
+      )
+      CoverThumb("sura-${chapter.number}")
+    }
     Column(Modifier.weight(1f)) {
-      RoleText(title, WSTokens.Role.label, maxLines = 1)
+      if (shelf) RoleText(title, WSTokens.Role.lead, weight = FontWeight.SemiBold)
+      else RoleText(title, WSTokens.Role.label, maxLines = 1)
       // A sura with no name as it is said shows its verses in its place.
       val under =
         chapter.titleTransliterated.ifBlank { pluralStringResource(R.plurals.verse_count, chapter.verseCount, chapter.verseCount) }
@@ -230,11 +237,12 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
 
 /**
  * The introduction or an appendix as a row, as the iOS app's `BookDocumentRow` with its thumb: its
- * number in the third ink, its cover, its title, and "Appendix 19" beneath. One element for a
- * screen reader.
+ * number in the third ink, its cover, its title, and "Appendix 19" beneath. On the book's shelves
+ * (`shelf`): the larger cover with the number on it and the title alone in `lead`. One element for
+ * a screen reader.
  */
 @Composable
-fun DocumentRow(document: BookDocument, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun DocumentRow(document: BookDocument, onClick: () -> Unit, modifier: Modifier = Modifier, shelf: Boolean = false) {
   val name = name(document)
   Row(
     modifier.fillMaxWidth()
@@ -247,12 +255,17 @@ fun DocumentRow(document: BookDocument, onClick: () -> Unit, modifier: Modifier 
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    RoleText(document.appendixNumber?.toString().orEmpty(), WSTokens.Role.subhead, Modifier.widthIn(min = WSTokens.Space.lg), tone = WSTokens.Color.ink3, features = TABULAR)
-    CoverThumb(document.key)
-    Column(Modifier.weight(1f)) {
-      // Whole, as iOS sets it: the columns are wide for the longer titles.
-      RoleText(document.title, WSTokens.Role.label)
-      RoleText(name, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+    if (shelf) {
+      CoverThumb(document.key, size = WSTokens.Space.hitLg, number = document.appendixNumber)
+      RoleText(document.title, WSTokens.Role.lead, Modifier.weight(1f), weight = FontWeight.SemiBold)
+    } else {
+      RoleText(document.appendixNumber?.toString().orEmpty(), WSTokens.Role.subhead, Modifier.widthIn(min = WSTokens.Space.lg), tone = WSTokens.Color.ink3, features = TABULAR)
+      CoverThumb(document.key)
+      Column(Modifier.weight(1f)) {
+        // Whole, as iOS sets it: the columns are wide for the longer titles.
+        RoleText(document.title, WSTokens.Role.label)
+        RoleText(name, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+      }
     }
   }
 }

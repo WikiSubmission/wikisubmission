@@ -152,7 +152,8 @@ struct Poster: View {
 /// A cover at a row's size, as the site's `Row` takes its `artwork`: the painting cropped to its
 /// middle in a 44 square at the control radius, inside its rim (`artworkEdge`), so a list keeps
 /// the posters' look at a row's height. Until it loads, the plain fill; where none has been made,
-/// its tile's tone and pattern.
+/// its tile's tone and pattern. On the book's shelves (`BookShelfRow`) it stands at `hitLg` with
+/// its `number` over the lower trailing corner on a shade, as the site's `artworkNumber`.
 /// The row names it, so it says nothing to VoiceOver.
 struct CoverThumb: View {
   /// The cover's visual: `sura-2`, `appendix-19`, `introduction`.
@@ -160,6 +161,8 @@ struct CoverThumb: View {
   let tone: Color
   var pattern: TilePattern = .rays
   var flip = true
+  var size: CGFloat = WSTokens.Space.hit
+  var number: Int?
   @State private var image: UIImage?
 
   var body: some View {
@@ -171,7 +174,27 @@ struct CoverThumb: View {
           TileBackdrop(tone: tone, pattern: pattern, flip: flip)
         }
       }
-      .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
+      .overlay {
+        if let number {
+          Text("\(number)")
+            .role(WSTokens.Role.label, weight: .semibold).monospacedDigit()
+            .foregroundStyle(WSTokens.Color.accentInk)
+            .padding([.horizontal, .bottom], WSTokens.Space.xs)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            // The site's `.artwork-number` shade, so the figure reads on a light painting.
+            .background(
+              LinearGradient(
+                stops: [
+                  .init(color: .black.opacity(0.85), location: 0),
+                  .init(color: .black.opacity(0.58), location: 0.4),
+                  .init(color: .clear, location: 0.78),
+                ],
+                startPoint: .bottom, endPoint: .top
+              )
+            )
+        }
+      }
+      .frame(width: size, height: size)
       .artworkEdge(radius: WSTokens.Radius.control)
       .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: image != nil)
       // Three times the square, for the sharpest screen.
@@ -182,56 +205,102 @@ struct CoverThumb: View {
 
 extension CoverThumb {
   /// A sura's painting at a row's size.
-  init(chapter: Int) {
-    self.init(visual: "sura-\(chapter)", tone: ChapterTile.tone(chapter))
+  init(chapter: Int, size: CGFloat = WSTokens.Space.hit, number: Int? = nil) {
+    self.init(visual: "sura-\(chapter)", tone: ChapterTile.tone(chapter), size: size, number: number)
   }
 
   /// The introduction's or an appendix's, on appendix 4's waves in a tone by its number until it
   /// is made (the introduction plum), as the site draws them (`DOCUMENT_TILE`).
-  init(document: BookDocument) {
+  init(document: BookDocument, size: CGFloat = WSTokens.Space.hit, number: Int? = nil) {
     self.init(
       visual: document.key,
       tone: document.appendixNumber.map(ChapterTile.tone) ?? WSTokens.Color.tilePlum,
-      pattern: .waves, flip: false
+      pattern: .waves, flip: false, size: size, number: number
     )
   }
 }
 
-/// Every sura as a row (`SuraRow` with its painting), four to a column and the columns scrolling
-/// sideways in order (1 to 4, then 5 to 8), as the site's shelf sets them, so the whole book is a
-/// few swipes long and a screen's height holds a column whole. The posters stand at the head of a
-/// sura's own page.
+/// Every sura as a row on the book's shelf (`BookShelfRow`), six to a column and the columns
+/// scrolling sideways in order (1 to 6, then 7 to 12), as the site's shelf sets them, so the 114
+/// stand in nineteen columns. The posters stand at the head of a sura's own page.
 struct ChapterGrid: View {
   let chapters: [Chapter]
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: chapters, size: .tiles) { chapter in
+    RowShelf(items: chapters, rows: 6, size: .tiles) { chapter in
       Button { router.show(.sura(chapter.chapterNumber)) } label: {
-        SuraRow(chapter: chapter, thumb: true, verses: false)
+        BookShelfRow(title: chapter.title, meta: chapter.titleTransliterated) {
+          CoverThumb(chapter: chapter.chapterNumber, size: WSTokens.Space.hitLg, number: chapter.chapterNumber)
+        }
       }
       .buttonStyle(.plain)
+      .shelfRowHover()
       .contextMenu { SuraMenu(chapter: chapter) }
     }
   }
 }
 
 /// The introduction and the appendices as rows, as the suras stand: four to a column, the columns
-/// wider than the suras' for the longer titles, each title whole.
+/// wider than the suras' for the longer titles, each title whole and its number on its painting
+/// (the introduction has none).
 struct DocumentRows: View {
   let documents: [BookDocument]
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: documents, size: .cards) { document in
-      Button { router.show(document.route) } label: { BookDocumentRow(document: document, thumb: true) }
-        .buttonStyle(.plain)
+    RowShelf(items: documents, rows: 4, size: .cards) { document in
+      Button { router.show(document.route) } label: {
+        BookShelfRow(title: document.title, meta: nil) {
+          CoverThumb(document: document, size: WSTokens.Space.hitLg, number: document.appendixNumber)
+        }
+      }
+      .buttonStyle(.plain)
+      .shelfRowHover()
     }
+  }
+}
+
+/// A row on the book's shelves, as the site's `Row` at its large size: the painting first, its
+/// number on it, then the title in `lead` free to wrap and what is under it in `subhead`. One
+/// element for VoiceOver, the number said from the painting's figure.
+struct BookShelfRow<Thumb: View>: View {
+  let title: String
+  let meta: String?
+  @ViewBuilder let thumb: Thumb
+
+  var body: some View {
+    HStack(spacing: WSTokens.Space.sm) {
+      thumb
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).role(WSTokens.Role.lead, weight: .semibold).foregroundStyle(WSTokens.Color.ink1)
+          .fixedSize(horizontal: false, vertical: true)
+        if let meta, !meta.isEmpty {
+          Text(meta).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(1)
+        }
+      }
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, WSTokens.Space.xs)
+    .padding(.vertical, WSTokens.Space.xs)
+    .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous))
+    .accessibilityElement(children: .combine)
+  }
+}
+
+extension View {
+  /// A pointer over a shelf's row (an iPad with a trackpad) lights it, as the site gives a
+  /// pointed row a soft fill; touch is unchanged.
+  func shelfRowHover() -> some View {
+    contentShape(.hoverEffect, RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous))
+      .hoverEffect(.highlight)
   }
 }
 
 /// Rows in columns that scroll sideways freely, a swipe stopping where it stops, filled a column
 /// at a time in the order given, as the site's `Shelf` with `flow="column"`: `rows` to a column, each column a share of the width by `size`.
+/// Laid out whole (`even`): its titles wrap, so a lazy row measured only the columns it had drawn
+/// and stood the shelf lower than its heading's gap.
 struct RowShelf<Item: Identifiable, Row: View>: View {
   let items: [Item]
   var rows = 4
@@ -242,7 +311,7 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
     let columns = stride(from: 0, to: items.count, by: max(1, rows)).map {
       Array(items[$0..<min($0 + max(1, rows), items.count)])
     }
-    Shelf(size: size) {
+    Shelf(size: size, even: true) {
       ForEach(columns.indices, id: \.self) { c in
         VStack(alignment: .leading, spacing: 0) {
           ForEach(columns[c]) { item in

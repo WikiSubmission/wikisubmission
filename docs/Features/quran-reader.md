@@ -10,10 +10,16 @@ to their verses, in twelve translations. Search by word, phrase, verse key, or c
 reads verse by verse or as prose, with every word and root open to study; see
 `reading-modes.md`.
 
-On the web, Home and the Quran front page show chapters and documents four to a column.
-The painting leads each row and the number sits at the far end. Pointing at a row gives it
-a soft fill and fades the other pictures on that shelf. The full directories and native apps
-keep their compact list rows.
+On Home and the Quran front page, the 114 chapters fill six rows of nineteen, ordered down
+each column. The introduction and appendices keep four rows to allow for longer titles.
+Each number sits over the lower right of its painting. The introduction has no number.
+Pointing at a row gives it a soft fill while the surrounding rows stay unchanged.
+Wide screens show four chapter columns or two and a half appendix columns.
+The shelves use larger paintings and titles than the full lists.
+The numbers stay legible. The iOS and Android apps' Quran tab and Explore set their shelves the
+same way: six chapters or four documents to a column, the larger painting with its number on it,
+the title in `lead`. An iPad pointer lights a row, as the site's hover does. The full directories
+and the apps' sheets and search keep their compact list rows.
 
 ## Where it lives
 
@@ -411,6 +417,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-13: The book's shelves carry the number on the painting on all three platforms, as Sarim
+  asked. The iOS shelf of rows is laid out whole, since wrapped titles left a lazy row measured
+  short and stood the appendices lower under their heading than the chapters.
 - 2026-12-11: The sura chooser under a sura's name lists every sura, opened on the one open,
   without the suras read lately above them, on the site, the app and Android, as Sarim asked.
   Recent under the Chapters shelf stays.

@@ -709,14 +709,14 @@ isOneToOne: false
                   ]
                 },"history_cleared": {
                   Row: {
-                    "cleared_at": string,"since": string | null,"user_id": string,"what": string
+                    "cleared_at": string,"id": string,"since": string | null,"user_id": string,"what": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cleared_at"?: string,"since"?: string | null,"user_id": string,"what": string
+                    "cleared_at"?: string,"id"?: string,"since"?: string | null,"user_id": string,"what": string
                   }
                   Update: {
-                    "cleared_at"?: string,"since"?: string | null,"user_id"?: string,"what"?: string
+                    "cleared_at"?: string,"id"?: string,"since"?: string | null,"user_id"?: string,"what"?: string
                   }
                   Relationships: [
 

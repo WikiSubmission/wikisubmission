@@ -57,8 +57,7 @@ export function SubjectChoice({
             title={t.title}
             plain
             tone={placedTone(tones, i, cols)}
-            shape="card"
-            className="aspect-tile"
+            aspect="tile"
           />
         ))}
       </Shelf>

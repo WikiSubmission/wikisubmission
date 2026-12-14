@@ -38,11 +38,14 @@ export type CoverLinkProps<T extends ElementType = "a"> = {
   shape?: "poster" | "card";
   /**
    * A poster's proportion: the cover's own, or `chapter`, a little shorter, for a sura's poster,
-   * so a row of them fits a phone better.
+   * so a row of them fits a phone better; or `tile`, landscape, for a subject's card, which holds
+   * a name alone.
    */
-  aspect?: "cover" | "chapter";
+  aspect?: "cover" | "chapter" | "tile";
   className?: string;
 } & Omit<ComponentProps<T>, "as" | "className" | "title">;
+
+const ASPECT = { cover: "aspect-cover", chapter: "aspect-chapter", tile: "aspect-tile" } as const;
 
 /**
  * A poster card that is one link, as a row of Apple TV's titles is: the cover fills a portrait
@@ -74,7 +77,7 @@ export function CoverLink<T extends ElementType = "a">({
     <Tag
       className={cn(
         "cover on-tile group relative isolate flex min-w-0 flex-col justify-between rounded-card p-md",
-        shape === "poster" && (aspect === "chapter" ? "aspect-chapter" : "aspect-cover"),
+        shape === "poster" && ASPECT[aspect],
         focusRing,
         className,
       )}

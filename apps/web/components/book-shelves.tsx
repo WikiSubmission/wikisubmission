@@ -191,6 +191,7 @@ export function SubjectWall({ kinds }: { kinds: ReturnType<typeof subjectKinds> 
           href={topicHref(plainState, t.slug)}
           title={t.title}
           plain
+          aspect="tile"
           tone={subjectTone("topic", i)}
         />
       ))}

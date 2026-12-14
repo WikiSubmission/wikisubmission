@@ -1,5 +1,5 @@
 import { site } from "@ws/site";
-import { BrandGlyph, type BrandId, Grid, HStack, Page, PageHeader, Text, VStack } from "@ws/ui";
+import { Grid, Page, PageHeader, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { AndroidButton } from "../../components/android-button";
 import { AppStoreBadge } from "../../components/app-store-badge";
@@ -23,25 +23,13 @@ const meta: PageMeta = {
 };
 export const metadata = pageMeta(meta);
 
-function App({
-  id,
-  brand,
-  name,
-  children,
-}: {
-  id: string;
-  brand: BrandId;
-  name: string;
-  children: ReactNode;
-}) {
+/** One app under its name; its badge carries its mark, so the name stands without one. */
+function App({ id, name, children }: { id: string; name: string; children: ReactNode }) {
   return (
     <VStack as="section" spacing="md" alignment="leading" aria-labelledby={id}>
-      <HStack spacing="sm">
-        <BrandGlyph brand={brand} size="lg" />
-        <Text as="h2" id={id} font="heading">
-          {name}
-        </Text>
-      </HStack>
+      <Text as="h2" id={id} font="heading">
+        {name}
+      </Text>
       {children}
     </VStack>
   );
@@ -56,13 +44,13 @@ export default function Apps() {
       <JsonLd page={meta} />
       <Grid cols={2} spacing="xl" alignment="center">
         <VStack spacing="xl">
-          <App id="ios" brand="apple" name="iPhone and iPad">
+          <App id="ios" name="iPhone and iPad">
             <AppStoreBadge />
           </App>
-          <App id="android" brand="android" name="Android">
+          <App id="android" name="Android">
             <AndroidButton />
           </App>
-          <App id="discord" brand="discord" name="Discord bot">
+          <App id="discord" name="Discord bot">
             <DiscordBotButton />
           </App>
         </VStack>

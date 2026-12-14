@@ -22,7 +22,7 @@ opens a dialog with a link to read the Quran on the web. The Discord button (`Di
 
 ## How it works
 
-Each platform shows its name and action. All three sit beside the device picture on a wide
+Each platform shows its name, plain, and its action, whose badge carries the platform's mark. All three sit beside the device picture on a wide
 screen and above it on a phone. The home page and footer pair the store buttons
 through `AppButtons`, the home page with an Apps link to this page beneath, in `apps/web/components/app-store-badge.tsx`. The bot's button opens Discord's
 authorization page in a new tab, with the permissions the bot asks for in its address.
@@ -37,4 +37,5 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 
 ## Decisions
 
+- 2026-12-14: As Sarim asked, a platform's heading carries no mark; its badge already shows it.
 - 2026-12-13: Show Android ahead of release. Keep store links for published apps.

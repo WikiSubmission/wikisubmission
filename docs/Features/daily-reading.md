@@ -229,7 +229,9 @@ neither app calls them. Deleted with the account.
   lowering back to the same card. The deck is a non-modal dialog, so the dock's field and the
   sheet's Escape still answer over it; while it is open it holds the dock's tabs away
   (`holdTabs`). The foot holds Previous and Next with Show answer, then Next or Done, between; a
-  card dragged sideways follows the pointer. The arrow keys step, Space turns the card and then
+  card dragged sideways follows the pointer. Done on the last card closes onto the day's
+  reading: on the site the deck already stands over it, and in the apps a deck raised from
+  another screen opens the Daily reading as it closes. The arrow keys step, Space turns the card and then
   steps on, and Escape closes; while a sheet stands over the deck the keys are the sheet's.
   Nothing is kept or sent. The deck renders only after hydration, and its close always leaves
   `?cards`.
@@ -251,6 +253,8 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-14: As Sarim asked, finishing the flashcards goes to the day's reading on all three
+  platforms; Close still returns where the deck rose.
 - 2026-12-14: As Sarim asked, a card's back starts at its head on the site as in the app, a
   hairline stands over the deeper questions, and a deeper answer takes the card's answer's size
   rather than its own, on all three platforms.

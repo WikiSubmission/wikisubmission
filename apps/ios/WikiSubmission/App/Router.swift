@@ -304,6 +304,15 @@ final class Router {
   /// Closing it lands where it rose.
   var deck: QuranDay?
 
+  /// The deck gone through to its last card: it closes onto the day's reading, unless that is
+  /// the screen it rose from.
+  func finishDeck() {
+    guard let day = deck else { return }
+    deck = nil
+    if case .daily = paths[room]?.last { return }
+    paths[room, default: []].append(.daily(day: day.date))
+  }
+
   /// Takes the place of what the person is on, as a step to the next sura does, so the way back
   /// leads where they came from rather than through every sura passed.
   func replaceTop(with route: Route) {

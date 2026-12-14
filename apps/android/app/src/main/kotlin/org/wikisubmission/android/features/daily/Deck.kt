@@ -88,7 +88,8 @@ import org.wikisubmission.tokens.color
  * painting with the question, a tap turns it to the answer. Moving on throws the card in hand off
  * to the leading side, leaning; a sideways drag past a little over a quarter of its width does the
  * same. At the foot, Previous and Next round at either side, the one action that leads between
- * them (Show answer, then Next, Done on the last card). Nothing is scored or kept.
+ * them (Show answer, then Next, Done on the last card, `onDone`, which opens the day's reading
+ * where the deck rose elsewhere). Nothing is scored or kept.
  */
 @Composable
 fun DeckCover(
@@ -98,6 +99,7 @@ fun DeckCover(
   bookmarks: Bookmarks,
   onVerse: (VerseKey) -> Unit,
   onClose: () -> Unit,
+  onDone: () -> Unit = onClose,
 ) {
   val cards = day.cards
   var place by remember { mutableIntStateOf(0) }
@@ -112,7 +114,7 @@ fun DeckCover(
   fun step(by: Int) {
     place = (place + by).coerceIn(0, maxOf(0, cards.size - 1))
   }
-  fun forward() = if (last) onClose() else step(1)
+  fun forward() = if (last) onDone() else step(1)
   fun turn(index: Int) {
     turned = if (index in turned) turned - index else turned + index
   }

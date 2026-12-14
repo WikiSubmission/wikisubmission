@@ -12,7 +12,7 @@ import WSTokens
 /// brings it in again; the card in hand follows a sideways drag and goes on when let go past a
 /// little over a quarter of its width. At the foot: Previous and Next as round glass at either
 /// side, the one action that leads between them (Show answer, then Next, Done on the last card,
-/// which closes). Nothing is scored or kept: the deck opens again on its first card. Under Reduce
+/// which closes onto the day's reading, `Router.finishDeck`). Nothing is scored or kept: the deck opens again on its first card. Under Reduce
 /// Motion the cards change in place. On iOS 18 and later the deck grows out of the day's cover and
 /// a pull down shrinks it back, the system's way out of a cover, as Now Playing leaves (`DeckZoom`).
 struct DeckCover: View {
@@ -250,7 +250,7 @@ struct DeckCover: View {
   }
 
   private func forward() {
-    if last { close() } else { step(1) }
+    if last { router.finishDeck() } else { step(1) }
   }
 
   /// The card before or after: the one in hand thrown off, or brought back in.

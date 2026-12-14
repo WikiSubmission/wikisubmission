@@ -129,7 +129,8 @@ internal fun QuranToday(
   studying?.let { day ->
     StudySheet(day, quran, catalog, bookmarks, onVerse, onClose = { studying = null }, cards = if (day.hasCards) ({ studying = null; deck = day }) else null)
   }
-  deck?.let { day -> DeckCover(day, quran, catalog, bookmarks, onVerse, onClose = { deck = null }) }
+  // Done closes onto the day's reading, as the iOS app's deck does.
+  deck?.let { day -> DeckCover(day, quran, catalog, bookmarks, onVerse, onClose = { deck = null }, onDone = { deck = null; onDaily() }) }
   // The latest look at the Quran in History, while it keeps one and is not paused.
   val visits by history.visits.collectAsStateWithLifecycle()
   val paused by history.paused.collectAsStateWithLifecycle()

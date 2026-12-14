@@ -296,6 +296,9 @@ class History(
   private val scope: CoroutineScope,
   /** The searches Search kept on the phone before history, taken in once. */
   recents: () -> List<String> = { emptyList() },
+  /** Forgets the suras read lately on the phone, which go with History's reading when it is cleared. */
+  private val onForgetReading: () -> Unit = {},
+  // Last, so a test hands the clock as a trailing lambda.
   private val now: () -> Instant = Instant::now,
 ) {
   private val visitState = MutableStateFlow<List<Visit>>(emptyList())
@@ -508,6 +511,8 @@ class History(
         logVisits = logVisits.filterNot { gone(it.lastAt) }
         recent = recent.filterNot { gone(it.lastAt) }
         onRestart()
+        // The suras read lately go with the reading: they are the latest of it.
+        onForgetReading()
       }
       if (part != Part.Reading) {
         searchState.value = searchState.value.filterNot { gone(it.searchedAt) }

@@ -227,7 +227,7 @@ class WikiSubmissionApp : Application() {
         val kept = (store.record(RECENT_SEARCHES) as? JsonArray).orEmpty().mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
         store.forget(RECENT_SEARCHES)
         kept
-      })
+      }, onForgetReading = { recent.reset() })
     visits = VisitTracker(history, scope)
     city = City(store)
     // The Prayer times widget follows the city and the afternoon's method as they change.

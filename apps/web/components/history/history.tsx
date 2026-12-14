@@ -46,6 +46,7 @@ import {
   writeGuest,
   writeGuestPaused,
 } from "../../lib/history/store";
+import { forgetLastVerse } from "../reader/verse-in-view";
 
 /** What a part of the history's view asks to forget: one list or both. */
 export type HistoryPart = "reading" | "searches";
@@ -510,6 +511,8 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
         const gone = (v: Visit) => Date.parse(v.last_at) >= from;
         restart(gone);
         putVisits(visitsNow.current.filter((v) => !gone(v)));
+        // The place Continue opens on goes with the reading: it is the latest of it.
+        forgetLastVerse();
       }
       if (what !== "reading")
         putSearches(searchesNow.current.filter((s) => Date.parse(s.searched_at) < from));

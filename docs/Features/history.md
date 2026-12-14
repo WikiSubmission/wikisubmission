@@ -152,6 +152,11 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
+- 2026-12-14: Clearing History's reading, over any span, also clears the reading trail the device
+  keeps beside it: the verse Continue opens on (the site's `ws.quran.lastVerse`, the iOS app's
+  last verse) and the suras read lately on both apps. It is always the latest of the reading, so it
+  falls in any span cleared, and on a shared device it is the trail someone clearing expects gone.
+  Pausing History still leaves it, as before. Bookmarks are untouched.
 - 2026-12-14: What a member removes or clears stays gone. The account keeps a removed visit's or
   search's id alone (`history_forgotten`) and each cleared span as a boundary (`history_cleared`),
   for 90 days (`history_memory`), longer than a device is expected to hold a copy offline; a late

@@ -94,6 +94,14 @@ export function verseAtMiddle(
  */
 const LAST_VERSE_KEY = "ws.quran.lastVerse";
 
+/**
+ * Forgets the verse this browser carries on from, as clearing History's reading asks: the last
+ * place read always falls in the span cleared, and on a shared browser it is the trail left.
+ */
+export function forgetLastVerse() {
+  localStore.remove(LAST_VERSE_KEY);
+}
+
 /** The verse last read, as kept, or null before anything was read. */
 export function lastVerseRead(): { chapter: number; verse: number } | null {
   return localStore.read(LAST_VERSE_KEY, (kept) => {

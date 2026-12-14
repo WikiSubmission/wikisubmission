@@ -476,6 +476,10 @@ final class History {
         self.log.visits.removeAll { gone($0.lastAt) }
         self.log.recent.removeAll { gone($0.lastAt) }
         VisitTracker.shared.restart()
+        // The place the Quran room carries on from and the suras read lately go with the reading:
+        // they are the latest of it, the trail a shared phone would show.
+        UserDefaults.standard.removeObject(forKey: Preferences.Key.lastVerse)
+        RecentReads.clear()
       }
       if part != .reading {
         self.searches.removeAll { gone($0.searchedAt) }

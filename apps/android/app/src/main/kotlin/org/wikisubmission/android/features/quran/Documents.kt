@@ -127,7 +127,19 @@ data class DocBlock(val position: Int, val kind: String, val content: JsonObject
  */
 class DocumentReads(private val rest: Tables) {
   suspend fun documents(): List<BookDocument> =
-    rest.rows("quran_documents", "select" to BookDocument.COLUMNS, "order" to "position").map { BookDocument.from(it.jsonObject) }
+    rest.rows("quran_documents", "select" to BookDocument.COLUMNS, "order" to "position")
+      .map { BookDocument.from(it.jsonObject) }
+      // A document with no opening words stored (the introduction) opens on its first paragraph,
+      // as the site's `documents()` fills it; one that cannot be read keeps its card without words.
+      .map { d ->
+        if (!d.preview.isNullOrBlank()) d
+        else d.copy(
+          preview = runCatching { blocks(d.key) }.getOrNull().orEmpty()
+            .asSequence().filter { it.kind == "paragraph" }
+            .map { b -> b.runs.joinToString("") { it.text }.trim() }
+            .firstOrNull { it.isNotEmpty() },
+        )
+      }
 
   suspend fun blocks(key: String): List<DocBlock> {
     val result = mutableListOf<DocBlock>()

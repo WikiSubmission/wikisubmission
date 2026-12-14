@@ -20,10 +20,11 @@ opening words (`preview`, read with `getDocuments`), four to a wide screen. The 
 stand on the painting, so the opening words start level along the row. The introduction has no
 number, and with no stored preview it opens on its first paragraph.
 
-The iOS and Android apps' Quran tab and Explore set the chapters' shelf the same way, four to a
-column with the number on the painting; their documents are still rows, four to a column, the
-number on the painting too. An iPad pointer lights a row, as the site's hover does. The full
-directories and the apps' sheets and search keep the number beside the painting.
+The iOS and Android apps' Quran tab and Explore set both shelves the same way: the chapters
+four to a column with the number on the painting, the documents as the same cards
+(`DocumentCard`), the introduction opening on its first paragraph. An iPad pointer lights a row,
+as the site's hover does. The full directories and the apps' sheets and search keep the number
+beside the painting.
 
 ## Where it lives
 

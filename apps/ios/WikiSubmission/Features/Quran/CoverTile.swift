@@ -246,23 +246,90 @@ struct ChapterGrid: View {
   }
 }
 
-/// The introduction and the appendices as rows, as the suras stand: four to a column, the columns
-/// wider than the suras' for the longer titles, each title whole and its number on its painting
-/// (the introduction has none).
-struct DocumentRows: View {
+/// The introduction and the appendices as cards in one row, as the site's `DocumentShelf` sets
+/// them: each its painting wide with its title and number on it, then its opening words, so a
+/// reader sees what it argues before opening it. Tiles to a row, the cards even in height.
+struct DocumentCards: View {
   let documents: [BookDocument]
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: documents, rows: 4, size: .cards) { document in
-      Button { router.show(document.route) } label: {
-        BookShelfRow(title: document.title, meta: nil) {
-          CoverThumb(document: document, number: document.appendixNumber)
+    Shelf(size: .tiles, even: true) {
+      ForEach(documents) { document in
+        Button { router.show(document.route) } label: {
+          DocumentCard(document: document)
         }
+        .buttonStyle(.plain)
+        .shelfItem(.tiles)
       }
-      .buttonStyle(.plain)
-      .shelfRowHover()
     }
+  }
+}
+
+/// One document's card: its painting at the video aspect, on a shade at its foot the title in
+/// `heading` and the number in `title` in the secondary ink, set in the dark appearance whatever
+/// the screen's, so they read on the painting; under it the opening words, three lines at most.
+struct DocumentCard: View {
+  let document: BookDocument
+  @State private var image: UIImage?
+
+  private var tone: Color { document.appendixNumber.map(ChapterTile.tone) ?? WSTokens.Color.tilePlum }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+      (Covers.has(document.key) ? WSTokens.Color.fill : tone)
+        .overlay {
+          if let image {
+            Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+          } else if !Covers.has(document.key) {
+            TileBackdrop(tone: tone, pattern: .waves, flip: false)
+          }
+        }
+        .overlay(alignment: .bottom) {
+          HStack(alignment: .lastTextBaseline, spacing: WSTokens.Space.sm) {
+            Text(document.title)
+              .role(WSTokens.Role.heading)
+              .foregroundStyle(WSTokens.Color.ink1)
+              .lineLimit(3)
+              .frame(maxWidth: .infinity, alignment: .leading)
+            if let number = document.appendixNumber {
+              Text("\(number)")
+                .role(WSTokens.Role.title).monospacedDigit()
+                .foregroundStyle(WSTokens.Color.ink2)
+            }
+          }
+          .padding(.horizontal, WSTokens.Space.md)
+          .padding(.bottom, WSTokens.Space.sm)
+          .padding(.top, WSTokens.Space.xl)
+          // The site's `.artwork-shade`: the painting's foot darkened for the words on it.
+          .background(
+            LinearGradient(
+              stops: [
+                .init(color: .black.opacity(0.85), location: 0),
+                .init(color: .black.opacity(0.58), location: 0.4),
+                .init(color: .clear, location: 1),
+              ],
+              startPoint: .bottom, endPoint: .top
+            )
+          )
+          .environment(\.colorScheme, .dark)
+        }
+        .aspectRatio(WSTokens.Aspect.video, contentMode: .fit)
+        .artworkEdge(radius: WSTokens.Radius.card)
+        .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: image != nil)
+        .task(id: document.key) { image = await Covers.image(document.key, pixels: 900) }
+      if let preview = document.preview, !preview.isEmpty {
+        Text(preview)
+          .role(WSTokens.Role.subhead)
+          .foregroundStyle(WSTokens.Color.ink2)
+          .lineLimit(3)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .frame(maxHeight: .infinity, alignment: .top)
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
   }
 }
 

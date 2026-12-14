@@ -1,6 +1,5 @@
 package org.wikisubmission.android.features.explore
 
-import org.wikisubmission.android.features.settings.writeReview
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -56,17 +55,11 @@ import java.time.LocalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
-import org.wikisubmission.android.backend.Load
-import org.wikisubmission.android.features.library.WorkShelf
-import org.wikisubmission.android.features.library.LibrarySearch
-import org.wikisubmission.android.features.library.LibraryCatalog
-import org.wikisubmission.android.features.library.LibraryReads
-import org.wikisubmission.android.features.communities.CommunitiesSection
-import org.wikisubmission.android.features.communities.CommunityReads
-import org.wikisubmission.android.features.communities.rememberCommunities
 import org.wikisubmission.android.backend.AppConfig
+import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.Backdrop
 import org.wikisubmission.android.design.BarGlyph
+import org.wikisubmission.android.design.CardShelf
 import org.wikisubmission.android.design.Chip
 import org.wikisubmission.android.design.DRAWN_GONE
 import org.wikisubmission.android.design.Drawing
@@ -84,15 +77,23 @@ import org.wikisubmission.android.design.drawnHead
 import org.wikisubmission.android.design.motionReduced
 import org.wikisubmission.android.design.risenOf
 import org.wikisubmission.android.design.rowPress
-import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.assistant.AskSection
+import org.wikisubmission.android.features.communities.CommunitiesSection
+import org.wikisubmission.android.features.communities.CommunityReads
+import org.wikisubmission.android.features.communities.rememberCommunities
+import org.wikisubmission.android.features.daily.DailyReads
+import org.wikisubmission.android.features.history.History
 import org.wikisubmission.android.features.history.RecentShelf
 import org.wikisubmission.android.features.history.Visit
+import org.wikisubmission.android.features.library.LibraryCatalog
+import org.wikisubmission.android.features.library.LibraryReads
+import org.wikisubmission.android.features.library.LibrarySearch
+import org.wikisubmission.android.features.library.WorkShelf
 import org.wikisubmission.android.features.quran.BookRow
+import org.wikisubmission.android.features.quran.Bookmarks
 import org.wikisubmission.android.features.quran.Catalog
-import org.wikisubmission.android.features.daily.DailyReads
 import org.wikisubmission.android.features.quran.DayVerses
-import org.wikisubmission.android.features.quran.DocumentRow
+import org.wikisubmission.android.features.quran.DocumentCard
 import org.wikisubmission.android.features.quran.QuranSource
 import org.wikisubmission.android.features.quran.QuranToday
 import org.wikisubmission.android.features.quran.RecentReads
@@ -100,11 +101,11 @@ import org.wikisubmission.android.features.quran.SuraOrderButton
 import org.wikisubmission.android.features.quran.SuraOrdering
 import org.wikisubmission.android.features.quran.SuraRow
 import org.wikisubmission.android.features.quran.VerseKey
-import org.wikisubmission.android.features.quran.Bookmarks
 import org.wikisubmission.android.features.settings.open
 import org.wikisubmission.android.features.settings.shareApp
 import org.wikisubmission.android.features.settings.supportLetter
 import org.wikisubmission.android.features.settings.version
+import org.wikisubmission.android.features.settings.writeReview
 import org.wikisubmission.android.features.topics.Subject
 import org.wikisubmission.android.features.topics.SubjectKind
 import org.wikisubmission.android.features.topics.TopicReads
@@ -317,7 +318,7 @@ private fun BookSection(
         BookChoice.Chapters -> RowShelf(order.ordered(all), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { ways.onSura(chapter.number) }, shelf = true) }
         BookChoice.Documents ->
           LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { found ->
-            RowShelf(found, key = { it.key }, wide = true) { document -> DocumentRow(document, onClick = { ways.onDocument(document.key) }, shelf = true) }
+            CardShelf(found, wide = false) { document, mod -> DocumentCard(document, onClick = { ways.onDocument(document.key) }, mod) }
           }
         BookChoice.Subjects -> SubjectWall(topics, ways)
       }

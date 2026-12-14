@@ -280,7 +280,7 @@ struct ExploreHome: View {
                 ChapterGrid(chapters: suraOrder.ordered(all))
               case .documents:
                 LoadState(state: catalog.documents, retry: catalog.loadDocuments) { documents in
-                  DocumentRows(documents: documents)
+                  DocumentCards(documents: documents)
                 }
                 .task { await catalog.loadDocuments() }
               case .topics, .subjects:

@@ -52,7 +52,7 @@ struct QuranHome: View {
           .pageSection(band: true)
           shelf(.documents) {
             LoadState(state: catalog.documents, retry: catalog.loadDocuments) { documents in
-              DocumentRows(documents: documents)
+              DocumentCards(documents: documents)
             }
           }
           .pageSection(band: false)

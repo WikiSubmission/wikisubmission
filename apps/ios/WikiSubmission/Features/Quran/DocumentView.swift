@@ -7,7 +7,9 @@ struct BookDocument: Decodable, Identifiable, Hashable {
   let key: String
   let appendixNumber: Int?
   let title: String
-  let preview: String?
+  /// Its opening words; where none is stored (the introduction), its first paragraph, read by
+  /// `DocumentAPI.documents`, as the site's `documents()` fills it.
+  var preview: String?
   var id: String { key }
 
   /// "Appendix 19" or "Introduction".
@@ -128,14 +130,28 @@ struct DocBlock: Identifiable {
 /// the phone's copy of the `quran` pack where it is held, else the network.
 enum DocumentAPI {
   static func documents() async throws -> [BookDocument] {
+    var documents: [BookDocument]
     if let held = await ContentDatabase.local("quran", {
       try await $0.decode(BookDocument.self, table: "quran_documents",
         "select key, appendix_number, title, preview from quran_documents order by position")
-    }) { return held }
-    return try await Backend.client.from("quran_documents")
-      .select("key, appendix_number, title, preview")
-      .order("position")
-      .execute().value
+    }) {
+      documents = held
+    } else {
+      documents = try await Backend.client.from("quran_documents")
+        .select("key, appendix_number, title, preview")
+        .order("position")
+        .execute().value
+    }
+    // A document with no opening words stored opens on its first paragraph; one that cannot be
+    // read keeps its card without words.
+    for i in documents.indices where (documents[i].preview ?? "").isEmpty {
+      let blocks = (try? await blocks(documents[i].key)) ?? []
+      documents[i].preview = blocks.lazy
+        .filter { $0.kind == "paragraph" }
+        .map { $0.runs.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines) }
+        .first { !$0.isEmpty }
+    }
+    return documents
   }
 
   static func blocks(_ key: String) async throws -> [DocBlock] {

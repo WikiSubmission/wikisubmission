@@ -117,6 +117,27 @@ class AccountTest {
   }
 
   @Test
+  fun `the app's version goes to the account beside the other platforms', once`() = runTest {
+    val vault = MemoryVault()
+    val signedIn = """{"access_token":"a1","refresh_token":"r1","expires_at":5000,"user":{"id":"u1","user_metadata":{"app":{"ios":"4.18"}}}}"""
+    val updated = """{"id":"u1","user_metadata":{"app":{"ios":"4.18","android":"1.0"}}}"""
+    val fake = FakeAuth { path, _ -> 200 to if (path.startsWith("/auth/v1/user")) updated else signedIn }
+    val auth = auth(vault, fake)
+    auth.authorizeUrl("google")
+    auth.complete(mapOf("code" to "c1"))
+
+    auth.reportApp("1.0")
+    val sent = fake.asked.single { it.startsWith("PUT /auth/v1/user") }.substringAfter("/auth/v1/user ")
+    val app = Json.parseToJsonElement(sent).jsonObject["data"]!!.jsonObject["app"]!!.jsonObject
+    assertEquals("4.18", app["ios"]!!.jsonPrimitive.content)
+    assertEquals("1.0", app["android"]!!.jsonPrimitive.content)
+
+    // The account now holds this version, so the next launch writes nothing.
+    auth.reportApp("1.0")
+    assertEquals(1, fake.asked.count { it.startsWith("PUT") })
+  }
+
+  @Test
   fun `signing out forgets the session even when auth cannot be reached`() = runTest {
     val vault = MemoryVault()
     var reachable = true

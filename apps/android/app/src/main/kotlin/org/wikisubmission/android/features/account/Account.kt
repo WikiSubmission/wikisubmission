@@ -148,6 +148,8 @@ class Account(
   private val history: History? = null,
   /** The music favorites, the account's while signed in (`Favorites`). */
   private val favorites: Favorites? = null,
+  /** This build's version, reported to the account (`Auth.reportApp`); none in tests. */
+  private val appVersion: String? = null,
 ) {
   /** Whether the last sync of what the account keeps fell short, so a returning connection tries again. */
   @Volatile private var missed = false
@@ -185,6 +187,7 @@ class Account(
       scope.launch {
         runCatching { auth.refreshUser() }
         loadProfile()
+        reportApp()
       }
       val on = BookmarksOnAccount().also(bookmarks::attach)
       scope.launch { missed = runCatching { bookmarks.sync(on) }.isFailure }
@@ -235,6 +238,7 @@ class Account(
         scope.launch { if (runCatching { syncPlace(signingIn = true) }.isFailure) missed = true }
         scope.launch { if (runCatching { syncMidpoint() }.isFailure) missed = true }
         loadProfile()
+        scope.launch { reportApp() }
         // Asked only of a profile read and found without one: a read that failed asks nothing.
         if (fresh && held.value?.religion == null) asking.value = true
       }
@@ -243,6 +247,10 @@ class Account(
     } catch (offline: IOException) {
       error.value = words(R.string.server_unreachable)
     }
+  }
+
+  private suspend fun reportApp() {
+    appVersion?.let { version -> runCatching { auth.reportApp(version) } }
   }
 
   /** The profile row, read as the account and kept on the phone. A read that fails leaves what was there. */

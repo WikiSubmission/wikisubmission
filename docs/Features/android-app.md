@@ -316,6 +316,10 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-14: The app reports its version to the account, as the iOS app's `reportApp`: `app:
+  { android: "1.0" }` in the account's metadata beside iOS's, at launch and at sign-in, written
+  only when it differs (`Auth.reportApp`). The dashboard's member list shows it with the Android
+  mark. Builds before it report nothing.
 - 2026-12-13: Reading sets texts beside each paragraph, as the iOS app's and the site's do
   (`BookPair`, `ReaderChoices.pairs`; `docs/Features/reading-modes.md`). The facing columns'
   first lines are not leveled as the site's are.
@@ -666,8 +670,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   would stand. `onboarded` in the kept file marks it done, and Reset leaves it, as iOS leaves
   `ws.onboarded`.
 - 2026-12-10: Left out of accounts for now: the arrival, the
-  picture's editor, Permissions, history, city and settings, and
-  reporting the app's version to `member_app_versions`. Passkeys stay on the site, as for iOS.
+  picture's editor, Permissions, history, city and settings. Passkeys stay on the site, as for iOS.
 - 2026-12-10: Settings holds About, Support us and Reset app; the account, Notices, the city,
   notifications, SubmissionAI and offline join it with their features. Open in the store and
   Write a review wait for a store listing. Share the app shares the site with the tagline, since

@@ -14,6 +14,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -172,6 +174,36 @@ class Auth(
     state.value?.let { keep(it.copy(user = user)) }
   }
 
+  /**
+   * Tells the account which version of the app this is, in its metadata beside the other
+   * platforms' (`app: { ios: "4.5", android: "1.0" }`), as the iOS app does, so the dashboard and a
+   * notice's audience can tell it whether or not notifications are on. Written only when it
+   * differs, so once per update; a failed write is tried again at the next launch.
+   */
+  suspend fun reportApp(version: String) {
+    val held = state.value ?: return
+    val reported = held.user.userMetadata["app"] as? JsonObject ?: JsonObject(emptyMap())
+    if ((reported[PLATFORM] as? JsonPrimitive)?.contentOrNull == version) return
+    val token = accessToken() ?: return
+    val app = JsonObject(reported + (PLATFORM to JsonPrimitive(version)))
+    val body = buildJsonObject { put("data", buildJsonObject { put("app", app) }) }
+    val user =
+      withContext(Dispatchers.IO) {
+        val request =
+          Request.Builder().url("$base/auth/v1/user")
+            .header("apikey", key)
+            .header("Authorization", "Bearer $token")
+            .put(body.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        http.newCall(request).execute().use { response ->
+          val text = response.body.string()
+          if (!response.isSuccessful) throw AuthException(response.code, refusal(text))
+          json.decodeFromString(AuthUser.serializer(), text)
+        }
+      }
+    state.value?.takeIf { it.user.id == user.id }?.let { keep(it.copy(user = user)) }
+  }
+
   private suspend fun token(grant: String, body: JsonObject): AuthSession =
     withContext(Dispatchers.IO) {
       val request =
@@ -207,6 +239,9 @@ class Auth(
     const val CALLBACK = "org.wikisubmission://auth-callback"
     private const val SESSION = "session"
     private const val VERIFIER = "pkce_verifier"
+
+    /** This app's key in the account's `app` metadata, as `app_versions_of` reads it. */
+    private const val PLATFORM = "android"
 
     /** Renewed this many seconds before it runs out, so a request never carries a dead token. */
     private const val MARGIN = 60

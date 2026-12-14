@@ -257,7 +257,7 @@ class WikiSubmissionApp : Application() {
     }
     aiConsent = AIConsent(store)
     chatQuestions = ChatQuestions(rest, store)
-    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history, favorites = favorites)
+    account = Account(auth, rest, AppConfig.supabaseUrl, AppConfig.siteUrl, words = ::getString, scope = scope, bookmarks = bookmarks, vault = vault, connection = connection, city = city, follower = Follower(city, places), history = history, favorites = favorites, appVersion = BuildConfig.VERSION_NAME)
     notifications = org.wikisubmission.android.features.notifications.Notifications(this, store, vault, rest, account, city, scope)
     notifications.start()
     val assistant = AssistantClient(AppConfig.aiUrl, AppConfig.supabaseAnonKey, aiConsent, token = { account.accessToken() })

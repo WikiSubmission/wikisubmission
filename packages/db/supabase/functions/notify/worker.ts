@@ -243,11 +243,21 @@ export async function planPass(db: Db, now: Date, days: DayWords[], tallied: Tal
     messages(db, now),
   ]);
   const fasting = fastingMemo();
+  // Each owner's messages found once, not by reading every message for every device; and what
+  // every device shares (the day's words, the titles, the announcements) hashed once for all.
+  const byOwner = new Map<string, PersonalMessage[]>();
+  for (const note of notes) {
+    const kept = byOwner.get(note.user_id) ?? [];
+    kept.push(note);
+    byOwner.set(note.user_id, kept);
+  }
+  const shared = await digest([days, rows, news.map((a) => a.id)]);
   for (const device of devices) {
     // One device whose city cannot be read (a zone the runtime refuses, as `Factory`) is an error
     // of its own; the others are planned as ever.
     try {
-      const input = { ...inputFor(device, who, now, days, rows, news, notes), fasting };
+      const mine = device.user_id ? (byOwner.get(device.user_id) ?? []) : [];
+      const input = { ...inputFor(device, who, now, days, rows, news, mine), fasting };
       const today = input.place ? dateAt(now, input.place.timeZone) : null;
       const hash = await digest([
         PLAN_VERSION,
@@ -256,10 +266,9 @@ export async function planPass(db: Db, now: Date, days: DayWords[], tallied: Tal
         input.hour12,
         input.locale,
         today,
-        // The words too: a developer who replaces a day plans every device again.
-        days,
-        rows,
-        news.map((a) => a.id),
+        // The words, the titles and the announcements, as one hash: a developer who replaces a
+        // day plans every device again.
+        shared,
         // An app updated past an announcement's versions drops what has not gone.
         input.reader?.version ?? null,
         // A message plans only its owner's devices again.

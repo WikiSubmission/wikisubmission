@@ -313,6 +313,12 @@ both would send the same prayer. It goes with the old app.
 
 ## Decisions
 
+- 2026-12-14: The planning pass finds each owner's messages once and hashes what every device
+  shares (the day's words, the titles, the announcements) once, where it had read every message
+  for every device and hashed the shared words per device: measured on synthetic devices, 662 ms
+  a pass at 20,000 devices became 316 ms, and 4.6 s at 100,000 became 1.4 s. The plan's hash
+  changed with it, so every device is planned once more at the deploy. Spreading the quarter-hour
+  replans and paging the pass wait for measurements of queue lag on a real fleet.
 - 2026-12-14: The worker reports each loop (plan, deliver, mail, prune) with its last start,
   success and failure in its heartbeat row (`loops`), and the health check judges each: a planner
   without a good plan for 15 minutes is degraded and for an hour is down, sending that fails for 5

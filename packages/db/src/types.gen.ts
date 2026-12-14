@@ -1263,14 +1263,14 @@ isOneToOne: false
                   ]
                 },"notification_worker": {
                   Row: {
-                    "dry_run": boolean,"id": string,"seen_at": string,"senders": (string)[],"started_at": string
+                    "dry_run": boolean,"id": string,"loops": NonNullable<Json>,"seen_at": string,"senders": (string)[],"started_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "dry_run"?: boolean,"id"?: string,"seen_at"?: string,"senders"?: (string)[],"started_at": string
+                    "dry_run"?: boolean,"id"?: string,"loops"?: NonNullable<Json>,"seen_at"?: string,"senders"?: (string)[],"started_at": string
                   }
                   Update: {
-                    "dry_run"?: boolean,"id"?: string,"seen_at"?: string,"senders"?: (string)[],"started_at"?: string
+                    "dry_run"?: boolean,"id"?: string,"loops"?: NonNullable<Json>,"seen_at"?: string,"senders"?: (string)[],"started_at"?: string
                   }
                   Relationships: [
 

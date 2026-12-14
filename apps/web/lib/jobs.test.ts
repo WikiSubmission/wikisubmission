@@ -28,11 +28,44 @@ const healthy = (): JobFacts => ({
   },
 });
 
+test("a planner that keeps failing is named though sending works and the worker checks in", () => {
+  const facts = healthy();
+  const loop = (good: number | null, bad: number | null) => ({
+    started_at: before(0),
+    succeeded_at: good === null ? null : before(good),
+    failed_at: bad === null ? null : before(bad),
+  });
+  facts.notify.loops = { plan: loop(20, 1), deliver: loop(0, null) };
+  let verdict = judgeJobs(facts);
+  assert.equal(verdict.down, false);
+  assert.deepEqual(verdict.problems, ["notify has not planned in 20 minutes"]);
+  facts.notify.loops.plan = loop(90, 1);
+  verdict = judgeJobs(facts);
+  assert.equal(verdict.down, true);
+  // A plan that failed once and then succeeded is no problem at all.
+  facts.notify.loops.plan = loop(1, 2);
+  assert.deepEqual(judgeJobs(facts).problems, []);
+});
+
+test("sending that fails for minutes and email that fails are named, a worker without loops is judged as before", () => {
+  const facts = healthy();
+  facts.notify.loops = {
+    deliver: { started_at: before(0), succeeded_at: before(8), failed_at: before(0) },
+  };
+  assert.deepEqual(judgeJobs(facts).problems, ["notify's sending has failed for 8 minutes"]);
+  facts.notify.loops = {
+    mail: { started_at: before(1), succeeded_at: null, failed_at: before(1) },
+  };
+  assert.deepEqual(judgeJobs(facts).problems, ["notify's email failed"]);
+  facts.notify.loops = null;
+  assert.deepEqual(judgeJobs(facts).problems, []);
+});
+
 test("a notify worker that only logs is down, however recently it checked in", () => {
   const facts = healthy();
   facts.notify.dry_run = true;
   const verdict = judgeJobs(facts);
-  assert.equal(verdict.ok, false);
+  assert.equal(verdict.down, true);
   assert.deepEqual(verdict.problems, ["notify is logging, not sending"]);
 });
 

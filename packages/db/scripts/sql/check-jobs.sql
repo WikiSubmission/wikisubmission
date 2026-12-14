@@ -141,6 +141,14 @@ begin
   end if;
   if h::text like '%check:%' then raise exception 'the summary carries a run''s words'; end if;
 
+  -- Each notify loop's times, never the words of its failure.
+  insert into public.notification_worker (id, started_at, loops) values ('notify', now(),
+    '{"plan": {"started_at": "2026-12-14T10:00:00Z", "succeeded_at": null, "failed_at": "2026-12-14T10:00:01Z", "error": "check: a device"}}')
+  on conflict (id) do update set loops = excluded.loops;
+  h := public.job_health();
+  if h #>> '{notify,loops,plan,failed_at}' is null then raise exception 'job_health did not tell the planner''s failure'; end if;
+  if h::text like '%check: a device%' then raise exception 'job_health carries a loop''s error'; end if;
+
   raise notice 'anon reads the scheduled work''s state, and only that';
 end $$;
 rollback;

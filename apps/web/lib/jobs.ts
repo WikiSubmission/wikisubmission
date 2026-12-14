@@ -27,6 +27,14 @@ const NOTIFY_BEHIND_MS = 2 * MINUTE;
 const NOTIFY_BACKLOG_MS = 10 * MINUTE;
 /** Deliveries gone unsent in one UTC day that are more than a push service's hiccup. */
 const NOTIFY_MISSED_TODAY = 10;
+/**
+ * The planner runs each minute and writes the next hours down. Fifteen minutes without a plan that
+ * succeeded is degraded; an hour is an outage, since what is due next was never planned.
+ */
+const NOTIFY_PLAN_STALE_MS = 15 * MINUTE;
+const NOTIFY_PLAN_DOWN_MS = HOUR;
+/** The sending loop runs each second: failing this long is more than one service's hiccup. */
+const NOTIFY_DELIVER_FAILING_MS = 5 * MINUTE;
 /** Hourly at :30, a run taking up to 50 minutes: three hours is one missed run and then some. */
 export const INDEX_STALE_MS = 3 * HOUR;
 /** Runs that finish and fail: this long without one that succeeded is an outage, five in a row. */
@@ -62,6 +70,13 @@ const DAY_STATE_WORDS: Record<Exclude<DayState, "ready">, string> = {
   few_cards: "written without its cards",
 };
 
+/** One of the notify worker's loops, as `job_health` reports it: its times, not its errors. */
+export interface NotifyLoop {
+  started_at: string | null;
+  succeeded_at: string | null;
+  failed_at: string | null;
+}
+
 export interface JobFacts {
   now: string;
   notify: {
@@ -77,6 +92,13 @@ export interface JobFacts {
      * database before the field.
      */
     dry_run?: boolean | null;
+    /** What the worker can send to (apns, fcm, web, email). */
+    senders?: string[] | null;
+    /**
+     * Each loop's last start, success and failure, as the worker last reported them; absent from
+     * a worker before it reported them.
+     */
+    loops?: Record<string, NotifyLoop> | null;
   };
   /** `succeeded_at` is the last run that succeeded, or failed on single documents alone. */
   index: {
@@ -162,6 +184,28 @@ export function judgeJobs(facts: JobFacts): JobVerdict {
     problems.notify = `notify is ${ago(waiting)} behind on what is due`;
   else if (!problems.notify && facts.notify.missed_today >= NOTIFY_MISSED_TODAY)
     problems.notify = `notify missed ${facts.notify.missed_today} notifications today`;
+  // Each loop on its own, while the worker checks in: one that works must not hide one that fails.
+  const loops = facts.notify.loops ?? {};
+  if (seen !== null && seen <= NOTIFY_SILENT_MS && !outages.has("notify")) {
+    const failing = (loop?: NotifyLoop) => {
+      const failed = loop?.failed_at;
+      return Boolean(failed) && (!loop?.succeeded_at || (failed ?? "") > loop.succeeded_at);
+    };
+    // Since the last plan that succeeded, or since planning began where none has yet.
+    const plan = loops.plan;
+    const unplanned = plan ? age(plan.succeeded_at ?? plan.started_at) : null;
+    if (unplanned !== null && plan && (failing(plan) || !plan.succeeded_at)) {
+      const why = `notify has not planned in ${ago(unplanned)}`;
+      if (unplanned > NOTIFY_PLAN_DOWN_MS) outage("notify", why);
+      else if (!problems.notify && unplanned > NOTIFY_PLAN_STALE_MS) problems.notify = why;
+    }
+    const deliver = loops.deliver;
+    const unsent =
+      deliver && failing(deliver) ? age(deliver.succeeded_at ?? deliver.started_at) : null;
+    if (!problems.notify && unsent !== null && unsent > NOTIFY_DELIVER_FAILING_MS)
+      problems.notify = `notify's sending has failed for ${ago(unsent)}`;
+    if (!problems.notify && failing(loops.mail)) problems.notify = "notify's email failed";
+  }
 
   const index = facts.index;
   const indexAge = age(index?.finished_at);

@@ -124,7 +124,44 @@ async function record(db: ReturnType<typeof connect>, startedAt: Date, t: Tally)
   if (error) console.warn(`notify: the pass was not recorded: ${error.message}`);
 }
 
-/** The worker's own row: alive now, since when, and what it can send to. */
+/** One loop's last start, success and failure, with the failure's words, as the heartbeat reports them. */
+export interface LoopState {
+  started_at: string | null;
+  succeeded_at: string | null;
+  failed_at: string | null;
+  error: string | null;
+}
+
+/** Each loop's state since the worker started, reported with every heartbeat. */
+const loops: Record<string, LoopState> = {};
+
+/** Marks a loop's pass as begun, or as ended, well or with the first of its errors. */
+export function noteLoop(
+  states: Record<string, LoopState>,
+  name: string,
+  at: Date,
+  ended?: { errors: string[] },
+) {
+  const state = states[name] ?? {
+    started_at: null,
+    succeeded_at: null,
+    failed_at: null,
+    error: null,
+  };
+  states[name] = state;
+  if (!ended) {
+    state.started_at = at.toISOString();
+    return;
+  }
+  if (ended.errors.length) {
+    state.failed_at = at.toISOString();
+    state.error = (ended.errors[0] ?? "").slice(0, 300);
+  } else {
+    state.succeeded_at = at.toISOString();
+  }
+}
+
+/** The worker's own row: alive now, since when, what it can send to, and how each loop is doing. */
 async function heartbeat(
   db: ReturnType<typeof connect>,
   startedAt: Date,
@@ -137,6 +174,7 @@ async function heartbeat(
     seen_at: new Date().toISOString(),
     senders,
     dry_run: dryRun,
+    loops: JSON.parse(JSON.stringify(loops)),
   });
   if (error) console.warn(`notify: the heartbeat was not recorded: ${error.message}`);
 }
@@ -220,12 +258,14 @@ if (import.meta.main) {
     while (!stopping) {
       const started = new Date();
       const t = tally();
+      if (name !== "heartbeat") noteLoop(loops, name, started);
       try {
         await work(started, t);
       } catch (error) {
         t.errors.push(`${name}: ${String(error)}`);
         console.error(JSON.stringify({ message: `notify: ${name} failed`, error: String(error) }));
       }
+      if (name !== "heartbeat") noteLoop(loops, name, new Date(), t);
       await record(db, started, t).catch((error) =>
         console.warn(`notify: record failed: ${error}`),
       );

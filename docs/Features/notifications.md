@@ -313,6 +313,12 @@ both would send the same prayer. It goes with the old app.
 
 ## Decisions
 
+- 2026-12-14: The worker reports each loop (plan, deliver, mail, prune) with its last start,
+  success and failure in its heartbeat row (`loops`), and the health check judges each: a planner
+  without a good plan for 15 minutes is degraded and for an hour is down, sending that fails for 5
+  minutes and email that fails are named. Failed passes counted across every loop had let a
+  working sender hide a failing planner. `job_health` gives the loops' times and never a failure's
+  words, since anyone may read it.
 - 2026-12-14: A queued notification is the owner's it was planned for. Each delivery names the
   device's `owned_since` it was planned from; a plan read before the device changed hands is
   refused, a change of hands cancels what was waiting and forgets the plan, and the worker checks

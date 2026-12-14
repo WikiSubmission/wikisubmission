@@ -4,6 +4,7 @@ import black from "@ws/ui/assets/badges/app-store-black.svg";
 import white from "@ws/ui/assets/badges/app-store-white.svg";
 import Image from "next/image";
 import { AndroidButton } from "./android-button";
+import { DiscordBotButton } from "./discord-bot-button";
 
 const ALT = "Download on the App Store";
 
@@ -27,11 +28,19 @@ export function AppStoreBadge({ className }: { className?: string }) {
   );
 }
 
-export function AppButtons({ className = "" }: { className?: string }) {
+/** The App Store and Android, with `discord` the bot after them, as the home page's app section offers it. */
+export function AppButtons({
+  className = "",
+  discord = false,
+}: {
+  className?: string;
+  discord?: boolean;
+}) {
   return (
     <HStack wrap spacing="sm" className={className}>
       <AppStoreBadge />
       <AndroidButton />
+      {discord ? <DiscordBotButton /> : null}
     </HStack>
   );
 }

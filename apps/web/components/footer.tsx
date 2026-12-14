@@ -27,7 +27,6 @@ import white from "@ws/ui/assets/badges/uptimerobot-white.svg";
 import Image from "next/image";
 import { AppButtons } from "./app-store-badge";
 import { Mark } from "./mark";
-import { FooterDownloads } from "./site-footer";
 
 /* A 32 row on a phone so each link is a comfortable target; from the narrow breakpoint the text sets the height. */
 const navLink = "min-h-hit-sm md:min-h-0";
@@ -104,9 +103,7 @@ function Identity() {
 function Places() {
   return (
     <VStack alignment="leading" className="lg:items-end">
-      <FooterDownloads>
-        <AppButtons />
-      </FooterDownloads>
+      <AppButtons />
       <ul className="flex items-center" aria-label="Elsewhere">
         {socials.map((s) => (
           <li key={s.id}>

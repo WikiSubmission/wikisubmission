@@ -32,8 +32,8 @@ the monitor's credit.
   `status.wikisubmission.org` (`site.status`), a CNAME to `stats.uptimerobot.com`.
 - Third-party marks are never redrawn. simple-icons supplies the path, the ink supplies the color,
   so no brand color competes with the accent. The link around a mark carries its name.
-- `FooterDownloads` leaves out the app buttons on Home and Apps, where they already appear.
-  Elsewhere the Android button beside the App Store badge opens the same coming soon dialog.
+- The app buttons show on every page, Home and Apps included. The Android button beside the
+  App Store badge opens the same coming soon dialog.
 - The App Store badge follows Apple's marketing rules: the black badge on the light appearance,
   the white on the dark, at the hit height, never restyled. The `dark:` variant is defined in
   `packages/ui/src/styles.css` to follow the same rule as the tokens: the saved choice, then the

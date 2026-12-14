@@ -109,7 +109,7 @@ export default function Landing() {
             <Text width="status" font="lead">
               {site.appAvailability}
             </Text>
-            <AppButtons className="justify-center pt-xs md:justify-start" />
+            <AppButtons discord className="justify-center pt-xs md:justify-start" />
           </VStack>
         </Feature>
       </Section>

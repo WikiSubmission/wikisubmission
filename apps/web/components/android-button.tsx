@@ -1,9 +1,10 @@
 "use client";
 
-import { BrandGlyph, ButtonLink, cn, focusRing, Sheet, Text } from "@ws/ui";
+import { ButtonLink, Sheet, Text } from "@ws/ui";
 import { useState } from "react";
 import { READ_BOOK } from "../content/quran";
 import { indexHref, plainState } from "../lib/reader/href";
+import { PlatformBadgeFace, platformBadge } from "./platform-badge";
 
 export function AndroidButton() {
   const [open, setOpen] = useState(false);
@@ -12,22 +13,11 @@ export function AndroidButton() {
     <>
       <button
         type="button"
-        className={cn(
-          "press inline-flex h-hit aspect-3/1 shrink-0 cursor-pointer items-center justify-center gap-xs rounded-control border border-ink-2 bg-page hover-tint",
-          focusRing,
-        )}
+        className={platformBadge}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <BrandGlyph brand="android" color="primary" className="size-hit-sm" />
-        <span className="flex flex-col items-start">
-          <Text as="span" font="lead" className="leading-none" color="primary">
-            Android
-          </Text>
-          <Text as="span" font="badge" color="secondary">
-            Coming soon
-          </Text>
-        </span>
+        <PlatformBadgeFace brand="android" name="Android" note="Coming soon" />
       </button>
       <Sheet
         anchor="center"

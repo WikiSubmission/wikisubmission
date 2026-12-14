@@ -18,9 +18,3 @@ export function SiteFooter({ children }: { children: ReactNode }) {
   if (path === site.chat) return null;
   return children;
 }
-
-/** Home and Apps already offer both platforms just above the footer. */
-export function FooterDownloads({ children }: { children: ReactNode }) {
-  const path = usePathname();
-  return path === "/" || path === site.apps ? null : children;
-}

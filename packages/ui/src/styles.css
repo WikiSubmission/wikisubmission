@@ -870,6 +870,11 @@
       --shelf-n: 2;
     }
   }
+  /* A row's own padding stood its painting a step lower than a card shelf's top; pulled up by
+     it, every shelf starts the same gap under its chips or heading. */
+  .book-shelf {
+    margin-top: calc(-1 * var(--spacing-sm));
+  }
   /* Leave a glimpse of the next column while giving a title room beside the larger picture. */
   .book-shelf .shelf-row {
     --shelf-gap: var(--spacing-md);

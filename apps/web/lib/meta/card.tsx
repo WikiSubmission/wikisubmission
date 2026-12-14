@@ -4,7 +4,6 @@ import { designTokens } from "@ws/tokens";
 import { BAND, backdropSvg, bandShade, meanLight } from "@ws/ui";
 import sharp from "sharp";
 import { RENDERS, type Sizes, suite } from "../devices";
-import type { CardArea } from "./card-pages";
 import { CARD_SIZE } from "./card-spec";
 import { publicBytes } from "./public-fetch";
 
@@ -18,9 +17,8 @@ import { publicBytes } from "./public-fetch";
  *   takes the painting's own light as its ground, the painting melted out of focus and dimmed, with
  *   the painting itself on the trailing side, cut cleanly at a poster's rounded edge, its number at
  *   the foot.
- * - Any other page is its area's tile at the card's size: the area's tone across the card with the
- *   tile's sheen, and the area's glyph large and bare at the trailing side (`AREA_LOOKS`). One tone
- *   and one glyph to an area, so every card of the Library reads as the Library's.
+ * - Any other page is plain: the page's deepest tone with the meridians across it, and its words
+ *   alone, the area named above the title where the title does not say it.
  * - The site's own card is a wall of the book's paintings leaning off the trailing edge, its
  *   tagline before them.
  * - The Apps card is the app's devices over the meridians, on the page's deepest tone.
@@ -37,44 +35,6 @@ import { publicBytes } from "./public-fetch";
 /** The card's colors, from the dark appearance: a preview stands out on a feed's light or dark. */
 const color = (name: keyof typeof designTokens.color) => designTokens.color[name].dark;
 
-/**
- * The areas' glyphs, as the site's own icons draw them (24 by 24, stroked): the outlines
- * `@ws/ui`'s glyphs take from Heroicons, the paths of an icon with more than one run together.
- */
-const GLYPHS = {
-  book: "M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25",
-  people:
-    "M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z",
-  sun: "M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z",
-  library:
-    "M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z",
-  sparkle:
-    "M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z",
-  music:
-    "m9 9 10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 0 1-.99-3.467l2.31-.66A2.25 2.25 0 0 0 9 15.553Z",
-  heart:
-    "M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z",
-} as const;
-
-/**
- * An area's look on a card with no picture of its own: one of the tile tones and the area's glyph.
- * Music keeps the rose and the Practices the amber, as the app tints their drawings.
- */
-const AREA_LOOKS = {
-  quran: { tone: "tile-indigo", glyph: "book" },
-  scripture: { tone: "tile-indigo", glyph: "book" },
-  practices: { tone: "tile-amber", glyph: "sun" },
-  music: { tone: "tile-rose", glyph: "music" },
-  media: { tone: "tile-rose", glyph: "music" },
-  library: { tone: "tile-teal", glyph: "library" },
-  communities: { tone: "tile-sage", glyph: "people" },
-  nonprofit: { tone: "tile-plum", glyph: "heart" },
-  ai: { tone: "tile-plum", glyph: "sparkle" },
-} as const satisfies Record<
-  CardArea,
-  { tone: keyof typeof designTokens.color; glyph: keyof typeof GLYPHS }
->;
-
 export interface CardContent {
   /**
    * The place above the title: "Sura 2", or the book a document is part of. None for the site's
@@ -84,11 +44,6 @@ export interface CardContent {
   title: string;
   /** A verse, an opening sentence, a summary, or a sura's count ("286 verses"). */
   line?: string;
-  /**
-   * The area the page belongs to, whose tone and glyph its card takes when it has no picture of its
-   * own; the Quran's where none is named.
-   */
-  area?: CardArea;
   /** The site's own card: its tagline before a wall of the book's paintings (`wall`). */
   site?: boolean;
   /** The book's paintings the site's own card leans against its trailing edge (`wallPictures`). */
@@ -698,47 +653,6 @@ function PaintedCard({
   );
 }
 
-/** The glyph on an area's card: large, bare, in white lines, at the trailing side. */
-const GLYPH = { size: 400, left: 736, top: 115, stroke: 0.7, strength: 0.62 } as const;
-/** How wide an area's card's words run, clear of its glyph. */
-const BESIDE_GLYPH = 660;
-
-/**
- * A page with no picture of its own: its area's tile at the card's size. The tone across the
- * card, the tile's sheen from the leading top (`.geometry-fill`), a shade under the words so the
- * line beneath the name keeps its contrast on the lighter tones, and the area's glyph.
- */
-function AreaCard({ content, mark }: { content: CardContent; mark: string }) {
-  const look = AREA_LOOKS[content.area ?? "quran"];
-  return (
-    <div style={frame(color(look.tone))}>
-      <div
-        style={{
-          ...COVER,
-          backgroundImage: `linear-gradient(160deg, ${WHITE}2e, transparent 60%)`, // tokens-allow: the tile's sheen, an 18% white as hex alpha, since Satori has no color-mix
-        }}
-      />
-      <Shade ramp="linear-gradient(to top right, black, transparent 55%)" strength={0.34} />
-      {/* biome-ignore lint/a11y/noSvgWithoutTitle: drawn into a picture by Satori; the card's words name the page */}
-      <svg
-        width={GLYPH.size}
-        height={GLYPH.size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={WHITE}
-        strokeOpacity={GLYPH.strength}
-        strokeWidth={GLYPH.stroke}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={{ position: "absolute", left: GLYPH.left, top: GLYPH.top }}
-      >
-        <path d={GLYPHS[look.glyph]} />
-      </svg>
-      <Column content={content} mark={mark} onColor width={BESIDE_GLYPH} />
-    </div>
-  );
-}
-
 /** How wide the site's own card's tagline runs, before its wall. */
 const BESIDE_WALL = 620;
 
@@ -808,6 +722,22 @@ function SiteCard({ content, mark }: { content: CardContent; mark: string }) {
   );
 }
 
+/** How wide a plain card's words run. */
+const PLAIN_WORDS = 880;
+
+/**
+ * A page with no picture of its own: the page's deepest tone with the meridians across it, as the
+ * Apps card stands on, and its words alone.
+ */
+function PlainCard({ content, mark }: { content: CardContent; mark: string }) {
+  return (
+    <div style={{ ...frame(color("page")), color: color("ink-1") }}>
+      <Backdrop />
+      <Column content={content} mark={mark} onColor={false} width={PLAIN_WORDS} />
+    </div>
+  );
+}
+
 /** The Apps card: the devices over the meridians on the page's deepest tone, its words beside them. */
 function DevicesCard({ content, mark, src }: { content: CardContent; mark: string; src: string }) {
   return (
@@ -825,7 +755,7 @@ export function Card({ content, mark }: { content: CardContent; mark: string }) 
   if (content.devices) return <DevicesCard content={content} mark={mark} src={content.devices} />;
   if (content.picture)
     return <PaintedCard content={content} mark={mark} picture={content.picture} />;
-  return <AreaCard content={content} mark={mark} />;
+  return <PlainCard content={content} mark={mark} />;
 }
 
 /**

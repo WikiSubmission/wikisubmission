@@ -117,14 +117,12 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   takes the painting's own light as its ground (the painting far out of focus and dimmed,
   `castLight`) and shows the painting on the trailing side with its number at the foot
   (`coverPicture`, JPEGs made from the WebP once per process, since Satori draws no WebP).
-- Any other page's card is its area's tile at the card's size (`AREA_LOOKS` in `card.tsx`): one
-  tile tone across the card with the tile's sheen, and the area's glyph large and bare in white
-  lines at the trailing side. The Quran and Scripture take the indigo and the book, Practices the
-  amber and the sun, Music and Media the rose and the note, the Library the teal and its building,
-  Communities the sage and the people, Nonprofit the plum and the heart, SubmissionAI the plum and
-  the sparkle. A topic's card is the Quran's, a work's the Library's, a track's and an artist's
-  Music's. A shared chat takes SubmissionAI's own page card, never its words: a preview a
-  messenger or a cache keeps would show the question after its owner stopped sharing it.
+- Any other page's card is plain: the page's deepest tone with the meridians across it, as the
+  Apps card stands on, and its words alone (`PlainCard`), the area named above the title where
+  the title does not say it. A topic, a work, a track, an artist, a community or a vicinity with
+  no picture of its own, and a shared chat, take it too. A shared chat's card never quotes its
+  words: a preview a messenger or a cache keeps would show the question after its owner stopped
+  sharing it.
 - A community's photograph fills its card, its words in white over a shade at the foot; one
   without a photograph takes the Communities' tone.
 - The site's own card is a wall of twelve of the book's paintings leaning off the trailing edge
@@ -173,6 +171,10 @@ its own, and pages that call `pageMeta` with the new kind.
 
 ## Decisions
 
+- 2026-12-14: At the owner's request, the cards that were an area's tile (its tone and a large
+  line glyph) are plain, on the page's black with the meridians, the words alone. The tiles read
+  as off brand; painted and wall versions were drawn and passed over. This takes back the color
+  of December 9 below, which had left the plain black as bland. The design version is 17.
 - 2026-12-14: A shared chat's card no longer quotes its first question. The card was kept a day
   and served stale for a week, so a chat its owner stopped sharing kept its words in previews.
 - 2026-12-09: the cards are in color. Every card but a painted one was white words on black with

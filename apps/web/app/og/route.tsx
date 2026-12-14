@@ -95,7 +95,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         // The area over the page's name, where the name does not say it already ("The Library").
         ...(page.title.includes(area) ? {} : { kicker: area }),
         title: page.title,
-        area: page.area,
         ...(page.line ? { line: page.line } : {}),
         // The Quran's own card shows the book's first painting, the introduction's.
         ...(spec.p === "quran" ? { picture: await coverPicture("introduction") } : {}),
@@ -112,7 +111,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: TOPIC_LABELS[topic.kind],
         title: topic.title,
-        area: "quran",
         ...(facts.length ? { line: facts.join(" · ") } : {}),
       };
     }
@@ -126,7 +124,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: CARD_AREAS.library,
         title: w.title,
-        area: "library",
         line: [w.author || w.publisher, libraryFormat(w.format), w.published_on?.slice(0, 4)]
           .filter(Boolean)
           .join(" · "),
@@ -138,7 +135,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: "Community",
         title: cityOf(c),
-        area: "communities",
         line: [stateOf(c), countryName(c.country)].filter(Boolean).join(", "),
         // Its own photograph where it has one, filling the card; its words alone otherwise.
         photo: c.image_url ? await photoPicture(c.image_url) : undefined,
@@ -158,7 +154,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: "Communities",
         title: vicinity.title,
-        area: "communities",
         line: vicinityWhere(members),
         photo: photo ? await photoPicture(photo) : undefined,
         badge: "Communities",
@@ -194,7 +189,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: CARD_AREAS.music,
         title: s.title,
-        area: "music",
         line: [creditLine(s.artists), s.released?.slice(0, 4), clock(s.duration)]
           .filter(Boolean)
           .join(" · "),
@@ -206,7 +200,6 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: CARD_AREAS.music,
         title: a.name,
-        area: "music",
         ...(a.bio ? { line: describe(a.bio, 140) } : {}),
       };
     }

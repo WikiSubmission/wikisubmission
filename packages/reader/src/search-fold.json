@@ -1,0 +1,45 @@
+{
+  "$comment": "How search folds text before it matches, as the database's search_fold does: the site's highlighting, both apps' offline search and their query words are held to these (packages/reader/src/search-fold.ts, LocalSearch and SearchQuery on both apps, check-search.sql).",
+  "cases": [
+    {
+      "text": "İbrahim",
+      "folded": "ibrahim",
+      "why": "Turkish dotted capital I folds to a plain i, not i with a combining dot"
+    },
+    {
+      "text": "Allah’ın ışığı",
+      "folded": "allah'in işiği",
+      "why": "dotless ı folds to i; a curly apostrophe to a straight one"
+    },
+    {
+      "text": "‘Read’",
+      "folded": "'read'",
+      "why": "curly single quotes made straight"
+    },
+    {
+      "text": "“Light upon light”",
+      "folded": "\"light upon light\"",
+      "why": "curly double quotes made straight"
+    },
+    {
+      "text": "ÉLAN",
+      "folded": "élan",
+      "why": "an accent is kept; only the case folds"
+    },
+    {
+      "text": "é composed apart",
+      "folded": "é composed apart",
+      "why": "a combining mark stays as written"
+    },
+    {
+      "text": "بسم الله",
+      "folded": "بسم الله",
+      "why": "Arabic is untouched"
+    },
+    {
+      "text": "GOD, Most Gracious",
+      "folded": "god, most gracious",
+      "why": "punctuation stays; letters fold"
+    }
+  ]
+}

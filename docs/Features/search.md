@@ -205,6 +205,11 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-14: Search folds text one way everywhere, held to shared cases
+  (`packages/reader/src/search-fold.json`): the database's `search_fold`, the site's highlighting
+  (`foldForSearch` in `@ws/reader`, which now marks a word whatever its quotes or a Turkish İ or ı),
+  and both apps' offline search and query words. Both apps' query words had lowercased first, so İ
+  became an i with a combining dot and matched nothing the database folded.
 - 2026-12-11: A search gives up at 15 seconds: on a poor connection a read never errors, and
   the placeholders stood for good.
 - 2026-12-06: Recent holds the latest chats among the rest; Chats alone stands beside Ask.

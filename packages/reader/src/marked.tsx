@@ -1,27 +1,36 @@
+import { foldedSpans } from "./search-fold.ts";
+
 const escapeRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * Text with the given words marked, case-insensitively, in the accent wash. For search results,
- * where the reader wants to see why a verse matched without the text changing shape.
+ * Text with the given words marked in the accent wash, found as search finds them (`foldForSearch`):
+ * whatever their case, curly or straight quotes, a Turkish İ or ı. For search results, where the
+ * reader wants to see why a verse matched without the text changing shape.
  */
 export function Highlight({ text, words }: { text: string; words: readonly string[] }) {
-  const terms = words.filter(Boolean);
-  if (!terms.length) return <>{text}</>;
-  const re = new RegExp(`(${terms.map(escapeRe).join("|")})`, "gi");
-  const parts = text.split(re);
+  const spans = foldedSpans(text, words);
+  if (!spans.length) return <>{text}</>;
+  const parts: Array<{ text: string; marked: boolean }> = [];
+  let at = 0;
+  for (const [start, end] of spans) {
+    if (start > at) parts.push({ text: text.slice(at, start), marked: false });
+    parts.push({ text: text.slice(start, end), marked: true });
+    at = end;
+  }
+  if (at < text.length) parts.push({ text: text.slice(at), marked: false });
   return (
     <>
       {parts.map((part, i) =>
-        i % 2 === 1 ? (
+        part.marked ? (
           <mark
-            // biome-ignore lint/suspicious/noArrayIndexKey: the position in the split is the segment's identity
+            // biome-ignore lint/suspicious/noArrayIndexKey: the position in the text is the segment's identity
             key={i}
             className="rounded-control bg-accent-wash text-accent"
           >
-            {part}
+            {part.text}
           </mark>
         ) : (
-          part
+          part.text
         ),
       )}
     </>

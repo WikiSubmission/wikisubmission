@@ -421,3 +421,17 @@ end
 $$;
 
 rollback;
+
+-- Search folds text as the site's highlighting and both apps' searches do: the cases are theirs
+-- too (packages/reader/src/search-fold.json), so a change to one side fails here or there.
+select set_config('ws.fold_cases', :'fold_cases', false) \gset
+do $$
+declare
+  c jsonb;
+begin
+  for c in select * from jsonb_array_elements(current_setting('ws.fold_cases')::jsonb -> 'cases') loop
+    if public.search_fold(c->>'text') is distinct from c->>'folded' then
+      raise exception 'search_fold(%) is %, not % (%)', c->>'text', public.search_fold(c->>'text'), c->>'folded', c->>'why';
+    end if;
+  end loop;
+end $$;

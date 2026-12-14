@@ -237,12 +237,10 @@ enum SearchQuery {
     return (start > 0 ? "… " : "") + all[start..<end].joined(separator: " ") + (end < all.count ? " …" : "")
   }
 
-  /// Lowercased with curly quotes made straight, as the database folds text for search.
-  static func fold(_ text: String) -> String {
-    text.lowercased()
-      .replacingOccurrences(of: "\u{2018}", with: "'").replacingOccurrences(of: "\u{2019}", with: "'")
-      .replacingOccurrences(of: "\u{201C}", with: "\"").replacingOccurrences(of: "\u{201D}", with: "\"")
-  }
+  /// As the database folds text for search (`search_fold`): curly quotes made straight, İ and ı
+  /// as a plain i, then lowercase, the same as `LocalSearch.fold`. Lowercasing first made İ an i
+  /// with a combining dot, which matched nothing the database folded.
+  static func fold(_ text: String) -> String { LocalSearch.fold(text) }
 
   /// Words that name nothing on their own, left out when a query and a title are compared.
   private static let quiet: Set<String> = ["the", "a", "an", "of", "and", "in", "on", "to", "for"]

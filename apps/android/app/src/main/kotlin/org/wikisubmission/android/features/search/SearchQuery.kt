@@ -74,9 +74,12 @@ object SearchQuery {
   /** The words as the results show them: without the quotes that ask for a whole word. */
   fun shown(words: List<String>): List<String> = words.map { it.trim('"') }.filter { it.isNotEmpty() }
 
-  /** Lowercased with curly quotes made straight, as the database folds text for search. */
-  fun fold(text: String): String =
-    text.lowercase().replace('‘', '\'').replace('’', '\'').replace('“', '"').replace('”', '"')
+  /**
+   * As the database folds text for search (`search_fold`): curly quotes made straight, İ and ı as
+   * a plain i, then lowercase, the same as `LocalSearch.fold`. Lowercasing first made İ an i with a
+   * combining dot, which matched nothing the database folded.
+   */
+  fun fold(text: String): String = org.wikisubmission.android.offline.LocalSearch.fold(text)
 
   /**
    * A window of a text around the first of `words`, as the site cuts its results (`excerpt`):

@@ -202,6 +202,24 @@ copies beside it in its `Kept` folder, a signed-in reader's in `Kept/Account/<id
 The content tables and `content_changes`, the web service, and each app's reads of the Quran,
 the Library and the communities.
 
+## Fields a pack carries beyond what a screen shows
+
+A pack holds what a stranger may read, but a field public on the site is not for that reason worth
+keeping on every phone for as long as the pack stands. What each pack carries that the apps do
+not show, and why it stays for now:
+
+| Field | Pack | Read by the apps | Lifetime on a phone | Why it stays |
+| --- | --- | --- | --- | --- |
+| `library_resources.extraction_error` | library | Neither | Until the next Library pack | A shipped build may select it; to go once 4.0's reads are checked |
+| `library_catalog.attention` | library | Neither | Until the next Library pack | As above; an editor's flag, of no use on a phone |
+| `library_shelves.ai_weight`, `ai_enabled` | library | Neither | Until the next Library pack | As above; SubmissionAI's settings, read on the server alone |
+| `library_catalog.ai_allowed` | library | Both | Until the next Library pack | Says whether a work can be asked about |
+| `locations.email`, `phone`, `instagram`, `website` | communities | Both | Until the next communities pack | A meeting place's public contact, shown on its community's page; a removed one leaves at the next pack, and an installed copy cannot be called back |
+
+A field goes from a pack only once every supported build, 4.0 among them, is known not to select
+it by name, since a pack read that names a column the pack lacks fails over to the network. The
+contacts of people stay out of the packs altogether, read online as the public reads them.
+
 ## Decisions
 
 - 2026-12-14: Measured before changing how packs are served: production's packs are 17.2 MB

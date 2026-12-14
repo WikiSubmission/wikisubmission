@@ -127,8 +127,9 @@ jobs:
             printf '%s\n' "$kept" | grep -Eq "$1"
           }
           flag() { if touched "$2" "${3:-}"; then echo "$1=true"; else echo "$1=false"; fi >> "$GITHUB_ENV"; }
-          # A root manifest changes what every workspace installs and builds, so it counts for each.
-          root='^(package\.json|pnpm-(lock|workspace)\.yaml|turbo\.json|\.nvmrc)$'
+          # A root manifest changes what every workspace installs and builds, so it counts for each,
+          # and so does a patch the workspace applies to a dependency as it installs.
+          root='^(package\.json|pnpm-(lock|workspace)\.yaml|turbo\.json|\.nvmrc|patches/.+)$'
           # The root tsconfig files are what every workspace's typecheck and the web build extend.
           ts='^tsconfig\.(base|react)\.json$'
           # What the notify image copies from outside the functions folder (notify.Dockerfile).

@@ -12,10 +12,16 @@ packages/db/.written
 .pnpm-store
 **/.DS_Store
 packages/tokens/swift/.build
-# The iOS app builds on a Mac, never in an image. Its manifest stays, so the workspace the lockfile
-# names is whole.
+# The phone apps build on their own machines, never in an image, and Android's local settings and
+# outputs stay out with them. Each manifest stays, so the workspace the lockfile names is whole.
 apps/ios/*
 !apps/ios/package.json
+apps/android/*
+!apps/android/package.json
+# The operations history and its files laid over this checkout: no image here builds from them.
+.ops
+.ops.git
+deployment
 **/.env
 **/.env.*
 !**/.env.example

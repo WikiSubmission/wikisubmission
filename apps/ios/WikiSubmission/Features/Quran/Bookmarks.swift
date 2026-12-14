@@ -141,7 +141,13 @@ enum Bookmarks {
     var set = pending
     set.remove(Pending(change: change, kind: kind, ref: ref))
     pending = set
+    settledWhileReading?.insert(Pending(change: change, kind: kind, ref: ref))
   }
+
+  /// The changes the account took while its list was being read, nil while none is: the read may
+  /// have begun before they landed, so the merge holds them as still pending rather than let the
+  /// older list undo them on the phone until the next sync.
+  private static var settledWhileReading: Set<Pending>?
 
   // MARK: The account's list
 
@@ -180,6 +186,8 @@ enum Bookmarks {
         await send(.remove, change.kind, change.ref, retry: true) { db in await down(change.kind, change.ref, db: db) }.value
       }
     }
+    settledWhileReading = []
+    defer { settledWhileReading = nil }
     var rows: [Row] = []
     while true {
       guard Backend.client.auth.currentUser?.id == user else { throw CancellationError() }
@@ -200,7 +208,7 @@ enum Bookmarks {
         tags: LocalStore.Bookmark.tidy(row.tags ?? []), createdAt: ISO8601DateFormatter.parse(row.createdAt) ?? .now
       )
     }
-    let still = pending
+    let still = pending.union(settledWhileReading ?? [])
     for change in still where change.change == .remove {
       list.removeAll { $0.kind == change.kind && $0.ref == change.ref }
     }

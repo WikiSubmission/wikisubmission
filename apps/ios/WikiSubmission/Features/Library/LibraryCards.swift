@@ -70,11 +70,6 @@ struct WorkShelf: View {
 /// shelf with a chevron after it, as a section's heading leads to more.
 struct ShelfHeader: View {
   let title: String
-  /// A new draw of a shelf dealt at random, a glyph at the trailing end before the list's.
-  var shuffle: (() -> Void)?
-  /// The shelf's whole as a list, a glyph at the trailing end, as the Quran tab's headings have it
-  /// (`SectionHeader`).
-  var list: (() -> Void)?
   let more: () -> Void
 
   var body: some View {
@@ -88,18 +83,6 @@ struct ShelfHeader: View {
       .accessibilityAddTraits(.isHeader)
       .accessibilityHint("Shows all")
       Spacer(minLength: WSTokens.Space.sm)
-      if let shuffle {
-        Button("Shuffle", systemImage: "shuffle", action: shuffle)
-          .labelStyle(.iconOnly)
-          .glassAction(size: .regular)
-          .buttonBorderShape(.circle)
-      }
-      if let list {
-        Button("List", systemImage: "list.bullet", action: list)
-          .labelStyle(.iconOnly)
-          .glassAction(size: .regular)
-          .buttonBorderShape(.circle)
-      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .pageMargins()

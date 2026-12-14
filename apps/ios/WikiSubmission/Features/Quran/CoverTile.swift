@@ -231,9 +231,13 @@ extension CoverThumb {
 struct ChapterGrid: View {
   let chapters: [Chapter]
   @Environment(Router.self) private var router
+  @Environment(\.screenWidth) private var width
 
   var body: some View {
-    RowShelf(items: chapters, rows: 4, size: .tiles) { chapter in
+    // On a phone held upright a column takes nearly the width, as a chart stands on Apple Music's
+    // shelves: every name reads whole and only the next column's paintings show at the edge, where
+    // a tile's share cut the names there mid-word. Wider screens keep a tile's share.
+    RowShelf(items: chapters, rows: 4, size: width == .narrow ? .cards : .tiles) { chapter in
       Button { router.show(.sura(chapter.chapterNumber)) } label: {
         BookShelfRow(title: chapter.title, meta: chapter.titleTransliterated) {
           CoverThumb(chapter: chapter.chapterNumber, number: chapter.chapterNumber)
@@ -246,22 +250,19 @@ struct ChapterGrid: View {
   }
 }
 
-/// The introduction and the appendices as cards in one row, as the site's `DocumentShelf` sets
-/// them: each its painting wide with its title and number on it, then its opening words, so a
-/// reader sees what it argues before opening it. Tiles to a row, the cards even in height.
+/// The introduction and the appendices as cards in two rows, filled a column at a time, as the
+/// site's `DocumentShelf` sets them: each its painting wide with its title and number on it, then
+/// its opening words, so a reader sees what it argues before opening it.
 struct DocumentCards: View {
   let documents: [BookDocument]
   @Environment(Router.self) private var router
 
   var body: some View {
-    Shelf(size: .tiles, even: true) {
-      ForEach(documents) { document in
-        Button { router.show(document.route) } label: {
-          DocumentCard(document: document)
-        }
-        .buttonStyle(.plain)
-        .shelfItem(.tiles)
+    RowShelf(items: documents, rows: 2, size: .tiles, cards: true) { document in
+      Button { router.show(document.route) } label: {
+        DocumentCard(document: document)
       }
+      .buttonStyle(.plain)
     }
   }
 }
@@ -377,6 +378,9 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
   let items: [Item]
   var rows = 4
   var size: ShelfSize = .tiles
+  /// Cards rather than rows: a column's cards stand the shelf's gap apart, as a row of cards does,
+  /// where rows are padded to a row's height.
+  var cards = false
   @ViewBuilder let row: (Item) -> Row
 
   var body: some View {
@@ -385,9 +389,9 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
     }
     Shelf(size: size, even: true) {
       ForEach(columns.indices, id: \.self) { c in
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: cards ? size.spacing : 0) {
           ForEach(columns[c]) { item in
-            row(item).padding(.vertical, WSTokens.Space.xs)
+            row(item).padding(.vertical, cards ? 0 : WSTokens.Space.xs)
           }
         }
         .shelfItem(size)

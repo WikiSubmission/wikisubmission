@@ -875,11 +875,12 @@
   .book-shelf {
     margin-top: calc(-1 * var(--spacing-xs));
   }
-  /* With the number on the painting, a row needs less width: a phone shows more of the next
-     column. */
+  /* On a phone a column of rows takes nearly the width, as a chart stands on Apple Music's
+     shelves: every name reads whole and only the next column's paintings show at the edge, where
+     a wider share cut the names there mid-word. */
   @variant max-md {
     .book-shelf .shelf-lg {
-      --shelf-n: 1.75;
+      --shelf-n: 1.2;
     }
   }
   /*

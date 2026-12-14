@@ -12,16 +12,17 @@ reads verse by verse or as prose, with every word and root open to study; see
 
 On Home and the Quran front page, the 114 chapters fill four rows, ordered down each column,
 each a list row: its painting with its number over the lower right, its name and its name as it
-is said. A phone shows a little under two columns. Pointing at a row gives it a soft fill.
+is said. On a phone a column takes nearly the width, so every name reads whole and only the
+next column's paintings show at the edge. Pointing at a row gives it a soft fill.
 
-The introduction and the appendices are cards in one row, shaped for an essay
-(`DocumentShelf`): the painting wide with the appendix's number on it, the title, then the
-opening words (`preview`, read with `getDocuments`), four to a wide screen. The title and number
+The introduction and the appendices are cards in two rows, filled a column at a time, shaped
+for an essay (`DocumentShelf`): the painting wide with the appendix's number on it, the title,
+then the opening words (`preview`, read with `getDocuments`), four columns to a wide screen. The title and number
 stand on the painting, so the opening words start level along the row. The introduction has no
 number, and with no stored preview it opens on its first paragraph.
 
 The iOS and Android apps' Quran tab and Explore set both shelves the same way: the chapters
-four to a column with the number on the painting, the documents as the same cards
+four to a column with the number on the painting, the documents as the same cards in two rows
 (`DocumentCard`), the introduction opening on its first paragraph. An iPad pointer lights a row,
 as the site's hover does. The full directories and the apps' sheets and search keep the number
 beside the painting.
@@ -422,6 +423,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-14: As Sarim asked, the appendices stand in two rows on all three platforms, Explore's
+  heading on the Quran tab is a section's title like Chapters and Appendices (it was a shelf's,
+  a step smaller, in the iOS app), and on a phone the chapters' columns take nearly the width,
+  since the share before cut the names at the screen's edge mid-word.
 - 2026-12-13: Topics, themes and figures are never told apart on screen: no chips, rows or tones
   by kind on the site, the iOS app or Android, as Sarim asked, since we make no distinction.
 

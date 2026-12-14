@@ -76,7 +76,8 @@ export interface DocumentSummary {
  */
 export function DocumentShelf({ documents }: { documents: readonly DocumentSummary[] }) {
   return (
-    <Shelf label={DOCUMENTS.documents} size="large">
+    // Two rows filled a column at a time, as the app's appendices stand.
+    <Shelf label={DOCUMENTS.documents} size="large" rows={2} flow="column">
       {documents.map((d) => (
         <DocumentCard key={d.key} document={d} />
       ))}

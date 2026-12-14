@@ -16,6 +16,8 @@ struct SectionHeader: View {
   var list: (() -> Void)?
   /// The suras' order, a menu before the list (`SuraOrderMenu`), glass as the list's button is.
   var order: Binding<SuraOrder>?
+  /// A new draw of a section dealt at random, a glyph at the trailing end before the list's.
+  var shuffle: (() -> Void)?
 
   var body: some View {
     HStack(spacing: WSTokens.Space.sm) {
@@ -25,6 +27,12 @@ struct SectionHeader: View {
       }
       if let order {
         SuraOrderMenu(order: order, glass: true)
+      }
+      if let shuffle {
+        Button("Shuffle", systemImage: "shuffle", action: shuffle)
+          .labelStyle(.iconOnly)
+          .glassAction(size: .regular)
+          .buttonBorderShape(.circle)
       }
       if let list {
         Button("List", systemImage: "list.bullet", action: list)
@@ -44,7 +52,7 @@ struct SectionHeader: View {
   }
 
   /// Whether a glyph stands at the trailing end.
-  private var trails: Bool { search != nil || list != nil || order != nil }
+  private var trails: Bool { search != nil || list != nil || order != nil || shuffle != nil }
 
   private var heading: some View {
     Group {

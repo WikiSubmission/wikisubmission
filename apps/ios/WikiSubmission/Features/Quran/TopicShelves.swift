@@ -138,16 +138,16 @@ struct ExploreGrid: View {
   var body: some View {
     let columns = Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: width == .narrow ? 2 : 4)
     if loading || !tiles.isEmpty {
-      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-        // As Chapters and Appendices head theirs: the title every subject as cards, the list button
-        // the same as rows, both found by name; Explore all at the foot is the directory.
-        ShelfHeader(
-          title: String(localized: "Explore"),
-          shuffle: { reshuffle() },
-          list: { sheet = .init(shelf: .subjects, listed: true) }
-        ) {
-          sheet = .init(shelf: .subjects)
-        }
+      VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+        // As Chapters and Appendices head theirs, at their size: the title every subject as cards,
+        // the list button the same as rows, both found by name; Explore all at the foot is the
+        // directory.
+        SectionHeader(
+          title: "Explore",
+          more: { sheet = .init(shelf: .subjects) },
+          list: { sheet = .init(shelf: .subjects, listed: true) },
+          shuffle: { reshuffle() }
+        )
         .disabled(tiles.isEmpty)
         LazyVGrid(columns: columns, spacing: WSTokens.Space.sm) {
           if tiles.isEmpty {

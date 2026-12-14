@@ -132,10 +132,11 @@ fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean =
 /**
  * Cards in a row that scrolls sideways, each the width a share of the phone gives it (`wide` for
  * cards nearly the width, else tiles), every card the row's tallest, as the iOS app's `Shelf` with
- * `even`. For a short row, a dozen at most: it is laid out whole.
+ * `even`; with `rows`, that many rows filled a column at a time. For a short row, a dozen at most:
+ * it is laid out whole.
  */
 @Composable
-fun <T> CardShelf(items: List<T>, wide: Boolean, card: @Composable (T, Modifier) -> Unit) {
+fun <T> CardShelf(items: List<T>, wide: Boolean, rows: Int = 1, card: @Composable (T, Modifier) -> Unit) {
   val margin = WSTokens.Space.pageMargin
   val gap = if (wide) WSTokens.Space.md else WSTokens.Space.sm
   BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -144,7 +145,17 @@ fun <T> CardShelf(items: List<T>, wide: Boolean, card: @Composable (T, Modifier)
       Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(IntrinsicSize.Max).padding(horizontal = margin, vertical = WSTokens.Space.xs),
       horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
-      for (item in items) card(item, Modifier.width(width).fillMaxHeight())
+      if (rows <= 1) {
+        for (item in items) card(item, Modifier.width(width).fillMaxHeight())
+      } else {
+        // Several rows filled a column at a time, as the iOS app's `RowShelf` with `cards`, each
+        // card its own height: a column split evenly would cut a card taller than its share.
+        for (column in items.chunked(rows)) {
+          Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(gap)) {
+            for (item in column) card(item, Modifier.width(width))
+          }
+        }
+      }
     }
   }
 }

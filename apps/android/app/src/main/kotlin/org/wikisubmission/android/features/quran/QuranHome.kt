@@ -173,7 +173,9 @@ fun QuranHome(
                   SuraOrderButton(order, ordering::set, glass = true)
                   GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
                 }
-                RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
+                // Columns nearly the width, as the iOS app's on a phone: every name reads whole,
+                // only the next column's paintings showing at the edge.
+                RowShelf(order.ordered(list), key = { it.number }, wide = true) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
               }
               RecentShelf(history, catalog, onVisit, onSearch, onHistory)
             }
@@ -186,7 +188,7 @@ fun QuranHome(
                 GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Documents }, description = stringResource(R.string.list))
               }
               LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { all ->
-                CardShelf(all, wide = false) { document, mod -> DocumentCard(document, onClick = { onDocument(document.key) }, mod) }
+                CardShelf(all, wide = false, rows = 2) { document, mod -> DocumentCard(document, onClick = { onDocument(document.key) }, mod) }
               }
             }
           }

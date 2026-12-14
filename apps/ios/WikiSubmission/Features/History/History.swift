@@ -258,8 +258,18 @@ final class History {
   /// The search the results now on screen came from, which a result opened is kept with.
   @ObservationIgnored private var current: UUID?
 
+  /// Set while the file is there but cannot be read yet (protected until the first unlock after a
+  /// restart): nothing is saved over it until it reads, since the empty log would replace it.
+  @ObservationIgnored private var unread = false
+
   private init() {
-    log = Self.read() ?? Log()
+    switch Self.read() {
+    case .kept(let kept): log = kept
+    case .none: log = Log()
+    case .locked:
+      log = Log()
+      unread = true
+    }
     if !log.tookRecents {
       // The searches Search kept before history, as a guest's searches; a signed-in launch sends
       // them up with the rest.
@@ -678,12 +688,35 @@ final class History {
     URL.applicationSupportDirectory.appending(path: "WikiSubmission/history.json")
   }
 
-  private static func read() -> Log? {
-    guard let data = try? Data(contentsOf: fileURL) else { return nil }
-    return try? JSONDecoder.store.decode(Log.self, from: data)
+  private enum Reading {
+    case none
+    case kept(Log)
+    case locked
+  }
+
+  /// The file as it stands; one there that does not decode is moved aside as
+  /// `history.json.unreadable` and read as a fresh log, as `LocalStore.read` does.
+  private static func read() -> Reading {
+    let url = fileURL
+    guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return .none }
+    guard let data = try? Data(contentsOf: url) else { return .locked }
+    if let kept = try? JSONDecoder.store.decode(Log.self, from: data) { return .kept(kept) }
+    let aside = url.appendingPathExtension("unreadable")
+    try? FileManager.default.removeItem(at: aside)
+    try? FileManager.default.moveItem(at: url, to: aside)
+    return .none
   }
 
   private func save() {
+    // A log that could not be read at launch is never saved over: once it reads, it is taken as
+    // it stands, and what changed while it was locked away is let go.
+    if unread {
+      if case .kept(let kept) = Self.read() {
+        log = kept
+        unread = false
+      }
+      return
+    }
     let url = Self.fileURL
     guard let data = try? JSONEncoder.store.encode(log) else { return }
     try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

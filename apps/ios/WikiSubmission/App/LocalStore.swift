@@ -167,19 +167,35 @@ final class LocalStore {
     URL.applicationSupportDirectory.appending(path: "WikiSubmission/local.json")
   }
 
+  /// Set while the file is there but cannot be read yet, as before the first unlock after a
+  /// restart, when a launch in the background finds it protected: nothing is written over it
+  /// until it reads, since the empty store in memory would replace everything kept.
+  private var unread = false
+
   private init() {
-    contents = Self.read() ?? Contents()
+    switch Self.read() {
+    case .kept(let kept): contents = kept
+    case .none: contents = Contents()
+    case .locked:
+      contents = Contents()
+      unread = true
+    }
   }
 
   /// Changes what is kept and writes it; false when the file could not be written, though the
-  /// change holds for this launch.
+  /// change holds for this launch. A file that could not be read at launch is read again first,
+  /// and while it still cannot be, the change is not written.
   @discardableResult
   func update(_ change: (inout Contents) -> Void) -> Bool {
+    if unread, case .kept(let kept) = Self.read() {
+      contents = kept
+      unread = false
+    }
     let place = contents.place
     let midpoint = contents.midpoint
     change(&contents)
     if contents.place != place || contents.midpoint != midpoint { shareWithWidget() }
-    return Self.write(contents)
+    return unread ? false : Self.write(contents)
   }
 
   /// Hands the kept place to the Prayer times widget through the App Group, and has it redraw
@@ -208,9 +224,25 @@ final class LocalStore {
     contents.bookmarks.first { $0.kind == kind && $0.ref == ref }
   }
 
-  static func read() -> Contents? {
-    guard let data = try? Data(contentsOf: fileURL) else { return nil }
-    return try? JSONDecoder.store.decode(Contents.self, from: data)
+  /// What the file holds: nothing yet, its contents, or a file there that cannot be read now.
+  enum Reading {
+    case none
+    case kept(Contents)
+    case locked
+  }
+
+  /// The file as it stands. One that is there but does not decode (cut short, damaged) is moved
+  /// aside as `local.json.unreadable` and read as a fresh store, so the next write does not
+  /// replace what could still be recovered from it.
+  static func read() -> Reading {
+    let url = fileURL
+    guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return .none }
+    guard let data = try? Data(contentsOf: url) else { return .locked }
+    if let kept = try? JSONDecoder.store.decode(Contents.self, from: data) { return .kept(kept) }
+    let aside = url.appendingPathExtension("unreadable")
+    try? FileManager.default.removeItem(at: aside)
+    try? FileManager.default.moveItem(at: url, to: aside)
+    return .none
   }
 
   @discardableResult

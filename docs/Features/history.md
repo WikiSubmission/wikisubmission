@@ -152,6 +152,8 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
+- 2026-12-14: On iOS a history file that does not read is moved aside (`history.json.unreadable`),
+  and one protected until the first unlock is never saved over until it reads.
 - 2026-12-11: The Android app keeps history as the iOS app does, under its own `client`,
   `android` (`20261211150000_history_client_android.sql` widens both tables' check).
 - 2026-12-10: At the owner's request, Recent also closes the book's section on the app's Explore

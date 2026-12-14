@@ -25,7 +25,7 @@ import {
 } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { languageLabel, languageMark, shortName } from "../../lib/quran/recitations";
 import { readerStateFrom, verseHref } from "../../lib/reader/href";
 import { useAddressSearch } from "../../lib/reader/overlay";
@@ -42,13 +42,39 @@ import { ReciterMenu } from "./reciter-menu";
 interface SuraText {
   title: string;
   dir: "ltr" | "rtl";
+  /** The reader's translation's language; absent from an answer kept from before it was sent. */
+  lang?: string;
   alsoDir?: "ltr" | "rtl";
   alsoLang?: string;
   verses: Array<{ verse: number; text: string; arabic?: string; also?: string }>;
 }
 
-/** The suras' texts this tab has read, by sura and languages, so a sura read again shows at once. */
+/**
+ * The Quran's content version, as the offline packs name it (`/api/packs`): it moves with every
+ * correction to a verse, so a sura asked under it is never an older text kept by the browser or
+ * this tab. Asked at most once a minute; "" where it cannot be read, which asks as before.
+ */
+let version: { at: number; value: Promise<string> } | null = null;
+const VERSION_MS = 60_000;
+function quranVersion(): Promise<string> {
+  if (version && Date.now() - version.at < VERSION_MS) return version.value;
+  const value = fetch("/api/packs")
+    .then((r) =>
+      r.ok ? (r.json() as Promise<{ packs: Array<{ id: string; version: string }> }>) : null,
+    )
+    .then((m) => m?.packs.find((p) => p.id === "quran")?.version ?? "")
+    .catch(() => "");
+  version = { at: Date.now(), value };
+  return value;
+}
+
+/**
+ * The suras' texts this tab has read, by sura, languages and content version, so a sura read
+ * again shows at once and a corrected one is read afresh. The fewest a long session needs: the
+ * oldest goes past `KEPT`.
+ */
 const read = new Map<string, Promise<SuraText | null>>();
+const KEPT = 12;
 
 function suraText(
   chapter: number,
@@ -56,21 +82,28 @@ function suraText(
   arabic: boolean,
   also: string | undefined,
 ): Promise<SuraText | null> {
-  const key = `${chapter}:${primary}:${arabic}:${also ?? ""}`;
-  let held = read.get(key);
-  if (!held) {
-    held = fetch(
-      `/api/sura?chapter=${chapter}&t=${primary}${arabic ? "&arabic=1" : ""}${also ? `&also=${also}` : ""}`,
-    )
-      .then((r) => (r.ok ? (r.json() as Promise<SuraText>) : null))
-      .catch(() => null);
-    // A failure is not kept, so the next opening asks again.
-    void held.then((t) => {
-      if (!t) read.delete(key);
-    });
-    read.set(key, held);
-  }
-  return held;
+  return quranVersion().then((v) => {
+    const key = `${chapter}:${primary}:${arabic}:${also ?? ""}:${v}`;
+    let held = read.get(key);
+    if (!held) {
+      held = fetch(
+        `/api/sura?chapter=${chapter}&t=${primary}${arabic ? "&arabic=1" : ""}${also ? `&also=${also}` : ""}${v ? `&v=${encodeURIComponent(v)}` : ""}`,
+      )
+        .then((r) => (r.ok ? (r.json() as Promise<SuraText>) : null))
+        .catch(() => null);
+      // A failure is not kept, so the next opening asks again.
+      void held.then((t) => {
+        if (!t) read.delete(key);
+      });
+      read.set(key, held);
+      while (read.size > KEPT) {
+        const oldest = read.keys().next().value;
+        if (oldest === undefined) break;
+        read.delete(oldest);
+      }
+    }
+    return held;
+  });
 }
 
 /** The sura's painting, or its stand-in where none is made yet. */
@@ -247,6 +280,7 @@ function Verses({
   onPlay: (verse: number) => void;
 }) {
   const list = useRef<HTMLOListElement>(null);
+  const ids = useId();
   // The first verse placed is where the recitation already is: the list jumps there, and only the
   // verses after it are followed smoothly.
   const placed = useRef(false);
@@ -268,44 +302,54 @@ function Verses({
       <ol ref={list} dir={text?.dir} aria-label="Verses" className="flex flex-col gap-lg">
         {text?.verses.map((v) => (
           <li key={v.verse} data-verse={v.verse}>
+            {/* Named by its verse alone, so a screen reader moving through a long sura hears where
+                it is; the lines it holds are its description, each read in its own language. */}
             <button
               type="button"
               aria-current={v.verse === playing ? "true" : undefined}
+              aria-labelledby={`${ids}-${v.verse}`}
+              aria-describedby={`${ids}-${v.verse}-text`}
               onClick={() => onPlay(v.verse)}
               className={cn("w-full rounded-control text-start", focusRing)}
             >
-              <Text
-                as="span"
-                font="lead"
-                color={v.verse === playing ? "primary" : "tertiary"}
-                className="block"
-              >
-                {v.text}
-              </Text>
-              {v.also ? (
+              <span id={`${ids}-${v.verse}`} className="sr-only">
+                {`Verse ${v.verse}`}
+              </span>
+              <span id={`${ids}-${v.verse}-text`} className="block">
                 <Text
                   as="span"
-                  font="body"
+                  font="lead"
                   color={v.verse === playing ? "primary" : "tertiary"}
-                  lang={text?.alsoLang}
-                  dir={text?.alsoDir}
-                  className="mt-sm block"
+                  lang={text?.lang}
+                  className="block"
                 >
-                  {v.also}
+                  {v.text}
                 </Text>
-              ) : null}
-              {v.arabic ? (
-                <Text
-                  as="span"
-                  font="arabic"
-                  color={v.verse === playing ? "primary" : "tertiary"}
-                  lang="ar"
-                  dir="rtl"
-                  className="mt-sm block"
-                >
-                  {v.arabic}
-                </Text>
-              ) : null}
+                {v.also ? (
+                  <Text
+                    as="span"
+                    font="body"
+                    color={v.verse === playing ? "primary" : "tertiary"}
+                    lang={text?.alsoLang}
+                    dir={text?.alsoDir}
+                    className="mt-sm block"
+                  >
+                    {v.also}
+                  </Text>
+                ) : null}
+                {v.arabic ? (
+                  <Text
+                    as="span"
+                    font="arabic"
+                    color={v.verse === playing ? "primary" : "tertiary"}
+                    lang="ar"
+                    dir="rtl"
+                    className="mt-sm block"
+                  >
+                    {v.arabic}
+                  </Text>
+                ) : null}
+              </span>
             </button>
           </li>
         ))}

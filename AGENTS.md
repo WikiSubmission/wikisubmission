@@ -40,6 +40,7 @@ pnpm db start               # the local Supabase stack
 pnpm db reset               # replay migrations, then load and check the local data
 pnpm db load                # the load alone, over a schema already replayed
 pnpm db types:gen           # types from the local database, after a migration written by hand
+node scripts/check-migrations.mjs --sums  # record a new migration's checksum as it is committed
 pnpm db ai:serve            # the ai service on its own for the chat; the stack's runtime cuts it short
 pnpm db ai:index            # embed new and changed AI library passages locally
 pnpm env:check              # what the local .env has and whether it works

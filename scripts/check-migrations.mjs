@@ -4,9 +4,16 @@
 // writes a content table is schema; a DO block runs once, as the migration does, so it is read.
 // Every migration is read: the baseline that replaced the older history writes no content. A
 // version is also the UTC time the migration was written, as `supabase migration new` stamps it,
-// since the CLI reads it as one. `node scripts/check-migrations.mjs <dir>` reads another folder,
-// for the tests.
-import { readdirSync, readFileSync } from "node:fs";
+// since the CLI reads it as one. And a migration is never edited once written: a database that
+// applied it never runs it again, so an edit would make production and a fresh replay differ
+// unseen. Each migration's SHA-256 is kept in `migrations.sums` beside the folder; one that no
+// longer matches fails, and a new one is added with `--sums`, which records the migrations not yet
+// listed and never changes one that is. One git does not track yet is still being written: it is
+// named, not failed, so work under way blocks no one; once committed it must be listed. `node scripts/check-migrations.mjs <dir>` reads another
+// folder, for the tests, and checks no sums there.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -52,9 +59,9 @@ const runs = (sql) =>
     /\bas\s*$/i.test(all.slice(0, at)) ? " " : ` ${runs(body)} `,
   );
 
-const dir = process.argv[2]
-  ? pathToFileURL(`${resolve(process.argv[2])}/`)
-  : new URL("supabase/migrations/", root);
+const flags = process.argv.slice(2).filter((a) => a.startsWith("--"));
+const folder = process.argv.slice(2).find((a) => !a.startsWith("--"));
+const dir = folder ? pathToFileURL(`${resolve(folder)}/`) : new URL("supabase/migrations/", root);
 const failures = [];
 const misnamed = [];
 for (const name of readdirSync(dir).sort()) {
@@ -82,4 +89,63 @@ if (failures.length > 0) {
   );
   for (const f of failures) console.error(`  ${f}`);
 }
-if (misnamed.length > 0 || failures.length > 0) process.exit(1);
+
+// The sums, for the repository's own migrations alone.
+const changed = [];
+const unlisted = [];
+if (!folder) {
+  const file = new URL("supabase/migrations.sums", root);
+  const listed = new Map(
+    (existsSync(file) ? readFileSync(file, "utf8") : "")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => {
+        const [sum, name] = line.split(/\s+/);
+        return [name, sum];
+      }),
+  );
+  const tracked = new Set(
+    execFileSync("git", ["ls-files", "--", "supabase/migrations"], {
+      cwd: new URL(".", root),
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter(Boolean)
+      .map((path) => path.split("/").at(-1)),
+  );
+  const add = [];
+  for (const name of readdirSync(dir).sort()) {
+    if (!name.endsWith(".sql")) continue;
+    const sum = createHash("sha256")
+      .update(readFileSync(new URL(name, dir)))
+      .digest("hex");
+    const kept = listed.get(name);
+    if (kept === undefined) {
+      if (flags.includes("--sums")) add.push(`${sum}  ${name}`);
+      else if (tracked.has(name)) unlisted.push(`${sum}  ${name}`);
+      else
+        console.log(
+          `check-migrations: ${name} is not committed yet; record it with --sums when it is`,
+        );
+    } else if (kept !== sum) changed.push(name);
+  }
+  if (add.length > 0) {
+    const before = existsSync(file) ? readFileSync(file, "utf8") : "";
+    writeFileSync(file, `${before}${add.join("\n")}\n`);
+    console.log(`check-migrations: recorded ${add.length} new migration(s) in migrations.sums`);
+  }
+}
+if (changed.length > 0) {
+  console.error(
+    "A migration changed after it was written. A database that applied it never runs it again: write a new migration instead.",
+  );
+  for (const name of changed) console.error(`  ${name}`);
+}
+if (unlisted.length > 0) {
+  console.error(
+    "A migration is not in migrations.sums yet. Record it with node scripts/check-migrations.mjs --sums:",
+  );
+  for (const line of unlisted) console.error(`  ${line.split("  ")[1]}`);
+}
+if (misnamed.length > 0 || failures.length > 0 || changed.length > 0 || unlisted.length > 0)
+  process.exit(1);

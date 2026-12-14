@@ -19,6 +19,16 @@
       "autoPort": false
     },
     {
+      "name": "web-pairs",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd .claude/worktrees/reading-pairs && GOOGLE_MAPS_API_KEY=none PROD_AI_URL= PORT=3210 exec node ../../../deployment/scripts/dev-prod.mjs"
+      ],
+      "port": 3210,
+      "autoPort": false
+    },
+    {
       "name": "ai",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["db", "ai:serve"],

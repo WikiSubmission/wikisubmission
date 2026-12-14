@@ -37,14 +37,22 @@ import { SubjectChoice } from "./subject-choice";
  * kind, each under its name, the way to every one of the kind.
  */
 
-/** Six chapters down each column gives all 114 chapters nineteen columns. */
+/**
+ * Four chapters down each column, in reading order: each its painting with its number on it, its
+ * name, and its name as it is said with how many verses it has, as the chapters' own page says it.
+ */
 export function SuraShelf({
   chapters,
 }: {
-  chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
+  chapters: ReadonlyArray<{
+    number: number;
+    title: string;
+    transliterated: string;
+    verses: number;
+  }>;
 }) {
   return (
-    <Shelf label="Suras" size="large" rows={6} flow="column" className="book-shelf">
+    <Shelf label="Suras" size="large" rows={4} flow="column" className="book-shelf">
       {chapters.map((c) => (
         <Row
           key={c.number}
@@ -54,7 +62,7 @@ export function SuraShelf({
           className="rounded-control px-xs py-sm"
           artwork={<SuraArtwork number={c.number} />}
           title={c.title}
-          meta={c.transliterated}
+          meta={`${c.transliterated}, ${c.verses} verses`}
           wrap
         />
       ))}
@@ -72,7 +80,7 @@ export interface DocumentSummary {
 
 /**
  * The introduction, then every appendix by number, each a card shaped for an essay rather than a
- * row: its painting wide with its number on it, its title, then its opening words, so a reader
+ * row: its painting wide with its title and number on it, then its opening words, so a reader
  * sees what it argues before opening it. One row that scrolls sideways, in order.
  */
 export function DocumentShelf({ documents }: { documents: readonly DocumentSummary[] }) {
@@ -90,6 +98,8 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
     d.number === undefined ? introductionHref(plainState) : appendixHref(plainState, d.number);
   return (
     <LinkElement href={href} className={cn("group flex flex-col gap-sm rounded-card", focusRing)}>
+      {/* The title and the number on the painting's shade, so the opening words beneath start at
+          the same height on every card, whether the title takes one line or two. */}
       <span className="artwork-edge relative aspect-video overflow-hidden rounded-card bg-fill">
         <span aria-hidden className="absolute inset-0">
           <DocumentArtwork
@@ -98,27 +108,22 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
             sizes="(min-width: 64rem) 25vw, (min-width: 48rem) 33vw, 66vw"
           />
         </span>
-        {d.number !== undefined ? (
-          <Text
-            as="span"
-            font="title"
-            color="on-tile"
-            className="artwork-number absolute inset-0 flex items-end justify-end px-md tabular-nums"
-          >
-            {d.number}
+        <span className="artwork-number absolute inset-0 flex items-end justify-between gap-sm px-md">
+          <Text as="span" font="heading" color="on-tile" className="line-clamp-3">
+            {d.title}
           </Text>
-        ) : null}
+          {d.number !== undefined ? (
+            <Text as="span" font="title" color="on-tile" className="shrink-0 tabular-nums">
+              {d.number}
+            </Text>
+          ) : null}
+        </span>
       </span>
-      <span className="flex flex-col gap-xs">
-        <Text as="span" font="heading" color="primary" className="line-clamp-2">
-          {d.title}
+      {d.preview ? (
+        <Text as="span" font="subhead" color="secondary" className="line-clamp-3">
+          {d.preview}
         </Text>
-        {d.preview ? (
-          <Text as="span" font="subhead" color="secondary" className="line-clamp-3">
-            {d.preview}
-          </Text>
-        ) : null}
-      </span>
+      ) : null}
     </LinkElement>
   );
 }

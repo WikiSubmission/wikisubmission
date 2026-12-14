@@ -220,17 +220,17 @@ extension CoverThumb {
   }
 }
 
-/// Every sura as a row on the book's shelf (`BookShelfRow`), six to a column and the columns
-/// scrolling sideways in order (1 to 6, then 7 to 12), as the site's shelf sets them, so the 114
-/// stand in nineteen columns. The posters stand at the head of a sura's own page.
+/// Every sura as a row on the book's shelf (`BookShelfRow`), four to a column and the columns
+/// scrolling sideways in order (1 to 4, then 5 to 8), as the site's shelf sets them, each saying
+/// how many verses it has. The posters stand at the head of a sura's own page.
 struct ChapterGrid: View {
   let chapters: [Chapter]
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: chapters, rows: 6, size: .tiles) { chapter in
+    RowShelf(items: chapters, rows: 4, size: .tiles) { chapter in
       Button { router.show(.sura(chapter.chapterNumber)) } label: {
-        BookShelfRow(title: chapter.title, meta: chapter.titleTransliterated) {
+        BookShelfRow(title: chapter.title, meta: "\(chapter.titleTransliterated), \(chapter.verseCount) verses") {
           CoverThumb(chapter: chapter.chapterNumber, size: WSTokens.Space.hitLg, number: chapter.chapterNumber)
         }
       }

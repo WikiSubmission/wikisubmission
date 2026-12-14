@@ -890,12 +890,13 @@
   }
   @variant md {
     .book-shelf .shelf-row.shelf-lg {
-      --shelf-n: 2.5;
+      --shelf-n: 2.2;
     }
   }
   @variant lg {
+    /* A little over three, so a name and its verses ("Al-Ankaboot, 69 verses") stand whole. */
     .book-shelf .shelf-row.shelf-lg {
-      --shelf-n: 4;
+      --shelf-n: 3.2;
     }
     .book-shelf .shelf-row.shelf-xl {
       --shelf-n: 2.5;

@@ -10,18 +10,20 @@ to their verses, in twelve translations. Search by word, phrase, verse key, or c
 reads verse by verse or as prose, with every word and root open to study; see
 `reading-modes.md`.
 
-On Home and the Quran front page, the 114 chapters fill six rows of nineteen, ordered down
-each column. Each number sits over the lower right of its painting. Pointing at a row gives it
-a soft fill while the surrounding rows stay unchanged. Wide screens show four chapter columns.
+On Home and the Quran front page, the 114 chapters fill four rows, ordered down each column.
+Each number sits over the lower right of its painting, and under the name stand its name as it
+is said and its verses ("Al-Fãtehah, 7 verses"). Pointing at a row gives it
+a soft fill while the surrounding rows stay unchanged. Wide screens show a little over three chapter columns, so every line stands whole.
 The shelves use larger paintings and titles than the full lists.
 
 The introduction and the appendices are cards in one row, shaped for an essay
 (`DocumentShelf`): the painting wide with the appendix's number on it, the title, then the
-opening words (`preview`, read with `getDocuments`), four to a wide screen. The introduction
-has no number.
+opening words (`preview`, read with `getDocuments`), four to a wide screen. The title and number
+stand on the painting, so the opening words start level along the row. The introduction has no
+number, and with no stored preview it opens on its first paragraph.
 
-The iOS and Android apps' Quran tab and Explore set the chapters' shelf the same way: six to a
-column, the larger painting with its number on it, the title in `lead`; their documents are
+The iOS and Android apps' Quran tab and Explore set the chapters' shelf the same way: four to a
+column, with the verses under the name, the larger painting with its number on it, the title in `lead`; their documents are
 still rows, four to a column, with the number on the painting. An iPad pointer lights a row, as
 the site's hover does. The full directories and the apps' sheets and search keep their compact
 list rows.
@@ -423,7 +425,8 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 ## Decisions
 
 - 2026-12-13: The book's shelves carry the number on the painting on all three platforms, as Sarim
-  asked. The iOS shelf of rows is laid out whole, since wrapped titles left a lazy row measured
+  asked; the chapters stand four to a column, after six was tried. The iOS shelf of rows is
+  laid out whole, since wrapped titles left a lazy row measured
   short and stood the appendices lower under their heading than the chapters.
 - 2026-12-11: The sura chooser under a sura's name lists every sura, opened on the one open,
   without the suras read lately above them, on the site, the app and Android, as Sarim asked.

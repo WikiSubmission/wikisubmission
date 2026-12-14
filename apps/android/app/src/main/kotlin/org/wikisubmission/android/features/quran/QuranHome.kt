@@ -158,7 +158,7 @@ fun QuranHome(
                   SuraOrderButton(order, ordering::set, glass = true)
                   GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
                 }
-                RowShelf(order.ordered(list), key = { it.number }, rows = 6) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
+                RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
               }
               RecentShelf(history, catalog, onVisit, onSearch, onHistory)
             }
@@ -227,9 +227,12 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
     Column(Modifier.weight(1f)) {
       if (shelf) RoleText(title, WSTokens.Role.lead, weight = FontWeight.SemiBold)
       else RoleText(title, WSTokens.Role.label, maxLines = 1)
-      // A sura with no name as it is said shows its verses in its place.
+      // A sura with no name as it is said shows its verses in its place; on a shelf, both, as the
+      // site's shelf says it.
+      val verses = pluralStringResource(R.plurals.verse_count, chapter.verseCount, chapter.verseCount)
       val under =
-        chapter.titleTransliterated.ifBlank { pluralStringResource(R.plurals.verse_count, chapter.verseCount, chapter.verseCount) }
+        if (shelf && chapter.titleTransliterated.isNotBlank()) "${chapter.titleTransliterated}, $verses"
+        else chapter.titleTransliterated.ifBlank { verses }
       RoleText(under, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
     }
   }

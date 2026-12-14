@@ -314,7 +314,7 @@ private fun BookSection(
         if (shelf == BookChoice.Chapters) SuraOrderButton(order, ordering::set, glass = true)
       }
       when (shelf) {
-        BookChoice.Chapters -> RowShelf(order.ordered(all), key = { it.number }, rows = 6) { chapter -> SuraRow(chapter, onClick = { ways.onSura(chapter.number) }, shelf = true) }
+        BookChoice.Chapters -> RowShelf(order.ordered(all), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { ways.onSura(chapter.number) }, shelf = true) }
         BookChoice.Documents ->
           LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { found ->
             RowShelf(found, key = { it.key }, wide = true) { document -> DocumentRow(document, onClick = { ways.onDocument(document.key) }, shelf = true) }

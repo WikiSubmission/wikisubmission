@@ -31,8 +31,8 @@ Library. Then come What we believe, the scriptures' own words, and the app.
 - **The Final Testament**: its name with a chevron (`NavLink`), the way to the Quran's front
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
   is chosen, on the suras' order (`SuraOrderButton`, a row's `control`), choosing what the row
-  beneath holds: every sura, each a row with its number over its painting (six rows of
-  nineteen), or the introduction and the appendices as cards with their opening words;
+  beneath holds: every sura, each a row with its number over its painting and its verses
+  under its name (four rows), or the introduction and the appendices as cards with their opening words;
   or the subjects, every kind mixed in one wall of three rows under View all, a
   shelf's name with its chevron leading to every subject as cards (`SubjectWall`), as the app's
   Explore sets it, each tile its tone alone (`plain`), with no geometry. The rows are drawn on the server, so every link is in the

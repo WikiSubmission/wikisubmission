@@ -10,7 +10,7 @@ import {
 } from "@ws/db";
 import { Grid, Page, PageHeader, Pagination, Text, TileLink, VStack } from "@ws/ui";
 import { redirect } from "next/navigation";
-import { SubjectShelves, subjectKinds } from "../../../components/book-shelves";
+import { drawSubjects, SubjectWall } from "../../../components/book-shelves";
 import { WorkCard } from "../../../components/library/work-card";
 import { ShelfName } from "../../../components/shelf-name";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
@@ -64,7 +64,7 @@ export default async function LibraryPage({
     libraryCounts(db),
     getTopicsOrNone(),
   ]);
-  const kinds = subjectKinds(topics);
+  const subjects = drawSubjects(topics);
   const listed = listedLibrary(sections);
   const [recent, shown] = await Promise.all([
     recentLibrary(
@@ -168,7 +168,7 @@ export default async function LibraryPage({
           <Text color="secondary">{NOTHING_PUBLISHED}</Text>
         )}
         {/* The subjects the Library's works are read under, as the Quran's front page sets them. */}
-        {kinds.length ? (
+        {subjects.length ? (
           <VStack as="section" spacing="md" aria-labelledby="library-explore">
             <ShelfName
               id="library-explore"
@@ -176,7 +176,7 @@ export default async function LibraryPage({
               title="Explore"
               font="title"
             />
-            <SubjectShelves kinds={kinds} />
+            <SubjectWall subjects={subjects} />
           </VStack>
         ) : null}
       </VStack>

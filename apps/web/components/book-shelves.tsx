@@ -12,7 +12,7 @@ import {
   Text,
   VStack,
 } from "@ws/ui";
-import { subjectTone } from "../lib/quran/chapter-tile";
+import { placedTone, SUBJECT_TONES, subjectTone } from "../lib/quran/chapter-tile";
 import type { TopicSummary } from "../lib/quran/topics";
 import {
   appendixHref,
@@ -21,20 +21,16 @@ import {
   plainState,
   suraHref,
   topicHref,
-  topicKindHref,
   topicsHref,
 } from "../lib/reader/href";
 import { DocumentArtwork, SuraArtwork } from "./cover-image";
 import { ShelfName } from "./shelf-name";
-import { SubjectChoice } from "./subject-choice";
 
 /**
  * The book's shelves, as the home page's Final Testament and the Quran's front page both hold
  * them: every sura, the introduction and the appendices, each a shelf of rows with a small square
- * of its painting, and the subjects by kind, each a row of posters on its tone, all scrolling
- * sideways. The home page chooses
- * one with chips; the front page sets each as a row of its own. The subjects stand as a row a
- * kind, each under its name, the way to every one of the kind.
+ * of its painting, and the subjects, every kind together as tiles on their tones, all scrolling
+ * sideways. The home page chooses one with chips; the front page sets each as a row of its own.
  */
 
 /**
@@ -123,169 +119,62 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
   );
 }
 
-/** The subjects a shelf holds of each kind; the rest are in the directory. */
-const SUBJECTS_A_SHELF = 24;
+/** How many subjects a wall or a grid draws; the rest are in the directory. */
+const SUBJECTS_SHOWN = 48;
 
-/** The topics are the vast kind: three rows of them, scrolling as one, as the suras do. */
-const TOPIC_ROWS = 3;
-const TOPICS_A_ROW = 16;
+/** The rows a wall of subjects stands in, scrolling as one, while each holds this many at least. */
+const SUBJECT_ROWS = 3;
+const LEAST_A_ROW = 6;
 
-/** A shelf's worth of a kind, in a new order of chance. */
-const drawn = <T,>(list: readonly T[], most = SUBJECTS_A_SHELF): T[] =>
-  shuffle(list.length)
-    .slice(0, most)
-    .flatMap((i) => (list[i] === undefined ? [] : [list[i] as T]));
+/** How many subjects the grid holds; the rest are a chevron away. */
+const SUBJECTS_A_GRID = 24;
 
 /**
- * The subjects by kind, as the app holds them under Topics: the Library's topics, then the book's
- * themes and its figures, two dozen of each drawn at random every time the page is drawn, so each
- * visit shows others (the directory keeps them all, most discussed first); each kind its own
- * turn of tones (`SUBJECT_TILES`), drawn plain, and a kind with none left out.
+ * The subjects a page shows: every topic, theme and figure together, with no kind named, four
+ * dozen in an order of chance drawn every time the page is, so each visit shows others (the
+ * directory keeps them all, most discussed first).
  */
-export function subjectKinds(topics: readonly TopicSummary[]) {
-  return (
-    [
-      ["topic", "Topics"],
-      ["theme", "Themes"],
-      ["figure", "Figures"],
-    ] as const
-  )
-    .map(([kind, label]) => ({
-      kind,
-      label,
-      topics: drawn(
-        topics.filter((t) => t.kind === kind),
-        kind === "topic" ? TOPIC_ROWS * TOPICS_A_ROW : SUBJECTS_A_SHELF,
-      ),
-    }))
-    .filter((k) => k.topics.length);
+export function drawSubjects(topics: readonly TopicSummary[]): TopicSummary[] {
+  return shuffle(topics.length)
+    .slice(0, SUBJECTS_SHOWN)
+    .flatMap((i) => (topics[i] === undefined ? [] : [topics[i] as TopicSummary]));
 }
 
 /**
- * The subjects a row a kind, the Library's topics first, each under its name with a chevron, the
- * way to every one of the kind in the directory, as the Library's shelves stand under theirs.
+ * The subjects in up to three rows that scroll as one, as the Chapters stand, each row holding six
+ * at least. The tiles are the app's: wide (`large`, as its `tiles` shelf), at the tile's shape,
+ * the name at the heading's size. Tones run by place in the rows (`placedTone`), so no two
+ * neighbors match.
  */
-export function SubjectShelves({ kinds }: { kinds: ReturnType<typeof subjectKinds> }) {
+export function SubjectWall({ subjects }: { subjects: readonly TopicSummary[] }) {
+  if (!subjects.length) return null;
+  const rows = Math.max(1, Math.min(SUBJECT_ROWS, Math.floor(subjects.length / LEAST_A_ROW)));
+  const cols = Math.ceil(subjects.length / rows);
   return (
-    <VStack spacing="lg">
-      {kinds.map((k) => (
-        <VStack key={k.kind} as="section" spacing="md" aria-labelledby={`subjects-${k.kind}`}>
-          <ShelfName
-            id={`subjects-${k.kind}`}
-            href={topicKindHref(plainState, k.kind)}
-            title={k.label}
-            font="heading"
-          />
-          <Shelf
-            label={k.label}
-            {...(k.kind === "topic"
-              ? { rows: Math.min(TOPIC_ROWS, Math.ceil(k.topics.length / TOPICS_A_ROW)) }
-              : {})}
-          >
-            {k.topics.map((t, i) => (
-              <CoverLink
-                key={t.slug}
-                href={topicHref(plainState, t.slug)}
-                title={t.title}
-                plain
-                tone={subjectTone(k.kind, i)}
-              />
-            ))}
-          </Shelf>
-        </VStack>
-      ))}
-    </VStack>
-  );
-}
-
-/**
- * The subjects every kind mixed, four dozen at random, in three rows that scroll as one, as the
- * app's Explore sets its book row: no kind named, each tile its tone alone from its place.
- */
-export function SubjectWall({ kinds }: { kinds: ReturnType<typeof subjectKinds> }) {
-  const shown = mixed(kinds);
-  if (!shown.length) return null;
-  return (
-    <Shelf
-      label="Subjects"
-      size="large"
-      rows={Math.min(TOPIC_ROWS, Math.ceil(shown.length / TOPICS_A_ROW))}
-    >
-      {shown.map((t, i) => (
+    <Shelf label="Subjects" size="large" rows={rows}>
+      {subjects.map((t, i) => (
         <CoverLink
           key={t.slug}
           href={topicHref(plainState, t.slug)}
           title={t.title}
           plain
           aspect="tile"
-          tone={subjectTone("topic", i)}
+          tone={placedTone(SUBJECT_TONES, i, cols)}
         />
       ))}
     </Shelf>
   );
 }
 
-/** Every kind together, four dozen in an order of chance drawn each time the page is. */
-function mixed<T>(kinds: ReadonlyArray<{ topics: readonly T[] }>): T[] {
-  const together = kinds.flatMap((k) => k.topics);
-  return shuffle(together.length)
-    .slice(0, SUBJECTS_ALL)
-    .flatMap((i) => (together[i] === undefined ? [] : [together[i] as T]));
-}
-
-/** A subject as Explore's rows draw it, ready for a client component to filter and lay out. */
-export interface SubjectTile {
-  slug: string;
-  title: string;
-  href: string;
-}
-
-/** How many subjects All mixes: three rows of sixteen, as many as the topics' own rows hold. */
-const SUBJECTS_ALL = TOPIC_ROWS * TOPICS_A_ROW;
-
-/**
- * Explore's subjects in rows that scroll as one, as the Chapters stand above them, drawn anew each
- * time the page is, with a chip for each kind after All (`SubjectChoice`): All mixes the kinds,
- * four dozen at random; a kind narrows to its own. Each tile is its tone alone, which
- * comes from its place in the rows, so no two side by side or one above another share one.
- */
-export function SubjectExplore({ kinds }: { kinds: ReturnType<typeof subjectKinds> }) {
-  const tiled = (k: (typeof kinds)[number]): SubjectTile[] =>
-    k.topics.map((t) => ({
-      slug: t.slug,
-      title: t.title,
-      href: topicHref(plainState, t.slug),
-    }));
-  const each = kinds.map((k) => [k.kind, tiled(k)] as const);
-  const all = mixed(each.map(([, topics]) => ({ topics })));
-  return (
-    <SubjectChoice
-      kinds={kinds.map((k) => ({ kind: k.kind, label: k.label }))}
-      lists={{ all, ...Object.fromEntries(each) }}
-    />
-  );
-}
-
-/** How many subjects the grid holds; the rest are a chevron away. */
-const SUBJECTS_A_GRID = 24;
-
 /**
  * What the book teaches by subject as one grid to wander, as the app's Search holds it before a
- * search (`ExploreGrid`): under Explore, its chevron the way to every subject with its filters, the
- * topics, themes and figures together, taken from each kind in turn so the three mix, in an order
- * of chance, each tile its tone alone, from its place in the grid, and
- * Explore all at its foot.
+ * search (`ExploreGrid`): under Explore, its chevron the way to every subject, two dozen in an
+ * order of chance, each tile its tone alone from its place in the grid, and Explore all at its
+ * foot.
  */
-export function SubjectGrid({ kinds }: { kinds: ReturnType<typeof subjectKinds> }) {
-  const tiles: Array<{ kind: (typeof kinds)[number]; index: number }> = [];
-  for (let index = 0; tiles.length < SUBJECTS_A_GRID; index++) {
-    const next = kinds.filter((k) => index < k.topics.length);
-    if (!next.length) break;
-    for (const kind of next) if (tiles.length < SUBJECTS_A_GRID) tiles.push({ kind, index });
-  }
-  if (!tiles.length) return null;
-  // In an order of chance, drawn anew each time the page is asked for, so it is new every visit.
-  const order = shuffle(tiles.length).flatMap((i) => (tiles[i] ? [tiles[i]] : []));
+export function SubjectGrid({ subjects }: { subjects: readonly TopicSummary[] }) {
+  const shown = subjects.slice(0, SUBJECTS_A_GRID);
+  if (!shown.length) return null;
   return (
     <VStack as="section" spacing="md" aria-labelledby="subjects-explore">
       <ShelfName
@@ -295,25 +184,18 @@ export function SubjectGrid({ kinds }: { kinds: ReturnType<typeof subjectKinds> 
         font="heading"
       />
       <Grid as="ul" base={2} cols={3} aria-label="Explore">
-        {/* Tones by place, in the topics' turn of six: two or three to a row, no two side by
-            side or one above another share one, whatever kinds the draw mixed. */}
-        {order.map(({ kind: k, index }, place) => {
-          const t = k.topics[index];
-          if (!t) return null;
-          return (
-            <li key={t.slug} className="flex min-w-0 flex-col">
-              {/* A tile's shape, as the app's grid draws its subjects, not a poster's. */}
-              <CoverLink
-                href={topicHref(plainState, t.slug)}
-                title={t.title}
-                plain
-                tone={subjectTone("topic", place)}
-                shape="card"
-                className="aspect-tile"
-              />
-            </li>
-          );
-        })}
+        {shown.map((t, place) => (
+          <li key={t.slug} className="flex min-w-0 flex-col">
+            {/* A tile's shape, as the app's grid draws its subjects, not a poster's. */}
+            <CoverLink
+              href={topicHref(plainState, t.slug)}
+              title={t.title}
+              plain
+              tone={subjectTone(place)}
+              aspect="tile"
+            />
+          </li>
+        ))}
       </Grid>
       <MoreLink href={topicsHref(plainState)} glyph={<GridGlyph aria-hidden />}>
         Explore all

@@ -99,9 +99,10 @@ export function CoverLink<T extends ElementType = "a">({
           className={cn(
             // A poster is half a phone's width: its name at the label's size there, so a long
             // word (Introduction) stands whole, and at the heading's from the medium width. A
-            // card at the row's width takes the heading's throughout.
+            // card at the row's width, or a tile, wider than a poster, takes the heading's
+            // throughout.
             "cover-title",
-            shape === "poster" ? "text-label md:text-heading" : "text-heading",
+            shape === "poster" && aspect !== "tile" ? "text-label md:text-heading" : "text-heading",
             titleLines === 5 ? "line-clamp-5" : "line-clamp-4",
           )}
         >

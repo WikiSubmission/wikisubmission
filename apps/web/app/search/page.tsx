@@ -11,7 +11,7 @@ import {
 import { ChipLink, Page, PageHeader, SearchGlyph, Shell, Text, VStack } from "@ws/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { SubjectGrid, subjectKinds } from "../../components/book-shelves";
+import { drawSubjects, SubjectGrid } from "../../components/book-shelves";
 import { Invitation } from "../../components/reader/invitation";
 import { BeforeSearch } from "../../components/search-before";
 import { StagedSearch } from "../../components/search-hits";
@@ -224,7 +224,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
           <BeforeSearch scope={scope} />
           {/* What the book teaches by subject, one grid under Explore, as the app's search has it. */}
           {scope === EVERYTHING ? (
-            <SubjectGrid kinds={subjectKinds(await getTopicsOrNone())} />
+            <SubjectGrid subjects={drawSubjects(await getTopicsOrNone())} />
           ) : null}
         </VStack>
       </Shell>

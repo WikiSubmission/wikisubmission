@@ -36,7 +36,7 @@ export function TopicGrid({ topics, state }: { topics: TopicSummary[]; state: Re
                 href={topicHref(state, t.slug)}
                 title={t.title}
                 plain
-                tone={subjectTone("topic", place)}
+                tone={subjectTone(place)}
                 shape="card"
                 className="aspect-tile"
               />

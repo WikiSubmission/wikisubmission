@@ -24,23 +24,17 @@ const meta: PageMeta = {
 export const metadata = pageMeta(meta);
 export const dynamic = "force-dynamic";
 
-/** The kinds of subject a directory may narrow to (`?kind=`), each by the name its row takes. */
-const KINDS = { topic: "Topics", theme: "Themes", figure: "Figures" } as const;
-
 /**
  * Every topic at once, in the sheet, as a directory: a row each with how many positions readers
  * may see under it and how many works are filed there, found by name. A row opens the topic.
- * `?kind=` narrows it to the Library's topics, the themes or the figures, as each row of the
- * front page's Explore opens its own; `?view=grid`, from the Explore title, sets them as tiles
+ * Every kind together, none named apart. `?view=grid`, from the Explore title, sets them as tiles
  * (`TopicGrid`), where the title's list glyph opens the directory.
  */
 export default async function TopicsPage({ searchParams }: { searchParams: Promise<RawQuery> }) {
   const raw = await searchParams;
   const state = readerStateFrom(quranQuery(raw), { kind: "topics" });
-  const kind = Object.keys(KINDS).find((k) => k === raw.kind) as keyof typeof KINDS | undefined;
-  const all = await getTopics();
-  const topics = kind ? all.filter((t) => t.kind === kind) : all;
-  const label = kind ? KINDS[kind] : "Topics";
+  const topics = await getTopics();
+  const label = "Topics";
   return (
     <QuranFrame
       state={state}

@@ -26,8 +26,8 @@ import type { ReactNode } from "react";
 import {
   DocumentShelf,
   type DocumentSummary,
-  SubjectExplore,
-  subjectKinds,
+  drawSubjects,
+  SubjectWall,
 } from "../../../components/book-shelves";
 import { LanguagesButton } from "../../../components/reader/languages-button";
 import { RandomVerseButton } from "../../../components/reader/random-verse";
@@ -111,7 +111,7 @@ export function Explore({
   /** The Library's topics with how many positions readers may see under each, most first. */
   topics: TopicSummary[];
 }) {
-  const kinds = subjectKinds(topics);
+  const subjects = drawSubjects(topics);
   // The chat as a row: its way in, drawn as the composer it opens so it stands apart from every
   // tile on the page, then the questions the daily run chose. A site with no AI service has no
   // chat, so no row.
@@ -209,10 +209,10 @@ export function Explore({
           <DocumentShelf documents={documents} />
         </BookRow>
       </Section>
-      {kinds.length ? (
+      {subjects.length ? (
         <Section padding="sm">
-          {/* The subjects in three rows in an order of chance, as the Chapters stand, a chip a
-              kind after All; the title every subject at once as a grid and the glyph as the
+          {/* The subjects in three rows in an order of chance, as the Chapters stand, every kind
+              together; the title every subject at once as a grid and the glyph as the
               directory's list, as the app's heading opens them. */}
           <BookRow
             id="explore"
@@ -221,13 +221,13 @@ export function Explore({
             list="Topics as a list"
             listHref={topicsHref(plainState)}
           >
-            <SubjectExplore kinds={kinds} />
+            <SubjectWall subjects={subjects} />
           </BookRow>
         </Section>
       ) : null}
       {/* Then the way into the chat, the next tone along. */}
       {aiConfigured ? (
-        <Section padding="sm" {...(kinds.length ? { treatment: "band" as const } : {})}>
+        <Section padding="sm" {...(subjects.length ? { treatment: "band" as const } : {})}>
           <AskRow row={ask} />
         </Section>
       ) : null}

@@ -25,25 +25,25 @@ export const documentTone = (n: number | undefined): GeometryTone =>
   n === undefined ? "plum" : chapterTone(n);
 
 /**
- * How a subject's tile is colored in its kind's row and grid, as the app colors them: its tone
- * alone, with no geometry, the kind's tones taken in turn by place, so a row drawn in a new order
- * never sets one color twice running.
+ * How a subject's tile is colored, as the app colors them: its tone alone, with no geometry, the
+ * tones taken in turn by place, so a row drawn in a new order never sets one color twice running.
  */
-export const SUBJECT_TILES = {
-  topic: { tones: ["teal", "rose", "indigo", "amber", "plum", "sage"] },
-  theme: { tones: ["indigo", "teal", "sage", "amber", "rose", "plum"] },
-  figure: { tones: ["amber", "plum", "teal", "rose", "indigo", "sage"] },
-} as const satisfies Record<string, { tones: readonly GeometryTone[] }>;
+export const SUBJECT_TONES = [
+  "teal",
+  "rose",
+  "indigo",
+  "amber",
+  "plum",
+  "sage",
+] as const satisfies readonly GeometryTone[];
 
-export const subjectTone = (kind: keyof typeof SUBJECT_TILES, place: number): GeometryTone => {
-  const { tones } = SUBJECT_TILES[kind];
-  return tones[place % tones.length] ?? "indigo";
-};
+export const subjectTone = (place: number): GeometryTone =>
+  SUBJECT_TONES[place % SUBJECT_TONES.length] ?? "indigo";
 
 /**
  * A tone for a card in rows filled a row at a time, `cols` to a row: one step along a row and two
  * down a column, so no two cards side by side, one above another or corner to corner share one,
- * whatever kinds a mixed row draws together.
+ * whatever a row draws together.
  */
 export const placedTone = (
   tones: readonly GeometryTone[],

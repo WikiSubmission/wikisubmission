@@ -306,8 +306,9 @@ order (`_explore/explore.tsx`):
    the suras in Standard or Revelation order (`components/reader/sura-order.tsx`), kept in the
    browser under `ws.quran.order`; the home page's Chapters row follows it, as the app's Quran
    tab, Explore and the suras' sheet share theirs. Explore's subjects are the Library's topics, themes and figures
-   (`components/subject-choice.tsx`): four dozen at random on every visit, with chips that narrow
-   them to a kind. Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
+   together, with no distinction made (`SubjectWall` in `components/book-shelves.tsx`): four dozen
+   at random on every visit, in three rows, each title at the heading's size on a phone too. The
+   Library's front, the home page and Search set them the same way, and so do the apps. Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
    kind of history with the latest chats, as on Search (`history.md`).
 5. Ask SubmissionAI, where the site has an AI service: the composer, New chat, then the day's
    questions as tiles that start the chat (`suggestions.md`).
@@ -315,8 +316,7 @@ order (`_explore/explore.tsx`):
 ### Topics
 
 `/quran/topics` is a directory of every topic with how many statements readers may see under it
-and how many works are filed there, found by name; `?kind=` narrows to topics, themes or figures
-and `?view=grid` shows tiles. A topic's page is one page for a Library topic, a theme and a
+and how many works are filed there, found by name, every kind together; `?view=grid` shows tiles. A topic's page is one page for a Library topic, a theme and a
 figure, read whole by one database function the app shares (`library_topic`). Its parts are tabs
 at the leading end of the sheet's second row (`topics/[slug]/topic-tabs.tsx`), each with how much it holds, each
 only where it holds something, each an address (`?view=`):
@@ -421,6 +421,9 @@ The landing page reads verses through the same layer. The dock, the page sheet, 
 overview, the accounts, the chat) and site search are its own parts, each with a document.
 
 ## Decisions
+
+- 2026-12-13: Topics, themes and figures are never told apart on screen: no chips, rows or tones
+  by kind on the site, the iOS app or Android, as Sarim asked, since we make no distinction.
 
 - 2026-12-13: The book's shelves carry the number on the painting on all three platforms, as Sarim
   asked; the chapters keep the original list rows, four to a column, after larger rows six to a

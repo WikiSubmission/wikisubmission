@@ -15,7 +15,7 @@ import {
 } from "@ws/ui";
 import type { ReactNode } from "react";
 import { AskExamples, AskPrompt } from "../../components/ask-prompt";
-import { DocumentShelf, SubjectWall, subjectKinds } from "../../components/book-shelves";
+import { DocumentShelf, drawSubjects, SubjectWall } from "../../components/book-shelves";
 import { WorkCard } from "../../components/library/work-card";
 import { FeaturedShelf } from "../../components/music/featured-shelf";
 import { LanguagesButton } from "../../components/reader/languages-button";
@@ -123,7 +123,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
     getTopicsOrNone(),
     getSuggestions(day),
   ]);
-  const kinds = subjectKinds(subjects);
+  const drawn = drawSubjects(subjects);
   const counts = chapters.map((c) => ({ number: c.number, verses: c.verses }));
   /**
    * A row with the ways in beneath it, the languages, Bookmarks, a verse at random and History, one row of pills
@@ -174,14 +174,14 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
               label: DOCUMENTS.appendices,
               row: withActions(<DocumentShelf documents={documents} />),
             },
-            ...(kinds.length
+            ...(drawn.length
               ? [
                   {
                     // Every kind mixed in one wall, as the app's Explore sets it; every subject
                     // as cards is the grid glyph at the chips' end, where the suras' order sits.
                     id: "explore",
                     label: "Explore",
-                    row: withActions(<SubjectWall kinds={kinds} />),
+                    row: withActions(<SubjectWall subjects={drawn} />),
                     control: (
                       <GlyphLink
                         href={withView(topicsHref(plainState), "grid")}

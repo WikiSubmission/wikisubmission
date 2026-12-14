@@ -252,12 +252,6 @@ export const indexHref = (state: Settings) => hrefAt(state, { kind: "index" });
 /** The Library's topics as a directory, keeping the settings. */
 export const topicsHref = (state: Settings) => hrefAt(state, { kind: "topics" });
 
-/** The subjects of one kind (the Library's topics, the themes or the figures), as a directory. */
-export const topicKindHref = (state: Settings, kind: "topic" | "theme" | "figure") => {
-  const here = topicsHref(state);
-  return `${here}${here.includes("?") ? "&" : "?"}kind=${kind}`;
-};
-
 /**
  * How a shelf's sheet sets its set (`?view=`): the suras and the appendices as posters unless asked
  * for as a list, every subject as a list unless asked for as a grid, as the front page's headings

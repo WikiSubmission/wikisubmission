@@ -1143,14 +1143,14 @@ isOneToOne: false
                   ]
                 },"notification_deliveries": {
                   Row: {
-                    "attempts": number,"claimed_at": string | null,"created_at": string,"device_id": string,"due_at": string,"expires_at": string,"id": string,"key": string,"last_error": string | null,"next_attempt_at": string | null,"payload": Json | null,"sent_at": string | null,"status": string,"stream": string,"test": boolean
+                    "attempts": number,"claimed_at": string | null,"created_at": string,"device_id": string,"due_at": string,"expires_at": string,"id": string,"key": string,"last_error": string | null,"next_attempt_at": string | null,"owned_since": string | null,"payload": Json | null,"sent_at": string | null,"status": string,"stream": string,"test": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"claimed_at"?: string | null,"created_at"?: string,"device_id": string,"due_at": string,"expires_at": string,"id"?: string,"key": string,"last_error"?: string | null,"next_attempt_at"?: string | null,"payload"?: Json | null,"sent_at"?: string | null,"status"?: string,"stream": string,"test"?: boolean
+                    "attempts"?: number,"claimed_at"?: string | null,"created_at"?: string,"device_id": string,"due_at": string,"expires_at": string,"id"?: string,"key": string,"last_error"?: string | null,"next_attempt_at"?: string | null,"owned_since"?: string | null,"payload"?: Json | null,"sent_at"?: string | null,"status"?: string,"stream": string,"test"?: boolean
                   }
                   Update: {
-                    "attempts"?: number,"claimed_at"?: string | null,"created_at"?: string,"device_id"?: string,"due_at"?: string,"expires_at"?: string,"id"?: string,"key"?: string,"last_error"?: string | null,"next_attempt_at"?: string | null,"payload"?: Json | null,"sent_at"?: string | null,"status"?: string,"stream"?: string,"test"?: boolean
+                    "attempts"?: number,"claimed_at"?: string | null,"created_at"?: string,"device_id"?: string,"due_at"?: string,"expires_at"?: string,"id"?: string,"key"?: string,"last_error"?: string | null,"next_attempt_at"?: string | null,"owned_since"?: string | null,"payload"?: Json | null,"sent_at"?: string | null,"status"?: string,"stream"?: string,"test"?: boolean
                   }
                   Relationships: [
                     {
@@ -2017,6 +2017,7 @@ isOneToOne: false
 "key": string,
 "last_error": string | null,
 "next_attempt_at": string | null,
+"owned_since": string | null,
 "payload": Json | null,
 "sent_at": string | null,
 "status": string,
@@ -2335,7 +2336,7 @@ isOneToOne: false
 { Args: { "p_profile": string }; Returns: string
                            },
 "plan_notification_deliveries":
-{ Args: { "p_device": string,"p_hash": string,"p_planned": Json,"p_until": string }; Returns: number
+{ Args: { "p_device": string,"p_hash": string,"p_owned_since"?: string,"p_planned": Json,"p_until": string }; Returns: number
                            },
 "prayer_days":
 { Args: { "p_from": string,"p_to": string }; Returns: {

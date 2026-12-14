@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { decide, deliverPass, planPass, tally } from "./worker.ts";
+import { decide, deliverPass, planPass, sameOwnership, tally } from "./worker.ts";
 
 const now = new Date("2026-10-12T12:00:00Z");
 const open = { attempts: 1, expires_at: "2026-10-12T12:10:00Z" };
@@ -32,7 +32,11 @@ Deno.test("a busy service is tried again with more room each time, until the win
 });
 
 /** A database double: one claimed delivery, one device, and a finish that answers as told. */
-function fakeDb(finish: { data: unknown; error: { message: string } | null }) {
+function fakeDb(
+  finish: { data: unknown; error: { message: string } | null },
+  owners: { planned?: string | null; device?: string | null } = {},
+  finished: unknown[] = [],
+) {
   let claims = 0;
   const delivery = {
     id: "d1",
@@ -44,6 +48,7 @@ function fakeDb(finish: { data: unknown; error: { message: string } | null }) {
     claimed_at: "2026-10-12T12:00:00Z",
     expires_at: "2099-01-01T00:00:00Z",
     payload: { title: "t", body: "b" },
+    owned_since: owners.planned ?? null,
   };
   const device = {
     id: "e1",
@@ -54,17 +59,20 @@ function fakeDb(finish: { data: unknown; error: { message: string } | null }) {
     environment: null,
     enabled: true,
     disabled_at: null,
+    owned_since: owners.device ?? null,
   };
   // A stub of the client with only the calls the pass makes, so its shape is not the client's.
   // deno-lint-ignore no-explicit-any
   // biome-ignore lint/suspicious/noExplicitAny: the stub above
   const db: any = {
-    rpc: (name: string) =>
-      Promise.resolve(
+    rpc: (name: string, args: unknown) => {
+      if (name !== "claim_notification_deliveries") finished.push(args);
+      return Promise.resolve(
         name === "claim_notification_deliveries"
           ? { data: claims++ === 0 ? [delivery] : [], error: null }
           : finish,
-      ),
+      );
+    },
     from: () => ({
       select: () => ({ in: () => Promise.resolve({ data: [device], error: null }) }),
       update: () => {
@@ -93,6 +101,39 @@ Deno.test("a completion that finds nothing to finish is an error too", async () 
   await deliverPass(fakeDb({ data: false, error: null }), { web: okSender }, [], t);
   assertEquals(t.sent, 0);
   assertEquals(t.errors.length, 1);
+});
+
+Deno.test("a delivery planned for the device's last owner is cancelled, never sent", async () => {
+  const t = tally();
+  const finished: { p_outcome?: string }[] = [];
+  let sent = 0;
+  const counting = {
+    send: () => {
+      sent++;
+      return Promise.resolve({ kind: "sent" as const });
+    },
+  };
+  await deliverPass(
+    fakeDb(
+      { data: true, error: null },
+      { planned: "2026-10-12T09:00:00Z", device: "2026-10-12T11:30:00Z" },
+      finished,
+    ),
+    { web: counting },
+    [],
+    t,
+  );
+  assertEquals(sent, 0);
+  assertEquals(
+    finished.map((f) => f.p_outcome),
+    ["cancelled"],
+  );
+});
+
+Deno.test("an ownership is the same however its time is written, and unknown is the present one", () => {
+  assertEquals(sameOwnership("2026-10-12T09:00:00Z", "2026-10-12T09:00:00+00:00"), true);
+  assertEquals(sameOwnership(null, "2026-10-12T09:00:00Z"), true);
+  assertEquals(sameOwnership("2026-10-12T09:00:00Z", "2026-10-12T09:00:01Z"), false);
 });
 
 Deno.test("a completion that lands counts the send", async () => {

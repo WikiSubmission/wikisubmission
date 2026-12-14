@@ -264,6 +264,11 @@ export async function planPass(db: Db, now: Date, days: DayWords[], tallied: Tal
         input.reader?.version ?? null,
         // A message plans only its owner's devices again.
         (input.messages ?? []).map((m) => m.id),
+        // Whose the device is and what they may hear: a sign-in on the phone, a role taken back
+        // or given, plans it again rather than waiting for the quarter hour.
+        input.reader?.user ?? null,
+        input.reader?.role ?? null,
+        input.reader?.since ?? null,
         Math.floor(now.getTime() / (PLAN_EVERY_MINUTES * MINUTE)),
       ]);
       if (hash === device.plan_hash) continue;
@@ -273,6 +278,8 @@ export async function planPass(db: Db, now: Date, days: DayWords[], tallied: Tal
         p_hash: hash,
         p_until: planUntil(input.place, now).toISOString(),
         p_planned: json(planned),
+        // The ownership this plan was read for: refused if the device changed hands since.
+        p_owned_since: device.owned_since,
       });
       if (error) tallied.errors.push(`plan ${device.id}: ${error.message}`);
       else tallied.planned += data ?? 0;
@@ -280,6 +287,18 @@ export async function planPass(db: Db, now: Date, days: DayWords[], tallied: Tal
       tallied.errors.push(`plan ${device.id}: ${error instanceof Error ? error.message : error}`);
     }
   }
+}
+
+/**
+ * Whether a delivery was planned for the device's present ownership. One planned before
+ * deliveries named it (null), or a test, is taken as the present owner's.
+ */
+export function sameOwnership(
+  planned: string | null | undefined,
+  device: string | null | undefined,
+) {
+  if (!planned || !device) return true;
+  return Date.parse(planned) === Date.parse(device);
 }
 
 /** A delivery as a claim hands it over: the claim stamps `claimed_at`, which a finish names. */
@@ -382,6 +401,11 @@ export async function deliverPass(
       };
       const device = devices.get(delivery.device_id);
       if (!device || device.disabled_at || (!device.enabled && !delivery.test)) {
+        await finish("cancelled");
+        return;
+      }
+      // Planned for an owner the device no longer has: it was theirs, not this one's.
+      if (!sameOwnership(delivery.owned_since, device.owned_since)) {
         await finish("cancelled");
         return;
       }

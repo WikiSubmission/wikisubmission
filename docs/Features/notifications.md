@@ -313,6 +313,11 @@ both would send the same prayer. It goes with the old app.
 
 ## Decisions
 
+- 2026-12-14: A queued notification is the owner's it was planned for. Each delivery names the
+  device's `owned_since` it was planned from; a plan read before the device changed hands is
+  refused, a change of hands cancels what was waiting and forgets the plan, and the worker checks
+  again as it sends. The plan's hash now carries the owner, their role and the ownership, so a
+  sign-in or a role changed plans the device at once.
 - 2026-12-14: The worker's dry run runs only as `NOTIFY_DRY_RUN=disposable`, the local stack's
   (`pnpm db notify:serve`), and any other value stops it at start: a dry run marks every delivery
   sent, so on a real queue it would retire work. The health check reads a worker that is logging

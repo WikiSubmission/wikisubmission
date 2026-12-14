@@ -311,6 +311,32 @@ begin
   select count(*) into n from public.notification_deliveries where device_id = device and status = 'sent';
   if n <> 1 then raise exception 'a sent delivery was planned again'; end if;
 
+  -- A plan is its owner's: one read before the device changed hands writes nothing and leaves the
+  -- device to be planned again, and a change of hands cancels what was waiting for the last owner.
+  declare
+    held timestamptz := (select owned_since from public.notification_devices where id = device);
+  begin
+    if public.plan_notification_deliveries(device, 'g', now() + interval '2 days',
+        jsonb_build_array(jsonb_build_object('stream', 'prayer.noon', 'key', 'owner-check', 'due_at', now() + interval '3 hours',
+          'expires_at', now() + interval '4 hours', 'payload', '{}'::jsonb)), held) <> 1 then
+      raise exception 'a plan for the device''s present owner was not written';
+    end if;
+    update public.notification_devices set owned_since = held + interval '1 second' where id = device;
+    if exists (select 1 from public.notification_deliveries where device_id = device and key = 'owner-check' and status = 'pending') then
+      raise exception 'a device that changed hands kept what was planned for its last owner';
+    end if;
+    if (select plan_hash from public.notification_devices where id = device) is not null then
+      raise exception 'a device that changed hands kept its last owner''s plan';
+    end if;
+    if public.plan_notification_deliveries(device, 'h', now() + interval '2 days',
+        jsonb_build_array(jsonb_build_object('stream', 'prayer.noon', 'key', 'owner-check', 'due_at', now() + interval '3 hours',
+          'expires_at', now() + interval '4 hours', 'payload', '{}'::jsonb)), held) <> 0
+      or exists (select 1 from public.notification_deliveries where device_id = device and key = 'owner-check' and status = 'pending')
+      or (select plan_hash from public.notification_devices where id = device) is not null then
+      raise exception 'a plan read for the last owner was written';
+    end if;
+  end;
+
   -- A stream that is none of them may not be planned, the retired ones among them: the prayers'
   -- review and the day's challenge.
   foreach retired in array array['prayer.review', 'day.challenge'] loop

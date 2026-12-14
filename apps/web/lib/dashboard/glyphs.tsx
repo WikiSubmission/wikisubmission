@@ -12,6 +12,7 @@ import {
   PersonGlyph,
   SparkleGlyph,
   TableGlyph,
+  UsageGlyph,
 } from "@ws/ui";
 import type { ComponentType } from "react";
 import type { TabGlyph } from "./tools";
@@ -20,6 +21,7 @@ import type { TabGlyph } from "./tools";
 export const GLYPH: Record<TabGlyph, ComponentType<{ "aria-hidden"?: boolean }>> = {
   person: PersonGlyph,
   people: PeopleGlyph,
+  usage: UsageGlyph,
   globe: GlobeGlyph,
   sparkle: SparkleGlyph,
   book: BookGlyph,

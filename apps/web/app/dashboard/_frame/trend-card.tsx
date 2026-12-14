@@ -34,8 +34,9 @@ export function TrendCard({
   bars: Bar[];
   baseline?: number;
 }) {
-  const [view, setView] = useState<"daily" | "total">("total");
-  const accumulated = runningTrend(bars, baseline, tab.id === "members");
+  // Adding daily active installs would count the same phone again every day.
+  const dailyOnly = tab.id === "app-activity";
+  const [view, setView] = useState<"daily" | "total">(dailyOnly ? "daily" : "total");
   const title =
     view === "daily" ? label : tab.id === "members" ? "Accounts, running total" : "Running total";
   const Glyph = GLYPH[tab.glyph];
@@ -57,21 +58,23 @@ export function TrendCard({
         <div className="pointer-events-auto relative z-raised mt-auto">
           <TrendLine
             label={title}
-            bars={view === "daily" ? bars : accumulated}
+            bars={view === "daily" ? bars : runningTrend(bars, baseline, tab.id === "members")}
             scale={view === "total" ? "range" : "zero"}
           />
         </div>
       </div>
-      <div className="relative z-raised px-md pb-md">
-        <Segmented aria-label={`${tab.title} chart view`}>
-          <SegmentedItem as="button" selected={view === "daily"} onClick={() => setView("daily")}>
-            Daily
-          </SegmentedItem>
-          <SegmentedItem as="button" selected={view === "total"} onClick={() => setView("total")}>
-            Total
-          </SegmentedItem>
-        </Segmented>
-      </div>
+      {dailyOnly ? null : (
+        <div className="relative z-raised px-md pb-md">
+          <Segmented aria-label={`${tab.title} chart view`}>
+            <SegmentedItem as="button" selected={view === "daily"} onClick={() => setView("daily")}>
+              Daily
+            </SegmentedItem>
+            <SegmentedItem as="button" selected={view === "total"} onClick={() => setView("total")}>
+              Total
+            </SegmentedItem>
+          </Segmented>
+        </div>
+      )}
     </Card>
   );
 }

@@ -24,7 +24,7 @@ export const HISTORY_EMPTY = {
   questions: "The questions you ask SubmissionAI are kept here, each opening its chat.",
 } as const;
 /** What the lists say while history is paused. */
-export const HISTORY_PAUSED = "History is paused. Nothing new is kept until you resume it.";
+export const HISTORY_PAUSED = "History is paused. New reading visits and searches won’t be saved.";
 
 /** What a guest is told, whose history stays in this browser until they sign in. */
 export const HISTORY_GUEST = "Keep your history on every device";

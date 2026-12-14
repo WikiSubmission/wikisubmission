@@ -252,7 +252,21 @@ class WikiSubmissionApp : Application() {
     // is in sight, as the iOS app checks them; a newer Quran has the names and voices read again.
     // Not at launch: a process started for the widget or a push alone has no screen to bring
     // them to, and the first screen's coming to the front checks them.
-    scope.launch { connection.returned.collect { if (started > 0) packs.refresh(now = true) } }
+    val activityCount = AppActivity(store)
+    fun countOpen() {
+      if (connection.online.value) scope.launch {
+        val userId = auth.session.value?.user?.id
+        activityCount.opened(rest, userId != null) { account.pausedForAppOpen(userId) }
+      }
+    }
+    scope.launch {
+      connection.returned.collect {
+        if (started > 0) {
+          countOpen()
+          packs.refresh(now = true)
+        }
+      }
+    }
     scope.launch {
       packs.changed.collect {
         if (it == "quran") catalog.refresh()
@@ -310,6 +324,7 @@ class WikiSubmissionApp : Application() {
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {
           if (started++ == 0) {
+            countOpen()
             visits.scene(active = true)
             scope.launch { packs.refresh() }
             if (noticesWaiting) {

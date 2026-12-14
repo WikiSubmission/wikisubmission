@@ -6,6 +6,7 @@ import { longestMatch } from "./navigation.ts";
 export type TabGlyph =
   | "person"
   | "people"
+  | "usage"
   | "globe"
   | "sparkle"
   | "book"
@@ -56,6 +57,13 @@ export const TABS = [
     minimum: "contributor",
     grant: "communities",
     glyph: "globe",
+  },
+  {
+    id: "app-activity",
+    title: "App activity",
+    href: section("developer", "app-activity"),
+    minimum: "developer",
+    glyph: "usage",
   },
   {
     id: "members",
@@ -160,7 +168,7 @@ const DASHBOARD_GROUPS = [
   {
     id: "people",
     title: "People",
-    tabs: ["members", "communities", "requests"],
+    tabs: ["members", "app-activity", "communities", "requests"],
   },
   {
     id: "content",
@@ -257,6 +265,16 @@ const at = (tab: TabId, tool: string) => `${tabById(tab).href}/${tool}`;
  * one sheet over it, never a second sheet. A page a role cannot open is not in its list.
  */
 export const TOOLS = [
+  {
+    id: "app-activity",
+    href: tabById("app-activity").href,
+    root: true,
+    title: "App activity",
+    description:
+      "Daily use of the iOS and Android apps, including signed-out installs and returning readers, with reading and search totals from account history.",
+    tab: "app-activity",
+    minimum: "developer",
+  },
   {
     id: "library-works",
     href: tabById("library").href,

@@ -66,6 +66,11 @@ against these implementations:
 - `graphics_runs` and the public artwork bucket: the topic, composed prompt, model, settings
   and creator of each picture the removed Graphics tool drew, kept with the pictures
   (`docs/Features/graphics.md`). Nothing writes them now.
+- `AppActivity.swift` and `AppActivity.kt` send a daily foreground count through the anonymous
+  client only when History is on. Pause History stops future counts. Clearing history cannot
+  remove an individual open from earlier totals. The server stores only totals by day, platform, sign-in status and days since the
+  last count, capped at 31. The dashboard also shows totals from saved app history
+  (`docs/Features/dashboard.md`). No guest history or device identifier goes with an open.
 - Authentication, content changes, and staff tools: account records and attributed activity.
 - Profiles: religion and its affirmation date, and the community chosen. Profiles are read by
   their owner and by developers and above; `team()` shows a team member's name, picture, bio,

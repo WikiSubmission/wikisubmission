@@ -15,7 +15,7 @@ Sections stand under the work they hold (`DASHBOARD_GROUPS` in the registry):
 
 | Group | Sections |
 | --- | --- |
-| People | Members, Communities, Requests |
+| People | Members, App activity, Communities, Requests |
 | Content | Library, Quran, Music, Writers |
 | Operations | AI, Push & Mails, Alerts, What's New, Data |
 | Your account | Profile, Notifications, Settings |
@@ -53,10 +53,36 @@ a group's own address opens the page narrowed to it.
 - Then each group's sections as cards, two abreast. The whole card opens its section. A card
   with something to show carries one figure with what it counts (`Metric`) and a view suited to
   it: Members, AI and Push & Mails use line charts with daily and running-total views;
+  App activity shows today's active installs and the daily line without a running total.
   Communities uses area measures; the Quran summarizes its collection; the Library counts
   missing information; Music lists the latest tracks.
 - Only the sections a role opens are read, each on its own, and one that fails draws nothing
   instead of failing the page.
+
+### App activity
+
+Developers and above open App activity under People at `/dashboard/developer/app-activity`.
+The Overview shows today's split by sign-in once an app has reported. Both apps, iOS and
+Android switch the install counts and their daily chart. Today, 7 days and 30 days each end
+today, by UTC. A chart begins with the first report. There is no browser counter.
+
+The apps check the account setting or the guest's local choice before reporting. A paused
+history or an unavailable setting skips the report. Earlier totals stay in place.
+Each app reports once a day when it comes to the front online, or reconnects in front. It remembers
+its last counted UTC day and sends only the platform, whether someone is signed in and a gap
+in days. A gap of 31 covers a first report or more than 30 days away. The server adds one
+to the day's counters and returns the UTC day. A report counts toward a period only if the
+previous day falls outside it. That first report sets the sign-in split. Returning means there
+was another report in the 30 days before it. A person using two devices counts twice.
+Older builds, offline use and failed sends can leave gaps. Reinstalls, lost replies and
+cleared data can count twice. Public reports are estimates and cannot verify a unique person.
+
+Account history counts distinct accounts with a saved app reading visit or search, and those
+active on more than one day. Each reader counts once overall, even when using both platforms.
+Visits count on their last day, including visits with audio. Synced guest history can add to
+earlier days and forgotten history drops out. The last section counts enabled iOS and Android
+notification registrations by account ownership, including older builds. It measures neither
+opens nor people. The dashboard itself is on the web only.
 
 ### The panel
 
@@ -353,7 +379,10 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 
 ## What it stores
 
-Nothing of its own. It reads and writes other features' tables through their functions:
+The apps add to `app_activity_counts` through `count_app_open` using the public client.
+The table has one pair of counters per day, platform and gap. Only developers and above can
+read the totals through `app_activity` and `app_history_activity`. There are no individual
+open records. Other sections read and write their features' tables through their functions.
 
 - Members: `profiles`, `member_directory`, `member_snapshot`, `team()`, `set_member`.
 - Permissions: `contribution_grants`, `contribution_requests`, `contribution_events`,

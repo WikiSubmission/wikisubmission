@@ -144,7 +144,12 @@ function GroupBody({ group, state }: { group: DashboardGroup; state: OverviewSta
 function SectionChart({ tab, insight }: { tab: Tab; insight: Insight | undefined }) {
   const Glyph = GLYPH[tab.glyph];
   if (!insight) return null;
-  if (tab.id === "members" || tab.id === "ai" || tab.id === "notifications") {
+  if (
+    tab.id === "app-activity" ||
+    tab.id === "members" ||
+    tab.id === "ai" ||
+    tab.id === "notifications"
+  ) {
     return (
       <TrendCard
         tab={tab}

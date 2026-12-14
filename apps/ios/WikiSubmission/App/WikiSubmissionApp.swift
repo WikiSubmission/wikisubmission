@@ -111,6 +111,7 @@ struct WikiSubmissionApp: App {
       // a traveler who never opens Practices.
       .onChange(of: scenePhase, initial: true) { _, phase in
         guard phase == .active else { return }
+        Task { await AppActivity.shared.opened() }
         LocationAccess.shared.start()
         Packs.refresh()
         Task { await PlaceFollower.refresh(session: session) }
@@ -122,6 +123,7 @@ struct WikiSubmissionApp: App {
       // A connection back: the packs are checked and what waited for the account goes up now,
       // rather than at the next launch or coming to the front.
       .onReceive(NotificationCenter.default.publisher(for: Connection.returned)) { _ in
+        if scenePhase == .active { Task { await AppActivity.shared.opened() } }
         Packs.refresh(now: true)
         Task {
           await session.reconnected()

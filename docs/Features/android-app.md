@@ -268,6 +268,13 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
 
 ## What it stores
 
+`AppActivity.kt` keeps the last counted UTC day in the local store. The first activity coming
+to the front or a connection returning in front sends the daily count through the public client,
+even for a guest. The app checks the guest's local History setting or reads the signed-in account's setting
+before sending. It skips the count if History is paused or the setting is unavailable.
+A widget or push alone sends nothing. The web dashboard shows estimates for
+both apps (`docs/Features/dashboard.md`, App activity).
+
 One JSON file in the app's private files, written by `LocalStore.kt`:
 `{"version": 1, "bookmarks": [...], "recent_reads": [...], "reader_settings": {...}, "recent_searches": [...]}`, each
 bookmark `{kind, ref, note, tags, created_at}`, the shape the iOS app's own kept file and the

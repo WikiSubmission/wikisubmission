@@ -359,6 +359,20 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"app_activity_counts": {
+                  Row: {
+                    "day": string,"gap": number,"platform": string,"signed_in": number,"signed_out": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"gap": number,"platform": string,"signed_in"?: number,"signed_out"?: number
+                  }
+                  Update: {
+                    "day"?: string,"gap"?: number,"platform"?: string,"signed_in"?: number,"signed_out"?: number
+                  }
+                  Relationships: [
+
+                  ]
                 },"avatar_removals": {
                   Row: {
                     "created_at": string,"path": string,"removed_at": string | null
@@ -1966,6 +1980,16 @@ isOneToOne: false
 "apns_addresses_known":
 { Args: { "p_addresses": (string)[] }; Returns: string[]
                            },
+"app_activity":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "day": string,"days": number,"platform": string,"returning_installs": number,"signed_in": number,"signed_out": number
+            }[]
+                           },
+"app_history_activity":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active": number,"android_readers": number,"days": number,"ios_readers": number,"listens": number,"readers": number,"repeat_accounts": number,"searches": number,"visits": number
+            }[]
+                           },
 "app_versions_of":
 { Args: { "meta": Json }; Returns: Json
                            },
@@ -2111,6 +2135,9 @@ isOneToOne: false
                            },
 "contribution_within":
 { Args: { "p_concern": string,"p_scope": string }; Returns: (string)[]
+                           },
+"count_app_open":
+{ Args: { "p_gap": number,"p_platform": string,"p_signed_in": boolean }; Returns: number
                            },
 "day_card_ok":
 { Args: { "c": Json,"p_top": boolean }; Returns: boolean

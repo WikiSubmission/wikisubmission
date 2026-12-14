@@ -178,7 +178,7 @@ struct ReadingHistoryView: View {
       }
       if history.paused {
         Section {
-          Label("History is paused. Nothing new is kept.", systemImage: "pause.circle")
+          Label("History is paused. App opens won’t count until you resume.", systemImage: "pause.circle")
             .role(WSTokens.Role.subhead)
             .foregroundStyle(WSTokens.Color.ink2)
         }

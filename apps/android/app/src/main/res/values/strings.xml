@@ -319,7 +319,7 @@
   <string name="listening">Listening</string>
   <string name="searches">Searches</string>
   <string name="history_prompt_reading">Suras, verses and works</string>
-  <string name="history_paused">History is paused. Nothing new is kept.</string>
+  <string name="history_paused">History is paused. App opens won’t count until you resume.</string>
   <string name="history_not_saved">Your change could not be saved. Try again when you are connected.</string>
   <string name="history_none_found">Nothing in History matches \u201c%1$s\u201d.</string>
   <string name="history_empty">What you read, listen to and search is kept here.</string>

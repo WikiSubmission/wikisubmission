@@ -62,20 +62,30 @@ export const PRIVACY: Document = {
   title: "Privacy policy",
   description:
     "What WikiSubmission collects when you read, ask the AI, sign in, or join a community, who it reaches, and how to see, correct, or delete it.",
-  updated: "2026-12-08",
-  summary: "We collect as little as we can. No ads, no trackers, and nothing is sold.",
+  updated: "2026-12-14",
+  summary:
+    "You can read and search without an account. We don’t show ads, sell your information, or track you across other companies’ apps and websites.",
   sections: [
     {
       title: "Reading",
       paragraphs: [
-        "Reading and searching need no account. Your browser sends the ordinary request information any website receives. Cookies and browser storage hold your preferences and your sign-in; clearing them resets the site and may sign you out. Country flags load from flagcdn.com, which receives the same request information. When something on the site fails, a report of the error goes to Sentry: what failed, the page's address, and your browser and system, with nothing from your account.",
+        "Your browser sends the ordinary request information any website receives. Cookies and browser storage hold your preferences and your sign-in; clearing them resets the site and may sign you out. Country flags load from flagcdn.com, which receives the same request information. When something on the site fails, a report of the error goes to Sentry: what failed, the page's address, and your browser and system, with nothing from your account.",
+      ],
+    },
+    {
+      title: "App use",
+      paragraphs: [
+        "To keep your app opens out of our daily totals, go to History and choose Pause History. If you’re signed in, this choice follows your account. If you’re signed out, it applies to this device.",
+        "With history on, we estimate how many devices use the app by counting the first time you open or return to it online each day. Your device remembers the last day it counted. It sends only whether you use iOS or Android, whether you’re signed in, and the number of days since the last count. A gap of more than 30 days counts the same as a first visit.",
+        "The count includes no account or device ID and nothing you read or search for. We keep only totals, so pausing or clearing history leaves earlier app open totals in place.",
+        "Separately, we use saved account history to count readers, reading visits, visits with audio, and searches in the apps. The dashboard shows totals without names, pages, or search terms.",
       ],
     },
     {
       title: "History",
       paragraphs: [
         "So you can find your way back, we keep a history of what you read and search: each sura, verse, appendix, or Library work you look at for more than a moment, with when, for how long, how far you got, and whether you listened to it, and each search you run, with the result you opened from it. Without an account, your history stays in your browser or on your phone, and moves to your account when you sign in. Signed in, it is kept with your account so it follows you to every device. No one else can read it, our staff included. It is not used for advertising or to train AI, and it is not shared.",
-        "Pause history in History and nothing new is kept until you resume it. Forget one entry, the last hour, today, or all of it there at any time; what you forget is gone from the site at once, and from our database backups within 35 days. We keep your latest 50,000 readings and 10,000 searches, and closing your account deletes all of it.",
+        "When you pause History, we stop saving new reading visits and searches until you resume. In History, you can forget one entry, the last hour, today, or everything. What you forget is gone from the site at once and from our database backups within 35 days. We keep your latest 50,000 readings and 10,000 searches, and closing your account deletes all of it.",
       ],
     },
     {

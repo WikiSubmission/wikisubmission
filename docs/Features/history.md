@@ -60,7 +60,8 @@ Both clients count by the same rules, so a visit means the same thing everywhere
   failed send freely.
 - **Paused**, the clients count nothing and the database keeps nothing (`record_reading` and
   `record_search` answer false). The setting is the account's (`history.paused`), or the
-  device's for a guest.
+  device's for a guest. Both apps also skip the daily open count while paused or if they
+  cannot confirm the setting. Clearing history leaves past app open totals in place.
 
 **The view** is History: one list, visits, searches and (signed in) questions asked of SubmissionAI
 together, with All, Reading, Listening (visits listened to), Searches and Questions as chips that narrow it, All first, or the one its address

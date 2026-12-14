@@ -677,6 +677,17 @@ final class History {
     }
   }
 
+  /// A foreground event can precede session restoration. Check the account directly
+  /// so a pause made on another device applies before the first count.
+  func pausedForAppOpen(user: UUID?) async -> Bool? {
+    guard !unread else { return nil }
+    guard let user else { return isGuest && log.owner == nil ? paused : nil }
+    let revision = changes
+    let setting = await Self.accountPaused(user)
+    guard changes == revision, Backend.client.auth.currentUser?.id == user else { return nil }
+    return setting
+  }
+
   private static func accountPaused(_ user: UUID) async -> Bool? {
     let rows: [PreferenceRow]? = try? await Backend.client.from("preferences")
       .select("value").eq("user_id", value: user).eq("key", value: "history.paused")

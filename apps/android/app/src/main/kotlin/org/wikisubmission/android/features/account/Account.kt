@@ -523,6 +523,16 @@ class Account(
         .mapNotNull { it.jsonObject["track_id"]?.jsonPrimitive?.contentOrNull }
   }
 
+  /** Read the current account setting even when the initial history sync is still running. */
+  suspend fun pausedForAppOpen(userId: String?): Boolean? {
+    val kept = history ?: return null
+    if (auth.session.value?.user?.id != userId) return null
+    if (userId == null) return if (kept.isGuest) kept.paused.value else null
+    val setting = HistoryOnAccount().paused()
+    if (auth.session.value?.user?.id != userId || kept.paused.value) return null
+    return setting
+  }
+
   /**
    * History on the account signed in now, as the iOS app reads and writes it: the history
    * functions, and the account's rows of `reading_history`, `search_history` and its pause in

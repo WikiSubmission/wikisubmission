@@ -6,6 +6,7 @@ import { PERMISSIONS } from "../../../content/access";
 import { authClient, type Viewer } from "../../../lib/auth/server";
 import { communityAreas } from "../../../lib/communities";
 import { areaOrder, areaTitle } from "../../../lib/communities/areas";
+import { APP_ACTIVITY_LABEL, appActivity } from "../../../lib/dashboard/app-activity";
 import { deliveryOutcomes } from "../../../lib/dashboard/delivery-outcomes";
 import { quiet, running, stopped } from "../../../lib/dashboard/index-runs";
 import {
@@ -177,6 +178,20 @@ export async function overviewState(viewer: Viewer): Promise<OverviewState> {
             words: `${count(open.suggestions)} waiting`,
             href: href,
           });
+      }),
+    sees("app-activity") &&
+      read("app activity", async () => {
+        const db = await authClient();
+        const { data, error } = await db.rpc("app_activity");
+        if (error) throw new Error(error.message);
+        const { bars, today } = appActivity(data);
+        if (!today) return;
+        insights["app-activity"] = {
+          label: APP_ACTIVITY_LABEL,
+          value: count(today.signed_in + today.signed_out),
+          note: `Active today (UTC), ${count(today.signed_out)} signed out, ${count(today.signed_in)} signed in`,
+          bars,
+        };
       }),
     // Communities: where the places are, an area a bar.
     sees("communities") &&

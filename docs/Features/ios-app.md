@@ -91,7 +91,12 @@ routes and differences:
 - `PrivacyInfo.xcprivacy` declares UserDefaults (`CA92.1`, and `1C8F.1` for the App Group), no
   tracking, and the data kept with an account: email, name, user id, coarse location (the city),
   what a person writes (chats, bookmark notes) and the push token. The widget's manifest declares
-  the App Group alone. The App Store privacy label says the same.
+  the App Group alone. Product interaction includes analytics for the app counts.
+  For the release that starts these counts, keep App Functionality and add Analytics for
+  Product Interaction, Search History and User ID in App Store Connect. All three remain
+  linked to the user because the dashboard also counts saved account history. No data from
+  these counts is used for tracking. Publish the policy before enabling the counts and
+  coordinate the privacy label with the version available on the store.
 - The Swift packages are pinned to exact versions.
 
 ### Data and accounts
@@ -421,6 +426,12 @@ sura's painting, small and medium on the Home Screen and rectangular on the Lock
 - A tap opens the verse in its sura.
 
 ## What it stores
+
+`AppActivity.swift` keeps the last counted UTC day in UserDefaults. On coming to the front
+or reconnecting in front it reports once a day with the public client, even for a guest.
+The app checks the guest's local History setting or reads the signed-in account's setting
+before sending. It skips the count if History is paused or the setting is unavailable.
+The web dashboard shows estimates for both apps (`docs/Features/dashboard.md`, App activity).
 
 On the device, each record in the shape the backend keeps for an account, so signing in carries it
 across unchanged (`App/LocalStore.swift`, versioned JSON in

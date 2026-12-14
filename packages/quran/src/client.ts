@@ -629,7 +629,8 @@ export function createQuran(db: WsClient) {
 
   /**
    * The introduction and every appendix in the book's order, each with its opening words, for
-   * a shelf of their cards: the introduction has no number.
+   * a shelf of their cards: the introduction has no number. A document with no stored preview
+   * (the introduction keeps none) opens on its first paragraph instead.
    */
   async function documents(): Promise<
     Array<{ key: string; number: number | undefined; title: string; preview: string }>
@@ -639,11 +640,27 @@ export function createQuran(db: WsClient) {
       .select("key, appendix_number, title, preview")
       .order("position");
     if (error) throw fail("documents", error);
+    const bare = data.filter((d) => !d.preview).map((d) => d.key);
+    const opening = new Map<string, string>();
+    if (bare.length) {
+      const { data: blocks, error: blocksError } = await db
+        .from("quran_document_blocks")
+        .select("document, plain")
+        .in("document", bare)
+        .eq("kind", "paragraph")
+        .order("position")
+        // A few paragraphs a document is plenty to find each one's first.
+        .limit(bare.length * 4);
+      if (blocksError) throw fail("documents' openings", blocksError);
+      for (const b of blocks) {
+        if (b.plain && !opening.has(b.document)) opening.set(b.document, b.plain);
+      }
+    }
     return data.map((d) => ({
       key: d.key,
       number: d.appendix_number ?? undefined,
       title: withoutReference(d.title),
-      preview: stripSentinels(d.preview ?? ""),
+      preview: stripSentinels(d.preview || opening.get(d.key) || ""),
     }));
   }
 

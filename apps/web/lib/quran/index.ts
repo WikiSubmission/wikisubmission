@@ -215,7 +215,7 @@ export const dayVerseOn = async (day: string) =>
 export const getAppendices = cache(() => daily(() => quran.appendices(), "quran-appendices"));
 
 /** The introduction and the appendices in the book's order, each with its opening words. */
-export const getDocuments = cache(() => daily(() => quran.documents(), "quran-documents"));
+export const getDocuments = cache(() => daily(() => quran.documents(), "quran-document-openings"));
 
 /** The introduction or an appendix, block by block; null when there is no such document. */
 export const getDocument = cache((key: string) =>

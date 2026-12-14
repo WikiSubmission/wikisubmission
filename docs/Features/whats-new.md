@@ -27,7 +27,7 @@ start or end; a build at or past its version sees it once.
   `packages/db/scripts/sql/check-whats-new.sql`.
 - Dashboard: `apps/web/app/dashboard/developer/whats-new/`, the section What's New under
   Operations (developers read, admins write). `layout.tsx` draws the editions (`edition-table.tsx`)
-  with + Edition, which asks the version; `[id]/page.tsx` is an edition's sheet;
+  with + Edition, which asks the version and the app; `[id]/page.tsx` is an edition's sheet;
   `[id]/feature-list.tsx` its features; `[id]/preview.tsx` the notice as the app lays it out;
   `actions.ts` every write.
 - App: `apps/ios/WikiSubmission/Features/WhatsNew/WhatsNew.swift` holds the store
@@ -36,10 +36,15 @@ start or end; a build at or past its version sees it once.
   (`Features/Notices/Notices.swift`) lists the five newest after the notices; `RootView`'s bell
   carries the dot, and Settings' Notices row counts the edition with the notices;
   `WikiSubmissionApp` reads the editions.
+- Android app: `apps/android/app/src/main/kotlin/org/wikisubmission/android/features/notices/Notices.kt`
+  reads its own editions (`whats_new_for` with `android`) and lists them under Notices.
 
 ## How it works
 
-**Writing one.** + Edition asks a version and makes a draft. On its sheet the version and title
+**Writing one.** + Edition asks a version and the app it is for, the iPhone app or the Android
+app, and makes a draft; each app numbers its own versions, so 1.1 on Android says nothing of iOS.
+The list groups the editions app by app, the newest version first. An Android edition's features
+have no symbol, since Android draws its own mark beside each, so their dialog leaves the field out. On its sheet the version and title
 change in place; Add a feature opens a dialog (name, line, symbol, picture, opens), a row opens the
 same dialog to change or remove it, and the grips set the order. Published is a switch, closed to
 an edition with no feature; a published edition keeps its last feature. Taking it back to a draft
@@ -75,8 +80,8 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
 
 ## What it stores
 
-- `whats_new_editions`: `platform` ('ios' today; 'android' and 'web' are kept for the Android
-  app, which reads its own as the iPhone app does, and for the site), `version`,
+- `whats_new_editions`: `platform` ('ios' or 'android', each app reading its own; 'web' is kept
+  for the site), `version`,
   `title`, `published_at` (null is a draft). One edition to a version however it is written (4.5
   and 4.5.0), by a unique index over `version_parts(version)`.
 - `whats_new_features`: `edition`, `position`, `title` (40), `body` (160, one line), `symbol`,
@@ -102,6 +107,8 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
 
 ## Decisions
 
+- 2026-12-14: The dashboard writes Android editions: + Edition asks which app, the list shows each
+  edition's app, and an Android feature's dialog has no symbol.
 - 2026-12-10: A feature's symbol draws in the accent again, as this document and a Settings
   row's glyph have it; the row had drawn it in the first ink, white on a dark phone.
 - 2026-12-08: Settings' About no longer carries a What's New row. The editions are reached from

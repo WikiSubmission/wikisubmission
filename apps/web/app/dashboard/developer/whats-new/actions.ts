@@ -10,7 +10,7 @@ import { tabById, toolById } from "../../../../lib/dashboard/tools";
 import {
   DEFAULT_SYMBOL,
   type FeatureDraft,
-  FIRST_PLATFORM,
+  isLivePlatform,
   LEADS,
   MAX_EDITION_TITLE,
   MAX_FEATURE_BODY,
@@ -56,16 +56,21 @@ function readVersion(value: unknown): { version: string } | { problem: string } 
     : { problem: "A version is numbers between dots, as 4.5." };
 }
 
-/** Begins an edition for a version, a draft. Answers where it is, or what went wrong. */
-export async function addEdition(value: unknown): Promise<{ href: string } | { error: string }> {
+/**
+ * Begins an edition for a version of one app, a draft. Answers where it is, or what went wrong.
+ */
+export async function addEdition(
+  value: unknown,
+  platform: unknown,
+): Promise<{ href: string } | { error: string }> {
   await requireViewer(saves());
   const read = readVersion(value);
   if ("problem" in read) return { error: read.problem };
+  if (!isLivePlatform(platform)) return { error: "Choose the app it is for." };
   const db = await authClient();
-  // The one platform with an app; a second one makes this a choice in the dialog.
   const { data, error } = await db.rpc("save_whats_new_edition", {
     p_version: read.version,
-    p_platform: FIRST_PLATFORM,
+    p_platform: platform,
   });
   if (error || !data) return { error: said("edition", error ?? { message: "no id" }) };
   refresh();

@@ -39,18 +39,21 @@ const draftOf = (f: Feature): FeatureDraft => ({
 
 /**
  * An edition's features as a table, in the order the apps draw them, dragged into place by their
- * grips: each row opens its dialog (its name, its line, its symbol with the app's usual ones
- * beneath, a picture's address and the page it opens), where it is also removed; the pill adds
+ * grips: each row opens its dialog (its name, its line, for the iPhone app its symbol with the
+ * app's usual ones beneath, a picture's address and the page it opens), where it is also removed; the pill adds
  * one, in the cutout while there are none and beneath the table after, until the edition is full.
  */
 export function FeatureList({
   edition,
   features,
   editable,
+  symbols,
 }: {
   edition: string;
   features: Feature[];
   editable: boolean;
+  /** Whether the edition's app draws a symbol; Android draws its own mark instead. */
+  symbols: boolean;
 }) {
   const ids = useId();
   // The feature the dialog holds: one of the edition's, a new one (null), or closed (undefined).
@@ -154,33 +157,35 @@ export function FeatureList({
               onChange={(e) => set("body")(e.target.value.replace(/[\r\n]+/g, " "))}
             />
           </Labeled>
-          <Labeled id={`${ids}-symbol`} label="Symbol">
-            <VStack spacing="xs">
-              <Input
-                id={`${ids}-symbol`}
-                value={draft.symbol}
-                maxLength={60}
-                placeholder={DEFAULT_SYMBOL}
-                disabled={pending}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                onChange={(e) => set("symbol")(e.target.value)}
-              />
-              <OptionList aria-label="Symbols the iPhone app uses">
-                {SYMBOLS.map((s) => (
-                  <Option
-                    key={s.name}
-                    title={s.about}
-                    subtitle={s.name}
-                    selected={draft.symbol.trim() === s.name}
-                    disabled={pending}
-                    onClick={() => set("symbol")(s.name)}
-                  />
-                ))}
-              </OptionList>
-            </VStack>
-          </Labeled>
+          {symbols ? (
+            <Labeled id={`${ids}-symbol`} label="Symbol">
+              <VStack spacing="xs">
+                <Input
+                  id={`${ids}-symbol`}
+                  value={draft.symbol}
+                  maxLength={60}
+                  placeholder={DEFAULT_SYMBOL}
+                  disabled={pending}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  onChange={(e) => set("symbol")(e.target.value)}
+                />
+                <OptionList aria-label="Symbols the iPhone app uses">
+                  {SYMBOLS.map((s) => (
+                    <Option
+                      key={s.name}
+                      title={s.about}
+                      subtitle={s.name}
+                      selected={draft.symbol.trim() === s.name}
+                      disabled={pending}
+                      onClick={() => set("symbol")(s.name)}
+                    />
+                  ))}
+                </OptionList>
+              </VStack>
+            </Labeled>
+          ) : null}
           <Labeled id={`${ids}-picture`} label="Picture">
             <Input
               id={`${ids}-picture`}

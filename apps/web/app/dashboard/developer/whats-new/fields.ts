@@ -13,14 +13,24 @@ export const LEADS = /^\/[A-Za-z0-9/_.?=&%#:~-]*$/;
 
 /**
  * The platforms an edition may be for, as the database names them, and the ones that have an app
- * to show it. An edition is one platform's: each app numbers its own versions. Android is kept by
- * the database for an app there; adding it to `LIVE_PLATFORMS` is what offers it here.
+ * to show it, in the order + Edition offers them and the list groups them. An edition is one
+ * platform's: each app numbers its own versions.
  */
-export const PLATFORMS = { ios: "iOS", android: "Android", web: "Site" } as const;
+export const PLATFORMS = { ios: "iPhone app", android: "Android app", web: "Site" } as const;
 export type Platform = keyof typeof PLATFORMS;
-/** The platform + Edition writes for while one app exists. */
-export const FIRST_PLATFORM: Platform = "ios";
-export const LIVE_PLATFORMS: readonly Platform[] = [FIRST_PLATFORM];
+export const LIVE_PLATFORMS = ["ios", "android"] as const satisfies readonly Platform[];
+export type LivePlatform = (typeof LIVE_PLATFORMS)[number];
+export const isLivePlatform = (value: unknown): value is LivePlatform =>
+  (LIVE_PLATFORMS as readonly unknown[]).includes(value);
+
+/** Each app's mark, beside its name in the list and the choice. */
+export const PLATFORM_BRAND = { ios: "apple", android: "android" } as const satisfies Record<
+  LivePlatform,
+  string
+>;
+
+/** Whether an app draws a feature's symbol: the iPhone app's are SF Symbols, which Android lacks. */
+export const drawsSymbols = (platform: string) => platform === "ios";
 
 /** The symbol a feature takes where none is named. */
 export const DEFAULT_SYMBOL = "sparkles";

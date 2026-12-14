@@ -30,8 +30,8 @@ const newer = (a: Edition, b: Edition) => {
 };
 
 /**
- * Every edition of the platforms that have an app, drafts too, the newest version first, as a
- * developer reads them.
+ * Every edition of the platforms that have an app, drafts too, app by app, the newest version
+ * first, as a developer reads them.
  */
 export async function editionRows(): Promise<Edition[]> {
   const db = await authClient();
@@ -41,7 +41,8 @@ export async function editionRows(): Promise<Edition[]> {
     .in("platform", LIVE_PLATFORMS)
     .limit(500);
   if (error) throw new Error(`editions: ${error.message}`);
-  return (data ?? []).map(drawn).sort(newer);
+  const app = (e: Edition) => (LIVE_PLATFORMS as readonly string[]).indexOf(e.platform);
+  return (data ?? []).map(drawn).sort((a, b) => app(a) - app(b) || newer(a, b));
 }
 
 /** One edition by its id, or null. */

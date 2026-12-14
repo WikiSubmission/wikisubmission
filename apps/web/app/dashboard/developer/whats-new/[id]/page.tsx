@@ -10,7 +10,14 @@ import { When } from "../../../_frame/local-time";
 import { RemoveRecord } from "../../../_frame/remove-record";
 import { SheetTitle } from "../../../_frame/sheet-frame";
 import { removeEdition, setEdition, setEditionPublished } from "../actions";
-import { defaultTitle, editionState, MAX_EDITION_TITLE, PLATFORMS, type Platform } from "../fields";
+import {
+  defaultTitle,
+  drawsSymbols,
+  editionState,
+  MAX_EDITION_TITLE,
+  PLATFORMS,
+  type Platform,
+} from "../fields";
 import { editionHref } from "../links";
 import { editionById } from "../reads";
 import { FeatureList } from "./feature-list";
@@ -66,7 +73,7 @@ export default async function EditionSheet({ params }: Params) {
               save={setEditionPublished.bind(null, e.id)}
             />
           </Fact>
-          <Fact name="Platform">{PLATFORMS[e.platform as Platform] ?? e.platform}</Fact>
+          <Fact name="App">{PLATFORMS[e.platform as Platform] ?? e.platform}</Fact>
           <Fact name="Version">
             <EditableFact
               label="Version"
@@ -99,7 +106,12 @@ export default async function EditionSheet({ params }: Params) {
             <When iso={e.updated_at} />
           </Fact>
         </Facts>
-        <FeatureList edition={e.id} features={e.features} editable={editable} />
+        <FeatureList
+          edition={e.id}
+          features={e.features}
+          editable={editable}
+          symbols={drawsSymbols(e.platform)}
+        />
         <EditionPreview version={e.version} title={e.title} features={e.features} />
       </VStack>
     </>

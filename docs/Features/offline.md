@@ -151,9 +151,9 @@ app implements the same thing against the same server.
   network fails: Explore's day and suggestions, Music's tracks, genres and artists, and what a
   reader has opened before of a sura's or a document's overview, a root's study and the pages of
   its verses read, a Library topic's page and a work's record (its standing, editor, articles and
-  credits). What a signed-in reader read of the Library is kept apart (`Kept/Account`), never
-  given to a guest and removed at sign-out, since it may hold a private source; the account's
-  profile is kept there too (as `profile` in `Kept/Account`), shown at launch before the sync reads
+  credits). What a signed-in reader read of the Library is kept apart, under the account
+  (`Kept/Account/<id>`), never given to a guest or another account and removed at sign-out, since it may hold a private source; the account's
+  profile is kept there too (as `profile`), shown at launch before the sync reads
   it again, and a sync that misses it leaves the copy shown and the step failed. Music's catalog
   and the day's verse and questions are read once a launch and again each time the reader turns
   to them, with no interval to wait out: the catalog as the Music tab comes into view
@@ -194,7 +194,7 @@ app implements the same thing against the same server.
 On the server, nothing new: the packs are built from the content tables and kept in memory. On a
 phone, each app's own database holds the packs' tables under their own names and the version of
 each pack it holds; on iOS, `Application Support/WikiSubmission/content.sqlite`, and the kept
-copies beside it in its `Kept` folder, a signed-in reader's in `Kept/Account`; on Android,
+copies beside it in its `Kept` folder, a signed-in reader's in `Kept/Account/<id>`; on Android,
 `no_backup/content.sqlite`.
 
 ## What it touches
@@ -204,6 +204,11 @@ the Library and the communities.
 
 ## Decisions
 
+- 2026-12-14: On iOS a signed-in reader's kept copies (a topic, a work's record, the profile) are
+  filed under their account (`Kept/Account/<id>`), and each read takes its owner as it starts: an
+  answer that lands after a sign-out or a switch of account is neither kept nor shown, where it
+  had written itself back into the folder the sign-out had just cleared. Copies an older build
+  kept with no account go at launch. Android already checks the profile's owner.
 - 2026-12-14: A pack's version carries the sum of its tables' revisions beside the newest change
   id (`content_revisions`), so a commit that lands after a later id still moves it. The version
   stays an opaque string to both apps.

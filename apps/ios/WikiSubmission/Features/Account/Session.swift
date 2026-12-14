@@ -123,6 +123,8 @@ final class Session {
     defer { NotificationCenter.default.removeObserver(revoked) }
     for await (event, session) in Backend.client.auth.authStateChanges {
       user = session?.user
+      // Whose private copies are read and written from here (`Kept.Owner`).
+      Kept.own(session?.user.id)
       switch event {
       case .signedOut:
         profile = nil
@@ -477,6 +479,7 @@ final class Session {
 
   private func syncProfile() async throws -> SyncStep.State {
     guard let id = user?.id else { return .failed }
+    let reader = Kept.owner
     let data = try await Backend.client.from("profiles")
       .select("display_name, email, avatar_url, avatar_path, avatar_style, religion, community_id, role, created_at")
       .eq("id", value: id)
@@ -484,7 +487,9 @@ final class Session {
       .execute().data
     // Kept with the account's other copies, which sign-out removes; a failed read leaves the
     // copy shown and the step failed, so a connection back syncs it again.
-    profile = try Kept.keep(Profile.self, data, Self.profileCopy, account: true)
+    // A profile that lands after a sign-out or a switch of account is the last account's: `keep`
+    // refuses it, and the step fails rather than show it.
+    profile = try Kept.keep(Profile.self, data, Self.profileCopy, account: true, for: reader)
     return .done(profile?.displayName ?? profile?.email ?? user?.email)
   }
 

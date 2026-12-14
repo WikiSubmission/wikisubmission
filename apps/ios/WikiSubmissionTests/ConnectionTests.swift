@@ -29,4 +29,27 @@ struct ConnectionTests {
     #expect(!odd.lastPathComponent.contains("/") && !odd.lastPathComponent.contains(" "))
     #expect(Kept.file("library-topic-prayer", account: true).deletingLastPathComponent() != Kept.folder)
   }
+
+  /// A private copy is filed under its account, and an answer that lands after the account
+  /// changed is refused rather than kept for, or shown to, the next one.
+  @Test func aPrivateCopyFollowsItsAccount() throws {
+    let first = UUID()
+    let second = UUID()
+    Kept.own(first)
+    let reader = Kept.owner
+    #expect(Kept.file("library-topic-prayer", account: true).deletingLastPathComponent().lastPathComponent
+      == first.uuidString.lowercased())
+    // The same account again, as a refreshed token reports it, changes nothing.
+    Kept.own(first)
+    #expect(Kept.owner == reader)
+    Kept.own(second)
+    #expect(throws: Kept.OwnerChanged.self) {
+      try Kept.keep([Int].self, Data("[1]".utf8), "kept-owner-check", account: true, for: reader)
+    }
+    #expect(Kept.held([Int].self, "kept-owner-check", account: true) == nil)
+    // Signed out, a private answer is given back and kept nowhere.
+    Kept.own(nil)
+    #expect(try Kept.keep([Int].self, Data("[2]".utf8), "kept-owner-check", account: true) == [2])
+    #expect(Kept.held([Int].self, "kept-owner-check", account: true) == nil)
+  }
 }

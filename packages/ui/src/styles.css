@@ -873,33 +873,13 @@
   /* A row's own padding stood its painting a step lower than a card shelf's top; pulled up by
      it, every shelf starts the same gap under its chips or heading. */
   .book-shelf {
-    margin-top: calc(-1 * var(--spacing-sm));
+    margin-top: calc(-1 * var(--spacing-xs));
   }
-  /* Leave a glimpse of the next column while giving a title room beside the larger picture. */
-  .book-shelf .shelf-row {
-    --shelf-gap: var(--spacing-md);
-  }
+  /* With the number on the painting, a row needs less width: a phone shows more of the next
+     column. */
   @variant max-md {
-    .book-shelf .shelf-rows {
-      --column-limit: calc(var(--container-reading) / 2);
-      grid-template-columns: repeat(var(--shelf-cols), min(82%, var(--column-limit)));
-    }
     .book-shelf .shelf-lg {
-      --column-limit: calc(var(--container-sheet) / 2);
-    }
-  }
-  @variant md {
-    .book-shelf .shelf-row.shelf-lg {
-      --shelf-n: 2.2;
-    }
-  }
-  @variant lg {
-    /* A little over three, so a name and its verses ("Al-Ankaboot, 69 verses") stand whole. */
-    .book-shelf .shelf-row.shelf-lg {
-      --shelf-n: 3.2;
-    }
-    .book-shelf .shelf-row.shelf-xl {
-      --shelf-n: 2.5;
+      --shelf-n: 1.75;
     }
   }
   /*

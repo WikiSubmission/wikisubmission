@@ -152,8 +152,8 @@ struct Poster: View {
 /// A cover at a row's size, as the site's `Row` takes its `artwork`: the painting cropped to its
 /// middle in a 44 square at the control radius, inside its rim (`artworkEdge`), so a list keeps
 /// the posters' look at a row's height. Until it loads, the plain fill; where none has been made,
-/// its tile's tone and pattern. On the book's shelves (`BookShelfRow`) it stands at `hitLg` with
-/// its `number` over the lower trailing corner on a shade, as the site's `artworkNumber`.
+/// its tile's tone and pattern. On the book's shelves (`BookShelfRow`) its `number` stands over
+/// the lower trailing corner on a shade, as the site's `artworkNumber`.
 /// The row names it, so it says nothing to VoiceOver.
 struct CoverThumb: View {
   /// The cover's visual: `sura-2`, `appendix-19`, `introduction`.
@@ -177,7 +177,7 @@ struct CoverThumb: View {
       .overlay {
         if let number {
           Text("\(number)")
-            .role(WSTokens.Role.label, weight: .semibold).monospacedDigit()
+            .role(WSTokens.Role.labelSm, weight: .semibold).monospacedDigit()
             .foregroundStyle(WSTokens.Color.accentInk)
             .padding([.horizontal, .bottom], WSTokens.Space.xs)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -221,8 +221,8 @@ extension CoverThumb {
 }
 
 /// Every sura as a row on the book's shelf (`BookShelfRow`), four to a column and the columns
-/// scrolling sideways in order (1 to 4, then 5 to 8), as the site's shelf sets them, each saying
-/// how many verses it has. The posters stand at the head of a sura's own page.
+/// scrolling sideways in order (1 to 4, then 5 to 8), as the site's shelf sets them. The posters
+/// stand at the head of a sura's own page.
 struct ChapterGrid: View {
   let chapters: [Chapter]
   @Environment(Router.self) private var router
@@ -230,8 +230,8 @@ struct ChapterGrid: View {
   var body: some View {
     RowShelf(items: chapters, rows: 4, size: .tiles) { chapter in
       Button { router.show(.sura(chapter.chapterNumber)) } label: {
-        BookShelfRow(title: chapter.title, meta: "\(chapter.titleTransliterated), \(chapter.verseCount) verses") {
-          CoverThumb(chapter: chapter.chapterNumber, size: WSTokens.Space.hitLg, number: chapter.chapterNumber)
+        BookShelfRow(title: chapter.title, meta: chapter.titleTransliterated) {
+          CoverThumb(chapter: chapter.chapterNumber, number: chapter.chapterNumber)
         }
       }
       .buttonStyle(.plain)
@@ -252,7 +252,7 @@ struct DocumentRows: View {
     RowShelf(items: documents, rows: 4, size: .cards) { document in
       Button { router.show(document.route) } label: {
         BookShelfRow(title: document.title, meta: nil) {
-          CoverThumb(document: document, size: WSTokens.Space.hitLg, number: document.appendixNumber)
+          CoverThumb(document: document, number: document.appendixNumber)
         }
       }
       .buttonStyle(.plain)
@@ -261,9 +261,9 @@ struct DocumentRows: View {
   }
 }
 
-/// A row on the book's shelves, as the site's `Row` at its large size: the painting first, its
-/// number on it, then the title in `lead` free to wrap and what is under it in `subhead`. One
-/// element for VoiceOver, the number said from the painting's figure.
+/// A row on the book's shelves, as the site's `Row` with `artworkNumber`: the painting first, its
+/// number on it, then the title in `label`, whole, and what is under it in `subhead`. One element
+/// for VoiceOver, the number said from the painting's figure.
 struct BookShelfRow<Thumb: View>: View {
   let title: String
   let meta: String?
@@ -273,7 +273,7 @@ struct BookShelfRow<Thumb: View>: View {
     HStack(spacing: WSTokens.Space.sm) {
       thumb
       VStack(alignment: .leading, spacing: 2) {
-        Text(title).role(WSTokens.Role.lead, weight: .semibold).foregroundStyle(WSTokens.Color.ink1)
+        Text(title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
           .fixedSize(horizontal: false, vertical: true)
         if let meta, !meta.isEmpty {
           Text(meta).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(1)

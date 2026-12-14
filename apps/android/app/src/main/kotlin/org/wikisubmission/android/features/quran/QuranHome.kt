@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -194,8 +193,7 @@ fun QuranHome(
 /**
  * A sura as a row, as the iOS app's `SuraRow` with its thumb: its number in the third ink, its
  * cover, its name, and beneath it the name as it is said, each on one line. On the book's shelves
- * (`shelf`), as the iOS app's `BookShelfRow`: the larger cover with the number on it, the name in
- * `lead`, free to wrap. One element for a screen reader, which says it whole.
+ * (`shelf`), as the iOS app's `BookShelfRow`: the number on the cover instead of beside it. One element for a screen reader, which says it whole.
  */
 @Composable
 fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier, shelf: Boolean = false) {
@@ -213,7 +211,7 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (shelf) {
-      CoverThumb("sura-${chapter.number}", size = WSTokens.Space.hitLg, number = chapter.number)
+      CoverThumb("sura-${chapter.number}", number = chapter.number)
     } else {
       RoleText(
         chapter.number.toString(),
@@ -225,14 +223,10 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
       CoverThumb("sura-${chapter.number}")
     }
     Column(Modifier.weight(1f)) {
-      if (shelf) RoleText(title, WSTokens.Role.lead, weight = FontWeight.SemiBold)
-      else RoleText(title, WSTokens.Role.label, maxLines = 1)
-      // A sura with no name as it is said shows its verses in its place; on a shelf, both, as the
-      // site's shelf says it.
-      val verses = pluralStringResource(R.plurals.verse_count, chapter.verseCount, chapter.verseCount)
+      RoleText(title, WSTokens.Role.label, maxLines = 1)
+      // A sura with no name as it is said shows its verses in its place.
       val under =
-        if (shelf && chapter.titleTransliterated.isNotBlank()) "${chapter.titleTransliterated}, $verses"
-        else chapter.titleTransliterated.ifBlank { verses }
+        chapter.titleTransliterated.ifBlank { pluralStringResource(R.plurals.verse_count, chapter.verseCount, chapter.verseCount) }
       RoleText(under, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
     }
   }
@@ -241,7 +235,7 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
 /**
  * The introduction or an appendix as a row, as the iOS app's `BookDocumentRow` with its thumb: its
  * number in the third ink, its cover, its title, and "Appendix 19" beneath. On the book's shelves
- * (`shelf`): the larger cover with the number on it and the title alone in `lead`. One element for
+ * (`shelf`): the number on the cover and the title alone. One element for
  * a screen reader.
  */
 @Composable
@@ -259,8 +253,8 @@ fun DocumentRow(document: BookDocument, onClick: () -> Unit, modifier: Modifier 
     verticalAlignment = Alignment.CenterVertically,
   ) {
     if (shelf) {
-      CoverThumb(document.key, size = WSTokens.Space.hitLg, number = document.appendixNumber)
-      RoleText(document.title, WSTokens.Role.lead, Modifier.weight(1f), weight = FontWeight.SemiBold)
+      CoverThumb(document.key, number = document.appendixNumber)
+      RoleText(document.title, WSTokens.Role.label, Modifier.weight(1f))
     } else {
       RoleText(document.appendixNumber?.toString().orEmpty(), WSTokens.Role.subhead, Modifier.widthIn(min = WSTokens.Space.lg), tone = WSTokens.Color.ink3, features = TABULAR)
       CoverThumb(document.key)

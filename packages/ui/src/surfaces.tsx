@@ -106,8 +106,6 @@ export function List<T extends ElementType = "div">({
 }
 
 export interface RowProps {
-  /** Larger artwork and titles for browsing a shelf. Lists keep the regular size. */
-  size?: "regular" | "large";
   /** A leading number in a column at least `lg` wide, as the apps set it, in `subhead` with tabular figures and the third ink. */
   leading?: ReactNode;
   /**
@@ -146,7 +144,6 @@ export interface RowProps {
  * nothing else. Records that explain or are managed are a Table, not a Row.
  */
 export function Row({
-  size = "regular",
   leading,
   artwork,
   artworkNumber,
@@ -162,7 +159,6 @@ export function Row({
   onClick,
   className,
 }: RowProps) {
-  const large = size === "large";
   const leadingEl =
     leading !== undefined ? (
       <span
@@ -176,22 +172,12 @@ export function Row({
     ) : null;
   const artworkEl =
     artwork !== undefined ? (
-      <span
-        className={cn(
-          "artwork-edge relative shrink-0 overflow-hidden rounded-control bg-fill",
-          large ? "size-hit-lg md:size-section-lg" : "size-hit",
-        )}
-      >
+      <span className="artwork-edge relative size-hit shrink-0 overflow-hidden rounded-control bg-fill">
         <span aria-hidden className="absolute inset-0">
           {artwork}
         </span>
         {artworkNumber !== undefined ? (
-          <span
-            className={cn(
-              "artwork-number absolute inset-0 flex items-end justify-end px-xs font-semibold tabular-nums text-accent-ink",
-              large ? "text-label md:text-lead md:px-sm" : "text-label-sm",
-            )}
-          >
+          <span className="artwork-number absolute inset-0 flex items-end justify-end px-xs font-semibold tabular-nums text-accent-ink text-label-sm">
             {artworkNumber}
           </span>
         ) : null}
@@ -212,20 +198,8 @@ export function Row({
   const line = (
     <>
       <span className={cn("flex min-w-0 flex-col", leader ? "shrink" : "flex-1")}>
-        <span
-          className={cn(
-            large ? "text-lead font-semibold" : "text-label",
-            "text-ink-1",
-            !wrap && "truncate",
-          )}
-        >
-          {title}
-        </span>
-        {meta ? (
-          <span className={cn("truncate text-ink-3", large ? "text-subhead" : "text-caption")}>
-            {meta}
-          </span>
-        ) : null}
+        <span className={cn("text-label text-ink-1", !wrap && "truncate")}>{title}</span>
+        {meta ? <span className="text-caption truncate text-ink-3">{meta}</span> : null}
       </span>
       {leader ? <span className="leader" aria-hidden /> : null}
       {trailing !== undefined ? (
@@ -250,7 +224,6 @@ export function Row({
   );
   const cls = cn(
     "flex min-h-hit w-full gap-sm px-md text-start",
-    large && "md:gap-md",
     // A wrapped title aligns its number to its first line; beside a picture, all center on it.
     wrap && artwork === undefined ? "items-start py-sm" : "items-center py-xs",
     live ? "bg-accent-wash" : "hover-wash",

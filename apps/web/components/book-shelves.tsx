@@ -38,18 +38,15 @@ import { SubjectChoice } from "./subject-choice";
  */
 
 /**
- * Four chapters down each column, in reading order: each its painting with its number on it, its
- * name, and its name as it is said with how many verses it has, as the chapters' own page says it.
+ * Every sura as a row: a small square of its painting with its number on it, its name and its
+ * name as it is said, four to a column and the columns scrolling sideways in order (1 to 4, then
+ * 5 to 8), so the whole book is a few swipes long and a screen's height holds a column whole. The
+ * posters stand at the head of a sura's own page.
  */
 export function SuraShelf({
   chapters,
 }: {
-  chapters: ReadonlyArray<{
-    number: number;
-    title: string;
-    transliterated: string;
-    verses: number;
-  }>;
+  chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
     <Shelf label="Suras" size="large" rows={4} flow="column" className="book-shelf">
@@ -57,13 +54,11 @@ export function SuraShelf({
         <Row
           key={c.number}
           href={suraHref(plainState, c.number)}
-          size="large"
           artworkNumber={c.number}
-          className="rounded-control px-xs py-sm"
           artwork={<SuraArtwork number={c.number} />}
           title={c.title}
-          meta={`${c.transliterated}, ${c.verses} verses`}
-          wrap
+          meta={c.transliterated}
+          className="rounded-control px-xs"
         />
       ))}
     </Shelf>

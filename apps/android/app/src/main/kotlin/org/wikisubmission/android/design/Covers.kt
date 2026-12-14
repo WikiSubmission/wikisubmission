@@ -74,8 +74,8 @@ fun rememberCover(visual: String, pixels: Int): ImageBitmap? {
 /**
  * A cover at a row's size, as the iOS app's `CoverThumb`: the painting cropped to its middle in a
  * square a hit wide at the control radius, inside its rim; the plain fill until it loads. The row
- * names it, so it says nothing to a screen reader. On the book's shelves it stands at `hitLg` with
- * its `number` over the lower end corner, as the iOS app's.
+ * names it, so it says nothing to a screen reader. On the book's shelves its `number` stands over
+ * the lower end corner, as the iOS app's.
  */
 @Composable
 fun CoverThumb(visual: String, modifier: Modifier = Modifier, size: Dp = WSTokens.Space.hit, number: Int? = null) {
@@ -98,7 +98,7 @@ fun CoverThumb(visual: String, modifier: Modifier = Modifier, size: Dp = WSToken
       )
       RoleText(
         number.toString(),
-        WSTokens.Role.label,
+        WSTokens.Role.labelSm,
         Modifier.align(Alignment.BottomEnd).padding(horizontal = WSTokens.Space.xs).padding(bottom = WSTokens.Space.xs),
         tone = WSTokens.Color.accentInk,
         weight = FontWeight.SemiBold,

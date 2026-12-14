@@ -423,7 +423,7 @@ export const TASKS: Record<string, Task<unknown>> = {
               protected: drewOnPrivate,
               model: modelFor("chat", deeper),
             })
-          : Promise.resolve();
+          : Promise.resolve(true);
       try {
         const answer = await answerFromLibrary(message, "chat", signal, context, {
           deep: deeper,
@@ -441,9 +441,14 @@ export const TASKS: Record<string, Task<unknown>> = {
         });
         // The mark is the service's own; the reader is sent the answer without it.
         const { drewOnPrivate, ...shown } = answer;
-        // An answer from a protected context may restate it, so it is protected as well. It is
-        // kept after the reader has it, not before.
-        later(keep(shown, "done", Boolean(drewOnPrivate) || protectedContext));
+        // An answer from a protected context may restate it, so it is protected as well. A saved
+        // answer is kept before it is said to be done, one quick call once its words are all out,
+        // so a reader who reloads or asks again at once finds it there; one that could not be kept
+        // says so (`unsaved`) rather than read as kept.
+        const kept = await keep(shown, "done", Boolean(drewOnPrivate) || protectedContext).catch(
+          () => false,
+        );
+        if (saved && !kept) return { ...shown, unsaved: true };
         // A guest's answer lives in their tab; its seal lets them share it later as the service's
         // own words (the share task). A protected answer is never sealed: it stays off any link.
         return saved || drewOnPrivate || protectedContext

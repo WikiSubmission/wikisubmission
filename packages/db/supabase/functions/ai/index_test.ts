@@ -2363,8 +2363,16 @@ Deno.test("a chat asks who its reader is alongside its admission, not after it",
   }
 });
 
-Deno.test("a streamed chat is let go, then says it is done before it is kept", async () => {
+Deno.test("a streamed chat is kept, then let go, then says it is done", async () => {
   const s = services();
+  const answered = globalThis.fetch;
+  // The conversation keeps the answer, once the gate lets the call through.
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const req = new Request(input, init);
+    if (req.url.includes("/rpc/ai_chat_finish"))
+      return answered(req).then(() => new Response(null, { status: 204 }));
+    return answered(req);
+  }) as typeof fetch;
   const gate = holding((url) => /\/rpc\/ai_chat_finish/.test(url));
   const mocked = globalThis.fetch;
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -2385,19 +2393,57 @@ Deno.test("a streamed chat is let go, then says it is done before it is kept", a
         }),
       }),
     );
+    // Keeping the chat is held: the stream does not say it is done until it lets go.
     const started = Date.now();
+    setTimeout(() => gate.open(), 300);
     const lines = (await res.text()).trim().split("\n");
-    // The last line came while keeping the chat was still held; letting it go came first, so a
-    // message held in the composer can be sent the moment it is done.
-    assertEquals(JSON.parse(lines.at(-1) ?? "{}").type, "done");
-    assertEquals(Date.now() - started < 900, true);
-    gate.open();
-    await idle();
-    const kept = s.seen.filter((r) => /\/rpc\/(ai_chat_finish|finish_ai_chat)/.test(r.url));
-    assertEquals(kept.length, 2);
+    const done = JSON.parse(lines.at(-1) ?? "{}");
+    assertEquals(done.type, "done");
+    assertEquals(done.unsaved, undefined);
+    assertEquals(Date.now() - started >= 250, true);
+    // Kept, then the allowance let go, both before the last line, so a message sent the moment
+    // it is done finds the conversation free and the answer in it.
+    const kept = s.seen
+      .filter((r) => /\/rpc\/(ai_chat_finish|finish_ai_chat)/.test(r.url))
+      .map((r) => (r.url.includes("ai_chat_finish") ? "kept" : "let go"));
+    assertEquals(kept, ["kept", "let go"]);
   } finally {
     globalThis.fetch = mocked;
     gate.restore();
+    globalThis.fetch = answered;
+    s.restore();
+  }
+});
+
+Deno.test("a streamed chat that could not be kept says so as it is done", async () => {
+  const s = services();
+  const mocked = globalThis.fetch;
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const req = new Request(input, init);
+    if (req.url.includes("/rpc/ai_chat_begin"))
+      return Promise.resolve(Response.json({ turns: [], seq: 1, protected: false }));
+    if (req.url.includes("/rpc/ai_chat_finish"))
+      return Promise.resolve(Response.json({ message: "the database is away" }, { status: 503 }));
+    return mocked(req);
+  }) as typeof fetch;
+  try {
+    const res = await handle(
+      new Request("http://ai.test/?task=chat&stream=1", {
+        method: "POST",
+        headers: { authorization: `Bearer ${USER_TOKEN}`, "x-forwarded-for": "10.9.9.9" },
+        body: JSON.stringify({
+          message: "Is God merciful?",
+          conversation: "0190f0c1-0000-7000-8000-0000000000c1",
+          request: "0190f0c1-0000-7000-8000-0000000000c3",
+        }),
+      }),
+    );
+    const done = JSON.parse((await res.text()).trim().split("\n").at(-1) ?? "{}");
+    assertEquals(done.type, "done");
+    assertEquals(done.unsaved, true);
+    assertEquals(typeof done.text, "string");
+  } finally {
+    globalThis.fetch = mocked;
     s.restore();
   }
 });

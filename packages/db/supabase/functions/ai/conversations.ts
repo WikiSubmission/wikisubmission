@@ -213,8 +213,8 @@ export async function finishSaved(
     protected: boolean;
     model: string;
   },
-): Promise<void> {
-  if (caller.anonymous) return;
+): Promise<boolean> {
+  if (caller.anonymous) return true;
   const { error } = await serviceDb()
     .rpc("ai_chat_finish", {
       p_user: caller.userId,
@@ -229,4 +229,5 @@ export async function finishSaved(
     .abortSignal(AbortSignal.timeout(DB_MS));
   // The reader has their answer either way; the conversation shows it as failed when next read.
   if (error) warn("conversation not kept", error.message);
+  return !error;
 }

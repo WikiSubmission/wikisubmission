@@ -276,7 +276,8 @@ export async function handle(
         // all out: a message held while it was written is sent the moment it is done, and a
         // guest, allowed one answer at a time, would otherwise be told one is still being
         // written. A refund when no model was asked gives the reader and the service their
-        // answer back. Keeping the conversation stays after `done`.
+        // answer back. A saved conversation was kept before this, inside the task, so a message
+        // sent the moment it is done finds the answer there.
         if (release) await release(!startedModel);
         // A task that failed before any model ran costs the service nothing: its allowance goes
         // back, as a chat refunded to its reader is.

@@ -46,6 +46,11 @@ export interface AiAnswer {
    * (`ChatSeed`), so the saved conversation opens on it as the service's own.
    */
   seal?: string;
+  /**
+   * A signed-in reader's answer that could not be kept in their conversation: they have it on
+   * screen, but a reload or another device will not show it. Absent when it was kept.
+   */
+  unsaved?: boolean;
 }
 
 /**

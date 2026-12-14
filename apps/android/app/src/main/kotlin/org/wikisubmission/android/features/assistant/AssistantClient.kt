@@ -5,11 +5,15 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -25,6 +29,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -172,30 +177,40 @@ class AssistantClient(
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build(),
         )
-      val response = try { call.execute() } catch (failed: IOException) { emit(Part.Refused(Refusal.unanswered)); return@flow }
-      response.use {
-        val type = it.header("content-type").orEmpty()
-        if (!it.isSuccessful || !type.contains("ndjson")) {
-          val raw = runCatching { Json.parseToJsonElement(it.body.string()).jsonObject }.getOrNull()
-          emit(Part.Refused(Refusal.of(raw)))
-          return@flow
-        }
-        val source = it.body.source()
-        var finished = false
-        try {
-          while (true) {
-            currentCoroutineContext().ensureActive()
-            val line = source.readUtf8Line() ?: break
-            val part = part(line) ?: continue
-            if (part is Part.Done || part is Part.Refused) finished = true
-            emit(part)
-          }
-        } catch (cut: IOException) {
-          // The connection ended under the answer: said below, as an answer that never finished.
-        }
-        if (!finished) emit(Part.Refused(Refusal.unanswered))
+      // Stop cancels the collector; the call is cancelled with it, so a read blocked on the socket
+      // ends at once and the service sees the connection close, rather than when the next line comes.
+      coroutineScope {
+        val stop = launch { try { awaitCancellation() } finally { call.cancel() } }
+        try { stream(call) } finally { stop.cancel() }
       }
     }.flowOn(Dispatchers.IO)
+
+  /** The answer's lines as they come, from the call `chat` made. */
+  private suspend fun FlowCollector<Part>.stream(call: Call) {
+    val response = try { call.execute() } catch (failed: IOException) { emit(Part.Refused(Refusal.unanswered)); return }
+    response.use {
+      val type = it.header("content-type").orEmpty()
+      if (!it.isSuccessful || !type.contains("ndjson")) {
+        val raw = runCatching { Json.parseToJsonElement(it.body.string()).jsonObject }.getOrNull()
+        emit(Part.Refused(Refusal.of(raw)))
+        return@use
+      }
+      val source = it.body.source()
+      var finished = false
+      try {
+        while (true) {
+          currentCoroutineContext().ensureActive()
+          val line = source.readUtf8Line() ?: break
+          val part = part(line) ?: continue
+          if (part is Part.Done || part is Part.Refused) finished = true
+          emit(part)
+        }
+      } catch (cut: IOException) {
+        // The connection ended under the answer: said below, as an answer that never finished.
+      }
+      if (!finished) emit(Part.Refused(Refusal.unanswered))
+    }
+  }
 
   /**
    * A search's overview a chat opens on, as the iOS app's `Opening`: the question it answers, its

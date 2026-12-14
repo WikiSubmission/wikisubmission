@@ -177,20 +177,25 @@ struct CoverThumb: View {
       .overlay {
         if let number {
           Text("\(number)")
-            .role(WSTokens.Role.labelSm, weight: .semibold).monospacedDigit()
+            .role(WSTokens.Role.label, weight: .bold).monospacedDigit()
             .foregroundStyle(WSTokens.Color.accentInk)
-            .padding([.horizontal, .bottom], WSTokens.Space.xs)
+            .padding(.horizontal, WSTokens.Space.xs)
+            .padding(.bottom, WSTokens.Space.xs / 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            // The site's `.artwork-number` shade, so the figure reads on a light painting.
+            // The site's `.artwork-number` shade: only the corner the figure stands in, so the
+            // painting reads whole and the figure reads on a light one.
             .background(
-              LinearGradient(
-                stops: [
-                  .init(color: .black.opacity(0.85), location: 0),
-                  .init(color: .black.opacity(0.58), location: 0.4),
-                  .init(color: .clear, location: 0.78),
-                ],
-                startPoint: .bottom, endPoint: .top
-              )
+              GeometryReader { box in
+                RadialGradient(
+                  stops: [
+                    .init(color: .black.opacity(0.78), location: 0),
+                    .init(color: .black.opacity(0.45), location: 0.38),
+                    .init(color: .clear, location: 0.68),
+                  ],
+                  center: .bottomTrailing, startRadius: 0,
+                  endRadius: hypot(box.size.width, box.size.height)
+                )
+              }
             )
         }
       }

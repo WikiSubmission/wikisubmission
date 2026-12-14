@@ -177,7 +177,7 @@ export function Row({
           {artwork}
         </span>
         {artworkNumber !== undefined ? (
-          <span className="artwork-number absolute inset-0 flex items-end justify-end px-xs font-semibold tabular-nums text-accent-ink text-label-sm">
+          <span className="artwork-number absolute inset-0 flex items-end justify-end px-xs text-label leading-none font-bold tabular-nums text-accent-ink">
             {artworkNumber}
           </span>
         ) : null}

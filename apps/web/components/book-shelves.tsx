@@ -103,7 +103,7 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
             sizes="(min-width: 64rem) 25vw, (min-width: 48rem) 33vw, 66vw"
           />
         </span>
-        <span className="artwork-number absolute inset-0 flex items-end justify-between gap-sm px-md">
+        <span className="artwork-shade absolute inset-0 flex items-end justify-between gap-sm px-md">
           <Text as="span" font="heading" color="on-tile" className="line-clamp-3">
             {d.title}
           </Text>

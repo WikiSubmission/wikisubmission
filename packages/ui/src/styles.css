@@ -1931,8 +1931,20 @@
   .artwork-edge .artwork::after {
     content: none;
   }
+  /* A number on a painting: shaded only in the corner it stands in, so the painting reads whole
+     and the figure stays legible on a light one. It sits tight in the corner. */
   .artwork-number {
-    padding-bottom: var(--spacing-xs);
+    padding-bottom: calc(var(--spacing-xs) / 2);
+    background-image: radial-gradient(
+      circle at 100% 100%,
+      color-mix(in srgb, black 78%, transparent),
+      color-mix(in srgb, black 45%, transparent) 38%,
+      transparent 68%
+    );
+  }
+  /* A painting's foot shaded for a title written over it. */
+  .artwork-shade {
+    padding-bottom: var(--spacing-sm);
     background-image: linear-gradient(
       to top,
       color-mix(in srgb, black 85%, transparent),

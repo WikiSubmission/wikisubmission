@@ -1,5 +1,8 @@
 package org.wikisubmission.android.design
 
+import kotlin.math.hypot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import android.content.res.AssetManager
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -90,18 +93,27 @@ fun CoverThumb(visual: String, modifier: Modifier = Modifier, size: Dp = WSToken
   ) {
     if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     if (number != null) {
-      // The site's `.artwork-number`: the figure over the lower corner, on a shade so it reads on a light painting.
+      // The site's `.artwork-number`: the figure over the lower corner, on a shade of that corner
+      // alone, so the painting reads whole and the figure reads on a light one.
       Box(
-        Modifier.fillMaxSize().background(
-          Brush.verticalGradient(0.22f to Color.Transparent, 0.6f to Color.Black.copy(alpha = 0.58f), 1f to Color.Black.copy(alpha = 0.85f)),
-        ),
+        Modifier.fillMaxSize().drawBehind {
+          drawRect(
+            Brush.radialGradient(
+              0f to Color.Black.copy(alpha = 0.78f),
+              0.38f to Color.Black.copy(alpha = 0.45f),
+              0.68f to Color.Transparent,
+              center = Offset(this.size.width, this.size.height),
+              radius = hypot(this.size.width, this.size.height),
+            ),
+          )
+        },
       )
       RoleText(
         number.toString(),
-        WSTokens.Role.labelSm,
-        Modifier.align(Alignment.BottomEnd).padding(horizontal = WSTokens.Space.xs).padding(bottom = WSTokens.Space.xs),
+        WSTokens.Role.label,
+        Modifier.align(Alignment.BottomEnd).padding(horizontal = WSTokens.Space.xs).padding(bottom = WSTokens.Space.xs / 2),
         tone = WSTokens.Color.accentInk,
-        weight = FontWeight.SemiBold,
+        weight = FontWeight.Bold,
         features = TABULAR,
         maxLines = 1,
       )

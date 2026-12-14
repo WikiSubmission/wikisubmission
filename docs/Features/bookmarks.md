@@ -170,6 +170,11 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 
 ## Decisions
 
+- 2026-12-14: The site reads an account's bookmarks a page at a time, ordered by the time kept,
+  then kind and reference, as both apps do: one read stopped at the API's thousand rows, so an
+  account with more saw part of its list. Each bookmark's writes go one after another, and only
+  its latest change is put back when its write fails, so an older failure never undoes a newer
+  press, nor lands on another account's list.
 - 2026-12-11: a row on the site has one control, a menu to change its note and tags or remove
   it, as a History row has one, and each period's card drops its column head: two buttons on
   every row left a verse's words a narrow column on a phone.

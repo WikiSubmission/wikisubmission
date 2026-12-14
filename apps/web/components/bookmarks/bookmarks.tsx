@@ -27,6 +27,7 @@ import {
   sameTarget,
   tidyTags,
 } from "../../lib/bookmarks";
+import { readAll } from "../../lib/read-all";
 import { localStore } from "../../lib/storage";
 
 export interface BookmarksValue {
@@ -72,14 +73,31 @@ function readLocal(): Bookmark[] {
   return localStore.read(BOOKMARKS_KEY, parseBookmarks);
 }
 
-/** The account's bookmarks, the latest kept first; null when the read failed. */
+/**
+ * The account's bookmarks, the latest kept first; null when any page of the read failed. An
+ * account holds more than one answer's rows, so it is read a page at a time, ordered by the time
+ * kept and then by what it names, so two kept in one instant never fall between two pages.
+ */
 async function readAccount(): Promise<Bookmark[] | null> {
-  const { data, error } = await browserAuth()
-    .from("bookmarks")
-    .select("kind, ref, note, tags, created_at")
-    .order("created_at", { ascending: false });
-  return error ? null : ((data ?? []) as Bookmark[]);
+  const db = browserAuth();
+  try {
+    return await readAll<Bookmark>((from, to) =>
+      db
+        .from("bookmarks")
+        .select("kind, ref, note, tags, created_at")
+        .order("created_at", { ascending: false })
+        .order("kind")
+        .order("ref")
+        .range(from, to)
+        .then(({ data, error }) => ({ data: data as Bookmark[] | null, error })),
+    );
+  } catch {
+    return null;
+  }
 }
+
+/** One target's key, for the writes kept in order per bookmark. */
+const keyOf = (t: BookmarkTarget) => `${t.kind}:${t.ref}`;
 
 function writeLocal(list: Bookmark[]) {
   // A browser that refuses storage keeps them for this visit alone.
@@ -116,6 +134,10 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
   const begun = useRef(0);
   const reading = useRef(false);
   const lastRead = useRef(0);
+  // Each bookmark's writes go one after another, and only the latest change to it may put it back
+  // when its write fails: an older failure landing late never undoes a newer press.
+  const chains = useRef(new Map<string, Promise<unknown>>());
+  const latest = useRef(new Map<string, number>());
 
   const openWith = useCallback((open: () => void) => {
     opener.current = open;
@@ -247,8 +269,13 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       }
       pending.current += 1;
       begun.current += 1;
-      // A write that fails puts this one bookmark back as it was, leaving any other change alone.
+      const key = keyOf(target);
+      const turn = (latest.current.get(key) ?? 0) + 1;
+      latest.current.set(key, turn);
+      // A write that fails puts this one bookmark back as it was, leaving any other change alone,
+      // unless the account changed or a newer change to it was made since.
       const undo = () => {
+        if (whose.current !== id || latest.current.get(key) !== turn) return;
         setList((now) => {
           if (!now) return now;
           const rest = now.filter((b) => !sameTarget(b, target));
@@ -257,9 +284,12 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
         show(on ? NOT_SAVED : BOOKMARK_REMOVE_FAILED, "danger");
       };
       const db = browserAuth();
-      const sent = on
-        ? db.rpc("set_bookmark", { p_kind: target.kind, p_ref: target.ref })
-        : db.rpc("remove_bookmark", { p_kind: target.kind, p_ref: target.ref });
+      const write = () =>
+        on
+          ? db.rpc("set_bookmark", { p_kind: target.kind, p_ref: target.ref })
+          : db.rpc("remove_bookmark", { p_kind: target.kind, p_ref: target.ref });
+      const sent = (chains.current.get(key) ?? Promise.resolve()).then(write, write);
+      chains.current.set(key, sent);
       void sent.then(
         ({ error }) => {
           pending.current -= 1;
@@ -289,14 +319,24 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       }
       pending.current += 1;
       begun.current += 1;
-      const { error } = await browserAuth()
-        .rpc("set_bookmark", { p_kind: target.kind, p_ref: target.ref, p_note: note, p_tags: tags })
-        .then(
-          (r) => r,
-          (e: unknown) => ({ error: e }),
-        );
+      const key = keyOf(target);
+      const turn = (latest.current.get(key) ?? 0) + 1;
+      latest.current.set(key, turn);
+      const write = () =>
+        browserAuth().rpc("set_bookmark", {
+          p_kind: target.kind,
+          p_ref: target.ref,
+          p_note: note,
+          p_tags: tags,
+        });
+      const sent = (chains.current.get(key) ?? Promise.resolve()).then(write, write);
+      chains.current.set(key, sent);
+      const { error } = await sent.then(
+        (r) => r,
+        (e: unknown) => ({ error: e }),
+      );
       pending.current -= 1;
-      if (error) put(prior);
+      if (error && whose.current === id && latest.current.get(key) === turn) put(prior);
       return !error;
     },
     [id, list],

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
-import { reportOnlyPolicy } from "./lib/browser-policy.ts";
+import { PRIVATE_PAGES, reportOnlyPolicy } from "./lib/browser-policy.ts";
 import { REDIRECTS } from "./lib/redirects.ts";
 
 // The one `.env` at the repository root feeds development. Anything the host already set, as the
@@ -33,17 +33,20 @@ const HEADERS = [
     key: "Content-Security-Policy",
     value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; ${SCRIPTS}`,
   },
-  {
-    key: "Content-Security-Policy-Report-Only",
-    value: reportOnlyPolicy({
-      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-      aiUrl: process.env.NEXT_PUBLIC_AI_URL ?? "",
-      sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN ?? "",
-      scripts: SCRIPTS,
-      development: process.env.NODE_ENV !== "production",
-    }),
-  },
+  { key: "Content-Security-Policy-Report-Only", value: reportOnly(true) },
 ];
+
+/** The report-only policy, reporting to Sentry or, for a private page, nowhere. */
+function reportOnly(reports: boolean) {
+  return reportOnlyPolicy({
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    aiUrl: process.env.NEXT_PUBLIC_AI_URL ?? "",
+    sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN ?? "",
+    scripts: SCRIPTS,
+    development: process.env.NODE_ENV !== "production",
+    reports,
+  });
+}
 
 const config: NextConfig = {
   output: "standalone",
@@ -73,7 +76,15 @@ const config: NextConfig = {
   // added.
   htmlLimitedBots:
     /Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
-  headers: async () => [{ source: "/(.*)", headers: HEADERS }],
+  // A private page's report-only policy replaces the site's, later in the list: its reports would
+  // carry its address to Sentry, past every filter of ours.
+  headers: async () => [
+    { source: "/(.*)", headers: HEADERS },
+    ...PRIVATE_PAGES.map((source) => ({
+      source,
+      headers: [{ key: "Content-Security-Policy-Report-Only", value: reportOnly(false) }],
+    })),
+  ],
   // The other hosts, `/legal`, and the paths of the site that stood on the domain before.
   redirects: async () => REDIRECTS,
   // The link preview card reads its faces and the mark from disk at run time; these are the

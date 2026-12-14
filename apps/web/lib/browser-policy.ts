@@ -19,7 +19,18 @@ export interface PolicySources {
   scripts: string;
   /** Development also talks to the dev server's own socket. */
   development: boolean;
+  /**
+   * Whether a browser sends its reports to Sentry. A report carries the page's whole address,
+   * which no filter of ours sees, so a private page (`PRIVATE_PAGES`) sends none.
+   */
+  reports?: boolean;
 }
+
+/**
+ * The pages whose address names something private: a shared chat's link, an email's token, a
+ * sign-in's code, a contributor's or an admin's work. Their policy reports nowhere.
+ */
+export const PRIVATE_PAGES = ["/chat/:path+", "/email/:path*", "/auth/:path*", "/dashboard/:path*"];
 
 const origin = (url: string) => {
   try {
@@ -46,7 +57,7 @@ export function reportOnlyPolicy(sources: PolicySources): string {
   const socket = supabase.replace(/^http/, "ws");
   const ai = origin(sources.aiUrl);
   const sentry = origin(sources.sentryDsn);
-  const report = sentryReportUri(sources.sentryDsn);
+  const report = sources.reports === false ? "" : sentryReportUri(sources.sentryDsn);
   const list = (...parts: string[]) => parts.filter(Boolean).join(" ");
   return [
     "default-src 'self'",

@@ -53,6 +53,12 @@ describe("reportOnlyPolicy", () => {
     );
   });
 
+  test("a private page reaches Sentry for errors but sends it no policy report", () => {
+    const policy = reportOnlyPolicy({ ...production, reports: false });
+    assert.equal(directive(policy, "report-uri"), "");
+    assert.match(directive(policy, "connect-src"), /ingest\.example\.io/);
+  });
+
   test("without Sentry, nothing is reported anywhere and no empty source is written", () => {
     const policy = reportOnlyPolicy({ ...production, sentryDsn: "" });
     assert.equal(directive(policy, "report-uri"), "");

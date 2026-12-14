@@ -94,6 +94,12 @@ be monitored; updating the text does not provision mail or automate deletion req
 
 ## Decisions
 
+- 2026-12-14: An error report keeps a page's address as its route, with ids, email addresses and
+  tokens taken out of the address, the message and the breadcrumbs (`reportedPath`, `scrub` in
+  `apps/web/lib/monitoring.ts`), so a shared chat's link no longer reaches Sentry. The browser's
+  policy reports, which carry the whole address past those filters, are not sent from a shared
+  chat, an email link, sign-in or the dashboard (`PRIVATE_PAGES`). The policy's words, "the page's
+  address", still hold.
 - 2026-12-09: the repository is public, so `site.repositoryPublic` is true: a policy's updated
   date links to its file's history on GitHub, and `llms.txt` names the source.
 - 2026-12-08: the privacy policy's Contact persons paragraph says a contact is listed by the

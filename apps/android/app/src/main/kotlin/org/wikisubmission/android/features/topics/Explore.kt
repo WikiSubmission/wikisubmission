@@ -1,7 +1,6 @@
 package org.wikisubmission.android.features.topics
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -41,7 +39,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.Load
-import org.wikisubmission.android.design.Chip
 import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
@@ -100,7 +97,7 @@ fun ExploreGrid(topics: TopicReads, onTopic: (String) -> Unit, onAll: () -> Unit
             if (subject == null) {
               Box(Modifier.weight(1f).aspectRatio(WSTokens.Aspect.tile).clip(RoundedCornerShape(WSTokens.Radius.card)).background(WSTokens.Color.fill.color))
             } else {
-              TopicTile(subject.title, SubjectKind.Topic.tone(place), Modifier.weight(1f)) { onTopic(subject.slug) }
+              TopicTile(subject.title, SubjectTones.tone(place), Modifier.weight(1f)) { onTopic(subject.slug) }
             }
           }
           if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -154,8 +151,7 @@ fun TopicRow(subject: Subject, line: String?, onClick: () -> Unit) {
 
 /**
  * Every subject, found by name, as the iOS app's `TopicsView`: the most discussed first, each over
- * the opening of its account, and a chip for each kind after All that narrows the list to it. A
- * tap opens its page.
+ * the opening of its account, every kind together. A tap opens its page.
  */
 @Composable
 fun TopicsScreen(topics: TopicReads, onBack: () -> Unit, onTopic: (String) -> Unit) {
@@ -164,7 +160,6 @@ fun TopicsScreen(topics: TopicReads, onBack: () -> Unit, onTopic: (String) -> Un
   // Read beside the list, never holding it up.
   val lines by produceState(emptyMap<String, String>()) { value = topics.lines() }
   var query by rememberSaveable { mutableStateOf("") }
-  var kind by rememberSaveable { mutableStateOf<SubjectKind?>(null) }
   RoomScaffold(
     bar = {
       StackBar(onBack, title = { RoleText(stringResource(R.string.topics), WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1) })
@@ -172,23 +167,10 @@ fun TopicsScreen(topics: TopicReads, onBack: () -> Unit, onTopic: (String) -> Un
   ) { bars ->
     LoadView(load, retry = { tries++ }, Modifier.fillMaxSize().padding(bars)) { all ->
       val typed = query.trim()
-      val ofKind = kind?.let { k -> all.filter { it.kind == k } } ?: all
-      val shown = if (typed.isEmpty()) ofKind else ofKind.filter { it.title.contains(typed, ignoreCase = true) }
-      val kinds = SubjectKind.entries.filter { k -> all.any { it.kind == k } }
+      val shown = if (typed.isEmpty()) all else all.filter { it.title.contains(typed, ignoreCase = true) }
       LazyColumn(Modifier.fillMaxSize(), contentPadding = bars) {
         item(key = "field") {
           SearchField(query, { query = it }, prompt = stringResource(R.string.find_a_topic), onSubmit = {}, modifier = Modifier.padding(horizontal = WSTokens.Space.pageMargin))
-        }
-        if (kinds.size > 1) {
-          item(key = "kinds") {
-            Row(
-              Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.sm),
-              horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-            ) {
-              Chip(stringResource(R.string.all), kind == null, { kind = null })
-              for (k in kinds) Chip(stringResource(k.title), kind == k, { kind = k })
-            }
-          }
         }
         if (shown.isEmpty()) {
           item(key = "empty") { EmptyState(stringResource(R.string.no_results_for, typed), Modifier.padding(WSTokens.Space.lg)) }
@@ -198,12 +180,3 @@ fun TopicsScreen(topics: TopicReads, onBack: () -> Unit, onTopic: (String) -> Un
     }
   }
 }
-
-/** A kind's name, as its chip says it. */
-val SubjectKind.title: Int
-  get() =
-    when (this) {
-      SubjectKind.Topic -> R.string.topics
-      SubjectKind.Theme -> R.string.themes
-      SubjectKind.Figure -> R.string.figures
-    }

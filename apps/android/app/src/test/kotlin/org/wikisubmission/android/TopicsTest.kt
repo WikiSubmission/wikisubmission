@@ -13,9 +13,9 @@ import org.wikisubmission.android.features.topics.TopicPage
 class TopicsTest {
   private fun subject(slug: String, kind: SubjectKind) = Subject(slug, slug, kind, 1, 0, 0)
 
-  @Test fun theGridTakesEachKindInTurn() {
-    val all = listOf(subject("t1", SubjectKind.Topic), subject("t2", SubjectKind.Topic), subject("t3", SubjectKind.Topic), subject("h1", SubjectKind.Theme), subject("f1", SubjectKind.Figure))
-    assertEquals(listOf("t1", "h1", "f1", "t2", "t3"), ExploreDraw.mixed(all).map { it.slug })
+  @Test fun theGridDrawsEveryKindTogether() {
+    val all = listOf(subject("t1", SubjectKind.Topic), subject("h1", SubjectKind.Theme), subject("f1", SubjectKind.Figure))
+    assertEquals(all.toSet(), ExploreDraw.drawn(all, kotlin.random.Random(7)).toSet())
   }
 
   @Test fun theGridHoldsTwoDozenAtMost() {

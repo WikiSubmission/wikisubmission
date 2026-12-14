@@ -16,17 +16,13 @@ import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 
 /**
- * A kind of subject, as the iOS app's `SubjectKind`: the Library's topics, the book's themes, or
- * its figures, each with the tones its tiles take in turn, in an order of its own so no two rows
- * read as one.
+ * A kind of subject as stored: the Library's topics, the book's themes, or its figures. The app
+ * makes no distinction among them on screen; a page reads it only for what it holds.
  */
-enum class SubjectKind(val wire: String, private val tones: List<Tone>) {
-  Topic("topic", WSTokens.Color.run { listOf(tileTeal, tileRose, tileIndigo, tileAmber, tilePlum, tileSage) }),
-  Theme("theme", WSTokens.Color.run { listOf(tileIndigo, tileTeal, tileSage, tileAmber, tileRose, tilePlum) }),
-  Figure("figure", WSTokens.Color.run { listOf(tileAmber, tilePlum, tileTeal, tileRose, tileIndigo, tileSage) });
-
-  /** The tone of the kind's tile at `index` in its row or grid. */
-  fun tone(index: Int): Tone = tones[index % tones.size]
+enum class SubjectKind(val wire: String) {
+  Topic("topic"),
+  Theme("theme"),
+  Figure("figure");
 
   companion object {
     /** A subject's kind as stored; one stored before topics had kinds is a topic. */
@@ -169,25 +165,24 @@ class TopicReads(private val tables: Tables) {
 }
 
 /**
- * What the Explore grid holds, as the iOS app's `ExploreGrid.drawn`: two dozen at random, each
- * kind's in turn so the three mix, then in an order of chance.
+ * The tones subjects' tiles take in turn by place, as the iOS app's `SubjectTones`, so a row or a
+ * grid never sets one color twice running. Every topic, theme and figure takes the same turn.
+ */
+object SubjectTones {
+  private val tones = WSTokens.Color.run { listOf(tileTeal, tileRose, tileIndigo, tileAmber, tilePlum, tileSage) }
+
+  /** The tone of the tile at `index` in its row or grid. */
+  fun tone(index: Int): Tone = tones[index % tones.size]
+}
+
+/**
+ * What the Explore grid holds, as the iOS app's `ExploreGrid.drawn`: two dozen at random, every
+ * kind together, in an order of chance.
  */
 object ExploreDraw {
   const val COUNT = 24
 
-  fun drawn(all: List<Subject>, random: kotlin.random.Random = kotlin.random.Random): List<Subject> = mixed(all.shuffled(random)).shuffled(random)
-
-  /** Each kind's subjects in turn, a topic, a theme, a figure and again, up to `COUNT`. */
-  fun mixed(all: List<Subject>): List<Subject> {
-    val kinds = SubjectKind.entries.map { kind -> all.filter { it.kind == kind } }
-    val result = mutableListOf<Subject>()
-    var index = 0
-    while (result.size < COUNT && kinds.any { it.size > index }) {
-      for (subjects in kinds) if (index < subjects.size && result.size < COUNT) result += subjects[index]
-      index++
-    }
-    return result
-  }
+  fun drawn(all: List<Subject>, random: kotlin.random.Random = kotlin.random.Random): List<Subject> = all.shuffled(random).take(COUNT)
 
   /** The grid as drawn this launch, kept until the shuffle draws again. */
   var kept: List<Subject> = emptyList()

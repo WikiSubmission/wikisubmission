@@ -107,7 +107,7 @@ import org.wikisubmission.android.features.settings.supportLetter
 import org.wikisubmission.android.features.settings.version
 import org.wikisubmission.android.features.settings.writeReview
 import org.wikisubmission.android.features.topics.Subject
-import org.wikisubmission.android.features.topics.SubjectKind
+import org.wikisubmission.android.features.topics.SubjectTones
 import org.wikisubmission.android.features.topics.TopicReads
 import org.wikisubmission.android.features.topics.TopicTile
 import org.wikisubmission.tokens.LocalDarkAppearance
@@ -348,7 +348,7 @@ private fun SubjectWall(topics: TopicReads, ways: ExploreWays) {
   if (shown.isEmpty()) return
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     RowShelf(shown.withIndex().toList(), key = { it.value.slug }, rows = 3) { (place, subject: Subject) ->
-      TopicTile(subject.title, SubjectKind.Topic.tone(place), Modifier.fillMaxWidth()) { ways.onTopic(subject.slug) }
+      TopicTile(subject.title, SubjectTones.tone(place), Modifier.fillMaxWidth()) { ways.onTopic(subject.slug) }
     }
     Box(Modifier.padding(horizontal = WSTokens.Space.pageMargin)) {
       GlassAction(stringResource(R.string.view_all), R.drawable.chevron_forward, ways.onTopics)

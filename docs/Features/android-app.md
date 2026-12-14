@@ -569,7 +569,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   where the iOS app's opens a context menu; Android has no leading swipe, so the menu alone
   reaches the editor.
 - 2026-12-11: Explore is the iOS app's (`features/topics`): the grid on the Quran's front in
-  the band after Appendices, a draw of two dozen taking topics, themes and figures in turn,
+  the band after Appendices, a draw of two dozen at random from every subject,
   shuffled and kept while the app runs; Explore all lists every subject. A subject opens its
   page on the room's stack, at `/quran/topics/<slug>`, where the iOS app's opens the same page.
   A work, which Android has no screen for, opens on the site, as History's do.

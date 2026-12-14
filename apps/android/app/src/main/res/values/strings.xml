@@ -345,8 +345,6 @@
   <string name="shuffle">Shuffle</string>
   <string name="explore_all">Explore all</string>
   <string name="topics">Topics</string>
-  <string name="themes">Themes</string>
-  <string name="figures">Figures</string>
   <string name="find_a_topic">Find a topic</string>
   <string name="topic_statements">%1$s, %2$d statements</string>
   <string name="overview">Overview</string>

@@ -41,6 +41,7 @@ import org.wikisubmission.android.features.library.WorkExtras
 import org.wikisubmission.android.features.library.WorkShelf
 import org.wikisubmission.android.features.quran.Citations
 import org.wikisubmission.android.features.topics.Subject
+import org.wikisubmission.android.features.topics.SubjectTones
 import org.wikisubmission.android.features.topics.TopicTile
 import android.content.Intent
 import android.net.Uri
@@ -856,7 +857,7 @@ private fun Results(
           // As the Quran tab's subjects stand: a row of tiles in each kind's tones.
           item(key = "topics") {
             CardShelf(outcome.topics, wide = false) { subject, modifier ->
-              TopicTile(subject.title, subject.kind.tone(outcome.topics.indexOf(subject)), modifier) { onTopic(subject.slug) }
+              TopicTile(subject.title, SubjectTones.tone(outcome.topics.indexOf(subject)), modifier) { onTopic(subject.slug) }
             }
           }
         }

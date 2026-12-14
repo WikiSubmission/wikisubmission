@@ -39,11 +39,10 @@ import {
   SearchExamples,
   SearchOptions,
 } from "../../../components/search-options";
-import { ANSWERING_PROMPT, ASK_ACTION, DEEPER_COST, HELD_PROMPT } from "../../../content/assistant";
+import { ANSWERING_PROMPT, ASK_ACTION, HELD_PROMPT } from "../../../content/assistant";
 import { EXAMPLES } from "../../../content/search";
 import { aiConfigured } from "../../../lib/ai";
 import { focusComposerField, onChatDraft, sendToChat } from "../../../lib/ai/chat-composer";
-import { useFast } from "../../../lib/ai/chat-fast";
 import {
   type ChatPhase,
   chatPrompt,
@@ -289,7 +288,6 @@ export function ReaderDock({
   // Composing: the composer was asked for on the way to the chat, which has not arrived yet.
   const [composing, setComposing] = useState(false);
   const chatting = place.kind === "chat" || composing;
-  const [fast, setFast] = useFast();
   const phase = useChatPhase();
   // The work or the verse a chat was begun about, which its prompt names.
   const subject = useChatSubject();
@@ -534,9 +532,9 @@ export function ReaderDock({
           ) : null
         }
         onCloseTray={closeTray}
-        // The kept pages stand after the capsule, as the app's tabs do; in the chat the switch
-        // between quick and deep answers stands before them, and while an answer is on its way,
-        // the way to stop it before that. The languages do not apply in the chat.
+        // The kept pages stand after the capsule, as the app's tabs do; in the chat, while an
+        // answer is on its way, the way to stop it before them. How deep an answer goes is chosen
+        // in the chat's toolbar and under its invitation. The languages do not apply in the chat.
         trailing={
           chatting || keepsTabs ? (
             <HStack>
@@ -544,19 +542,6 @@ export function ReaderDock({
                 <DockButton aria-label="Stop the answer" title="Stop" onClick={stop}>
                   <StopGlyph />
                 </DockButton>
-              ) : null}
-              {chatting ? (
-                <DockToggle
-                  pressed={fast}
-                  onClick={() => setFast(!fast)}
-                  glyph={<BoltGlyph />}
-                  label="Fast"
-                  title={
-                    fast
-                      ? "Fast. Quicker answers; turn off for deeper ones"
-                      : `Fast off. ${DEEPER_COST}`
-                  }
-                />
               ) : null}
               {keepsTabs ? (
                 <DockTabsButton

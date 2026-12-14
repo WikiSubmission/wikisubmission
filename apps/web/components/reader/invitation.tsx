@@ -12,10 +12,13 @@ export function Invitation({
   title,
   tries,
   anchored = false,
+  under,
   children,
 }: {
   glyph: ReactNode;
   title: string;
+  /** What stands under the title, before the chips: the chat's answer mode. */
+  under?: ReactNode;
   /** The chips: examples to search or to ask. */
   tries: ReactNode;
   /**
@@ -32,6 +35,7 @@ export function Invitation({
           {glyph}
         </Text>
         <Text font="hero">{title}</Text>
+        {under ? <div className="pt-sm">{under}</div> : null}
       </VStack>
       <HStack spacing="xs" wrap className="justify-center">
         {tries}

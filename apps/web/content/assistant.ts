@@ -88,10 +88,15 @@ export const STILL_WORKING = "Still working. Some answers take a minute.";
 /** What Fast off costs, beside the switch and in the chat's note while it is off. */
 export const DEEPER_COST = "Deeper answers can take longer, and a day allows only a few.";
 
-/** The chat's note while Fast is off: plainly what is on for a member, and that a guest has no deeper answers. */
-export const FAST_OFF = {
-  member: "Deeper answers are turned on, and can take longer.",
-  guest: "Fast is off. Deeper answers need an account, so yours stay fast.",
+/** How deep the next answer goes, as the app's mode menu names it. */
+export const ANSWER_MODE = {
+  label: "Answer mode",
+  fast: "Fast",
+  fastNote: "Quick answers",
+  deeper: "Deeper",
+  deeperNote: "Reads more before it answers, slower",
+  left: (n: number) =>
+    n === 0 ? "No deeper answers left today" : `${n} deeper answers left today`,
 } as const;
 
 /** An answer that failed partway: the words written so far stand above this. */

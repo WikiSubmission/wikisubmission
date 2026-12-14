@@ -163,13 +163,15 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   once more joined with the last question asked. The prompt says the question just asked
   governs and earlier turns are context for it.
 - **Answering.** A chat thinks first and may search the library again, search the positions or
-  read verses in full before it answers. **Fast**, the bolt in the dock while the chat is open,
-  is on by default: Haiku 5.5 answers at low effort in two tool rounds at most (`FAST` in
+  read verses in full before it answers. The answer mode, **Fast** or **Deeper**, is a menu for
+  a signed-in reader (`AnswerMode`), as the apps set it: a pill under "Ask anything." before the
+  first question and the bolt or bulb in the chat's toolbar, each choice with its line and the
+  deeper answers left today beneath. Fast is the default, and a guest's answers are always fast: Haiku 5.5 answers at low effort in two tool rounds at most (`FAST` in
   `wikisubmission.ts`), within 120 seconds and 12,000 tokens a round. Off, for a signed-in
   reader, Sonnet 5.5 is shown six more passages and two more positions, may take six rounds,
-  thinks at high effort, and has 240 seconds and 24,000 tokens a round (`DEEP`). The chat's foot
-  says what Fast off costs (`FAST_OFF`, `DEEPER_COST` in `apps/web/content/assistant.ts`). The
-  choice is remembered in the browser and sent with each message (`deep: true`). The overview is
+  thinks at high effort, and has 240 seconds and 24,000 tokens a round (`DEEP`). The search's
+  dock keeps its Fast switch for its own answers (`DEEPER_COST` in
+  `apps/web/content/assistant.ts`). The choice is remembered in the browser and sent with each message (`deep: true`). The overview is
   one quick answer from Haiku 5.5, with thinking off. The details are in `ai-library.md`.
 - **Streaming.** The chat asks with `stream=1` and the function answers in newline-delimited
   JSON: `text` parts to append, a `reset` when text turns out not to be the answer, then `done`

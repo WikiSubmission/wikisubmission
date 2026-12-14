@@ -71,6 +71,7 @@ export {
   CloseGlyph,
   ComposeGlyph,
   CopyGlyph,
+  DeeperGlyph,
   DocumentGlyph,
   DownloadGlyph,
   EditGlyph,

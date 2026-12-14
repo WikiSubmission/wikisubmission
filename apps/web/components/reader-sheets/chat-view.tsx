@@ -37,7 +37,6 @@ import {
   ANSWERING_PROMPT,
   ASSISTANT,
   CUT_SHORT,
-  FAST_OFF,
   FOLLOW_UPS,
   STILL_WORKING,
   STOPPED,
@@ -80,6 +79,7 @@ import { Invitation } from "../reader/invitation";
 import { ScopeMenu } from "../search-options";
 import { plainOf } from "./ai-markup";
 import { AiSources, AiText } from "./ai-text";
+import { AnswerMode } from "./answer-mode";
 import { AskedQuestion, ChatAttachment } from "./chat-attachment";
 import { ChatHistory } from "./chat-history";
 import { ShareChat, ShareChatDialog, ShareGuestChat, ShareGuestChatDialog } from "./share-chat";
@@ -223,7 +223,7 @@ export function ChatView({
   // the question that carried it, each question shown as it was typed (`shownQuestions`).
   const attached = chatSubject(chat);
   const questions = shownQuestions(chat.messages, attached);
-  const [fast, setFast] = useFast();
+  const [, setFast] = useFast();
   const path = usePathname();
   const reader = inWork(quranWork, path);
   const [now, setNow] = useState(0);
@@ -350,6 +350,8 @@ export function ChatView({
                   : "Save this chat"}
             </PageSheetAction>
           ) : null}
+          {/* How deep the next answer goes, the same menu as under the invitation. */}
+          {viewer ? <AnswerMode face="glyph" allowance={allowance} /> : null}
           {viewer ? (
             <PageSheetButton aria-label="History" title="History" onClick={() => setHistory(true)}>
               <HistoryGlyph />
@@ -468,6 +470,8 @@ export function ChatView({
           // A chat begun from a work's page, a verse or a sura names it, as the app's does, with
           // no stop after the title, which may carry its own punctuation.
           title={subject ? chatPrompt("empty", subject) : `${chatPrompt("empty")}.`}
+          // The answer mode named before the first question, as the app's does, for an account.
+          under={viewer ? <AnswerMode face="pill" allowance={allowance} /> : null}
           // Buttons, not links: a link here would also be followed by the frame, sending twice.
           // A verse's or a sura's questions keep their order, so they wrap as they come rather
           // than as bricks.
@@ -608,21 +612,13 @@ export function ChatView({
         </>
       )}
       {/* The foot of the sheet, just above the dock, however short the conversation: it reaches
-          into the room the sheet keeps for the dock, so it reads as the composer's own. First,
-          before anything is asked, what the chat was begun about as an attachment waiting to be
-          sent, its dismiss letting the subject go; then what Fast off costs. Where a chat is kept
-          goes without saying. It keeps the composer's width, the reading column, narrower than
-          the chat's own: the attachment's edge is the composer's edge. */}
-      {(!history && count === 0 && attached) || !(fast || whoLoading) ? (
+          into the room the sheet keeps for the dock, so it reads as the composer's own. Before
+          anything is asked, what the chat was begun about as an attachment waiting to be sent,
+          its dismiss letting the subject go. It keeps the composer's width, the reading column,
+          narrower than the chat's own: the attachment's edge is the composer's edge. */}
+      {!history && count === 0 && attached ? (
         <VStack spacing="sm" width="reading" className="-mb-sm mx-auto mt-auto w-full">
-          {!history && count === 0 && attached ? (
-            <ChatAttachment subject={attached} onDismiss={releaseUnaskedSubject} />
-          ) : null}
-          {fast || whoLoading ? null : (
-            <Text font="caption" className="text-center">
-              {viewer ? FAST_OFF.member : FAST_OFF.guest}
-            </Text>
-          )}
+          <ChatAttachment subject={attached} onDismiss={releaseUnaskedSubject} />
         </VStack>
       ) : null}
     </VStack>

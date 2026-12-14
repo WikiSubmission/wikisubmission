@@ -43,6 +43,7 @@ import {
   InformationCircleIcon as InformationCircleIconDrawn,
   KeyIcon as KeyIconDrawn,
   LanguageIcon as LanguageIconDrawn,
+  LightBulbIcon as LightBulbIconDrawn,
   ListBulletIcon as ListBulletIconDrawn,
   MagnifyingGlassIcon as MagnifyingGlassIconDrawn,
   MapPinIcon as MapPinIconDrawn,
@@ -140,6 +141,7 @@ const Bars2Icon = sprite("bars-2", Bars2IconDrawn);
 const Bars3Icon = sprite("bars-3", Bars3IconDrawn);
 const BellIcon = sprite("bell", BellIconDrawn);
 const BoltIcon = sprite("bolt", BoltIconDrawn);
+const LightBulbIcon = sprite("light-bulb", LightBulbIconDrawn);
 const BookmarkIcon = sprite("bookmark", BookmarkIconDrawn);
 const BookOpenIcon = sprite("book-open", BookOpenIconDrawn);
 const BuildingLibraryIcon = sprite("building-library", BuildingLibraryIconDrawn);
@@ -363,6 +365,13 @@ export function PhotoGlyph({ color, className, ...props }: GlyphProps) {
 export function BoltGlyph({ color, className, ...props }: GlyphProps) {
   return (
     <BoltIcon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />
+  );
+}
+
+/** A bulb: the deeper of two ways to answer, which reads more before it answers. */
+export function DeeperGlyph({ color, className, ...props }: GlyphProps) {
+  return (
+    <LightBulbIcon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />
   );
 }
 

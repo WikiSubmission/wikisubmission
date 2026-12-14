@@ -30,7 +30,7 @@ enum Route: Hashable {
   case topic(String)
   /// Every topic, found by name (`TopicsView`), narrowed to a kind where the way there was that
   /// kind's own (its sheet), else all of them.
-  case topics(SubjectKind? = nil)
+  case topics
   /// The communities, physical and online, narrowed to a region by id where the way there was the
   /// region's own (Explore's row of it), else all of them.
   case communities
@@ -241,7 +241,7 @@ enum Route: Hashable {
     case .library(let section, let series): LibraryHome(section: section, series: series)
     case .work(let slug, let page, let at, let part): WorkView(slug: slug, page: page, at: at, part: part)
     case .topic(let slug): TopicView(slug: slug)
-    case .topics(let kind): TopicsView(kind: kind)
+    case .topics: TopicsView()
     case .communities: CommunitiesHome()
     // A vicinity lives at a community's address, told apart by the hyphen its id holds.
     case .community(let id):

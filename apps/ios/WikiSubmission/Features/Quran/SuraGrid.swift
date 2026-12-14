@@ -1,11 +1,10 @@
 import SwiftUI
 import WSTokens
 
-/// One of the book's shelves: the suras, the introduction and the appendices, the subjects of one
-/// kind (the Library's topics, the themes or the figures), or every subject together (Explore's).
+/// One of the book's shelves: the suras, the introduction and the appendices, or every subject
+/// together (Explore's).
 enum BookShelf: Hashable, Identifiable {
   case chapters, documents, subjects
-  case topics(SubjectKind)
 
   var id: Self { self }
 
@@ -14,15 +13,7 @@ enum BookShelf: Hashable, Identifiable {
     case .chapters: String(localized: "Chapters")
     case .documents: String(localized: "Appendices")
     case .subjects: String(localized: "Explore")
-    case .topics(let kind): kind.title
     }
-  }
-
-  /// Whether it holds one kind of subject (topics, themes or figures), which takes the system's
-  /// large title and the way to its list, rather than the book's own texts or every subject.
-  var subjects: Bool {
-    if case .topics = self { return true }
-    return false
   }
 
   /// What the sheet's field asks for, where its cards are found by name or number.
@@ -30,8 +21,7 @@ enum BookShelf: Hashable, Identifiable {
     switch self {
     case .chapters: "Number or name"
     case .documents: "Number or title"
-    case .subjects: "Topic, theme or figure"
-    case .topics: nil
+    case .subjects: "Find a subject"
     }
   }
 }
@@ -89,21 +79,13 @@ struct BookSheet: View {
         }
       }
       .navigationTitle(shelf.title)
-      // A kind of subject takes the system's own title, large over its cards; the book's shelves
-      // stay inline over their search field.
-      .navigationBarTitleDisplayMode(shelf.subjects ? .automatic : .inline)
+      // Inline over the search field.
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
         if shelf == .chapters {
           ToolbarItem(placement: .topBarTrailing) {
             SuraOrderMenu(order: $order)
-          }
-        }
-        if case .topics(let kind) = shelf {
-          // A list, not a search: every topic in a row each, found by name there, opening on
-          // this sheet's kind.
-          ToolbarItem(placement: .topBarTrailing) {
-            Button("All topics", systemImage: "list.bullet") { go(.topics(kind)) }
           }
         }
       }
@@ -127,7 +109,6 @@ struct BookSheet: View {
     switch shelf {
     case .chapters, .documents: rows
     case .subjects: if listed { rows } else { cards }
-    case .topics: cards
     }
   }
 
@@ -165,8 +146,6 @@ struct BookSheet: View {
             .listRowInsets(EdgeInsets())
         }
       }
-    case .topics:
-      EmptyView()
     }
   }
 
@@ -192,9 +171,7 @@ struct BookSheet: View {
           // Set as rows (`shown`).
           EmptyView()
         case .subjects:
-          TopicGrid(kind: nil, query: query) { go(.topic($0)) }
-        case .topics(let kind):
-          TopicGrid(kind: kind) { go(.topic($0)) }
+          TopicGrid(query: query) { go(.topic($0)) }
         }
       }
       .pageMargins()

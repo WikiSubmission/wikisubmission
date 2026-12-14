@@ -261,8 +261,7 @@ struct ExploreHome: View {
                 choices: [
                   RowChoice(id: BookShelf.chapters, title: String(localized: "Chapters")),
                   RowChoice(id: .documents, title: String(localized: "Appendices")),
-                  // Explore, not Topics, which would only repeat its first row's name.
-                  RowChoice(id: .topics(.topic), title: String(localized: "Explore")),
+                  RowChoice(id: .subjects, title: String(localized: "Explore")),
                 ],
                 chosen: bookShelf
               ) { shelf in choose(.book) { bookShelf = shelf } }
@@ -283,9 +282,9 @@ struct ExploreHome: View {
                   DocumentCards(documents: documents)
                 }
                 .task { await catalog.loadDocuments() }
-              case .topics, .subjects:
-                // The subjects as the row's own, its kinds a step closer under the book's choice.
-                TopicShelves(title: nil, browse: false)
+              case .subjects:
+                // The subjects as the row's own, a step closer under the book's choice.
+                TopicShelves()
                   .padding(.top, -WSTokens.Space.xs)
               }
             }

@@ -597,13 +597,12 @@ struct SearchHome: View {
       TitledSection {
         SectionTitle(text: String(localized: "Topics"))
       } rows: {
-        // As the Quran tab's subjects stand: a row of plain tiles in each kind's tones, a theme or
-        // a figure saying so at its foot, set as Works' shelf is here.
+        // As the Quran tab's subjects stand: a row of plain tiles in the subjects' tones, set as
+        // Works' shelf is here.
         Shelf(size: .tiles) {
           ForEach(Array(topics.enumerated()), id: \.element.id) { index, topic in
-            let kind = SubjectKind(rawValue: topic.kind ?? "topic") ?? .topic
             Button { open(.topic(topic.slug)) } label: {
-              TopicTile(title: topic.title, note: kind == .topic ? "" : Self.kindLabel(topic.kind), tone: kind.tone(index))
+              TopicTile(title: topic.title, note: "", tone: SubjectTones.tone(index))
             }
             .cardLink()
             .shelfItem(.tiles)
@@ -903,14 +902,6 @@ struct SearchHome: View {
 
   /// Opens a result, kept in history with the search it came from.
   /// What a named topic is, beside its name, as the site's search says it.
-  private static func kindLabel(_ kind: String?) -> String {
-    switch kind {
-    case "theme": String(localized: "Theme")
-    case "figure": String(localized: "Figure")
-    default: String(localized: "Topic")
-    }
-  }
-
   private func open(_ route: Route) {
     if let path = route.sitePath { History.shared.opened(path, from: searched ?? query) }
     router.show(route)

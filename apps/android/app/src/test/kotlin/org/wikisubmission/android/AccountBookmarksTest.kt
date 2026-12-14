@@ -30,6 +30,8 @@ class AccountBookmarksTest {
     val rows = mutableListOf<Bookmark>()
     val calls = mutableListOf<String>()
     var reachable = true
+    /** Runs while a page is read, after the page was taken: a change landing mid-read. */
+    var duringRead: (suspend () -> Unit)? = null
 
     override suspend fun keep(bookmark: Bookmark, exact: Boolean) {
       if (!reachable) throw IOException("offline")
@@ -50,7 +52,9 @@ class AccountBookmarksTest {
 
     override suspend fun page(from: Int, size: Int): List<Bookmark> {
       if (!reachable) throw IOException("offline")
-      return rows.sortedByDescending { Instant.parse(it.createdAt) }.drop(from).take(size)
+      val page = rows.sortedByDescending { Instant.parse(it.createdAt) }.drop(from).take(size)
+      duringRead?.also { duringRead = null }?.invoke()
+      return page
     }
   }
 
@@ -69,6 +73,21 @@ class AccountBookmarksTest {
     assertEquals(listOf("36", "2:255", "1:1"), bookmarks.list.value.map { it.ref })
     assertTrue(table.calls.contains("set 2:255 2026-12-10T08:00:00Z"))
     assertEquals(emptyList<Bookmarks.Pending>(), bookmarks.pending())
+  }
+
+  @Test fun aChangeTheAccountTookWhileItsListWasReadStaysOnThePhone() = runTest {
+    val table = Table()
+    val bookmarks = launch()
+    bookmarks.signedIn(table)
+    // Kept, sent and taken by the account after the page was read, before the read ends.
+    table.duringRead = {
+      bookmarks.toggle(Bookmark.Kind.Verse, "55:13")
+      repeat(5) { kotlinx.coroutines.yield() }
+    }
+    bookmarks.sync(table)
+    assertEquals(listOf("55:13"), table.rows.map { it.ref })
+    assertEquals(emptyList<Bookmarks.Pending>(), bookmarks.pending())
+    assertEquals(listOf("55:13"), bookmarks.list.value.map { it.ref })
   }
 
   @Test fun aChangeMadeOfflineWaitsAndGoesAtTheNextSync() = runTest {

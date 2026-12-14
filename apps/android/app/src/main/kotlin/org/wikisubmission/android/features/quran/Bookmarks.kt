@@ -245,21 +245,36 @@ class Bookmarks(
         Change.Remove -> send(to, Change.Remove, key.first, key.second, retry = true) { to.remove(key.first, key.second) }.join()
       }
     }
+    synchronized(this) { settledWhileReading = mutableSetOf() }
     val rows = mutableListOf<Bookmark>()
-    while (true) {
-      val page = to.page(rows.size, PAGE)
-      rows += page
-      if (page.size < PAGE) break
+    val crossed: Set<Pending>
+    try {
+      while (true) {
+        val page = to.page(rows.size, PAGE)
+        rows += page
+        if (page.size < PAGE) break
+      }
+    } finally {
+      crossed = synchronized(this) { settledWhileReading.orEmpty().also { settledWhileReading = null } }
     }
     if (account !== to) return state.value.size
-    val still = pending()
+    // A change the account took while its list was read counts as still pending: the read may have
+    // begun before it landed.
+    val still = pending() + crossed
     val removed = still.filter { it.change == Change.Remove }.map { it.kind to it.ref }.toSet()
     val added = still.filter { it.change == Change.Add }.map { it.kind to it.ref }.toSet()
+    val edited = still.filter { it.change == Change.Edit }.map { it.kind to it.ref }.toSet()
     val merged = rows.filter { Bookmark.isValid(it.kind, it.ref) && it.at != null && (it.kind to it.ref) !in removed }.toMutableList()
     // Read again: one kept while the account was read is on the phone, and stays only while its
-    // add is pending, so a removal on the site stands.
+    // add is pending, so a removal on the site stands; one edited here that the account has not
+    // taken stands over its row, as on iOS.
     for (bookmark in state.value) {
-      if (merged.none { it.kind == bookmark.kind && it.ref == bookmark.ref } && (bookmark.kind to bookmark.ref) in added) merged += bookmark
+      val at = merged.indexOfFirst { it.kind == bookmark.kind && it.ref == bookmark.ref }
+      if (at >= 0) {
+        if ((bookmark.kind to bookmark.ref) in edited) merged[at] = bookmark
+      } else if ((bookmark.kind to bookmark.ref) in added) {
+        merged += bookmark
+      }
     }
     val seen = mutableSetOf<Pair<Bookmark.Kind, String>>()
     write(merged.filter { seen.add(it.kind to it.ref) }.sortedByDescending { it.at })
@@ -310,7 +325,11 @@ class Bookmarks(
     synchronized(this) {
       val left = pending().filterNot { it == change }
       if (left.isEmpty()) store.forget(PENDING) else store.keep(PENDING, json.encodeToJsonElement(left))
+      settledWhileReading?.add(change)
     }
+
+  /** The changes the account took while its list was being read, null while none is. */
+  private var settledWhileReading: MutableSet<Pending>? = null
 
   /**
    * Sends a change after every earlier one, and settles it when it went through, the account is

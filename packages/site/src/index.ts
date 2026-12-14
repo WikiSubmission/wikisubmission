@@ -134,6 +134,7 @@ export const site = {
   discord: "https://discord.gg/ArTXN6cwtk",
   /** The giving page, with the organization's fundraisers and records. */
   donate: "/donate",
+  appAvailability: "Available on iPhone and iPad. Coming soon to Android.",
   appStore: "https://apps.apple.com/app/id6444260632",
   /** What we make to install: the app, and the bot a server adds. */
   apps: "/apps",
@@ -262,7 +263,7 @@ const groups: SiteGroup[] = [
       {
         label: "Apps",
         href: site.apps,
-        description: "The app for iPhone and iPad, and the bot for Discord.",
+        description: "iPhone, iPad, and Discord. Android is coming soon.",
         status: "live",
       },
     ],

@@ -25,8 +25,9 @@ import {
 import black from "@ws/ui/assets/badges/uptimerobot-black.svg";
 import white from "@ws/ui/assets/badges/uptimerobot-white.svg";
 import Image from "next/image";
-import { AppStoreBadge } from "./app-store-badge";
+import { AppButtons } from "./app-store-badge";
 import { Mark } from "./mark";
+import { FooterDownloads } from "./site-footer";
 
 /* A 32 row on a phone so each link is a comfortable target; from the narrow breakpoint the text sets the height. */
 const navLink = "min-h-hit-sm md:min-h-0";
@@ -99,11 +100,13 @@ function Identity() {
   );
 }
 
-/** The App Store badge and the social marks, in the ink, each a 44 target. */
+/** The app buttons and the social marks, in the ink, each a 44 target. */
 function Places() {
   return (
-    <VStack alignment="leading" className="md:items-end">
-      <AppStoreBadge />
+    <VStack alignment="leading" className="lg:items-end">
+      <FooterDownloads>
+        <AppButtons />
+      </FooterDownloads>
       <ul className="flex items-center" aria-label="Elsewhere">
         {socials.map((s) => (
           <li key={s.id}>
@@ -135,7 +138,7 @@ export function Footer() {
   return (
     <footer>
       <Shell>
-        <div className="grid gap-md pt-section-sm md:grid-cols-[1fr_auto] md:items-start md:gap-xl">
+        <div className="grid gap-md pt-section-sm lg:grid-cols-[1fr_auto] lg:items-start lg:gap-xl">
           <Identity />
           <Places />
         </div>
@@ -178,7 +181,7 @@ export function Footer() {
           })}
         </div>
         {/* Each group as wide as its links, the groups spread across the row and wrapping when it is narrow. */}
-        <div className="hidden md:flex md:flex-wrap md:justify-between md:gap-x-xl md:gap-y-lg md:pt-lg">
+        <div className="hidden md:flex md:flex-wrap md:justify-between md:gap-x-xl md:gap-y-lg md:mt-lg md:border-t md:border-hairline-1 md:pt-lg">
           {liveGroups.map((g) => {
             const title = titleOf(g);
             return (

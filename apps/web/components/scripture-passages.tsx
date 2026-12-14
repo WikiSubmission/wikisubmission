@@ -1,48 +1,48 @@
-import { Text, TextLink, VStack } from "@ws/ui";
+import { ChevronGlyph, Grid, NavLink, Text, VStack } from "@ws/ui";
 import { passages } from "../content/scripture";
 
-/**
- * The one message in the scriptures' own words, a section of its own beneath what the site
- * believes: each passage the original script, the translation and the reference, in one reading
- * column parted by hairlines, the first with none above it so the section opens on its heading.
- * The line under the heading names no count: the passages outnumber the books they come from.
- */
 export function ScripturePassages() {
   return (
     <VStack spacing="lg">
-      <VStack spacing="xs">
-        <Text as="h2" id="passages-title" font="hero">
-          In the scriptures' own words
-        </Text>
-        <Text>One message: each passage in its original language beside the translation.</Text>
-      </VStack>
-      <VStack width="reading">
-        {passages.map((p, i) => (
-          <VStack
+      <Text as="h2" id="passages-title" font="hero" className="scroll-mt-hit-lg">
+        In the scriptures' own words
+      </Text>
+      <div className="divide-y divide-hairline-1 border-t border-hairline-1">
+        {passages.map((p) => (
+          <Grid
             as="figure"
+            cols={2}
             key={p.cite}
-            spacing="md"
-            className={i === 0 ? "pb-lg" : "border-hairline-1 border-t py-lg"}
+            spacing="sm"
+            className="py-lg last:pb-0 md:gap-x-xl"
           >
+            <Text as="figcaption" font="heading" className="md:col-span-2">
+              {p.href ? (
+                <NavLink href={p.href} font="heading" color="primary" className="gap-xs">
+                  {p.cite}
+                  <ChevronGlyph aria-hidden className="heading-chevron" />
+                </NavLink>
+              ) : (
+                p.cite
+              )}
+            </Text>
+            <Text as="blockquote" font="quote">
+              {p.translation}
+            </Text>
             {p.original ? (
               <Text
-                font={p.lang === "ar" ? "arabic" : "label"}
+                font={p.lang === "ar" ? "arabic" : "reading"}
                 color="secondary"
                 dir={p.dir ?? "ltr"}
                 lang={p.lang}
+                className="md:text-right"
               >
                 {p.original}
               </Text>
             ) : null}
-            <Text as="blockquote" font="quote">
-              {p.translation}
-            </Text>
-            <Text as="figcaption" font="subhead" color="tertiary">
-              {p.href ? <TextLink href={p.href}>{p.cite}</TextLink> : p.cite}
-            </Text>
-          </VStack>
+          </Grid>
         ))}
-      </VStack>
+      </div>
     </VStack>
   );
 }

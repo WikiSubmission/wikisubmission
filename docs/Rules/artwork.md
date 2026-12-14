@@ -52,8 +52,8 @@ behind words and not a figure, so these rules govern it.
   on the band or page, never over text or another picture. A stored transparent file has
   `-transparent` in its name.
 - **First use.** The home's beliefs (`apps/web/content/beliefs.ts`, shown by
-  `apps/web/components/beliefs.tsx`): each belief a block with a transparent
-  graphic beside its words, alternating sides, on the page ground, held smaller than its column.
+  `apps/web/components/beliefs.tsx`): each belief has a transparent ink drawing
+  beside its verse number, above the title in the trailing third of the card.
 - **Accent.** Each palette is full color, but one family still leads it. Choose a palette that
   differs from the page's accent moment; violet and rose are the loudest, while indigo, sage and
   plum sit more quietly.

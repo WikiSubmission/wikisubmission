@@ -1,6 +1,6 @@
 import { site } from "@ws/site";
 import { ArrowGlyph, ButtonLink, Feature, Section, Text, VStack } from "@ws/ui";
-import { AppStoreBadge } from "../components/app-store-badge";
+import { AppButtons } from "../components/app-store-badge";
 import { Beliefs } from "../components/beliefs";
 import { PairDevices, SuiteDevices } from "../components/devices";
 import { ScripturePassages } from "../components/scripture-passages";
@@ -45,8 +45,7 @@ export default function Landing() {
       <JsonLd page={meta} />
       <Section padding="lg" backdrop="meridians">
         {/* Centered copy, then the devices beneath it across the column: they are the picture, so
-            they get the room a picture needs rather than a slot beside the text. The App Store
-            badge follows them. */}
+            they get the room a picture needs rather than a slot beside the text. Both platforms follow them. */}
         <VStack spacing="lg" alignment="center">
           <VStack spacing="md" alignment="center" width="narrow" className="text-center">
             <Text as="h1" font="display">
@@ -69,7 +68,7 @@ export default function Landing() {
           {/* The way to the app the devices show, close under them. */}
           <VStack spacing="sm" alignment="center" className="w-full">
             <SuiteDevices lead />
-            <AppStoreBadge />
+            <AppButtons className="justify-center" />
           </VStack>
         </VStack>
       </Section>
@@ -95,15 +94,17 @@ export default function Landing() {
         <ScripturePassages />
       </Section>
 
-      <Section treatment={turn("app")} reveal>
+      <Section treatment={turn("app")} reveal aria-labelledby="app-title">
         <Feature figure={<PairDevices />} picture="trailing">
-          <Text as="h2" font="title">
-            On iPhone and iPad
-          </Text>
-          <Text>The Quran, prayer times, the Library and music, in one app.</Text>
-          <div className="pt-xs">
-            <AppStoreBadge />
-          </div>
+          <VStack spacing="md" className="items-center text-center md:items-start md:text-left">
+            <Text as="h2" id="app-title" font="hero" className="scroll-mt-hit-lg">
+              WikiSubmission on the go
+            </Text>
+            <Text width="status" font="lead">
+              {site.appAvailability}
+            </Text>
+            <AppButtons className="justify-center pt-xs md:justify-start" />
+          </VStack>
         </Feature>
       </Section>
     </main>

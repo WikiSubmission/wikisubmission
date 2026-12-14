@@ -27,7 +27,7 @@ Library. Then come What we believe, the scriptures' own words, and the app.
 
 - **The hero** is centered over the meridians: the line, two calls (Read the Final Testament,
   and Our belief, which goes to `#beliefs-title` with a scroll offset that clears the navbar),
-  and the devices beneath with the App Store badge. The Apps page's link card draws the same
+  and the devices beneath with the App Store badge and Android button. The Apps page's link card draws the same
   suite (`devicesPicture` in `apps/web/lib/meta/card.tsx`).
 - **The Final Testament**: its name with a chevron (`NavLink`), the way to the Quran's front
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
@@ -69,17 +69,15 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   `submission-library.md`); eight works a row, read once a day under the Library's tag
   (`lib/library/front.ts`); then Open the Library. The shelves drawing sits behind the section's
   heading.
-- **What we believe**: every tenet a block of its own (`Belief` in `components/beliefs.tsx`):
-  its title, its sentence and what more is said of it, and its verse, beside an ink graphic
-  (`more` and `graphic` in `content/beliefs.ts`), inverted in dark. They stay in the order
-  given. On a desktop pictures alternate sides; on a phone each picture comes first. A belief
-  without a picture keeps its place.
-- **The passages**, titled "In the scriptures' own words": the original script, the translation
-  and the reference, in one reading column parted by hairlines. A Quran passage links to its
-  verse in the reader. Nothing cycles.
-- **The app** is a `Feature`: the iPad and the iPhone in a hand beside the words and the App
-  Store badge. The devices are the app's own renders, still pictures, light in both
-  appearances. The hero's first is preloaded; the app section's load as they near the screen.
+- **What we believe** shows the eight beliefs in order, two cards across or one on a phone.
+  Each card opens with a linked verse number and a drawing above the title and summary. Read more opens the full
+  explanation in place. Ink drawings invert in dark mode.
+- **The passages** open each row with the reference. The English translation and original
+  sit side by side, stacked on phones. Quran references open the verse in the reader.
+- **The app** pairs the iPad and iPhone picture with the App Store badge and Android button.
+  Both here and at the top, Android opens a coming soon dialog with the web reader link.
+  The pictures stay light in both appearances. The first hero image is preloaded and the
+  closing images load as they approach the screen.
 
 The sections' grounds alternate band and page, the band first under the opening, counted over
 the sections actually shown, so two never meet in one tone where SubmissionAI is left out

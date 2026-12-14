@@ -82,7 +82,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
     case "apps":
       return {
         title: "Apps",
-        line: "The Quran, prayer times, the Library and music, on iPhone and iPad.",
+        line: site.appAvailability,
         devices: await devicesPicture(),
       };
     case "default":

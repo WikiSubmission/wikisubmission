@@ -141,16 +141,23 @@ final class LocalStore {
       guard c.contains(.bookmarks) else { return }
       var items = try c.nestedUnkeyedContainer(forKey: .bookmarks)
       while !items.isAtEnd {
-        // A failed decode leaves the item in place, so it is stepped over as nothing.
+        let at = items.currentIndex
+        // A failed decode leaves the item in place, so it is stepped over as nothing: a null by
+        // its own read, anything else (an object, a string, a number) as a value of any shape.
         guard let bookmark = try? items.decode(Bookmark.self) else {
-          _ = try? items.decode(Skipped.self)
+          if (try? items.decodeNil()) != true { _ = try? items.decode(Skipped.self) }
+          // An item no read could step over ends the list, rather than hold the launch forever.
+          if items.currentIndex == at { break }
           continue
         }
         if Bookmark.isValid(bookmark.kind, bookmark.ref) { bookmarks.append(bookmark) }
       }
     }
 
-    private struct Skipped: Decodable {}
+    /// Any one value, read as nothing.
+    private struct Skipped: Decodable {
+      init(from decoder: Decoder) throws { _ = try decoder.singleValueContainer() }
+    }
   }
 
   static let shared = LocalStore()

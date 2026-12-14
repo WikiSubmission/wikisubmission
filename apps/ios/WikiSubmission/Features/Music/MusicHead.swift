@@ -60,10 +60,11 @@ struct MusicHead: View {
 
 /// A featured track on its card, as the Quran tab's day card stands (`DailyCard`): its artwork
 /// fills the card, shaded toward its foot; a card without artwork is its tone over its pixels,
-/// unshaded, with a note at its top trailing corner. Featured in a clear capsule (Playing while
-/// it plays), the title and who it is by. The card itself is the press, with no Play of its own:
-/// it plays the featured tracks on from it, or plays and pauses the one already playing, as the
-/// site's card does; held, it offers the track's menu (`TrackMenu`).
+/// unshaded, with a note at its top trailing corner. The title and who it is by, under a clear
+/// capsule reading Playing while it plays; otherwise none, since every card here is featured.
+/// The card itself is the press, with no Play of its own: it plays the featured tracks on from
+/// it, or plays and pauses the one already playing, as the site's card does; held, it offers the
+/// track's menu (`TrackMenu`).
 struct FeaturedCard: View {
   let track: Track
   let list: [Track]
@@ -74,11 +75,13 @@ struct FeaturedCard: View {
   var body: some View {
     let playing = live && player.isPlaying
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      Text(playing ? "Playing" : "Featured")
-        .role(WSTokens.Role.caption, weight: .semibold)
-        .padding(.horizontal, WSTokens.Space.sm)
-        .padding(.vertical, WSTokens.Space.xs / 2)
-        .mediaGlass(in: Capsule())
+      if playing {
+        Text("Playing")
+          .role(WSTokens.Role.caption, weight: .semibold)
+          .padding(.horizontal, WSTokens.Space.sm)
+          .padding(.vertical, WSTokens.Space.xs / 2)
+          .mediaGlass(in: Capsule())
+      }
       VStack(alignment: .leading, spacing: WSTokens.Space.xs / 2) {
         Text(verbatim: track.title)
           .role(WSTokens.Role.title)

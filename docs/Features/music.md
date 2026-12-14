@@ -18,7 +18,7 @@ sign in.
   swipes, three or four across a wide screen and nearly a phone's width in the app,
   set close together, each its artwork in the day card's frame (`DayCover`), or without
   artwork its tone unshaded with a note at its top trailing corner, the card itself the press that
-  plays it (or pauses it, its capsule reading Playing), then Favorites and Shuffle in glass
+  plays it (or pauses it), a capsule reading Playing only while it plays, then Favorites and Shuffle in glass
   (`MusicHead`). Then Tracks, the newest first, as compact rows six to a column on a
   wider shelf, each title on one line so the rows stand level across the columns, a
   swipe settling a column on the margin (`TrackShelf`), its heading the way to every track;
@@ -229,6 +229,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-14: At the owner's request, on every platform, a featured card no longer carries a
+  Featured capsule, since the whole shelf is featured; the capsule shows only while it plays.
 - 2026-12-11: At the owner's request, on every platform, Tracks holds six rows to a column in
   place of eight, and the featured cards stand closer still, half of `xs` apart.
 - 2026-12-11: At the owner's request, on both platforms, a featured card without artwork of its

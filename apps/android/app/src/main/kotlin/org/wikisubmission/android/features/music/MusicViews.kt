@@ -458,7 +458,7 @@ fun MusicHead(featured: List<Track>, tracks: List<Track>, favorites: Boolean = t
 /**
  * A featured track on its card, as the iOS app's `FeaturedCard`: its artwork fills the card, shaded
  * toward its foot; a card without artwork is its tone, unshaded, a note at its top trailing corner.
- * Featured in a clear capsule (Playing while it plays), the title and who it is by. The card plays
+ * The title and who it is by, under a clear capsule reading Playing while it plays. The card plays
  * the featured tracks on from it, or plays and pauses the one playing; held, it offers its menu.
  */
 @Composable
@@ -490,14 +490,16 @@ private fun FeaturedCard(track: Track, list: List<Track>, modifier: Modifier) {
         Modifier.align(Alignment.BottomStart).padding(WSTokens.Space.md + WSTokens.Space.xs),
         verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
       ) {
-        RoleText(
-          stringResource(if (playing) R.string.playing else R.string.featured),
-          WSTokens.Role.caption,
-          Modifier.clip(CircleShape).background(Color.White.copy(alpha = CAPSULE)).padding(horizontal = WSTokens.Space.sm, vertical = WSTokens.Space.xs / 2),
-          tone = ink,
-          weight = FontWeight.SemiBold,
-          maxLines = 1,
-        )
+        if (playing) {
+          RoleText(
+            stringResource(R.string.playing),
+            WSTokens.Role.caption,
+            Modifier.clip(CircleShape).background(Color.White.copy(alpha = CAPSULE)).padding(horizontal = WSTokens.Space.sm, vertical = WSTokens.Space.xs / 2),
+            tone = ink,
+            weight = FontWeight.SemiBold,
+            maxLines = 1,
+          )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
           RoleText(track.title, WSTokens.Role.title, Modifier.semantics { heading() }, tone = ink, maxLines = 2)
           RoleText(track.credit, WSTokens.Role.subhead, Modifier.alpha(HELD_BACK), tone = ink, maxLines = 1)

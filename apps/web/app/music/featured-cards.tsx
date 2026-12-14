@@ -21,8 +21,8 @@ import type { Track } from "../../lib/music/catalog";
  * The head of a Music page, as the Quran's front opens: the featured tracks as a row of cards that
  * swipes, the cards close together, each its artwork filling the card in the frame the day's card
  * stands in (`DayCover`), or, without artwork, its tone unshaded with a note at its top trailing
- * corner; Featured in a clear capsule, the title and who it is by; the card itself plays the featured
- * tracks on from it, or pauses the one playing. Beneath, the ways
+ * corner; the title and who it is by, under a clear capsule reading Playing while it plays; the card
+ * itself plays the featured tracks on from it, or pauses the one playing. Beneath, the ways
  * in that need no choosing, in glass: Favorites, on all of Music, and Shuffle, every track in an
  * order of chance. The app's Music tab opens the same (`MusicHead`).
  */
@@ -70,8 +70,8 @@ export function MusicHead({
 
 /**
  * One featured track on its card. The card itself is the press, with no Play of its own: it plays
- * the featured tracks on from this one, or plays and pauses the one already playing, whose
- * capsule reads Playing while it plays.
+ * the featured tracks on from this one, or plays and pauses the one already playing. A capsule reads
+ * Playing while it plays; otherwise none, since every card on the shelf is featured.
  */
 function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track> }) {
   const music = useMusic();
@@ -89,13 +89,15 @@ function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track
       shade={Boolean(track.artwork)}
       mark={track.artwork ? null : <MusicGlyph className="size-icon-lg" />}
     >
-      <div className="day-cover-eyebrow">
-        <span className="day-cover-pill bar-float">
-          <Text as="span" font="caption" weight="semibold" color="primary">
-            {playing ? "Playing" : "Featured"}
-          </Text>
-        </span>
-      </div>
+      {playing ? (
+        <div className="day-cover-eyebrow">
+          <span className="day-cover-pill bar-float">
+            <Text as="span" font="caption" weight="semibold" color="primary">
+              Playing
+            </Text>
+          </span>
+        </div>
+      ) : null}
       <Text as="h3" font="title">
         {/* The title is the card's press; it covers the card. */}
         <button

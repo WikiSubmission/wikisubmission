@@ -12,6 +12,7 @@
       "!packages/tokens/generated",
       "!**/.next",
       "!**/types.gen.ts",
+      "!**/contract.gen.json",
       "!**/Tokens.swift",
       "!packages/ui/assets",
       "!**/*.md",

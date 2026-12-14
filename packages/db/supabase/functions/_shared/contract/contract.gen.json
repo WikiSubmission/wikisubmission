@@ -1,0 +1,195 @@
+{
+  "packs": {
+    "format": 2,
+    "ids": [
+      "quran",
+      "library",
+      "communities",
+      "community-reference",
+      "library-text"
+    ],
+    "tables": {
+      "quran": [
+        "quran_chapters",
+        "quran_verses",
+        "quran_words",
+        "quran_footnotes",
+        "quran_subtitles",
+        "quran_verse_notes",
+        "quran_documents",
+        "quran_document_blocks",
+        "quran_reciters"
+      ],
+      "library": [
+        "library_shelves",
+        "library_catalog",
+        "library_works",
+        "library_resources",
+        "library_topics",
+        "library_work_topics",
+        "library_counts",
+        "library_topic_counts"
+      ],
+      "communities": [
+        "communities",
+        "community_meetups",
+        "locations",
+        "community_locations",
+        "online_communities"
+      ],
+      "community-reference": [
+        "community_areas",
+        "community_meetup_kinds"
+      ],
+      "library-text": [
+        "library_text_parts"
+      ]
+    }
+  },
+  "notifications": {
+    "master": "notify.all",
+    "lead": "notify.prayer.lead",
+    "sound": "notify.sound",
+    "leads": [
+      0,
+      5,
+      10,
+      15,
+      30
+    ],
+    "sounds": [
+      {
+        "id": "brass-chime",
+        "title": "Brass chime"
+      },
+      {
+        "id": "courtyard-bell",
+        "title": "Courtyard bell"
+      },
+      {
+        "id": "gentle-daf",
+        "title": "Gentle daf"
+      },
+      {
+        "id": "lantern-bells",
+        "title": "Lantern bells"
+      },
+      {
+        "id": "oud-and-bells",
+        "title": "Oud and bells"
+      },
+      {
+        "id": "oud-reminder",
+        "title": "Oud reminder"
+      }
+    ],
+    "groups": [
+      "prayer",
+      "fasting",
+      "day",
+      "announcements",
+      "account"
+    ],
+    "switchedGroups": [
+      "prayer",
+      "fasting"
+    ],
+    "streams": [
+      {
+        "key": "prayer.dawn",
+        "group": "prayer",
+        "default": true
+      },
+      {
+        "key": "sunrise",
+        "group": "prayer",
+        "default": false
+      },
+      {
+        "key": "prayer.noon",
+        "group": "prayer",
+        "default": true
+      },
+      {
+        "key": "prayer.afternoon",
+        "group": "prayer",
+        "default": true
+      },
+      {
+        "key": "prayer.sunset",
+        "group": "prayer",
+        "default": true
+      },
+      {
+        "key": "prayer.night",
+        "group": "prayer",
+        "default": true
+      },
+      {
+        "key": "fasting.month",
+        "group": "fasting",
+        "default": true
+      },
+      {
+        "key": "fasting.begin",
+        "group": "fasting",
+        "default": true
+      },
+      {
+        "key": "fasting.break",
+        "group": "fasting",
+        "default": true
+      },
+      {
+        "key": "fasting.destiny",
+        "group": "fasting",
+        "default": true
+      },
+      {
+        "key": "day.verse",
+        "group": "day",
+        "default": true
+      },
+      {
+        "key": "announcements",
+        "group": "announcements",
+        "default": true
+      },
+      {
+        "key": "account",
+        "group": "account",
+        "default": true
+      }
+    ]
+  },
+  "chat": {
+    "maxTurns": 8,
+    "maxTurnChars": 1500
+  },
+  "prayerLabels": [
+    {
+      "event": "dawn",
+      "label": "Dawn"
+    },
+    {
+      "event": "sunrise",
+      "label": "Sunrise"
+    },
+    {
+      "event": "noon",
+      "label": "Noon"
+    },
+    {
+      "event": "afternoon",
+      "label": "Afternoon"
+    },
+    {
+      "event": "sunset",
+      "label": "Sunset"
+    },
+    {
+      "event": "night",
+      "label": "Night"
+    }
+  ]
+}

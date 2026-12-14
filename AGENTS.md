@@ -35,6 +35,7 @@ pnpm db check               # the database checks against the replayed schema; l
 pnpm tokens build           # after any edit to packages/tokens/tokens.json
 pnpm icons                  # the favicon set from the mark, after the mark changes
 pnpm covers                 # the covers' typed map (@ws/ui/covers), after adding or replacing a cover
+pnpm contract               # contract.gen.json, the wire values both apps test against, after a contract change
 pnpm db start               # the local Supabase stack
 pnpm db reset               # replay migrations, then load and check the local data
 pnpm db load                # the load alone, over a schema already replayed
@@ -153,8 +154,8 @@ The corrections made most often, in every kind of session:
 
 - Read `process.env` inside packages. Apps read env and pass values in.
 - Edit a generated file by hand: `types.gen.ts` (both copies), `generated/tokens.css`,
-  `Tokens.swift`, `Tokens.kt`, `covers.gen.ts`. `pnpm check` fails on stale tokens; CI on stale
-  types.
+  `Tokens.swift`, `Tokens.kt`, `covers.gen.ts`, `contract.gen.json`. `pnpm check` fails on stale
+  tokens and a stale contract; CI on stale types.
 - Link, pull from or push to a hosted Supabase project. The stack is self-hosted.
 - Write content in a migration, or change schema in Studio.
 

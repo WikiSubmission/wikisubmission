@@ -13,6 +13,7 @@ struct MusicHead: View {
   @Environment(Player.self) private var player
   @Environment(Router.self) private var router
   @Environment(\.pageMargin) private var margin
+  @Environment(\.screenWidth) private var screenWidth
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
@@ -21,7 +22,13 @@ struct MusicHead: View {
           HStack(spacing: WSTokens.Space.xs / 2) {
             ForEach(featured) { track in
               FeaturedCard(track: track, list: featured)
-                .containerRelativeFrame(.horizontal) { length, _ in length - WSTokens.Space.lg }
+                // Nearly the width on a phone held upright; wider screens set them as the site's
+                // featured row does, three or four across (`tiles`).
+                .containerRelativeFrame(.horizontal) { length, _ in
+                  guard screenWidth != .narrow else { return length - WSTokens.Space.lg }
+                  let share = ShelfSize.tiles.share(screenWidth)
+                  return (length - WSTokens.Space.xs / 2 * (share.rounded(.up) - 1)) / share
+                }
             }
           }
           .scrollTargetLayout()
@@ -131,7 +138,7 @@ struct FeaturedCard: View {
   }
 }
 
-/// Tracks as the Quran tab sets its appendices (`DocumentRows`): compact rows, six to a column,
+/// Tracks as the Quran tab sets its suras (`ChapterGrid`): compact rows, six to a column,
 /// filled a column at a time and scrolling a column at a time, the columns wide enough for a
 /// title on one line, so every row is one height and the columns' rows stand level; each its
 /// artwork, its title and who it is by; a press plays it and the list on from it, a press on the

@@ -15,11 +15,12 @@ sign in.
 ## Where it lives
 
 - /music: set as the Quran's front is. At its head the featured tracks as a row of cards that
-  swipes, set close together, each its artwork in the day card's frame (`DayCover`), or without
+  swipes, three or four across a wide screen and nearly a phone's width in the app,
+  set close together, each its artwork in the day card's frame (`DayCover`), or without
   artwork its tone unshaded with a note at its top trailing corner, the card itself the press that
   plays it (or pauses it, its capsule reading Playing), then Favorites and Shuffle in glass
-  (`MusicHead`). Then Tracks, the newest first, as compact rows six to a column on the
-  appendices' wider shelf, each title on one line so the rows stand level across the columns, a
+  (`MusicHead`). Then Tracks, the newest first, as compact rows six to a column on a
+  wider shelf, each title on one line so the rows stand level across the columns, a
   swipe settling a column on the margin (`TrackShelf`), its heading the way to every track;
   Genres the same way, four to a column; and Artists as a row of pictures. Every artwork and
   genre tile stands inside a hairline rim (`Artwork`, `artworkEdge`).

@@ -9,8 +9,7 @@ import {
   libraryShelves,
   listedLibrary,
 } from "@ws/db";
-import { unstable_cache } from "next/cache";
-import { LIBRARY_TAG, publicLibrary } from ".";
+import { cachedLibrary, publicLibrary } from ".";
 
 /** A section's shelves with a row of works each, as the home page and the app's Library front draw them. */
 export interface LibraryFrontSection {
@@ -28,7 +27,8 @@ const ROW = 8;
  * tag, which a dashboard publish clears. A failed read is no sections, so the home page stands
  * without its Library row rather than failing for it.
  */
-export const libraryFront = unstable_cache(
+export const libraryFront = cachedLibrary(
+  "library-front",
   async (): Promise<LibraryFrontSection[]> => {
     const db = publicLibrary();
     const [sections, counts] = await Promise.all([libraryShelves(db), libraryCounts(db)]);
@@ -47,6 +47,5 @@ export const libraryFront = unstable_cache(
     );
     return shown.filter((s) => s.rows.length);
   },
-  ["library-front"],
-  { revalidate: 86_400, tags: [LIBRARY_TAG] },
+  86_400,
 );

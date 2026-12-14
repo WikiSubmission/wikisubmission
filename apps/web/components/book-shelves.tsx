@@ -24,29 +24,25 @@ import { SubjectChoice } from "./subject-choice";
  * kind, each under its name, the way to every one of the kind.
  */
 
-/** The book's shelves: four rows, filled a column at a time, as Apple Music sets a list on a shelf. */
-const SHELF_ROWS = 4;
-
-/**
- * Four chapters to a column, in reading order. The artwork leads so the names line up
- * even when the chapter number reaches three digits.
- */
+/** Six chapters down each column gives all 114 chapters nineteen columns. */
 export function SuraShelf({
   chapters,
 }: {
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
-    <Shelf label="Suras" size="large" rows={SHELF_ROWS} flow="column" spotlight>
+    <Shelf label="Suras" size="large" rows={6} flow="column" className="book-shelf">
       {chapters.map((c) => (
         <Row
           key={c.number}
           href={suraHref(plainState, c.number)}
-          trailing={c.number}
-          className="rounded-control px-xs"
+          size="large"
+          artworkNumber={c.number}
+          className="rounded-control px-xs py-sm"
           artwork={<SuraArtwork number={c.number} />}
           title={c.title}
           meta={c.transliterated}
+          wrap
         />
       ))}
     </Shelf>
@@ -54,8 +50,8 @@ export function SuraShelf({
 }
 
 /**
- * The introduction, then every appendix by number, each a row as the suras stand: its painting,
- * title and number, four to a column, the columns wider than the suras' for the longer titles,
+ * The introduction, then every appendix by number, each number on its painting,
+ * four to a column, the columns wider than the suras' for the longer titles,
  * scrolling sideways in order.
  */
 export function DocumentShelf({
@@ -78,13 +74,20 @@ export function DocumentShelf({
     })),
   ];
   return (
-    <Shelf label={DOCUMENTS.documents} size="extraLarge" rows={SHELF_ROWS} flow="column" spotlight>
+    <Shelf
+      label={DOCUMENTS.documents}
+      size="extraLarge"
+      rows={4}
+      flow="column"
+      className="book-shelf"
+    >
       {documents.map((d) => (
         <Row
           key={d.key}
           href={d.href}
-          trailing={d.number}
-          className="rounded-control px-xs"
+          size="large"
+          artworkNumber={d.number}
+          className="rounded-control px-xs py-sm"
           artwork={<DocumentArtwork id={d.key} number={d.number} />}
           title={d.title}
           wrap

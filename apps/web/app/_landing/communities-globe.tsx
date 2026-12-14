@@ -36,12 +36,10 @@ export async function CommunitiesGlobe() {
     }))
     .filter((g) => g.rows.length);
   return (
-    // A step more room under the heading than the other sections take: the switch below it
-    // is a control, and close under the hero it read as part of the title.
     <VStack spacing="md">
       {/* The title and its line, as the other sections' headings set them. */}
-      <VStack spacing="xs">
-        <Text as="h2" id="communities-title" font="hero">
+      <VStack spacing="sm">
+        <Text as="h2" id="communities-title" font="hero" className="scroll-mt-hit-lg">
           <NavLink
             href="/communities"
             font="hero"

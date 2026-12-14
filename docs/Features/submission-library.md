@@ -29,6 +29,9 @@ The Quran stays in its typed tables and reader. Its works reference a chapter, t
 or an appendix and read it there as it stands. A Quran correction is a new revision of that
 work, which the AI embeds again; its AI use stays as it was.
 
+The site caches the shelf list and home page rows by the public database URL so that a local
+preview and a production preview never share their catalog.
+
 ## Where it lives
 
 - /library, /library/<section>, /library/<section>/<series>: public browsing.

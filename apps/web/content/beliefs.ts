@@ -32,10 +32,10 @@ export const tenets: readonly Tenet[] = [
   {
     id: "devotion",
     title: "Devotion to God alone",
-    body: "Worship belongs to God and to no one else. No idols, no intermediaries, no clergy standing between a person and their Lord.",
+    body: "We direct our prayers to God alone. No person or idol shares in the worship we give Him.",
     more: [
-      "Devotion is not kept for a holy place, a holy person, or a holy time. It goes to God alone: in the Contact Prayers, in charity and fasting, and in asking Him directly for what one needs.",
-      "Quran 3:64 calls the people of earlier scripture to a word they share: worship none but God, set nothing beside Him, and take no one as a lord in His place.",
+      "We express our devotion in the Contact Prayers, when we fast, when we give to others, and whenever we ask God for help.",
+      "We share common ground with people of earlier scripture when we worship God alone and take no one as a lord in His place.",
     ],
     chapter: 3,
     verse: 64,
@@ -46,10 +46,10 @@ export const tenets: readonly Tenet[] = [
   {
     id: "scripture",
     title: "A complete, verifiable scripture",
-    body: "The Quran is complete and fully detailed. Dr. Rashad Khalifa's work showed its text is built on the number 19, a structure anyone can count and check.",
+    body: "We believe scripture is complete and fully detailed. Dr. Rashad Khalifa traced a pattern in the Arabic text to the number 19.",
     more: [
-      "Its opening sentence, In the name of God, Most Gracious, Most Merciful, has nineteen letters in the Arabic, and its words recur through the Quran in multiples of nineteen, as Dr. Khalifa counted them.",
-      "The counts can be checked by anyone with the Arabic text, so a reader can verify the claim instead of taking it on trust.",
+      "Dr. Khalifa counted nineteen letters in the opening sentence of the Arabic text. He also found that each word in that sentence occurs a multiple of nineteen times throughout the text.",
+      "Anyone with the Arabic text can check those counts.",
     ],
     chapter: 74,
     verse: 30,
@@ -58,10 +58,10 @@ export const tenets: readonly Tenet[] = [
   {
     id: "abraham",
     title: "The religion of Abraham",
-    body: "Submission to God is the religion of Abraham. Whoever believes in God, believes in the Last Day, and leads a righteous life belongs to it, whatever they were called before.",
+    body: "Abraham devoted himself to God alone. What matters is faith in God and the Last Day, and a life of good deeds.",
     more: [
-      "Quran 3:67 says Abraham was neither a Jew nor a Christian but a monotheist, a submitter. The word describes a way of life, not a membership.",
-      "So it belongs to anyone, in any community, before the Quran or after it, who devotes themselves to God alone, believes in the Last Day and leads a righteous life, as 2:62 says. That is why we say Submission: it names what Abraham practiced, and we claim no more for ourselves than to follow it.",
+      "Verse 3:67 describes Abraham as a monotheist who submitted to God. He was neither a Jew nor a Christian.",
+      "We call this way of life Submission because it describes what Abraham practiced. Anyone can follow it, whatever their background.",
     ],
     chapter: 2,
     verse: 62,
@@ -70,7 +70,7 @@ export const tenets: readonly Tenet[] = [
   {
     id: "one-message",
     title: "One message in every scripture",
-    body: "The same God sent the Torah, the Gospel, and the Quran. A believer makes no distinction among His messengers, and honors none above the rest.",
+    body: "We believe in all the scriptures God sent. We make no distinction among His messengers.",
     more: [
       "Each scripture came to its people in their own language, and the core is the same: worship God alone and live righteously. That is why the passages below stand side by side, each in its own words.",
       "Honoring a messenger means obeying the message he brought. It never means praying to him or placing him between a person and God.",
@@ -82,7 +82,7 @@ export const tenets: readonly Tenet[] = [
   {
     id: "no-intercessors",
     title: "Nothing between a person and God",
-    body: "No saint, prophet, or scholar brings anyone closer to God. Prayer and repentance go to Him directly, and He answers them directly.",
+    body: "We turn to God directly for forgiveness. We need no saint, prophet, or scholar to bring us closer to Him.",
     more: [
       "There are no intermediaries to approach and no clergy to confess to. A person turns to God in prayer, repents to Him, and asks Him, and He is near and answers, as 2:186 says.",
       "That rules out saints, shrines, and scholars as ways to God. A teacher can explain the text, but cannot forgive, mediate, or stand in for anyone before Him.",
@@ -94,9 +94,9 @@ export const tenets: readonly Tenet[] = [
   {
     id: "freedom",
     title: "Freedom of belief",
-    body: "There is no compulsion in religion. Disagreement is answered with the text, never with force, and no one is judged but by God.",
+    body: "Faith is a personal choice. No family, community, or government has the right to impose it.",
     more: [
-      "Belief that is forced is not belief, so no state, family, or community may impose it, and no one may be punished for leaving or for never joining.",
+      "No one should be punished for leaving a religion or for choosing never to join one.",
       "Where people disagree, the answer is the text and the evidence, offered once and left to the listener. Judgment belongs to God alone.",
     ],
     chapter: 2,
@@ -106,9 +106,9 @@ export const tenets: readonly Tenet[] = [
   {
     id: "righteousness",
     title: "A righteous life",
-    body: "Belief shows in deeds: honesty, kindness to parents, care for the orphan and the poor, keeping one's word, and patience in hardship.",
+    body: "Faith shows in how we live. We keep our promises, care for orphans and people in need, and stay patient in hardship.",
     more: [
-      "Quran 2:177 describes righteousness as belief together with action: giving to relatives, orphans, and the poor, keeping the prayer and the charity, honoring one's pledges, and being patient in hardship.",
+      "We give to relatives, orphans, and the poor. We observe the Contact Prayers and give the obligatory charity, even when times are hard.",
       "We hold that prayer and charity without honest dealing are not enough, and honesty without devotion is not enough either. The two belong together.",
     ],
     chapter: 2,
@@ -118,10 +118,10 @@ export const tenets: readonly Tenet[] = [
   {
     id: "verification",
     title: "Reason and evidence",
-    body: "The Quran asks to be verified, not merely accepted. Faith does not require setting the mind aside; it asks the mind to look.",
+    body: "We are responsible for what we accept as true. We ask questions and check the evidence for ourselves.",
     more: [
-      "Quran 17:36 tells the believer not to follow what he has no knowledge of, because hearing, sight, and the heart will each be questioned. That is a call to examine, not to accept.",
-      "So we publish the text, its structure, and its sources in the open, and invite anyone to check them: read the verses, count the letters, follow the citations.",
+      "We will each be asked how we used our hearing, our sight, and our hearts.",
+      "We publish the text and its sources so you can read the verses, count the letters, and check the references yourself.",
     ],
     chapter: 17,
     verse: 36,

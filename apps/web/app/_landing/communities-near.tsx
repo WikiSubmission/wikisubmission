@@ -93,7 +93,7 @@ export function CommunitiesNear({
     setTurn((n) => n + 1);
   };
   return (
-    <VStack spacing="lg">
+    <VStack spacing="md">
       {/* The whole row's width, so the search stands at its trailing edge. */}
       <HStack spacing="sm" className="w-full">
         {/* The same switch as the communities' own page, as buttons since the choice is here. */}

@@ -3,7 +3,7 @@ import { passages } from "../content/scripture";
 
 export function ScripturePassages() {
   return (
-    <VStack spacing="lg">
+    <VStack spacing="md">
       <Text as="h2" id="passages-title" font="hero" className="scroll-mt-hit-lg">
         In the scriptures' own words
       </Text>
@@ -13,8 +13,8 @@ export function ScripturePassages() {
             as="figure"
             cols={2}
             key={p.cite}
-            spacing="sm"
-            className="py-lg last:pb-0 md:gap-x-xl"
+            spacing="md"
+            className="py-lg md:py-xl last:pb-0 md:gap-x-xl"
           >
             <Text as="figcaption" font="heading" className="md:col-span-2">
               {p.href ? (

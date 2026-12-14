@@ -46,7 +46,7 @@ export function RowArtwork({
     <CoverImage
       src={art}
       className="object-cover"
-      sizes="44px" // tokens-allow: a responsive image hint for the browser, not a visual value
+      sizes="auto, 44px" // tokens-allow: a responsive image hint for the browser, not a visual value
     />
   ) : (
     <Geometry

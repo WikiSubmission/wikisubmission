@@ -30,7 +30,6 @@ export function Shelf({
   rows = 1,
   flow = "row",
   close = false,
-  spotlight = false,
   children,
   className,
 }: {
@@ -43,8 +42,6 @@ export function Shelf({
   flow?: "row" | "column";
   /** The cards nearer one another than a row's own gap. */
   close?: boolean;
-  /** Highlight the hovered row and soften the surrounding artwork. */
-  spotlight?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -83,7 +80,6 @@ export function Shelf({
           "shelf-row scroll-quiet",
           SIZE[size],
           close && "shelf-close",
-          spotlight && "shelf-spotlight",
           rows > 1 && "shelf-rows",
           rows > 1 && flow === "column" && "shelf-rows-down",
         )}

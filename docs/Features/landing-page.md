@@ -15,9 +15,8 @@ Library. Then come What we believe, the scriptures' own words, and the app.
 | `apps/web/app/page.tsx` | The page |
 | `apps/web/components/devices.tsx` | The app's renders (`apps/web/components/renders/`) on the grids `apps/web/lib/devices.ts` sets: `SuiteDevices` for the hero, `PairDevices` for the app section |
 | `apps/web/app/_landing/home-sections.tsx` | The Final Testament, SubmissionAI, Music and the Library's sections |
-| `apps/web/components/shelf-choice.tsx` | The book's and the music's chips and the row they choose |
+| `apps/web/components/shelf-choice.tsx` | The book's chips and the row they choose |
 | `apps/web/app/_landing/recently-read.tsx`, `apps/web/app/_landing/pill-rail.tsx` | Recently read and the row of pills it sits in |
-| `apps/web/app/_landing/music-choice.tsx` | The music row's Featured, New and Favorites chips |
 | `apps/web/app/_landing/communities-globe.tsx`, `apps/web/app/_landing/communities-near.tsx` | The Communities section: read on the server, ordered and drawn in the browser |
 | `apps/web/components/beliefs.tsx`, `apps/web/content/beliefs.ts` | What we believe and its tenets |
 | `apps/web/components/scripture-passages.tsx`, `apps/web/content/scripture.ts` | The passages |
@@ -33,12 +32,12 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
   is chosen, on the suras' order (`SuraOrderButton`, a row's `control`), choosing what the row
   beneath holds: every sura, or the introduction and the appendices, each a row
-  with its painting first and number last, four to a column; or the subjects, every kind mixed in one wall of three rows under View all, a
+  with its number over its painting (six rows of nineteen chapters, four rows for documents);
+  or the subjects, every kind mixed in one wall of three rows under View all, a
   shelf's name with its chevron leading to every subject as cards (`SubjectWall`), as the app's
   Explore sets it, each tile its tone alone (`plain`), with no geometry. The rows are drawn on the server, so every link is in the
   page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: the languages (`LanguagesButton`, "EN · FA", raising the languages sheet), first as on the Quran front and in the app; Bookmarks; Random (`RandomVerseButton`); then Recently read. The section closes, under SubmissionAI, on the Quran front's day row
-  (`QuranHead` with `compact`), as the app's Explore sets its `TodayRow`: the same cards, as
-  wide, standing at least 240 high rather than the front's 280 (`day-row-compact`). Last, Recent
+  (`QuranHead`), the same height as on the Quran front page. Last, Recent
   (`QuranRecent`), as search's panel and the Quran front hold it, nothing while History is empty.
 - **Recently read**: History, the way to all of it, then the latest eight looks at the Quran,
   each thing once, each opening where the reader left it. Rows are named as History names them
@@ -60,9 +59,8 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   full list with its arrow, the way to `/communities` (`COMMUNITIES_FULL_LIST`); the app's Explore
   says the same and opens Communities on its own stack.
   The town drawing sits behind the section's heading.
-- **Music**: its name with a chevron, the way to Music, as the Library's is; then chips choose
-  Featured, New (the newest dozen) or Favorites, each offered where it holds a track, over a row
-  of artwork (`FeaturedShelf`) that plays in the site's player. The sound waves sit behind the
+- **Music**: its name with a chevron, the way to Music, as the Library's is; then up to twelve
+  featured tracks, or the newest tracks if none are featured. Each has artwork (`FeaturedShelf`) that plays in the site's player. The sound waves sit behind the
   heading. Nothing published, no section.
 - **The Library**: every shelf but scripture's a row of its own under its name, the name the way
   to the shelf, each a row of the Library's cards (`components/library/work-card.tsx`,
@@ -70,14 +68,16 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   (`lib/library/front.ts`); then Open the Library. The shelves drawing sits behind the section's
   heading.
 - **What we believe** shows the eight beliefs in order, two cards across or one on a phone.
-  Each card opens with a linked verse number and a drawing above the title and summary. Read more opens the full
-  explanation in place. Ink drawings invert in dark mode.
+  Each card leads with the belief beside a small drawing. A hairline separates the summary from a compact footnote
+  (for example, ±3:64) that opens the explanation and a link to the verse in the reader. Ink drawings invert in dark mode.
 - **The passages** open each row with the reference. The English translation and original
   sit side by side, stacked on phones. Quran references open the verse in the reader.
 - **The app** pairs the iPad and iPhone picture with the App Store badge and Android button.
   Both here and at the top, Android opens a coming soon dialog with the web reader link.
   The pictures stay light in both appearances. The first hero image is preloaded and the
   closing images load as they approach the screen.
+
+Sections use the large vertical padding. Headings sit close to their content and scale with the screen on phones.
 
 The sections' grounds alternate band and page, the band first under the opening, counted over
 the sections actually shown, so two never meet in one tone where SubmissionAI is left out

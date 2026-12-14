@@ -41,17 +41,17 @@ const turn = (section: (typeof SECTIONS)[number]) =>
 
 export default function Landing() {
   return (
-    <main id="content" className="flex-1">
+    <main id="content" className="landing flex-1">
       <JsonLd page={meta} />
       <Section padding="lg" backdrop="meridians">
         {/* Centered copy, then the devices beneath it across the column: they are the picture, so
             they get the room a picture needs rather than a slot beside the text. Both platforms follow them. */}
-        <VStack spacing="lg" alignment="center">
+        <VStack spacing="xl" alignment="center">
           <VStack spacing="md" alignment="center" width="narrow" className="text-center">
             <Text as="h1" font="display">
               Scripture, prayer, and reflection.
             </Text>
-            <Text width="status">
+            <Text font="lead" width="sheet" className="text-balance">
               We create faith-based technology and creative works. All open-source, in the cause of
               God.
             </Text>
@@ -66,7 +66,7 @@ export default function Landing() {
             </div>
           </VStack>
           {/* The way to the app the devices show, close under them. */}
-          <VStack spacing="sm" alignment="center" className="w-full">
+          <VStack spacing="lg" alignment="center" className="w-full">
             <SuiteDevices lead />
             <AppButtons className="justify-center" />
           </VStack>
@@ -77,7 +77,13 @@ export default function Landing() {
           SubmissionAI folded in, as the app's Explore closes the book's section on it. */}
       <BookSection treatment={turn("book")} ask={aiConfigured} />
 
-      <Section treatment={turn("communities")} backdrop="town" place="section-head" reveal>
+      <Section
+        padding="lg"
+        treatment={turn("communities")}
+        backdrop="town"
+        place="section-head"
+        reveal
+      >
         <CommunitiesGlobe />
       </Section>
 
@@ -85,16 +91,16 @@ export default function Landing() {
 
       <LibrarySection treatment={turn("library")} />
 
-      <Section treatment={turn("beliefs")} reveal aria-labelledby="beliefs-title">
+      <Section padding="lg" treatment={turn("beliefs")} reveal aria-labelledby="beliefs-title">
         <Beliefs tenets={tenets} />
       </Section>
 
       {/* The scriptures' own words, a section of its own, then the app. */}
-      <Section treatment={turn("passages")} reveal aria-labelledby="passages-title">
+      <Section padding="lg" treatment={turn("passages")} reveal aria-labelledby="passages-title">
         <ScripturePassages />
       </Section>
 
-      <Section treatment={turn("app")} reveal aria-labelledby="app-title">
+      <Section padding="lg" treatment={turn("app")} reveal aria-labelledby="app-title">
         <Feature figure={<PairDevices />} picture="trailing">
           <VStack spacing="md" className="items-center text-center md:items-start md:text-left">
             <Text as="h2" id="app-title" font="hero" className="scroll-mt-hit-lg">

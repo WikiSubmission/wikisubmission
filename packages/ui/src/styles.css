@@ -69,6 +69,16 @@
  * beats a primitive's own rule; unlayered, these rules would win over every Tailwind utility.
  */
 @layer utilities {
+  @variant max-md {
+    /* Keep section titles prominent between the phone and desktop type scales. */
+    .landing h2.text-hero,
+    .landing h2 .text-hero {
+      font-size: clamp(var(--text-title), 9.5vw, calc(var(--text-hero) * 0.85));
+      line-height: 1.1;
+      letter-spacing: var(--text-hero--letter-spacing);
+    }
+  }
+
   /* The primary button's label a weight step up, as the heading's. */
   .button-primary.text-label-sm {
     font-weight: var(--text-heading--font-weight);
@@ -858,6 +868,32 @@
     }
     .shelf-xl {
       --shelf-n: 2;
+    }
+  }
+  /* Leave a glimpse of the next column while giving a title room beside the larger picture. */
+  .book-shelf .shelf-row {
+    --shelf-gap: var(--spacing-md);
+  }
+  @variant max-md {
+    .book-shelf .shelf-rows {
+      --column-limit: calc(var(--container-reading) / 2);
+      grid-template-columns: repeat(var(--shelf-cols), min(82%, var(--column-limit)));
+    }
+    .book-shelf .shelf-lg {
+      --column-limit: calc(var(--container-sheet) / 2);
+    }
+  }
+  @variant md {
+    .book-shelf .shelf-row.shelf-lg {
+      --shelf-n: 2.5;
+    }
+  }
+  @variant lg {
+    .book-shelf .shelf-row.shelf-lg {
+      --shelf-n: 4;
+    }
+    .book-shelf .shelf-row.shelf-xl {
+      --shelf-n: 2.5;
     }
   }
   /*
@@ -1909,6 +1945,15 @@
   .artwork-edge .artwork::after {
     content: none;
   }
+  .artwork-number {
+    padding-bottom: var(--spacing-xs);
+    background-image: linear-gradient(
+      to top,
+      color-mix(in srgb, black 85%, transparent),
+      color-mix(in srgb, black 58%, transparent) 40%,
+      transparent 78%
+    );
+  }
   .avatar {
     background-color: var(--avatar-tone);
     background-image: linear-gradient(
@@ -2205,22 +2250,6 @@
    panel stays a panel over a picture. `bg-hover` alone swapped the panel for a 4% tint and the
    control went see-through. `group-hover-tint` is the same when its card or row is hovered. */
 @layer utilities {
-  /* Keep the text legible and leave a keyboard selection alone while the mouse rests nearby. */
-  @media (hover: hover) and (pointer: fine) {
-    .shelf-spotlight:has(> :hover):not(:has(> :focus-visible)) {
-      & > :hover {
-        background-color: var(--color-fill);
-      }
-      & > :not(:hover) .artwork-edge {
-        opacity: 0.45;
-      }
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .shelf-spotlight .artwork-edge {
-      transition: opacity var(--duration-fast) var(--ease-standard);
-    }
-  }
   .hover-tint:hover,
   .group:hover .group-hover-tint {
     /* The press's light first, as `.press` draws it, so a hover never puts it out. */

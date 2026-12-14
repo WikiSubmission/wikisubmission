@@ -154,7 +154,8 @@ Shuffle; Featured; Tracks, each row with the year and whoever else it is by; Abo
 and Collaborators, the artists they share tracks with.
 
 A row of artwork (`FeaturedShelf`) is named for the list it holds (Featured, New, Favorites).
-The home page's row turns between the three with chips (`app/_landing/music-choice.tsx`).
+The web home page leads straight into up to twelve featured tracks, or the newest tracks
+if none are featured. The iOS Explore page keeps its list choices.
 
 ### Links
 

@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { AskExamples, AskPrompt } from "../../components/ask-prompt";
 import { DocumentShelf, SubjectWall, subjectKinds } from "../../components/book-shelves";
 import { WorkCard } from "../../components/library/work-card";
+import { FeaturedShelf } from "../../components/music/featured-shelf";
 import { LanguagesButton } from "../../components/reader/languages-button";
 import { RandomVerseButton } from "../../components/reader/random-verse";
 import { ShownSuraShelf } from "../../components/reader/shown-sura-shelf";
@@ -41,7 +42,6 @@ import {
   withView,
 } from "../../lib/reader/href";
 import { QuranHead } from "../quran/_explore/head";
-import { MusicChoice } from "./music-choice";
 import { RAIL } from "./pill-rail";
 import { RecentlyRead } from "./recently-read";
 
@@ -59,13 +59,13 @@ function Heading({
 }: {
   id: string;
   title: string;
-  lede: string;
+  lede?: string;
   /** The section's own page, the title the way to it with a chevron, as the book's heading is. */
   href?: string;
 }) {
   return (
-    <VStack spacing="xs">
-      <Text as="h2" id={id} font="hero">
+    <VStack spacing="sm">
+      <Text as="h2" id={id} font="hero" className="scroll-mt-hit-lg">
         {href ? (
           <NavLink
             href={href}
@@ -80,9 +80,11 @@ function Heading({
           title
         )}
       </Text>
-      <Text font="lead" width="status">
-        {lede}
-      </Text>
+      {lede ? (
+        <Text font="lead" width="status">
+          {lede}
+        </Text>
+      ) : null}
     </VStack>
   );
 }
@@ -93,13 +95,11 @@ function Heading({
  * appendices, each a row with its painting as on the Quran front page,
  * or the subjects. Beneath the row, the languages it is read in, Bookmarks, a verse at random and
  * History; then, with `ask`, SubmissionAI folded in (`AskSection`); then the day's row
- * (`QuranHead`, `compact`), the Quran front's cards a little lower, as the app's Explore sets its
- * `TodayRow`; and last what was looked at, searched and asked lately (`QuranRecent`), as Search
- * and the Quran's front hold it, nothing while History is empty.
+ * (`QuranHead`), shared with the Quran front page. Recent closes the section when History has entries.
  */
 export async function BookSection({ treatment, ask = false }: Placed & { ask?: boolean }) {
   return (
-    <Section treatment={treatment} reveal aria-labelledby="book-title">
+    <Section padding="lg" treatment={treatment} reveal aria-labelledby="book-title">
       <BookShelves ask={ask} />
     </Section>
   );
@@ -135,10 +135,9 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
     </VStack>
   );
   return (
-    <VStack spacing="lg">
-      {/* The chips belong to the heading, so they sit close under it. */}
-      <VStack spacing="sm">
-        <Text as="h2" id="book-title" font="hero">
+    <VStack spacing="xl">
+      <VStack spacing="md">
+        <Text as="h2" id="book-title" font="hero" className="scroll-mt-hit-lg">
           <NavLink
             href={indexHref(plainState)}
             font="hero"
@@ -196,7 +195,6 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
         suggestions={withFallback(chosen)}
         chapters={chapters}
         appendices={appendices}
-        compact
       />
       <QuranRecent />
     </VStack>
@@ -221,40 +219,28 @@ async function AskSection() {
   );
 }
 
-/**
- * Music: its name with a chevron, the way to the rest, as the Library's is; then a row of artwork,
- * each a press that plays it here, chosen with chips (Featured, New, Favorites, each where it holds
- * a track).
- * Nothing published, no section.
- */
+/** Start with featured tracks, or the latest releases if none are featured. */
 export async function MusicSection({ treatment }: Placed) {
   const list = await tracks().catch(() => []);
   if (!list.length) return null;
+  const featured = list.filter((track) => track.featured);
   return (
     <Section
+      padding="lg"
       treatment={treatment}
       backdrop="echo"
       place="section-head"
       reveal
       aria-labelledby="music-title"
     >
-      <MusicShelf tracks={list} />
+      <VStack spacing="md">
+        <Heading id="music-title" title="Music" href={site.music} />
+        <FeaturedShelf
+          tracks={(featured.length ? featured : list).slice(0, 12)}
+          label={featured.length ? "Featured" : "New"}
+        />
+      </VStack>
     </Section>
-  );
-}
-
-/** Music's heading and its row of artwork, inside the music section's band. */
-function MusicShelf({ tracks: list }: { tracks: Awaited<ReturnType<typeof tracks>> }) {
-  return (
-    <VStack spacing="lg">
-      <Heading
-        id="music-title"
-        title="Music"
-        lede="Tracks from the community, free to hear."
-        href={site.music}
-      />
-      <MusicChoice tracks={list} />
-    </VStack>
   );
 }
 
@@ -282,27 +268,28 @@ export async function LibrarySection({ treatment }: Placed) {
   );
   return (
     <Section
+      padding="lg"
       treatment={treatment}
       backdrop="shelves"
       place="section-head"
       reveal
       aria-labelledby="library-title"
     >
-      <VStack spacing="xl">
+      <VStack spacing="md">
         <Heading id="library-title" title="Library" lede={LIBRARY_LEDE} href={site.library} />
-        <VStack spacing="lg">
+        <VStack spacing="xl">
           {shelves.map(({ shelf, works, href }) => (
             <VStack
               as="section"
               key={shelf.id}
-              spacing="md"
+              spacing="sm"
               aria-labelledby={`home-library-${shelf.id}`}
             >
               <ShelfName
                 id={`home-library-${shelf.id}`}
                 href={href}
                 title={shelf.title}
-                font="heading"
+                font="title"
                 level="h3"
               />
               <Shelf label={shelf.title} size={SHELF_SIZE[shelfLook(works)]}>

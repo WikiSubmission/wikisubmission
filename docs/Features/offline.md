@@ -210,14 +210,12 @@ not show, and why it stays for now:
 
 | Field | Pack | Read by the apps | Lifetime on a phone | Why it stays |
 | --- | --- | --- | --- | --- |
-| `library_resources.extraction_error` | library | Neither | Until the next Library pack | A shipped build may select it; to go once 4.0's reads are checked |
-| `library_catalog.attention` | library | Neither | Until the next Library pack | As above; an editor's flag, of no use on a phone |
-| `library_shelves.ai_weight`, `ai_enabled` | library | Neither | Until the next Library pack | As above; SubmissionAI's settings, read on the server alone |
 | `library_catalog.ai_allowed` | library | Both | Until the next Library pack | Says whether a work can be asked about |
 | `locations.email`, `phone`, `instagram`, `website` | communities | Both | Until the next communities pack | A meeting place's public contact, shown on its community's page; a removed one leaves at the next pack, and an installed copy cannot be called back |
 
-A field goes from a pack only once every supported build, 4.0 among them, is known not to select
-it by name, since a pack read that names a column the pack lacks fails over to the network. The
+A field goes from a pack once no build in use selects it by name, since a pack read that names a
+column the pack lacks fails over to the network. `extraction_error`, `attention`, `ai_weight` and
+`ai_enabled` went on December 14, read by neither app and, per Sarim, by no build still in use. The
 contacts of people stay out of the packs altogether, read online as the public reads them.
 
 ## Decisions
@@ -227,8 +225,10 @@ contacts of people stay out of the packs altogether, read online as the public r
   undoing the kept gzip and compressing again per request runs at about 239 MB/s of text, so it is
   not what a slow download waits on. A download's speed could not be measured from a connection
   that took 147 KB/s from Cloudflare itself. Publishing packs ahead to Storage waits on a measure
-  from a fast connection; a Cloudflare cache rule on the versioned pack addresses, which never hold
-  other bytes, would take every repeat download off the web process, and is Sarim's to set.
+  from a fast connection. A Cloudflare cache rule now keeps the versioned pack addresses
+  (`/api/packs/<id>?v=`), which never hold other bytes, as the origin says (immutable for a year),
+  so a repeat download is served from Cloudflare, not the web process; the manifest and a refused
+  version are never kept.
 - 2026-12-14: On iOS a signed-in reader's kept copies (a topic, a work's record, the profile) are
   filed under their account (`Kept/Account/<id>`), and each read takes its owner as it starts: an
   answer that lands after a sign-out or a switch of account is neither kept nor shown, where it

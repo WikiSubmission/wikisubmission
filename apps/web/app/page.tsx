@@ -1,5 +1,5 @@
 import { site } from "@ws/site";
-import { ArrowGlyph, ButtonLink, Feature, Section, Text, VStack } from "@ws/ui";
+import { ArrowGlyph, ArrowOutGlyph, ButtonLink, Feature, Section, Text, VStack } from "@ws/ui";
 import { AppButtons } from "../components/app-store-badge";
 import { Beliefs } from "../components/beliefs";
 import { PairDevices, SuiteDevices } from "../components/devices";
@@ -109,7 +109,12 @@ export default function Landing() {
             <Text width="status" font="lead">
               {site.appAvailability}
             </Text>
-            <AppButtons discord className="justify-center pt-xs md:justify-start" />
+            <AppButtons className="justify-center pt-xs md:justify-start" />
+            {/* The Discord bot and the rest stand on the Apps page. */}
+            <ButtonLink variant="glass" href={site.apps}>
+              Apps
+              <ArrowOutGlyph aria-hidden />
+            </ButtonLink>
           </VStack>
         </Feature>
       </Section>

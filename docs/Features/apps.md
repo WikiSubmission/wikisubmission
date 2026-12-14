@@ -6,7 +6,8 @@ file in the same change that makes it stale.
 ## What it is
 
 The iPhone and iPad badge opens the App Store. The Android button says "Coming soon" and
-opens a dialog with a link to read the Quran on the web. The Discord button adds the bot to a server.
+opens a dialog with a link to read the Quran on the web. The Discord button (`DiscordBotButton`), drawn in the Android button's shape
+(`components/platform-badge.tsx`), adds the bot to a server.
 
 ## Where it lives
 
@@ -22,8 +23,8 @@ opens a dialog with a link to read the Quran on the web. The Discord button adds
 ## How it works
 
 Each platform shows its name and action. All three sit beside the device picture on a wide
-screen and above it on a phone. The home page and footer pair the same buttons
-through `AppButtons` in `apps/web/components/app-store-badge.tsx`. The bot's button opens Discord's
+screen and above it on a phone. The home page and footer pair the store buttons
+through `AppButtons`, the home page with an Apps link to this page beneath, in `apps/web/components/app-store-badge.tsx`. The bot's button opens Discord's
 authorization page in a new tab, with the permissions the bot asks for in its address.
 
 ## What it stores

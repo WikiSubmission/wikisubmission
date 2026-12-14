@@ -1,20 +1,10 @@
 import { site } from "@ws/site";
-import {
-  ArrowOutGlyph,
-  BrandGlyph,
-  type BrandId,
-  ButtonLink,
-  Grid,
-  HStack,
-  Page,
-  PageHeader,
-  Text,
-  VStack,
-} from "@ws/ui";
+import { BrandGlyph, type BrandId, Grid, HStack, Page, PageHeader, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { AndroidButton } from "../../components/android-button";
 import { AppStoreBadge } from "../../components/app-store-badge";
 import { ReadingDevices } from "../../components/devices";
+import { DiscordBotButton } from "../../components/discord-bot-button";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 
@@ -73,10 +63,7 @@ export default function Apps() {
             <AndroidButton />
           </App>
           <App id="discord" brand="discord" name="Discord bot">
-            <ButtonLink href={site.discordBot} target="_blank" rel="noreferrer">
-              Add to a server
-              <ArrowOutGlyph aria-hidden />
-            </ButtonLink>
+            <DiscordBotButton />
           </App>
         </VStack>
         <VStack width="status" className="w-full justify-self-center">

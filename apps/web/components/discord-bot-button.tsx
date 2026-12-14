@@ -11,7 +11,7 @@ export function DiscordBotButton() {
       aria-label={`Add the ${site.name} bot to Discord`}
       className={platformBadge}
     >
-      <PlatformBadgeFace brand="discord" name="Discord" note="Add the bot" />
+      <PlatformBadgeFace brand="discord" name="Discord" note="Add to server" out />
     </a>
   );
 }

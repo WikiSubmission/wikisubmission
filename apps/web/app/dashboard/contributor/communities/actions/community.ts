@@ -10,6 +10,7 @@ import { communityAreas } from "../../../../../lib/communities";
 import { areaOf } from "../../../../../lib/communities/areas";
 import { aliasesOf } from "../../../../../lib/communities/labels";
 import { geocode } from "../../../../../lib/geocode";
+import { readAll } from "../../../../../lib/read-all";
 import { requireTool } from "../../../_frame/access";
 import { COMMUNITY_FIELDS } from "../fields";
 import { undoOf } from "../history";
@@ -34,16 +35,19 @@ export async function addCommunity(
   const wrong = refused(COMMUNITY_FIELDS, "name", name);
   if (wrong) return { error: wrong };
   const db = await authClient();
-  // The id is minted clear of every taken one, another's other ids among them, so a failed read
-  // mints nothing.
-  const { data: taken, error: unread } = await db.from("communities").select("id, aliases");
-  if (unread) return { error: said(unread) };
+  // The id is minted clear of every taken one, another's other ids among them, read a page at a
+  // time past the API's thousand rows, so a failed read mints nothing.
+  let taken: Array<{ id: string; aliases: string[] | null }>;
+  try {
+    taken = await readAll((from, to) =>
+      db.from("communities").select("id, aliases").order("id").range(from, to),
+    );
+  } catch (unread) {
+    return { error: said(unread as { code?: string; message: string }) };
+  }
   // The groups' own address under /communities is no community's; the database refuses it too.
   const reserved = ["online", "sitemap", "areas"];
-  const id = communityId(name, [
-    ...reserved,
-    ...(taken ?? []).flatMap((c) => [c.id, ...aliasesOf(c)]),
-  ]);
+  const id = communityId(name, [...reserved, ...taken.flatMap((c) => [c.id, ...aliasesOf(c)])]);
   const g = await geocode(value).catch(() => null);
   const patch = {
     name,

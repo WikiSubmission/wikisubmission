@@ -2,6 +2,7 @@ import { site, siteGroups } from "@ws/site";
 import { ARTIST_META, PLACE_TITLES, trackMeta } from "../../content/search";
 import { browserAuth } from "../auth/client";
 import { artistHref, creditLine, FAVORITES_HREF, trackHref } from "../music";
+import { readAll } from "../read-all";
 import { appendicesHref, plainState } from "../reader/href";
 import { namedIn, type PlaceId, placesNamed } from "./places";
 import { defineTarget, type SearchSuggestion } from "./types";
@@ -23,20 +24,35 @@ const PLACE_HREFS: Record<PlaceId, string> = {
   communities: siteGroups.find((g) => g.id === "community")?.bar?.href ?? "/",
 };
 
-/** The published music's names, read once a page; without them the places still answer. */
+/**
+ * The published music's names, read once a page, every one past the API's thousand rows; without
+ * them (a read that fails) the places still answer.
+ */
 async function loadMusic(): Promise<SiteLists> {
   const db = browserAuth();
   const [artists, tracks] = await Promise.all([
-    db.from("music_artists").select("slug, name").order("position").order("name"),
-    db
-      .from("music_tracks")
-      .select("slug, title, credits:music_track_artists(position, artist:music_artists(name))")
-      .eq("published", true)
-      .order("released", { ascending: false, nullsFirst: false }),
+    readAll((from, to) =>
+      db
+        .from("music_artists")
+        .select("slug, name")
+        .order("position")
+        .order("name")
+        .order("slug")
+        .range(from, to),
+    ),
+    readAll((from, to) =>
+      db
+        .from("music_tracks")
+        .select("slug, title, credits:music_track_artists(position, artist:music_artists(name))")
+        .eq("published", true)
+        .order("released", { ascending: false, nullsFirst: false })
+        .order("slug")
+        .range(from, to),
+    ),
   ]);
   return {
-    artists: artists.data ?? [],
-    tracks: (tracks.data ?? []).map((t) => ({
+    artists,
+    tracks: tracks.map((t) => ({
       slug: t.slug,
       title: t.title,
       credit: creditLine(

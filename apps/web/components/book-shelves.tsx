@@ -103,12 +103,12 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
             sizes="(min-width: 64rem) 25vw, (min-width: 48rem) 33vw, 66vw"
           />
         </span>
-        <span className="artwork-shade absolute inset-0 flex items-end justify-between gap-sm px-md">
+        <span className="artwork-shade appearance-dark absolute inset-0 flex items-end justify-between gap-sm px-md">
           <Text as="span" font="heading" color="on-tile" className="line-clamp-3">
             {d.title}
           </Text>
           {d.number !== undefined ? (
-            <Text as="span" font="title" color="on-tile" className="shrink-0 tabular-nums">
+            <Text as="span" font="title" color="secondary" className="shrink-0 tabular-nums">
               {d.number}
             </Text>
           ) : null}

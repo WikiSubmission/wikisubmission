@@ -623,7 +623,8 @@ enum LibraryAPI {
     var kind: String? = nil
     let positions: Int
     let works: Int
-    /// The passages a theme's or a figure's page opens with; absent from the phone's pack.
+    /// The passages a theme's or a figure's page opens with; absent from a pack made before topics
+    /// counted them.
     var passages: Int? = nil
     var id: String { slug }
   }
@@ -638,14 +639,16 @@ enum LibraryAPI {
   }
 
   /// Every topic with something on it, the most discussed first, as the site's /quran/topics
-  /// lists them (`library_topic_counts`).
+  /// lists them (`library_topic_counts`): a theme or a figure with passages alone counts, as it
+  /// does on the site and on Android.
   static func topics() async throws -> [Topic] {
     let rows: [Topic] = try await read {
-      try await $0.decode(Topic.self, table: "library_topic_counts", "select slug, title, kind, positions, works from library_topic_counts")
+      // Every column the pack holds, so a pack from before `passages` still reads.
+      try await $0.decode(Topic.self, table: "library_topic_counts", "select * from library_topic_counts")
     } network: {
       try await db.rpc("library_topic_counts").execute().value
     }
-    return rows.filter { $0.positions > 0 || $0.works > 0 }
+    return rows.filter { $0.positions > 0 || $0.works > 0 || ($0.passages ?? 0) > 0 }
       .sorted { ($0.positions, $0.works, $1.title) > ($1.positions, $1.works, $0.title) }
   }
 

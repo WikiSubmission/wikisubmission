@@ -5,20 +5,25 @@ import {
   Button,
   ChevronGlyph,
   ChipLink,
+  ClearButton,
+  cn,
   DocumentGlyph,
+  focusRing,
   HStack,
+  LinkElement,
   Menu,
   NavLink,
   Option,
   OptionList,
   Rail,
   SearchGlyph,
+  Shelf,
   Spacer,
   SparkleGlyph,
   Text,
   VStack,
 } from "@ws/ui";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   HISTORY_FORGET_ALL,
   HISTORY_FORGET_NOTE,
@@ -42,8 +47,11 @@ import { useAsync } from "../lib/use-async";
 import { useHistory } from "./history/history";
 import { visitRow } from "./history/visit-row";
 
-/** How many of history's latest stand in the row; the rest are History's. */
+/** How many of history's latest stand in the dock's row of chips; the rest are History's. */
 const SHOWN = 5;
+
+/** How many stand as cards on a page, as the app's shelf offers them. */
+const SHOWN_CARDS = 8;
 
 /** What names the latest visits: the suras', appendices' and works' titles, a verse's words. */
 interface Named {
@@ -68,7 +76,7 @@ export function useLatestChats(): SavedChat[] {
     }
     let live = true;
     listSavedChats(0)
-      .then((list) => live && setChats(list.slice(0, SHOWN)))
+      .then((list) => live && setChats(list.slice(0, SHOWN_CARDS)))
       .catch(() => live && setChats([]));
     return () => {
       live = false;
@@ -78,13 +86,74 @@ export function useLatestChats(): SavedChat[] {
 }
 
 /**
+ * One of Recent's low cards on a page, as the app's `ShelfCard`: what it is from the top, up to
+ * two lines, what it belongs to after it in the quieter ink, and its kind's glyph at the foot's
+ * trailing end, inset a step closer than a card's own so the row stays low. The whole card opens
+ * it; where it can be forgotten on its own, the x at the foot's leading end does that, its own
+ * target over the link, where the app's card offers the same when held.
+ */
+function RecentCard({
+  href,
+  onClick,
+  glyph,
+  title,
+  meta,
+  onForget,
+  forgetLabel,
+}: {
+  href: string;
+  onClick?: ((e: MouseEvent) => void) | undefined;
+  glyph: ReactNode;
+  title: string;
+  meta?: string | undefined;
+  onForget?: (() => void) | undefined;
+  forgetLabel?: string | undefined;
+}) {
+  return (
+    <span className="card-surface relative flex flex-col gap-xs rounded-card p-sm hover:border-hairline-2">
+      <LinkElement
+        href={href}
+        onClick={onClick}
+        className={cn(
+          "flex-1 rounded-card after:absolute after:inset-0 after:rounded-card",
+          focusRing,
+        )}
+      >
+        <Text as="span" font="label" className="line-clamp-2">
+          {title}
+          {meta ? (
+            <>
+              {" "}
+              <Text as="span" font="label" weight="regular" color="tertiary">
+                {meta}
+              </Text>
+            </>
+          ) : null}
+        </Text>
+      </LinkElement>
+      <HStack spacing="sm" className="justify-between">
+        {onForget ? (
+          <ClearButton className="relative z-raised" aria-label={forgetLabel} onClick={onForget} />
+        ) : (
+          <span />
+        )}
+        <Text as="span" color="tertiary" className="flex" aria-hidden>
+          {glyph}
+        </Text>
+      </HStack>
+    </span>
+  );
+}
+
+/**
  * Recent, as the app's `RecentShelf` holds it: history's latest few of every kind with the
- * account's latest chats, a row of chips each with its kind's glyph and what it is in the quieter
- * ink. A thing looked at opens where it was left, a search runs again and a chat is picked up
- * where it was left. A visit or a search is forgotten on its own from its x, all of them with
- * Clear (asked first); the heading's chevron opens History. Nothing while it is empty; paused,
- * the chats alone, which the pause does not keep. In the site search's dock (`dock`) the controls
- * take the glass and a choice goes through `onChoose`, which closes the dock.
+ * account's latest chats. On a page they are a shelf of low cards (`RecentCard`), eight at most,
+ * as the app sets them; in the site search's dock (`dock`) a row of chips on its glass, five at
+ * most, each with its kind's glyph and what it is in the quieter ink, and a choice goes through
+ * `onChoose`, which closes the dock. A thing looked at opens where it was left, a search runs
+ * again and a chat is picked up where it was left. A visit or a search is forgotten on its own
+ * from its x, all of them with Clear (asked first); the heading's chevron opens History. Nothing
+ * while it is empty; paused, the chats alone, which the pause does not keep.
  */
 export function RecentRow({
   chats,
@@ -108,10 +177,11 @@ export function RecentRow({
   // from Recent keeps the languages it is read in.
   const state = readerStateFrom(quranQuery(new URLSearchParams(useAddressSearch())));
 
+  const shown = dock ? SHOWN : SHOWN_CARDS;
   const recents = history
     ? history.paused
-      ? latestRecents([], [], chats, SHOWN)
-      : latestRecents(history.visits ?? [], history.searches ?? [], chats, SHOWN)
+      ? latestRecents([], [], chats, shown)
+      : latestRecents(history.visits ?? [], history.searches ?? [], chats, shown)
     : [];
   const visits = recents.flatMap((r) => ("visit" in r ? [r.visit] : []));
   const want = (kind: string) => visits.filter((v) => v.kind === kind).map((v) => v.ref);
@@ -166,8 +236,62 @@ export function RecentRow({
   };
   const glass = dock ? ({ variant: "glass" } as const) : {};
 
+  // Each as its chip or its card draws it: a chip's words are cut to a pill's length, a card's
+  // wrap onto its two lines.
+  const short = (words: string, fallback = "") => (dock ? pillTitle(words, fallback) : words);
+  const entries: Array<{ id: string } & Parameters<typeof RecentCard>[0]> = recents.map((r) => {
+    if ("visit" in r) {
+      const v = r.visit;
+      const row = visitRow(v, state, {
+        sura: (n) => names?.suras.get(n),
+        appendix: (n) => names?.appendices.get(n),
+        verse: (key) => names?.verses.get(key),
+        work: (slug) => names?.works.get(slug),
+      });
+      const meta = row.about ?? row.what;
+      return {
+        id: v.id,
+        href: row.href,
+        onClick: through(row.href).onClick,
+        glyph:
+          v.kind === "appendix" || v.kind === "introduction" ? <DocumentGlyph /> : <BookGlyph />,
+        title: row.title,
+        meta: meta ? short(meta) : undefined,
+        onForget: () => history.forgetEntry("reading", v.id),
+        forgetLabel: `${HISTORY_FORGET_ONE}, ${row.title}`,
+      };
+    }
+    if ("chat" in r) {
+      const c = r.chat;
+      return {
+        id: c.id,
+        href: chatHref(plainState),
+        onClick: (e: MouseEvent) => {
+          e.preventDefault();
+          resume(c.id);
+        },
+        glyph: <SparkleGlyph />,
+        title: short(c.title, BEFORE_SEARCH.untitled) || BEFORE_SEARCH.untitled,
+      };
+    }
+    const s = r.search;
+    const where = s.scope || EVERYTHING;
+    const href = scopedSearchHref(s.query, where, state);
+    return {
+      id: s.id,
+      href,
+      onClick: through(href).onClick,
+      glyph: <SearchGlyph />,
+      title: short(s.query),
+      meta: where === EVERYTHING ? undefined : scopeLabel(scopes, where),
+      onForget: () => history.forgetEntry("searches", s.id),
+      forgetLabel: `${HISTORY_FORGET_ONE}, ${s.query}`,
+    };
+  });
+
   return (
-    <VStack spacing="xs">
+    // The cards a step under the name, as the app's shelf; the chips close under it.
+    <VStack spacing={dock ? "xs" : "sm"}>
       <HStack spacing="sm" alignment="baseline">
         <NavLink
           as="button"
@@ -218,80 +342,34 @@ export function RecentRow({
           {why}
         </Text>
       ) : null}
-      <Rail className="gap-xs" aria-label={BEFORE_SEARCH.recent}>
-        {recents.map((r) => {
-          if ("visit" in r) {
-            const v = r.visit;
-            const row = visitRow(v, state, {
-              sura: (n) => names?.suras.get(n),
-              appendix: (n) => names?.appendices.get(n),
-              verse: (key) => names?.verses.get(key),
-              work: (slug) => names?.works.get(slug),
-            });
-            const meta = row.about ?? row.what;
-            return (
-              <ChipLink
-                key={v.id}
-                {...glass}
-                href={row.href}
-                {...through(row.href)}
-                onDismiss={() => history.forgetEntry("reading", v.id)}
-                dismissLabel={`${HISTORY_FORGET_ONE}, ${row.title}`}
-              >
-                {v.kind === "appendix" || v.kind === "introduction" ? (
-                  <DocumentGlyph />
-                ) : (
-                  <BookGlyph />
-                )}
-                {row.title}
-                {meta ? (
-                  <Text as="span" font="label-sm" weight="regular" color="tertiary">
-                    {pillTitle(meta, "")}
-                  </Text>
-                ) : null}
-              </ChipLink>
-            );
-          }
-          if ("chat" in r) {
-            const c = r.chat;
-            return (
-              <ChipLink
-                key={c.id}
-                {...glass}
-                href={chatHref(plainState)}
-                onClick={(e: MouseEvent) => {
-                  e.preventDefault();
-                  resume(c.id);
-                }}
-              >
-                <SparkleGlyph />
-                {pillTitle(c.title, BEFORE_SEARCH.untitled)}
-              </ChipLink>
-            );
-          }
-          const s = r.search;
-          const where = s.scope || EVERYTHING;
-          const href = scopedSearchHref(s.query, where, state);
-          return (
+      {dock ? (
+        <Rail className="gap-xs" aria-label={BEFORE_SEARCH.recent}>
+          {entries.map((e) => (
             <ChipLink
-              key={s.id}
-              {...glass}
-              href={href}
-              {...through(href)}
-              onDismiss={() => history.forgetEntry("searches", s.id)}
-              dismissLabel={`${HISTORY_FORGET_ONE}, ${s.query}`}
+              key={e.id}
+              variant="glass"
+              href={e.href}
+              {...(e.onClick ? { onClick: e.onClick } : {})}
+              {...(e.onForget ? { onDismiss: e.onForget } : {})}
+              {...(e.forgetLabel ? { dismissLabel: e.forgetLabel } : {})}
             >
-              <SearchGlyph />
-              {pillTitle(s.query, "")}
-              {where === EVERYTHING ? null : (
+              {e.glyph}
+              {e.title}
+              {e.meta ? (
                 <Text as="span" font="label-sm" weight="regular" color="tertiary">
-                  {scopeLabel(scopes, where)}
+                  {e.meta}
                 </Text>
-              )}
+              ) : null}
             </ChipLink>
-          );
-        })}
-      </Rail>
+          ))}
+        </Rail>
+      ) : (
+        <Shelf label={BEFORE_SEARCH.recent}>
+          {entries.map(({ id, ...card }) => (
+            <RecentCard key={id} {...card} />
+          ))}
+        </Shelf>
+      )}
     </VStack>
   );
 }

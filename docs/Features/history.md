@@ -93,7 +93,10 @@ beside Bookmarks, as a sheet (`?open=history`) and a page of its own (`/quran/hi
 History in the account menu. The site's home page lists the latest four looks at the Quran under
 the book as Recently read (`docs/Features/landing-page.md`), a Library work left out; the app's
 Recent holds the latest of every kind, works, searches and the account's chats with SubmissionAI
-among them, eight in the app and five on the site (`RecentShelf`, `RecentRow`). Nothing shows
+among them (`RecentShelf`, `RecentRow`): eight low cards in the app and on the site's pages,
+each what it is from its top on two lines at most and its kind's glyph at the foot's trailing end,
+and five chips in the site search's dock. On the site a card's x, at the foot's leading end,
+forgets it, where the app's card offers the same when held. Nothing shows
 on the home page while History is paused; Recent then holds the chats alone, which the pause
 does not keep. In the app the filters are the
 list's first row (`RowChips`), scrolling sideways on a phone.
@@ -153,6 +156,9 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
+- 2026-12-15: At the owner's request, the site's Recent on the home page and the Quran front is a
+  shelf of the app's low cards (`RecentCard`), eight at most, where it was a row of chips; the
+  dock's panel keeps its chips, five at most.
 - 2026-12-14: Clearing History's reading, over any span, also clears the reading trail the device
   keeps beside it: the verse Continue opens on (the site's `ws.quran.lastVerse`, the iOS app's
   last verse) and the suras read lately on both apps. It is always the latest of the reading, so it

@@ -85,9 +85,15 @@ export function Select({ size = "regular", className, disabled, ...props }: Sele
   );
 }
 
-export interface SearchFieldProps extends Omit<ComponentProps<"input">, "onChange" | "value"> {
+export interface SearchFieldProps
+  extends Omit<ComponentProps<"input">, "onChange" | "value" | "size"> {
   value: string;
   onChange: (value: string) => void;
+  /**
+   * `small` is a field in a bar beside a segmented control: 32 tall as the segments are, as wide as
+   * its room up to the status width, the words still the body's size.
+   */
+  size?: "regular" | "small";
 }
 
 /*
@@ -148,9 +154,25 @@ export function ClearButton({
 }
 
 /** A capsule: leading search glyph (the accent while the field has focus), the field, and a 20 clear slot that is always reserved so nothing reflows. The clear control scales in as text arrives. */
-export function SearchField({ value, onChange, className, disabled, ...props }: SearchFieldProps) {
+export function SearchField({
+  value,
+  onChange,
+  size = "regular",
+  className,
+  disabled,
+  ...props
+}: SearchFieldProps) {
   return (
-    <div className={cn("group/field", BOX, REST, disabled && "opacity-disabled", className)}>
+    <div
+      className={cn(
+        "group/field",
+        BOX,
+        REST,
+        size === "small" && "h-hit-sm w-full max-w-status",
+        disabled && "opacity-disabled",
+        className,
+      )}
+    >
       <SearchGlyph className="shrink-0 text-ink-3 transition-colors group-focus-within/field:text-accent" />
       <input
         type="search"

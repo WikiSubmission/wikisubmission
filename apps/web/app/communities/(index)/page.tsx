@@ -1,15 +1,12 @@
 import { Page, PageHeader, Text, VStack } from "@ws/ui";
-import { CommunitiesSearch } from "../../../components/communities/communities-search";
 import { COMMUNITIES_DESCRIPTION, COMMUNITIES_LEDE } from "../../../content/communities";
 import {
   communityAreas,
   communityVicinities,
   publishedCommunities,
-  publishedOnline,
 } from "../../../lib/communities";
 import { areaIsCountry, areaOrder, areaTitle } from "../../../lib/communities/areas";
 import { areaTone, together } from "../../../lib/communities/order";
-import { communityEntries } from "../../../lib/communities/search-entries";
 import { communityViewer, requestCountry, requestHere } from "../../../lib/communities/viewer";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
@@ -38,9 +35,8 @@ export const dynamic = "force-dynamic";
  * its title. The groups online are the other view.
  */
 export default async function Communities() {
-  const [all, online, rows, viewer, country, vicinities, edge] = await Promise.all([
+  const [all, rows, viewer, country, vicinities, edge] = await Promise.all([
     publishedCommunities(),
-    publishedOnline(),
     communityAreas(),
     communityViewer(),
     requestCountry(),
@@ -60,7 +56,6 @@ export default async function Communities() {
   return (
     <Page header={<PageHeader title="Communities" lede={COMMUNITIES_LEDE} />} backdrop="town">
       <JsonLd page={meta} />
-      <CommunitiesSearch entries={communityEntries(all, online)} />
       <VStack spacing="xl">
         {areas.length ? (
           <NearAreas

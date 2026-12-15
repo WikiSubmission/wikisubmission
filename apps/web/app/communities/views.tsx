@@ -13,6 +13,8 @@ import {
   Text,
 } from "@ws/ui";
 import { usePathname } from "next/navigation";
+import { CommunitiesSearchField } from "../../components/communities/communities-search";
+import type { CommunityEntry } from "../../lib/communities/search-entries";
 import type { TrailStep } from "../../lib/communities/trail";
 
 /**
@@ -30,9 +32,16 @@ export const VIEWS = (siteGroups.find((g) => g.id === "community")?.links ?? [])
  * link, as a site-map group's bar shows its trail: Communities, the area, the country where the
  * area holds many, the vicinity a place shares, and the page itself last, in the first ink. A
  * phone, too narrow for the whole way, shows the step just above and the page. The pages' own
- * back buttons went with it, since the bar names the same way back.
+ * back buttons went with it, since the bar names the same way back. On the two views the
+ * communities' search ends the bar (`CommunitiesSearchField`).
  */
-export function CommunitiesBar({ trails }: { trails: Record<string, TrailStep[]> }) {
+export function CommunitiesBar({
+  trails,
+  entries,
+}: {
+  trails: Record<string, TrailStep[]>;
+  entries: CommunityEntry[];
+}) {
   const path = usePathname();
   const trail = trails[path];
   const selected = VIEWS.find((v) => v.href !== "/communities" && path.startsWith(v.href))?.href;
@@ -96,6 +105,7 @@ export function CommunitiesBar({ trails }: { trails: Record<string, TrailStep[]>
                 </SegmentedItem>
               ))}
             </Segmented>
+            <CommunitiesSearchField entries={entries} />
           </HStack>
         )}
       </Shell>

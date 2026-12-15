@@ -128,7 +128,11 @@ Remove for a developer and Public page.
 `/communities` has two views, Physical and Online (`/communities/online`). On the site a
 Communities bar stands beneath the navbar on every Communities page (`CommunitiesBar` in
 `views.tsx`, set by the section's layout), as the Library's bar stands over its pages. On the two
-views it is the choice between them. Beneath them it is the way down to the page
+views it is the choice between them, and at its trailing end the communities' search
+(`CommunitiesSearchField` in `components/communities/communities-search.tsx`), a field prompting
+for a city, a region or a country, the places and groups that match dropping beneath it as the
+words are typed, each opening where it lives, as the app's search stands in its navigation bar.
+Beneath them it is the way down to the page
 (`lib/communities/trail.ts`): an area under Communities, a vicinity under its area, a place under
 its area, its country where the area holds many (Europe, then Sweden, which has no page), and its
 vicinity where it shares one; each step back a link, the page last. A phone shows the step just
@@ -386,6 +390,11 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-14: At the owner's request, the communities' search on the site is a field at the
+  trailing end of the Communities bar on the two views, in place of the dock's round button at
+  the foot, which read as no search at all. The home page's Communities still opens the dock on
+  the same search. `SearchField` takes a `small` size, 32 tall as a segmented control is, for a
+  field in a bar.
 - 2026-12-14: Taking back a community's edit is one database decision
   (`revert_community_edit`): the row is locked and compared with what the edit left, and the undo
   goes through the same save or link in the same transaction, refused with "Changed since" when

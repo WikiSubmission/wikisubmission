@@ -1,10 +1,8 @@
 import { Page, PageHeader, Text, VStack } from "@ws/ui";
-import { CommunitiesSearch } from "../../../components/communities/communities-search";
 import { OnlineList } from "../../../components/communities/online-list";
 import { COMMUNITIES_LEDE } from "../../../content/communities";
 import { publishedCommunities, publishedOnline } from "../../../lib/communities";
 import { cityOf } from "../../../lib/communities/labels";
-import { communityEntries } from "../../../lib/communities/search-entries";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { CommunitiesNotice } from "../parts";
@@ -40,7 +38,6 @@ export default async function Online() {
   return (
     <Page header={<PageHeader title="Communities" lede={COMMUNITIES_LEDE} />} backdrop="town">
       <JsonLd page={meta} />
-      <CommunitiesSearch entries={communityEntries(places, online)} />
       <VStack spacing="xl">
         {online.length ? (
           <VStack width="reading">

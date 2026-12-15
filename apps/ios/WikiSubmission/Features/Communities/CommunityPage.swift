@@ -1023,6 +1023,26 @@ struct FoldTitle: View {
   }
 }
 
+/// A region's name with how many places it holds after it, in the name's own role and the second
+/// ink, as one run of text so the two wrap together: on Explore, on Communities and in the sheet
+/// of every community. A vicinity counts once, as it is one card (`Community.listed`).
+struct RegionTitle: View {
+  let title: String
+  let count: Int
+  var role = WSTokens.Role.title
+
+  var body: some View {
+    (Text(title).foregroundStyle(WSTokens.Color.ink1)
+      + Text(verbatim: " \(count.formatted())").foregroundStyle(WSTokens.Color.ink2))
+      .role(role)
+  }
+
+  /// The heading as VoiceOver says it: "Canada, 4 places".
+  static func spoken(_ title: String, _ count: Int) -> String {
+    count == 1 ? String(localized: "\(title), 1 place") : String(localized: "\(title), \(count.formatted()) places")
+  }
+}
+
 /// The chevron that folds a section, in the accent: down while it is open, turned to the side once
 /// folded. `FoldTitle` sets it after a title's words; a region's heading at the row's end.
 struct FoldChevron: View {

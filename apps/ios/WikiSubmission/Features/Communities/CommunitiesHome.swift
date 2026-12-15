@@ -1197,7 +1197,7 @@ struct CommunitiesHome: View {
             // Sweden's.
             ForEach(groups, id: \.title) { region in
               let open = !turned.contains(region.title)
-              regionHeader(region.title, open: open)
+              regionHeader(region.title, count: Community.listed(region.items).count, open: open)
                 .listRowInsets(EdgeInsets(top: WSTokens.Space.md, leading: margin, bottom: WSTokens.Space.xs, trailing: WSTokens.Space.pageMargin))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -1354,15 +1354,16 @@ struct CommunitiesHome: View {
   }
 
   /// A region's name in the title's size, as the site's area titles stand (`FoldTitle`), with the
-  /// chevron at its end that folds its communities away and opens them again.
-  private func regionHeader(_ title: String, open: Bool) -> some View {
+  /// chevron at its end that folds its communities away and opens them again, and after the name
+  /// how many places it holds (`RegionTitle`).
+  private func regionHeader(_ title: String, count: Int, open: Bool) -> some View {
     Button {
       withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
         if turned.contains(title) { turned.remove(title) } else { turned.insert(title) }
       }
     } label: {
       HStack {
-        Text(title).role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
+        RegionTitle(title: title, count: count)
         Spacer(minLength: WSTokens.Space.sm)
         FoldChevron(open: open)
       }
@@ -1370,7 +1371,7 @@ struct CommunitiesHome: View {
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(.isHeader)
-    .accessibilityLabel(title)
+    .accessibilityLabel(RegionTitle.spoken(title, count))
     .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
     .accessibilityHint(open ? String(localized: "Folds this region away") : String(localized: "Shows this region"))
   }

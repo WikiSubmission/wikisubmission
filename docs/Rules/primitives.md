@@ -444,7 +444,10 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   leading glyph and always reserves its 20 clear slot. **ClearButton** is the control in that
   slot, a 32 target drawn as a 20 dot that scales in once there is something to clear (`shown`);
   it and `searchInputClasses` are exported so the dock's field and a kept page's x are the same
-  control.
+  control. **DismissBadge** is the x that ends or forgets a whole surface: a 26 target over the
+  surface's top trailing corner, drawn as a flat 16 dot of the third ink with the x in the page's
+  tone, with no lift or glow. The dock's mini player carries one always; a Recent card shows its
+  own only under the pointer or the keyboard's focus.
 - **Dock** is the one bar at the foot of the viewport: a 52 capsule of floating bar glass between
   round glyph buttons of the same glass, all without an edge. Closed, `DockStatus` says where the reader is (a glyph,
   the place over a caption, a mono readout led by an accent progress ring, a

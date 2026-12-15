@@ -33,6 +33,7 @@ export { FieldDialog } from "./field-dialog.tsx";
 export {
   Checkbox,
   ClearButton,
+  DismissBadge,
   Input,
   SearchField,
   Select,

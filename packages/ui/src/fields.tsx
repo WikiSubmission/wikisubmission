@@ -153,6 +153,33 @@ export function ClearButton({
   );
 }
 
+/**
+ * A delete badge over a surface's top trailing corner, as the system's: a 26 target drawn as a
+ * flat 16 dot of the third ink with the x in the page's tone, a step darker under the pointer,
+ * with no lift or glow of its own. Its surface is `relative` and does not clip it: the dock's mini
+ * player, a Recent card. `aria-label` says what it ends or forgets.
+ */
+export function DismissBadge({
+  className,
+  ...rest
+}: Omit<ComponentProps<"button">, "children" | "type">) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "group/badge press absolute -end-sm -top-sm flex size-hit-xs items-center justify-center rounded-pill",
+        focusRing,
+        className,
+      )}
+      {...rest}
+    >
+      <span className="flex size-icon-sm items-center justify-center rounded-pill bg-ink-3 text-page transition-colors group-hover/badge:bg-ink-2 [&>svg]:size-sm">
+        <CloseGlyph />
+      </span>
+    </button>
+  );
+}
+
 /** A capsule: leading search glyph (the accent while the field has focus), the field, and a 20 clear slot that is always reserved so nothing reflows. The clear control scales in as text arrives. */
 export function SearchField({
   value,

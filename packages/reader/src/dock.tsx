@@ -4,8 +4,8 @@ import {
   BackwardGlyph,
   ChevronGlyph,
   ChipLink,
-  CloseGlyph,
   cn,
+  DismissBadge,
   ForwardGlyph,
   focusRing,
   PauseGlyph,
@@ -998,22 +998,9 @@ export function DockMiniPlayer({
         </span>
       </div>
       {onStop ? (
-        // Outside the capsule, which clips: a 26 target over its top trailing corner, drawn as a 16
-        // dot of the third ink with the x in the page's tone, as the system's delete badge.
-        <button
-          type="button"
-          aria-label={stopLabel}
-          title={stopLabel}
-          onClick={onStop}
-          className={cn(
-            "group/stop press absolute -end-sm -top-sm flex size-hit-xs items-center justify-center rounded-pill",
-            focusRing,
-          )}
-        >
-          <span className="flex size-icon-sm items-center justify-center rounded-pill bg-ink-3 text-page transition-colors group-hover/stop:bg-ink-2 [&>svg]:size-sm">
-            <CloseGlyph />
-          </span>
-        </button>
+        // Outside the capsule, which clips: over its top trailing corner, as the system's delete
+        // badge (`DismissBadge`).
+        <DismissBadge aria-label={stopLabel} title={stopLabel} onClick={onStop} />
       ) : null}
     </div>
   );

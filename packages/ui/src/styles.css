@@ -1935,6 +1935,17 @@
   .artwork-edge .artwork::after {
     content: none;
   }
+  /* A number on a painting: shaded only in the corner it stands in, so the painting reads whole
+     and the figure stays legible on a light one. It sits tight in the corner. */
+  .artwork-number {
+    padding-bottom: calc(var(--spacing-xs) / 2);
+    background-image: radial-gradient(
+      circle at 100% 100%,
+      color-mix(in srgb, black 78%, transparent),
+      color-mix(in srgb, black 45%, transparent) 38%,
+      transparent 68%
+    );
+  }
   /*
    * A painting in a thumb (`CoverImage` marks it `data-painting`, and `data-loaded` once it has
    * loaded): until then the thumb is the plain fill and nothing else, since a number's shade over
@@ -1953,17 +1964,6 @@
     .artwork-edge:has(img[data-painting]:not([data-loaded])) > .artwork-number {
       opacity: 1;
     }
-  }
-  /* A number on a painting: shaded only in the corner it stands in, so the painting reads whole
-     and the figure stays legible on a light one. It sits tight in the corner. */
-  .artwork-number {
-    padding-bottom: calc(var(--spacing-xs) / 2);
-    background-image: radial-gradient(
-      circle at 100% 100%,
-      color-mix(in srgb, black 78%, transparent),
-      color-mix(in srgb, black 45%, transparent) 38%,
-      transparent 68%
-    );
   }
   .avatar {
     background-color: var(--avatar-tone);

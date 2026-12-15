@@ -40,4 +40,11 @@ final class Scopes {
   }
 
   func scope(_ id: String) -> Scope { all.first { $0.id == id } ?? .everything }
+
+  /// Where a kept search ran, as History says it: a scope's label, and Communities for the
+  /// communities' own search, which the site keeps under a scope of its own (`communities`) that
+  /// is none of these and so read as Everything.
+  func label(kept id: String) -> String {
+    id == "communities" ? String(localized: "Communities") : scope(id).label
+  }
 }

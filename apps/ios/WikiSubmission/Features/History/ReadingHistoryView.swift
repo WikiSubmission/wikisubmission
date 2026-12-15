@@ -450,7 +450,7 @@ struct ReadingHistoryView: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(search.query).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1).lineLimit(2)
           if !search.scope.isEmpty {
-            Text(Scopes.shared.scope(search.scope).label).role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3)
+            Text(Scopes.shared.label(kept: search.scope)).role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3)
           }
         }
         Spacer(minLength: WSTokens.Space.sm)

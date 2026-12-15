@@ -7,7 +7,7 @@ import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { holdsEvery, plain, wordsOf } from "../../lib/communities/match";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
 import { type OwnSearch, openSearch, restingSearch, restSearch } from "../../lib/search/open";
-import { EVERYTHING } from "../../lib/search/scopes";
+import { COMMUNITIES_SEARCH, EVERYTHING } from "../../lib/search/scopes";
 import type { SearchSuggestion } from "../../lib/search/types";
 import { useHistory } from "../history/history";
 
@@ -38,7 +38,7 @@ export function matchCommunities(entries: CommunityEntry[], query: string): Sear
  * community is not a dead end.
  */
 const ownSearch = (entries: CommunityEntry[]): OwnSearch => ({
-  scope: "communities",
+  scope: COMMUNITIES_SEARCH,
   placeholder: "City, region or country",
   empty: `No community or group matches. Write to us at ${site.contact} to add yours.`,
   suggest: (query) => matchCommunities(entries, query),
@@ -67,7 +67,7 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
   };
   const go = (s: SearchSuggestion) => {
     if (!s.href) return;
-    recordSearch?.(query, "communities", s.href);
+    recordSearch?.(query, COMMUNITIES_SEARCH, s.href);
     type("");
     setFocused(false);
     router.push(s.href);
@@ -146,7 +146,7 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
                 leading={s.kind === "group" ? <PeopleGlyph /> : <LocationGlyph />}
                 className={i === marked ? "bg-hover" : ""}
                 onClick={() => {
-                  recordSearch?.(query, "communities", s.href);
+                  recordSearch?.(query, COMMUNITIES_SEARCH, s.href);
                   type("");
                   setFocused(false);
                 }}

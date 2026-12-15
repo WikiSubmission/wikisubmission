@@ -6,6 +6,7 @@ import {
   scopeIn,
   scopesOf,
 } from "@ws/db/contract";
+import { siteGroups } from "@ws/site";
 import { aiConfigured } from "../ai";
 import { plainState, type ReaderState, searchHref } from "../reader/href";
 import { settingsParams, withQuery, writeParams } from "../reader/params";
@@ -19,6 +20,39 @@ export { EVERYTHING, EVERYTHING_SCOPE, type Scope, type ScopeId, scopeIn, scopes
 
 /** A scope's label among the scopes given, or Everything's for one they do not know. */
 export const scopeLabel = (scopes: ReadonlyArray<Scope>, id: ScopeId) => scopeIn(scopes, id).label;
+
+/**
+ * The communities' own search as history keeps it (`search_history.scope`): a scope of its own,
+ * which the results page's scopes do not hold, since a community is found in the Communities
+ * bar's field and not on a page of results.
+ */
+export const COMMUNITIES_SEARCH = "communities";
+
+/** A search as history kept it: its words, where it ran and the result opened from it. */
+interface KeptSearch {
+  query: string;
+  scope: string;
+  opened: string | null;
+}
+
+/**
+ * Where a kept search ran, as History and Recent say it: a scope's label, and Communities, as the
+ * site map names them, for the communities' own search, which read as Everything while it was
+ * looked for among the results page's scopes.
+ */
+export const keptScopeLabel = (scopes: ReadonlyArray<Scope>, id: string) =>
+  id === COMMUNITIES_SEARCH
+    ? (siteGroups.find((g) => g.id === "community")?.label ?? "")
+    : scopeLabel(scopes, id || EVERYTHING);
+
+/**
+ * Where a kept search leads again: its results page, run anew; for the communities' own search,
+ * which has no page of results, the place opened from it, else the communities.
+ */
+export const keptSearchHref = (search: KeptSearch, state: ReaderState = plainState) =>
+  search.scope === COMMUNITIES_SEARCH
+    ? (search.opened ?? "/communities")
+    : scopedSearchHref(search.query, search.scope || EVERYTHING, state);
 
 /**
  * Where a search in a scope lives: the site's results page at `/search`, the Quran included, so a

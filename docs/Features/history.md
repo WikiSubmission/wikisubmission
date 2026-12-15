@@ -95,8 +95,16 @@ the book as Recently read (`docs/Features/landing-page.md`), a Library work left
 Recent holds the latest of every kind, works, searches and the account's chats with SubmissionAI
 among them (`RecentShelf`, `RecentRow`): eight low cards in the app and on the site's pages,
 each what it is from its top on two lines at most and its kind's glyph at the foot's trailing end,
-and five chips in the site search's dock. On the site a card's x, at the foot's leading end,
-forgets it, where the app's card offers the same when held. Nothing shows
+and five chips in the site search's dock. On the site a card's x forgets it, where the app's card
+offers the same when held: a badge over the card's top trailing corner, as the dock's mini player
+carries its own (`DismissBadge`), shown only while the card is pointed at or the x has the
+keyboard's focus. A phone, which points at nothing, shows none: there a thing is forgotten in
+History. Each thing looked at and each search
+stands once in Recent, at its latest, however often History holds it (`latestRecents`). A search
+kept from the communities' own field says Communities where another says its scope, and leads
+to the place opened from it, else to the communities, since it has no page of results
+(`keptScopeLabel`, `keptSearchHref` in `apps/web/lib/search/scopes.ts`); the iOS app's History
+names it the same (`Scopes.label(kept:)`), and Android's shows no scope. Nothing shows
 on the home page while History is paused; Recent then holds the chats alone, which the pause
 does not keep. In the app the filters are the
 list's first row (`RowChips`), scrolling sideways on a phone.
@@ -156,6 +164,15 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
+- 2026-12-15: At the owner's request, a Recent card's x left the card's foot, where it stood on
+  every card at rest, for a badge over the top trailing corner shown under the pointer, flat, as
+  the mini player's. The mini player's x became the shared `DismissBadge` so the two are one
+  control.
+- 2026-12-15: A search kept from the communities' field read as Everything in the site's Recent
+  and History and in the iOS app's History, and on the site ran an everything search again: its
+  scope, `communities`, was looked for among the results page's scopes, which do not hold it. The
+  site's Recent also listed a thing or a search as often as History held it; it lists each once,
+  as the app's does.
 - 2026-12-15: At the owner's request, the site's Recent on the home page and the Quran front is a
   shelf of the app's low cards (`RecentCard`), eight at most, where it was a row of chips; the
   dock's panel keeps its chips, five at most.

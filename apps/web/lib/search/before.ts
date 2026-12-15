@@ -1,4 +1,4 @@
-import type { SearchEntry, Visit } from "../history/index.ts";
+import { latestSearches, latestVisits, type SearchEntry, type Visit } from "../history/index.ts";
 
 /** A chat with SubmissionAI as Recent holds it: its id, its title and when it was last had. */
 export interface RecentChat {
@@ -13,9 +13,19 @@ export type Recent =
   | { search: SearchEntry; at: string }
   | { chat: RecentChat; at: string };
 
+/** The first of each, by its key, in the order given: a list newest first keeps the latest. */
+function once<T>(list: readonly T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return list.filter((item) => {
+    const k = key(item);
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+}
+
 /**
  * History's latest few of every kind, newest first, as the app's Recent lists them: the latest
- * visits, searches and chats together, the newest `shown` of them.
+ * visits, searches and chats together, the newest `shown` of them, each thing looked at and each
+ * search once, at its latest, however often history holds it.
  */
 export function latestRecents(
   visits: readonly Visit[],
@@ -24,8 +34,12 @@ export function latestRecents(
   shown = 5,
 ): Recent[] {
   return [
-    ...visits.slice(0, shown).map((visit) => ({ visit, at: visit.last_at })),
-    ...searches.slice(0, shown).map((search) => ({ search, at: search.searched_at })),
+    ...once(latestVisits(visits), (v) => `${v.kind} ${v.ref}`)
+      .slice(0, shown)
+      .map((visit) => ({ visit, at: visit.last_at })),
+    ...once(latestSearches(searches), (s) => s.query.trim().toLowerCase())
+      .slice(0, shown)
+      .map((search) => ({ search, at: search.searched_at })),
     ...chats.slice(0, shown).map((chat) => ({ chat, at: chat.updated })),
   ]
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))

@@ -3,14 +3,12 @@
 import {
   BookGlyph,
   Button,
+  CardLink,
   ChevronGlyph,
   ChipLink,
-  ClearButton,
-  cn,
+  DismissBadge,
   DocumentGlyph,
-  focusRing,
   HStack,
-  LinkElement,
   Menu,
   NavLink,
   Option,
@@ -41,7 +39,7 @@ import { chatHref, plainState, readerStateFrom } from "../lib/reader/href";
 import { openOverlay, useAddressSearch } from "../lib/reader/overlay";
 import { quranQuery } from "../lib/reader/params";
 import { latestRecents, pillTitle } from "../lib/search/before";
-import { EVERYTHING, scopedSearchHref, scopeLabel } from "../lib/search/scopes";
+import { EVERYTHING, keptScopeLabel, keptSearchHref } from "../lib/search/scopes";
 import { useScopes } from "../lib/search/scopes-context";
 import { useAsync } from "../lib/use-async";
 import { useHistory } from "./history/history";
@@ -89,8 +87,10 @@ export function useLatestChats(): SavedChat[] {
  * One of Recent's low cards on a page, as the app's `ShelfCard`: what it is from the top, up to
  * two lines, what it belongs to after it in the quieter ink, and its kind's glyph at the foot's
  * trailing end, inset a step closer than a card's own so the row stays low. The whole card opens
- * it; where it can be forgotten on its own, the x at the foot's leading end does that, its own
- * target over the link, where the app's card offers the same when held.
+ * it. Where it can be forgotten on its own, the x that does so stands over the card's top trailing
+ * corner, as the dock's mini player carries its own (`DismissBadge`), only while the card is
+ * pointed at or the x has the keyboard's focus, where the app's card offers the same when held;
+ * on a phone, which points at nothing, a thing is forgotten in History.
  */
 function RecentCard({
   href,
@@ -110,16 +110,13 @@ function RecentCard({
   forgetLabel?: string | undefined;
 }) {
   return (
-    <span className="card-surface relative flex flex-col gap-xs rounded-card p-sm hover:border-hairline-2">
-      <LinkElement
+    <span className="group/recent relative flex">
+      <CardLink
         href={href}
-        onClick={onClick}
-        className={cn(
-          "flex-1 rounded-card after:absolute after:inset-0 after:rounded-card",
-          focusRing,
-        )}
+        {...(onClick ? { onClick } : {})}
+        className="flex min-w-0 flex-1 flex-col gap-xs p-sm"
       >
-        <Text as="span" font="label" className="line-clamp-2">
+        <Text as="span" font="label" className="line-clamp-2 flex-1">
           {title}
           {meta ? (
             <>
@@ -130,17 +127,18 @@ function RecentCard({
             </>
           ) : null}
         </Text>
-      </LinkElement>
-      <HStack spacing="sm" className="justify-between">
-        {onForget ? (
-          <ClearButton className="relative z-raised" aria-label={forgetLabel} onClick={onForget} />
-        ) : (
-          <span />
-        )}
-        <Text as="span" color="tertiary" className="flex" aria-hidden>
+        <Text as="span" color="tertiary" className="flex justify-end" aria-hidden>
           {glyph}
         </Text>
-      </HStack>
+      </CardLink>
+      {onForget ? (
+        <DismissBadge
+          aria-label={forgetLabel}
+          onClick={onForget}
+          // Hidden, it takes no press either, so a touch on the corner opens the card.
+          className="pointer-events-none opacity-0 transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/recent:pointer-events-auto group-hover/recent:opacity-100"
+        />
+      ) : null}
     </span>
   );
 }
@@ -152,7 +150,8 @@ function RecentCard({
  * most, each with its kind's glyph and what it is in the quieter ink, and a choice goes through
  * `onChoose`, which closes the dock. A thing looked at opens where it was left, a search runs
  * again and a chat is picked up where it was left. A visit or a search is forgotten on its own
- * from its x, all of them with Clear (asked first); the heading's chevron opens History. Nothing
+ * from its x (a chip's own, a card's over its corner while pointed at), all of them with Clear
+ * (asked first); the heading's chevron opens History. Nothing
  * while it is empty; paused, the chats alone, which the pause does not keep.
  */
 export function RecentRow({
@@ -275,15 +274,15 @@ export function RecentRow({
       };
     }
     const s = r.search;
-    const where = s.scope || EVERYTHING;
-    const href = scopedSearchHref(s.query, where, state);
+    const href = keptSearchHref(s, state);
     return {
       id: s.id,
       href,
       onClick: through(href).onClick,
       glyph: <SearchGlyph />,
       title: short(s.query),
-      meta: where === EVERYTHING ? undefined : scopeLabel(scopes, where),
+      // Where it ran, unless that was everything, which a search says by saying nothing.
+      meta: (s.scope || EVERYTHING) === EVERYTHING ? undefined : keptScopeLabel(scopes, s.scope),
       onForget: () => history.forgetEntry("searches", s.id),
       forgetLabel: `${HISTORY_FORGET_ONE}, ${s.query}`,
     };

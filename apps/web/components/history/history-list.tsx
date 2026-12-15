@@ -66,7 +66,7 @@ import {
   chatHref,
   type ReaderState,
 } from "../../lib/reader/href";
-import { EVERYTHING, scopedSearchHref, scopeLabel } from "../../lib/search/scopes";
+import { keptScopeLabel, keptSearchHref } from "../../lib/search/scopes";
 import { useScopes } from "../../lib/search/scopes-context";
 import { useAsync } from "../../lib/use-async";
 import { Failure } from "../failure";
@@ -338,11 +338,11 @@ export function HistoryList({
 
   /** A search's row: its words, where it ran and when, running it again. */
   const searchEntry = (s: SearchEntry) => {
-    const scope = scopeLabel(scopes, s.scope || EVERYTHING);
+    const scope = keptScopeLabel(scopes, s.scope);
     return (
       <TableRow
         key={s.id}
-        href={scopedSearchHref(s.query, s.scope || EVERYTHING, state)}
+        href={keptSearchHref(s, state)}
         cells={{
           title: (
             <HistoryRow

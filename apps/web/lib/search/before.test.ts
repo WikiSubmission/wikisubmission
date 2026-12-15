@@ -3,10 +3,10 @@ import { test } from "node:test";
 import type { SearchEntry, Visit } from "../history/index.ts";
 import { latestRecents, pillTitle, type Recent } from "./before.ts";
 
-const visit = (id: string, at: string): Visit => ({
+const visit = (id: string, at: string, ref = id): Visit => ({
   id,
   kind: "chapter",
-  ref: "2",
+  ref,
   started_at: at,
   last_at: at,
   seconds: 60,
@@ -15,9 +15,9 @@ const visit = (id: string, at: string): Visit => ({
   began: null,
   listened: false,
 });
-const search = (id: string, at: string): SearchEntry => ({
+const search = (id: string, at: string, query = id): SearchEntry => ({
   id,
-  query: "mercy",
+  query,
   scope: "",
   searched_at: at,
   opened: null,
@@ -37,6 +37,22 @@ test("visits and searches together, newest first, five at most", () => {
   );
   assert.deepEqual(recents.map(id), ["s1", "v1", "v2", "s2", "s3"]);
   assert.deepEqual(latestRecents([], []), []);
+});
+
+test("each thing looked at and each search stands once, at its latest", () => {
+  const recents = latestRecents(
+    [
+      visit("v1", "2026-11-09T10:00:00Z", "2"),
+      visit("v2", "2026-11-12T10:00:00Z", "2"),
+      visit("v3", "2026-11-08T10:00:00Z", "3"),
+    ],
+    [
+      search("s1", "2026-11-10T11:00:00Z", "mercy"),
+      search("s2", "2026-11-11T11:00:00Z", " Mercy "),
+      search("s3", "2026-11-07T11:00:00Z", "patience"),
+    ],
+  );
+  assert.deepEqual(recents.map(id), ["v2", "s2", "v3", "s3"]);
 });
 
 test("a chat stands among them by when it was last had", () => {

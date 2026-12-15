@@ -118,7 +118,7 @@ struct AIConsentStep: View {
 
       VStack(spacing: WSTokens.Space.sm) {
         Button { choose("allowed") } label: {
-          Text("Enable AI").frame(maxWidth: .infinity)
+          Text("Enable SubmissionAI").frame(maxWidth: .infinity)
         }
         .primaryAction()
         Button { choose("declined") } label: {

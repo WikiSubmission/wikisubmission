@@ -687,7 +687,7 @@ struct WaysOn: View {
           Button(action: ask) { Label("Ask SubmissionAI", systemImage: "sparkles") }
             .primaryAction(size: .small)
         } else {
-          Button(action: turnOnAI) { Label("Enable AI", systemImage: "sparkles") }
+          Button(action: turnOnAI) { Label("Enable SubmissionAI", systemImage: "sparkles") }
             .primaryAction(size: .small)
         }
         if narrowed {

@@ -187,6 +187,8 @@ struct GenreRows: View {
           .lineLimit(1)
           Spacer(minLength: 0)
         }
+        // A row's own height, as a track's row keeps its own (`RowShelf` adds none).
+        .padding(.vertical, WSTokens.Space.xs)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)

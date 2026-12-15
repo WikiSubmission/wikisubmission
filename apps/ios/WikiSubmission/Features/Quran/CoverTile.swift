@@ -149,11 +149,13 @@ struct Poster: View {
   }
 }
 
-/// A cover at a row's size, as the site's `Row` takes its `artwork`: the painting cropped to its
-/// middle in a 44 square at the control radius, inside its rim (`artworkEdge`), so a list keeps
-/// the posters' look at a row's height. Until it loads, the plain fill; where none has been made,
-/// its tile's tone and pattern. On the book's shelves (`BookShelfRow`) its `number` stands over
-/// the lower trailing corner on a shade, as the site's `artworkNumber`.
+/// A cover at a row's size, as the site's `Thumb`: the painting cropped to its middle in a 44
+/// square at the control radius, inside its rim (`artworkEdge`), so a list keeps the posters' look
+/// at a row's height; with `aspect`, upright in its own shape at `size` wide, as an appendix's card
+/// carries it. Until it loads, the plain fill and nothing on it; where none has been made, its
+/// tile's tone and pattern. On the book's shelves (`BookShelfRow`, `DocumentCard`) its `number`
+/// stands over the lower trailing corner on a shade, which comes in with the painting, never
+/// before it: over the empty fill the shade read as a shadow on the square.
 /// The row names it, so it says nothing to VoiceOver.
 struct CoverThumb: View {
   /// The cover's visual: `sura-2`, `appendix-19`, `introduction`.
@@ -162,8 +164,13 @@ struct CoverThumb: View {
   var pattern: TilePattern = .rays
   var flip = true
   var size: CGFloat = WSTokens.Space.hit
+  /// Its width over its height: a square, or the painting's own upright shape.
+  var aspect: CGFloat = 1
   var number: Int?
   @State private var image: UIImage?
+
+  /// Three times its long side, for the sharpest screen.
+  private var pixels: Int { Int((size / min(aspect, 1) * 3).rounded(.up)) }
 
   var body: some View {
     (Covers.has(visual) ? WSTokens.Color.fill : tone)
@@ -175,7 +182,7 @@ struct CoverThumb: View {
         }
       }
       .overlay {
-        if let number {
+        if let number, image != nil || !Covers.has(visual) {
           Text("\(number)")
             .role(WSTokens.Role.label, weight: .bold).monospacedDigit()
             .foregroundStyle(WSTokens.Color.accentInk)
@@ -199,11 +206,10 @@ struct CoverThumb: View {
             )
         }
       }
-      .frame(width: size, height: size)
+      .frame(width: size, height: size / aspect)
       .artworkEdge(radius: WSTokens.Radius.control)
       .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: image != nil)
-      // Three times the square, for the sharpest screen.
-      .task(id: visual) { image = await Covers.image(visual, pixels: 160) }
+      .task(id: visual) { image = await Covers.image(visual, pixels: pixels) }
       .accessibilityHidden(true)
   }
 }
@@ -216,11 +222,11 @@ extension CoverThumb {
 
   /// The introduction's or an appendix's, on appendix 4's waves in a tone by its number until it
   /// is made (the introduction plum), as the site draws them (`DOCUMENT_TILE`).
-  init(document: BookDocument, size: CGFloat = WSTokens.Space.hit, number: Int? = nil) {
+  init(document: BookDocument, size: CGFloat = WSTokens.Space.hit, aspect: CGFloat = 1, number: Int? = nil) {
     self.init(
       visual: document.key,
       tone: document.appendixNumber.map(ChapterTile.tone) ?? WSTokens.Color.tilePlum,
-      pattern: .waves, flip: false, size: size, number: number
+      pattern: .waves, flip: false, size: size, aspect: aspect, number: number
     )
   }
 }
@@ -246,87 +252,65 @@ struct ChapterGrid: View {
   }
 }
 
-/// The introduction and the appendices as wide cards in two rows, read in order along the first
-/// row and then the second, so the next number is always beside the last: each its painting with
-/// its title and number on it, whole, then its opening words, so a reader sees what it argues
-/// before opening it.
+/// The introduction and the appendices as wide, quiet cards in two rows, read down each column in
+/// turn, the introduction over appendix 1, then 2 over 3, as the suras' columns read: each a card
+/// of its words beside a small painting (`DocumentCard`), as the site's `DocumentShelf` sets them.
 struct DocumentCards: View {
   let documents: [BookDocument]
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: documents, rows: 2, size: .cards, cards: true, across: true) { document in
+    RowShelf(items: documents, rows: 2, size: .cards, cards: true) { document in
       Button { router.show(document.route) } label: {
         DocumentCard(document: document)
       }
-      .buttonStyle(.plain)
+      .cardLink()
     }
   }
 }
 
-/// One document's card: its painting at the video aspect, on a shade at its foot the title in
-/// `heading` and the number in `title` in the secondary ink, set in the dark appearance whatever
-/// the screen's, so they read on the painting; under it the opening words in the third ink, two
-/// lines at most, quieter than the title.
+/// One document's card, on the card's glass: a small upright thumb of its painting with its number
+/// on it, as a sura's row carries its own (`CoverThumb`), then its title in `label`, whole on two
+/// lines at most, and its opening words in the third ink, two lines at most, quieter than the
+/// title, so a reader sees what it argues before opening it. Every card keeps the room of two
+/// lines of each, so a row's cards stand at one height whatever each says.
 struct DocumentCard: View {
   let document: BookDocument
-  @State private var image: UIImage?
-
-  private var tone: Color { document.appendixNumber.map(ChapterTile.tone) ?? WSTokens.Color.tilePlum }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      (Covers.has(document.key) ? WSTokens.Color.fill : tone)
-        .overlay {
-          if let image {
-            Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
-          } else if !Covers.has(document.key) {
-            TileBackdrop(tone: tone, pattern: .waves, flip: false)
+    HStack(alignment: .top, spacing: WSTokens.Space.sm) {
+      CoverThumb(
+        document: document, size: WSTokens.Space.hitLg, aspect: WSTokens.Aspect.cover,
+        number: document.appendixNumber
+      )
+      ZStack(alignment: .topLeading) {
+        // The tallest a card's words stand, kept beneath them, so every card is one height.
+        VStack(spacing: WSTokens.Space.xs) {
+          Text(verbatim: " ").role(WSTokens.Role.label).lineLimit(2, reservesSpace: true)
+          Text(verbatim: " ").role(WSTokens.Role.subhead).lineLimit(2, reservesSpace: true)
+        }
+        .hidden()
+        VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+          Text(document.title)
+            .role(WSTokens.Role.label)
+            .foregroundStyle(WSTokens.Color.ink1)
+            .lineLimit(2)
+            .multilineTextAlignment(.leading)
+          if let preview = document.preview, !preview.isEmpty {
+            Text(preview)
+              .role(WSTokens.Role.subhead)
+              .foregroundStyle(WSTokens.Color.ink3)
+              .lineLimit(2)
+              .multilineTextAlignment(.leading)
           }
         }
-        .overlay(alignment: .bottom) {
-          HStack(alignment: .lastTextBaseline, spacing: WSTokens.Space.sm) {
-            Text(document.title)
-              .role(WSTokens.Role.heading)
-              .foregroundStyle(WSTokens.Color.ink1)
-              .lineLimit(3)
-              .frame(maxWidth: .infinity, alignment: .leading)
-            if let number = document.appendixNumber {
-              Text("\(number)")
-                .role(WSTokens.Role.title).monospacedDigit()
-                .foregroundStyle(WSTokens.Color.ink2)
-            }
-          }
-          .padding(.horizontal, WSTokens.Space.md)
-          .padding(.bottom, WSTokens.Space.sm)
-          .padding(.top, WSTokens.Space.xl)
-          // The site's `.artwork-shade`: the painting's foot darkened for the words on it.
-          .background(
-            LinearGradient(
-              stops: [
-                .init(color: .black.opacity(0.85), location: 0),
-                .init(color: .black.opacity(0.58), location: 0.4),
-                .init(color: .clear, location: 1),
-              ],
-              startPoint: .bottom, endPoint: .top
-            )
-          )
-          .environment(\.colorScheme, .dark)
-        }
-        .aspectRatio(WSTokens.Aspect.video, contentMode: .fit)
-        .artworkEdge(radius: WSTokens.Radius.card)
-        .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: image != nil)
-        .task(id: document.key) { image = await Covers.image(document.key, pixels: 900) }
-      if let preview = document.preview, !preview.isEmpty {
-        Text(preview)
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink3)
-          .lineLimit(2)
-          .fixedSize(horizontal: false, vertical: true)
       }
+      .frame(maxWidth: .infinity, alignment: .topLeading)
     }
-    .frame(maxHeight: .infinity, alignment: .top)
-    .contentShape(Rectangle())
+    .padding(WSTokens.Space.md)
+    .frame(maxWidth: .infinity, alignment: .topLeading)
+    .cardSurface()
+    .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
   }
@@ -370,33 +354,28 @@ extension View {
 
 /// Rows in columns that scroll sideways freely, a swipe stopping where it stops, filled a column
 /// at a time in the order given, as the site's `Shelf` with `flow="column"`: `rows` to a column,
-/// each column a share of the width by `size`. With `across` they fill a row at a time instead,
-/// the first row holding the first part of the order and the next row the rest.
+/// each column a share of the width by `size`.
 /// Laid out whole (`even`): its titles wrap, so a lazy row measured only the columns it had drawn
 /// and stood the shelf lower than its heading's gap.
 struct RowShelf<Item: Identifiable, Row: View>: View {
   let items: [Item]
   var rows = 4
   var size: ShelfSize = .tiles
-  /// Cards rather than rows: a column's cards stand apart, further than a card's words from its
-  /// picture, so the words read as their own card's, where rows are padded to a row's height.
+  /// Cards rather than rows: a column's cards stand a card's gap apart, where rows stand flush,
+  /// each padded to its own height (`BookShelfRow`, `TrackRow`). The shelf adds no padding of its
+  /// own: laid over a row's, it stood the suras twice as far apart as the site's.
   var cards = false
-  var across = false
   @ViewBuilder let row: (Item) -> Row
 
   var body: some View {
     let count = max(1, rows)
-    // Across, column c holds the c-th item of each row, so every row reads on in order.
-    let per = (items.count + count - 1) / count
-    let columns: [[Item]] = across
-      ? (0..<per).map { c in stride(from: c, to: items.count, by: per).map { items[$0] } }
-      : stride(from: 0, to: items.count, by: count).map { Array(items[$0..<min($0 + count, items.count)]) }
+    let columns: [[Item]] = stride(from: 0, to: items.count, by: count).map {
+      Array(items[$0..<min($0 + count, items.count)])
+    }
     Shelf(size: size, even: true) {
       ForEach(columns.indices, id: \.self) { c in
         VStack(alignment: .leading, spacing: cards ? WSTokens.Space.md : 0) {
-          ForEach(columns[c]) { item in
-            row(item).padding(.vertical, cards ? 0 : WSTokens.Space.xs)
-          }
+          ForEach(columns[c]) { item in row(item) }
         }
         .shelfItem(size)
       }

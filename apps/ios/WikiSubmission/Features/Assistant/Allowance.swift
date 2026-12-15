@@ -146,11 +146,16 @@ struct AllowanceCards: View {
 }
 
 /// The allowance from the chat's bar, in a sheet: the same cards, a line on what a limit means,
-/// and when the day turns.
+/// and when the day turns. A guest is offered the way in beneath that line, as History and
+/// Bookmarks offer it under theirs: the app's tinted Sign in, raising the sign-in sheet over this
+/// one. Both lower as soon as an account is in, so the arrival, which stands over the rooms and
+/// under any sheet, is never covered.
 struct UsageSheet: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(Session.self) private var session
   let signedIn: Bool
   private let store = AllowanceStore.shared
+  @State private var signingIn = false
 
   var body: some View {
     NavigationStack {
@@ -166,6 +171,9 @@ struct UsageSheet: View {
               ? "Each account has a day's worth of messages, a few of them deeper answers. When they run out, the chat waits for the next day."
               : "Guests have a few messages a day. Signing in gives more.")
               .role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3)
+            if !signedIn {
+              Button("Sign in") { signingIn = true }.tintedAction(size: .small)
+            }
           } else if store.failed {
             EmptyState("Usage could not be read.") {
               Button("Try again") { Task { await store.load(signedIn: signedIn) } }
@@ -191,6 +199,14 @@ struct UsageSheet: View {
       }
     }
     .presentationDetents([.medium])
+    .sheet(isPresented: $signingIn) {
+      SignInSheet(reason: String(localized: "Sign in for more messages a day.")).environment(session)
+    }
+    // Lowered with the sign-in sheet over it the moment an account is in (`SignInSheet`): left
+    // up, it stood over the arrival, which is drawn over the rooms and not as a sheet.
+    .onChange(of: session.user?.id) { _, id in
+      if id != nil { dismiss() }
+    }
     .task { await store.load(signedIn: signedIn) }
   }
 }

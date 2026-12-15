@@ -232,7 +232,7 @@ struct AssistantHome: View {
       }
     }
     .sheet(isPresented: $showsAIConsent) { AIConsentSheet() }
-    .sheet(isPresented: $showsUsage) { UsageSheet(signedIn: signedIn) }
+    .sheet(isPresented: $showsUsage) { UsageSheet(signedIn: signedIn).environment(session) }
     .task {
       await Suggestions.shared.load()
       if openings.isEmpty { openings = Suggestions.shared.questions.shuffled() }

@@ -285,7 +285,10 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   `ai_chat_allowance` resolves the policy for an account or a guest. The Profile overview and
   the chat's Usage show a member's remaining messages and deeper answers with the reset time
   (`apps/web/components/ai-allowance.tsx`), read from `my_ai_allowance`. A guest reads their
-  day from the service (`GET ?task=allowance`, through `ai_chat_allowance_of`).
+  day from the service (`GET ?task=allowance`, through `ai_chat_allowance_of`). In the apps a
+  guest's Usage ends on Sign in, the tinted glass action History and Bookmarks end on: the iOS
+  app raises its sign-in sheet over Usage and lowers both once an account is in, so the arrival
+  is not covered; Android lowers Usage and opens Settings.
 - **Resets.** The Limits view resets selected accounts or every guest and member, each account
   its own reset and audit entry in `ai_allowance_resets`. A reset restores daily personal
   allowances; burst state, active locks and service-wide usage remain.
@@ -367,6 +370,8 @@ repository.
 
 ## Decisions
 
+- 2026-12-15: The apps' Usage told a guest that signing in gives more and offered no way to do
+  it. It ends on the app's Sign in action, as the other guest footers do.
 - 2026-12-14: A signed-in reader's answer is kept in their conversation before the stream says it
   is done, one quick call once its words are all out; one that could not be kept is done with
   `unsaved: true`, which installed apps ignore, rather than read as kept, so a reload or a

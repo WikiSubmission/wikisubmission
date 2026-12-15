@@ -77,6 +77,7 @@ enum PrayerGuide {
 
   static let title = "How to pray"
   static let line = "The Contact Prayer, step by step, from the ablution to the closing greeting."
+  static let action = "Learn how to pray"
   static let previous = "Previous"
   static let next = "Next"
   static let done = "Done"

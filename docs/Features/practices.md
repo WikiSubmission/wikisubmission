@@ -100,8 +100,9 @@ contents. The words of The Key stand as the site's scripture passages: the trans
 meaning in the voice, the verse beneath.
 
 The app holds the same guide (`Features/Practices/PrayerGuideSheet.swift`, its words in
-`PrayerGuideContent.swift`, kept in step with the site's by hand): a card among Practices' modules,
-and under Choose a city where no city is kept, opening a sheet on the same contents as a grouped
+`PrayerGuideContent.swift`, kept in step with the site's by hand): the site's card among Practices'
+modules (the guide's name, its line and the action that leads, Learn how to pray), and under
+Choose a city where no city is kept, opening a sheet on the same contents as a grouped
 list, a row a step with its picture. A step is pushed on the sheet's own stack: the bar names
 its part and leads back to the contents, the step says where it stands ("Step 3 of 8"), and
 Previous and Next stand at the foot. Clips play in the system's player and a verse opens its
@@ -214,6 +215,9 @@ group, the privacy policy, the communities' chooser and the web deployment's wat
 
 ## Decisions
 
+- 2026-12-15: At the owner's request, the app's How to pray card is the site's: its name as a
+  heading, its line and the leading action. It had been set as a module, a small capital head
+  with a chevron and no button, so the two did not read as the same thing.
 - 2026-12-12: Opening Practices looks where the phone or browser is whenever the last look was,
   as opening a screen checks the offline packs (`Packs.engaged`): someone who opened it in a new
   city could be shown the old one, where the app coming to the front had just taken the five

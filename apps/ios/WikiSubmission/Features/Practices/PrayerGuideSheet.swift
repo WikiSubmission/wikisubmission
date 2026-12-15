@@ -3,37 +3,26 @@ import SwiftUI
 import WSTokens
 
 /// How to pray, among Practices' cards as the site sets it under its prayer times
-/// (`apps/web/app/practices/prayer-guide.tsx`): a quiet card, headed as the modules are, that
-/// opens the guide. No accent, so it stands back among the cards beside the live prayers.
+/// (`apps/web/app/practices/prayer-guide.tsx`): a card of the guide's name, what it holds in a
+/// line, and the action that opens it, the button alone the control as on the site.
 struct PrayerGuideCard: View {
   let open: () -> Void
 
   var body: some View {
-    Button(action: open) {
-      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-        HStack(spacing: WSTokens.Space.xs) {
-          Image(systemName: "figure.stand")
-          Text(PrayerGuide.title).textCase(.uppercase)
-          Spacer(minLength: 0)
-          Image(systemName: "chevron.right")
-        }
-        .role(WSTokens.Role.caption, weight: .semibold)
-        .foregroundStyle(WSTokens.Color.ink3)
-        .accessibilityHidden(true)
-        Text(PrayerGuide.line)
-          .role(WSTokens.Role.label)
-          .foregroundStyle(WSTokens.Color.ink1)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .padding(WSTokens.Space.md)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .glassSurface()
-      .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+      Text(PrayerGuide.title)
+        .role(WSTokens.Role.heading)
+        .foregroundStyle(WSTokens.Color.ink1)
+        .accessibilityAddTraits(.isHeader)
+      Text(PrayerGuide.line)
+        .role(WSTokens.Role.body)
+        .foregroundStyle(WSTokens.Color.ink1)
+        .fixedSize(horizontal: false, vertical: true)
+      Button(PrayerGuide.action, action: open).primaryAction(size: .regular)
     }
-    .cardLink()
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel(PrayerGuide.title)
-    .accessibilityHint(PrayerGuide.line)
+    .padding(WSTokens.Space.md)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .glassSurface()
   }
 }
 

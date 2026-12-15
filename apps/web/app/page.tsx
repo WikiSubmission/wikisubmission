@@ -29,11 +29,11 @@ export const metadata = pageMeta(meta);
 export const revalidate = 300;
 
 /**
- * The sections under the opening: the book (SubmissionAI folded into it, as the app's Explore
- * has it), then the communities, music and the Library; then the belief, the scriptures' words
- * and the app.
+ * The sections under the opening, in the order the app's Explore sets its own: the book
+ * (SubmissionAI folded into it), the communities and the Library; then what the site alone
+ * holds here: music, the belief, the scriptures' words and the app.
  */
-const SECTIONS = ["book", "communities", "music", "library", "beliefs", "passages", "app"] as const;
+const SECTIONS = ["book", "communities", "library", "music", "beliefs", "passages", "app"] as const;
 
 /** A section's ground: the band and the page in turn, the band first under the opening. */
 const turn = (section: (typeof SECTIONS)[number]) =>
@@ -87,9 +87,9 @@ export default function Landing() {
         <CommunitiesGlobe />
       </Section>
 
-      <MusicSection treatment={turn("music")} />
-
       <LibrarySection treatment={turn("library")} />
+
+      <MusicSection treatment={turn("music")} />
 
       <Section padding="lg" treatment={turn("beliefs")} reveal aria-labelledby="beliefs-title">
         <Beliefs tenets={tenets} />

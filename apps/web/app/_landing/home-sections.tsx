@@ -101,9 +101,9 @@ function Heading({
 
 /**
  * The Final Testament, as the app's Explore sets it: its name with a chevron, the way to the Quran's
- * front page, then chips that choose what the row holds, every sura or the introduction and the
- * appendices, each a row with its painting as on the Quran front page,
- * or the subjects. Beneath the row, the languages it is read in, Bookmarks, a verse at random and
+ * front page, then chips that choose what the row holds, every sura a row with its painting, the
+ * introduction and the appendices as cards of their words (`DocumentShelf`), as on the Quran front
+ * page, or the subjects. Beneath the row, the languages it is read in, Bookmarks, a verse at random and
  * History; then, with `ask`, SubmissionAI folded in (`AskSection`); then the day's row
  * (`QuranHead`), shared with the Quran front page. Recent closes the section when History has entries.
  */
@@ -128,11 +128,11 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
   const drawn = drawSubjects(subjects);
   const counts = chapters.map((c) => ({ number: c.number, verses: c.verses }));
   /**
-   * A row with the ways in beneath it, the languages, Bookmarks, a verse at random and History, one row of pills
-   * that scrolls, as the app's Explore sets it.
+   * A row with the ways in close beneath it, the languages, Bookmarks, a verse at random and
+   * History, one row of pills that scrolls, as the app's Explore sets it.
    */
   const withActions = (row: ReactNode) => (
-    <VStack spacing="md">
+    <VStack spacing="sm">
       {row}
       <Rail className={RAIL} aria-label="Ways in">
         <LanguagesButton />
@@ -146,8 +146,10 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
     </VStack>
   );
   return (
-    <VStack spacing="xl">
-      <VStack spacing="md">
+    // The app's rhythm (`ExploreHome`): the chips close under the name, SubmissionAI a step under
+    // the book's row, the day's row close under SubmissionAI, and Recent a step under that.
+    <VStack spacing="lg">
+      <VStack spacing="sm">
         <Text as="h2" id="book-title" font="hero" className="scroll-mt-hit-lg">
           <NavLink
             href={indexHref(plainState)}
@@ -202,13 +204,15 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
           ]}
         />
       </VStack>
-      {ask ? <AskSection /> : null}
-      <QuranHead
-        day={day}
-        suggestions={withFallback(chosen)}
-        chapters={chapters}
-        appendices={appendices}
-      />
+      <VStack spacing="md">
+        {ask ? <AskSection /> : null}
+        <QuranHead
+          day={day}
+          suggestions={withFallback(chosen)}
+          chapters={chapters}
+          appendices={appendices}
+        />
+      </VStack>
       <QuranRecent />
     </VStack>
   );
@@ -259,8 +263,8 @@ export async function MusicSection({ treatment }: Placed) {
 
 /**
  * The Library, as the app's Explore sets it: every shelf a row of its own under its name, the
- * name the way to the shelf, its works as cards of their words (`WorkCard`), one gap between every
- * row: a section without series is its one shelf under the section's name (Books, International),
+ * name the way to the shelf, its works as cards of their words (`WorkCard`), the first shelf as
+ * far under the section's line as each shelf stands under the one before: a section without series is its one shelf under the section's name (Books, International),
  * a section with series a row a series under the series' name (Research, Sermons). Then Open the
  * Library. Scripture is left out, as the app's Explore leaves it: the Final Testament leads the
  * page already.
@@ -288,14 +292,14 @@ export async function LibrarySection({ treatment }: Placed) {
       reveal
       aria-labelledby="library-title"
     >
-      <VStack spacing="md">
+      <VStack spacing="lg">
         <Heading id="library-title" title="Library" lede={LIBRARY_LEDE} href={site.library} />
-        <VStack spacing="xl">
+        <VStack spacing="lg">
           {shelves.map(({ shelf, works, href }) => (
             <VStack
               as="section"
               key={shelf.id}
-              spacing="sm"
+              spacing="md"
               aria-labelledby={`home-library-${shelf.id}`}
             >
               <ShelfName

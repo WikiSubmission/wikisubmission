@@ -93,7 +93,9 @@ export function CommunitiesNear({
     setTurn((n) => n + 1);
   };
   return (
-    <VStack spacing="md">
+    // The areas a step under the switch, as far as each stands under the one before, as the
+    // app's Explore sets them.
+    <VStack spacing="lg">
       {/* The whole row's width, so the search stands at its trailing edge. */}
       <HStack spacing="sm" className="w-full">
         {/* The same switch as the communities' own page, as buttons since the choice is here. */}

@@ -5,8 +5,9 @@ The front door at `/`. Update this file in the same change that makes it stale.
 ## What it is
 
 The way into the Quran, what WikiSubmission believes, and its apps. The app's devices lead.
-The Final Testament comes next with SubmissionAI, followed by Communities, Music and the
-Library. Then come What we believe, the scriptures' own words, and the app.
+Then the sections the app's Explore holds, in its order: the Final Testament with SubmissionAI,
+Communities and the Library. Then what the site alone holds here: Music, What we believe, the
+scriptures' own words, and the app.
 
 ## Where it lives
 
@@ -31,13 +32,13 @@ Library. Then come What we believe, the scriptures' own words, and the app.
 - **The Final Testament**: its name with a chevron (`NavLink`), the way to the Quran's front
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
   is chosen, on the suras' order (`SuraOrderButton`, a row's `control`), choosing what the row
-  beneath holds: every sura, each a row with its number over its painting (four rows), or the introduction and the appendices as cards with their opening words;
+  beneath holds: every sura, each a row with its number over its painting (four rows), or the introduction and the appendices as quiet cards of their title and opening words beside a small painting (`DocumentShelf`);
   or the subjects, every kind mixed in one wall of three rows under View all, a
   shelf's name with its chevron leading to every subject as cards (`SubjectWall`), as the app's
   Explore sets it, each tile its tone alone (`plain`), with no geometry. The rows are drawn on the server, so every link is in the
   page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: the languages (`LanguagesButton`, "EN · FA", raising the languages sheet), first as on the Quran front and in the app; Bookmarks; Random (`RandomVerseButton`); then Recently read. The section closes, under SubmissionAI, on the Quran front's day row
   (`QuranHead`), the same height as on the Quran front page. Last, Recent
-  (`QuranRecent`), as search's panel and the Quran front hold it, nothing while History is empty.
+  (`QuranRecent`), a shelf of low cards as the app's Explore and the Quran front hold it, nothing while History is empty.
 - **Recently read**: History, the way to all of it, then the latest eight looks at the Quran,
   each thing once, each opening where the reader left it. Rows are named as History names them
   (`apps/web/components/history/visit-row.ts`) and chosen by `latestReadings` in
@@ -78,6 +79,11 @@ Library. Then come What we believe, the scriptures' own words, and the app.
   closing images load as they approach the screen.
 
 Sections use the large vertical padding. Headings sit close to their content and scale with the screen on phones.
+Within a section the gaps follow the app's Explore (`ExploreHome`): in the book, the chips close
+under the name and the pills close under the row, SubmissionAI a step (`lg`) under them, the day's
+row close (`md`) under SubmissionAI and Recent a step under that; in Communities, the areas a step
+under the switch; in the Library, the first shelf as far under the section's line as each shelf
+stands under the one before (`lg`), a shelf's row `md` under its name.
 
 The sections' grounds alternate band and page, the band first under the opening, counted over
 the sections actually shown, so two never meet in one tone where SubmissionAI is left out
@@ -103,5 +109,9 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-15: At the owner's request, the page follows the app's Explore in order and in its
+  gaps: the Library moved up before Music, which the app's Explore does not hold, and the book,
+  Communities and the Library took the app's steps between their parts. The opening keeps the
+  devices, the site's own.
 - 2026-12-10: At the owner's request, the Final Testament closes on Recent, as the app's Explore
   does, after the day's row.

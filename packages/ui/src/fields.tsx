@@ -91,7 +91,7 @@ export interface SearchFieldProps
   onChange: (value: string) => void;
   /**
    * `small` is a field in a bar beside a segmented control: 32 tall as the segments are, as wide as
-   * its room up to the status width, the words still the body's size.
+   * its room up to the status width, its words and prompt in the subhead, the segments' size.
    */
   size?: "regular" | "small";
 }
@@ -179,7 +179,7 @@ export function SearchField({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={searchInputClasses}
+        className={cn(searchInputClasses, size === "small" && "text-subhead")}
         {...props}
       />
       <ClearButton shown={value !== ""} onClick={() => onChange("")} />

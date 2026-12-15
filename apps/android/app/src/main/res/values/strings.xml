@@ -801,7 +801,7 @@
   <string name="ai_point_training">Not used to train AI</string>
   <string name="ai_point_training_detail">Providers don\'t train on what you send.</string>
   <string name="ai_disclosure">Your questions and searches are processed by OpenAI and Anthropic.</string>
-  <string name="enable_ai">Enable AI</string>
+  <string name="enable_ai">Enable SubmissionAI</string>
   <string name="ai_turn_on">Turn on SubmissionAI</string>
   <string name="ai_turn_off">Turn off SubmissionAI</string>
   <string name="ai_turn_off_question">Turn off SubmissionAI?</string>

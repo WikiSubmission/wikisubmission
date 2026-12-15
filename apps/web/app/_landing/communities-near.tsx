@@ -150,6 +150,7 @@ export function CommunitiesNear({
                   controls={id}
                   open={open}
                   onToggle={() => fold(g.area)}
+                  count={places.length}
                 >
                   {g.title}
                 </FoldTitle>

@@ -14,9 +14,11 @@ import {
   VStack,
 } from "@ws/ui";
 import { useId, useState } from "react";
+import { AreaCount } from "../../components/communities/fold-title";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { areaFlag, type ListedArea, shownAreas } from "../../lib/communities/areas";
 import { wordsOf } from "../../lib/communities/match";
+import { listedPlaces } from "../../lib/communities/vicinities";
 import { PlaceGrid } from "./area-grid";
 
 /**
@@ -119,6 +121,7 @@ export function AllCommunities({
                     {flag ? <Flag country={flag} name="" /> : null}
                     <Text as="h3" id={heading} font="heading">
                       {a.title}
+                      <AreaCount font="heading" count={listedPlaces(a.rows, vicinities).length} />
                     </Text>
                   </HStack>
                   <PlaceGrid

@@ -15,6 +15,7 @@ import {
 } from "../../lib/communities/near";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
+import { listedPlaces } from "../../lib/communities/vicinities";
 import { CountryShelf } from "./country-shelf";
 
 /**
@@ -106,7 +107,13 @@ export function NearAreas({
     return (
       // The rows a small step under the title, close as the app's regions keep theirs.
       <VStack key={g.area || "elsewhere"} as="section" spacing="sm" aria-labelledby={`${id}-title`}>
-        <FoldTitle id={`${id}-title`} controls={id} open={open} onToggle={() => fold(g.area)}>
+        <FoldTitle
+          id={`${id}-title`}
+          controls={id}
+          open={open}
+          onToggle={() => fold(g.area)}
+          count={listedPlaces(g.rows, vicinities).length}
+        >
           {g.title}
         </FoldTitle>
         <VStack id={id} spacing="lg" hidden={!open}>

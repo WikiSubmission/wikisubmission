@@ -35,9 +35,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -67,6 +64,7 @@ import org.wikisubmission.android.design.Segmented
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.StackBar
+import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.account.LocalAccount
 import org.wikisubmission.android.features.practices.LocalCity
@@ -134,7 +132,8 @@ fun SeeAll(onClick: () -> Unit) {
 /**
  * A region's name with the chevron at its row's end that folds it away and opens it again, as the
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
- * `count`, how many places it holds, stands after the name in its role and the second ink.
+ * `count`, how many places it holds, stands before the chevron in the name's role and the
+ * second ink.
  */
 @Composable
 fun RegionHeader(
@@ -147,15 +146,6 @@ fun RegionHeader(
 ) {
   val state = stringResource(if (open) R.string.expanded else R.string.collapsed)
   val spoken = if (count == null) title else pluralStringResource(R.plurals.region_places, count, title, count)
-  val quiet = WSTokens.Color.ink2.color
-  val words = if (count == null) {
-    AnnotatedString(title)
-  } else {
-    buildAnnotatedString {
-      append(title)
-      withStyle(SpanStyle(color = quiet)) { append(" $count") }
-    }
-  }
   Row(
     Modifier.fillMaxWidth().rowPress(onClick = toggle).padding(horizontal = WSTokens.Space.pageMargin).clearAndSetSemantics {
       heading()
@@ -167,7 +157,8 @@ fun RegionHeader(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     leading?.invoke()
-    RoleText(words, role, Modifier.weight(1f))
+    RoleText(title, role, Modifier.weight(1f))
+    if (count != null) RoleText(count.toString(), role, tone = WSTokens.Color.ink2, features = TABULAR)
     Icon(painterResource(R.drawable.chevron_down), null, Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f), tint = WSTokens.Color.accent.color)
   }
 }

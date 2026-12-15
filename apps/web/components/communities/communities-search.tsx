@@ -45,7 +45,8 @@ const ownSearch = (entries: CommunityEntry[]): OwnSearch => ({
 });
 
 /**
- * The communities' search as a field at the trailing end of the Communities bar: as the words are
+ * The communities' search as a field at the trailing end of the Communities bar, on every
+ * Communities page, never narrower than half the bar so its prompt stands whole: as the words are
  * typed, the places and groups that match drop beneath it, each opening where it lives, and the
  * reader's history keeps the search under `communities` as the dock's did. The field is a combobox
  * over the matches: the arrow keys mark one and Enter opens it; Escape clears the words.
@@ -93,7 +94,7 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
     <search
       ref={box}
       aria-label="Communities"
-      className="flex min-w-0 flex-1 justify-end ps-lg"
+      className="flex min-w-1/2 flex-1 justify-end ps-lg"
       onFocus={() => setFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
@@ -103,7 +104,7 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
         size="small"
         value={query}
         onChange={type}
-        // One word, so the prompt stays whole beside the segments on a phone.
+        // One word, so the prompt stays whole beside the segments or a page's name on a phone.
         placeholder="Search"
         aria-label="Search communities"
         autoComplete="off"
@@ -124,7 +125,15 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
         fit
       >
         {found.length ? (
-          <OptionList id={listId} role="listbox" aria-label="Communities found">
+          <OptionList
+            id={listId}
+            role="listbox"
+            aria-label="Communities found"
+            // The field keeps the focus while a match is pressed, as the dock's panel does: Safari
+            // gives a pressed link no focus, so the field's blur closed the list under the press
+            // and the match never opened.
+            onMouseDown={(e) => e.preventDefault()}
+          >
             {found.map((s, i) => (
               <Option
                 key={s.id}

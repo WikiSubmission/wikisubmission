@@ -16,7 +16,7 @@ import {
 import { areaTone, together } from "../../../../lib/communities/order";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
-import { AreaGrid } from "../../area-grid";
+import { PlaceGrid } from "../../area-grid";
 import { CommunitiesNotice } from "../../parts";
 import { TrailBack } from "../../trail-back";
 
@@ -48,8 +48,8 @@ export async function generateMetadata({ params }: Params) {
 
 /**
  * An area's page, where its name leads from the index: every community in it at once, as the
- * suras' page sets every sura, in the order the index keeps them, found by place in the field
- * over them, so the dock stays the site's own search rather than a second field for the same.
+ * suras' page sets every sura, in the order the index keeps them. A place is found in the
+ * Communities bar's search above, as on every Communities page.
  */
 export default async function AreaPage({ params }: Params) {
   // The layout has turned away an area that names nothing or holds no community.
@@ -72,7 +72,7 @@ export default async function AreaPage({ params }: Params) {
     >
       <JsonLd page={meta} />
       <VStack spacing="xl">
-        <AreaGrid
+        <PlaceGrid
           communities={here}
           tone={areaTone(area, areaOrder(areas))}
           label={title}

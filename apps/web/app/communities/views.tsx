@@ -31,9 +31,10 @@ export const VIEWS = (siteGroups.find((g) => g.id === "community")?.links ?? [])
  * page beneath them (an area, a vicinity, a place) it is the way down to it, each step back a
  * link, as a site-map group's bar shows its trail: Communities, the area, the country where the
  * area holds many, the vicinity a place shares, and the page itself last, in the first ink. A
- * phone, too narrow for the whole way, shows the step just above and the page. The pages' own
- * back buttons went with it, since the bar names the same way back. On the two views the
- * communities' search ends the bar (`CommunitiesSearchField`).
+ * phone, too narrow for the whole way beside the search, shows the page alone; the pill above
+ * the page's title is its way back (`TrailBack`). The communities' search ends the bar on every
+ * page (`CommunitiesSearchField`), half the bar at least so its prompt stands whole, and no page
+ * beneath keeps a field of its own.
  */
 export function CommunitiesBar({
   trails,
@@ -48,52 +49,44 @@ export function CommunitiesBar({
   return (
     <div className="bar-glass sticky top-hit z-subbar">
       <Shell>
-        {trail ? (
-          <HStack as="nav" spacing="xs" aria-label="Communities" className="h-hit min-w-0">
-            {trail.map((step, i) => {
-              const last = i === trail.length - 1;
-              return (
-                <HStack
-                  key={step.href ?? step.label}
-                  spacing="xs"
-                  // A phone shows the step just above and the page; a desk the whole way.
-                  className={cn(
-                    "min-w-0",
-                    last ? "shrink-0" : "shrink",
-                    i < trail.length - 2 && "hidden md:flex",
-                  )}
-                >
-                  {i > 0 ? (
-                    <ChevronGlyph
-                      color="tertiary"
-                      className={i === trail.length - 2 ? "hidden md:block" : undefined}
-                      aria-hidden
-                    />
-                  ) : null}
-                  {last ? (
-                    <Text as="span" font="label-sm" className="truncate" aria-current="page">
-                      {step.label}
-                    </Text>
-                  ) : step.href ? (
-                    <NavLink
-                      href={step.href}
-                      font="label-sm"
-                      color="tertiary"
-                      className={cn("truncate rounded-control", focusRing)}
-                    >
-                      {step.label}
-                    </NavLink>
-                  ) : (
-                    <Text as="span" font="label-sm" color="tertiary" className="truncate">
-                      {step.label}
-                    </Text>
-                  )}
-                </HStack>
-              );
-            })}
-          </HStack>
-        ) : (
-          <HStack as="nav" aria-label="Communities" className="h-hit">
+        <HStack as="nav" aria-label="Communities" className="h-hit min-w-0">
+          {trail ? (
+            <HStack spacing="xs" className="min-w-0">
+              {trail.map((step, i) => {
+                const last = i === trail.length - 1;
+                return (
+                  <HStack
+                    key={step.href ?? step.label}
+                    spacing="xs"
+                    // A phone shows the page alone, beside the search; a desk the whole way.
+                    className={cn("min-w-0 shrink", !last && "hidden md:flex")}
+                  >
+                    {i > 0 ? (
+                      <ChevronGlyph color="tertiary" className="hidden md:block" aria-hidden />
+                    ) : null}
+                    {last ? (
+                      <Text as="span" font="label-sm" className="truncate" aria-current="page">
+                        {step.label}
+                      </Text>
+                    ) : step.href ? (
+                      <NavLink
+                        href={step.href}
+                        font="label-sm"
+                        color="tertiary"
+                        className={cn("truncate rounded-control", focusRing)}
+                      >
+                        {step.label}
+                      </NavLink>
+                    ) : (
+                      <Text as="span" font="label-sm" color="tertiary" className="truncate">
+                        {step.label}
+                      </Text>
+                    )}
+                  </HStack>
+                );
+              })}
+            </HStack>
+          ) : (
             <Segmented aria-label="Communities">
               {VIEWS.map((v) => (
                 <SegmentedItem
@@ -105,9 +98,9 @@ export function CommunitiesBar({
                 </SegmentedItem>
               ))}
             </Segmented>
-            <CommunitiesSearchField entries={entries} />
-          </HStack>
-        )}
+          )}
+          <CommunitiesSearchField entries={entries} />
+        </HStack>
       </Shell>
     </div>
   );

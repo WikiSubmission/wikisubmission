@@ -128,18 +128,20 @@ Remove for a developer and Public page.
 `/communities` has two views, Physical and Online (`/communities/online`). On the site a
 Communities bar stands beneath the navbar on every Communities page (`CommunitiesBar` in
 `views.tsx`, set by the section's layout), as the Library's bar stands over its pages. On the two
-views it is the choice between them, and at its trailing end the communities' search
-(`CommunitiesSearchField` in `components/communities/communities-search.tsx`), a field prompting
-"Search", short enough to stay whole on a phone with a gap kept from the segments; the places and
-groups that match drop beneath it as the words are typed, each opening where it lives, as the
-app's search stands in its navigation bar.
-Beneath them it is the way down to the page
+views it is the choice between them. Beneath them it is the way down to the page
 (`lib/communities/trail.ts`): an area under Communities, a vicinity under its area, a place under
 its area, its country where the area holds many (Europe, then Sweden, which has no page), and its
-vicinity where it shares one; each step back a link, the page last. A phone shows the step just
-above and the page. An area, a vicinity and a place also have a back pill just above the title
+vicinity where it shares one; each step back a link, the page last. A phone shows the page alone,
+beside the search. An area, a vicinity and a place also have a back pill just above the title
 (`trail-back.tsx`), naming the nearest step above with a page of its own, as the app's bar names
-its back button. The app's tab has its own navigation, so it has no bar.
+its back button, and on a phone it is the way back. The bar ends, on every Communities page, on
+the communities' search (`CommunitiesSearchField` in
+`components/communities/communities-search.tsx`), a field prompting "Search", never narrower than
+half the bar, so the prompt stays whole on a phone beside the segments or a page's name; the
+places and groups that match drop beneath it as the words are typed, each opening where it lives,
+as the app's search stands in its navigation bar. The field keeps the focus while a match is
+pressed, so the list stays under the press in Safari, which gives a pressed link no focus. No
+page beneath keeps a field of its own. The app's tab has its own navigation, so it has no bar.
 The iOS Communities list uses the same lit town behind both views. On iOS 18 and later it fades
 as the list scrolls.
 
@@ -174,8 +176,9 @@ as the list scrolls.
   headers, `requestHere`, read for the response and never stored). The country is the request's
   first (the edge's, else the region of the browser's first language), and is guessed from a
   nearby community only where neither says (`countryNear`).
-- An area's page (`/communities/areas/<area>`) is every place in it as a grid under a search
-  field (`area-grid.tsx`), a 404 for an area that names nothing or holds no place. The navbar's
+- An area's page (`/communities/areas/<area>`) is every place in it as a grid (`PlaceGrid` in
+  `area-grid.tsx`), found in the bar's search above, a 404 for an area that names nothing or
+  holds no place. The navbar's
   Communities panel lists the areas that hold a community (`listedAreas`).
 
 A tile (`CommunityTile`, `VicinityTile`, `TilePills` in `apps/web/components/communities/`) takes
@@ -391,6 +394,10 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-15: At the owner's request, the Communities bar's search stands on every Communities
+  page, beside the trail as beside the two views, and an area's page lost the field over its
+  grid. A phone's trail is the page alone, since the step above left the field too narrow for its
+  prompt. A match pressed in Safari now opens: the field's blur had closed the list under it.
 - 2026-12-14: At the owner's request, the communities' search on the site is a field at the
   trailing end of the Communities bar on the two views, in place of the dock's round button at
   the foot, which read as no search at all. The home page's Communities still opens the dock on

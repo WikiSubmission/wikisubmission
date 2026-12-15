@@ -130,8 +130,9 @@ Communities bar stands beneath the navbar on every Communities page (`Communitie
 `views.tsx`, set by the section's layout), as the Library's bar stands over its pages. On the two
 views it is the choice between them, and at its trailing end the communities' search
 (`CommunitiesSearchField` in `components/communities/communities-search.tsx`), a field prompting
-for a city, a region or a country, the places and groups that match dropping beneath it as the
-words are typed, each opening where it lives, as the app's search stands in its navigation bar.
+"Search", short enough to stay whole on a phone with a gap kept from the segments; the places and
+groups that match drop beneath it as the words are typed, each opening where it lives, as the
+app's search stands in its navigation bar.
 Beneath them it is the way down to the page
 (`lib/communities/trail.ts`): an area under Communities, a vicinity under its area, a place under
 its area, its country where the area holds many (Europe, then Sweden, which has no page), and its

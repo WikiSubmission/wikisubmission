@@ -44,8 +44,6 @@ const ownSearch = (entries: CommunityEntry[]): OwnSearch => ({
   suggest: (query) => matchCommunities(entries, query),
 });
 
-const PROMPT = "City, region or country";
-
 /**
  * The communities' search as a field at the trailing end of the Communities bar: as the words are
  * typed, the places and groups that match drop beneath it, each opening where it lives, and the
@@ -95,7 +93,7 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
     <search
       ref={box}
       aria-label="Communities"
-      className="flex min-w-0 flex-1 justify-end"
+      className="flex min-w-0 flex-1 justify-end ps-lg"
       onFocus={() => setFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
@@ -105,8 +103,9 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
         size="small"
         value={query}
         onChange={type}
-        placeholder={PROMPT}
-        aria-label={PROMPT}
+        // One word, so the prompt stays whole beside the segments on a phone.
+        placeholder="Search"
+        aria-label="Search communities"
         autoComplete="off"
         role="combobox"
         aria-expanded={open && found.length > 0}

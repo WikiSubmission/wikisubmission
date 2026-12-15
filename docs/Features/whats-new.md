@@ -43,7 +43,8 @@ start or end; a build at or past its version sees it once.
 
 **Writing one.** + Edition asks a version and the app it is for, the iPhone app or the Android
 app, and makes a draft; each app numbers its own versions, so 1.1 on Android says nothing of iOS.
-The list groups the editions app by app, the newest version first. An Android edition's features
+The list puts the latest first across both apps: a published edition by when it went out, a
+draft by when it was begun. An Android edition's features
 have no symbol, since Android draws its own mark beside each, so their dialog leaves the field out. On its sheet the version and title
 change in place; Add a feature opens a dialog (name, line, symbol, picture, opens), a row opens the
 same dialog to change or remove it, and the grips set the order. Published is a switch, closed to

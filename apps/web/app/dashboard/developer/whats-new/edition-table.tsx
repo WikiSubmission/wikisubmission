@@ -10,7 +10,7 @@ import { editionHref } from "./links";
 import { editionRows } from "./reads";
 
 /**
- * Every edition of the apps, app by app, the newest version first, a draft marked as one. A row opens the
+ * Every edition of the apps, the latest first, a draft marked as one. A row opens the
  * edition's sheet. `add` stands in the empty state before the first, and at the trail's trailing
  * end once there are some, as Announcements does.
  */

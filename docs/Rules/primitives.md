@@ -215,7 +215,10 @@ The words are SwiftUI's wherever SwiftUI has one.
   `subhead`, tabular (never the instrument face). `live` is the accent wash with
   an accent numeral. `selected` reserves a 20 checkmark slot. `wrap` lets a long title wrap.
   `artwork` is a 44 square at the control radius inside a hairline rim (`.artwork-edge`, the
-  `card-edge` ink), as every artwork is (2026-12-10). Rows
+  `card-edge` ink), as every artwork is (2026-12-10): a **Thumb**, which a card takes too, upright
+  at 52 wide with `shape="cover"` (an appendix's card). A Thumb is the plain fill until its picture
+  has loaded, and its `number`, on a shade in the lower trailing corner, comes in with the
+  picture. Rows
   are 44 minimum, separate by hairline only, and change color on hover without scaling. Records
   that explain or are managed are a Table; choices in a sheet are an OptionList. The `note` line
   was retired.

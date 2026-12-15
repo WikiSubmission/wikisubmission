@@ -1,15 +1,14 @@
 import {
+  CardLink,
   CoverLink,
-  cn,
-  focusRing,
   Grid,
   GridGlyph,
-  LinkElement,
   MoreLink,
   Row,
   Shelf,
   shuffle,
   Text,
+  Thumb,
   VStack,
 } from "@ws/ui";
 import { placedTone, SUBJECT_TONES, subjectTone } from "../lib/quran/chapter-tile";
@@ -28,9 +27,9 @@ import { ShelfName } from "./shelf-name";
 
 /**
  * The book's shelves, as the home page's Final Testament and the Quran's front page both hold
- * them: every sura, the introduction and the appendices, each a shelf of rows with a small square
- * of its painting, and the subjects, every kind together as tiles on their tones, all scrolling
- * sideways. The home page chooses one with chips; the front page sets each as a row of its own.
+ * them: every sura a row with a small square of its painting, the introduction and the appendices
+ * each a card of its words beside a small painting, and the subjects, every kind together as tiles
+ * on their tones, all scrolling sideways. The home page chooses one with chips; the front page sets each as a row of its own.
  */
 
 /**
@@ -70,15 +69,16 @@ export interface DocumentSummary {
 }
 
 /**
- * The introduction, then every appendix by number, each a card shaped for an essay rather than a
- * row: its painting wide with its title and number on it, then its opening words, so a reader
- * sees what it argues before opening it. One row that scrolls sideways, in order.
+ * The introduction, then every appendix by number, each a quiet card of its words: a small
+ * upright thumb of its painting with its number on it, as a sura's row carries its own, then its
+ * title, whole, and its opening words, so a reader sees what it argues before opening it. Two
+ * rows that scroll sideways as one, read down each column in turn: the introduction over
+ * appendix 1, then 2 over 3, as the suras' columns read.
  */
 export function DocumentShelf({ documents }: { documents: readonly DocumentSummary[] }) {
   return (
-    // Wide cards, so a title stands whole, in two rows read in order along the first and then
-    // the second, as the app's appendices stand.
-    <Shelf label={DOCUMENTS.documents} size="extraLarge" rows={2} cards>
+    // Wide cards, so a title stands whole, as the app's appendices stand.
+    <Shelf label={DOCUMENTS.documents} size="extraLarge" rows={2} flow="column" cards>
       {documents.map((d) => (
         <DocumentCard key={d.key} document={d} />
       ))}
@@ -86,34 +86,28 @@ export function DocumentShelf({ documents }: { documents: readonly DocumentSumma
   );
 }
 
+/** How wide a card's painting is asked for: its thumb at two pixels to the point, and its double. */
+const CARD_THUMB_WIDTH = 96; // tokens-allow: how many pixels of a picture the browser asks for, not a visual value
+
 function DocumentCard({ document: d }: { document: DocumentSummary }) {
   const href =
     d.number === undefined ? introductionHref(plainState) : appendixHref(plainState, d.number);
   return (
-    <LinkElement href={href} className={cn("group flex flex-col gap-sm rounded-card", focusRing)}>
-      {/* The title and the number on the painting's shade, so the opening words beneath start at
-          the same height on every card, whether the title takes one line or two. */}
-      <span className="artwork-edge relative aspect-video overflow-hidden rounded-card bg-fill">
-        <span aria-hidden className="absolute inset-0">
-          <DocumentArtwork id={d.key} number={d.number} sizes="(min-width: 48rem) 50vw, 85vw" />
-        </span>
-        <span className="artwork-shade appearance-dark absolute inset-0 flex items-end justify-between gap-sm px-md">
-          <Text as="span" font="heading" color="on-tile" className="line-clamp-3">
-            {d.title}
-          </Text>
-          {d.number !== undefined ? (
-            <Text as="span" font="title" color="secondary" className="shrink-0 tabular-nums">
-              {d.number}
-            </Text>
-          ) : null}
-        </span>
-      </span>
-      {d.preview ? (
-        <Text as="span" font="subhead" color="tertiary" className="line-clamp-2">
-          {d.preview}
+    <CardLink href={href} className="flex items-start gap-sm">
+      <Thumb shape="cover" number={d.number}>
+        <DocumentArtwork id={d.key} number={d.number} width={CARD_THUMB_WIDTH} />
+      </Thumb>
+      <span className="flex min-w-0 flex-1 flex-col gap-xs">
+        <Text as="span" font="label" className="line-clamp-2">
+          {d.title}
         </Text>
-      ) : null}
-    </LinkElement>
+        {d.preview ? (
+          <Text as="span" font="subhead" color="tertiary" className="line-clamp-2">
+            {d.preview}
+          </Text>
+        ) : null}
+      </span>
+    </CardLink>
   );
 }
 

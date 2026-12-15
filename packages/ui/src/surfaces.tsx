@@ -105,14 +105,57 @@ export function List<T extends ElementType = "div">({
   );
 }
 
+const THUMB_SHAPE = {
+  /** A row's square, 44. */
+  square: "size-hit",
+  /** A painting in its own upright shape, 52 wide, for a card with a few lines beside it. */
+  cover: "w-hit-lg aspect-cover",
+} as const;
+
+/**
+ * A small picture inside its rim (`.artwork-edge`) at the control radius, on the plain fill until
+ * the picture has loaded: a sura's painting in a row, an appendix's on its card. It fills its
+ * shape (an image, or a tile). `number` stands over its lower trailing corner on a shade, which
+ * comes in with the picture, never before it. The row or card names it, so the picture says
+ * nothing to a screen reader.
+ */
+export function Thumb({
+  number,
+  shape = "square",
+  className,
+  children,
+}: {
+  number?: number | undefined;
+  shape?: keyof typeof THUMB_SHAPE;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "artwork-edge relative shrink-0 overflow-hidden rounded-control bg-fill",
+        THUMB_SHAPE[shape],
+        className,
+      )}
+    >
+      <span aria-hidden className="absolute inset-0">
+        {children}
+      </span>
+      {number !== undefined ? (
+        <span className="artwork-number absolute inset-0 flex items-end justify-end px-xs text-label leading-none font-bold tabular-nums text-accent-ink">
+          {number}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export interface RowProps {
   /** A leading number in a column at least `lg` wide, as the apps set it, in `subhead` with tabular figures and the third ink. */
   leading?: ReactNode;
   /**
-   * A small picture after the number, 44 square at the control radius inside its rim
-   * (`.artwork-edge`): a sura's painting, cropped to its middle, so a list keeps the posters' look
-   * at a row's height. It fills its square (an `Image` with `fill`, or a tile); the row names it,
-   * so it says nothing to a screen reader.
+   * A small picture after the number, a `Thumb`: a sura's painting, cropped to its middle, so a
+   * list keeps the posters' look at a row's height. It fills its square (an image, or a tile).
    */
   artwork?: ReactNode;
   /** The index on a shelf painting. Only the picture is decorative. */
@@ -170,19 +213,7 @@ export function Row({
         {leading}
       </span>
     ) : null;
-  const artworkEl =
-    artwork !== undefined ? (
-      <span className="artwork-edge relative size-hit shrink-0 overflow-hidden rounded-control bg-fill">
-        <span aria-hidden className="absolute inset-0">
-          {artwork}
-        </span>
-        {artworkNumber !== undefined ? (
-          <span className="artwork-number absolute inset-0 flex items-end justify-end px-xs text-label leading-none font-bold tabular-nums text-accent-ink">
-            {artworkNumber}
-          </span>
-        ) : null}
-      </span>
-    ) : null;
+  const artworkEl = artwork !== undefined ? <Thumb number={artworkNumber}>{artwork}</Thumb> : null;
   const selectedEl =
     selected !== undefined ? (
       <span

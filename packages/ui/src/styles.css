@@ -835,10 +835,9 @@
     grid-template-rows: repeat(var(--shelf-row-count), auto);
     row-gap: 0;
   }
-  /* Rows of cards stand apart, further than a card's words from its picture, so the words read as
-     their own card's. */
+  /* A column of cards keeps the shelf's gap between them, where list rows stand flush. */
   .shelf-rows-cards {
-    row-gap: var(--spacing-md);
+    row-gap: var(--shelf-gap);
   }
   /* Each card its own width, as close as a row of people stands, the first on the column's edge. */
   .shelf-fit {
@@ -1936,6 +1935,25 @@
   .artwork-edge .artwork::after {
     content: none;
   }
+  /*
+   * A painting in a thumb (`CoverImage` marks it `data-painting`, and `data-loaded` once it has
+   * loaded): until then the thumb is the plain fill and nothing else, since a number's shade over
+   * an empty square read as a shadow on it. The painting and its number come in together.
+   */
+  .artwork-edge img[data-painting],
+  .artwork-number {
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  .artwork-edge img[data-painting]:not([data-loaded]),
+  .artwork-edge:has(img[data-painting]:not([data-loaded])) > .artwork-number {
+    opacity: 0;
+  }
+  @media (scripting: none) {
+    .artwork-edge img[data-painting]:not([data-loaded]),
+    .artwork-edge:has(img[data-painting]:not([data-loaded])) > .artwork-number {
+      opacity: 1;
+    }
+  }
   /* A number on a painting: shaded only in the corner it stands in, so the painting reads whole
      and the figure stays legible on a light one. It sits tight in the corner. */
   .artwork-number {
@@ -1945,16 +1963,6 @@
       color-mix(in srgb, black 78%, transparent),
       color-mix(in srgb, black 45%, transparent) 38%,
       transparent 68%
-    );
-  }
-  /* A painting's foot shaded for a title written over it. */
-  .artwork-shade {
-    padding-bottom: var(--spacing-sm);
-    background-image: linear-gradient(
-      to top,
-      color-mix(in srgb, black 85%, transparent),
-      color-mix(in srgb, black 58%, transparent) 40%,
-      transparent 78%
     );
   }
   .avatar {

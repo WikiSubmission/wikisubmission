@@ -23,8 +23,8 @@ const SIZE = { extraLarge: "shelf-xl", large: "shelf-lg", regular: "", fit: "she
  * `flow="column"` they fill a column at a time instead (1 to 4 down the first), for rows short
  * enough that a column reads as one glance and a swipe moves on through the order. `close` sets
  * the cards nearer one another than a row's own gap, as Music's featured cards stand. A column
- * of list rows stands without a gap, each row padded to its height; `cards` sets a column of cards
- * apart, so each card's words stay with its own picture (the appendices).
+ * of list rows stands without a gap, each row padded to its height; `cards` keeps the shelf's gap
+ * between a column's cards (the appendices).
  */
 export function Shelf({
   label,
@@ -45,7 +45,7 @@ export function Shelf({
   flow?: "row" | "column";
   /** The cards nearer one another than a row's own gap. */
   close?: boolean;
-  /** Several rows of cards rather than list rows: the rows stand apart. */
+  /** A column holds cards rather than list rows: they keep the shelf's gap between them. */
   cards?: boolean;
   children: ReactNode;
   className?: string;

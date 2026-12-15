@@ -16,16 +16,24 @@ is said. On a phone a column takes a tile's share, the next column's names showi
 Pointing at a row gives it a soft fill. The chips that choose the book's row (Chapters,
 Appendices, Explore) each carry a glyph: a book, a page, a grid.
 
-The introduction and the appendices are wide cards in two rows, read in order along the first
-row and then the second, shaped for an essay (`DocumentShelf`): the painting with the
-appendix's number on it, the title whole, then the opening words (`preview`, read with
-`getDocuments`) in the third ink on two lines, two columns to a wide screen. The title and number
-stand on the painting, so the opening words start level along the row. The introduction has no
-number, and with no stored preview it opens on its first paragraph.
+The introduction and the appendices are wide, quiet cards in two rows, read down each column in
+turn, the introduction over appendix 1, then 2 over 3, as the suras' columns read
+(`DocumentShelf`): on the card's surface, a small upright thumb of
+the painting, 52 wide, with the appendix's number on it as a sura's row carries its own (`Thumb`),
+then the title, whole on two lines at most, and the opening words (`preview`, read with
+`getDocuments`) in the third ink on two lines, two columns to a wide screen. A row's cards stand
+at one height. The introduction has no number, and with no stored preview it opens on its first
+paragraph.
+
+A thumb is the plain fill until its painting has loaded: no number and no shade stand on the
+empty square, and they come in with the painting (`CoverImage` marks it, `.artwork-edge`). A thumb
+asks for its one size and its double, so each row carries two addresses, not the fifteen a
+painting that fills a fluid box lists.
 
 The iOS and Android apps' Quran tab and Explore set both shelves the same way: the chapters
-four to a column with the number on the painting, the documents as the same cards in two rows
-(`DocumentCard`), the introduction opening on its first paragraph. An iPad pointer lights a row,
+four to a column with the number on the painting, each row padded to its own height and the
+shelf adding none, so they stand as close as the site's; the documents as the same cards in two
+rows (`DocumentCard`), the introduction opening on its first paragraph. An iPad pointer lights a row,
 as the site's hover does. The full directories and the apps' sheets and search keep the number
 beside the painting.
 
@@ -312,7 +320,7 @@ order (`_explore/explore.tsx`):
    together, with no distinction made (`SubjectWall` in `components/book-shelves.tsx`): four dozen
    at random on every visit, in three rows, each title at the heading's size on a phone too. The
    Library's front, the home page and Search set them the same way, and so do the apps. Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
-   kind of history with the latest chats, as on Search (`history.md`).
+   kind of history with the latest chats, as a shelf of the app's low cards (`history.md`).
 5. Ask SubmissionAI, where the site has an AI service: the composer, New chat, then the day's
    questions as tiles that start the chat (`suggestions.md`).
 
@@ -428,6 +436,15 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-15: As Sarim asked, the appendices' wide paintings, which read as too big and glaring,
+  became quiet cards of their words beside a small upright painting, on all three platforms, a
+  third as tall. A thumb's placeholder is the plain fill alone on all three: the number's shade
+  over an empty square read as a shadow on its side. The site's thumbs ask for two sizes where
+  they listed fifteen, which took 290 KB off the home page's markup. The iOS shelf of rows no
+  longer pads a row that pads itself, which had stood the chapters, and Music's tracks, twice as
+  far apart as the site's; Android's chapters already stood so, and its tracks and genres now do.
+  The appendices read down each column in turn on all three, 0 over 1, then 2 over 3, where the
+  day before they read along the first row and then the second.
 - 2026-12-14: A sura read in a sheet follows its own verses (`useVerseInView` takes the sheet's
   reader), where it had found the page's: with the same sura open under the sheet, the page's verse
   ids came first, so the sheet's place, the verse Listen starts from and the verse Continue keeps

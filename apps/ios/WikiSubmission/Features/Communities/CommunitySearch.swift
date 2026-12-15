@@ -73,6 +73,10 @@ struct CommunitySearch: View {
         // The filters as the list's first row, not a bar pinned over it, as History sets them: a
         // sideways scroll standing in a bar from the screen's first layout, under the search
         // field's drawer, drew as an empty band, the navigation bar taking it for the page.
+        // History's list is plain; this one is grouped, which already stands a section in from
+        // the screen's sides and a section's gap from what is above and below it. So the track
+        // adds no margin of its own, beginning where the field above and the cards beneath begin
+        // and fading where they end, and the section keeps no gap to the first region's title.
         if regions.count > 1 {
           Section {
             RowChips(
@@ -82,11 +86,13 @@ struct CommunitySearch: View {
             ) { region in
               withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { chosen = region }
             }
+            .environment(\.pageMargin, 0)
             .padding(.vertical, WSTokens.Space.xs)
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
           }
+          .listSectionSpacing(0)
         }
         // Every row on the panel's tone, alike at every height of the sheet (`panelRows`).
         Group {
@@ -105,6 +111,9 @@ struct CommunitySearch: View {
         .panelRows()
       }
       .listStyle(.insetGrouped)
+      // Close under the search field, as Fasting's list sits under its bar, not a grouped list's
+      // gap down, which left a band empty between the field and the filters.
+      .contentMargins(.top, WSTokens.Space.xs, for: .scrollContent)
       .groupedBackground()
       .overlay {
         if !query.isEmpty, shown.isEmpty { ContentUnavailableView.search(text: query) }

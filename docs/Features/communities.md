@@ -394,6 +394,13 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-15: The app's sheet of every community showed its filters indented past the field and
+  the cards, cut short of them at the trailing end, with an empty band above and a section's gap
+  beneath. They had moved from a pinned bar into the list as its first row, as History sets its
+  own, but this list is grouped where History's is plain: a grouped list insets a section from
+  the screen's sides and spaces it from its neighbors, and the row added the page's margin again.
+  The row adds no margin of its own, its section keeps no gap to the first region, and the list
+  begins close under the search field.
 - 2026-12-15: At the owner's request, the Communities bar's search stands on every Communities
   page, beside the trail as beside the two views, and an area's page lost the field over its
   grid. A phone's trail is the page alone, since the step above left the field too narrow for its

@@ -150,8 +150,9 @@ as the list scrolls.
 - An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
-  title, which says after the area's name how many places it holds, in the title's own face and
-  the second ink (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the
+  title, which says at its trailing end, before the chevron, how many places the area holds, in
+  the title's own face and the second ink (`FoldTitle`'s `count`; the apps' `RegionCount` and
+  `RegionHeader`): on the
   communities' page, the home page and Explore, and in the sheet of every community. A vicinity
   counts once, as it is one tile.
 - Within a country's own area, a row a country (`country-shelf.tsx`), its cards as wide as the
@@ -397,9 +398,10 @@ metadata, and the iOS app.
 
 ## Decisions
 
-- 2026-12-15: At the owner's request, an area's title says how many places it holds after its
-  name, in the same face and the second ink, on the site and in both apps, so a folded area
-  says what is under it.
+- 2026-12-15: At the owner's request, an area's title says how many places it holds, in the
+  same face and the second ink, on the site and in both apps, so a folded area says what is
+  under it. It stood after the name at first and moved the same day to the trailing end, before
+  the chevron.
 - 2026-12-15: The app's sheet of every community showed its filters indented past the field and
   the cards, cut short of them at the trailing end, with an empty band above and a section's gap
   beneath. They had moved from a pinned bar into the list as its first row, as History sets its

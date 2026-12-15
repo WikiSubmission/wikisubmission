@@ -119,10 +119,11 @@ export function AllCommunities({
                   <HStack spacing="xs">
                     {/* The title names the country, so the flag says nothing more to a screen reader. */}
                     {flag ? <Flag country={flag} name="" /> : null}
-                    <Text as="h3" id={heading} font="heading">
+                    <Text as="h3" id={heading} font="heading" className="min-w-0 flex-1">
                       {a.title}
-                      <AreaCount font="heading" count={listedPlaces(a.rows, vicinities).length} />
                     </Text>
+                    {/* At the row's trailing end, where the app's sheet sets it before its chevron. */}
+                    <AreaCount font="heading" count={listedPlaces(a.rows, vicinities).length} />
                   </HStack>
                   <PlaceGrid
                     communities={areas.find((all) => all.area === a.area)?.rows ?? a.rows}

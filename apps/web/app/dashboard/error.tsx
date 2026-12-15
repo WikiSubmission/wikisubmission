@@ -1,14 +1,12 @@
 "use client";
 
 import { Button, ButtonLink, HStack, Text, VStack } from "@ws/ui";
-import { useEffect } from "react";
 import { FAILED_TITLE, RETRY_LINE, TRY_AGAIN } from "../../content/errors";
+import { usePageRetry } from "../../lib/use-page-retry";
 import { TabMain } from "./_frame/tab-page";
 
 /**
- * When a section or a tool fails, most often a read the database refused. It renders in the
- * section's place beside the sidebar, so another section can still be opened. Try again is `retry`, which reads the segment from the
- * server again; `reset` only redraws what already failed.
+ * Keep the sidebar in place so another section can still be opened.
  */
 export default function DashboardError({
   error,
@@ -17,9 +15,8 @@ export default function DashboardError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
+  const tryAgain = usePageRetry(error, retry);
+  if (!tryAgain) return null;
   return (
     <TabMain>
       <VStack alignment="center" spacing="md" className="py-section-md text-center">
@@ -30,7 +27,7 @@ export default function DashboardError({
           <Text>{RETRY_LINE}</Text>
         </VStack>
         <HStack wrap className="justify-center">
-          <Button onClick={retry}>{TRY_AGAIN}</Button>
+          <Button onClick={tryAgain}>{TRY_AGAIN}</Button>
           <ButtonLink href="/dashboard" variant="glass">
             Dashboard
           </ButtonLink>

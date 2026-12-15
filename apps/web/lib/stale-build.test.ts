@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { globSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
 import { isStaleBuild, reloadStaleBuild } from "./stale-build.ts";
 
@@ -32,6 +33,15 @@ function chunkError() {
   error.name = "ChunkLoadError";
   return error;
 }
+
+test("every page error boundary handles missing code, including those inside a layout", () => {
+  const app = new URL("../app/", import.meta.url);
+  const boundaries = globSync(["**/error.tsx", "global-error.tsx"], { cwd: app });
+  assert.ok(boundaries.includes("quran/error.tsx"));
+  for (const path of boundaries) {
+    assert.match(readFileSync(new URL(path, app), "utf8"), /\busePageRetry\(/, path);
+  }
+});
 
 test("a file of the site's code that did not load is told from any other failure", () => {
   assert.equal(isStaleBuild(chunkError()), true);

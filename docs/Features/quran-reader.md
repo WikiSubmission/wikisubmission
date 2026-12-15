@@ -401,8 +401,11 @@ in one vocabulary for every document, set in one column of the reading measure:
 
 ### Errors
 
-The reader's error boundary's Try again asks the server again (`retry`), since the failure is
-most often a read the render made. It reports the failure to Sentry, as the root boundary does.
+The reader catches errors inside the sheet and reports them to Sentry. Like the rest of the
+site, it reloads the current address once if a code file fails to load, as can happen in a tab
+left open across a release. If that happens again within 30 seconds or the browser blocks
+session storage, Try again lets the reader reload by hand. For other errors, Try again asks
+the server for the page again (`retry`) and leaves the sheet in place.
 
 ## What it stores
 

@@ -361,8 +361,9 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 - Every `revalidatePath` reads its address from the registry, which the registry test holds. A
   save that changes a public page's cached read expires its tag at once
   (`revalidateTag(tag, { expire: 0 })`), so the next visitor reads the change.
-- When a page fails, Try again calls the boundary's `retry`, which reads the segment from the
-  server again; `reset` would only redraw the error it already had.
+- If a page's code fails to load, the dashboard reloads the current address once, like the rest
+  of the site (`apps/web/lib/use-page-retry.ts`). Try again reloads the page by hand in that
+  case. For other failures it asks the server for the section again and keeps the sidebar.
 - Records are `Table` everywhere: declared columns and rows that link. What one record is, is
   `Facts`, each value beside its name; a record's sheet opens on its facts.
 - Switches and choices apply at once, hold their new state while the save is on its way, and go

@@ -34,6 +34,10 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -130,6 +134,7 @@ fun SeeAll(onClick: () -> Unit) {
 /**
  * A region's name with the chevron at its row's end that folds it away and opens it again, as the
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
+ * `count`, how many places it holds, stands after the name in its role and the second ink.
  */
 @Composable
 fun RegionHeader(
@@ -137,13 +142,24 @@ fun RegionHeader(
   open: Boolean,
   role: org.wikisubmission.tokens.TextRole = WSTokens.Role.title,
   leading: (@Composable () -> Unit)? = null,
+  count: Int? = null,
   toggle: () -> Unit,
 ) {
   val state = stringResource(if (open) R.string.expanded else R.string.collapsed)
+  val spoken = if (count == null) title else pluralStringResource(R.plurals.region_places, count, title, count)
+  val quiet = WSTokens.Color.ink2.color
+  val words = if (count == null) {
+    AnnotatedString(title)
+  } else {
+    buildAnnotatedString {
+      append(title)
+      withStyle(SpanStyle(color = quiet)) { append(" $count") }
+    }
+  }
   Row(
     Modifier.fillMaxWidth().rowPress(onClick = toggle).padding(horizontal = WSTokens.Space.pageMargin).clearAndSetSemantics {
       heading()
-      contentDescription = title
+      contentDescription = spoken
       stateDescription = state
       onClick { toggle(); true }
     },
@@ -151,7 +167,7 @@ fun RegionHeader(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     leading?.invoke()
-    RoleText(title, role, Modifier.weight(1f))
+    RoleText(words, role, Modifier.weight(1f))
     Icon(painterResource(R.drawable.chevron_down), null, Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f), tint = WSTokens.Color.accent.color)
   }
 }
@@ -278,7 +294,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
               val open = region !in turned
               item(key = "r$region") {
                 Column(Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.xs)) {
-                  RegionHeader(region, open) { turned = if (open) turned + region else turned - region }
+                  RegionHeader(region, open, count = Community.listed(items, ref.vicinities).size) { turned = if (open) turned + region else turned - region }
                 }
               }
               item(key = "s$region") {
@@ -402,6 +418,7 @@ fun CommunitySearch(
               open,
               WSTokens.Role.heading,
               leading = Community.flagCountry(items, ref.areas)?.let { code -> { FlagImage(Community.flag(code), WSTokens.Icon.lg) } },
+              count = Community.listed(items, ref.vicinities).size,
             ) { turned = if (open) turned + id else turned - id }
           }
         }
@@ -487,7 +504,7 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
           val named = !Community.isCountryArea(items, ref.areas)
           // The gap under the title goes with the cards, so a folded region keeps none.
           Column {
-            RegionHeader(title, open, WSTokens.Role.heading) { turned = if (id in turned) turned - id else turned + id }
+            RegionHeader(title, open, WSTokens.Role.heading, count = Community.listed(items, ref.vicinities).size) { turned = if (id in turned) turned - id else turned + id }
             AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
               Column(Modifier.padding(top = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
                 PlaceShelf(items, ref, near, own, named, onOpen)

@@ -408,7 +408,17 @@ fun ChatScreen(
     }
   }
   if (consenting) AIConsentSheet(onClose = { consenting = false })
-  if (showsUsage) UsageSheet(app.allowance, signedIn, onClose = { showsUsage = false })
+  if (showsUsage) {
+    UsageSheet(
+      app.allowance, signedIn,
+      // The sheet lowers first, so Settings, where an account signs in, is not opened beneath it.
+      signIn = {
+        showsUsage = false
+        frame.openSettings()
+      },
+      onClose = { showsUsage = false },
+    )
+  }
   if (sharingChat) ShareChatSheet(chatSharing(app, chat, signedIn), onClose = { sharingChat = false })
   if (deleting) {
     val kept = signedIn && chat.conversation != null

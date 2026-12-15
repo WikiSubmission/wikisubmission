@@ -200,10 +200,11 @@ private fun Tile(name: String, value: Int, max: Int, tone: Tone, modifier: Modif
 
 /**
  * The allowance from the chat's bar, in a sheet, as the iOS app's `UsageSheet`: the same cards,
- * when the day turns, and a line on what a limit means.
+ * when the day turns, and a line on what a limit means. A guest is offered the way in beneath
+ * that line (`signIn`), as History offers it under its own: the glass action in the accent.
  */
 @Composable
-fun UsageSheet(store: AllowanceStore, signedIn: Boolean, onClose: () -> Unit) {
+fun UsageSheet(store: AllowanceStore, signedIn: Boolean, signIn: () -> Unit, onClose: () -> Unit) {
   val allowance by store.allowance.collectAsStateWithLifecycle()
   val failed by store.failed.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
@@ -222,6 +223,7 @@ fun UsageSheet(store: AllowanceStore, signedIn: Boolean, onClose: () -> Unit) {
             AllowanceCards(day, signedIn)
             day.resetsAt?.let { RoleText(stringResource(R.string.resets_at, AllowanceStore.describe(it, words = words)), WSTokens.Role.subhead, tone = WSTokens.Color.ink2) }
             RoleText(stringResource(if (signedIn) R.string.usage_account else R.string.usage_guest), WSTokens.Role.caption, tone = WSTokens.Color.ink3)
+            if (!signedIn) GlassAction(stringResource(R.string.sign_in), null, signIn, tone = WSTokens.Color.accent)
           }
           failed ->
             EmptyState(stringResource(R.string.usage_failed)) {

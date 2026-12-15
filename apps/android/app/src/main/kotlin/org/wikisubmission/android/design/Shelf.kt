@@ -106,6 +106,8 @@ fun SectionHeader(
  * a time in the order given, as the iOS app's `RowShelf`: `rows` to a column, a
  * column one and two thirds to a phone, so the next one's edge invites the swipe; `wide` columns,
  * for longer titles, nearly the phone's width with a card's gap between them (`ShelfSize.cards`).
+ * The rows stand flush, each padded to its own height (`SuraRow`, `TrackRow`): the shelf adds no
+ * padding of its own, which laid over a row's stood them twice as far apart as the site's.
  */
 @Composable
 fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean = false, row: @Composable (T) -> Unit) {
@@ -122,7 +124,7 @@ fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean =
     ) {
       items(columns.size, key = { key(columns[it].first()) }) { c ->
         Column(Modifier.width(width)) {
-          for (item in columns[c]) Box(Modifier.padding(vertical = WSTokens.Space.xs)) { row(item) }
+          for (item in columns[c]) row(item)
         }
       }
     }
@@ -132,12 +134,11 @@ fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean =
 /**
  * Cards in a row that scrolls sideways, each the width a share of the phone gives it (`wide` for
  * cards nearly the width, else tiles), every card the row's tallest, as the iOS app's `Shelf` with
- * `even`; with `rows`, that many rows filled a column at a time, or with `across` a row at a time,
- * the first row holding the first part of the order and the next the rest, as the iOS app's
- * `RowShelf` with `across`. For a short row, a few dozen at most: it is laid out whole.
+ * `even`; with `rows`, that many rows filled a column at a time, as the iOS app's `RowShelf`
+ * with `cards`. For a short row, a few dozen at most: it is laid out whole.
  */
 @Composable
-fun <T> CardShelf(items: List<T>, wide: Boolean, rows: Int = 1, across: Boolean = false, card: @Composable (T, Modifier) -> Unit) {
+fun <T> CardShelf(items: List<T>, wide: Boolean, rows: Int = 1, card: @Composable (T, Modifier) -> Unit) {
   val margin = WSTokens.Space.pageMargin
   val gap = if (wide) WSTokens.Space.md else WSTokens.Space.sm
   BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -151,12 +152,8 @@ fun <T> CardShelf(items: List<T>, wide: Boolean, rows: Int = 1, across: Boolean 
       } else {
         // Several rows filled a column at a time, as the iOS app's `RowShelf` with `cards`, each
         // card its own height: a column split evenly would cut a card taller than its share. The
-        // rows stand further apart than a card's words from its picture, so the words read as
-        // their own card's.
-        val per = (items.size + rows - 1) / rows
-        // Across, column c holds the c-th card of each row, so every row reads on in order.
-        val columns = if (across) (0 until per).map { c -> (c until items.size step per).map { items[it] } } else items.chunked(rows)
-        for (column in columns) {
+        // rows stand a card's gap apart.
+        for (column in items.chunked(rows)) {
           Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
             for (item in column) card(item, Modifier.width(width))
           }

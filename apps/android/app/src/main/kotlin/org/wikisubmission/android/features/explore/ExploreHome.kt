@@ -323,7 +323,7 @@ private fun BookSection(
         BookChoice.Chapters -> RowShelf(order.ordered(all), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { ways.onSura(chapter.number) }, shelf = true) }
         BookChoice.Documents ->
           LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { found ->
-            CardShelf(found, wide = true, rows = 2, across = true) { document, mod -> DocumentCard(document, onClick = { ways.onDocument(document.key) }, mod) }
+            CardShelf(found, wide = true, rows = 2) { document, mod -> DocumentCard(document, onClick = { ways.onDocument(document.key) }, mod) }
           }
         BookChoice.Subjects -> SubjectWall(topics, ways)
       }
@@ -353,7 +353,8 @@ private fun SubjectWall(topics: TopicReads, ways: ExploreWays) {
   if (shown.isEmpty()) return
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     RowShelf(shown.withIndex().toList(), key = { it.value.slug }, rows = 3) { (place, subject: Subject) ->
-      TopicTile(subject.title, SubjectTones.tone(place), Modifier.fillMaxWidth()) { ways.onTopic(subject.slug) }
+      // A tile's own room in its column, since the shelf sets its rows flush.
+      TopicTile(subject.title, SubjectTones.tone(place), Modifier.fillMaxWidth().padding(vertical = WSTokens.Space.xs)) { ways.onTopic(subject.slug) }
     }
     Box(Modifier.padding(horizontal = WSTokens.Space.pageMargin)) {
       GlassAction(stringResource(R.string.view_all), R.drawable.chevron_forward, ways.onTopics)

@@ -1,25 +1,18 @@
 package org.wikisubmission.android.features.quran
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,10 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -63,8 +53,8 @@ import org.wikisubmission.android.design.RowShelf
 import org.wikisubmission.android.design.SectionHeader
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.android.design.drawnHead
-import org.wikisubmission.android.design.rememberCover
 import org.wikisubmission.android.design.risenOf
+import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.assistant.AskSection
 import org.wikisubmission.android.features.daily.DailyReads
@@ -73,7 +63,6 @@ import org.wikisubmission.android.features.history.RecentShelf
 import org.wikisubmission.android.features.history.Visit
 import org.wikisubmission.android.features.topics.ExploreGrid
 import org.wikisubmission.android.features.topics.TopicReads
-import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
@@ -186,7 +175,7 @@ fun QuranHome(
                 GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Documents }, description = stringResource(R.string.list))
               }
               LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { all ->
-                CardShelf(all, wide = true, rows = 2, across = true) { document, mod -> DocumentCard(document, onClick = { onDocument(document.key) }, mod) }
+                CardShelf(all, wide = true, rows = 2) { document, mod -> DocumentCard(document, onClick = { onDocument(document.key) }, mod) }
               }
             }
           }
@@ -222,7 +211,9 @@ fun SuraRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier
         contentDescription = label
         role = Role.Button
         onClick { onClick(); true }
-      },
+      }
+      // On a shelf the row keeps its own height, inside its press, as the iOS app's `BookShelfRow`.
+      .then(if (shelf) Modifier.padding(vertical = WSTokens.Space.xs) else Modifier),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -278,57 +269,41 @@ fun DocumentRow(document: BookDocument, onClick: () -> Unit, modifier: Modifier 
 
 /**
  * The introduction or an appendix as a card on the book's shelf, as the iOS app's `DocumentCard`
- * and the site's `DocumentShelf`: its painting at the video aspect, on a shade at its foot the
- * title in `heading` and the number in `title` in the secondary ink, both in their dark tones so
- * they read on the painting; under it the opening words in the third ink, two lines at most,
- * quieter than the title. One element for a screen reader.
+ * and the site's `DocumentShelf`: on the card's surface, a small upright thumb of its painting
+ * with its number on it, as a sura's row carries its own, then its title, whole on two lines at
+ * most, and its opening words in the third ink, two lines at most, quieter than the title. Every
+ * card keeps the room of two lines of each, so a row's cards stand at one height. One element
+ * for a screen reader.
  */
 @Composable
 fun DocumentCard(document: BookDocument, onClick: () -> Unit, modifier: Modifier = Modifier) {
-  val shape = RoundedCornerShape(WSTokens.Radius.card)
-  val image = rememberCover(document.key, CARD_PIXELS)
-  Column(
+  Row(
     modifier
-      .clip(shape)
-      .clickable(onClick = onClick)
+      .rowPress(bleeds = false, onClick = onClick)
+      .glassSurface()
+      .padding(WSTokens.Space.md)
       .clearAndSetSemantics {
         contentDescription = listOfNotNull(document.title, document.preview).joinToString(", ")
         role = Role.Button
         onClick { onClick(); true }
       },
-    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+    verticalAlignment = Alignment.Top,
   ) {
-    Box(
-      Modifier.fillMaxWidth()
-        .aspectRatio(WSTokens.Aspect.video)
-        .clip(shape)
-        .background(WSTokens.Color.fill.color)
-        .border(WSTokens.hairline, WSTokens.Color.cardEdge.color, shape),
-    ) {
-      if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-      Row(
-        Modifier.align(Alignment.BottomStart)
-          .fillMaxWidth()
-          // The site's `.artwork-shade`: the painting's foot darkened for the words on it.
-          .background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Black.copy(alpha = 0.58f), 1f to Color.Black.copy(alpha = 0.85f)))
-          .padding(start = WSTokens.Space.md, end = WSTokens.Space.md, top = WSTokens.Space.xl, bottom = WSTokens.Space.sm),
-        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-        verticalAlignment = Alignment.Bottom,
-      ) {
-        RoleText(document.title, WSTokens.Role.heading, Modifier.weight(1f), tone = DARK_INK1, maxLines = 3)
-        document.appendixNumber?.let { RoleText(it.toString(), WSTokens.Role.title, tone = DARK_INK2, features = TABULAR, maxLines = 1) }
+    CoverThumb(document.key, size = WSTokens.Space.hitLg, aspect = WSTokens.Aspect.cover, number = document.appendixNumber)
+    Box(Modifier.weight(1f)) {
+      // The tallest a card's words stand, kept beneath them, so every card is one height.
+      Column(Modifier.alpha(0f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+        RoleText(" ", WSTokens.Role.label, minLines = 2)
+        RoleText(" ", WSTokens.Role.subhead, minLines = 2)
+      }
+      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+        RoleText(document.title, WSTokens.Role.label, maxLines = 2)
+        document.preview?.takeIf { it.isNotBlank() }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 2) }
       }
     }
-    document.preview?.takeIf { it.isNotBlank() }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 2) }
   }
 }
-
-/** The inks a card's words take on its painting, the dark appearance's whatever the screen's. */
-private val DARK_INK1 = Tone(WSTokens.Color.ink1.dark, WSTokens.Color.ink1.dark)
-private val DARK_INK2 = Tone(WSTokens.Color.ink2.dark, WSTokens.Color.ink2.dark)
-
-/** A card's painting, sharp at the widest a card stands. */
-private const val CARD_PIXELS = 900
 
 /** The suras in hand, for a sura chosen in the sheet. */
 private fun list(catalog: Catalog): List<Chapter> = (catalog.chapters.value as? Load.Ready)?.value.orEmpty()

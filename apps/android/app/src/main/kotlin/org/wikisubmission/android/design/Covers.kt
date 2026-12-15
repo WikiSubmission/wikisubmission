@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +63,12 @@ object Covers {
     return image
   }
 
+  private var bundled: Set<String>? = null
+
+  /** Whether a cover is bundled for a visual; the bundle is listed once and kept. */
+  fun has(assets: AssetManager, visual: String): Boolean =
+    (bundled ?: runCatching { assets.list("").orEmpty().toSet() }.getOrDefault(emptySet()).also { bundled = it }).contains(file(visual))
+
   /** How many decoded covers are kept at once: a shelf's worth of thumbs and the cards. */
   private const val KEPT = 160
 }
@@ -76,23 +83,27 @@ fun rememberCover(visual: String, pixels: Int): ImageBitmap? {
 
 /**
  * A cover at a row's size, as the iOS app's `CoverThumb`: the painting cropped to its middle in a
- * square a hit wide at the control radius, inside its rim; the plain fill until it loads. The row
- * names it, so it says nothing to a screen reader. On the book's shelves its `number` stands over
- * the lower end corner, as the iOS app's.
+ * square a hit wide at the control radius, inside its rim; with `aspect`, upright in its own shape
+ * at `size` wide, as an appendix's card carries it. The plain fill and nothing on it until it
+ * loads. The row names it, so it says nothing to a screen reader. On the book's shelves its
+ * `number` stands over the lower end corner on a shade, which comes in with the painting, never
+ * before it: over the empty fill the shade read as a shadow on the square.
  */
 @Composable
-fun CoverThumb(visual: String, modifier: Modifier = Modifier, size: Dp = WSTokens.Space.hit, number: Int? = null) {
+fun CoverThumb(visual: String, modifier: Modifier = Modifier, size: Dp = WSTokens.Space.hit, aspect: Float = 1f, number: Int? = null) {
   val shape = RoundedCornerShape(WSTokens.Radius.control)
-  // Three times the square, for the sharpest screen.
-  val image = rememberCover(visual, THUMB_PIXELS)
+  val assets = LocalContext.current.assets
+  // Three times its long side, for the sharpest screen.
+  val image = rememberCover(visual, (THUMB_PIXELS / minOf(aspect, 1f) * (size / WSTokens.Space.hit)).toInt())
+  val shown = image != null || !remember(visual) { Covers.has(assets, visual) }
   Box(
-    modifier.size(size)
+    modifier.size(size, size / aspect)
       .clip(shape)
       .background(WSTokens.Color.fill.color)
       .border(WSTokens.hairline, WSTokens.Color.cardEdge.color, shape),
   ) {
     if (image != null) Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    if (number != null) {
+    if (number != null && shown) {
       // The site's `.artwork-number`: the figure over the lower corner, on a shade of that corner
       // alone, so the painting reads whole and the figure reads on a light one.
       Box(

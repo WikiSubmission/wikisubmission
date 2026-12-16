@@ -19,6 +19,7 @@ import { DocumentContents } from "../../../components/document-contents";
 import { historyHref } from "../../../components/document-page";
 import { DocumentSignatures } from "../../../components/document-signatures";
 import { BYLAWS, type BylawArticle } from "../../../content/bylaws";
+import { SIGNATURES_ANCHOR, signedDocument } from "../../../content/signed-documents";
 import { longDay } from "../../../lib/format";
 import { legalTrail } from "../../../lib/legal";
 import { JsonLd } from "../../../lib/meta/json-ld";
@@ -93,10 +94,14 @@ export default function BylawsPage() {
         aside={
           <VStack spacing="md">
             <DocumentContents
-              items={BYLAWS.articles.map((article) => ({
-                id: anchor(article),
-                title: `${roman(article.number)}. ${article.title}`,
-              }))}
+              items={[
+                ...BYLAWS.articles.map((article) => ({
+                  id: anchor(article),
+                  title: `${roman(article.number)}. ${article.title}`,
+                })),
+                // The directors' signatures close the document, so the rail ends on them.
+                { id: SIGNATURES_ANCHOR, title: signedDocument("bylaws").heading },
+              ]}
             />
             <Text font="caption">
               Updated{" "}

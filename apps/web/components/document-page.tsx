@@ -48,6 +48,7 @@ export function DocumentPage({
   headings,
   footnotes = [],
   foot,
+  footEntry,
 }: {
   document: Document;
   path: string;
@@ -62,6 +63,8 @@ export function DocumentPage({
   footnotes?: ReactNode[];
   /** What closes the column after the notes: a signed document's signatures. */
   foot?: ReactNode;
+  /** The foot's own line in the contents, after the sections: its anchor and its heading. */
+  footEntry?: { id: string; title: string };
 }) {
   const history = historyHref(document);
   const sections = document.sections.map((section) => ({
@@ -84,7 +87,7 @@ export function DocumentPage({
         className={underBar ? "under-bars" : undefined}
         aside={
           <VStack spacing="md">
-            <DocumentContents items={sections} />
+            <DocumentContents items={footEntry ? [...sections, footEntry] : sections} />
             <Text font="caption">
               Updated{" "}
               {history ? (

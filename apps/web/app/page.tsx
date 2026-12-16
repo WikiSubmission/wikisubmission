@@ -51,7 +51,13 @@ export default function Landing() {
             <Text as="h1" font="display">
               Scripture, prayer, and reflection.
             </Text>
-            <Text font="lead" width="sheet" className="text-balance">
+            <Text
+              font="heading"
+              weight="light"
+              color="secondary"
+              width="sheet"
+              className="text-balance"
+            >
               We create faith-based technology and creative works. All open-source, in the cause of
               God.
             </Text>

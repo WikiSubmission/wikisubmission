@@ -1382,7 +1382,7 @@ struct CommunitiesHome: View {
       // full list, as See all does.
       if let summary {
         Text(Self.sentence(summary))
-          .role(WSTokens.Role.subhead)
+          .role(WSTokens.Role.body, weight: .light)
           .foregroundStyle(WSTokens.Color.ink2)
           .environment(\.openURL, OpenURLAction { _ in
             directory = Directory(focus: Community.areaID(of: items))

@@ -47,7 +47,7 @@ sealed interface NoteReference {
         listOf(
             """(?<intro>\bINTRODUCTION\b|\bIntroduction\b)""",
             """(?<appendix>\bApp(?:endix|endices|\.)\s+(?:[0-9]{1,2}|One)(?:$JOIN[0-9]{1,2})*)""",
-            """(?<keys>(?<![0-9:])[0-9]{1,3}\s*:\s*$NUMBER(?:$JOIN(?:[0-9]{1,3}\s*:\s*)?$NUMBER)*(?![0-9:]))""",
+            """(?<keys>(?<![0-9:])[0-9]{1,3}\s*:\s*$NUMBER(?:$JOIN(?:[0-9]{1,3}\s*:\s*)?$NUMBER)*(?![0-9]|:[0-9]))""",
             """(?<bare>\b[Vv]erses?\s+[0-9]{1,3}(?:$JOIN[0-9]{1,3})*(?!\s*:\s*[0-9]))""",
           )
           .joinToString("|")

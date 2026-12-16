@@ -32,6 +32,12 @@ class NoteReferenceTest {
   }
 
   @Test
+  fun `a key before a colon links, a time of three parts does not`() {
+    assertEquals(listOf(Cited(VerseKey(2, 51), "2:51")), links("2:51: \"when we summoned Moses for forty nights\""))
+    assertEquals(emptyList<NoteReference>(), links("It runs 1:02:33 in all."))
+  }
+
+  @Test
   fun `a list carries its sura to the keys that leave it out`() {
     assertEquals(listOf(Cited(VerseKey(21, 73), "21:73"), Cited(VerseKey(22, 78), "22:78"), Cited(VerseKey(22, 77), "77")), links("(21:73, 22:78, 77)"))
   }

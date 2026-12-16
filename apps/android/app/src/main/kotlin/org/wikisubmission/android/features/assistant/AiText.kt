@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.floatingGlass
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -213,14 +215,14 @@ fun AiBlocks(text: String, modifier: Modifier = Modifier, sources: List<Assistan
           Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
             for ((index, item) in block.items.withIndex()) {
               Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-                RoleText(
-                  if (block.ordered) "${index + 1}." else "•",
-                  WSTokens.Role.lead,
-                  Modifier.widthIn(min = WSTokens.Space.md),
-                  tone = WSTokens.Color.ink3,
-                  weight = weight,
-                  features = TABULAR,
-                )
+                // Every marker takes the room of the list's last and widest, so the items of a
+                // list that runs past nine start on one line with the first nine.
+                Box(Modifier.widthIn(min = WSTokens.Space.md), contentAlignment = Alignment.TopEnd) {
+                  if (block.ordered) {
+                    RoleText("${block.items.size}.", WSTokens.Role.lead, Modifier.alpha(0f).clearAndSetSemantics {}, weight = weight, features = TABULAR)
+                  }
+                  RoleText(if (block.ordered) "${index + 1}." else "•", WSTokens.Role.lead, tone = WSTokens.Color.ink3, weight = weight, features = TABULAR)
+                }
                 RoleText(aiText(item, sources), WSTokens.Role.lead, Modifier.weight(1f), tone = ink, weight = weight)
               }
             }

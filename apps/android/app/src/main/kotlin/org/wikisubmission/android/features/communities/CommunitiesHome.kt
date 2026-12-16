@@ -138,20 +138,16 @@ private val WITH_ARTICLE = setOf(
 )
 
 /**
- * A region in one plain sentence: its first places by name, and in a region of many countries,
- * where they are. "Greater Los Angeles, San Francisco Bay Area, Tucson and more." under United
- * States, "Pristina and Stockholm in Kosovo and Sweden." under Europe. Three places at most are
+ * A region in one plain sentence: its first communities by their own names, never a vicinity's,
+ * and in a region of many countries, where they are. "Los Angeles, Irvine, San Jose and more."
+ * under United States, "Pristina and Stockholm in Kosovo and Sweden." under Europe. Three places at most are
  * named, then "and more"; three countries, then "and beyond". No figures: the name carries the count. The site says it in the same words
  * (`areaSummary`).
  */
 @Composable
 fun regionSummary(items: List<Community>, ref: CommunityReads.Reference): String {
-  val places = Community.listed(items, ref.vicinities).map {
-    when (it) {
-      is Community.Listed.One -> it.community.city
-      is Community.Listed.Several -> it.vicinity.title
-    }
-  }
+  // Each community by its own name, never the vicinity a card gathers it under.
+  val places = items.map { it.city }.filter { it.isNotEmpty() }.distinct()
   if (places.isEmpty()) return ""
   // A country's own region is titled with it, so the sentence does not say it again.
   val countries = if (Community.isCountryArea(items, ref.areas)) emptyList() else items.map { it.countryName }

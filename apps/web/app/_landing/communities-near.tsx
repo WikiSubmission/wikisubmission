@@ -17,10 +17,11 @@ import {
 import { type ReactNode, useState } from "react";
 import { openCommunitiesSearch } from "../../components/communities/communities-search";
 import { CommunityTile } from "../../components/communities/community-tile";
-import { FoldTitle } from "../../components/communities/fold-title";
+import { AreaSentence, FoldTitle } from "../../components/communities/fold-title";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
 import { COMMUNITIES_FULL_LIST, COMMUNITIES_GROWING } from "../../content/communities";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
+import { areaHref } from "../../lib/communities/areas";
 import { byNearness, countryNear, homeArea, nearFirst, ownFirst } from "../../lib/communities/near";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
 import { areaSummary } from "../../lib/communities/summary";
@@ -153,12 +154,17 @@ export function CommunitiesNear({
                   open={open}
                   onToggle={() => fold(g.area)}
                   count={places.length}
-                  summary={areaSummary(
-                    // Each community by its own name, never the vicinity a tile gathers it under.
-                    rows.map((c) => c.name),
-                    // A country's own area is titled with it, so the sentence does not say it again.
-                    g.country ? [] : rows.map((c) => countryName(c.country)),
-                  )}
+                  summary={
+                    <AreaSentence
+                      // Each community by its own name, never the vicinity a tile gathers it
+                      // under. A country's own area is titled with it, so it is not said again.
+                      summary={areaSummary(
+                        rows.map((c) => c.name),
+                        g.country ? [] : rows.map((c) => countryName(c.country)),
+                      )}
+                      {...(g.area ? { href: areaHref(g.area) } : {})}
+                    />
+                  }
                 >
                   {g.title}
                 </FoldTitle>

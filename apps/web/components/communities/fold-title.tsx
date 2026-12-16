@@ -1,5 +1,6 @@
-import { ChevronGlyph, cn, focusRing, Text } from "@ws/ui";
+import { ChevronGlyph, cn, focusRing, Text, TextLink } from "@ws/ui";
 import type { ReactNode } from "react";
+import type { AreaSummary } from "../../lib/communities/summary";
 
 /**
  * How many places an area holds, close after its name on the same line: the bare number in the
@@ -26,12 +27,36 @@ export function AreaCount({ font, count }: { font: "title" | "heading"; count: n
 }
 
 /**
+ * An area's sentence (`areaSummary`) as a page sets it: its words, with "N more", the communities
+ * it does not name, a link to the area's own page where it has one.
+ */
+export function AreaSentence({ summary, href }: { summary: AreaSummary | null; href?: string }) {
+  if (!summary) return null;
+  const more = `${summary.more} more`;
+  return (
+    <>
+      {summary.before}
+      {summary.more ? (
+        href ? (
+          <TextLink font="subhead" href={href}>
+            {more}
+          </TextLink>
+        ) : (
+          more
+        )
+      ) : null}
+      {summary.after}
+    </>
+  );
+}
+
+/**
  * An area's title that folds its places away and opens them again, under the accent chevron at
  * its trailing end (down while open, across while folded), as the app's region headings do: on
  * the communities' page and on the home page alike. `controls` names what it folds. `count`, how
  * many places the area holds, follows the name closely on its baseline, a little under its size,
- * light and soft (`AreaCount`). `summary`, the area in one plain line (`areaSummary`), stands close
- * beneath the title and stays while the area is folded.
+ * light and soft (`AreaCount`). `summary`, the area in one plain sentence (`AreaSentence`), stands
+ * close beneath the title, outside its button, and stays while the area is folded.
  */
 export function FoldTitle({
   as = "h2",
@@ -49,7 +74,7 @@ export function FoldTitle({
   open: boolean;
   onToggle: () => void;
   count?: number;
-  summary?: string;
+  summary?: ReactNode;
   children: ReactNode;
 }) {
   const title = (

@@ -10,22 +10,41 @@ const listed = (words: string[]) =>
   words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : (words[0] ?? "");
 
 /**
+ * An area's sentence in the parts a page sets: the words before the count of the rest, how many
+ * more it has past those it names (none when it names them all), and the words after. The page
+ * links "N more" to the area's own page.
+ */
+export interface AreaSummary {
+  before: string;
+  more: number;
+  after: string;
+}
+
+/**
  * An area in one plain sentence, under its title whether it is open or folded: its first
  * communities by their own names, never a vicinity's, and in an area of many countries, where
- * they are: "Los Angeles, Irvine, San Jose and more." under United States, "Pristina and Stockholm in Kosovo and Sweden."
- * under Europe. A country's own area is titled with it, so its caller gives no countries and the
- * sentence does not say it again. Three places at most are named, then "and more"; three
- * countries, then "and beyond". No figures: the title carries the count. An area with
- * no place says nothing. The apps say it in the same words (`RegionTitle.summary`,
+ * they are: "Los Angeles, Irvine, San Jose and 8 more." under United States, "Pristina and
+ * Stockholm in Kosovo and Sweden." under Europe. A country's own area is titled with it, so its
+ * caller gives no countries and the sentence does not say it again. Three communities at most are
+ * named, then how many more there are; three countries, then "and beyond". An area with no place
+ * says nothing (null). The apps say it in the same words (`RegionTitle.summary`,
  * `regionSummary`).
  */
-export function areaSummary(places: readonly string[], countries: readonly string[]): string {
-  if (!places.some(Boolean)) return "";
-  const where = [...new Set(countries.filter(Boolean))].map(said);
+export function areaSummary(
+  places: readonly string[],
+  countries: readonly string[],
+): AreaSummary | null {
   const names = [...new Set(places.filter(Boolean))];
-  const named =
-    places.length > NAMED ? `${places.slice(0, NAMED).join(", ")} and more` : listed([...places]);
+  if (!names.length) return null;
+  const where = [...new Set(countries.filter(Boolean))].map(said);
   const land =
     where.length > NAMED ? `${where.slice(0, NAMED).join(", ")} and beyond` : listed(where);
-  return land ? `${named} in ${land}.` : `${named}.`;
+  const after = land ? ` in ${land}.` : ".";
+  return names.length > NAMED
+    ? { before: `${names.slice(0, NAMED).join(", ")} and `, more: names.length - NAMED, after }
+    : { before: listed(names), more: 0, after };
 }
+
+/** The sentence as plain words, for a reader's ear and the tests: "... and 8 more." */
+export const summaryWords = (s: AreaSummary) =>
+  `${s.before}${s.more ? `${s.more} more` : ""}${s.after}`;

@@ -1,37 +1,55 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaSummary } from "./summary.ts";
+import { areaSummary, summaryWords } from "./summary.ts";
+
+const said = (places: string[], countries: string[]) => {
+  const s = areaSummary(places, countries);
+  return s ? summaryWords(s) : "";
+};
 
 test("an area is one sentence naming its first places and its country", () => {
   assert.equal(
-    areaSummary(
+    said(
       ["Los Angeles", "Irvine", "Tucson", "Phoenix", "Irvine"],
       ["United States", "United States"],
     ),
-    "Los Angeles, Irvine, Tucson and more in the United States.",
+    "Los Angeles, Irvine, Tucson and 1 more in the United States.",
   );
   assert.equal(
-    areaSummary(["Greater Toronto", "Lower Mainland"], ["Canada"]),
+    said(["Greater Toronto", "Lower Mainland"], ["Canada"]),
     "Greater Toronto and Lower Mainland in Canada.",
   );
-  assert.equal(areaSummary(["Sydney"], ["Australia"]), "Sydney in Australia.");
+  assert.equal(said(["Sydney"], ["Australia"]), "Sydney in Australia.");
 });
 
 test("an area of many countries names three, then says there are more", () => {
   assert.equal(
-    areaSummary(
+    said(
       ["Stockholm", "Berlin", "Paris"],
       ["Sweden", "Germany", "France", "Netherlands", "Germany"],
     ),
     "Stockholm, Berlin and Paris in Sweden, Germany, France and beyond.",
   );
   assert.equal(
-    areaSummary(["London", "Amsterdam"], ["United Kingdom", "Netherlands"]),
+    said(["London", "Amsterdam"], ["United Kingdom", "Netherlands"]),
     "London and Amsterdam in the United Kingdom and the Netherlands.",
   );
 });
 
 test("an area with no place says nothing, and one with no country names its places alone", () => {
-  assert.equal(areaSummary([], ["Canada"]), "");
-  assert.equal(areaSummary(["Somewhere"], [""]), "Somewhere.");
+  assert.equal(said([], ["Canada"]), "");
+  assert.equal(said(["Somewhere"], [""]), "Somewhere.");
+});
+
+test("the rest are counted apart, so a page can link them", () => {
+  assert.deepEqual(areaSummary(["A", "B", "C", "D", "E"], []), {
+    before: "A, B, C and ",
+    more: 2,
+    after: ".",
+  });
+  assert.deepEqual(areaSummary(["A", "B"], ["Canada", "Sweden"]), {
+    before: "A and B",
+    more: 0,
+    after: " in Canada and Sweden.",
+  });
 });

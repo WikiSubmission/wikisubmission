@@ -2,8 +2,9 @@
 
 import { type GeometryTone, VStack } from "@ws/ui";
 import { useState } from "react";
-import { FoldTitle } from "../../components/communities/fold-title";
+import { AreaSentence, FoldTitle } from "../../components/communities/fold-title";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
+import { areaHref } from "../../lib/communities/areas";
 import {
   byNearness,
   countryNear,
@@ -117,12 +118,17 @@ export function NearAreas({
           open={open}
           onToggle={() => fold(g.area)}
           count={places.length}
-          summary={areaSummary(
-            // Each community by its own name, never the vicinity a tile gathers it under.
-            shown.map((c) => c.name),
-            // A country's own area is titled with it, so the sentence does not say it again.
-            g.country ? [] : shown.map((c) => countryName(c.country)),
-          )}
+          summary={
+            <AreaSentence
+              // Each community by its own name, never the vicinity a tile gathers it under. A
+              // country's own area is titled with it, so the sentence does not say it again.
+              summary={areaSummary(
+                shown.map((c) => c.name),
+                g.country ? [] : shown.map((c) => countryName(c.country)),
+              )}
+              {...(g.area ? { href: areaHref(g.area) } : {})}
+            />
+          }
         >
           {g.title}
         </FoldTitle>

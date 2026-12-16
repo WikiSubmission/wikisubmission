@@ -138,10 +138,10 @@ private val WITH_ARTICLE = setOf(
 )
 
 /**
- * A region in one plain sentence: its first places by name, then the country they are in.
- * "Greater Los Angeles, San Francisco Bay Area, Tucson and more in the United States." Three
- * places at most are named, then "and more"; a region of many countries names three, then "and
- * beyond". No figures: the name carries the count. The site says it in the same words
+ * A region in one plain sentence: its first places by name, and in a region of many countries,
+ * where they are. "Greater Los Angeles, San Francisco Bay Area, Tucson and more." under United
+ * States, "Pristina and Stockholm in Kosovo and Sweden." under Europe. Three places at most are
+ * named, then "and more"; three countries, then "and beyond". No figures: the name carries the count. The site says it in the same words
  * (`areaSummary`).
  */
 @Composable
@@ -153,7 +153,9 @@ fun regionSummary(items: List<Community>, ref: CommunityReads.Reference): String
     }
   }
   if (places.isEmpty()) return ""
-  val lands = items.map { it.countryName }.filter { it.isNotEmpty() }.distinct().map {
+  // A country's own region is titled with it, so the sentence does not say it again.
+  val countries = if (Community.isCountryArea(items, ref.areas)) emptyList() else items.map { it.countryName }
+  val lands = countries.filter { it.isNotEmpty() }.distinct().map {
     if (it in WITH_ARTICLE || it.startsWith("United ") || it.endsWith("Islands")) stringResource(R.string.cm_sum_the, it) else it
   }
   @Composable

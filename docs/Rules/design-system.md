@@ -50,10 +50,10 @@ A method, not a look. Short enough to check a screen against.
   that is on, a link in prose); every other control is glass without it. Decorative accent is a bug, with one exception: an
   accent backdrop, which every top-level area opens on, once per page on its opening section. A
   page header (`Page`'s `header`) stands on the page ground, the deepest tone, where the area's
-  hairline drawing reads at full strength, with no fade and no tint of its own; the content under
-  it stands on the band (`panel-surface`), flat, down to the page's foot, so the two part by tone
-  (the owner's, 2026-12-16; for a day the header was the band and the content the page, which
-  left the drawing faint). A picture covers the band
+  hairline drawing reads at full strength, with no fade, no tint of its own and no edge at its
+  foot: it runs into the content, which opens on the same ground a small section below, and a
+  section further down may take the band (the owner's, 2026-12-16, after the header as a band,
+  the content as a band and a hairline between them were each tried and set aside). A picture covers the band
   where a page has one, at the same depth, so a title does not move between sibling pages; until
   it has loaded the header is the plain band, with no shade and no drawn placeholder, its words in
   the page's inks (`.header-picture`). A card that is one link lightens its frost a step under the

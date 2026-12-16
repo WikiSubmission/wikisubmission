@@ -150,9 +150,9 @@ as the list scrolls.
 - An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
-  title, with a line beneath it saying how many places the area holds ("11 places"), in
-  `subhead` and the second ink, so it does not stand in the title's row (`FoldTitle`'s `count`; the apps' `RegionCount` and
-  `RegionHeader`): on the
+  title, which says straight after the name how many places the area holds: the bare number in
+  the title's face at the regular weight and the third ink, a soft aside
+  (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the
   communities' page, the home page and Explore, and in the sheet of every community. A vicinity
   counts once, as it is one tile.
 - Within a country's own area, a row a country (`country-shelf.tsx`), its cards as wide as the

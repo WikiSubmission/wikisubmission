@@ -13,6 +13,7 @@ import {
   nearIds,
   ownFirst,
 } from "../../lib/communities/near";
+import { areaFigures, areaSummary } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
 import { listedPlaces } from "../../lib/communities/vicinities";
@@ -104,6 +105,7 @@ export function NearAreas({
     const open = !folded.has(g.area);
     const id = `area-${g.area || "elsewhere"}`;
     const countries = byCountry(g.rows, here, own, viewpoint.country);
+    const places = listedPlaces(g.rows, vicinities).length;
     return (
       // The rows a small step under the title, close as the app's regions keep theirs.
       <VStack key={g.area || "elsewhere"} as="section" spacing="sm" aria-labelledby={`${id}-title`}>
@@ -112,7 +114,8 @@ export function NearAreas({
           controls={id}
           open={open}
           onToggle={() => fold(g.area)}
-          count={listedPlaces(g.rows, vicinities).length}
+          count={places}
+          summary={areaSummary(areaFigures(g.rows, places))}
         >
           {g.title}
         </FoldTitle>

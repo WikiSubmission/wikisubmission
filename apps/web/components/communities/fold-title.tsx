@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 
 /**
  * How many places an area holds, close after its name on the same line: the bare number in the
- * name's own face, a little under its size so the two heights nearly meet, in the light weight
- * and the third ink, centered on the name's height and its digits set close as words are. It
+ * name's own face, a little under its size, in the light weight and the third ink, on the
+ * name's baseline and its digits set close as words are. It
  * belongs to the title without competing with it. `font` is the name's. "places" is said to a screen reader, which would otherwise read a
  * bare number.
  */
@@ -29,7 +29,9 @@ export function AreaCount({ font, count }: { font: "title" | "heading"; count: n
  * An area's title that folds its places away and opens them again, under the accent chevron at
  * its trailing end (down while open, across while folded), as the app's region headings do: on
  * the communities' page and on the home page alike. `controls` names what it folds. `count`, how
- * many places the area holds, follows the name closely in its line, a little under its size, light and soft (`AreaCount`).
+ * many places the area holds, follows the name closely on its baseline, a little under its size,
+ * light and soft (`AreaCount`). `summary`, the area in one plain line (`areaSummary`), stands close
+ * beneath the title and stays while the area is folded.
  */
 export function FoldTitle({
   as = "h2",
@@ -38,6 +40,7 @@ export function FoldTitle({
   open,
   onToggle,
   count,
+  summary,
   children,
 }: {
   as?: "h2" | "h3";
@@ -46,9 +49,10 @@ export function FoldTitle({
   open: boolean;
   onToggle: () => void;
   count?: number;
+  summary?: string;
   children: ReactNode;
 }) {
-  return (
+  const title = (
     <Text as={as} id={id} font="title">
       <button
         type="button"
@@ -60,8 +64,7 @@ export function FoldTitle({
           focusRing,
         )}
       >
-        {/* The number is centered on the name's height, a row of two, never on its baseline. */}
-        <span className="flex min-w-0 flex-1 items-center gap-xs">
+        <span className="flex min-w-0 flex-1 items-baseline gap-xs">
           <span className="min-w-0">{children}</span>
           {count === undefined ? null : <AreaCount font="title" count={count} />}
         </span>
@@ -73,5 +76,14 @@ export function FoldTitle({
         />
       </button>
     </Text>
+  );
+  if (!summary) return title;
+  return (
+    <div>
+      {title}
+      <Text font="subhead" color="secondary">
+        {summary}
+      </Text>
+    </div>
   );
 }

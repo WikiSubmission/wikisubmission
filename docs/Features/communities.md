@@ -151,10 +151,14 @@ as the list scrolls.
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
   title, which says straight after the name how many places the area holds: the bare number
-  a little under the name's size (0.85 of it), light, in the third ink, close after the name and centered on its
-  height
-  (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the
-  communities' page, the home page and Explore, and in the sheet of every community. A vicinity
+  a little under the name's size (0.85 of it), light, in the third ink, on the name's baseline
+  (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the communities' page,
+  the home page and Explore, and in the sheet of every community. Close beneath the title, a line
+  says the area in plain words, open or folded: "11 places, 13 people to reach and 7
+  gatherings", with "in 6 countries" after the places where the area holds more than one
+  (`areaSummary` in `apps/web/lib/communities/summary.ts`, `RegionTitle.summary` and
+  `regionSummary` in the apps, in the same words): on the communities' page of all three and on
+  the site's home page. A vicinity
   counts once, as it is one tile.
 - Within a country's own area, a row a country (`country-shelf.tsx`), its cards as wide as the
   app's (`extraLarge`, the app's `.cards`): a little over one to a phone, two on a desk, and the

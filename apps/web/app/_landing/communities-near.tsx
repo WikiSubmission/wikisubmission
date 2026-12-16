@@ -23,6 +23,7 @@ import { COMMUNITIES_FULL_LIST, COMMUNITIES_GROWING } from "../../content/commun
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { byNearness, countryNear, homeArea, nearFirst, ownFirst } from "../../lib/communities/near";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
+import { areaFigures, areaSummary } from "../../lib/communities/summary";
 import { useHere } from "../../lib/communities/use-here";
 import { useViewpoint } from "../../lib/communities/use-viewpoint";
 import { listedPlaces } from "../../lib/communities/vicinities";
@@ -151,6 +152,7 @@ export function CommunitiesNear({
                   open={open}
                   onToggle={() => fold(g.area)}
                   count={places.length}
+                  summary={areaSummary(areaFigures(g.rows, places.length))}
                 >
                   {g.title}
                 </FoldTitle>

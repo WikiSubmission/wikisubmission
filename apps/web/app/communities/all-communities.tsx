@@ -123,7 +123,7 @@ export function AllCommunities({
                       as="h3"
                       id={heading}
                       font="heading"
-                      className="flex min-w-0 flex-1 items-center gap-xs"
+                      className="flex min-w-0 flex-1 items-baseline gap-xs"
                     >
                       <span className="min-w-0">{a.title}</span>
                       <AreaCount font="heading" count={listedPlaces(a.rows, vicinities).length} />

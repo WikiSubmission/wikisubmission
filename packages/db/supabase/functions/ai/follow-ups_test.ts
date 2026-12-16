@@ -27,13 +27,6 @@ Deno.test("an empty reply offers none", () => {
   assertEquals(readFollowUps(""), []);
 });
 
-Deno.test("a question about a footnote is dropped unless the reader asked about one", () => {
-  const reply =
-    "What does footnote 1 say about compensation for murder?\nWhat do the footnotes say about Moses?\nHow does 5:8 link justice with righteousness?";
-  assertEquals(readFollowUps(reply), ["How does 5:8 link justice with righteousness?"]);
-  assertEquals(readFollowUps(reply, "What does the footnote to 2:178 say?").length, 3);
-});
-
 Deno.test("an answer is read without its sources' numbers", () => {
   assertEquals(
     withoutNotes("the murderer be executed\u00B9. It is so\u00B2 \u00B9\u2070, as 2:178 says."),

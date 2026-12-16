@@ -375,8 +375,9 @@ repository.
   support the translation and are not the message. The `follow-ups` default says so; a row edited
   on the dashboard keeps its own wording until it is edited or set to default. The quick model
   reads the answer without its sources' numbers, which it took for footnotes ("What does
-  footnote 1 say"), and a question that names a footnote is dropped unless the reader's own did
-  (`ai/follow-ups.ts`).
+  footnote 1 say")
+  (`ai/follow-ups.ts`). What may be asked stays the prompt row's to say; no code filters a
+  question by its subject.
 - 2026-12-16: A verse key before a colon is a link ("2:51: when we summoned"), on the site and in
   both apps; a colon counts against a key only where a figure follows it, as in a time of three
   parts. A numbered list's markers take the width of its last, so an item past the ninth starts

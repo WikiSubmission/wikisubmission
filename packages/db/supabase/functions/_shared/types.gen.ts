@@ -683,14 +683,14 @@ isOneToOne: false
                   ]
                 },"document_signatures": {
                   Row: {
-                    "document": string,"id": string,"signed_at": string,"signer": string,"version": string
+                    "document": string,"id": string,"mark": string | null,"signed_at": string,"signed_on": string | null,"signer": string,"version": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "document": string,"id"?: string,"signed_at"?: string,"signer": string,"version": string
+                    "document": string,"id"?: string,"mark"?: string | null,"signed_at"?: string,"signed_on"?: string | null,"signer": string,"version": string
                   }
                   Update: {
-                    "document"?: string,"id"?: string,"signed_at"?: string,"signer"?: string,"version"?: string
+                    "document"?: string,"id"?: string,"mark"?: string | null,"signed_at"?: string,"signed_on"?: string | null,"signer"?: string,"version"?: string
                   }
                   Relationships: [
                     {
@@ -2099,6 +2099,9 @@ isOneToOne: false
 "clear_avatar":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"clear_document_signatures":
+{ Args: { "p_document": string }; Returns: number
+                           },
 "community_history":
 { Args: { "p_community": string,"p_max_rows"?: number }; Returns: {
               "actor": string,"actor_label": string,"actor_name": string,"actor_role": string,"changed_at": string,"column_name": string,"id": string,"new_value": Json,"old_value": Json,"operation": string,"row_key": Json,"subject": string,"table_name": string
@@ -2185,7 +2188,7 @@ isOneToOne: false
                            },
 "document_signers":
 { Args: { "p_document": string,"p_version": string }; Returns: {
-              "id": string,"name": string,"signed_at": string
+              "id": string,"mark": string,"name": string,"signed_at": string,"signed_on": string
             }[]
                            },
 "email_choices":
@@ -2821,7 +2824,7 @@ isOneToOne: false
 { Args: { "p_messages": Json,"p_scope": string,"p_work": string }; Returns: string
                            },
 "sign_document":
-{ Args: { "p_document": string,"p_version": string }; Returns: string
+{ Args: { "p_document": string,"p_mark": string,"p_signed_on": string,"p_version": string }; Returns: string
                            },
 "submit_suggestion":
 { Args: { "p_body": string,"p_kind": string,"p_subject": string }; Returns: string

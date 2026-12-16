@@ -11,13 +11,18 @@ export interface Signer {
   id: string;
   name: string;
   signedAt: string | null;
+  /** The signature as drawn, an SVG path in the mark's box (`MARK_BOX` in signature-mark.tsx); null while pending. */
+  mark: string | null;
+  /** The day the director gave for the signing; the day it was recorded where none was given. */
+  signedOn: string | null;
 }
 
 /** The tag every cached read of the signatures carries; a signing refreshes it. */
 export const SIGNATURES_TAG = "document-signatures";
 
 /** The directors of record, every one pending: what a page shows when the database names none. */
-const pending = (): Signer[] => DIRECTORS.map((d) => ({ id: d.id, name: d.name, signedAt: null }));
+const pending = (): Signer[] =>
+  DIRECTORS.map((d) => ({ id: d.id, name: d.name, signedAt: null, mark: null, signedOn: null }));
 
 async function read(key: SignedDocumentKey, version: string): Promise<Signer[]> {
   const db = createWsClient({ ...serverSupabaseEnv(), fetch: timedFetch });
@@ -26,7 +31,13 @@ async function read(key: SignedDocumentKey, version: string): Promise<Signer[]> 
     p_version: version,
   });
   if (error) throw new Error(`document_signers: ${error.message}`);
-  return data.map((s) => ({ id: s.id, name: s.name, signedAt: s.signed_at }));
+  return data.map((s) => ({
+    id: s.id,
+    name: s.name,
+    signedAt: s.signed_at,
+    mark: s.mark,
+    signedOn: s.signed_on ?? s.signed_at?.slice(0, 10) ?? null,
+  }));
 }
 
 /**

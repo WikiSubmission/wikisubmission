@@ -136,8 +136,9 @@ filters as they were (`docs/Features/page-sheet.md`).
     public facts and nothing of their accounts. A person opens a card that only reads.
   - Signatures (`/dashboard/organization/signatures`, the board's): every document the directors
     sign (`SIGNED_DOCUMENTS` in `apps/web/content/signed-documents.ts`), the date of its text,
-    and a row a director, Pending or the day signed. A director signs their own with Sign, which
-    is gone once they have; a signature is not withdrawn. See `docs/Features/bylaws.md`.
+    and a row a director, Pending or the signature drawn with its day. Sign opens a card to
+    draw the signature and give its day, today unless changed; Sign again replaces it. Remove
+    all, after asking, clears every signature of that document. See `docs/Features/bylaws.md`.
 - Requests (developer): permission requests and suggestions in one open queue and one history
   (How it works, Permissions).
 - Communities (contributor, or a member holding a community): Physical and Online

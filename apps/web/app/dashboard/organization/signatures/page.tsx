@@ -1,15 +1,18 @@
-import { List, Row, Text, TextLink, VStack } from "@ws/ui";
+import { HStack, List, Row, Text, TextLink, VStack } from "@ws/ui";
+import { SignatureMark } from "../../../../components/signature-mark";
 import { SIGNATURES_ANCHOR, SIGNED_DOCUMENTS } from "../../../../content/signed-documents";
 import { longDay } from "../../../../lib/format";
 import { documentSigners } from "../../../../lib/signatures";
 import { requireTool, toolMeta } from "../../_frame/access";
-import { Sign } from "./sign";
+import { RemoveAll, Sign } from "./sign";
 
 export const metadata = toolMeta("signatures");
 
 /**
- * Every document the directors sign, with who has signed its text as it stands. A director signs
- * their own here; a text that has changed since is pending again for everyone.
+ * Every document the directors sign, with who has signed its text as it stands and the signature
+ * each drew. A director signs their own here, drawing it and giving its day, and may sign again;
+ * any director may remove a document's signatures, all at once. A text that has changed since is
+ * pending again for everyone.
  */
 export default async function SignaturesPage() {
   const { viewer } = await requireTool("signatures");
@@ -38,13 +41,31 @@ export default async function SignaturesPage() {
                 <Row
                   key={signer.id}
                   title={signer.name}
-                  trailing={signer.signedAt ? `Signed ${longDay(signer.signedAt)}` : "Pending"}
+                  {...(signer.signedOn ? { meta: `Signed ${longDay(signer.signedOn)}` } : {})}
+                  trailing={
+                    signer.mark ? (
+                      <SignatureMark path={signer.mark} label={`Signature of ${signer.name}`} />
+                    ) : signer.signedAt ? (
+                      "Signed"
+                    ) : (
+                      "Pending"
+                    )
+                  }
                 />
               ))}
             </List>
-            {mine && !mine.signedAt ? (
-              <Sign document={document.key} title={document.title} />
-            ) : null}
+            <HStack spacing="sm">
+              {mine ? (
+                <Sign
+                  document={document.key}
+                  title={document.title}
+                  signed={Boolean(mine.signedAt)}
+                />
+              ) : null}
+              {signers.some((s) => s.signedAt) ? (
+                <RemoveAll document={document.key} title={document.title} />
+              ) : null}
+            </HStack>
           </VStack>
         );
       })}

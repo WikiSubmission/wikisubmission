@@ -375,7 +375,7 @@ export function generateCss(t) {
     "inset 0 1px 1px -0.5px var(--color-card-rim)",
     "inset 0 0 12px -4px var(--color-card-sheen)",
     "inset 0 -10px 16px -14px var(--color-glass-shade)",
-    `0 ${t.material["card-lift-y"]}px ${t.material["card-lift-blur"]}px var(--color-glass-lift)`,
+    `0 ${t.material["card-lift-y"]}px ${t.material["card-lift-blur"]}px color-mix(in srgb, var(--color-glass-lift) var(--card-lift, 100%), transparent)`,
   ].join(", ");
   css.push(
     `  .card-surface { background-color: var(--color-card-frost); background-image: ${glow}, linear-gradient(to bottom, var(--color-card-sheen), transparent 45%); -webkit-backdrop-filter: ${blur}; backdrop-filter: ${blur}; box-shadow: ${cardEdge}; border: ${t.hairline}px solid transparent; background-origin: border-box; }`,

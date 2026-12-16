@@ -2492,6 +2492,15 @@
   .sheet-surface {
     border-color: transparent;
   }
+  /* On a dark page a card is told by its tone, and the full lift pooled black between the cards. */
+  :where([data-theme="dark"], .appearance-dark) .card-surface {
+    --card-lift: 40%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .card-surface {
+      --card-lift: 40%;
+    }
+  }
   /* A card that is one link answers the pointer with a step of its frost, darker on a light page
      and lighter on a dark one. Color only. */
   @media (hover: hover) {

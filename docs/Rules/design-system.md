@@ -24,7 +24,8 @@ A method, not a look. Short enough to check a screen against.
   light caught along its top (`card-rim`) and just inside its edge, a little shade at its foot and
   the soft lift beneath (`glass-lift`), with no stroke round it (2026-12-16, an outline made it a
   box), so a card stands off a white page and reads as a lit pane on a black one, where
-  a solid white card was a ghost and a solid gray one a flat slab. A sheet is near-opaque
+  a solid white card was a ghost and a solid gray one a flat slab. In dark the frost, rim and
+  sheen stay low and the lift is under half, since the tone already tells the card. A sheet is near-opaque
   surface color over a backdrop blur, with a sheen fading from the top edge and the liquid glass
   edge: a specular rim where light catches the top and bottom (`glass-rim`) and a shade at the
   sides (`glass-shade`), inset, so a capsule's rim thins toward its ends (2026-10-08, after the

@@ -2,12 +2,14 @@ import { ChevronGlyph, cn, focusRing, Text } from "@ws/ui";
 import type { ReactNode } from "react";
 
 /**
- * How many places an area holds, at its title's trailing end: the title's own face in the second
- * ink, with "places" said to a screen reader, which would otherwise read a bare number.
+ * How many places an area holds, at its title's trailing end: a small figure in `subhead` and
+ * the second ink, as a row's trailing figure is, so it informs without standing beside the
+ * title as a second heading. "places" is said to a screen reader, which would otherwise read a
+ * bare number.
  */
-export function AreaCount({ font, count }: { font: "title" | "heading"; count: number }) {
+export function AreaCount({ count }: { count: number }) {
   return (
-    <Text as="span" font={font} color="secondary" className="shrink-0 tabular-nums">
+    <Text as="span" font="subhead" color="secondary" className="shrink-0 tabular-nums">
       {count}
       <span className="sr-only">{count === 1 ? " place" : " places"}</span>
     </Text>
@@ -18,8 +20,7 @@ export function AreaCount({ font, count }: { font: "title" | "heading"; count: n
  * An area's title that folds its places away and opens them again, under the accent chevron at
  * its trailing end (down while open, across while folded), as the app's region headings do: on
  * the communities' page and on the home page alike. `controls` names what it folds. `count`, how
- * many places the area holds, stands at the trailing end before the chevron, in the title's own
- * face and the second ink.
+ * many places the area holds, stands at the trailing end before the chevron, small (`AreaCount`).
  */
 export function FoldTitle({
   as = "h2",
@@ -51,7 +52,7 @@ export function FoldTitle({
         )}
       >
         <span className="min-w-0 flex-1">{children}</span>
-        {count === undefined ? null : <AreaCount font="title" count={count} />}
+        {count === undefined ? null : <AreaCount count={count} />}
         <ChevronGlyph
           direction={open ? "down" : "right"}
           color="accent"

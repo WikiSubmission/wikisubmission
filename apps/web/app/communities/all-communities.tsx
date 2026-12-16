@@ -123,7 +123,7 @@ export function AllCommunities({
                       {a.title}
                     </Text>
                     {/* At the row's trailing end, where the app's sheet sets it before its chevron. */}
-                    <AreaCount font="heading" count={listedPlaces(a.rows, vicinities).length} />
+                    <AreaCount count={listedPlaces(a.rows, vicinities).length} />
                   </HStack>
                   <PlaceGrid
                     communities={areas.find((all) => all.area === a.area)?.rows ?? a.rows}

@@ -313,6 +313,9 @@ both would send the same prayer. It goes with the old app.
 
 ## Decisions
 
+- 2026-12-16: Both apps read again whether the system allows notifications as they come to the
+  front, and register the phone when it newly does. Someone who said Not now on this phone is not
+  asked again at a later sign-in.
 - 2026-12-14: The planning pass finds each owner's messages once and hashes what every device
   shares (the day's words, the titles, the announcements) once, where it had read every message
   for every device and hashed the shared words per device: measured on synthetic devices, 662 ms

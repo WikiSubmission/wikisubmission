@@ -88,6 +88,11 @@ final class Notifications {
   static let masterKey = "notify.all"
 
   private(set) var status: UNAuthorizationStatus = .notDetermined
+  /// Whether iOS lets the app notify, as last read. Screens read this, never a copy of their own,
+  /// so a permission given on one of them, or in iOS Settings, shows on them all.
+  var allowed: Bool { [.authorized, .provisional, .ephemeral].contains(status) }
+  /// Whether iOS has been asked for the status since the launch.
+  @ObservationIgnored private var statusRead = false
   private var token: String?
 
   /// The path of the notification last tapped, waiting for the app to open it; the app clears it
@@ -322,6 +327,28 @@ final class Notifications {
 
   func refreshStatus() async {
     status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    statusRead = true
+  }
+
+  /// The app back in front: what iOS allows is read again, since iOS Settings may have changed it,
+  /// and a permission given there registers the phone now rather than at the next launch. The
+  /// launch's own reading is `renew`'s.
+  func returned() async {
+    guard statusRead else { return }
+    let was = allowed
+    await refreshStatus()
+    if allowed, !was { await renew() }
+  }
+
+  /// Allow notifications, pressed: iOS's question while it can still be asked, and iOS Settings
+  /// once it was refused. A refusal given to the question itself is an answer, and leads nowhere.
+  func allow() async {
+    await refreshStatus()
+    guard status == .denied else {
+      _ = await requestPermission()
+      return
+    }
+    if let url = URL(string: UIApplication.openSettingsURLString) { await UIApplication.shared.open(url) }
   }
 
   /// Asks iOS, and on a yes asks APNs for the token, which arrives through the app delegate.
@@ -337,7 +364,7 @@ final class Notifications {
     // Signed in, a guest's waiting choices reach the account whether or not iOS allows them.
     if (try? await Backend.client.auth.session) != nil { await saveChoices() }
     await refreshStatus()
-    guard status == .authorized || status == .provisional || status == .ephemeral else { return }
+    guard allowed else { return }
     if let token { await register(token: token) } else { UIApplication.shared.registerForRemoteNotifications() }
   }
 

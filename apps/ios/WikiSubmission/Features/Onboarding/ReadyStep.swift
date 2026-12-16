@@ -10,7 +10,6 @@ import WSTokens
 struct ReadyStep: View {
   let done: () -> Void
   @Environment(Session.self) private var session
-  @State private var status = Notifications.shared.status
   @State private var appeared = false
   @AppStorage(AIConsent.key) private var aiPermission = ""
 
@@ -33,14 +32,16 @@ struct ReadyStep: View {
       rows.append(Row(title: "Account", detail: String(localized: "Guest. Sign in from Settings any time."), set: true))
     }
     rows.append(Row(title: "City", detail: store.place?.label ?? String(localized: "Not set"), set: store.place != nil))
-    let allowed = [.authorized, .provisional, .ephemeral].contains(status)
+    let allowed = Notifications.shared.allowed
+    let paused = Notifications.shared.paused
     let on = NotifyGroup.welcomed.filter { Notifications.shared.choices[$0] ?? true }
     rows.append(Row(
       title: "Notifications",
-      detail: allowed && !on.isEmpty
+      // An account may come back with everything paused, which no switch here says.
+      detail: allowed && paused ? String(localized: "Paused") : allowed && !on.isEmpty
         ? on.map { String(localized: $0.title) }.formatted(.list(type: .and))
         : String(localized: "Off"),
-      set: allowed && !on.isEmpty
+      set: allowed && !paused && !on.isEmpty
     ))
     rows.append(Row(
       title: "SubmissionAI",
@@ -100,10 +101,7 @@ struct ReadyStep: View {
     .frame(maxWidth: WSTokens.Screen.sheet, maxHeight: .infinity, alignment: .topLeading)
     .frame(maxWidth: .infinity)
     .onAppear { appeared = true }
-    .task {
-      await Notifications.shared.refreshStatus()
-      status = Notifications.shared.status
-    }
+    .task { await Notifications.shared.refreshStatus() }
   }
 }
 

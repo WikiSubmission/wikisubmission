@@ -115,11 +115,14 @@ struct GateView: View {
     return profile.religion == nil ? .religion : .arrival
   }
 
-  /// The phone's own stages, on a first launch: the city while there is none, then notifications;
+  /// The phone's own stages, on a first launch: the city, where there is none or an account brought
+  /// one back that does not follow this phone yet (`LocationAccess.asksCity`), then notifications;
   /// a later sign-in goes into the app.
   private var setup: Stage? {
     guard firstRun else { return nil }
-    return LocalStore.shared.contents.place == nil ? .city : .notifications
+    let kept = LocalStore.shared.contents
+    return LocationAccess.asksCity(place: kept.place, follows: kept.followsLocation, status: LocationAccess.shared.status)
+      ? .city : .notifications
   }
 
   /// Whether a Submitter is asked for a community: given here, and not yet chosen.

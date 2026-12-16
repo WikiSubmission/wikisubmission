@@ -115,6 +115,7 @@ struct WikiSubmissionApp: App {
         LocationAccess.shared.start()
         Packs.refresh()
         Task { await PlaceFollower.refresh(session: session) }
+        Task { await Notifications.shared.returned() }
       }
       // A newer Quran pack: the sura names, reciters and documents held in memory are read again.
       .onReceive(NotificationCenter.default.publisher(for: Packs.changed)) { note in

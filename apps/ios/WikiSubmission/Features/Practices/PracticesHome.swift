@@ -215,7 +215,7 @@ struct PrayerTimesView: View {
         Text(place.label).role(WSTokens.Role.caption, weight: .medium)
         // A city that follows the phone says so in Settings; one chosen by hand has the ways to
         // change it here.
-        if !store.contents.followsLocation {
+        if !LocationAccess.shared.following {
             // A pencil alone, at the city's size and close after it: the line is crowded, and the
             // glyph says what a word did. Its tap reaches the line's height.
             // Its target is hitSm tall, but the line stays a caption's height: the target
@@ -266,11 +266,13 @@ struct PrayerTimesView: View {
   }
 
   /// The phone's location as the city, which then follows it (`PlaceFollower`), kept as a city
-  /// chosen in the city sheet by location is. Where location is off, the way to Settings.
+  /// chosen in the city sheet by location is. Where location was off already, the way to Settings;
+  /// a refusal given to iOS's question just now is an answer, and leads nowhere.
   private func useLocation() {
     Task {
+      let asked = LocationAccess.shared.status != .notDetermined
       guard let found = await locator.locate() else {
-        if locator.problem == .off, let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        if asked, locator.problem == .off, let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
         return
       }
       withAnimation(reduceMotion ? nil : .easeInOut(duration: WSTokens.Motion.page)) {
@@ -895,13 +897,15 @@ private struct CityCard: View {
       }
       .clipShape(shape)
       .glassSurface()
-      if store.contents.followsLocation {
+      if LocationAccess.shared.following {
         Text(footnote)
           .role(WSTokens.Role.caption)
           .foregroundStyle(WSTokens.Color.ink3)
           .padding(.horizontal, WSTokens.Space.xs)
       } else {
-        Text("Manually set. Update anytime you move or [use live location](practices:use-location).")
+        Text(store.contents.followsLocation
+          ? "Live location is off. Update anytime you move or [use live location](practices:use-location)."
+          : "Manually set. Update anytime you move or [use live location](practices:use-location).")
           .role(WSTokens.Role.caption)
           .foregroundStyle(WSTokens.Color.ink2)
           .linkInk()
@@ -934,8 +938,8 @@ private struct PrayerNotificationsCard: View {
   @State private var managing = false
   /// The lead's choices, raised from its button.
   @State private var choosingLead = false
-  @State private var allowed = [.authorized, .provisional, .ephemeral].contains(Notifications.shared.status)
   private let notifications = Notifications.shared
+  private var allowed: Bool { notifications.allowed }
 
   private var on: Bool { notifications.choices[.prayer] ?? true }
 
@@ -955,10 +959,7 @@ private struct PrayerNotificationsCard: View {
         title("Prayer notifications", symbol: "bell.slash")
         Text("Notifications are off for WikiSubmission.").role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
         Button("Allow notifications", systemImage: "bell.badge") {
-          Task {
-            if await notifications.requestPermission() { allowed = true }
-            else if let url = URL(string: UIApplication.openSettingsURLString) { await UIApplication.shared.open(url) }
-          }
+          Task { await notifications.allow() }
         }
         .glassAction(size: .small)
       } else if notifications.paused {
@@ -1048,7 +1049,6 @@ private struct PrayerNotificationsCard: View {
       _ = await notifications.readAccount()
     }
     await notifications.refreshStatus()
-    allowed = [.authorized, .provisional, .ephemeral].contains(notifications.status)
   }
 }
 

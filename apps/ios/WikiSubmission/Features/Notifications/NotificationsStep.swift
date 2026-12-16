@@ -13,7 +13,6 @@ struct NotificationsStep: View {
   @State private var choices = Notifications.shared.choices
   /// The switches as they stood when the step opened: the account's own when signed in.
   @State private var opening = Notifications.shared.choices
-  @State private var status = Notifications.shared.status
   @State private var working = false
   @Environment(\.openURL) private var openURL
   @State private var appeared = false
@@ -24,8 +23,8 @@ struct NotificationsStep: View {
     static let step = 0.22
   }
 
-  private var allowed: Bool { [.authorized, .provisional, .ephemeral].contains(status) }
-  private var off: Bool { status == .denied }
+  private var allowed: Bool { Notifications.shared.allowed }
+  private var off: Bool { Notifications.shared.status == .denied }
 
   private var needsCity: Bool {
     !off && LocalStore.shared.contents.place == nil && NotifyGroup.welcomed.contains { $0.needsCity && choices[$0] == true }
@@ -138,7 +137,6 @@ struct NotificationsStep: View {
     // the person did not change here.
     .task {
       await Notifications.shared.refreshStatus()
-      status = Notifications.shared.status
       if session.user != nil, let account = await Notifications.shared.accountChoices() {
         choices = account.choices
         opening = account.choices

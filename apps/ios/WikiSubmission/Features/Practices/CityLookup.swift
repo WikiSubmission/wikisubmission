@@ -36,6 +36,26 @@ final class LocationAccess: NSObject, CLLocationManagerDelegate {
 
   var allowed: Bool { status == .authorizedWhenInUse || status == .authorizedAlways }
 
+  /// Whether the kept city moves with the phone: it came from the phone's location, and iOS still
+  /// allows it. The choice outlives the permission, so a screen that says live asks this.
+  var following: Bool {
+    let kept = LocalStore.shared.contents
+    return allowed && kept.followsLocation && kept.place != nil
+  }
+
+  /// Whether a first launch asks for the city. Always without one; and with one, unless it follows
+  /// this phone already or location was refused here. An account brings back its city after a
+  /// reinstall, never that the city followed the phone, which is each phone's own, and iOS forgets
+  /// the permission with the app.
+  nonisolated static func asksCity(place: PracticePlace?, follows: Bool, status: CLAuthorizationStatus) -> Bool {
+    guard place != nil else { return true }
+    switch status {
+    case .denied, .restricted: return false
+    case .authorizedWhenInUse, .authorizedAlways: return !follows
+    default: return true
+    }
+  }
+
   /// Makes the one manager and listens to it; its delegate is told the status at once.
   func start() {
     guard manager == nil else { return }
@@ -276,12 +296,9 @@ struct CitySheet: View {
   @State private var address: String?
   private let store = LocalStore.shared
 
-  /// Whether location is allowed for the app (`LocationAccess`).
-  private var allowed: Bool { LocationAccess.shared.allowed }
-
   /// The kept city already moves with the phone (`PlaceFollower`), so asking for the location
   /// again would change nothing.
-  private var following: Bool { allowed && store.contents.followsLocation && store.contents.place != nil }
+  private var following: Bool { LocationAccess.shared.following }
 
   var body: some View {
     NavigationStack {

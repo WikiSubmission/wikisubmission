@@ -6,7 +6,8 @@ import WSTokens
 /// pin, by the phone's location, which then follows the person (`PlaceFollower`), or by a city
 /// typed, from the map's bar. The phone's location leads, kept at once with the step moving on, since
 /// it is where the person is; a city typed is shown under the pin first, and Continue, the second
-/// choice, keeps the city under it and moves on. Not now leaves it to Practices and Settings.
+/// choice, keeps the city under it and moves on. Not now leaves it to Practices and Settings. A
+/// city the account brought back is under the pin from the start, so Continue keeps it as it is.
 struct CityStep: View {
   let done: () -> Void
   @Environment(Session.self) private var session
@@ -68,6 +69,7 @@ struct CityStep: View {
         .disabled(locator.isLocating || saving)
         Button {
           guard let underPin else { return }
+          if Session.same(underPin, LocalStore.shared.contents.place) { return done() }
           Task { await keep(underPin, located: false) }
         } label: {
           BusyLabel(title: "Continue", busy: saving)

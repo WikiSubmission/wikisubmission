@@ -192,10 +192,13 @@ struct SettingsView: View {
           Text("Practices")
         } footer: {
           // Where the city comes from: the phone, which it then follows, saying when it last looked
-          // within the day; or a choice by hand, which stays where it was put.
+          // within the day; or a choice by hand, which stays where it was put. A city that followed
+          // the phone until iOS stopped allowing it says that, not that it is live.
           if store.contents.place != nil {
             VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-              if store.contents.followsLocation {
+              if store.contents.followsLocation, !LocationAccess.shared.allowed {
+                Text("Live location is off. Tap City to turn it on.")
+              } else if store.contents.followsLocation {
                 Label {
                   if let at = store.contents.locatedAt, Date.now.timeIntervalSince(at) < 86_400 {
                     Text("Using live location, \(locatedPhrase(at)).")
@@ -601,8 +604,8 @@ private struct NotificationsSection: View {
   @State private var sound = Notifications.shared.sound
   /// Whether iOS lets the app notify; until it does, the section is the way to allow it alone,
   /// since switches for what cannot arrive are choices made too soon.
-  @State private var allowed = [.authorized, .provisional, .ephemeral].contains(Notifications.shared.status)
   private let notifications = Notifications.shared
+  private var allowed: Bool { notifications.allowed }
 
   var body: some View {
     if allowed {
@@ -612,10 +615,7 @@ private struct NotificationsSection: View {
       Section("Notifications") {
         EmptyState("Notifications are off.") {
           Button("Allow notifications", systemImage: "bell.badge") {
-            Task {
-              if await notifications.requestPermission() { allowed = true }
-              else if let url = URL(string: UIApplication.openSettingsURLString) { await UIApplication.shared.open(url) }
-            }
+            Task { await notifications.allow() }
           }
           .glassAction(size: .small)
         }
@@ -715,7 +715,6 @@ private struct NotificationsSection: View {
       if let kept = await notifications.readEmails() { emailChoices = kept }
     }
     await notifications.refreshStatus()
-    allowed = [.authorized, .provisional, .ephemeral].contains(notifications.status)
   }
 
   /// A stream's own switch with its glyph, as the Reminders' are.

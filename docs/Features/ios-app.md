@@ -127,9 +127,11 @@ One gate over the rooms (`Features/Onboarding/GateView.swift`), with a changing 
 Ready. First launch starts with the welcome (Apple, Google or guest). People coming from the old
 app see From your earlier app. An account sees the religion step when it has given none
 (`set_religion`), otherwise the arrival with its sync. The city step comes up if the phone has
-no city. A Submitter chooses a community after the city, so those within 200 km lead
+no city, or has one the account brought back that does not follow this phone while location was
+never refused here (`LocationAccess.asksCity`): a reinstall forgets the permission, and the
+account never keeps that the city followed the phone. Not now keeps the city as it is. A Submitter chooses a community after the city, so those within 200 km lead
 (`set_member`). Then come notifications, the AI permission and Ready. A sign-in made later
-from Settings shows the account's stages alone. The phone keeps track of first launch
+from Settings shows the account's stages alone, and asks for no permission again. The phone keeps track of first launch
 (`ws.onboarded`), and the account's answers decide the account's stages. A name that is only
 an email's own part is never used as a greeting.
 
@@ -507,6 +509,11 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-16: What iOS allows is read in one place and again each time the app comes to the front
+  (`Notifications.allowed`, `LocationAccess.following`), where four screens had each kept a copy
+  from when they opened. A permission given in iOS Settings shows at once and registers the phone
+  then, not at the next launch. A city that followed the phone and no longer may says live
+  location is off. First launch asks for location even where the account brought the city back.
 - 2026-12-13: Reading sets texts beside each paragraph, as the site's does. The set is kept as
   `pairs` in the reader's settings; an earlier build reads the rest and, saving, drops the set.
 - 2026-12-12: In Reading the reader's header names the sura alone, without the verse count: a

@@ -1059,7 +1059,7 @@ struct RegionTitle: View {
 
   /// A region in one plain sentence, under its name whether it is open or folded: its first
   /// communities by their own names, never a vicinity's, and in a region of many countries, where
-  /// they are. "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more." under United States, "Pristina and
+  /// they are. "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more" under United States, "Pristina and
   /// Stockholm in Kosovo and Sweden." under Europe. Five communities at most are named, then how
   /// many more there are; three countries, then "and beyond". No region with no place has one. The
   /// site says it in the same words (`areaSummary`).
@@ -1073,8 +1073,8 @@ struct RegionTitle: View {
       if !places.contains(name) { places.append(name) }
     }
     guard !places.isEmpty else { return nil }
-    guard places.count > 5 else { return Summary(before: Community.Meetup.listed(places), more: 0, after: ".") }
-    return Summary(before: String(localized: "\(places.prefix(5).joined(separator: ", ")) and "), more: places.count - 5, after: ".")
+    guard places.count > 5 else { return Summary(before: Community.Meetup.listed(places), more: 0, after: "") }
+    return Summary(before: String(localized: "\(places.prefix(5).joined(separator: ", ")) and "), more: places.count - 5, after: "")
   }
 
   /// The heading as VoiceOver says it: "Canada, 4 places".

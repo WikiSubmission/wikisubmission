@@ -77,7 +77,6 @@ export function DocumentPage({
     <Page
       header={<PageHeader title={document.title} lede={document.summary} />}
       backdrop="meridians"
-      band
     >
       <JsonLd page={documentMeta(document, path, breadcrumbs)} />
       <Article

@@ -77,7 +77,6 @@ export default function BylawsPage() {
       width="reading"
       header={<PageHeader title="Bylaws" lede={BYLAWS.description} />}
       backdrop="meridians"
-      band
     >
       <JsonLd page={meta} />
       <Document className="under-bars pb-lg" dir="ltr">

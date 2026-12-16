@@ -72,9 +72,9 @@ The words are SwiftUI's wherever SwiftUI has one.
 
 ## Skeleton
 
-- **Page** is the one page frame: the header on the page ground, with a backdrop behind it where
-  the area warrants one, fading into the page, then content on the page with the same rhythm on
-  every route. Pages never set their own band or padding.
+- **Page** is the one page frame: the header on the band (`panel-surface`), flat, with a backdrop
+  drawn on it where the area warrants one and no fade, ending on an edge, or on a picture in the
+  band's place; then content on the page with the same rhythm on every route. Pages never set their own band or padding.
   Beneath a header the content follows at a section gap (28), since the header's foot already
   parts them (2026-10-02; it was a full section, 48, which read as a hole under the title).
   The dashboard, a frame with a bar and a column of its own, draws its own main (`TabMain`)
@@ -108,10 +108,10 @@ The words are SwiftUI's wherever SwiftUI has one.
   and `dots`, or a drawn scene: `canopy`, `shelves`, `town`, `roots`, `echo`, `dawn`,
   `window`, `doorway` or the `flourish`. Pass it to a
   Section as `backdrop` (with `fade` where that one section should settle into the page at its foot), or render it first inside a container carrying `BACKDROP_HOST`. The accent
-  kinds draw in hairlines on the page ground. Every opening section sits on the page, never the
-  panel band, and a top-level area's takes one of them, once per page. See `docs/Features/backdrops.md`.
+  kinds draw in hairlines on the page ground. A Section that opens a page sits on the page, never the
+  panel band, while a `Page` header stands on the band; a top-level area's takes one of them, once per page. See `docs/Features/backdrops.md`.
 - **PageHeader** uses a title on phones and hero size on wider screens beside its aside (the Arabic name, a mark, or the
-  page's one control), then the lede, on the page ground. The lede is the title's second line: what the
+  page's one control), then the lede, on the band. The lede is the title's second line: what the
   page is, in one sentence, directly beneath the title in `lead` (18, a weight step up) and the
   second ink, or `label-sm` in the second ink in a `small` header, so it reads as part of the
   heading rather than as body copy (2026-10-05). `small` (until 2026-10-17 `compact`) names a

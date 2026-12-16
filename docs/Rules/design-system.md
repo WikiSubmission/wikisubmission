@@ -48,12 +48,13 @@ A method, not a look. Short enough to check a screen against.
 - Accent: deep violet, light `#341e76`, dark `#9a84ea` (raised on 2026-09-25 so it reads at AA as text on the dark panel and card). Darkened two steps on 2026-10-08 from `#4a2aa6` in light; the dark accent stays, since it sits at the AA floor as text on the card, and only its fills (the tinted primary button, the switch's track) took the darker steps, the button's label turning white in dark to keep its contrast. It marks the one action that leads (the
   primary button's tinted glass) and a live state (a playing verse, a field being typed in, a switch
   that is on, a link in prose); every other control is glass without it. Decorative accent is a bug, with one exception: an
-  accent backdrop, which every top-level area opens on, once per page on its opening section. An
-  opening section (a title band, a page header) sits on the page ground, never on the panel band,
-  with a hairline drawing on it where the area warrants one and no tint of its own, so sections
-  stay distinct; a section may ask to `fade` into the page at its foot, case by case. A document
-  is the exception: its header stands on the band, flat, with the drawing on it and no fade
-  (`Page`'s `band`), so a page of prose has a title plate apart from its text. The home
+  accent backdrop, which every top-level area opens on, once per page on its opening section. A
+  page header (`Page`'s `header`) stands on the band (`panel-surface`), flat: the title and its
+  lede on a plate apart from the content, the area's hairline drawing on it with no fade and no
+  tint of its own, ending on an edge, with the content a section below (the owner's, 2026-12-16;
+  until then a header sat on the page ground and faded into it). A picture stands in the band's
+  place where a page has one. A title band that is a `Section` of its own keeps the page ground
+  and may ask to `fade` into the page at its foot, case by case. The home
   takes the meridians, and the Quran front page's title band the `flourish` with the fade
   (`docs/Features/backdrops.md`).
 - Tiles: six deep tones (`tile-indigo` to `tile-plum`) belong to the geometry on cards, where a set
@@ -298,9 +299,8 @@ the text. Decided 2026-10-01 on the policies, revised 2026-10-02, and the patter
 of prose. It is data (a `Document` in `apps/web/content`) rendered by one component,
 `DocumentPage`; the policies and the transparency page use it (About left the pattern on 2026-10-02).
 
-- It opens on a title plate: the title on the band (`panel-surface`) with the meridians drawn on
-  it, ending on an edge, and beneath the title what the document says, in plain words (its
-  `summary`; the bylaws' description). The bylaws open the same way. The owner asked for it on 2026-12-16, to part the header from the text.
+- It opens as every page does, on the band with the meridians drawn on it, and beneath the title
+  what the document says, in plain words (its `summary`; the bylaws' description).
 - The sections follow in the second ink, each one or two short paragraphs. A section whose particulars are a list sets
   them as `Facts` before its paragraph, once.
 - A link lives in the sentence that needs it, as `[words](href)` in the text, and nowhere else: no

@@ -1407,10 +1407,6 @@
   .popover.menu.menu-wide {
     width: min(var(--container-status), calc(100vw - 2 * var(--spacing-sm)));
   }
-  .popover.menu .options {
-    border-radius: 0;
-    background: none;
-  }
   /*
    * A glance at a word: a status line's measure at most. It pops up out of its word, quick, from
    * small and below to its size on the press spring, growing from the edge nearest the word; each
@@ -2255,6 +2251,25 @@
   }
   .fit-tile .fit-numeral {
     font-size: min(var(--text-numeral), calc(100cqi / (var(--fit-chars, 6) * 0.6)));
+  }
+}
+
+/* A menu's options lie on its glass with no fill of their own. Among the utilities, since the
+   list's own fill is one and stood over this from a layer beneath. */
+@layer utilities {
+  .popover.menu .options {
+    border-radius: 0;
+    background: none;
+  }
+}
+
+/* An iPhone zooms the page into any field set under 16 pixels and leaves it there, the page pushed
+   past both edges, so where a finger points a field's words are never smaller. */
+@layer utilities {
+  @media (pointer: coarse) {
+    :is(input, select, textarea):is(.text-subhead, .text-label-sm, .text-caption) {
+      font-size: var(--text-body);
+    }
   }
 }
 

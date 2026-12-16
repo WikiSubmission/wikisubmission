@@ -81,6 +81,8 @@
   }
   .popover-body {
     border-radius: inherit;
+    /* An address longer than the card breaks inside it rather than running past its edge. */
+    overflow-wrap: anywhere;
   }
   .popover.menu > .popover-body {
     max-height: inherit;

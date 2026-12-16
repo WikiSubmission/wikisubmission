@@ -426,7 +426,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 - **Input**, **SearchField**: 44 tall capsules of solid glass with a hairline at
   rest and an accent hairline on focus. A SearchField in a bar beside a segmented control is
   `small`, 32 tall as the segments are and at most the status width, its words in the subhead,
-  the segments' size. **TextArea** is the same field for paragraphs (a prompt),
+  the segments' size; on a touch screen its words are 16, as every field's are, since an iPhone
+  zooms the page into a field set smaller. **TextArea** is the same field for paragraphs (a prompt),
   at the row corner since a capsule cannot hold lines, resizable in height.
 - **ToneBanner** opens a record's own page in a tile tone: the plain tile at its full width, the
   record in white at the top, its state at the bottom trailing corner, not a link. The record and

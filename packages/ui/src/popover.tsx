@@ -75,7 +75,10 @@ export function Popover({
       // Its whole height, read past any cap set before, so a cap never shrinks what it measures.
       const held = body.current ?? el;
       const height = held.scrollHeight + el.offsetHeight - el.clientHeight;
-      const room = { above: a.top - gutter, below: window.innerHeight - a.bottom - gutter };
+      // The foot of what can be seen: a phone's keyboard covers the window without shortening it.
+      const seen = window.visualViewport;
+      const foot = seen ? seen.offsetTop + seen.height : window.innerHeight;
+      const room = { above: a.top - gutter, below: foot - a.bottom - gutter };
       const other = side === "above" ? "below" : "above";
       const at = room[side] >= height || room[side] >= room[other] ? side : other;
       const shown = Math.min(height, Math.max(room[at], 0));
@@ -103,6 +106,9 @@ export function Popover({
     // Scroll events do not bubble; capturing them hears the sheet's scroller as well as the page.
     document.addEventListener("scroll", again, { passive: true, capture: true });
     window.addEventListener("resize", again);
+    // The keyboard rising, or a pinch, moves what is seen without a word to the window.
+    window.visualViewport?.addEventListener("resize", again);
+    window.visualViewport?.addEventListener("scroll", again);
     // Content that grows or shrinks after it opens (a menu unfolding its choices) is measured
     // again, or the card outgrows the room with no cap to scroll within.
     const watch = new ResizeObserver(() => again());
@@ -112,6 +118,8 @@ export function Popover({
       cancelAnimationFrame(frame);
       document.removeEventListener("scroll", again, { capture: true });
       window.removeEventListener("resize", again);
+      window.visualViewport?.removeEventListener("resize", again);
+      window.visualViewport?.removeEventListener("scroll", again);
       if (el.matches(":popover-open")) el.hidePopover();
     };
   }, [open, anchor, side, alignment, fit]);

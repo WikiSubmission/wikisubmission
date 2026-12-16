@@ -123,12 +123,6 @@ fun PlaceShelf(items: List<Community>, ref: CommunityReads.Reference, near: Set<
   }
 }
 
-/** See all, a small glass pill with its chevron, under a long row on Explore, whose regions carry no sentence. */
-@Composable
-fun SeeAll(onClick: () -> Unit) {
-  GlassAction(stringResource(R.string.see_all), R.drawable.chevron_forward, onClick, Modifier.padding(horizontal = WSTokens.Space.pageMargin), after = true)
-}
-
 /**
  * A region in one plain sentence: its first communities by their own names, never a vicinity's.
  * "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more" under United States. In a region of
@@ -526,16 +520,10 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
           val named = !Community.isCountryArea(items, ref.areas)
           // The gap under the title goes with the cards, so a folded region keeps none.
           Column {
-            RegionHeader(title, open, WSTokens.Role.heading) { turned = if (id in turned) turned - id else turned + id }
+            RegionHeader(title, open, WSTokens.Role.heading, summary = regionSummary(items, ref) { directory = id; listing = true }) { turned = if (id in turned) turned - id else turned + id }
             AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
               Column(Modifier.padding(top = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
                 PlaceShelf(items, ref, near, own, named, onOpen)
-                if (Community.listed(items, ref.vicinities).size > Community.LONG) {
-                  SeeAll {
-                    directory = id
-                    listing = true
-                  }
-                }
               }
             }
           }

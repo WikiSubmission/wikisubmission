@@ -542,9 +542,6 @@ data class Community(
     /** How far a drive reaches, as the site's `NEAR_KM`. */
     const val DRIVE_METERS = 200_000.0
 
-    /** A row of more than this many cards ends on See all (the site's `LONG`). */
-    const val LONG = 6
-
     fun from(row: JsonObject) =
       Community(
         id = row.text("id"),

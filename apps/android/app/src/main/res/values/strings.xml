@@ -615,7 +615,6 @@
   <string name="cm_search_prompt">City, region or country</string>
   <string name="cm_all">All communities</string>
   <string name="cm_all_short">All</string>
-  <string name="see_all">See all</string>
   <string name="cm_no_match">No community or group matches.</string>
   <string name="cm_nothing_found">Nothing matches “%1$s”.</string>
   <string name="cm_reach_out">Reach out</string>

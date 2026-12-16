@@ -166,14 +166,14 @@ export function PageHeader({
 }
 
 /**
- * The one page frame. The header opens the page on the band (`panel-surface`), flat: the title
- * and its lede on a plate apart from the content, with the area's backdrop drawn on it and no
- * fade, ending on an edge. A picture covers the band where a page has one, at the same depth, and
- * until it has loaded the header is the plain band with no shade. Content
- * follows on the page ground, a section below. Pages never set their own vertical padding or
- * band. The main is `content`, where the layout's skip link lands; a route that draws its own
- * main gives it the same id. A frame with a bar and a column of its own (the dashboard) draws
- * its own main instead.
+ * The one page frame. The header opens the page on the page ground, the deepest tone, where the
+ * area's backdrop reads at its full strength, with no fade; the content follows on the band
+ * (`panel-surface`), flat, down to the page's foot, so the two stand apart by tone. A picture
+ * covers the header where a page has one, at the same depth, and until it has loaded the header
+ * is the plain band with no shade. A page without a header keeps the page ground. Pages never set
+ * their own vertical padding or band. The main is `content`, where the layout's skip link lands;
+ * a route that draws its own main gives it the same id. A frame with a bar and a column of its
+ * own (the dashboard) draws its own main instead.
  */
 export function Page({
   width = "full",
@@ -196,16 +196,16 @@ export function Page({
   picture?: string | undefined;
 }) {
   return (
-    <main id="content" className={cn("flex-1", className)} {...rest}>
+    <main id="content" className={cn("flex flex-1 flex-col", className)} {...rest}>
       {header ? (
         <div
           className={cn(
             // One depth with a picture or without, so a title does not move between sibling pages.
-            "panel-surface py-section-sm md:py-section-md",
+            "py-section-sm md:py-section-md",
             (backdrop || picture) && BACKDROP_HOST,
             // A picture is media: floating glass over it turns clear, with white ink. Until it
             // has loaded the header is the plain band, its words in the page's inks.
-            picture && "on-media header-picture",
+            picture && "on-media header-picture panel-surface",
           )}
         >
           {picture ? (
@@ -220,10 +220,12 @@ export function Page({
         </div>
       ) : null}
       <div
-        className={
-          // A header ends in a hard edge, so the content starts a section below it.
-          "py-section-md"
-        }
+        className={cn(
+          // A header ends in a hard edge, so the content starts a section below it. Under a
+          // header the content stands on the band, down to the page's foot.
+          "py-section-md",
+          header && "panel-surface flex-1",
+        )}
       >
         <Shell width={width}>{children}</Shell>
       </div>

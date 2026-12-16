@@ -49,10 +49,11 @@ A method, not a look. Short enough to check a screen against.
   primary button's tinted glass) and a live state (a playing verse, a field being typed in, a switch
   that is on, a link in prose); every other control is glass without it. Decorative accent is a bug, with one exception: an
   accent backdrop, which every top-level area opens on, once per page on its opening section. A
-  page header (`Page`'s `header`) stands on the band (`panel-surface`), flat: the title and its
-  lede on a plate apart from the content, the area's hairline drawing on it with no fade and no
-  tint of its own, ending on an edge, with the content a section below (the owner's, 2026-12-16;
-  until then a header sat on the page ground and faded into it). A picture covers the band
+  page header (`Page`'s `header`) stands on the page ground, the deepest tone, where the area's
+  hairline drawing reads at full strength, with no fade and no tint of its own; the content under
+  it stands on the band (`panel-surface`), flat, down to the page's foot, so the two part by tone
+  (the owner's, 2026-12-16; for a day the header was the band and the content the page, which
+  left the drawing faint). A picture covers the band
   where a page has one, at the same depth, so a title does not move between sibling pages; until
   it has loaded the header is the plain band, with no shade and no drawn placeholder, its words in
   the page's inks (`.header-picture`). A card that is one link lightens its frost a step under the

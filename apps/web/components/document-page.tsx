@@ -74,7 +74,7 @@ export function DocumentPage({
     if (!sections.some((section) => section.id === key))
       throw new Error(`${path} appends to "${key}", which no section of ${document.title} is`);
   return (
-    <Page header={<PageHeader title={document.title} />} backdrop="meridians">
+    <Page header={<PageHeader title={document.title} />} backdrop="meridians" band>
       <JsonLd page={documentMeta(document, path, breadcrumbs)} />
       <Article
         asideOnPhone={false}

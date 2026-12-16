@@ -51,7 +51,9 @@ A method, not a look. Short enough to check a screen against.
   accent backdrop, which every top-level area opens on, once per page on its opening section. An
   opening section (a title band, a page header) sits on the page ground, never on the panel band,
   with a hairline drawing on it where the area warrants one and no tint of its own, so sections
-  stay distinct; a section may ask to `fade` into the page at its foot, case by case. The home
+  stay distinct; a section may ask to `fade` into the page at its foot, case by case. A document
+  is the exception: its header stands on the band, flat, with the drawing on it and no fade
+  (`Page`'s `band`), so a page of prose has a title plate apart from its text. The home
   takes the meridians, and the Quran front page's title band the `flourish` with the fade
   (`docs/Features/backdrops.md`).
 - Tiles: six deep tones (`tile-indigo` to `tile-plum`) belong to the geometry on cards, where a set
@@ -296,8 +298,9 @@ the text. Decided 2026-10-01 on the policies, revised 2026-10-02, and the patter
 of prose. It is data (a `Document` in `apps/web/content`) rendered by one component,
 `DocumentPage`; the policies and the transparency page use it (About left the pattern on 2026-10-02).
 
-- It opens as every page does: the title on the band, and nothing beneath it. No lede, no
-  subtitle, no caption.
+- It opens on a title plate: the title on the band (`panel-surface`) with the meridians drawn on
+  it, ending on an edge, and nothing beneath the title. No lede, no subtitle, no caption. The
+  bylaws open the same way. The owner asked for it on 2026-12-16, to part the header from the text.
 - The first paragraph says what the document says, in the first ink. The sections follow in the
   second ink, each one or two short paragraphs. A section whose particulars are a list sets
   them as `Facts` before its paragraph, once.

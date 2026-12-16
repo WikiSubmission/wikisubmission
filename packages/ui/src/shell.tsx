@@ -158,6 +158,7 @@ export function PageHeader({
  * The one page frame. The header opens the page on the page ground, as every top-level area
  * opens, with a backdrop behind it where the area warrants one, fading down into the page as the
  * Quran's title band does rather than ending on an edge; content follows on the page.
+ * A document's header alone stands on the band (`band`), which ends on an edge.
  * Pages never set their own vertical padding or band. The main is `content`, where
  * the layout's skip link lands; a route that draws its own main gives it the same id. Beneath a
  * header the content follows straight on, the header's own foot parting them (a
@@ -170,12 +171,18 @@ export function Page({
   header,
   backdrop,
   picture,
+  band = false,
   className,
   children,
   ...rest
 }: ComponentProps<"main"> & {
   width?: ShellWidth;
   header?: ReactNode;
+  /**
+   * The header stands on the band (`panel-surface`), flat, with its backdrop drawn on it and no
+   * fade, so a page of prose has a title plate apart from its text. A document's alone.
+   */
+  band?: boolean;
   /** Behind the header, from the brand's set. */
   backdrop?: BackdropKind | undefined;
   /**
@@ -192,6 +199,7 @@ export function Page({
           className={cn(
             "py-section-sm md:pt-section-md",
             (backdrop || picture) && BACKDROP_HOST,
+            band && "panel-surface md:pb-section-md",
             // A picture is media: floating glass over it turns clear, with white ink.
             picture && "on-media py-section-md md:py-section-lg",
           )}
@@ -208,15 +216,15 @@ export function Page({
               <span className="geometry-scrim geometry-scrim-deep" />
             </div>
           ) : backdrop ? (
-            <Backdrop kind={backdrop} place="band" fade />
+            <Backdrop kind={backdrop} place="band" fade={!band} />
           ) : null}
           <Shell width={width}>{header}</Shell>
         </div>
       ) : null}
       <div
         className={
-          // A picture ends in a hard edge, so the content starts a section below it.
-          picture && header ? "py-section-md" : header ? "pb-section-md" : "py-section-md"
+          // A picture or a band ends in a hard edge, so the content starts a section below it.
+          (picture || band) && header ? "py-section-md" : header ? "pb-section-md" : "py-section-md"
         }
       >
         <Shell width={width}>{children}</Shell>

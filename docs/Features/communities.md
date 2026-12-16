@@ -154,8 +154,7 @@ as the list scrolls.
   a little under the name's size (0.85 of it), light, in the third ink, on the name's baseline
   (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the communities' page,
   the home page and Explore, and in the sheet of every community. Close beneath the title, a
-  sentence in the body role, light, in the second ink (the site; the apps keep the subhead
-  until the look is approved there) says the area in plain words, open or folded: its first five communities by their
+  sentence in the body role, light, in the second ink says the area in plain words, open or folded: its first five communities by their
   own names, never a vicinity's, then how many more it has, as "Los Angeles, Orange County,
   Campbell, San Jose, Columbus and 7 more", with no full stop. The "7 more" is a link: on the site to the area's own page
   (`areaHref`), in the apps to the area's full list, as See all opens it. A country's own area

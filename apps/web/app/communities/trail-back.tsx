@@ -11,9 +11,13 @@ export async function TrailBack({ path }: { path: string }) {
   const back = trail.slice(0, -1).findLast((step) => step.href);
   if (!back?.href) return null;
   return (
-    <ButtonLink variant="glass" size="small" href={back.href}>
-      <ChevronGlyph direction="back" aria-hidden />
-      {back.label}
-    </ButtonLink>
+    // The row is as tall as the controls a community's page sets at its far end, so the title
+    // below stands at one height on every page under Communities.
+    <span className="flex min-h-hit-sm items-center">
+      <ButtonLink variant="glass" size="small" href={back.href}>
+        <ChevronGlyph direction="back" aria-hidden />
+        {back.label}
+      </ButtonLink>
+    </span>
   );
 }

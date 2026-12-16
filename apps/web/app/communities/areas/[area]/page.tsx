@@ -65,7 +65,7 @@ export default async function AreaPage({ params }: Params) {
       header={
         <VStack spacing="md" alignment="leading">
           <TrailBack path={areaHref(area)} />
-          <PageHeader title={title} />
+          <PageHeader title={title} ledeSpace />
         </VStack>
       }
       backdrop="town"

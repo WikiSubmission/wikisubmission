@@ -209,7 +209,7 @@ export async function VicinityPage({ id }: { id: string }) {
       header={
         <VStack spacing="md" alignment="leading">
           <TrailBack path={vicinityHref(vicinity.id)} />
-          <PageHeader title={vicinity.title} onPicture={Boolean(picture)} />
+          <PageHeader title={vicinity.title} onPicture={Boolean(picture)} ledeSpace />
         </VStack>
       }
       {...(picture ? { picture } : { backdrop: "meridians" as const })}

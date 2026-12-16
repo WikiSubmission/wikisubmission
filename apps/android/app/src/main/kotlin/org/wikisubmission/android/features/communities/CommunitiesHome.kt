@@ -216,7 +216,7 @@ fun RegionHeader(
           )
         }
       }
-      if (!summary.isNullOrEmpty()) RoleText(summary, WSTokens.Role.subhead, tone = WSTokens.Color.ink2)
+      if (!summary.isNullOrEmpty()) RoleText(summary, WSTokens.Role.body, tone = WSTokens.Color.ink2, weight = FontWeight.Light)
     }
     Icon(painterResource(R.drawable.chevron_down), null, Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f), tint = WSTokens.Color.accent.color)
   }

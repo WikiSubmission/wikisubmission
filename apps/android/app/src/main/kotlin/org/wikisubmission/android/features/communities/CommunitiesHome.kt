@@ -132,8 +132,8 @@ fun SeeAll(onClick: () -> Unit) {
 /**
  * A region's name with the chevron at its row's end that folds it away and opens it again, as the
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
- * `count`, how many places it holds, stands before the chevron, small: the subhead role and the
- * second ink.
+ * `count`, how many places it holds, is a line beneath the name: the subhead role and the second
+ * ink.
  */
 @Composable
 fun RegionHeader(
@@ -157,8 +157,17 @@ fun RegionHeader(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     leading?.invoke()
-    RoleText(title, role, Modifier.weight(1f))
-    if (count != null) RoleText(count.toString(), WSTokens.Role.subhead, tone = WSTokens.Color.ink2, features = TABULAR)
+    Column(Modifier.weight(1f)) {
+      RoleText(title, role)
+      if (count != null) {
+        RoleText(
+          if (count == 1) stringResource(R.string.cm_one_place) else stringResource(R.string.cm_places, count),
+          WSTokens.Role.subhead,
+          tone = WSTokens.Color.ink2,
+          features = TABULAR,
+        )
+      }
+    }
     Icon(painterResource(R.drawable.chevron_down), null, Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f), tint = WSTokens.Color.accent.color)
   }
 }

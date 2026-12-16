@@ -265,7 +265,7 @@ export const LISTINGS: Document = {
     {
       title: "How it is decided",
       paragraphs: [
-        "Whether a listing meets a fair and reasonable baseline is for WikiSubmission's directors. A listing is declined or taken off under this standard only when every director agrees that it falls short. Without that agreement, the listing stands.",
+        "Whether a listing meets a fair and reasonable baseline is for WikiSubmission's directors. A listing is declined or taken off under this standard only when every director entitled to vote agrees that it falls short. Without that agreement, the listing stands.",
         "We write to the contact with the ground and the record, and they have 14 days to answer. A contact taken off may be listed again after six months by meeting the standard anew. The rule is the same for every listing.",
       ],
     },

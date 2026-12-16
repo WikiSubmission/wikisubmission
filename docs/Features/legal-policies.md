@@ -34,7 +34,7 @@ servers and AI providers. Rights that cannot lawfully be waived remain intact.
   with respect. A community worships God alone and holds to God alone, the Last Day and a
   righteous life, and the practices a listing names agree in general with Dr. Rashad Khalifa's
   method. Doubt favors the listing, and one is declined or taken off under the standard only
-  when every director agrees. The record grounds, the notice and answer periods, what is not
+  when every director entitled to vote agrees, the words of the bylaws. The record grounds, the notice and answer periods, what is not
   judged, and when a listing's notice comes off follow. A change is a dated edit of the text.
   Who receives a record and how existing contacts accept the standard are not built.
 

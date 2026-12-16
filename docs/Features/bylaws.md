@@ -52,4 +52,9 @@ the directors.
 
 ## Decisions
 
-None yet.
+- 2026-12-16: three clarifications written with the Listing standard in mind
+  (`docs/Features/legal-policies.md`). Section 1.4 says that choosing what the organization
+  publishes, lists or promotes is not pressure on conscience, restricts no one's use of its
+  resources and is no finding about a person's standing. Section 3.1 says that where a
+  unanimous policy sets a standing default, the board action is the departure from it.
+  Section 4.4 names community listings among the subjects of policy. The draft is not final.

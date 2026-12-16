@@ -35,7 +35,7 @@ export const BYLAWS: Bylaws = {
   title: "Bylaws of WikiSubmission",
   description:
     "The governing covenant of WikiSubmission: religious purpose, stewardship, the board, consultation, money, publications, accountability, and continuity.",
-  updated: "2026-11-25",
+  updated: "2026-12-16",
   file: "apps/web/content/bylaws.ts",
   recital:
     "WikiSubmission is a nonprofit corporation, exempt under section 501(c)(3) of the Internal Revenue Code and organized without voting members. It exists to serve God through religious, educational, and charitable work. No founder, director, donor, contributor, or generation owns its mission. Authority here is a trust tied to a defined responsibility, never a spiritual rank or a personal entitlement. These bylaws say how the organization is stewarded so that it stays open to evidence, free of coercion, able to correct itself, and able to outlast any one person.",
@@ -63,7 +63,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "1.4",
           title: "Freedom of conscience",
-          text: "Participation is voluntary. WikiSubmission must not obtain agreement or obedience through threats, humiliation, retaliation, manufactured dependency, religious intimidation, social exclusion, misuse of private information, or abuse of organizational access.\n\nNo person may be pressured to give up a legal right, accept mistreatment, conceal wrongdoing, or affirm a religious conclusion in order to keep a role, a relationship, a reputation, or access to WikiSubmission's resources.\n\nThe organization informs and persuades by evidence, and leaves each person free to verify and to decide.",
+          text: "Participation is voluntary. WikiSubmission must not obtain agreement or obedience through threats, humiliation, retaliation, manufactured dependency, religious intimidation, social exclusion, misuse of private information, or abuse of organizational access.\n\nNo person may be pressured to give up a legal right, accept mistreatment, conceal wrongdoing, or affirm a religious conclusion in order to keep a role, a relationship, a reputation, or access to WikiSubmission's resources.\n\nThe organization informs and persuades by evidence, and leaves each person free to verify and to decide.\n\nChoosing what WikiSubmission publishes, lists, or promotes under its name is not such pressure. Declining to list or promote restricts no one's reading or use of its resources and is no finding about any person's standing before God.",
         },
         {
           number: "1.5",
@@ -137,7 +137,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "3.1",
           title: "Unanimous approval",
-          text: "Except where these bylaws expressly provide otherwise, board action requires the affirmative approval of every current director entitled to vote on the matter. Silence, absence, abstention, and refusal to participate are not approval. The chair has no casting vote.\n\nA director may approve while asking that a material reservation be recorded. Approval is consent for the action to proceed, not a claim that every concern is gone.",
+          text: "Except where these bylaws expressly provide otherwise, board action requires the affirmative approval of every current director entitled to vote on the matter. Silence, absence, abstention, and refusal to participate are not approval. The chair has no casting vote.\n\nA director may approve while asking that a material reservation be recorded. Approval is consent for the action to proceed, not a claim that every concern is gone.\n\nWhere a policy adopted by unanimous approval sets a standing default, such as a community listing that stands unless it is found to fall short, the board action is the departure from that default, and it requires the same approval.",
         },
         {
           number: "3.2",
@@ -189,7 +189,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "4.4",
           title: "Policies",
-          text: "The board may adopt policies for recurring matters, including finance, conflicts of interest, compensation, information security, privacy, contributor access, publication standards, artificial intelligence, intellectual property, records retention, and incident response. A policy must be consistent with these bylaws and may not alter the covenant or a voting requirement.",
+          text: "The board may adopt policies for recurring matters, including finance, conflicts of interest, compensation, information security, privacy, contributor access, publication standards, community listings, artificial intelligence, intellectual property, records retention, and incident response. A policy must be consistent with these bylaws and may not alter the covenant or a voting requirement.",
         },
         {
           number: "4.5",

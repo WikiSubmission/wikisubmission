@@ -362,6 +362,15 @@ final class History {
     chats = read
   }
 
+  /// A chat deleted from Recent: gone from the row at once, then from the account; where that
+  /// fails the chats are read again, so the row says what the account still keeps.
+  func delete(_ chat: Conversations.Row) {
+    chats.removeAll { $0.id == chat.id }
+    Task {
+      do { try await Conversations.remove(chat.id) } catch { await refreshChats() }
+    }
+  }
+
   /// How many of the latest chats are held for Recent.
   private static let chatsKept = 8
 

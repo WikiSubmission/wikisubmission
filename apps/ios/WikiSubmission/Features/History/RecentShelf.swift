@@ -23,6 +23,8 @@ struct RecentShelf: View {
   /// The rows as last drawn: they change to history's with an animation, rather than reorder in
   /// one jump as the reading just left is kept when the page comes back.
   @State private var rows: [Entry] = RecentShelf.latest(History.shared)
+  /// The chat whose card asked to be deleted, while the question stands.
+  @State private var deleting: Conversations.Row?
   private let history = History.shared
   private let catalog = Catalog.shared
 
@@ -98,6 +100,8 @@ struct RecentShelf: View {
                 ShelfCard(glyph: "bubble.left", title: Self.title(of: chat)) {
                   open { router.show(.chat(conversation: chat.id)) }
                 }
+                // The chat itself goes, not a mention of it, so it asks first.
+                .contextMenu { Button("Delete Chat", systemImage: "trash", role: .destructive) { deleting = chat } }
               }
             }
             .transition(.opacity)
@@ -110,6 +114,17 @@ struct RecentShelf: View {
         works.merge(found) { _, new in new }
       }
     }
+    }
+    .confirmationDialog(
+      "Delete this chat?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+      titleVisibility: .visible, presenting: deleting
+    ) { chat in
+      Button("Delete Chat", role: .destructive) {
+        history.delete(chat)
+        deleting = nil
+      }
+    } message: { _ in
+      Text("Its questions and answers are deleted on every device.")
     }
     .onAppear { rows = entries }
     // Each time the row is shown, so a chat just had leads it.

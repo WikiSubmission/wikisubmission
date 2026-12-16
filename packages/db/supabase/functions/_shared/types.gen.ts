@@ -681,6 +681,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"document_signatures": {
+                  Row: {
+                    "document": string,"id": string,"signed_at": string,"signer": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "document": string,"id"?: string,"signed_at"?: string,"signer": string,"version": string
+                  }
+                  Update: {
+                    "document"?: string,"id"?: string,"signed_at"?: string,"signer"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_signatures_signer_fkey"
+      columns: ["signer"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"graphics_prompts": {
                   Row: {
                     "body": string,"id": string,"parent_id": string | null,"position": number,"size": string,"title": string,"updated_at": string
@@ -2163,6 +2183,11 @@ isOneToOne: false
 "document_plain":
 { Args: { "v": Json }; Returns: string
                            },
+"document_signers":
+{ Args: { "p_document": string,"p_version": string }; Returns: {
+              "id": string,"name": string,"signed_at": string
+            }[]
+                           },
 "email_choices":
 { Args: { "p_token": string }; Returns: Json
                            },
@@ -2794,6 +2819,9 @@ isOneToOne: false
                            },
 "share_guest_conversation":
 { Args: { "p_messages": Json,"p_scope": string,"p_work": string }; Returns: string
+                           },
+"sign_document":
+{ Args: { "p_document": string,"p_version": string }; Returns: string
                            },
 "submit_suggestion":
 { Args: { "p_body": string,"p_kind": string,"p_subject": string }; Returns: string

@@ -2526,6 +2526,8 @@ function createEngine(): GlassEngine | null {
         const k = soft * (1 - smooth(0.5, 1, gap / soft))
         // Joined from the moment the bridge forms (half of `soft` apart), fully once it has some body
         // (a quarter of `soft` apart); for the light, by as much as COHESION.light lets it run on.
+        // LOCAL: glass in a row that scrolls runs on unseen past the row's edge, under what stands there.
+        if (k > 0.05 && a.host.closest('.rail') !== b.host.closest('.rail')) continue
         if (k > 0.05) found.push({ b, gap, k, join: (1 - smooth(soft / 4, soft / 2, gap)) * clamp(COHESION.light) })
       }
       found.sort((p, q) => p.gap - q.gap)

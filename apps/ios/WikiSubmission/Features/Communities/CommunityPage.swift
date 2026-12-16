@@ -1024,9 +1024,9 @@ struct FoldTitle: View {
 }
 
 /// A region's name with how many places it holds straight after it, centered on the name's
-/// height: the bare number one size under the name (the heading role after a title, the lead role
-/// after a heading), in the light weight and the third ink, close to the name, so it belongs to
-/// the title without competing with it: on Explore, on Communities and in the
+/// height: the bare number in the name's own role drawn a little smaller, so the two heights
+/// nearly meet, in the light weight and the third ink, close to the name, so it belongs to the
+/// title without competing with it: on Explore, on Communities and in the
 /// sheet of every community. A vicinity counts once, as it is one card (`Community.listed`).
 struct RegionTitle: View {
   let title: String
@@ -1037,8 +1037,10 @@ struct RegionTitle: View {
     HStack(alignment: .center, spacing: WSTokens.Space.xs) {
       Text(title).role(role).foregroundStyle(WSTokens.Color.ink1)
       Text(verbatim: count.formatted())
-        .role(role.size > WSTokens.Role.heading.size ? WSTokens.Role.heading : WSTokens.Role.lead, weight: .light)
+        .role(role, weight: .light)
         .foregroundStyle(WSTokens.Color.ink3)
+        // Relative to whichever name it follows, which no one role can say.
+        .scaleEffect(0.85, anchor: .leading)
     }
   }
 

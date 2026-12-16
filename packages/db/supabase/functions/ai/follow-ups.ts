@@ -20,11 +20,25 @@ const WITHIN_MS = 12_000;
 /** The most of an answer read, in characters; the questions turn on what it opens with. */
 const ANSWER_CHARS = 6_000;
 
+/** A source's number as an answer carries it: superscript digits after a claim, a gap between two. */
+const NOTE_MARKS =
+  /[\u2070\u00B9\u00B2\u00B3\u2074-\u2079]+(?:[\s\u2009\u200A\u202F]*[\u2070\u00B9\u00B2\u00B3\u2074-\u2079]+)*/g;
+/** A question that turns on a footnote, the translation's or an answer's own numbered source. */
+const FOOTNOTE = /\bfoot\s?notes?\b/i;
+
+/**
+ * An answer as the quick model reads it: without its sources' numbers, which it took for
+ * footnotes to ask about ("What does footnote 1 say").
+ */
+export const withoutNotes = (answer: string) => answer.replace(NOTE_MARKS, "");
+
 /**
  * The questions in a reply, one a line: numbering, bullets and quotes taken off, a line that is
- * not a question or runs long dropped, none twice, three at most.
+ * not a question or runs long dropped, none twice, three at most. One about a footnote is dropped
+ * unless the reader's own `question` was: the prompt asks for none, and this holds it to that.
  */
-export function readFollowUps(reply: string): string[] {
+export function readFollowUps(reply: string, question = ""): string[] {
+  const footnotes = FOOTNOTE.test(question);
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of reply.split("\n")) {
@@ -35,7 +49,7 @@ export function readFollowUps(reply: string): string[] {
       .trim();
     if (!line.endsWith("?") || line.length > LONGEST || /[\u2013\u2014<>]/.test(line)) continue;
     const key = line.toLowerCase();
-    if (seen.has(key)) continue;
+    if (seen.has(key) || (!footnotes && FOOTNOTE.test(line))) continue;
     seen.add(key);
     out.push(line);
     if (out.length === MOST) break;
@@ -64,7 +78,7 @@ export async function followUpsFor(
       messages: [
         {
           role: "user",
-          content: `<question>${inert(question)}</question>\n<answer>${inert(answer.slice(0, ANSWER_CHARS))}</answer>`,
+          content: `<question>${inert(question)}</question>\n<answer>${inert(withoutNotes(answer).slice(0, ANSWER_CHARS))}</answer>`,
         },
       ],
     };
@@ -75,6 +89,7 @@ export async function followUpsFor(
         .filter((c): c is { type: "text"; text: string } => c.type === "text")
         .map((c) => c.text)
         .join(""),
+      question,
     );
   } catch (error) {
     if (!signal.aborted) warn("ai follow-ups", error);

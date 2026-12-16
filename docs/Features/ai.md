@@ -373,7 +373,10 @@ repository.
 - 2026-12-16: The questions offered after an answer ask about the verses, never about a footnote
   or an appendix ("What do the footnotes say about") unless the conversation is about one: they
   support the translation and are not the message. The `follow-ups` default says so; a row edited
-  on the dashboard keeps its own wording until it is edited or set to default.
+  on the dashboard keeps its own wording until it is edited or set to default. The quick model
+  reads the answer without its sources' numbers, which it took for footnotes ("What does
+  footnote 1 say"), and a question that names a footnote is dropped unless the reader's own did
+  (`ai/follow-ups.ts`).
 - 2026-12-16: A verse key before a colon is a link ("2:51: when we summoned"), on the site and in
   both apps; a colon counts against a key only where a figure follows it, as in a time of three
   parts. A numbered list's markers take the width of its last, so an item past the ninth starts

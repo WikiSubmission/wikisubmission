@@ -536,7 +536,7 @@ fun CommunitiesNotice(scope: NoticeScope, disclaimer: Boolean = true, onVerse: (
         append(close)
       }
       append(listed)
-      withLink(LinkAnnotation.Url(AppConfig.siteUrl.trimEnd('/') + "/legal/listings", linkStyle())) { append(standard) }
+      withLink(LinkAnnotation.Url(AppConfig.siteUrl.trimEnd('/') + "/listing-standard", linkStyle())) { append(standard) }
       append(". ")
       withLink(LinkAnnotation.Url("mailto:${AppConfig.contactEmail}", linkStyle())) { append(write) }
       append(tail)

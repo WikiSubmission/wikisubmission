@@ -29,8 +29,8 @@ servers and AI providers. Rights that cannot lawfully be waived remain intact.
   as it was, unaltered, credited, never sold, in the belief that he meant it to reach everyone)
   and invites a rights holder to write. A change of that position is a dated edit of the text.
 - `/legal/listings`: what a listed community is held to. A listed space is open to a newcomer,
-  with no one placed in between, save a space kept for a listed community's members or a real
-  concern for safety. The welcome is the heart of it: courtesy to whoever reaches out, and
+  with no one placed in between; a community may keep part of itself closed for good reason,
+  so long as a newcomer still has a plain way to reach it. The welcome is the heart of it: courtesy to whoever reaches out, and
   nothing asked in return. A community worships God alone and holds to God alone, the Last Day and a
   righteous life, and the practices a listing names agree in general with Dr. Rashad Khalifa's
   method. Doubt favors the listing, and one is declined or taken off under the standard only

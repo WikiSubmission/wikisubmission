@@ -238,7 +238,7 @@ export const LISTINGS: Document = {
       paragraphs: [
         "A listed community can be found and joined by someone who knows no one in it. The way in is shown on the listing, and it leads to the community itself: the place and time it gathers, the link to its group, or a person who answers for it.",
         "Nobody has to be vouched for, questioned, or approved by a third party first. A step that only slows a newcomer down does not belong on a listing.",
-        "A door may be kept closed in two cases. A room that belongs to a listed community, such as a group for its members, is reached through that community. And a community with a real reason to fear for its people's safety may ask who is coming before it gives its address or its link.",
+        "An open door is the rule, and a community may have good reason to keep part of itself closed: a room for its own members, for one, or an address held back for its people's safety. What matters is that a newcomer still has a plain way to reach the community.",
       ],
     },
     {

@@ -44,6 +44,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import java.text.Normalizer
 import java.util.Locale
@@ -132,8 +135,8 @@ fun SeeAll(onClick: () -> Unit) {
 /**
  * A region's name with the chevron at its row's end that folds it away and opens it again, as the
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
- * `count`, how many places it holds, is a line beneath the name: the subhead role and the second
- * ink.
+ * `count`, how many places it holds, follows the name in its line: the bare number in the name's
+ * role at the regular weight and the third ink.
  */
 @Composable
 fun RegionHeader(
@@ -157,16 +160,19 @@ fun RegionHeader(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     leading?.invoke()
-    Column(Modifier.weight(1f)) {
-      RoleText(title, role)
-      if (count != null) {
-        RoleText(
-          if (count == 1) stringResource(R.string.cm_one_place) else stringResource(R.string.cm_places, count),
-          WSTokens.Role.subhead,
-          tone = WSTokens.Color.ink2,
-          features = TABULAR,
-        )
-      }
+    if (count == null) {
+      RoleText(title, role, Modifier.weight(1f))
+    } else {
+      val soft = SpanStyle(color = WSTokens.Color.ink3.color, fontWeight = FontWeight.Normal)
+      RoleText(
+        buildAnnotatedString {
+          append(title)
+          withStyle(soft) { append(" $count") }
+        },
+        role,
+        Modifier.weight(1f),
+        features = TABULAR,
+      )
     }
     Icon(painterResource(R.drawable.chevron_down), null, Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f), tint = WSTokens.Color.accent.color)
   }

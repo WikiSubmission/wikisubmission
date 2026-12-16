@@ -8,6 +8,7 @@ import {
   ChipLink,
   DismissBadge,
   DocumentGlyph,
+  FieldDialog,
   HStack,
   Menu,
   NavLink,
@@ -30,7 +31,7 @@ import {
 } from "../content/history";
 import { BEFORE_SEARCH } from "../content/search";
 import { aiConfigured } from "../lib/ai";
-import { listSavedChats, type SavedChat } from "../lib/ai/chat-saved";
+import { listSavedChats, removeSavedChats, type SavedChat } from "../lib/ai/chat-saved";
 import { openSavedChat } from "../lib/ai/chat-session";
 import { browserAuth } from "../lib/auth/client";
 import { useViewer } from "../lib/auth/viewer";
@@ -150,7 +151,7 @@ function RecentCard({
  * most, each with its kind's glyph and what it is in the quieter ink, and a choice goes through
  * `onChoose`, which closes the dock. A thing looked at opens where it was left, a search runs
  * again and a chat is picked up where it was left. A visit or a search is forgotten on its own
- * from its x (a chip's own, a card's over its corner while pointed at), all of them with Clear
+ * from its x, a chat removed from the account from its own, asked first (a chip's own, a card's over its corner while pointed at), all of them with Clear
  * (asked first); the heading's chevron opens History. Nothing
  * while it is empty; paused, the chats alone, which the pause does not keep.
  */
@@ -172,6 +173,13 @@ export function RecentRow({
   const [clearing, setClearing] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
   const clear = useRef<HTMLSpanElement>(null);
+  // A chat's x asks first, as the list of chats does: it removes the chat, not a mention of it.
+  const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  // The chats removed here, which the caller's list still holds until it is read again.
+  const [gone, setGone] = useState<readonly string[]>([]);
+  const kept = chats.filter((c) => !gone.includes(c.id));
   // The reader's settings this page's address carries, so a search run again or a reading opened
   // from Recent keeps the languages it is read in.
   const state = readerStateFrom(quranQuery(new URLSearchParams(useAddressSearch())));
@@ -179,8 +187,8 @@ export function RecentRow({
   const shown = dock ? SHOWN : SHOWN_CARDS;
   const recents = history
     ? history.paused
-      ? latestRecents([], [], chats, shown)
-      : latestRecents(history.visits ?? [], history.searches ?? [], chats, shown)
+      ? latestRecents([], [], kept, shown)
+      : latestRecents(history.visits ?? [], history.searches ?? [], kept, shown)
     : [];
   const visits = recents.flatMap((r) => ("visit" in r ? [r.visit] : []));
   const want = (kind: string) => visits.filter((v) => v.kind === kind).map((v) => v.ref);
@@ -233,10 +241,24 @@ export function RecentRow({
     setClearing(false);
     setWhy((await history.forget("all", null)) ? null : HISTORY_NOT_DONE);
   };
+  const removeChat = async (id: string) => {
+    setBusy(true);
+    try {
+      await removeSavedChats(id);
+      setGone((had) => [...had, id]);
+      setRemoving(null);
+      setFailed(null);
+    } catch {
+      setFailed(BEFORE_SEARCH.chatNotRemoved);
+    } finally {
+      setBusy(false);
+    }
+  };
   const glass = dock ? ({ variant: "glass" } as const) : {};
 
-  // Each as its chip or its card draws it: a chip's words are cut to a pill's length, a card's
-  // wrap onto its two lines.
+  // Each as its chip or its card draws it: a chip's words are cut to a pill's length and what it
+  // belongs to follows in the quieter ink; a card says what it is alone, as the app's card does,
+  // on its two lines.
   const short = (words: string, fallback = "") => (dock ? pillTitle(words, fallback) : words);
   const entries: Array<{ id: string } & Parameters<typeof RecentCard>[0]> = recents.map((r) => {
     if ("visit" in r) {
@@ -255,7 +277,7 @@ export function RecentRow({
         glyph:
           v.kind === "appendix" || v.kind === "introduction" ? <DocumentGlyph /> : <BookGlyph />,
         title: row.title,
-        meta: meta ? short(meta) : undefined,
+        meta: dock && meta ? short(meta) : undefined,
         onForget: () => history.forgetEntry("reading", v.id),
         forgetLabel: `${HISTORY_FORGET_ONE}, ${row.title}`,
       };
@@ -271,6 +293,11 @@ export function RecentRow({
         },
         glyph: <SparkleGlyph />,
         title: short(c.title, BEFORE_SEARCH.untitled) || BEFORE_SEARCH.untitled,
+        onForget: () => {
+          setFailed(null);
+          setRemoving(c);
+        },
+        forgetLabel: `${BEFORE_SEARCH.removeChat}, ${c.title || BEFORE_SEARCH.untitled}`,
       };
     }
     const s = r.search;
@@ -282,7 +309,10 @@ export function RecentRow({
       glyph: <SearchGlyph />,
       title: short(s.query),
       // Where it ran, unless that was everything, which a search says by saying nothing.
-      meta: (s.scope || EVERYTHING) === EVERYTHING ? undefined : keptScopeLabel(scopes, s.scope),
+      meta:
+        !dock || (s.scope || EVERYTHING) === EVERYTHING
+          ? undefined
+          : keptScopeLabel(scopes, s.scope),
       onForget: () => history.forgetEntry("searches", s.id),
       forgetLabel: `${HISTORY_FORGET_ONE}, ${s.query}`,
     };
@@ -369,6 +399,19 @@ export function RecentRow({
           ))}
         </Shelf>
       )}
+      <FieldDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title={BEFORE_SEARCH.removeChatAsk}
+        note={BEFORE_SEARCH.removeChatNote(removing?.title || BEFORE_SEARCH.untitled)}
+        destructive
+        busy={busy}
+        error={failed}
+        saveLabel={BEFORE_SEARCH.removeChat}
+        onSave={() => {
+          if (removing) void removeChat(removing.id);
+        }}
+      />
     </VStack>
   );
 }

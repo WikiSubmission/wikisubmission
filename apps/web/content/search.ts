@@ -119,4 +119,9 @@ export const BEFORE_SEARCH = {
   untitled: "Untitled chat",
   recent: "Recent",
   clear: "Clear",
+  removeChat: "Remove",
+  removeChatAsk: "Remove this chat?",
+  removeChatNote: (title: string) =>
+    `"${title}" is removed from your account now. This cannot be undone.`,
+  chatNotRemoved: "That chat was not removed. Try again.",
 } as const;

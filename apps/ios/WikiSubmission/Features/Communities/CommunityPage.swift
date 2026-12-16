@@ -1023,18 +1023,20 @@ struct FoldTitle: View {
   }
 }
 
-/// How many places a region holds, as a line beneath its name: "11 places" in the subhead role
-/// and the second ink, so it informs without standing in the name's row: on Explore, on
-/// Communities and in the sheet of every community. A vicinity counts once, as it is one card
-/// (`Community.listed`).
-struct RegionCount: View {
+/// A region's name with how many places it holds straight after it, as one run of text so the
+/// two wrap together: the bare number in the name's own role at the regular weight and the third
+/// ink, a soft aside to the name: on Explore, on Communities and in the sheet of every community.
+/// A vicinity counts once, as it is one card (`Community.listed`).
+struct RegionTitle: View {
+  let title: String
   let count: Int
+  var role = WSTokens.Role.title
 
   var body: some View {
-    Text(count == 1 ? String(localized: "1 place") : String(localized: "\(count.formatted()) places"))
-      .role(WSTokens.Role.subhead)
+    (Text(title).foregroundStyle(WSTokens.Color.ink1)
+      + Text(verbatim: " \(count.formatted())").fontWeight(.regular).foregroundStyle(WSTokens.Color.ink3))
+      .role(role)
       .monospacedDigit()
-      .foregroundStyle(WSTokens.Color.ink2)
   }
 
   /// The heading as VoiceOver says it: "Canada, 4 places".

@@ -121,7 +121,7 @@ export function AllCommunities({
                     {flag ? <Flag country={flag} name="" /> : null}
                     <Text as="h3" id={heading} font="heading" className="min-w-0 flex-1">
                       {a.title}
-                      <AreaCount count={listedPlaces(a.rows, vicinities).length} />
+                      <AreaCount font="heading" count={listedPlaces(a.rows, vicinities).length} />
                     </Text>
                   </HStack>
                   <PlaceGrid

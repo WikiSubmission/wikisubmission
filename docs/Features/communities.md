@@ -150,8 +150,8 @@ as the list scrolls.
 - An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
-  title, which says straight after the name how many places the area holds: the bare number,
-  small (`subhead`) and in the third ink, on the title's baseline
+  title, which says straight after the name how many places the area holds: the bare number
+  one size under the name, regular, in the third ink, on the title's baseline
   (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the
   communities' page, the home page and Explore, and in the sheet of every community. A vicinity
   counts once, as it is one tile.

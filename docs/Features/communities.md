@@ -151,7 +151,7 @@ as the list scrolls.
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
   title, which says straight after the name how many places the area holds: the bare number
-  one size under the name, light, in the third ink, close after the name and centered on its
+  a little under the name's size (0.85 of it), light, in the third ink, close after the name and centered on its
   height
   (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the
   communities' page, the home page and Explore, and in the sheet of every community. A vicinity

@@ -13,14 +13,14 @@ import { SwitchGlass } from "./switch-glass.tsx";
 const BOX = "flex h-hit items-center gap-xs rounded-pill border bg-panel ps-control-x-sm pe-xs";
 const REST = "border-hairline-1 focus-within:border-accent";
 const FIELD_BASE =
-  "h-hit w-full min-w-0 rounded-pill border border-hairline-1 bg-panel px-control-x text-body text-ink-1 caret-accent outline-none placeholder:text-ink-3 focus:border-accent disabled:opacity-disabled";
+  "h-hit w-full min-w-0 glass-rest rounded-pill border border-hairline-1 px-control-x text-body text-ink-1 caret-accent outline-none placeholder:text-ink-3 focus:border-accent disabled:opacity-disabled";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(FIELD_BASE, className)} {...props} />;
 }
 
 /**
- * Text that runs to paragraphs: a prompt, a note. The field's panel fill, hairline and accent
+ * Text that runs to paragraphs: a prompt, a note. The field's glass, hairline and accent
  * focus, at the row corner rather than a capsule, since a capsule cannot hold lines. It starts
  * `rows` tall and the person can make it taller.
  */
@@ -29,7 +29,7 @@ export function TextArea({ className, rows = 4, ...props }: ComponentProps<"text
     <textarea
       rows={rows}
       className={cn(
-        "w-full min-w-0 resize-y rounded-control border border-hairline-1 bg-panel px-control-x-sm py-rail-margin text-body text-ink-1 caret-accent outline-none placeholder:text-ink-3 focus:border-accent disabled:opacity-disabled",
+        "w-full min-w-0 resize-y glass-rest rounded-control border border-hairline-1 px-control-x-sm py-rail-margin text-body text-ink-1 caret-accent outline-none placeholder:text-ink-3 focus:border-accent disabled:opacity-disabled",
         className,
       )}
       {...props}

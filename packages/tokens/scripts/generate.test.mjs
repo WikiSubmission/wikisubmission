@@ -66,6 +66,7 @@ describe("generateCss", () => {
       ".glass-prominent",
       ".glass-tinted",
       ".card-surface",
+      ".glass-rest",
       ".panel-surface",
     ])
       assert.ok(css.includes(`  ${cls} {`), cls);

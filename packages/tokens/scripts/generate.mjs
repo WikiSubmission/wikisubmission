@@ -380,6 +380,11 @@ export function generateCss(t) {
   css.push(
     `  .card-surface { background-color: var(--color-card-frost); background-image: ${glow}, linear-gradient(to bottom, var(--color-card-sheen), transparent 45%); -webkit-backdrop-filter: ${blur}; backdrop-filter: ${blur}; box-shadow: ${cardEdge}; border: ${t.hairline}px solid transparent; background-origin: border-box; }`,
   );
+  // A control's glass where the engine does not draw it: a field, whose element holds nothing but
+  // its words, and the small buttons a table holds by the dozen. Solid, so it asks for no blur.
+  css.push(
+    "  .glass-rest { background-color: var(--color-card); box-shadow: inset 0 1px 1px -0.5px var(--color-card-rim), inset 0 -10px 16px -14px var(--color-glass-shade), 0 2px 6px -2px var(--color-glass-lift); }",
+  );
   // The panel band: the band tone alone, flat, with no sheen and no edge, so a band never reads
   // as fading at its top. Sections separate by tone alone.
   css.push(`  .panel-surface { background-color: var(--color-band); }`);

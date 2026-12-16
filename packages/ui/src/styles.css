@@ -1540,7 +1540,7 @@
  */
 @layer components {
   /*
-   * A table stands on the card surface, with a quiet edge and rounded corners, on the page and in a sheet alike,
+   * A table stands on the card's glass, with rounded corners, on the page and in a sheet alike,
    * so a set of records reads as one object. A column is as wide as its widest cell down the whole
    * table, the naming column takes the spare room, and words share the rest.
    */
@@ -1552,8 +1552,6 @@
     overflow-x: auto;
     overflow-y: hidden;
     border-radius: var(--radius-card);
-    background-color: var(--color-card);
-    border: var(--spacing-hairline) solid var(--color-hairline-1);
   }
   .records {
     width: 100%;
@@ -1851,7 +1849,6 @@
     border: none;
     border-top: var(--spacing-hairline) solid var(--color-hairline-1);
     border-radius: 0;
-    background-color: transparent;
   }
   /* The facts of the group's tables share one column of names, so their values line up. */
   @variant md {
@@ -2450,10 +2447,35 @@
     }
   }
   /* A shelf's cards slide over the page's flat color, where a blur of what is behind them shows
-     nothing and, paid for each card on every frame, made the row stutter. */
-  .shelf-row .card-surface {
+     nothing and, paid for each card on every frame, made the row stutter. A list
+     or a table lies on one too, and can be as long as the page. */
+  .shelf-row .card-surface,
+  .card-flat {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  /* Its sheen falls from the top over a card's height, however far the rows run on. */
+  .card-flat {
+    background-size:
+      auto,
+      100% min(100%, calc(var(--spacing-hit) * 4));
+    background-repeat: no-repeat;
+  }
+  /* In a card, the panel that says there is nothing is a plain fill: a card in a card is two edges. */
+  .card-surface .empty-panel {
+    background: var(--color-fill);
+    box-shadow: none;
+  }
+  /* Inside a group that is a card itself, a table has no surface of its own. */
+  .disclosure-group > details > .records-panel {
+    border: none;
+    border-top: var(--spacing-hairline) solid var(--color-hairline-1);
+    background: none;
+    box-shadow: none;
+  }
+  /* A sheet is edged by the light on its rim, as a card is, never by a stroke. */
+  .sheet-surface {
+    border-color: transparent;
   }
   /* A card that is one link answers the pointer with a step of its frost, darker on a light page
      and lighter on a dark one. Color only. */

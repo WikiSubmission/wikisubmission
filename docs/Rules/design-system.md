@@ -56,7 +56,10 @@ A method, not a look. Short enough to check a screen against.
   wears it, which for a shelf of cards took whole frames of a scroll. The stylesheet's glass is
   also what stands until the engine has loaded and wherever it does not draw (no WebGL 2, reduced
   transparency, forced colors), so a control always keeps its glass class. The apps have the
-  system's own glass and take none of this.
+  system's own glass and take none of this. A text field and a small bordered button are the
+  stylesheet's glass always (`glass-rest`, solid, no blur): a field's element holds only its words,
+  and a table holds the small buttons by the dozen. A list, a table and an empty panel lie on a
+  card's glass without its blur (`card-flat`), since each can be as long as the page.
 - Accent: deep violet, light `#341e76`, dark `#9a84ea` (raised on 2026-09-25 so it reads at AA as text on the dark panel and card). Darkened two steps on 2026-10-08 from `#4a2aa6` in light; the dark accent stays, since it sits at the AA floor as text on the card, and only its fills (the tinted primary button, the switch's track) took the darker steps, the button's label turning white in dark to keep its contrast. It marks the one action that leads (the
   primary button's tinted glass) and a live state (a playing verse, a field being typed in, a switch
   that is on, a link in prose); every other control is glass without it. Decorative accent is a bug, with one exception: an

@@ -87,8 +87,8 @@ export function CardTitle<T extends ElementType = "span">({
 }
 
 const LIST_VARIANT = {
-  /** The enclosed register: a panel with corners 20 and a hairline edge. */
-  panel: "overflow-hidden rounded-card border border-hairline-1 bg-panel",
+  /** The enclosed register: a card's glass, corners 20. */
+  panel: "overflow-hidden rounded-card card-surface card-flat",
   /** Rows on the page itself, parted by hairlines alone: verses in a reading column. */
   plain: "",
 } as const;

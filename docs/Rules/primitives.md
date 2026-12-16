@@ -265,8 +265,8 @@ The words are SwiftUI's wherever SwiftUI has one.
   is a console's: rows 36 on a desk and 44 on a phone, and a control in a cell never makes a row
   taller. Every cell is one size, 14: what the row is in `subhead` at a medium weight in the first
   ink, values and figures in `subhead` and the second ink with tabular numerals (never the
-  instrument face), and the head a small semibold gray `caption`. It stands on the fill, a light
-  card panel at corners 20, on the page and in a sheet alike, with one hairline between every row
+  instrument face), and the head a small semibold gray `caption`. It stands on a card's glass,
+  at corners 20, on the page and in a sheet alike, with one hairline between every row
   running edge to edge. The hairlines never move: a hover darkens the row a step and `selected` is
   the fill, both beneath the lines. A column's `alignment` is `leading` or `trailing`. A count
   is `mono` at the trailing edge, written with `count` (`apps/web/lib/format.ts`); a date or a time
@@ -423,7 +423,7 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   too), as the app's `SelectionMark` is its one (2026-12-10). The box is the browser's own, clear
   over the mark. One caller, the religion affirmation; it stays because it is a
   missing control of this group, and the next term or consent needs it.
-- **Input**, **SearchField**: 44 tall capsules on the panel color with a hairline at
+- **Input**, **SearchField**: 44 tall capsules of solid glass with a hairline at
   rest and an accent hairline on focus. A SearchField in a bar beside a segmented control is
   `small`, 32 tall as the segments are and at most the status width, its words in the subhead,
   the segments' size. **TextArea** is the same field for paragraphs (a prompt),
@@ -520,7 +520,7 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   Once open the centered card keeps its top edge and grows downward, so suggestions arriving
   beneath its field move nothing above them and never slide a button under the pointer
   (2026-10-11, found choosing a city).
-  Glass-thick over the scrim. The heading and one note sit in a band of their own at the top, the
+  Glass-thick over the scrim, edged by light and never a line. The heading and one note sit in a band of their own at the top, the
   heading in the interface `label` face and the note beneath in `subhead`, never the voice face,
   which is for reading, with a 32 fill dismiss circle at the trailing edge; the content begins a
   breath below the band and scrolls under it, the band taking a hairline once anything has
@@ -562,7 +562,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 - **Button** is `bordered` by default, the panel with its hairline, for every action that does
   not lead: Cancel, Load more, Retry, Download, the equal choices on the sign-in page. `primary`
   is tinted glass (`glass-tinted`, the accent frosted with a sheen and the glass edge), the one
-  control that keeps the accent, one per view. `glass` is the floating glass (`bar-float`), for a
+  control that keeps the accent, one per view. A `small` bordered one is the stylesheet's solid glass,
+  with no line. `glass` is the floating glass (`bar-float`), for a
   control that floats over the page, a picture or a bar: the landing page's second action, the way
   back over a community's picture, an error page's way home. `destructive` keeps the variant and
   sets the label in the danger ink, for a loss only (2026-10-10; until then `primary` was the
@@ -722,7 +723,7 @@ from `UI_COPY`. Added 2026-10-08.
   filters and the way back after a refresh or shared link. Added for Library browsing and its
   dashboard on 2026-10-10. A Swift counterpart is planned for paged Library lists on iOS.
 - **EmptyState** is every empty list and every value not given yet, on the page or in a group:
-  the fill at the row corner, a quiet sentence and, where useful, the action that fills it, never
+  a card's glass (the plain fill where it stands in a card), a quiet sentence and, where useful, the action that fills it, never
   inside a card of its own. An empty Table draws it in place of its panel. A section that has
   nothing yet (a religion, a city, a community) draws it directly rather than an empty table. Tables and sheet lists share it, so an empty Sources,
   Text or Topics section follows the dashboard's existing empty table treatment.

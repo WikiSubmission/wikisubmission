@@ -189,7 +189,7 @@ export function TileLink<T extends ElementType = "a">({
         // A long word wraps inside the tile rather than running past its edge: hyphenated where
         // the language allows, broken where it cannot be.
         "group relative isolate flex rounded-card hyphens-auto break-words",
-        caption ? "flex-col overflow-hidden border border-hairline-1 bg-card" : "p-md",
+        caption ? "flex-col overflow-hidden card-surface card-flat" : "p-md",
         !caption && (intensity === "fill" || backdrop ? "on-tile" : "tile-line"),
         focusRing,
         className,
@@ -201,9 +201,7 @@ export function TileLink<T extends ElementType = "a">({
           <span className="on-tile relative isolate flex aspect-gallery p-sheet-margin">
             {artwork}
           </span>
-          <span className="flex flex-1 flex-col gap-sm bg-card p-sheet-margin text-ink-1">
-            {caption}
-          </span>
+          <span className="flex flex-1 flex-col gap-sm p-sheet-margin text-ink-1">{caption}</span>
         </>
       ) : (
         artwork

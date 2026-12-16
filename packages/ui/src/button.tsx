@@ -39,6 +39,9 @@ const VARIANT = {
   glass: "bar-float text-ink-1",
 } as const;
 
+/** A small bordered button, an action inside a table's row and many to a screen: the stylesheet's glass. */
+const QUIET = "glass-rest hover-tint border border-transparent text-ink-1";
+
 export type ButtonVariant = keyof typeof VARIANT;
 
 export interface ButtonStyle {
@@ -53,13 +56,17 @@ function buttonClasses(
   { variant = "bordered", size = "regular", destructive = false }: ButtonStyle,
   className?: string,
 ) {
-  return cn(BASE, SIZE[size], VARIANT[variant], destructive && "text-danger", className);
+  const quiet = variant === "bordered" && size === "small";
+  return cn(
+    BASE,
+    SIZE[size],
+    quiet ? QUIET : VARIANT[variant],
+    destructive && "text-danger",
+    className,
+  );
 }
 
-/*
- * The glass a button is made of, painted in its own fill. A small bordered one is an action inside a table's row, many to a screen, and
- * stays the panel it is drawn on.
- */
+/* The glass a button is made of, painted in its own fill; a small bordered one keeps the stylesheet's. */
 function ButtonGlass({ variant = "bordered", size = "regular" }: ButtonStyle) {
   if (size === "small" && variant === "bordered") return null;
   return <LiquidGlass />;

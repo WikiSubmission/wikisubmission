@@ -32,7 +32,7 @@ export function EmptyState({
       </div>
     );
   return (
-    <div className="text-subhead flex w-full flex-col items-center gap-sm rounded-control bg-fill px-md py-section-sm text-center text-balance text-ink-3">
+    <div className="text-subhead empty-panel card-surface card-flat flex w-full flex-col items-center gap-sm rounded-card px-md py-section-sm text-center text-balance text-ink-3">
       <div>{children}</div>
       {action}
     </div>

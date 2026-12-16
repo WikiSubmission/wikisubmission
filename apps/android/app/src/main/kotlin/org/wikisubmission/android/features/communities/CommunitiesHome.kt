@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
@@ -133,8 +135,7 @@ fun SeeAll(onClick: () -> Unit) {
  * A region's name with the chevron at its row's end that folds it away and opens it again, as the
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
  * `count`, how many places it holds, follows the name, centered on its height: the bare
- * number one size under the name (heading after a title, lead after a heading), light, in the
- * third ink, close to the name.
+ * number in the name's role drawn a little smaller, light, in the third ink, close to the name.
  */
 @Composable
 fun RegionHeader(
@@ -169,7 +170,9 @@ fun RegionHeader(
         RoleText(title, role, Modifier.weight(1f, fill = false))
         RoleText(
           count.toString(),
-          if (role == WSTokens.Role.title) WSTokens.Role.heading else WSTokens.Role.lead,
+          role,
+          // Relative to whichever name it follows, which no one role can say.
+          Modifier.graphicsLayer(scaleX = 0.85f, scaleY = 0.85f, transformOrigin = TransformOrigin(0f, 0.5f)),
           tone = WSTokens.Color.ink3,
           weight = FontWeight.Light,
         )

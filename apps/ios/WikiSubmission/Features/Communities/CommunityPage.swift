@@ -1057,12 +1057,12 @@ struct RegionTitle: View {
     var words: String { before + rest + after }
   }
 
-  /// A region in one plain sentence, under its name whether it is open or folded: its first
-  /// communities by their own names, never a vicinity's, and in a region of many countries, where
-  /// they are. "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more" under United States, "Pristina and
-  /// Stockholm in Kosovo and Sweden." under Europe. Five communities at most are named, then how
-  /// many more there are; three countries, then "and beyond". No region with no place has one. The
-  /// site says it in the same words (`areaSummary`).
+  /// A region in one plain line, under its name whether it is open or folded: its first
+  /// communities by their own names, never a vicinity's, as "Los Angeles, Irvine, San Jose,
+  /// Tucson, Phoenix and 6 more" under United States. In a region of many countries each is
+  /// followed by its country in brackets: "Pristina (Kosovo) and Stockholm (Sweden)" under Europe.
+  /// Five communities at most are named, then how many more there are. No region with no place
+  /// has one. The site says it in the same words (`areaSummary`).
   @MainActor static func summary(of items: [Community]) -> Summary? {
     // Each community by its own name, never the vicinity a card gathers it under. A region of
     // many countries says each one's country in brackets; a country's own is titled with it.

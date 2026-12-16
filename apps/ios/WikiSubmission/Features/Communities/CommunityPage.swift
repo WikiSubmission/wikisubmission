@@ -1023,22 +1023,21 @@ struct FoldTitle: View {
   }
 }
 
-/// A region's name with how many places it holds straight after it, on the name's baseline: the
-/// bare number one size under the name (the heading role after a title, the body role after a
-/// heading), at the regular weight and in the third ink, so it belongs to the line without
-/// competing with the name: on Explore, on Communities and in the sheet of every community. A
-/// vicinity counts once, as it is one card (`Community.listed`).
+/// A region's name with how many places it holds straight after it, centered on the name's
+/// height: the bare number one size under the name (the heading role after a title, the lead role
+/// after a heading), in the light weight and the third ink, close to the name, so it belongs to
+/// the title without competing with it: on Explore, on Communities and in the
+/// sheet of every community. A vicinity counts once, as it is one card (`Community.listed`).
 struct RegionTitle: View {
   let title: String
   let count: Int
   var role = WSTokens.Role.title
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
+    HStack(alignment: .center, spacing: WSTokens.Space.xs) {
       Text(title).role(role).foregroundStyle(WSTokens.Color.ink1)
       Text(verbatim: count.formatted())
-        .role(role.size > WSTokens.Role.heading.size ? WSTokens.Role.heading : WSTokens.Role.body, weight: .regular)
-        .monospacedDigit()
+        .role(role.size > WSTokens.Role.heading.size ? WSTokens.Role.heading : WSTokens.Role.lead, weight: .light)
         .foregroundStyle(WSTokens.Color.ink3)
     }
   }

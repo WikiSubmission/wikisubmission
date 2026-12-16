@@ -2,10 +2,11 @@ import SwiftUI
 import WSTokens
 
 extension Community {
-  /// Whether every word typed is in its name, city, state, country or region, so "texas" finds
-  /// Dallas and "uk london" finds London, as a search field across a directory should.
-  func matches(_ words: [String], area title: String) -> Bool {
-    let text = [name, city, region, countryName, country, title].joined(separator: " ")
+  /// Whether every word typed is in its name, city, state, country, region or vicinity, so "texas"
+  /// finds Dallas, "uk london" finds London and "san francisco" the place its card names so.
+  @MainActor func matches(_ words: [String], area title: String) -> Bool {
+    let near = Self.vicinities.first { $0.id == vicinity }?.title ?? ""
+    let text = [name, city, region, countryName, country, title, near].joined(separator: " ")
     return words.allSatisfy { text.localizedStandardContains($0) }
   }
 }

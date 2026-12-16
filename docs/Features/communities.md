@@ -151,10 +151,7 @@ as the list scrolls.
 - An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
-  title, which says straight after the name how many places the area holds: the bare number
-  a little under the name's size (0.85 of it), light, in the third ink, on the name's baseline
-  (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the communities' page,
-  the home page and Explore, and in the sheet of every community. Close beneath the title, a
+  title, its name alone (`FoldTitle`; the apps' `RegionTitle` and `RegionHeader`). Close beneath the title, a
   sentence in the body role, light, in the second ink says the area in plain words, open or folded: its first five communities by their
   own names, never a vicinity's, then how many more it has, as "Los Angeles, Orange County,
   Campbell, San Jose, Columbus and 7 more", with no full stop. The "7 more" is a link: on the site to the area's own page
@@ -162,8 +159,7 @@ as the list scrolls.
   does not say the country again; an area of many says each community's country in brackets, as
   "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)"
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
-  apps, in the same words): on the communities' page of all three and on the site's home page. A vicinity
-  counts once, as it is one tile.
+  apps, in the same words): on the communities' page of all three and on the site's home page.
 - Within a country's own area, a row a country (`country-shelf.tsx`), its cards as wide as the
   app's (`extraLarge`, the app's `.cards`): a little over one to a phone, two on a desk, and the
   home's nearby rows the same. An area is one country's
@@ -407,6 +403,8 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, an area's title no longer says how many places it holds, on
+  all three; the sentence beneath it says how many more there are.
 - 2026-12-16: See all under a long row was removed on the site (with its sheet) and on the
   apps' Communities screen, at the owner's request: the "N more" link in the area's sentence
   does its work.

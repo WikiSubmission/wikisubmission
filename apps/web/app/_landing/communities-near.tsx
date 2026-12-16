@@ -152,7 +152,6 @@ export function CommunitiesNear({
                   controls={id}
                   open={open}
                   onToggle={() => fold(g.area)}
-                  count={places.length}
                   summary={
                     <AreaSentence
                       // Each community by its own name, never the vicinity a tile gathers it

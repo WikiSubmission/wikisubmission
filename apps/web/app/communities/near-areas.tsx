@@ -17,7 +17,6 @@ import {
 import { areaSummary, placed } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
-import { listedPlaces } from "../../lib/communities/vicinities";
 import { CountryShelf } from "./country-shelf";
 
 /**
@@ -103,7 +102,6 @@ export function NearAreas({
     const countries = byCountry(g.rows, here, own, viewpoint.country);
     // In the order the shelves show them, so the sentence names the places a reader meets first.
     const shown = countries.flatMap(([, rows]) => rows);
-    const places = listedPlaces(shown, vicinities);
     return (
       // Each area a stripe of the page, alternating; the rows a small step under the title, close
       // as the app's regions keep theirs.
@@ -114,7 +112,6 @@ export function NearAreas({
             controls={id}
             open={open}
             onToggle={() => fold(g.area)}
-            count={places.length}
             summary={
               <AreaSentence
                 // Each community by its own name, never the vicinity a tile gathers it under. An

@@ -75,7 +75,7 @@ enum NoteReference: Equatable {
   private static let scan = try! NSRegularExpression(pattern: [
     #"(?<intro>\bINTRODUCTION\b|\bIntroduction\b)"#,
     #"(?<appendix>\bApp(?:endix|endices|\.)\s+(?:[0-9]{1,2}|One)(?:"# + join + #"[0-9]{1,2})*)"#,
-    #"(?<keys>(?<![0-9:])[0-9]{1,3}\s*:\s*"# + number + "(?:" + join + #"(?:[0-9]{1,3}\s*:\s*)?"# + number + #")*(?![0-9:]))"#,
+    #"(?<keys>(?<![0-9:])[0-9]{1,3}\s*:\s*"# + number + "(?:" + join + #"(?:[0-9]{1,3}\s*:\s*)?"# + number + #")*(?![0-9]|:[0-9]))"#,
     #"(?<bare>\b[Vv]erses?\s+[0-9]{1,3}(?:"# + join + #"[0-9]{1,3})*(?!\s*:\s*[0-9]))"#,
   ].joined(separator: "|"))
   private static let item = try! NSRegularExpression(pattern: #"(?:[0-9]{1,3}\s*:\s*)?[0-9]{1,3}(?:\s*-\s*[0-9]{1,3})?|One"#)

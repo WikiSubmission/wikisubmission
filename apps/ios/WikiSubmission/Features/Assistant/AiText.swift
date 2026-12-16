@@ -83,8 +83,9 @@ enum AiText {
       result[range].foregroundColor = WSTokens.Color.accent
     }
     // A key stands on its own: not a time ("12:30:05") nor part of a longer figure, nor the Bible's.
+    // A colon after it is punctuation unless a figure follows, so "2:51: when we summoned" links.
     let plain = String(result.characters)
-    link(&result, pattern: /\b(\d{1,3}):(\d{1,3})(?:-\d{1,3})?(?![\d:])/) { match in
+    link(&result, pattern: /\b(\d{1,3}):(\d{1,3})(?:-\d{1,3})?(?!\d|:\d)/) { match in
       guard !isBible(plain, match.range, in: scripture) else { return nil }
       guard let chapter = Int(match.1), (1...114).contains(chapter), let verse = Int(match.2) else { return nil }
       return URL(string: "\(scheme)://quran/\(chapter)/\(verse)")
@@ -245,11 +246,20 @@ struct AiBlocks: View {
           VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
               HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
-                Text(ordered ? "\(index + 1)." : "•")
+                // Every marker takes the room of the list's last and widest, so the items of a
+                // list that runs past nine start on one line with the first nine.
+                Text(ordered ? "\(items.count)." : "•")
                   .role(Self.role, weight: Self.weight)
                   .monospacedDigit()
-                  .foregroundStyle(WSTokens.Color.ink3)
                   .frame(minWidth: WSTokens.Space.md, alignment: .trailing)
+                  .hidden()
+                  .overlay(alignment: .trailing) {
+                    Text(ordered ? "\(index + 1)." : "•")
+                      .role(Self.role, weight: Self.weight)
+                      .monospacedDigit()
+                      .foregroundStyle(WSTokens.Color.ink3)
+                      .fixedSize()
+                  }
                 Text(item).role(Self.role, weight: Self.weight).foregroundStyle(ink)
                   .multilineTextAlignment(.leading)
                   .frame(maxWidth: .infinity, alignment: .leading)

@@ -52,8 +52,11 @@ A method, not a look. Short enough to check a screen against.
   page header (`Page`'s `header`) stands on the band (`panel-surface`), flat: the title and its
   lede on a plate apart from the content, the area's hairline drawing on it with no fade and no
   tint of its own, ending on an edge, with the content a section below (the owner's, 2026-12-16;
-  until then a header sat on the page ground and faded into it). A picture stands in the band's
-  place where a page has one. A title band that is a `Section` of its own keeps the page ground
+  until then a header sat on the page ground and faded into it). A picture covers the band
+  where a page has one, at the same depth, so a title does not move between sibling pages; until
+  it has loaded the header is the plain band, with no shade and no drawn placeholder, its words in
+  the page's inks (`.header-picture`). A card that is one link lightens its frost a step under the
+  pointer in dark (`.card-link`), where the stronger hairline alone did not show. A title band that is a `Section` of its own keeps the page ground
   and may ask to `fade` into the page at its foot, case by case. The home
   takes the meridians, and the Quran front page's title band the `flourish` with the fade
   (`docs/Features/backdrops.md`).

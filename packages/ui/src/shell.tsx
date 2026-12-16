@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { BACKDROP_HOST, Backdrop, type BackdropKind, type BackdropPlace } from "./backdrop.tsx";
+import { HeaderPicture } from "./backdrop-image.tsx";
 import { cn } from "./cn.ts";
 import { Reveal } from "./reveal.tsx";
 import type { ControlSize } from "./size.ts";
@@ -88,6 +89,11 @@ export interface PageHeaderProps {
    * the heading rather than as body copy.
    */
   lede?: ReactNode;
+  /**
+   * Keeps the lede's line though the page has none, where a sibling page a reader moves to and
+   * from has one, so the header is one height across them.
+   */
+  ledeSpace?: boolean;
   /** Sits beside the title: the Arabic name, a mark, or the page's one control. */
   aside?: ReactNode;
   /** The header stands on a picture (Page's `picture`): its words in white, as a tile's are. */
@@ -107,6 +113,7 @@ export interface PageHeaderProps {
 export function PageHeader({
   title,
   lede,
+  ledeSpace = false,
   aside,
   alignment = "leading",
   size = "regular",
@@ -149,6 +156,10 @@ export function PageHeader({
         >
           {lede}
         </Text>
+      ) : ledeSpace ? (
+        <Text font={small ? "label-sm" : "lead"} aria-hidden>
+          {"\u00a0"}
+        </Text>
       ) : null}
     </header>
   );
@@ -157,7 +168,8 @@ export function PageHeader({
 /**
  * The one page frame. The header opens the page on the band (`panel-surface`), flat: the title
  * and its lede on a plate apart from the content, with the area's backdrop drawn on it and no
- * fade, ending on an edge. A picture stands in the band's place where a page has one. Content
+ * fade, ending on an edge. A picture covers the band where a page has one, at the same depth, and
+ * until it has loaded the header is the plain band with no shade. Content
  * follows on the page ground, a section below. Pages never set their own vertical padding or
  * band. The main is `content`, where the layout's skip link lands; a route that draws its own
  * main gives it the same id. A frame with a bar and a column of its own (the dashboard) draws
@@ -183,33 +195,26 @@ export function Page({
    */
   picture?: string | undefined;
 }) {
-  // A header without a picture stands on the band, flat, its drawing on it with no fade.
-  const band = !picture;
   return (
     <main id="content" className={cn("flex-1", className)} {...rest}>
       {header ? (
         <div
           className={cn(
-            "py-section-sm md:pt-section-md",
+            // One depth with a picture or without, so a title does not move between sibling pages.
+            "panel-surface py-section-sm md:py-section-md",
             (backdrop || picture) && BACKDROP_HOST,
-            band && "panel-surface md:pb-section-md",
-            // A picture is media: floating glass over it turns clear, with white ink.
-            picture && "on-media py-section-md md:py-section-lg",
+            // A picture is media: floating glass over it turns clear, with white ink. Until it
+            // has loaded the header is the plain band, its words in the page's inks.
+            picture && "on-media header-picture",
           )}
         >
           {picture ? (
             <div aria-hidden className="backdrop">
-              <img
-                src={picture}
-                alt=""
-                loading="eager"
-                decoding="async"
-                className="geometry-image"
-              />
+              <HeaderPicture src={picture} />
               <span className="geometry-scrim geometry-scrim-deep" />
             </div>
           ) : backdrop ? (
-            <Backdrop kind={backdrop} place="band" fade={!band} />
+            <Backdrop kind={backdrop} place="band" />
           ) : null}
           <Shell width={width}>{header}</Shell>
         </div>

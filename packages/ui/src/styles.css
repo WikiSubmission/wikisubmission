@@ -2395,3 +2395,39 @@
     height: 1em;
   }
 }
+
+@layer components {
+  /* A page header's picture waits on its loading as a tile's does: the plain band, no shade and
+     no drawn placeholder, with the words in the page's inks; the picture and its shade fade in
+     together once it is in. One that never comes leaves the band. */
+  .header-picture .backdrop > * {
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  /* Only where a script can mark the picture; without one it shows as it arrives. */
+  @media (scripting: enabled) {
+    .header-picture:has(.backdrop > .geometry-image:is(:not([data-loaded]), [data-failed])) {
+      --color-accent-ink: var(--color-ink-1);
+    }
+    .header-picture:has(.backdrop > .geometry-image:is(:not([data-loaded]), [data-failed]))
+      .backdrop
+      > * {
+      opacity: 0;
+    }
+  }
+}
+
+/* Beside the card surface, a utility, so this one follows it. */
+@layer utilities {
+  /* A card that is one link answers the pointer in dark, where the stronger hairline alone did
+     not show against the card's own edge: its frost a step lighter. Color only. */
+  @media (hover: hover) {
+    :where([data-theme="dark"], .appearance-dark) .card-link:hover {
+      background-color: color-mix(in srgb, var(--color-card-frost), var(--color-glass-light));
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) .card-link:hover {
+        background-color: color-mix(in srgb, var(--color-card-frost), var(--color-glass-light));
+      }
+    }
+  }
+}

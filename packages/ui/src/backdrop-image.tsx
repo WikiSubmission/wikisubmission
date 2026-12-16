@@ -106,3 +106,30 @@ export function BackdropImage({ src, letterboxed }: { src: string; letterboxed: 
     />
   );
 }
+
+/**
+ * A page header's picture (`Page`'s `picture`), marked once it has loaded: until then, and if it
+ * never comes, the header is the plain band with no shade and its words in the page's inks
+ * (`.header-picture` in styles.css).
+ */
+export function HeaderPicture({ src }: { src: string }) {
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="eager"
+      decoding="async"
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth > 0) mark(img);
+      }}
+      onLoad={(e) => {
+        delete e.currentTarget.dataset.failed;
+        mark(e.currentTarget);
+      }}
+      onError={(e) => {
+        e.currentTarget.dataset.failed = "";
+      }}
+      className="geometry-image"
+    />
+  );
+}

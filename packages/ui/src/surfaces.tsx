@@ -28,7 +28,7 @@ export type CardLinkProps<T extends ElementType = "a"> = {
 
 /**
  * A card that is one link: the card surface, padded, with the focus ring. Hover darkens the edge
- * to the stronger hairline and nothing else; its title is a `CardTitle`, which takes the accent,
+ * to the stronger hairline, and in dark lightens the frost a step (`.card-link`), nothing else; its title is a `CardTitle`, which takes the accent,
  * usually the title in the accent. It never scales.
  */
 export function CardLink<T extends ElementType = "a">({
@@ -42,7 +42,7 @@ export function CardLink<T extends ElementType = "a">({
     <Tag
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "group card-surface rounded-card p-md hover:border-hairline-2",
+        "group card-surface card-link rounded-card p-md hover:border-hairline-2",
         selected && "border-hairline-2",
         focusRing,
         className,

@@ -585,6 +585,13 @@ export const PULL = {
 }
 
 /**
+ * LOCAL: what glass stands on. A row that scrolls carries its glass on unseen past its edge, and a
+ * layer over the page (the dock, a menu, a sheet, the navbar) passes over the page's own, so glass
+ * that meets on screen is one body only where both stand on the same one of these.
+ */
+const GROUND = '.rail, [data-dock], .popover, .page-sheet, dialog, header'
+
+/**
  * Cohesion: the glass of two buttons that come near each other melts into one body, as two drops
  * of liquid do. Within reach the sides that face each other lean out, nearer still a bridge forms
  * between them, and it thins and lets go as they part, whatever brings them together: a pull, a
@@ -2526,8 +2533,8 @@ function createEngine(): GlassEngine | null {
         const k = soft * (1 - smooth(0.5, 1, gap / soft))
         // Joined from the moment the bridge forms (half of `soft` apart), fully once it has some body
         // (a quarter of `soft` apart); for the light, by as much as COHESION.light lets it run on.
-        // LOCAL: glass in a row that scrolls runs on unseen past the row's edge, under what stands there.
-        if (k > 0.05 && a.host.closest('.rail') !== b.host.closest('.rail')) continue
+        // LOCAL: only glass standing on the same ground melts (GROUND, above).
+        if (k > 0.05 && a.host.closest(GROUND) !== b.host.closest(GROUND)) continue
         if (k > 0.05) found.push({ b, gap, k, join: (1 - smooth(soft / 4, soft / 2, gap)) * clamp(COHESION.light) })
       }
       found.sort((p, q) => p.gap - q.gap)

@@ -8,9 +8,10 @@ updated:
 - A first line in each file that keeps our stricter type check off it.
 - In `glass-layer.tsx`, one condition marked `LOCAL`: a host with the class `choice` takes its new
   color at once rather than fading to it, so a filter's fill and its words change together.
-- In `engine.ts`, one condition marked `LOCAL`: glass in a scrolling row (`.rail`) never melts into
-  glass outside it. A chip cut off at the row's edge still lay under the control beside the row, and
-  took half of that control's body.
+- In `engine.ts`, a constant and a condition marked `LOCAL`: glass melts only into glass on the same
+  ground (`GROUND`: a scrolling row, the dock, a menu, a sheet, the navbar, or the page). A chip cut
+  off at its row's edge still lay under the control beside the row and took half of that control's
+  body, and the page's filters melted into the search open over them.
 
 Nothing imports this folder but `packages/ui/src/liquid-glass.tsx`, `packages/ui/src/liquid-glass-kit.ts`,
 `packages/ui/src/switch-glass.tsx` and `packages/ui/src/slider-glass.tsx`. The kit's own buttons,

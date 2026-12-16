@@ -24,7 +24,7 @@ import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { areaHref } from "../../lib/communities/areas";
 import { byNearness, countryNear, homeArea, nearFirst, ownFirst } from "../../lib/communities/near";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
-import { areaSummary } from "../../lib/communities/summary";
+import { areaSummary, placed } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
 import { useViewpoint } from "../../lib/communities/use-viewpoint";
@@ -157,10 +157,11 @@ export function CommunitiesNear({
                   summary={
                     <AreaSentence
                       // Each community by its own name, never the vicinity a tile gathers it
-                      // under. A country's own area is titled with it, so it is not said again.
+                      // under. An area of many countries says each one's country in brackets.
                       summary={areaSummary(
-                        rows.map((c) => c.name),
-                        g.country ? [] : rows.map((c) => countryName(c.country)),
+                        rows.map((c) =>
+                          g.country ? c.name : placed(c.name, countryName(c.country)),
+                        ),
                       )}
                       {...(g.area ? { href: areaHref(g.area) } : {})}
                     />

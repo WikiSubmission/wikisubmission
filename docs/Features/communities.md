@@ -159,8 +159,8 @@ as the list scrolls.
   own names, never a vicinity's, then how many more it has, as "Los Angeles, Orange County,
   Campbell, San Jose, Columbus and 7 more." The "7 more" is a link: on the site to the area's own page
   (`areaHref`), in the apps to the area's full list, as See all opens it. A country's own area
-  does not say the country again; an area of many says where its places are, as "Pristina and
-  Stockholm in Kosovo and Sweden.", naming up to three countries and then "and beyond"
+  does not say the country again; an area of many says each community's country in brackets, as
+  "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)."
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
   apps, in the same words): on the communities' page of all three and on the site's home page. A vicinity
   counts once, as it is one tile.

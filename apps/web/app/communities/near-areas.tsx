@@ -14,7 +14,7 @@ import {
   nearIds,
   ownFirst,
 } from "../../lib/communities/near";
-import { areaSummary } from "../../lib/communities/summary";
+import { areaSummary, placed } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
 import { listedPlaces } from "../../lib/communities/vicinities";
@@ -120,11 +120,10 @@ export function NearAreas({
           count={places.length}
           summary={
             <AreaSentence
-              // Each community by its own name, never the vicinity a tile gathers it under. A
-              // country's own area is titled with it, so the sentence does not say it again.
+              // Each community by its own name, never the vicinity a tile gathers it under. An
+              // area of many countries says each one's country in brackets; a country's own does not.
               summary={areaSummary(
-                shown.map((c) => c.name),
-                g.country ? [] : shown.map((c) => countryName(c.country)),
+                shown.map((c) => (g.country ? c.name : placed(c.name, countryName(c.country)))),
               )}
               {...(g.area ? { href: areaHref(g.area) } : {})}
             />

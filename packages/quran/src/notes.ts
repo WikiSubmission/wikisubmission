@@ -30,7 +30,7 @@ const SCAN = new RegExp(
     // An appendix or several: "Appendix 7", "App. 1", "Appendix One", "Appendices 1, 2, & 26".
     String.raw`(?<appendix>\bApp(?:endix|endices|\.)\s+(?:\d{1,2}|One)(?:${JOIN}\d{1,2})*)`,
     // Verse keys, continued by more keys or by verses of the same sura: "6:121, 148; 7:32".
-    String.raw`(?<keys>(?<![\d:])\d{1,3}\s*:\s*${NUM}(?:${JOIN}(?:\d{1,3}\s*:\s*)?${NUM})*(?![\d:]))`,
+    String.raw`(?<keys>(?<![\d:])\d{1,3}\s*:\s*${NUM}(?:${JOIN}(?:\d{1,3}\s*:\s*)?${NUM})*(?!\d|:\d))`,
     // Verses of the sura the note is in: "Verse 146", "verses 27, 28, 29, and 30".
     String.raw`(?<bare>\b[Vv]erses?\s+\d{1,3}(?:${JOIN}\d{1,3})*(?!\s*:\s*\d))`,
   ].join("|"),

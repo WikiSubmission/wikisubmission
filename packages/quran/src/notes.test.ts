@@ -68,6 +68,8 @@ describe("noteReferences", () => {
     ]);
     assert.deepEqual(links("from 9:33 to 61:9 (39"), ["9:33=9:33", "61:9=61:9"]);
     assert.deepEqual(links("not severed (see Footnote 5:38)."), ["5:38=5:38"]);
+    assert.deepEqual(links('2:51: "when we summoned Moses"'), ["2:51=2:51"]);
+    assert.deepEqual(links("It runs 1:02:33 in all."), []);
   });
 
   test("a verse that a sura does not have is left as text", () => {

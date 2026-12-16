@@ -128,7 +128,7 @@ struct CommunitySearch: View {
   }
 
   /// A region's title in the heading's role, its flag before it where it is one country's own, and
-  /// at its end how many places it shows (`RegionCount`) before the chevron that folds its communities away and opens them again, as Communities
+  /// beneath it how many places it shows (`RegionCount`), with the chevron at its end that folds its communities away and opens them again, as Communities
   /// sets its regions.
   private func header(_ region: Region, open: Bool) -> some View {
     Button {
@@ -140,9 +140,12 @@ struct CommunitySearch: View {
         if let code = Community.flagCountry(of: region.items) {
           FlagImage(url: Community.flag(code), width: WSTokens.Icon.lg)
         }
-        Text(region.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1).textCase(nil)
+        VStack(alignment: .leading, spacing: 0) {
+          Text(region.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1)
+          RegionCount(count: Community.listed(region.items).count)
+        }
+        .textCase(nil)
         Spacer(minLength: WSTokens.Space.sm)
-        RegionCount(count: Community.listed(region.items).count).textCase(nil)
         FoldChevron(open: open)
       }
       .contentShape(Rectangle())

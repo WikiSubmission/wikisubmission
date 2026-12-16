@@ -382,7 +382,7 @@ struct ExploreHome: View {
                     // In a region of many countries a card says its country where it would say
                     // its state, as Communities' own rows have it.
                     let named = !Community.isCountryArea(of: region.items)
-                    // How many places the region holds, before its chevron (`RegionCount`).
+                    // How many places the region holds, beneath its name (`RegionCount`).
                     let count = Community.listed(region.items).count
                     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
                       Button {
@@ -392,9 +392,11 @@ struct ExploreHome: View {
                         }
                       } label: {
                         HStack {
-                          Text(region.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1)
+                          VStack(alignment: .leading, spacing: 0) {
+                            Text(region.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1)
+                            RegionCount(count: count)
+                          }
                           Spacer(minLength: WSTokens.Space.sm)
-                          RegionCount(count: count)
                           Image(systemName: "chevron.down")
                             .role(WSTokens.Role.heading, weight: .semibold)
                             .imageScale(.small)

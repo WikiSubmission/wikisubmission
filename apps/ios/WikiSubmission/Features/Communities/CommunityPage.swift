@@ -1023,15 +1023,15 @@ struct FoldTitle: View {
   }
 }
 
-/// How many places a region holds, at its heading's trailing end before the chevron that folds
-/// it, a small figure in the subhead role and the second ink, so it informs without standing
-/// beside the name as a second heading: on Explore, on Communities and in the sheet of every
-/// community. A vicinity counts once, as it is one card (`Community.listed`).
+/// How many places a region holds, as a line beneath its name: "11 places" in the subhead role
+/// and the second ink, so it informs without standing in the name's row: on Explore, on
+/// Communities and in the sheet of every community. A vicinity counts once, as it is one card
+/// (`Community.listed`).
 struct RegionCount: View {
   let count: Int
 
   var body: some View {
-    Text(verbatim: count.formatted())
+    Text(count == 1 ? String(localized: "1 place") : String(localized: "\(count.formatted()) places"))
       .role(WSTokens.Role.subhead)
       .monospacedDigit()
       .foregroundStyle(WSTokens.Color.ink2)

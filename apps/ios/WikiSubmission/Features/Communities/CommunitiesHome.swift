@@ -1354,8 +1354,8 @@ struct CommunitiesHome: View {
   }
 
   /// A region's name in the title's size, as the site's area titles stand (`FoldTitle`), with the
-  /// chevron at its end that folds its communities away and opens them again, and before the
-  /// chevron how many places it holds (`RegionCount`).
+  /// chevron at its end that folds its communities away and opens them again, and beneath the
+  /// name how many places it holds (`RegionCount`).
   private func regionHeader(_ title: String, count: Int, open: Bool) -> some View {
     Button {
       withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
@@ -1363,9 +1363,11 @@ struct CommunitiesHome: View {
       }
     } label: {
       HStack {
-        Text(title).role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
+        VStack(alignment: .leading, spacing: 0) {
+          Text(title).role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
+          RegionCount(count: count)
+        }
         Spacer(minLength: WSTokens.Space.sm)
-        RegionCount(count: count)
         FoldChevron(open: open)
       }
       .contentShape(Rectangle())

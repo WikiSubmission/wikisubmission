@@ -111,9 +111,9 @@ data class Community(
     return "$named (${near.title})"
   }
 
-  /** Whether every word typed is in its name, city, region, country or its area's title. */
-  fun matches(words: List<String>, area: String): Boolean {
-    val text = listOf(name, city, region, countryName, country, area).joinToString(" ")
+  /** Whether every word typed is in its name, city, region, country, its area's title or `near`, its vicinity's. */
+  fun matches(words: List<String>, area: String, near: String = ""): Boolean {
+    val text = listOf(name, city, region, countryName, country, area, near).joinToString(" ")
     return words.all { text.contains(it, ignoreCase = true) }
   }
 

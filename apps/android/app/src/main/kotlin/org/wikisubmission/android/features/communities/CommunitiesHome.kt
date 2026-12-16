@@ -303,7 +303,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
         }
         if (words.isNotEmpty()) {
           val first = words.first()
-          val places = leading(groups.flatMap { (area, items) -> items.filter { it.matches(words, area) } }, { it.city }, first)
+          val places = leading(groups.flatMap { (area, items) -> items.filter { c -> c.matches(words, area, ref.vicinities.firstOrNull { it.id == c.vicinity }?.title.orEmpty()) } }, { it.city }, first)
           val rooms =
             leading(
               online.filter { g ->
@@ -436,7 +436,7 @@ fun CommunitySearch(
   val shown =
     regions.mapNotNull { (id, title, items) ->
       if (chosen != null && chosen != id) return@mapNotNull null
-      val kept = if (words.isEmpty()) items else items.filter { it.matches(words, title) }
+      val kept = if (words.isEmpty()) items else items.filter { c -> c.matches(words, title, ref.vicinities.firstOrNull { it.id == c.vicinity }?.title.orEmpty()) }
       if (kept.isEmpty()) null else Triple(id, title, kept)
     }
   val near = point?.let { p -> Community.near(all, p).map { it.id }.toSet() }.orEmpty()

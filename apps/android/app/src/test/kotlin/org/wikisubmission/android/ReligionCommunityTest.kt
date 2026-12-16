@@ -34,6 +34,8 @@ class ReligionCommunityTest {
     assertEquals("California (Greater LA)", la.listedPlace(listOf(Community.Named("greater-la", "Greater LA"))))
     assertTrue(toronto.matches(listOf("ont", "tor"), "Canada"))
     assertFalse(toronto.matches(listOf("arizona"), "Canada"))
+    assertFalse(la.matches(listOf("greater"), "United States"))
+    assertTrue(la.matches(listOf("greater"), "United States", "Greater LA"))
   }
 
   @Test fun areasLeadWithTheOwnCommunityThenTheCountryThenElsewhereLast() {

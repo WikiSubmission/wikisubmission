@@ -137,7 +137,7 @@ private fun ColumnScope.CommunityChoice(profile: Profile?, greets: Boolean, done
       val sections =
         Community.byNearness(directory.communities, directory.areas, elsewhere, own = profile?.communityId, country = Locale.getDefault().country)
           .mapNotNull { (title, items) ->
-            Community.byState(items).filter { words.isEmpty() || it.matches(words, title) }.takeIf { it.isNotEmpty() }?.let { title to it }
+            Community.byState(items).filter { c -> words.isEmpty() || c.matches(words, title, directory.vicinities.firstOrNull { it.id == c.vicinity }?.title.orEmpty()) }.takeIf { it.isNotEmpty() }?.let { title to it }
           }
       LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
         item { Spacer(Modifier.size(WSTokens.Space.xs)) }

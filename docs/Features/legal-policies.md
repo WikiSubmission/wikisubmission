@@ -30,8 +30,8 @@ servers and AI providers. Rights that cannot lawfully be waived remain intact.
   and invites a rights holder to write. A change of that position is a dated edit of the text.
 - `/legal/listings`: what a listed community is held to. A listed space is open to a newcomer,
   with no one placed in between, save a space kept for a listed community's members or a real
-  concern for safety. The standard is first about culture: a newcomer leaves treated well and
-  with respect. A community worships God alone and holds to God alone, the Last Day and a
+  concern for safety. The welcome is the heart of it: courtesy to whoever reaches out, and
+  nothing asked in return. A community worships God alone and holds to God alone, the Last Day and a
   righteous life, and the practices a listing names agree in general with Dr. Rashad Khalifa's
   method. Doubt favors the listing, and one is declined or taken off under the standard only
   when every director entitled to vote agrees, the words of the bylaws. The record grounds, the notice and answer periods, what is not

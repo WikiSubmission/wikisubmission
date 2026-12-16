@@ -220,73 +220,69 @@ export const LISTINGS: Document = {
   file: "apps/web/content/legal.ts",
   title: "Listing standard",
   description:
-    "What a community listed on WikiSubmission is held to: an open door, how people are treated, what it believes, and how a listing is decided.",
+    "What WikiSubmission asks of a community before listing it: an open door, a good welcome, devotion to God alone, and how the directors decide.",
   updated: "2026-12-16",
   summary:
-    "The communities pages are a directory, not an endorsement. We list the communities that meet the standard on this page: open to a newcomer, good to the people who reach out, and devoted to God alone.",
+    "The communities pages are a directory we choose to keep, not an endorsement. A community is listed because it is open, welcomes people well, and is devoted to God alone. This page says what that means and how we decide.",
   sections: [
     {
-      title: "What a listing is",
+      title: "Why there is a standard",
       paragraphs: [
-        "A listing says that Submitters gather in a place or a group, and how to reach them. The people who keep it give its details, and we show them as given. WikiSubmission does not represent a listing, speak for it, or answer for what its people say or do. Verify for yourself, as 17:36 asks.",
+        "A listing points a person toward people they have never met. Often it is their first meeting with other Submitters. We want that meeting to go well wherever in the world it happens, so we list the communities that make it so, not every community there is.",
+        "A listing is still not an endorsement. The people who keep it give its details, and we show them as given. WikiSubmission does not represent a listing, speak for it, or answer for what its people say or do. Verify for yourself, as 17:36 asks.",
       ],
     },
     {
-      title: "Who can be listed",
+      title: "An open door",
       paragraphs: [
-        "A contact person is a Submitter, agrees to be listed, and gives details that are accurate and that a reader can reach them by. The community meets the standard below.",
-        "We do not list every community that asks. We list the ones that keep the culture we hope to see among Submitters everywhere.",
+        "A listed community can be found and joined by someone who knows no one in it. The way in is shown on the listing, and it leads to the community itself: its gathering, its group, or a person who answers for it.",
+        "Nobody has to be vouched for, questioned, or approved by a third party first. A step that only slows a newcomer down does not belong on a listing.",
+        "A door may be kept closed in two cases. A room that belongs to a listed community, such as a group for its members, is reached through that community. And a community with a real reason to fear for its people's safety may ask who is coming before it says where it meets.",
       ],
     },
     {
-      title: "Open to a newcomer",
+      title: "A good welcome",
       paragraphs: [
-        "A listed space is open, and little stands between a newcomer and the people in it. A person reaches the community and takes part directly, with no one placed in between.",
-        "Two exceptions hold: a space kept for the members of a community listed here, and a real concern for people's safety.",
-      ],
-    },
-    {
-      title: "How people are treated",
-      paragraphs: [
-        "The standard is first about culture. A newcomer should leave knowing, at the least, that they were treated well and with respect.",
-        "Toward anyone who reaches out through a listing, a contact is kind and fair, does not call for violence or hatred against any person or group, and does not harass or threaten.",
-        "A welcome carries no condition: no payment, no devotion to a person, and no pressure to affirm a conclusion. Each person is left free to verify and to decide.",
-        "We cannot see every exchange and do not claim to regulate one. We state the standard so that where we stand is clear.",
+        "This is the heart of the standard. Whoever reaches out is answered with courtesy, patience, and fairness, whatever they know, believe, or ask.",
+        "Nothing is asked in return: no payment, no loyalty to a person, and no agreement with a conclusion. A newcomer who decides a community is not for them leaves on good terms.",
+        "No one is harassed, threatened, shamed, or made a target, and no one hears a call to violence or hatred against any person or group.",
+        "We are not in the room, and we cannot measure a welcome. We say this so that every community listed here knows what its listing stands for.",
       ],
     },
     {
       title: "Belief",
       paragraphs: [
-        "A listed community worships God alone. At the least, it holds to belief in God alone, belief in the Last Day, and a righteous life.",
-        "Practices a listing names agree, in general, with the method Dr. Rashad Khalifa set out. We do not weigh minor differences. We do not list a community whose stated beliefs or practices plainly oppose it.",
-        "Doubt is settled in the listing's favor.",
+        "The directory is for communities devoted to God alone. Three things are common ground for every listing: God alone, the Last Day, and a righteous life.",
+        "Where a listing describes what a community practices, the description is in keeping with the religion as Dr. Rashad Khalifa presented it. Communities differ in details, and we do not compare them point by point. A listing that sets itself against that presentation is outside the directory's purpose.",
+        "We do not rule on interpretation, and a listing is no statement about anyone's standing before God.",
       ],
     },
     {
-      title: "How it is decided",
+      title: "How we decide",
       paragraphs: [
-        "Whether a listing meets a fair and reasonable baseline is for WikiSubmission's directors. A listing is declined or taken off under this standard only when every director entitled to vote agrees that it falls short. Without that agreement, the listing stands.",
-        "We write to the contact with the ground and the record, and they have 14 days to answer. A contact taken off may be listed again after six months by meeting the standard anew. The rule is the same for every listing.",
+        "The directors of WikiSubmission decide. They read a listing in its best light, and an unclear case is decided for the community.",
+        "A community is turned down or taken off under this standard only when every director entitled to vote agrees that it falls short. If they do not all agree, the community is listed.",
+        "Before a listing is taken off, we write to its contact with the reason and what it rests on, and wait 14 days for an answer. A community can ask again after six months.",
       ],
     },
     {
-      title: "When a listing comes off",
+      title: "Keeping a listing",
       id: "grounds",
       paragraphs: [
-        "A listing comes off when the directors find, as above, that it no longer meets this standard.",
-        "A contact is also taken off for one of these, shown on the record: a public statement by the contact that calls for violence or hatred against a person or group; harassment or threats against someone who reached out through the listing, shown in the messages themselves; a court's finding of violence or abuse; details that are false, or no answer from the contact within 30 days; or the contact's own request. A community with another contact stays listed.",
+        "A listing depends on a contact: a Submitter who agreed to be named, whose details are accurate, and who answers. A contact is taken off at their own request, when their details prove false, or after 30 days without an answer. A community with another contact stays listed.",
+        "A contact is also taken off for a public call to violence or hatred, for harassing or threatening someone who reached out through the listing, or after a court's finding of violence or abuse. We act on a record: the statement, the messages, the finding.",
       ],
     },
     {
-      title: "What we do not judge",
+      title: "What we leave alone",
       paragraphs: [
-        "We do not weigh an interpretation in its details, a dispute between Submitters, a reputation, or anything from before a listing was made. We declare no one's standing before God. We do not watch listings. We act on what a listing says of itself and on a record sent to us.",
+        "We do not monitor communities, collect opinions of anyone's character, or settle disputes between Submitters. We do not weigh a reputation or anything from before a listing was made. We act on what a listing says and on a record sent to us.",
       ],
     },
     {
       title: "Listings we know",
       paragraphs: [
-        "A listing's page carries the notice that WikiSubmission does not represent it. The notice comes off only for a listing WikiSubmission runs or knows firsthand, and that listing is held to the same standard.",
+        "Every listing's page says that WikiSubmission does not represent it. The line is left off only for a listing WikiSubmission runs or knows firsthand, and that listing is held to the same standard.",
       ],
     },
     {

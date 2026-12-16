@@ -25,6 +25,7 @@ nowhere else. If a change makes a document wrong, fix it in the same commit.
   [Android](Rules/android.md),
   [how the product changes](Rules/team-workflow.md)
 - Features: [Quran reader](Features/quran-reader.md), [Quran data](Features/quran-data.md),
+  [Code 19 and the Quran Atlas (plan)](Features/code-19.md),
   [reading modes and study sheets](Features/reading-modes.md), [search](Features/search.md),
   [page sheet](Features/page-sheet.md), [dock](Features/dock.md), [geometry](Features/geometry.md),
   [backdrops](Features/backdrops.md), [suggestions](Features/suggestions.md),

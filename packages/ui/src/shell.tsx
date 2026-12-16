@@ -201,7 +201,7 @@ export function Page({
           className={cn(
             // One depth with a picture or without, so a title does not move between sibling pages.
             // No edge at its foot: it runs into the content, which opens on the same ground.
-            "py-section-sm md:py-section-md",
+            "py-section-sm md:pt-section-md",
             (backdrop || picture) && BACKDROP_HOST,
             // A picture is media: floating glass over it turns clear, with white ink. Until it
             // has loaded the header is the plain band, its words in the page's inks.
@@ -221,8 +221,8 @@ export function Page({
       ) : null}
       <div
         className={
-          // Under a header the content starts a step closer, since nothing parts the two.
-          header ? "pt-section-sm pb-section-md" : "py-section-md"
+          // Under a header the content starts close, since nothing parts the two.
+          header ? "pt-lg pb-section-md" : "py-section-md"
         }
       >
         <Shell width={width}>{children}</Shell>

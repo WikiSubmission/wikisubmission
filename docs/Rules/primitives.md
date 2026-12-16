@@ -74,7 +74,7 @@ The words are SwiftUI's wherever SwiftUI has one.
 
 - **Page** is the one page frame: the header on the page ground, running into the content on the same ground, with a backdrop
   drawn on it where the area warrants one and no fade, or a picture over it; then content on the page with the same rhythm on every route. Pages never set their own band or padding.
-  Beneath a header the content starts a small section below, with no edge between them.
+  Beneath a header the content starts close, with no edge between them.
   The dashboard, a frame with a bar and a column of its own, draws its own main (`TabMain`)
   rather than a Page.
 - **Page** takes a `picture` behind its header in place of a backdrop (2026-10-08): the image

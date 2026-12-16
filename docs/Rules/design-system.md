@@ -51,7 +51,7 @@ A method, not a look. Short enough to check a screen against.
   accent backdrop, which every top-level area opens on, once per page on its opening section. A
   page header (`Page`'s `header`) stands on the page ground, the deepest tone, where the area's
   hairline drawing reads at full strength, with no fade, no tint of its own and no edge at its
-  foot: it runs into the content, which opens on the same ground a small section below, and a
+  foot: it runs into the content, which opens on the same ground close beneath it, and a
   section further down may take the band (the owner's, 2026-12-16, after the header as a band,
   the content as a band and a hairline between them were each tried and set aside). A picture covers the band
   where a page has one, at the same depth, so a title does not move between sibling pages; until

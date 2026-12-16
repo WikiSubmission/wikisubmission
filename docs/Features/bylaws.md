@@ -36,9 +36,9 @@ the voice face, justified and hyphenated, with a drop initial on the recital; th
 in small caps centered above its name; each section's number and title run into its first line in
 bold, as "2.2 Size and qualifications.", the text following in paragraphs; the founding principles before a contents of the
 articles as `Row`s with a dotted leader to each article's section range; then the Adoption of
-bylaws area at the foot, a row per director with Pending at the trailing edge; and the
-draft's date linking to the file's history (`historyHref` in `components/document-page.tsx`, as
-the policies link theirs). Every article and section is a hash anchor that clears the two bars.
+bylaws area at the foot, a row per director with Pending at the trailing edge, which closes
+the page. The text's date stands in the rail, linking to the file's history (`historyHref` in
+`components/document-page.tsx`, as the policies link theirs). Every article and section is a hash anchor that clears the two bars.
 The breadcrumbs come from `apps/web/lib/legal.ts`, named as the site map names the group.
 
 ## Signatures

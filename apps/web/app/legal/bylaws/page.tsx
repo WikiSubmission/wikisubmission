@@ -1,10 +1,4 @@
-import {
-  Document,
-  DocumentBlock,
-  DocumentCaption,
-  DocumentHeading,
-  DocumentParagraph,
-} from "@ws/reader";
+import { Document, DocumentBlock, DocumentHeading, DocumentParagraph } from "@ws/reader";
 import {
   Article as ArticleLayout,
   List,
@@ -79,7 +73,7 @@ function Article({ article }: { article: BylawArticle }) {
  * number and title run into its first line in bold, and the recital opening on a drop initial. The page
  * opens as the other documents do, full width, with the articles as contents beside the text
  * following the reader; on a phone, which has no rail, a contents follows the founding principles; the directors' signatures, each pending until that
- * director signs the text on the dashboard, and the draft's date close the document.
+ * director signs the text on the dashboard close the document; its date stands in the rail.
  */
 export default function BylawsPage() {
   const initial = BYLAWS.recital.charAt(0);
@@ -149,20 +143,6 @@ export default function BylawsPage() {
           ))}
 
           <DocumentSignatures document="bylaws" />
-
-          <DocumentBlock className="mt-md" shape="caption">
-            <DocumentCaption color="tertiary">
-              Draft of{" "}
-              {history ? (
-                <TextLink font="subhead" href={history} target="_blank" rel="noreferrer">
-                  {longDay(BYLAWS.updated)}
-                </TextLink>
-              ) : (
-                longDay(BYLAWS.updated)
-              )}
-              .
-            </DocumentCaption>
-          </DocumentBlock>
         </Document>
       </ArticleLayout>
     </Page>

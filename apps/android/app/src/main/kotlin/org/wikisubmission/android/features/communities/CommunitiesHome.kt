@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
@@ -139,16 +140,17 @@ private val WITH_ARTICLE = setOf(
 
 /**
  * A region in one plain sentence: its first communities by their own names, never a vicinity's,
- * and in a region of many countries, where they are. "Los Angeles, Irvine, San Jose and more."
- * under United States, "Pristina and Stockholm in Kosovo and Sweden." under Europe. Three places at most are
- * named, then "and more"; three countries, then "and beyond". No figures: the name carries the count. The site says it in the same words
- * (`areaSummary`).
+ * and in a region of many countries, where they are. "Los Angeles, Irvine, San Jose, Tucson,
+ * Phoenix and 6 more." under United States, "Pristina and Stockholm in Kosovo and Sweden." under Europe. Five
+ * communities at most are named, then how many more there are, a link that opens the region's full
+ * list (`onMore`), as See all does; three countries, then "and beyond". No figures but that one.
+ * Null for a region with no place. The site says it in the same words (`areaSummary`).
  */
 @Composable
-fun regionSummary(items: List<Community>, ref: CommunityReads.Reference): String {
+fun regionSummary(items: List<Community>, ref: CommunityReads.Reference, onMore: () -> Unit): AnnotatedString? {
   // Each community by its own name, never the vicinity a card gathers it under.
   val places = items.map { it.city }.filter { it.isNotEmpty() }.distinct()
-  if (places.isEmpty()) return ""
+  if (places.isEmpty()) return null
   // A country's own region is titled with it, so the sentence does not say it again.
   val countries = if (Community.isCountryArea(items, ref.areas)) emptyList() else items.map { it.countryName }
   val lands = countries.filter { it.isNotEmpty() }.distinct().map {
@@ -157,9 +159,17 @@ fun regionSummary(items: List<Community>, ref: CommunityReads.Reference): String
   @Composable
   fun joined(words: List<String>) =
     if (words.size < 2) words.firstOrNull().orEmpty() else stringResource(R.string.list_and, words.dropLast(1).joinToString(", "), words.last())
-  val named = if (places.size > 3) stringResource(R.string.cm_sum_more, places.take(3).joinToString(", ")) else joined(places)
   val land = if (lands.size > 3) stringResource(R.string.cm_sum_beyond, lands.take(3).joinToString(", ")) else joined(lands)
-  return if (land.isEmpty()) stringResource(R.string.cm_sum_alone, named) else stringResource(R.string.cm_sum_in, named, land)
+  val after = if (land.isEmpty()) "." else stringResource(R.string.cm_sum_in, land)
+  val more = places.size - 5
+  val before = if (more > 0) stringResource(R.string.cm_sum_and, places.take(5).joinToString(", ")) else joined(places)
+  val rest = if (more > 0) stringResource(R.string.cm_sum_more, more) else ""
+  val style = linkStyle()
+  return buildAnnotatedString {
+    append(before)
+    if (more > 0) withLink(LinkAnnotation.Clickable("more", style) { onMore() }) { append(rest) }
+    append(after)
+  }
 }
 
 /**
@@ -167,8 +177,8 @@ fun regionSummary(items: List<Community>, ref: CommunityReads.Reference): String
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
  * `count`, how many places it holds, follows the name on its baseline: the bare number in the
  * name's role drawn a little smaller, light, in the third ink, close to the name. `summary`, the
- * region in one plain line (`regionSummary`), stands close beneath the name and stays while the
- * region is folded.
+ * region in one plain sentence (`regionSummary`), stands close beneath the name and stays while
+ * the region is folded.
  */
 @Composable
 fun RegionHeader(
@@ -177,12 +187,12 @@ fun RegionHeader(
   role: org.wikisubmission.tokens.TextRole = WSTokens.Role.title,
   leading: (@Composable () -> Unit)? = null,
   count: Int? = null,
-  summary: String? = null,
+  summary: AnnotatedString? = null,
   toggle: () -> Unit,
 ) {
   val state = stringResource(if (open) R.string.expanded else R.string.collapsed)
   val spoken = when {
-    !summary.isNullOrEmpty() -> "$title, $summary"
+    !summary.isNullOrEmpty() -> "$title, ${summary.text}"
     count == null -> title
     else -> pluralStringResource(R.plurals.region_places, count, title, count)
   }
@@ -342,7 +352,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
               val open = region !in turned
               item(key = "r$region") {
                 Column(Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.xs)) {
-                  RegionHeader(region, open, count = Community.listed(items, ref.vicinities).size, summary = regionSummary(items, ref)) { turned = if (open) turned + region else turned - region }
+                  RegionHeader(region, open, count = Community.listed(items, ref.vicinities).size, summary = regionSummary(items, ref) { directory = Community.areaId(items, ref.areas); listing = true }) { turned = if (open) turned + region else turned - region }
                 }
               }
               item(key = "s$region") {

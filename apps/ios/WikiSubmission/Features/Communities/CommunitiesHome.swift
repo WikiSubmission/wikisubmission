@@ -1520,7 +1520,7 @@ struct CommunitiesNotice: View {
     var write = AttributedString(localized: "Write to us")
     write.link = URL(string: "mailto:\(AppConfig.contactEmail)")
     var standard = AttributedString(localized: "listing standard")
-    standard.link = AppConfig.siteURL.appending(path: "legal/listings")
+    standard.link = AppConfig.siteURL.appending(path: "listing-standard")
     let tail = AttributedString(localized: "Any community can be listed here by its own members, under the ") + standard
       + AttributedString(localized: ". ") + write
       + AttributedString(localized: " to add or manage one, or to be put in touch.")

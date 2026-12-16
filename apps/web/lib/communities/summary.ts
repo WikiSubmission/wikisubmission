@@ -1,38 +1,28 @@
-/** What an area's summary counts: its listed places, the countries they are in, and what they list. */
-export interface AreaFigures {
-  places: number;
-  countries: number;
-  people: number;
-  gatherings: number;
-}
+/** How many places or countries a summary names before it says there are more. */
+const NAMED = 3;
 
-const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** Countries English names with an article: "in the United States". The apps keep the same list. */
+const ARTICLE =
+  /^(United |Netherlands$|Philippines$|Bahamas$|Maldives$|Gambia$|Czech Republic$|Dominican Republic$|Central African Republic$)|Islands$/;
+const said = (country: string) => (ARTICLE.test(country) ? `the ${country}` : country);
+
+const listed = (words: string[]) =>
+  words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : (words[0] ?? "");
 
 /**
- * An area in one plain line, under its title whether it is open or folded: "11 places, 16 people
- * to reach and 12 gatherings", and "9 places in 6 countries, ..." where it holds more than one
- * country. A part that counts nothing is left out; an area with no place says nothing. The apps
- * say it in the same words (`Community.summary`).
+ * An area in one plain sentence, under its title whether it is open or folded: its first places
+ * by name, then the country they are in. "Greater Los Angeles, San Francisco Bay Area, Tucson and
+ * more in the United States." Three places at most are named, then "and more"; an area of many
+ * countries names three, then "and beyond". No figures: the title carries the count. An area with
+ * no place says nothing. The apps say it in the same words (`RegionTitle.summary`,
+ * `regionSummary`).
  */
-export function areaSummary({ places, countries, people, gatherings }: AreaFigures): string {
-  if (!places) return "";
-  const parts = [
-    counted(places, "place", "places") +
-      (countries > 1 ? ` in ${counted(countries, "country", "countries")}` : ""),
-    people ? counted(people, "person to reach", "people to reach") : "",
-    gatherings ? counted(gatherings, "gathering", "gatherings") : "",
-  ].filter(Boolean);
-  const last = parts.pop() as string;
-  return parts.length ? `${parts.join(", ")} and ${last}` : last;
+export function areaSummary(places: readonly string[], countries: readonly string[]): string {
+  if (!places.length) return "";
+  const where = [...new Set(countries.filter(Boolean))].map(said);
+  const named =
+    places.length > NAMED ? `${places.slice(0, NAMED).join(", ")} and more` : listed([...places]);
+  const land =
+    where.length > NAMED ? `${where.slice(0, NAMED).join(", ")} and beyond` : listed(where);
+  return land ? `${named} in ${land}.` : `${named}.`;
 }
-
-/** An area's figures from its communities and how many places they are listed as. */
-export const areaFigures = (
-  rows: ReadonlyArray<{ country: string; contactCount: number; meetups: readonly unknown[] }>,
-  places: number,
-): AreaFigures => ({
-  places,
-  countries: new Set(rows.map((c) => c.country).filter(Boolean)).size,
-  people: rows.reduce((n, c) => n + c.contactCount, 0),
-  gatherings: rows.reduce((n, c) => n + c.meetups.length, 0),
-});

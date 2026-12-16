@@ -13,10 +13,10 @@ import {
   nearIds,
   ownFirst,
 } from "../../lib/communities/near";
-import { areaFigures, areaSummary } from "../../lib/communities/summary";
+import { areaSummary } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
-import { listedPlaces } from "../../lib/communities/vicinities";
+import { listedPlaces, placeName } from "../../lib/communities/vicinities";
 import { CountryShelf } from "./country-shelf";
 
 /**
@@ -105,7 +105,9 @@ export function NearAreas({
     const open = !folded.has(g.area);
     const id = `area-${g.area || "elsewhere"}`;
     const countries = byCountry(g.rows, here, own, viewpoint.country);
-    const places = listedPlaces(g.rows, vicinities).length;
+    // In the order the shelves show them, so the sentence names the tiles a reader meets first.
+    const shown = countries.flatMap(([, rows]) => rows);
+    const places = listedPlaces(shown, vicinities);
     return (
       // The rows a small step under the title, close as the app's regions keep theirs.
       <VStack key={g.area || "elsewhere"} as="section" spacing="sm" aria-labelledby={`${id}-title`}>
@@ -114,8 +116,11 @@ export function NearAreas({
           controls={id}
           open={open}
           onToggle={() => fold(g.area)}
-          count={places}
-          summary={areaSummary(areaFigures(g.rows, places))}
+          count={places.length}
+          summary={areaSummary(
+            places.map(placeName),
+            shown.map((c) => countryName(c.country)),
+          )}
         >
           {g.title}
         </FoldTitle>

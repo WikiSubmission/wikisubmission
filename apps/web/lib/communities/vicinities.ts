@@ -16,6 +16,10 @@ export type ListedPlace =
   | { kind: "community"; community: PublicCommunity }
   | { kind: "vicinity"; vicinity: Vicinity; members: PublicCommunity[] };
 
+/** A listed place by the name its tile carries: the vicinity's, or the community's own. */
+export const placeName = (place: ListedPlace) =>
+  place.kind === "vicinity" ? place.vicinity.title : place.community.name;
+
 /**
  * The communities as a list shows them, in the order given: those that name one vicinity stand
  * together as one entry where the first of them stood, so Toronto and Vaughan are met as Greater

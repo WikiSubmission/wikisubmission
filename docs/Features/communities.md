@@ -153,12 +153,13 @@ as the list scrolls.
   title, which says straight after the name how many places the area holds: the bare number
   a little under the name's size (0.85 of it), light, in the third ink, on the name's baseline
   (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the communities' page,
-  the home page and Explore, and in the sheet of every community. Close beneath the title, a line
-  says the area in plain words, open or folded: "11 places, 13 people to reach and 7
-  gatherings", with "in 6 countries" after the places where the area holds more than one
-  (`areaSummary` in `apps/web/lib/communities/summary.ts`, `RegionTitle.summary` and
-  `regionSummary` in the apps, in the same words): on the communities' page of all three and on
-  the site's home page. A vicinity
+  the home page and Explore, and in the sheet of every community. Close beneath the title, a
+  sentence says the area in plain words, open or folded, with no figures: its first three places
+  by name, "and more" where it has others, then its country, as "Greater Los Angeles, San
+  Francisco Bay Area, Columbus and more in the United States." An area of many countries names
+  up to three and then says "and beyond" (`areaSummary` in
+  `apps/web/lib/communities/summary.ts`, `RegionTitle.summary` and `regionSummary` in the apps,
+  in the same words): on the communities' page of all three and on the site's home page. A vicinity
   counts once, as it is one tile.
 - Within a country's own area, a row a country (`country-shelf.tsx`), its cards as wide as the
   app's (`extraLarge`, the app's `.cards`): a little over one to a phone, two on a desk, and the

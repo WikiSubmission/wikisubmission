@@ -23,10 +23,11 @@ import { COMMUNITIES_FULL_LIST, COMMUNITIES_GROWING } from "../../content/commun
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { byNearness, countryNear, homeArea, nearFirst, ownFirst } from "../../lib/communities/near";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
-import { areaFigures, areaSummary } from "../../lib/communities/summary";
+import { areaSummary } from "../../lib/communities/summary";
+import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
 import { useViewpoint } from "../../lib/communities/use-viewpoint";
-import { listedPlaces } from "../../lib/communities/vicinities";
+import { listedPlaces, placeName } from "../../lib/communities/vicinities";
 import { AllCommunities, LONG } from "../communities/all-communities";
 
 /**
@@ -152,7 +153,10 @@ export function CommunitiesNear({
                   open={open}
                   onToggle={() => fold(g.area)}
                   count={places.length}
-                  summary={areaSummary(areaFigures(g.rows, places.length))}
+                  summary={areaSummary(
+                    places.map(placeName),
+                    rows.map((c) => countryName(c.country)),
+                  )}
                 >
                   {g.title}
                 </FoldTitle>

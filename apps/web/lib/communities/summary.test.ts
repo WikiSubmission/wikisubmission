@@ -10,10 +10,10 @@ const said = (places: string[], countries: string[]) => {
 test("an area is one sentence naming its first places and its country", () => {
   assert.equal(
     said(
-      ["Los Angeles", "Irvine", "Tucson", "Phoenix", "Irvine"],
+      ["Los Angeles", "Irvine", "Tucson", "Phoenix", "Irvine", "Dallas", "Austin", "Miami"],
       ["United States", "United States"],
     ),
-    "Los Angeles, Irvine, Tucson and 1 more in the United States.",
+    "Los Angeles, Irvine, Tucson, Phoenix, Dallas and 2 more in the United States.",
   );
   assert.equal(
     said(["Greater Toronto", "Lower Mainland"], ["Canada"]),
@@ -42,8 +42,8 @@ test("an area with no place says nothing, and one with no country names its plac
 });
 
 test("the rest are counted apart, so a page can link them", () => {
-  assert.deepEqual(areaSummary(["A", "B", "C", "D", "E"], []), {
-    before: "A, B, C and ",
+  assert.deepEqual(areaSummary(["A", "B", "C", "D", "E", "F", "G"], []), {
+    before: "A, B, C, D, E and ",
     more: 2,
     after: ".",
   });

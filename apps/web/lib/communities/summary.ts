@@ -1,4 +1,5 @@
-/** How many places or countries a summary names before it says there are more. */
+/** How many communities a summary names before it counts the rest, and how many countries. */
+const PLACES = 5;
 const NAMED = 3;
 
 /** Countries English names with an article: "in the United States". The apps keep the same list. */
@@ -23,9 +24,9 @@ export interface AreaSummary {
 /**
  * An area in one plain sentence, under its title whether it is open or folded: its first
  * communities by their own names, never a vicinity's, and in an area of many countries, where
- * they are: "Los Angeles, Irvine, San Jose and 8 more." under United States, "Pristina and
+ * they are: "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more." under United States, "Pristina and
  * Stockholm in Kosovo and Sweden." under Europe. A country's own area is titled with it, so its
- * caller gives no countries and the sentence does not say it again. Three communities at most are
+ * caller gives no countries and the sentence does not say it again. Five communities at most are
  * named, then how many more there are; three countries, then "and beyond". An area with no place
  * says nothing (null). The apps say it in the same words (`RegionTitle.summary`,
  * `regionSummary`).
@@ -40,8 +41,8 @@ export function areaSummary(
   const land =
     where.length > NAMED ? `${where.slice(0, NAMED).join(", ")} and beyond` : listed(where);
   const after = land ? ` in ${land}.` : ".";
-  return names.length > NAMED
-    ? { before: `${names.slice(0, NAMED).join(", ")} and `, more: names.length - NAMED, after }
+  return names.length > PLACES
+    ? { before: `${names.slice(0, PLACES).join(", ")} and `, more: names.length - PLACES, after }
     : { before: listed(names), more: 0, after };
 }
 

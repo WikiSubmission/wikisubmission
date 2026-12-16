@@ -63,6 +63,11 @@ const hosts: Redirect[] = others.map((h) => ({
 const PATHS: Redirect[] = [
   // `/legal` is the parent of the legal documents; their group's directory is the Nonprofit page.
   { source: "/legal", destination: "/nonprofit", permanent: true },
+  // The Nonprofit group's documents moved from under `/legal` to the root; an old link, and the
+  // one a shipped app build opens, still lands.
+  { source: "/legal/transparency", destination: site.transparency, permanent: true },
+  { source: "/legal/bylaws", destination: site.bylaws, permanent: true },
+  { source: "/legal/listings", destination: site.listings, permanent: true },
   // The word a person types for help: every way to reach us is the Contact page.
   { source: "/support", destination: site.contactPage, permanent: true },
   // The old site's addresses, apart from the site's own (`old-site/`).

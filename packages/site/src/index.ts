@@ -128,9 +128,10 @@ export const site = {
   terms: "/legal/terms",
   privacy: "/legal/privacy",
   rights: "/legal/rights",
-  listings: "/legal/listings",
-  transparency: "/legal/transparency",
-  bylaws: "/legal/bylaws",
+  /** The Nonprofit group's own documents, at the site's root as its other pages are. */
+  listings: "/listing-standard",
+  transparency: "/transparency",
+  bylaws: "/bylaws",
   discord: "https://discord.gg/ArTXN6cwtk",
   /** The giving page, with the organization's fundraisers and records. */
   donate: "/donate",
@@ -311,7 +312,8 @@ const groups: SiteGroup[] = [
     ],
   },
   {
-    // The id is a stored key (the section bar, the routes under /legal); the label is the group's name.
+    // The id is a stored key (the section bar); the label is the group's name. Its own pages
+    // stand at the site's root; the policies the footer lists as Legal live under /legal.
     id: "legal",
     label: "Nonprofit",
     description: "Our records, bylaws, and policies, and how to reach us.",
@@ -329,6 +331,12 @@ const groups: SiteGroup[] = [
         description: "How the board directs the organization.",
         status: "live",
       },
+      {
+        label: "Listing standard",
+        href: site.listings,
+        description: "What every community listing is held to, and how one is decided.",
+        status: "live",
+      },
       donate,
       {
         label: "Contact",
@@ -343,7 +351,7 @@ const groups: SiteGroup[] = [
     label: "Legal",
     description: "The terms for using what we make, and what we collect.",
     footerOnly: true,
-    // They live under /legal beside Nonprofit's own pages.
+    // They live under /legal and share Nonprofit's section bar.
     partOf: "legal",
     links: [
       {
@@ -362,12 +370,6 @@ const groups: SiteGroup[] = [
         label: "Rights and credits",
         href: site.rights,
         description: "Who holds what we publish, who translated it, and how it may be shared.",
-        status: "live",
-      },
-      {
-        label: "Listing standard",
-        href: site.listings,
-        description: "What every community listing is held to, and how one is decided.",
         status: "live",
       },
     ],

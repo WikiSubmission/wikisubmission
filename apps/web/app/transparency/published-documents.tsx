@@ -1,5 +1,5 @@
 import { Shelf, Text } from "@ws/ui";
-import { getPublishedDocuments, type PublicFolder } from "../../../lib/transparency";
+import { getPublishedDocuments, type PublicFolder } from "../../lib/transparency";
 import { DocumentTile, FOLDER_LABEL } from "./document-tile";
 import { FolderSheet, FolderTitle } from "./folder-sheet";
 

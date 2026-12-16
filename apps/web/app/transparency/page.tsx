@@ -1,10 +1,11 @@
-import { DocumentPage, documentMeta } from "../../../components/document-page";
-import { TRANSPARENCY } from "../../../content/transparency";
-import { legalTrail } from "../../../lib/legal";
-import { pageMeta } from "../../../lib/meta/page-meta";
+import { site } from "@ws/site";
+import { DocumentPage, documentMeta } from "../../components/document-page";
+import { TRANSPARENCY } from "../../content/transparency";
+import { legalTrail } from "../../lib/legal";
+import { pageMeta } from "../../lib/meta/page-meta";
 import { FolderHeading, PublishedDocuments } from "./published-documents";
 
-const path = "/legal/transparency";
+const path = site.transparency;
 const trail = legalTrail(TRANSPARENCY.title, path);
 
 export const metadata = pageMeta({

@@ -1,11 +1,12 @@
-import { DocumentPage, documentMeta } from "../../../components/document-page";
-import { DocumentSignatures } from "../../../components/document-signatures";
-import { LISTINGS } from "../../../content/legal";
-import { SIGNATURES_ANCHOR, signedDocument } from "../../../content/signed-documents";
-import { legalTrail } from "../../../lib/legal";
-import { pageMeta } from "../../../lib/meta/page-meta";
+import { site } from "@ws/site";
+import { DocumentPage, documentMeta } from "../../components/document-page";
+import { DocumentSignatures } from "../../components/document-signatures";
+import { LISTINGS } from "../../content/legal";
+import { SIGNATURES_ANCHOR, signedDocument } from "../../content/signed-documents";
+import { legalTrail } from "../../lib/legal";
+import { pageMeta } from "../../lib/meta/page-meta";
 
-const path = "/legal/listings";
+const path = site.listings;
 const trail = legalTrail(LISTINGS.title, path);
 
 export const metadata = pageMeta({

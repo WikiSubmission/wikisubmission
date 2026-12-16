@@ -1,4 +1,5 @@
 import { Document, DocumentBlock, DocumentHeading, DocumentParagraph } from "@ws/reader";
+import { site } from "@ws/site";
 import {
   Article as ArticleLayout,
   List,
@@ -9,17 +10,17 @@ import {
   TextLink,
   VStack,
 } from "@ws/ui";
-import { DocumentContents } from "../../../components/document-contents";
-import { historyHref } from "../../../components/document-page";
-import { DocumentSignatures } from "../../../components/document-signatures";
-import { BYLAWS, type BylawArticle } from "../../../content/bylaws";
-import { SIGNATURES_ANCHOR, signedDocument } from "../../../content/signed-documents";
-import { longDay } from "../../../lib/format";
-import { legalTrail } from "../../../lib/legal";
-import { JsonLd } from "../../../lib/meta/json-ld";
-import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
+import { DocumentContents } from "../../components/document-contents";
+import { historyHref } from "../../components/document-page";
+import { DocumentSignatures } from "../../components/document-signatures";
+import { BYLAWS, type BylawArticle } from "../../content/bylaws";
+import { SIGNATURES_ANCHOR, signedDocument } from "../../content/signed-documents";
+import { longDay } from "../../lib/format";
+import { legalTrail } from "../../lib/legal";
+import { JsonLd } from "../../lib/meta/json-ld";
+import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 
-const path = "/legal/bylaws";
+const path = site.bylaws;
 const meta: PageMeta = {
   kind: "page",
   title: "Bylaws",

@@ -1,6 +1,6 @@
 import { DocumentGlyph, type GeometryTone, Text, TileLink } from "@ws/ui";
-import type { DriveFile } from "../../../lib/drive";
-import type { PublicFolder } from "../../../lib/transparency";
+import type { DriveFile } from "../../lib/drive";
+import type { PublicFolder } from "../../lib/transparency";
 
 /**
  * The tones the tiles take in turn, so a row is told apart by color. Each row starts half the

@@ -1,6 +1,6 @@
 # Transparency
 
-What comes in, where it goes, and the records behind the organization, at `/legal/transparency`.
+What comes in, where it goes, and the records behind the organization, at `/transparency` (`/legal/transparency` redirects there).
 Update this file in the same change that makes it stale.
 
 ## What it is
@@ -13,7 +13,7 @@ files in two public Google Drive folders, each tile one link opening the file wh
 
 ## Where it lives
 
-- Route: `apps/web/app/legal/transparency/page.tsx`, with `published-documents.tsx` for the list
+- Route: `apps/web/app/transparency/page.tsx`, with `published-documents.tsx` for the list
   and its heading, `document-tile.tsx` for a file's tile and `folder-sheet.tsx` for the sheet of a
   whole folder.
 - Content: `apps/web/content/transparency.ts`.

@@ -159,12 +159,15 @@ expect 200 /library/captions/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
 # Signing out is a POST, so a link can never do it.
 expect 405 /auth/signout
 expect 308 /legal
-expect 200 /legal/bylaws
-expect 200 /legal/listings
+expect 200 /bylaws
+expect 200 /listing-standard
+expect 308 /legal/bylaws
+expect 308 /legal/listings
+expect 308 /legal/transparency
 expect 200 /legal/privacy
 expect 200 /legal/rights
 expect 200 /legal/terms
-expect 200 /legal/transparency
+expect 200 /transparency
 expect 200 /signin
 expect 200 /auth/me
 # The dashboard turns a stranger to sign in at every level: the front, a section, a tool, a record.

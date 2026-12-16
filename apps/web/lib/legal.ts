@@ -6,7 +6,7 @@ const group = homedGroup("legal");
 
 /**
  * The group's own page, Nonprofit's directory (`/nonprofit`), which the trails open on. The
- * documents keep their addresses under `/legal`, which redirects here.
+ * group's documents stand at the site's root, the policies under `/legal`, which redirects here.
  */
 export const LEGAL_INDEX = group.home;
 
@@ -15,7 +15,7 @@ export const LEGAL_LABEL = group.label;
 
 /**
  * The group for its directory and its section bar, with the policies the footer lists under Legal
- * on its own: every page under `/legal` is one of these.
+ * on its own: every page that carries the Nonprofit bar is one of these.
  */
 export const legalGroup = {
   ...group,

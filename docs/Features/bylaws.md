@@ -1,6 +1,6 @@
 # Bylaws
 
-The bylaws of the organization, set on the site as a founding document is set, at `/legal/bylaws`.
+The bylaws of the organization, set on the site as a founding document is set, at `/bylaws` (`/legal/bylaws` redirects there).
 Update this file in the same change that makes it stale.
 
 ## What it is
@@ -14,7 +14,7 @@ board's own, revised against the filed articles and the IRS determination letter
 
 ## Where it lives
 
-- Route: `apps/web/app/legal/bylaws/page.tsx`, under the Nonprofit group's section bar.
+- Route: `apps/web/app/bylaws/page.tsx`, under the Nonprofit group's section bar.
 - Content: `apps/web/content/bylaws.ts`: `BYLAWS`, with the recital, the articles and their
   sections. No status line stands beneath the title; the adoption rows at the foot say where it
   stands.
@@ -78,6 +78,9 @@ the directors.
 
 ## Decisions
 
+- 2026-12-16: the Nonprofit group's documents left `/legal` for the site's root, as its other
+  pages stand: `/transparency`, `/bylaws` and `/listing-standard`, which joined the group. The
+  old addresses redirect (`apps/web/lib/redirects.ts`). The policies stay under `/legal`.
 - 2026-12-16: a signature is drawn and dated by its signer and shown as drawn, in place of the
   words "Signed" and a date; a director may sign again, and any director may remove a
   document's signatures. The page opens as the other documents do, full width, with the

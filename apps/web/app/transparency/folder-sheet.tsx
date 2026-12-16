@@ -3,8 +3,8 @@
 import { ChevronGlyph, Grid, NavLink, SearchField, Sheet, Text, VStack } from "@ws/ui";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { DriveFile } from "../../../lib/drive";
-import type { PublicFolder } from "../../../lib/transparency";
+import type { DriveFile } from "../../lib/drive";
+import type { PublicFolder } from "../../lib/transparency";
 import { DocumentTile, documentTitle, FOLDER_LABEL } from "./document-tile";
 
 /** The address that opens a folder's sheet, `?open=statements`, so the sheet can be linked to. */

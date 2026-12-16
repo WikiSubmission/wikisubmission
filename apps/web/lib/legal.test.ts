@@ -5,14 +5,20 @@ import { LEGAL_INDEX, legalGroup, legalTrail } from "./legal.ts";
 
 test("a legal page's trail opens on the index, named as the site map names the group", () => {
   const label = siteGroups.find((g) => g.id === "legal")?.label;
-  assert.deepEqual(legalTrail("Bylaws", "/legal/bylaws"), [
+  assert.deepEqual(legalTrail("Bylaws", "/bylaws"), [
     [label, LEGAL_INDEX],
-    ["Bylaws", "/legal/bylaws"],
+    ["Bylaws", "/bylaws"],
   ]);
 });
 
 /** The Nonprofit pages with an address of their own, each drawing the section bar in its layout. */
-const OWN: string[] = [site.donate, site.contactPage];
+const OWN: string[] = [
+  site.donate,
+  site.contactPage,
+  site.transparency,
+  site.bylaws,
+  site.listings,
+];
 
 test("Nonprofit links live under /legal or are one of its own pages", () => {
   // A link out of the site (the status page) is not one of its pages.

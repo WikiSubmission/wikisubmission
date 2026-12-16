@@ -71,7 +71,7 @@ the action as in the database. A member who holds no grant writes nothing, whate
 they chose. Every change is in the content log with the account that made it, and nothing reaches
 the public site until it is published.
 
-Listings are held to the Listing standard (`/legal/listings`, `docs/Features/legal-policies.md`).
+Listings are held to the Listing standard (`/listing-standard`, `docs/Features/legal-policies.md`).
 Every communities page closes on a notice that the pages are a directory and not an endorsement
 (`apps/web/content/communities.ts`, `CommunitiesNotice`), which a community or group can be set to
 leave off (`set_community_disclaimer`).

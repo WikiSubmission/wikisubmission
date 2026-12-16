@@ -28,7 +28,8 @@ servers and AI providers. Rights that cannot lawfully be waived remain intact.
   points here. The page states the organization's position on Dr. Khalifa's translation (published
   as it was, unaltered, credited, never sold, in the belief that he meant it to reach everyone)
   and invites a rights holder to write. A change of that position is a dated edit of the text.
-- `/legal/listings`: what a listed community is held to. A listed space is open to a newcomer,
+- `/listing-standard` (once `/legal/listings`, which redirects there; it stands in the
+  Nonprofit group with the bylaws): what a listed community is held to. A listed space is open to a newcomer,
   with no one placed in between; a community may keep part of itself closed for good reason,
   so long as a newcomer still has a plain way to reach it. The welcome is the heart of it: courtesy to whoever reaches out, and
   nothing asked in return. A community worships God alone and holds to God alone, the Last Day and a

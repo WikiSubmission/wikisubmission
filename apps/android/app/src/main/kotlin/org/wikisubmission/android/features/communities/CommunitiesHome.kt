@@ -126,7 +126,7 @@ fun PlaceShelf(items: List<Community>, ref: CommunityReads.Reference, near: Set<
   }
 }
 
-/** See all, a small glass pill with its chevron, under a row too long to take in at a glance. */
+/** See all, a small glass pill with its chevron, under a long row on Explore, whose regions carry no sentence. */
 @Composable
 fun SeeAll(onClick: () -> Unit) {
   GlassAction(stringResource(R.string.see_all), R.drawable.chevron_forward, onClick, Modifier.padding(horizontal = WSTokens.Space.pageMargin), after = true)
@@ -137,7 +137,7 @@ fun SeeAll(onClick: () -> Unit) {
  * "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more" under United States. In a region of
  * many countries each is followed by its country in brackets: "Pristina (Kosovo) and Stockholm
  * (Sweden)" under Europe. Five communities at most are named, then how many more there are, a
- * link that opens the region's full list (`onMore`), as See all does. Null for a region with no
+ * link that opens the region's full list (`onMore`). Null for a region with no
  * place. The site says it in the same words (`areaSummary`).
  */
 @Composable
@@ -253,7 +253,7 @@ fun rememberGroups(reads: CommunityReads): List<OnlineCommunity> =
  * Communities, as the iOS app's `CommunitiesHome` and the site's page: Physical or Online as a
  * segmented choice; under Physical each region folds under its title, every one open at first, and
  * within a country's own area a shelf of cards a country, those within a drive first; a region of
- * many countries is one shelf whose cards say their country. A long row ends on See all, which
+ * many countries is one shelf whose cards say their country. The link in a region's sentence
  * opens every community as one list on that region. Words typed find places, then groups. The
  * footnote closes it.
  */
@@ -349,7 +349,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
               }
               item(key = "s$region") {
                 AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
-                  RegionShelves(items, ref, near, nearIds, own, { directory = it; listing = true }, onOpen)
+                  RegionShelves(items, ref, near, nearIds, own, onOpen)
                 }
               }
             }
@@ -374,7 +374,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
 /**
  * One region's places: within a country's own area a shelf of cards a country, named over its shelf
  * only where the region holds another; a region of many one shelf, each card saying its country.
- * Those within a drive lead. A long row ends on See all.
+ * Those within a drive lead. The way to every place in the region is the link in its sentence.
  */
 @Composable
 private fun RegionShelves(
@@ -383,7 +383,6 @@ private fun RegionShelves(
   near: List<Community>,
   nearIds: Set<String>,
   own: String?,
-  seeAll: (String) -> Unit,
   onOpen: (String) -> Unit,
 ) {
   val close = near.filter { c -> items.any { it.id == c.id } }
@@ -397,7 +396,6 @@ private fun RegionShelves(
       Column(Modifier.padding(bottom = WSTokens.Space.xs), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         if (ownArea && shelves.size > 1) RoleText(name, WSTokens.Role.label, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2)
         PlaceShelf(row, ref, nearIds, own, named = !ownArea, onOpen)
-        if (Community.listed(row, ref.vicinities).size > Community.LONG) SeeAll { seeAll(Community.areaId(row, ref.areas)) }
       }
     }
   }

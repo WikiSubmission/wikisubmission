@@ -1045,18 +1045,15 @@ struct RegionTitle: View {
   }
 
   /// A region in one plain sentence, under its name whether it is open or folded: its first
-  /// places by name, and in a region of many countries, where they are. "Greater Los Angeles,
-  /// San Francisco Bay Area, Tucson and more." under United States, "Pristina and Stockholm in
+  /// communities by their own names, never a vicinity's, and in a region of many countries, where
+  /// they are. "Los Angeles, Irvine, San Jose and more." under United States, "Pristina and Stockholm in
   /// Kosovo and Sweden." under Europe. Three places at most are named, then "and more"; three
   /// countries, then "and beyond". No figures: the name carries the
   /// count. The site says it in the same words (`areaSummary`).
   @MainActor static func summary(of items: [Community]) -> String {
-    let places = Community.listed(items).map { place in
-      switch place {
-      case .community(let community): community.city
-      case .vicinity(let vicinity, _): vicinity.title
-      }
-    }
+    // Each community by its own name, never the vicinity a card gathers it under.
+    var places: [String] = []
+    for name in items.map(\.city) where !name.isEmpty && !places.contains(name) { places.append(name) }
     guard !places.isEmpty else { return "" }
     var countries: [String] = []
     // A country's own region is titled with it, so the sentence does not say it again.

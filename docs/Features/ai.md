@@ -370,6 +370,14 @@ repository.
 
 ## Decisions
 
+- 2026-12-16: The questions offered after an answer ask about the verses, never about a footnote
+  or an appendix ("What do the footnotes say about") unless the conversation is about one: they
+  support the translation and are not the message. The `follow-ups` default says so; a row edited
+  on the dashboard keeps its own wording until it is edited or set to default.
+- 2026-12-16: A verse key before a colon is a link ("2:51: when we summoned"), on the site and in
+  both apps; a colon counts against a key only where a figure follows it, as in a time of three
+  parts. A numbered list's markers take the width of its last, so an item past the ninth starts
+  where the first nine do, in both apps; the site's lists hang their markers already.
 - 2026-12-15: The apps' Usage told a guest that signing in gives more and offered no way to do
   it. It ends on the app's Sign in action, as the other guest footers do.
 - 2026-12-14: A signed-in reader's answer is kept in their conversation before the stream says it

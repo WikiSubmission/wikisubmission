@@ -35,7 +35,7 @@ export const historyHref = (document: Pick<Document, "file">) =>
   site.repositoryPublic ? `${site.repository}/commits/main/${document.file}` : null;
 
 /**
- * A document: its title, then one paragraph in plain words, then its sections, then the footnotes
+ * A document: its title on the band with one paragraph in plain words beneath it, then its sections, then the footnotes
  * its marks point to, with the contents beside them following the reader, and beneath the
  * contents the date it changed, which links to the text's history while the repository is public.
  */
@@ -74,7 +74,11 @@ export function DocumentPage({
     if (!sections.some((section) => section.id === key))
       throw new Error(`${path} appends to "${key}", which no section of ${document.title} is`);
   return (
-    <Page header={<PageHeader title={document.title} />} backdrop="meridians" band>
+    <Page
+      header={<PageHeader title={document.title} lede={document.summary} />}
+      backdrop="meridians"
+      band
+    >
       <JsonLd page={documentMeta(document, path, breadcrumbs)} />
       <Article
         asideOnPhone={false}
@@ -96,7 +100,6 @@ export function DocumentPage({
         }
       >
         <VStack spacing="lg" width="reading">
-          {document.summary ? <Text color="primary">{document.summary}</Text> : null}
           {sections.map((section) => (
             <ArticleSection
               key={section.id}

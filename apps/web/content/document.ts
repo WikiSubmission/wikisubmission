@@ -25,7 +25,7 @@ export interface Document {
   updated: string;
   /** The module that holds the text, from the repository root, so the page can link to its history. */
   file: string;
-  /** The opening paragraph: what the document says, in plain words, before its sections. A page of records has none. */
+  /** What the document says, in plain words: the line beneath its title on the band. A page of records has none. */
   summary?: string;
   sections: DocumentSection[];
 }

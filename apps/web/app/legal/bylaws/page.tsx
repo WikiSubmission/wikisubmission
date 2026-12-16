@@ -73,7 +73,12 @@ export default function BylawsPage() {
   const initial = BYLAWS.recital.charAt(0);
   const [principles, ...operatingArticles] = BYLAWS.articles;
   return (
-    <Page width="reading" header={<PageHeader title="Bylaws" />} backdrop="meridians" band>
+    <Page
+      width="reading"
+      header={<PageHeader title="Bylaws" lede={BYLAWS.description} />}
+      backdrop="meridians"
+      band
+    >
       <JsonLd page={meta} />
       <Document className="under-bars pb-lg" dir="ltr">
         <DocumentBlock shape="paragraph">

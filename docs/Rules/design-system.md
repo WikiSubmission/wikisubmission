@@ -299,10 +299,9 @@ of prose. It is data (a `Document` in `apps/web/content`) rendered by one compon
 `DocumentPage`; the policies and the transparency page use it (About left the pattern on 2026-10-02).
 
 - It opens on a title plate: the title on the band (`panel-surface`) with the meridians drawn on
-  it, ending on an edge, and nothing beneath the title. No lede, no subtitle, no caption. The
-  bylaws open the same way. The owner asked for it on 2026-12-16, to part the header from the text.
-- The first paragraph says what the document says, in the first ink. The sections follow in the
-  second ink, each one or two short paragraphs. A section whose particulars are a list sets
+  it, ending on an edge, and beneath the title what the document says, in plain words (its
+  `summary`; the bylaws' description). The bylaws open the same way. The owner asked for it on 2026-12-16, to part the header from the text.
+- The sections follow in the second ink, each one or two short paragraphs. A section whose particulars are a list sets
   them as `Facts` before its paragraph, once.
 - A link lives in the sentence that needs it, as `[words](href)` in the text, and nowhere else: no
   list of links beneath a paragraph, which reads as footnotes. A place a reader goes without a

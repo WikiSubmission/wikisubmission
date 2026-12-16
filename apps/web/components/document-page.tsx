@@ -47,6 +47,7 @@ export function DocumentPage({
   append,
   headings,
   footnotes = [],
+  foot,
 }: {
   document: Document;
   path: string;
@@ -59,6 +60,8 @@ export function DocumentPage({
   headings?: Partial<Record<string, ReactNode>>;
   /** The notes the text's marks point to, gathered at the foot of the column. */
   footnotes?: ReactNode[];
+  /** What closes the column after the notes: a signed document's signatures. */
+  foot?: ReactNode;
 }) {
   const history = historyHref(document);
   const sections = document.sections.map((section) => ({
@@ -123,6 +126,7 @@ export function DocumentPage({
             </ArticleSection>
           ))}
           <Footnotes items={footnotes} />
+          {foot ?? null}
         </VStack>
       </Article>
     </Page>

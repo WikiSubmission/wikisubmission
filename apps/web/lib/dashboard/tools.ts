@@ -439,6 +439,15 @@ export const TOOLS = [
     minimum: "contributor",
   },
   {
+    id: "signatures",
+    href: at("members", "signatures"),
+    title: "Signatures",
+    description:
+      "The documents the directors sign, the bylaws and the Listing standard among them: who has signed each text as it stands, and your own signature.",
+    tab: "members",
+    minimum: "board",
+  },
+  {
     id: "submissionai",
     href: at("ai", "submissionai"),
     title: "SubmissionAI",

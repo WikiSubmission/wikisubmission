@@ -1,4 +1,5 @@
 import { DocumentPage, documentMeta } from "../../../components/document-page";
+import { DocumentSignatures } from "../../../components/document-signatures";
 import { LISTINGS } from "../../../content/legal";
 import { legalTrail } from "../../../lib/legal";
 import { pageMeta } from "../../../lib/meta/page-meta";
@@ -12,5 +13,13 @@ export const metadata = pageMeta({
 });
 
 export default function Page() {
-  return <DocumentPage document={LISTINGS} path={path} breadcrumbs={trail} underBar />;
+  return (
+    <DocumentPage
+      document={LISTINGS}
+      path={path}
+      breadcrumbs={trail}
+      underBar
+      foot={<DocumentSignatures document="listings" />}
+    />
+  );
 }

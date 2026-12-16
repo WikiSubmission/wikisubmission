@@ -5,10 +5,10 @@ import {
   DocumentHeading,
   DocumentParagraph,
 } from "@ws/reader";
-import { List, Page, PageHeader, Row, Text, TextLink, VStack } from "@ws/ui";
+import { List, Page, PageHeader, Row, TextLink } from "@ws/ui";
 import { historyHref } from "../../../components/document-page";
+import { DocumentSignatures } from "../../../components/document-signatures";
 import { BYLAWS, type BylawArticle } from "../../../content/bylaws";
-import { DIRECTORS } from "../../../content/transparency";
 import { longDay } from "../../../lib/format";
 import { legalTrail } from "../../../lib/legal";
 import { JsonLd } from "../../../lib/meta/json-ld";
@@ -66,8 +66,8 @@ function Article({ article }: { article: BylawArticle }) {
  * The bylaws set as the introduction and the appendices are: the voice face, justified and
  * hyphenated, heads centered, the article's number in small caps above its name, each section's
  * number and title run into its first line, and the recital opening on a drop initial. A contents
- * of the articles follows the founding principles; the directors' adoption, every one pending, and
- * the draft's date close the document.
+ * of the articles follows the founding principles; the directors' signatures, each pending until that
+ * director signs the text on the dashboard, and the draft's date close the document.
  */
 export default function BylawsPage() {
   const initial = BYLAWS.recital.charAt(0);
@@ -106,38 +106,7 @@ export default function BylawsPage() {
           <Article key={article.number} article={article} />
         ))}
 
-        <section
-          id="director-signatures"
-          aria-labelledby="director-signatures-title"
-          className="mt-lg scroll-mt-bars border-hairline-2 border-t pt-lg"
-        >
-          <VStack spacing="md">
-            <VStack>
-              <Text as="h2" id="director-signatures-title" font="heading">
-                Adoption of bylaws
-              </Text>
-              <Text>
-                These signatures record the directors' approval to adopt these bylaws as
-                WikiSubmission's governing rules. Adoption remains pending until every director has
-                approved the same final text and the decision is recorded.
-              </Text>
-            </VStack>
-            <div>
-              {DIRECTORS.map((director) => (
-                <div
-                  key={director.id}
-                  className="grid grid-cols-2 items-center gap-md border-hairline-2 border-b py-sm"
-                >
-                  <Text color="primary">{director.name}</Text>
-                  {/* Every director's approval waits on the same final text. */}
-                  <div className="flex h-hit-lg items-center justify-end">
-                    <Text font="subhead">Pending</Text>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </VStack>
-        </section>
+        <DocumentSignatures document="bylaws" />
 
         <DocumentBlock className="mt-md" shape="caption">
           <DocumentCaption color="tertiary">

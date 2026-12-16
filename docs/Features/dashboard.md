@@ -134,6 +134,10 @@ filters as they were (`docs/Features/page-sheet.md`).
   - Team (`/dashboard/organization/team`): everyone above member in one grid, highest rank
     first, read through the database's `team()`, which gives a contributor and above the team's
     public facts and nothing of their accounts. A person opens a card that only reads.
+  - Signatures (`/dashboard/organization/signatures`, the board's): every document the directors
+    sign (`SIGNED_DOCUMENTS` in `apps/web/content/signed-documents.ts`), the date of its text,
+    and a row a director, Pending or the day signed. A director signs their own with Sign, which
+    is gone once they have; a signature is not withdrawn. See `docs/Features/bylaws.md`.
 - Requests (developer): permission requests and suggestions in one open queue and one history
   (How it works, Permissions).
 - Communities (contributor, or a member holding a community): Physical and Online
@@ -258,7 +262,7 @@ feature is `docs/Features/notifications.md`. Four pages:
     `contribution-actions.ts`.
   - Figures and time: `peak.tsx`, `trend-card.tsx`, `local-time.tsx`, `when.ts`.
 - Routes, a folder per least role: `member/` (`profile/`, `notifications/`, `settings/`;
-  `access/` redirects to the Profile's Permissions), `organization/` (`members/`, `team/`,
+  `access/` redirects to the Profile's Permissions), `organization/` (`members/`, `team/`, `signatures/`,
   `requests/`), `contributor/` (`communities/`, `library/`, `quran/`, `music/`), `admin/writers/`
   and `developer/` (`ai/`, `notifications/`, `notices/`, `whats-new/`, `data/`, `artwork/`). A
   section's layout gates it and draws the panel; its page opens the first tool.
@@ -385,7 +389,8 @@ The table has one pair of counters per day, platform and gap. Only developers an
 read the totals through `app_activity` and `app_history_activity`. There are no individual
 open records. Other sections read and write their features' tables through their functions.
 
-- Members: `profiles`, `member_directory`, `member_snapshot`, `team()`, `set_member`.
+- Members: `profiles`, `member_directory`, `member_snapshot`, `team()`, `set_member`,
+  `document_signatures` through `document_signers` and `sign_document`.
 - Permissions: `contribution_grants`, `contribution_requests`, `contribution_events`,
   `suggestions`.
 - AI: `ai_source_summary`, `ai_sources`, `ai_documents`, `ai_passages`, `ai_runs`,

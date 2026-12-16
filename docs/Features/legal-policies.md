@@ -38,6 +38,7 @@ servers and AI providers. Rights that cannot lawfully be waived remain intact.
   say in how it runs. It holds alike for a community in a place and a group online. A contact
   is given a fair time to answer, with no fixed periods. The record grounds, what is not
   judged, and when a listing's notice comes off follow. A change is a dated edit of the text.
+  The page closes on the directors' signatures (`docs/Features/bylaws.md`, Signatures).
   Who receives a record and how existing contacts accept the standard are not built.
 
 ## How it works

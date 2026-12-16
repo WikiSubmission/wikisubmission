@@ -18,8 +18,9 @@ board's own, revised against the filed articles and the IRS determination letter
 - Content: `apps/web/content/bylaws.ts`: `BYLAWS`, with the recital, the articles and their
   sections. No status line stands beneath the title; the adoption rows at the foot say where it
   stands.
-- Adoption: the directors from `DIRECTORS` in `apps/web/content/transparency.ts`, each Pending
-  until every director approves the same final text. The operator keeps adoption records privately.
+- Adoption: `DocumentSignatures` (`apps/web/components/document-signatures.tsx`), the rows every
+  signed document closes on, read through `apps/web/lib/signatures.ts`. The Listing standard
+  closes on the same rows (`docs/Features/legal-policies.md`).
 - Site map: the Nonprofit group (id `legal`) in `packages/site`, after Transparency; the group's page at `/nonprofit` lists it.
 - Setting: the document primitives from `@ws/reader` (`Document`, `DocumentBlock`,
   `DocumentHeading`, `DocumentParagraph`, `DocumentCaption`), shared with the Quran's
@@ -40,9 +41,29 @@ draft's date linking to the file's history (`historyHref` in `components/documen
 the policies link theirs). Every article and section is a hash anchor that clears the two bars.
 The breadcrumbs come from `apps/web/lib/legal.ts`, named as the site map names the group.
 
+## Signatures
+
+A signed document is an entry in `SIGNED_DOCUMENTS` (`apps/web/content/signed-documents.ts`): its
+key, its address, the date of its text and the words above its rows. A new one is an entry there
+and `<DocumentSignatures document="key" />` at its foot; no migration.
+
+- A director is an account with the board role. `document_signers(document, version)` gives
+  every director with the moment each signed that dated text, or null, and anyone who signed it
+  and has since left the board. It is public.
+- A director signs on the dashboard's Signatures page (`sign_document`), as themselves, for the
+  text as the registry dates it. A second signing keeps the first, and nothing withdraws one.
+- A signature is for one dated text. When a document's `updated` date changes, every row reads
+  Pending again; the older signatures stay in the table under their date.
+- A page shows a row a director: the name the account gives, then Pending or "Signed" and the
+  day. Where the database names no director, or cannot be read, the directors of record
+  (`DIRECTORS` in `apps/web/content/transparency.ts`) stand, every one pending. A director with
+  no board account is therefore missing from the rows once any account holds the role.
+- The read is cached under one tag (`SIGNATURES_TAG`), which a signing clears.
+
 ## What it stores
 
-Nothing.
+`document_signatures`: the document's key, the date of the text, the signer and when. No role
+reads the table itself (`pnpm db check signatures`).
 
 ## What it touches
 
@@ -51,6 +72,11 @@ The reader package's document primitives, `@ws/site` for the link and the group'
 the directors.
 
 ## Decisions
+
+- 2026-12-16: the directors sign on the dashboard, and the bylaws and the Listing standard both
+  close on their signatures. A signature belongs to a dated text, so an edit returns every row
+  to Pending without anyone clearing it. The directors are the accounts with the board role, so
+  a change of the board needs no code.
 
 - 2026-12-16: three clarifications written with the Listing standard in mind
   (`docs/Features/legal-policies.md`). Section 1.4 says that choosing what the organization

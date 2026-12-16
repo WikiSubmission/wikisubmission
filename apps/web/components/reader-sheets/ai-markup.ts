@@ -60,7 +60,7 @@ const INLINE = new RegExp(
     String.raw`(?<!\w)_(?![\s_])([^_\n]+?)(?<!\s)_(?!\w)`,
     String.raw`\((${KEY}(?:\s*[,;]\s*${KEY})*)\)`,
     String.raw`\[(${KEY})\]`,
-    String.raw`(?<![\w:./\u2013-])(${KEY})(?![\w:]|\.\d)`,
+    String.raw`(?<![\w:./\u2013-])(${KEY})(?!\w|:\d|\.\d)`,
     String.raw`\b(Appendix\s+(\d{1,2}))\b`,
     String.raw`\[([^\]\n]+)\]\((/library/work/[^\s()]+)\)`,
     `([${SUPERSCRIPTS}]+)`,

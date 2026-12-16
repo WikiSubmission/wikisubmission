@@ -50,6 +50,7 @@ describe("an answer's citations", () => {
     assert.deepEqual(cited(line), ["5:91", "2:219", "52:23", "2:255-257"]);
     assert.equal(spanText(spansOf(line)), line);
     assert.deepEqual(cited("Key verses:\n- 2:255 the Throne"), ["2:255"]);
+    assert.deepEqual(cited('1. 2:51: "when we summoned Moses for forty nights"'), ["2:51"]);
   });
 
   test("a Bible reference, a moment or a time of day in a sentence stays text", () => {

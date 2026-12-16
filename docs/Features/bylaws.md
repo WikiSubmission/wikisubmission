@@ -48,10 +48,15 @@ key, its address, the date of its text and the words above its rows. A new one i
 and `<DocumentSignatures document="key" />` at its foot; no migration.
 
 - A director is an account with the board role. `document_signers(document, version)` gives
-  every director with the moment each signed that dated text, or null, and anyone who signed it
-  and has since left the board. It is public.
+  every director with the moment each signed that dated text, or null, the mark each drew and
+  the day each gave, and anyone who signed it and has since left the board. It is public.
 - A director signs on the dashboard's Signatures page (`sign_document`), as themselves, for the
-  text as the registry dates it. A second signing keeps the first, and nothing withdraws one.
+  text as the registry dates it: they draw their signature and give its day. The mark is kept as
+  the path it traced (`document_signatures.mark`, moves and lines in a 300 by 100 box), so it is
+  drawn in the page's ink in either appearance (`SignatureMark`), on the dashboard and at the
+  foot of each signed document with its day beneath. A second signing replaces the first.
+- Any director can clear a document's signatures, every text's at once
+  (`clear_document_signatures`), from Remove all on the same page.
 - A signature is for one dated text. When a document's `updated` date changes, every row reads
   Pending again; the older signatures stay in the table under their date.
 - A page shows a row a director: the name the account gives, then Pending or "Signed" and the
@@ -73,6 +78,10 @@ the directors.
 
 ## Decisions
 
+- 2026-12-16: a signature is drawn and dated by its signer and shown as drawn, in place of the
+  words "Signed" and a date; a director may sign again, and any director may remove a
+  document's signatures. The page opens as the other documents do, full width, with the
+  articles as contents beside the text; a phone keeps the contents in the text.
 - 2026-12-16: the directors sign on the dashboard, and the bylaws and the Listing standard both
   close on their signatures. A signature belongs to a dated text, so an edit returns every row
   to Pending without anyone clearing it. The directors are the accounts with the board role, so

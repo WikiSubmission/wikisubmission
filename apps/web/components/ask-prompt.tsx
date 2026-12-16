@@ -1,18 +1,39 @@
 "use client";
 
-import { Bricks, Chip, PromptButton, SparkleGlyph } from "@ws/ui";
-import { MESSAGE_PROMPT } from "../content/assistant";
+import {
+  BACKDROP_HOST,
+  Backdrop,
+  Bricks,
+  CardLink,
+  CardTitle,
+  ChevronGlyph,
+  Chip,
+  cn,
+  SparkleGlyph,
+} from "@ws/ui";
+import { ASK_ACTION } from "../content/assistant";
 import { openChat, openOverlay } from "../lib/reader/overlay";
 
 /**
- * The way into the chat over the page it is on, drawn as the composer it opens: the conversation
- * in this tab carries on, the field ready to type into.
+ * The way into the chat over the page it is on, as the app's Explore has it (`WayCard`): a card
+ * with the sparkle and the name on the meridians and a chevron at its end, which says what the
+ * section is with no heading over it. A press raises the chat over the page; the conversation in
+ * this tab carries on.
  */
 export function AskPrompt() {
   return (
-    <PromptButton glyph={<SparkleGlyph />} onClick={openChat}>
-      {MESSAGE_PROMPT}
-    </PromptButton>
+    <CardLink
+      as="button"
+      type="button"
+      onClick={openChat}
+      className={cn(BACKDROP_HOST, "flex w-full items-center gap-sm py-lg text-start")}
+    >
+      <Backdrop kind="meridians" place="band" />
+      <SparkleGlyph aria-hidden />
+      <CardTitle font="heading">{ASK_ACTION}</CardTitle>
+      <span className="flex-1" />
+      <ChevronGlyph color="tertiary" aria-hidden />
+    </CardLink>
   );
 }
 

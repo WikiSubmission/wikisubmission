@@ -44,8 +44,9 @@ scriptures' own words, and the app.
   (`apps/web/components/history/visit-row.ts`) and chosen by `latestReadings` in
   `apps/web/components/history/facts.ts`. A Library work is left out. Nothing while History is
   empty or paused. History is read again as the page opens.
-- **SubmissionAI**: its name, one line, the composer (`AskPrompt`) that raises the chat over the
-  home page, and the day's questions (`getChatOpenings`) as one looping row of chips (`Bricks`), each
+- **SubmissionAI**: the way in as a card, the sparkle and Ask SubmissionAI on the meridians with
+  a chevron at its end, as the app's Explore has it (`AskPrompt`, the app's `WayCard`); a press
+  raises the chat over the home page. Beneath it, and the day's questions (`getChatOpenings`) as one looping row of chips (`Bricks`), each
   starting a conversation. Shown only where the site has an AI service.
 - **Communities**: the name with a chevron, the way to `/communities`; Physical and Online as
   the communities page's own switch where there are groups online; and a search button that

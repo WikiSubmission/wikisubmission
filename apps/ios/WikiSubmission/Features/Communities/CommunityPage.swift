@@ -1044,30 +1044,42 @@ struct RegionTitle: View {
     }
   }
 
+  /// A region's sentence in the parts a screen sets: the words before the count of the rest, how
+  /// many more it has past those it names (none when it names them all), and the words after.
+  struct Summary {
+    let before: String
+    let more: Int
+    let after: String
+
+    /// "9 more", the part a screen links to the region's full list.
+    var rest: String { more > 0 ? String(localized: "\(more.formatted()) more") : "" }
+    /// The sentence as plain words, for VoiceOver.
+    var words: String { before + rest + after }
+  }
+
   /// A region in one plain sentence, under its name whether it is open or folded: its first
   /// communities by their own names, never a vicinity's, and in a region of many countries, where
-  /// they are. "Los Angeles, Irvine, San Jose and more." under United States, "Pristina and Stockholm in
-  /// Kosovo and Sweden." under Europe. Three places at most are named, then "and more"; three
-  /// countries, then "and beyond". No figures: the name carries the
-  /// count. The site says it in the same words (`areaSummary`).
-  @MainActor static func summary(of items: [Community]) -> String {
+  /// they are. "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more." under United States, "Pristina and
+  /// Stockholm in Kosovo and Sweden." under Europe. Five communities at most are named, then how
+  /// many more there are; three countries, then "and beyond". No region with no place has one. The
+  /// site says it in the same words (`areaSummary`).
+  @MainActor static func summary(of items: [Community]) -> Summary? {
     // Each community by its own name, never the vicinity a card gathers it under.
     var places: [String] = []
     for name in items.map(\.city) where !name.isEmpty && !places.contains(name) { places.append(name) }
-    guard !places.isEmpty else { return "" }
+    guard !places.isEmpty else { return nil }
     var countries: [String] = []
     // A country's own region is titled with it, so the sentence does not say it again.
     if !Community.isCountryArea(of: items) {
       for name in items.map(\.countryName) where !name.isEmpty && !countries.contains(name) { countries.append(name) }
     }
     let lands = countries.map { withArticle.contains($0) || $0.hasPrefix("United ") || $0.hasSuffix("Islands") ? String(localized: "the \($0)") : $0 }
-    let named = places.count > 3
-      ? String(localized: "\(places.prefix(3).joined(separator: ", ")) and more")
-      : Community.Meetup.listed(places)
     let land = lands.count > 3
       ? String(localized: "\(lands.prefix(3).joined(separator: ", ")) and beyond")
       : Community.Meetup.listed(lands)
-    return land.isEmpty ? String(localized: "\(named).") : String(localized: "\(named) in \(land).")
+    let after = land.isEmpty ? "." : String(localized: " in \(land).")
+    guard places.count > 5 else { return Summary(before: Community.Meetup.listed(places), more: 0, after: after) }
+    return Summary(before: String(localized: "\(places.prefix(5).joined(separator: ", ")) and "), more: places.count - 5, after: after)
   }
 
   /// Countries English names with an article, beside those that begin "United" or end "Islands".

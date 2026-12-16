@@ -1360,28 +1360,47 @@ struct CommunitiesHome: View {
   private func regionHeader(_ title: String, items: [Community], open: Bool) -> some View {
     let count = Community.listed(items).count
     let summary = RegionTitle.summary(of: items)
-    return Button {
-      withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
-        if turned.contains(title) { turned.remove(title) } else { turned.insert(title) }
-      }
-    } label: {
-      VStack(alignment: .leading, spacing: 0) {
+    return VStack(alignment: .leading, spacing: 0) {
+      Button {
+        withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
+          if turned.contains(title) { turned.remove(title) } else { turned.insert(title) }
+        }
+      } label: {
         HStack {
           RegionTitle(title: title, count: count)
           Spacer(minLength: WSTokens.Space.sm)
           FoldChevron(open: open)
         }
-        if !summary.isEmpty {
-          Text(summary).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
-        }
+        .contentShape(Rectangle())
       }
-      .contentShape(Rectangle())
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityLabel(RegionTitle.spoken(title, count))
+      .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
+      .accessibilityHint(open ? String(localized: "Folds this region away") : String(localized: "Shows this region"))
+      // Outside the heading's button, so "9 more" is a link of its own: it opens the region's
+      // full list, as See all does.
+      if let summary {
+        Text(Self.sentence(summary))
+          .role(WSTokens.Role.subhead)
+          .foregroundStyle(WSTokens.Color.ink2)
+          .environment(\.openURL, OpenURLAction { _ in
+            directory = Directory(focus: Community.areaID(of: items))
+            return .handled
+          })
+      }
     }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(.isHeader)
-    .accessibilityLabel(summary.isEmpty ? RegionTitle.spoken(title, count) : "\(title), \(summary)")
-    .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
-    .accessibilityHint(open ? String(localized: "Folds this region away") : String(localized: "Shows this region"))
+  }
+
+  /// A region's sentence with "9 more" as a link, which the header's own handler opens.
+  private static func sentence(_ summary: RegionTitle.Summary) -> AttributedString {
+    var words = AttributedString(summary.before)
+    if summary.more > 0 {
+      var rest = AttributedString(summary.rest)
+      rest.link = URL(string: "wikisubmission-region:more")
+      words += rest
+    }
+    return words + AttributedString(summary.after)
   }
 
   private func heading(_ title: String) -> some View {

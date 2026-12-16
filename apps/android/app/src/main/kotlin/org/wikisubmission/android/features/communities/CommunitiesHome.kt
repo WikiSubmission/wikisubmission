@@ -65,7 +65,6 @@ import org.wikisubmission.android.design.Segmented
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.StackBar
-import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.account.LocalAccount
 import org.wikisubmission.android.features.practices.LocalCity
@@ -133,8 +132,9 @@ fun SeeAll(onClick: () -> Unit) {
 /**
  * A region's name with the chevron at its row's end that folds it away and opens it again, as the
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
- * `count`, how many places it holds, follows the name on its baseline: the bare number one size
- * under the name (heading after a title, body after a heading), regular, in the third ink.
+ * `count`, how many places it holds, follows the name, centered on its height: the bare
+ * number one size under the name (heading after a title, lead after a heading), light, in the
+ * third ink, close to the name.
  */
 @Composable
 fun RegionHeader(
@@ -161,15 +161,17 @@ fun RegionHeader(
     if (count == null) {
       RoleText(title, role, Modifier.weight(1f))
     } else {
-      Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-        RoleText(title, role, Modifier.weight(1f, fill = false).alignByBaseline())
+      Row(
+        Modifier.weight(1f),
+        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        RoleText(title, role, Modifier.weight(1f, fill = false))
         RoleText(
           count.toString(),
-          if (role == WSTokens.Role.title) WSTokens.Role.heading else WSTokens.Role.body,
-          Modifier.alignByBaseline(),
+          if (role == WSTokens.Role.title) WSTokens.Role.heading else WSTokens.Role.lead,
           tone = WSTokens.Color.ink3,
-          weight = FontWeight.Normal,
-          features = TABULAR,
+          weight = FontWeight.Light,
         )
       }
     }

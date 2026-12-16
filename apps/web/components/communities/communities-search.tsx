@@ -116,14 +116,15 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
         aria-activedescendant={open && found[marked] ? `${listId}-${marked}` : undefined}
         onKeyDown={onKeyDown}
       />
-      {/* Hung from the capsule, which the slot may hold short of its own width. */}
+      {/* Hung from the capsule's trailing end at a menu's full width, since beside the segments on a
+          phone the capsule is too narrow for a place's name or the address. */}
       <Popover
         anchor={box.current?.firstElementChild as HTMLElement | null}
         open={open}
         side="below"
         alignment="trailing"
         interactive
-        fit
+        className="menu menu-wide"
       >
         {found.length ? (
           <OptionList

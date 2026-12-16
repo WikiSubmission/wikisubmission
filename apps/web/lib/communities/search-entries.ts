@@ -1,7 +1,8 @@
-import type { Online, PublicCommunity } from "./index";
-import { cityOf, groupAnchor, PLATFORM, stateOf } from "./labels";
-import { placeText } from "./match";
-import { countryName } from "./time";
+import type { Online, PublicCommunity, Vicinity } from "./index";
+import { cityOf, groupAnchor, PLATFORM, stateOf } from "./labels.ts";
+import { placeText } from "./match.ts";
+import { countryName } from "./time.ts";
+import { listedPlaces, vicinityHref, vicinityWhere } from "./vicinities.ts";
 
 /** A place or a group as the communities' search finds it: its name and where it is. */
 export interface CommunityEntry {
@@ -17,11 +18,27 @@ export interface CommunityEntry {
 
 /**
  * What the communities' search looks through, read on the server for its pages: every published
- * place by its city, state and country, opening its page, and every group online by its name,
+ * place by its city, state and country, opening its page, every vicinity by the name its card has
+ * (San Francisco Bay Area), opening what the card opens, and every group online by its name,
  * platform and the city of its community, opening its row on the groups' page.
  */
-export function communityEntries(places: PublicCommunity[], online: Online[]): CommunityEntry[] {
+export function communityEntries(
+  places: PublicCommunity[],
+  online: Online[],
+  vicinities: Vicinity[],
+): CommunityEntry[] {
   return [
+    ...listedPlaces(places, vicinities).flatMap((p) => {
+      if (p.kind !== "vicinity") return [];
+      const only = p.members.length === 1 ? p.members[0] : undefined;
+      return {
+        id: p.vicinity.id,
+        kind: "community" as const,
+        name: p.vicinity.title,
+        place: vicinityWhere(p.members),
+        href: only ? `/communities/${only.id}` : vicinityHref(p.vicinity.id),
+      };
+    }),
     ...places.map((c) => ({
       id: c.id,
       kind: "community" as const,

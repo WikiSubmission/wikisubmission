@@ -71,7 +71,7 @@ export async function CommunitiesGlobe() {
               />
             ) : null
           }
-          entries={communityEntries(all, online)}
+          entries={communityEntries(all, online, vicinities)}
         />
       ) : null}
     </VStack>

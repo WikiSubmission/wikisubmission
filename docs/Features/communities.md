@@ -138,7 +138,8 @@ its back button, and on a phone it is the way back. The bar ends, on every Commu
 the communities' search (`CommunitiesSearchField` in
 `components/communities/communities-search.tsx`), a field prompting "Search", never narrower than
 half the bar, so the prompt stays whole on a phone beside the segments or a page's name; the
-places and groups that match drop beneath it as the words are typed, each opening where it lives,
+places, vicinities and groups that match drop beneath it as the words are typed, at a menu's full
+width, since the field is narrow on a phone, each opening where it lives,
 as the app's search stands in its navigation bar. The field keeps the focus while a match is
 pressed, so the list stays under the press in Safari, which gives a pressed link no focus. No
 page beneath keeps a field of its own. The app's tab has its own navigation, so it has no bar.
@@ -409,6 +410,9 @@ metadata, and the iOS app.
 - 2026-12-16: See all under a long row was removed on the site (with its sheet) and on the
   apps' Communities screen, at the owner's request: the "N more" link in the area's sentence
   does its work.
+- 2026-12-16: The search finds a vicinity by the name its card has. "San" found nothing beside a
+  card titled San Francisco Bay Area, since only the towns' own names were looked through, on the
+  site and in both apps. The site lists the vicinity itself; the apps find the places it holds.
 
 - 2026-12-15: At the owner's request, an area's title says how many places it holds, in the
   same face and the second ink, on the site and in both apps, so a folded area says what is

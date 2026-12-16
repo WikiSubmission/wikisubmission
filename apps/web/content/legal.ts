@@ -229,15 +229,16 @@ export const LISTINGS: Document = {
       title: "Why there is a standard",
       paragraphs: [
         "A listing points a person toward people they have never met. Often it is their first meeting with other Submitters. We want that meeting to go well wherever in the world it happens, so we list the communities that make it so, not every community there is.",
+        "The standard is one and the same for a community that gathers in a place and a group that meets online.",
         "A listing is still not an endorsement. The people who keep it give its details, and we show them as given. WikiSubmission does not represent a listing, speak for it, or answer for what its people say or do. Verify for yourself, as 17:36 asks.",
       ],
     },
     {
       title: "An open door",
       paragraphs: [
-        "A listed community can be found and joined by someone who knows no one in it. The way in is shown on the listing, and it leads to the community itself: its gathering, its group, or a person who answers for it.",
+        "A listed community can be found and joined by someone who knows no one in it. The way in is shown on the listing, and it leads to the community itself: the place and time it gathers, the link to its group, or a person who answers for it.",
         "Nobody has to be vouched for, questioned, or approved by a third party first. A step that only slows a newcomer down does not belong on a listing.",
-        "A door may be kept closed in two cases. A room that belongs to a listed community, such as a group for its members, is reached through that community. And a community with a real reason to fear for its people's safety may ask who is coming before it says where it meets.",
+        "A door may be kept closed in two cases. A room that belongs to a listed community, such as a group for its members, is reached through that community. And a community with a real reason to fear for its people's safety may ask who is coming before it gives its address or its link.",
       ],
     },
     {
@@ -260,16 +261,17 @@ export const LISTINGS: Document = {
     {
       title: "How we decide",
       paragraphs: [
-        "The directors of WikiSubmission decide. They read a listing in its best light, and an unclear case is decided for the community.",
-        "A community is turned down or taken off under this standard only when every director entitled to vote agrees that it falls short. If they do not all agree, the community is listed.",
-        "Before a listing is taken off, we write to its contact with the reason and what it rests on, and wait 14 days for an answer. A community can ask again after six months.",
+        "The directors of WikiSubmission decide, and only by this standard. Who a community's people are, where it is, how large it is, what it is tied to, and what a director thinks of it have no part in the decision. A director with a tie to the community takes no part.",
+        "The decision is whether a community appears here, and nothing more. We do not tell a community how to run, who leads it, or what it teaches, and being listed puts it under no one's direction.",
+        "The directors read a listing in its best light, and an unclear case is decided for the community. A community is turned down or taken off under this standard only when every director entitled to vote agrees that it falls short. If they do not all agree, the community is listed.",
+        "Before a listing is taken off, we write to its contact with the reason and what it rests on, and give them a fair time to answer. A community may ask again once what was found has changed.",
       ],
     },
     {
       title: "Keeping a listing",
       id: "grounds",
       paragraphs: [
-        "A listing depends on a contact: a Submitter who agreed to be named, whose details are accurate, and who answers. A contact is taken off at their own request, when their details prove false, or after 30 days without an answer. A community with another contact stays listed.",
+        "A listing depends on a contact: a Submitter who agreed to be named, whose details are accurate, and who answers. A contact is taken off at their own request, when their details prove false, or when they no longer answer. A community with another contact stays listed.",
         "A contact is also taken off for a public call to violence or hatred, for harassing or threatening someone who reached out through the listing, or after a court's finding of violence or abuse. We act on a record: the statement, the messages, the finding.",
       ],
     },

@@ -34,7 +34,9 @@ servers and AI providers. Rights that cannot lawfully be waived remain intact.
   nothing asked in return. A community worships God alone and holds to God alone, the Last Day and a
   righteous life, and the practices a listing names agree in general with Dr. Rashad Khalifa's
   method. Doubt favors the listing, and one is declined or taken off under the standard only
-  when every director entitled to vote agrees, the words of the bylaws. The record grounds, the notice and answer periods, what is not
+  when every director entitled to vote agrees, the words of the bylaws. The directors decide by the standard alone, with no regard to who a community is and no
+  say in how it runs. It holds alike for a community in a place and a group online. A contact
+  is given a fair time to answer, with no fixed periods. The record grounds, what is not
   judged, and when a listing's notice comes off follow. A change is a dated edit of the text.
   Who receives a record and how existing contacts accept the standard are not built.
 
@@ -122,7 +124,8 @@ be monitored; updating the text does not provision mail or automate deletion req
   weighed in its details, doubt favors the listing, and finding that one falls short takes every
   director's agreement. This replaces the decision of 2026-12-04 that a contact's beliefs are
   their own; the welcome without payment, devotion to a person or pressure stays, and so do the
-  record grounds and the periods. The page says "every director", not a number, since the bylaws
+  record grounds. The fixed periods (14 days to answer, six months to ask again, 30 days of
+  silence) are gone as arbitrary: a contact has a fair time to answer. The page says "every director", not a number, since the bylaws
   allow three to seven.
 
 ## Reading and navigation

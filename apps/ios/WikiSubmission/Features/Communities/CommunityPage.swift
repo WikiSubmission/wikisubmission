@@ -1023,8 +1023,8 @@ struct FoldTitle: View {
   }
 }
 
-/// A region's name with how many places it holds straight after it, centered on the name's
-/// height: the bare number in the name's own role drawn a little smaller, so the two heights
+/// A region's name with how many places it holds straight after it, on the name's baseline:
+/// the bare number in the name's own role drawn a little smaller, so the two heights
 /// nearly meet, in the light weight and the third ink, close to the name, so it belongs to the
 /// title without competing with it: on Explore, on Communities and in the
 /// sheet of every community. A vicinity counts once, as it is one card (`Community.listed`).
@@ -1034,14 +1034,32 @@ struct RegionTitle: View {
   var role = WSTokens.Role.title
 
   var body: some View {
-    HStack(alignment: .center, spacing: WSTokens.Space.xs) {
+    HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
       Text(title).role(role).foregroundStyle(WSTokens.Color.ink1)
       Text(verbatim: count.formatted())
         .role(role, weight: .light)
         .foregroundStyle(WSTokens.Color.ink3)
         // Relative to whichever name it follows, which no one role can say.
-        .scaleEffect(0.85, anchor: .leading)
+        .scaleEffect(0.85, anchor: .bottomLeading)
     }
+  }
+
+  /// A region in one plain line, under its name whether it is open or folded: "11 places, 16
+  /// people to reach and 12 gatherings", and "9 places in 6 countries, ..." where it holds more
+  /// than one country. A part that counts nothing is left out. The site says it in the same words
+  /// (`areaSummary`).
+  @MainActor static func summary(of items: [Community]) -> String {
+    let places = Community.listed(items).count
+    guard places > 0 else { return "" }
+    let countries = Set(items.map(\.country).filter { !$0.isEmpty }).count
+    let people = items.reduce(0) { $0 + $1.contactCount }
+    let gatherings = items.reduce(0) { $0 + $1.gatherings.count }
+    var first = places == 1 ? String(localized: "1 place") : String(localized: "\(places.formatted()) places")
+    if countries > 1 { first = String(localized: "\(first) in \(countries.formatted()) countries") }
+    var parts = [first]
+    if people > 0 { parts.append(people == 1 ? String(localized: "1 person to reach") : String(localized: "\(people.formatted()) people to reach")) }
+    if gatherings > 0 { parts.append(gatherings == 1 ? String(localized: "1 gathering") : String(localized: "\(gatherings.formatted()) gatherings")) }
+    return Community.Meetup.listed(parts)
   }
 
   /// The heading as VoiceOver says it: "Canada, 4 places".

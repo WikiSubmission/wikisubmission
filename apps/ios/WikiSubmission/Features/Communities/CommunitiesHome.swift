@@ -1197,7 +1197,7 @@ struct CommunitiesHome: View {
             // Sweden's.
             ForEach(groups, id: \.title) { region in
               let open = !turned.contains(region.title)
-              regionHeader(region.title, count: Community.listed(region.items).count, open: open)
+              regionHeader(region.title, items: region.items, open: open)
                 .listRowInsets(EdgeInsets(top: WSTokens.Space.md, leading: margin, bottom: WSTokens.Space.xs, trailing: WSTokens.Space.pageMargin))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -1355,23 +1355,31 @@ struct CommunitiesHome: View {
 
   /// A region's name in the title's size, as the site's area titles stand (`FoldTitle`), with the
   /// chevron at its end that folds its communities away and opens them again, and after the
-  /// name how many places it holds (`RegionTitle`).
-  private func regionHeader(_ title: String, count: Int, open: Bool) -> some View {
-    Button {
+  /// name how many places it holds (`RegionTitle`). Close beneath the name, the region in one plain
+  /// line (`RegionTitle.summary`), which stays while the region is folded.
+  private func regionHeader(_ title: String, items: [Community], open: Bool) -> some View {
+    let count = Community.listed(items).count
+    let summary = RegionTitle.summary(of: items)
+    return Button {
       withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
         if turned.contains(title) { turned.remove(title) } else { turned.insert(title) }
       }
     } label: {
-      HStack {
-        RegionTitle(title: title, count: count)
-        Spacer(minLength: WSTokens.Space.sm)
-        FoldChevron(open: open)
+      VStack(alignment: .leading, spacing: 0) {
+        HStack {
+          RegionTitle(title: title, count: count)
+          Spacer(minLength: WSTokens.Space.sm)
+          FoldChevron(open: open)
+        }
+        if !summary.isEmpty {
+          Text(summary).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
+        }
       }
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(.isHeader)
-    .accessibilityLabel(RegionTitle.spoken(title, count))
+    .accessibilityLabel(summary.isEmpty ? RegionTitle.spoken(title, count) : "\(title), \(summary)")
     .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
     .accessibilityHint(open ? String(localized: "Folds this region away") : String(localized: "Shows this region"))
   }

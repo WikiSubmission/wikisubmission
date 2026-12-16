@@ -20,9 +20,10 @@ The introduction and the appendices are wide, quiet cards in two rows, read down
 turn, the introduction over appendix 1, then 2 over 3, as the suras' columns read
 (`DocumentShelf`): on the card's surface, a small upright thumb of
 the painting, 52 wide, with the appendix's number on it as a sura's row carries its own (`Thumb`),
-then the title, whole on two lines at most, and the opening words (`preview`, read with
-`getDocuments`) in the third ink on two lines, two columns to a wide screen. A row's cards stand
-at one height. The introduction has no number, and with no stored preview it opens on its first
+then the title, whole, and the opening words (`preview`, read with `getDocuments`) in the third
+ink, two columns to a wide screen. On the site the two share three lines, so a title on two leaves
+the words one, and a row's cards stand at one height with no empty line at the foot. The apps keep
+room for two lines of each. The introduction has no number, and with no stored preview it opens on its first
 paragraph.
 
 A thumb is the plain fill until its painting has loaded: no number and no shade stand on the
@@ -410,8 +411,8 @@ in one vocabulary for every document, set in one column of the reading measure:
 ### Errors
 
 The reader catches errors inside the sheet and reports them to Sentry. Like the rest of the
-site, it reloads the current address once if a code file fails to load, as can happen in a tab
-left open across a release. If that happens again within 30 seconds or the browser blocks
+site, it reloads the current address once if a code file fails to load, or if the tab has mixed
+the code of two releases, as can happen in a tab left open across one. If that happens again within 30 seconds or the browser blocks
 session storage, Try again lets the reader reload by hand. For other errors, Try again asks
 the server for the page again (`retry`) and leaves the sheet in place.
 
@@ -436,6 +437,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-15: The site's appendix cards share three lines between the title and the words. Four
+  titles wrap to two lines on a narrow screen, and with two lines of words kept under them every
+  other card in the rows stood a line taller than it needed. The apps reserve that line by design
+  and were left as they are.
 - 2026-12-15: As Sarim asked, the appendices' wide paintings, which read as too big and glaring,
   became quiet cards of their words beside a small upright painting, on all three platforms, a
   third as tall. A thumb's placeholder is the plain fill alone on all three: the number's shade

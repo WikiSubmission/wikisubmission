@@ -97,12 +97,15 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
       <Thumb shape="cover" number={d.number}>
         <DocumentArtwork id={d.key} number={d.number} width={CARD_THUMB_WIDTH} />
       </Thumb>
-      <span className="flex min-w-0 flex-1 flex-col gap-xs">
-        <Text as="span" font="label" className="line-clamp-2">
+      {/* Three lines in all, shared: a title on one leaves the words two, a title on two leaves
+          them one. A row's cards stand at one height, so a longest title two lines over words on
+          two left every other card an empty line at its foot. */}
+      <span className="line-clamp-3 min-w-0 flex-1">
+        <Text as="span" font="label" className="block">
           {d.title}
         </Text>
         {d.preview ? (
-          <Text as="span" font="subhead" color="tertiary" className="line-clamp-2">
+          <Text as="span" font="subhead" color="tertiary" className="mt-xs block">
             {d.preview}
           </Text>
         ) : null}

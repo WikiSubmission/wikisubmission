@@ -1130,10 +1130,6 @@ struct CommunitiesHome: View {
     var id: String { focus.map { "area-\($0)" } ?? "all" }
   }
 
-  /// A row of more than this many cards, twice what a phone shows at once, ends on See all on
-  /// Explore, whose regions carry no sentence, since the rest of a long row is reached only by scrolling it (the site's `LONG`).
-  static let long = 6
-
   /// Every region with communities, the person's own first, then by how near each stands.
   private func regions(_ all: [Community]) -> [(title: String, items: [Community])] {
     Community.byNearness(
@@ -1378,7 +1374,7 @@ struct CommunitiesHome: View {
   }
 
   /// A region's sentence with "9 more" as a link, which the header's own handler opens.
-  private static func sentence(_ summary: RegionTitle.Summary) -> AttributedString {
+  static func sentence(_ summary: RegionTitle.Summary) -> AttributedString {
     var words = AttributedString(summary.before)
     if summary.more > 0 {
       var rest = AttributedString(summary.rest)

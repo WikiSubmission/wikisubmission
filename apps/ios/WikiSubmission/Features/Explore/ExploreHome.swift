@@ -383,6 +383,9 @@ struct ExploreHome: View {
                     // its state, as Communities' own rows have it.
                     let named = !Community.isCountryArea(of: region.items)
                     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+                      // The name, and close beneath it the region in one plain line, as
+                      // Communities' own regions carry it, open or folded.
+                      VStack(alignment: .leading, spacing: 0) {
                       Button {
                         Packs.engaged()
                         withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
@@ -405,10 +408,24 @@ struct ExploreHome: View {
                       .accessibilityAddTraits(.isHeader)
                       .accessibilityLabel(region.title)
                       .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
+                      // Outside the heading's button, so "9 more" is a link of its own: it raises
+                      // the region's full list (`CommunitySearch`).
+                      if let summary = RegionTitle.summary(of: region.items) {
+                        Text(CommunitiesHome.sentence(summary))
+                          .role(WSTokens.Role.body, weight: .light)
+                          .foregroundStyle(WSTokens.Color.ink2)
+                          .environment(\.openURL, OpenURLAction { _ in
+                            Packs.engaged()
+                            seeingAll = CommunitiesHome.Directory(focus: id)
+                            return .handled
+                          })
+                          .pageMargins()
+                      }
+                      }
                       if open {
                         // Communities that share a vicinity are one card, as the site's shelves
                         // set them (`listedPlaces`), opening the vicinity, or its one place.
-                        // Every card measured, so See all stands under them as regions open.
+                        // Every card measured, so the row keeps its height as regions open.
                         Shelf(size: .cards, even: true) {
                           ForEach(Community.listed(region.items)) { listed in
                             switch listed {
@@ -433,20 +450,6 @@ struct ExploreHome: View {
                               .shelfItem(.cards)
                             }
                           }
-                        }
-                        if Community.listed(region.items).count > CommunitiesHome.long {
-                          // See all under a long row, as Communities ends one (`CommunitySearch`).
-                          Button {
-                            Packs.engaged()
-                            seeingAll = CommunitiesHome.Directory(focus: Community.areaID(of: region.items))
-                          } label: {
-                            HStack(spacing: WSTokens.Space.xs) {
-                              Text("See all")
-                              Image(systemName: "chevron.right").imageScale(.small)
-                            }
-                          }
-                          .glassAction(size: .small)
-                          .pageMargins()
                         }
                       }
                     }

@@ -1,4 +1,4 @@
-import { ChevronGlyph, HStack, NavLink, Text, VStack } from "@ws/ui";
+import { Band, Bands, ChevronGlyph, HStack, NavLink, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { TRACKS_HREF } from "../../lib/music";
 import type { Artist, Track } from "../../lib/music/catalog";
@@ -68,28 +68,37 @@ export function MusicSections({
   artists: Artist[];
   tracks: Track[];
 }) {
-  return (
-    <VStack spacing="xl">
-      <MusicHead featured={featured} tracks={tracks} favorites={genres !== undefined} />
-      {/* On all of Music, the heading is the way to every track as a list; a genre's page holds
-          its own tracks whole in the shelf. */}
-      <MusicSection
-        id="music-tracks"
-        title="Tracks"
-        {...(genres !== undefined ? { href: TRACKS_HREF } : {})}
-      >
-        <TrackShelf tracks={tracks} label="Tracks" />
+  // The page in alternating stripes, each section one, counted as they stand.
+  const stripes = [
+    <MusicHead key="head" featured={featured} tracks={tracks} favorites={genres !== undefined} />,
+    // On all of Music, the heading is the way to every track as a list; a genre's page holds its
+    // own tracks whole in the shelf.
+    <MusicSection
+      key="tracks"
+      id="music-tracks"
+      title="Tracks"
+      {...(genres !== undefined ? { href: TRACKS_HREF } : {})}
+    >
+      <TrackShelf tracks={tracks} label="Tracks" />
+    </MusicSection>,
+    genres?.length ? (
+      <MusicSection key="genres" id="music-genres" title="Genres">
+        <GenreShelf genres={genres} />
       </MusicSection>
-      {genres?.length ? (
-        <MusicSection id="music-genres" title="Genres">
-          <GenreShelf genres={genres} />
-        </MusicSection>
-      ) : null}
-      {artists.length ? (
-        <MusicSection id="music-artists" title="Artists">
-          <ArtistShelf artists={artists} />
-        </MusicSection>
-      ) : null}
-    </VStack>
+    ) : null,
+    artists.length ? (
+      <MusicSection key="artists" id="music-artists" title="Artists">
+        <ArtistShelf artists={artists} />
+      </MusicSection>
+    ) : null,
+  ].filter((stripe) => stripe !== null);
+  return (
+    <Bands>
+      {stripes.map((stripe, index) => (
+        <Band key={stripe.key} index={index}>
+          {stripe}
+        </Band>
+      ))}
+    </Bands>
   );
 }

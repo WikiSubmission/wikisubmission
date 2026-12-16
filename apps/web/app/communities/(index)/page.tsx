@@ -1,4 +1,4 @@
-import { Page, PageHeader, Text, VStack } from "@ws/ui";
+import { Band, Bands, Page, PageHeader, Text } from "@ws/ui";
 import { COMMUNITIES_DESCRIPTION, COMMUNITIES_LEDE } from "../../../content/communities";
 import {
   communityAreas,
@@ -56,7 +56,8 @@ export default async function Communities() {
   return (
     <Page header={<PageHeader title="Communities" lede={COMMUNITIES_LEDE} />} backdrop="town">
       <JsonLd page={meta} />
-      <VStack spacing="xl">
+      {/* Each area a stripe of its own, alternating. */}
+      <Bands>
         {areas.length ? (
           <NearAreas
             areas={areas}
@@ -67,12 +68,18 @@ export default async function Communities() {
             vicinities={vicinities}
           />
         ) : (
-          <Text color="secondary" width="reading">
-            No community is listed yet. The groups online are open now.
-          </Text>
+          <Band index={0}>
+            <Text color="secondary" width="reading">
+              No community is listed yet. The groups online are open now.
+            </Text>
+          </Band>
         )}
-        <CommunitiesNotice />
-      </VStack>
+        {/* The notice closes the last area's stripe, on its ground, rather than taking one of its
+            own. */}
+        <Band index={Math.max(areas.length - 1, 0)} className="pt-0">
+          <CommunitiesNotice />
+        </Band>
+      </Bands>
     </Page>
   );
 }

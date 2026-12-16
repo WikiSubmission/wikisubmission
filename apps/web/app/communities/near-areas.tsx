@@ -1,6 +1,6 @@
 "use client";
 
-import { type GeometryTone, VStack } from "@ws/ui";
+import { Band, type GeometryTone, VStack } from "@ws/ui";
 import { useState } from "react";
 import { AreaSentence, FoldTitle } from "../../components/communities/fold-title";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
@@ -102,7 +102,7 @@ export function NearAreas({
       if (!next.delete(area)) next.add(area);
       return next;
     });
-  return ordered.map((g) => {
+  return ordered.map((g, index) => {
     const open = !folded.has(g.area);
     const id = `area-${g.area || "elsewhere"}`;
     const countries = byCountry(g.rows, here, own, viewpoint.country);
@@ -110,60 +110,63 @@ export function NearAreas({
     const shown = countries.flatMap(([, rows]) => rows);
     const places = listedPlaces(shown, vicinities);
     return (
-      // The rows a small step under the title, close as the app's regions keep theirs.
-      <VStack key={g.area || "elsewhere"} as="section" spacing="sm" aria-labelledby={`${id}-title`}>
-        <FoldTitle
-          id={`${id}-title`}
-          controls={id}
-          open={open}
-          onToggle={() => fold(g.area)}
-          count={places.length}
-          summary={
-            <AreaSentence
-              // Each community by its own name, never the vicinity a tile gathers it under. An
-              // area of many countries says each one's country in brackets; a country's own does not.
-              summary={areaSummary(
-                shown.map((c) => (g.country ? c.name : placed(c.name, countryName(c.country)))),
-              )}
-              {...(g.area ? { href: areaHref(g.area) } : {})}
-            />
-          }
-        >
-          {g.title}
-        </FoldTitle>
-        <VStack id={id} spacing="lg" hidden={!open}>
-          {g.country ? (
-            countries.map(([country, rows]) => (
+      // Each area a stripe of the page, alternating; the rows a small step under the title, close
+      // as the app's regions keep theirs.
+      <Band key={g.area || "elsewhere"} index={index}>
+        <VStack as="section" spacing="sm" aria-labelledby={`${id}-title`}>
+          <FoldTitle
+            id={`${id}-title`}
+            controls={id}
+            open={open}
+            onToggle={() => fold(g.area)}
+            count={places.length}
+            summary={
+              <AreaSentence
+                // Each community by its own name, never the vicinity a tile gathers it under. An
+                // area of many countries says each one's country in brackets; a country's own does not.
+                summary={areaSummary(
+                  shown.map((c) => (g.country ? c.name : placed(c.name, countryName(c.country)))),
+                )}
+                {...(g.area ? { href: areaHref(g.area) } : {})}
+              />
+            }
+          >
+            {g.title}
+          </FoldTitle>
+          <VStack id={id} spacing="lg" hidden={!open}>
+            {g.country ? (
+              countries.map(([country, rows]) => (
+                <CountryShelf
+                  key={country || "none"}
+                  name={countryName(country) || "Elsewhere"}
+                  rows={rows}
+                  tone={g.tone}
+                  titled={countries.length > 1}
+                  near={near}
+                  own={own}
+                  vicinities={vicinities}
+                  area={g.area}
+                  areas={listed}
+                />
+              ))
+            ) : (
+              // An area of many countries is one row, a country's places kept together in it.
               <CountryShelf
-                key={country || "none"}
-                name={countryName(country) || "Elsewhere"}
-                rows={rows}
+                name={g.title}
+                rows={countries.flatMap(([, rows]) => rows)}
                 tone={g.tone}
-                titled={countries.length > 1}
+                titled={false}
+                named
                 near={near}
                 own={own}
                 vicinities={vicinities}
                 area={g.area}
                 areas={listed}
               />
-            ))
-          ) : (
-            // An area of many countries is one row, a country's places kept together in it.
-            <CountryShelf
-              name={g.title}
-              rows={countries.flatMap(([, rows]) => rows)}
-              tone={g.tone}
-              titled={false}
-              named
-              near={near}
-              own={own}
-              vicinities={vicinities}
-              area={g.area}
-              areas={listed}
-            />
-          )}
+            )}
+          </VStack>
         </VStack>
-      </VStack>
+      </Band>
     );
   });
 }

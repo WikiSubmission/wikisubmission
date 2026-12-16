@@ -38,7 +38,7 @@ export function AreaSentence({ summary, href }: { summary: AreaSummary | null; h
       {summary.before}
       {summary.more ? (
         href ? (
-          <TextLink font="subhead" href={href}>
+          <TextLink font="body" href={href}>
             {more}
           </TextLink>
         ) : (
@@ -106,7 +106,7 @@ export function FoldTitle({
   return (
     <div>
       {title}
-      <Text font="subhead" color="secondary">
+      <Text font="body" color="secondary" weight="light">
         {summary}
       </Text>
     </div>

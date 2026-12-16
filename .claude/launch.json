@@ -29,6 +29,26 @@
       "autoPort": false
     },
     {
+      "name": "web-code19",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd .claude/worktrees/code-19 && GOOGLE_MAPS_API_KEY=none PROD_AI_URL= PORT=3219 exec node ../../../deployment/scripts/dev-prod.mjs"
+      ],
+      "port": 3219,
+      "autoPort": false
+    },
+    {
+      "name": "ai-code19",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd .claude/worktrees/code-19 && PATH=\"$HOME/.deno/bin:$PATH\" AI_PORT=54331 AI_ALLOWED_ORIGINS=http://localhost:3219 AI_GUEST_SECRET=\"${AI_GUEST_SECRET:-$(openssl rand -hex 32)}\" exec pnpm db ai:serve"
+      ],
+      "port": 54331,
+      "autoPort": false
+    },
+    {
       "name": "ai",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["db", "ai:serve"],

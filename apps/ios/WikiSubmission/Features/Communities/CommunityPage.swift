@@ -1064,29 +1064,18 @@ struct RegionTitle: View {
   /// many more there are; three countries, then "and beyond". No region with no place has one. The
   /// site says it in the same words (`areaSummary`).
   @MainActor static func summary(of items: [Community]) -> Summary? {
-    // Each community by its own name, never the vicinity a card gathers it under.
+    // Each community by its own name, never the vicinity a card gathers it under. A region of
+    // many countries says each one's country in brackets; a country's own is titled with it.
+    let own = Community.isCountryArea(of: items)
     var places: [String] = []
-    for name in items.map(\.city) where !name.isEmpty && !places.contains(name) { places.append(name) }
-    guard !places.isEmpty else { return nil }
-    var countries: [String] = []
-    // A country's own region is titled with it, so the sentence does not say it again.
-    if !Community.isCountryArea(of: items) {
-      for name in items.map(\.countryName) where !name.isEmpty && !countries.contains(name) { countries.append(name) }
+    for item in items where !item.city.isEmpty {
+      let name = own || item.countryName.isEmpty ? item.city : "\(item.city) (\(item.countryName))"
+      if !places.contains(name) { places.append(name) }
     }
-    let lands = countries.map { withArticle.contains($0) || $0.hasPrefix("United ") || $0.hasSuffix("Islands") ? String(localized: "the \($0)") : $0 }
-    let land = lands.count > 3
-      ? String(localized: "\(lands.prefix(3).joined(separator: ", ")) and beyond")
-      : Community.Meetup.listed(lands)
-    let after = land.isEmpty ? "." : String(localized: " in \(land).")
-    guard places.count > 5 else { return Summary(before: Community.Meetup.listed(places), more: 0, after: after) }
-    return Summary(before: String(localized: "\(places.prefix(5).joined(separator: ", ")) and "), more: places.count - 5, after: after)
+    guard !places.isEmpty else { return nil }
+    guard places.count > 5 else { return Summary(before: Community.Meetup.listed(places), more: 0, after: ".") }
+    return Summary(before: String(localized: "\(places.prefix(5).joined(separator: ", ")) and "), more: places.count - 5, after: ".")
   }
-
-  /// Countries English names with an article, beside those that begin "United" or end "Islands".
-  private static let withArticle: Set<String> = [
-    "Netherlands", "Philippines", "Bahamas", "Maldives", "Gambia", "Czech Republic", "Dominican Republic",
-    "Central African Republic",
-  ]
 
   /// The heading as VoiceOver says it: "Canada, 4 places".
   static func spoken(_ title: String, _ count: Int) -> String {

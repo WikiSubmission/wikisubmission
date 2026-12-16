@@ -131,27 +131,37 @@ fun SeeAll(onClick: () -> Unit) {
   GlassAction(stringResource(R.string.see_all), R.drawable.chevron_forward, onClick, Modifier.padding(horizontal = WSTokens.Space.pageMargin), after = true)
 }
 
+/** Countries English names with an article, beside those that begin "United" or end "Islands". */
+private val WITH_ARTICLE = setOf(
+  "Netherlands", "Philippines", "Bahamas", "Maldives", "Gambia", "Czech Republic", "Dominican Republic",
+  "Central African Republic",
+)
+
 /**
- * A region in one plain line: "11 places, 16 people to reach and 12 gatherings", and "9 places in 6
- * countries, ..." where it holds more than one country. A part that counts nothing is left out.
- * The site says it in the same words (`areaSummary`).
+ * A region in one plain sentence: its first places by name, then the country they are in.
+ * "Greater Los Angeles, San Francisco Bay Area, Tucson and more in the United States." Three
+ * places at most are named, then "and more"; a region of many countries names three, then "and
+ * beyond". No figures: the name carries the count. The site says it in the same words
+ * (`areaSummary`).
  */
 @Composable
 fun regionSummary(items: List<Community>, ref: CommunityReads.Reference): String {
-  val places = Community.listed(items, ref.vicinities).size
-  if (places == 0) return ""
-  val countries = items.map { it.country }.filter { it.isNotEmpty() }.toSet().size
-  val people = items.sumOf { ref.contactCounts[it.id] ?: 0 }
-  val gatherings = items.sumOf { it.gatherings().size }
-  val first = pluralStringResource(R.plurals.cm_sum_places, places, places).let {
-    if (countries > 1) stringResource(R.string.cm_sum_in_countries, it, countries) else it
+  val places = Community.listed(items, ref.vicinities).map {
+    when (it) {
+      is Community.Listed.One -> it.community.city
+      is Community.Listed.Several -> it.vicinity.title
+    }
   }
-  val parts = listOfNotNull(
-    first,
-    if (people > 0) pluralStringResource(R.plurals.cm_sum_people, people, people) else null,
-    if (gatherings > 0) pluralStringResource(R.plurals.cm_sum_gatherings, gatherings, gatherings) else null,
-  )
-  return if (parts.size < 2) parts.first() else stringResource(R.string.list_and, parts.dropLast(1).joinToString(", "), parts.last())
+  if (places.isEmpty()) return ""
+  val lands = items.map { it.countryName }.filter { it.isNotEmpty() }.distinct().map {
+    if (it in WITH_ARTICLE || it.startsWith("United ") || it.endsWith("Islands")) stringResource(R.string.cm_sum_the, it) else it
+  }
+  @Composable
+  fun joined(words: List<String>) =
+    if (words.size < 2) words.firstOrNull().orEmpty() else stringResource(R.string.list_and, words.dropLast(1).joinToString(", "), words.last())
+  val named = if (places.size > 3) stringResource(R.string.cm_sum_more, places.take(3).joinToString(", ")) else joined(places)
+  val land = if (lands.size > 3) stringResource(R.string.cm_sum_beyond, lands.take(3).joinToString(", ")) else joined(lands)
+  return if (land.isEmpty()) stringResource(R.string.cm_sum_alone, named) else stringResource(R.string.cm_sum_in, named, land)
 }
 
 /**

@@ -382,8 +382,6 @@ struct ExploreHome: View {
                     // In a region of many countries a card says its country where it would say
                     // its state, as Communities' own rows have it.
                     let named = !Community.isCountryArea(of: region.items)
-                    // How many places the region holds, after its name (`RegionTitle`).
-                    let count = Community.listed(region.items).count
                     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
                       Button {
                         Packs.engaged()
@@ -392,7 +390,7 @@ struct ExploreHome: View {
                         }
                       } label: {
                         HStack {
-                          RegionTitle(title: region.title, count: count, role: WSTokens.Role.heading)
+                          RegionTitle(title: region.title, role: WSTokens.Role.heading)
                           Spacer(minLength: WSTokens.Space.sm)
                           Image(systemName: "chevron.down")
                             .role(WSTokens.Role.heading, weight: .semibold)
@@ -405,7 +403,7 @@ struct ExploreHome: View {
                       .buttonStyle(.plain)
                       .pageMargins()
                       .accessibilityAddTraits(.isHeader)
-                      .accessibilityLabel(RegionTitle.spoken(region.title, count))
+                      .accessibilityLabel(region.title)
                       .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
                       if open {
                         // Communities that share a vicinity are one card, as the site's shelves

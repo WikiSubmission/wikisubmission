@@ -128,8 +128,8 @@ struct CommunitySearch: View {
     }
   }
 
-  /// A region's title in the heading's role, its flag before it where it is one country's own, and
-  /// after it how many places it shows (`RegionTitle`), with the chevron at its end that folds its communities away and opens them again, as Communities
+  /// A region's title in the heading's role, its flag before it where it is one country's own,
+  /// with the chevron at its end that folds its communities away and opens them again, as Communities
   /// sets its regions.
   private func header(_ region: Region, open: Bool) -> some View {
     Button {
@@ -141,7 +141,7 @@ struct CommunitySearch: View {
         if let code = Community.flagCountry(of: region.items) {
           FlagImage(url: Community.flag(code), width: WSTokens.Icon.lg)
         }
-        RegionTitle(title: region.title, count: Community.listed(region.items).count, role: WSTokens.Role.heading).textCase(nil)
+        RegionTitle(title: region.title, role: WSTokens.Role.heading).textCase(nil)
         Spacer(minLength: WSTokens.Space.sm)
         FoldChevron(open: open)
       }
@@ -149,7 +149,7 @@ struct CommunitySearch: View {
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(.isHeader)
-    .accessibilityLabel(RegionTitle.spoken(region.title, Community.listed(region.items).count))
+    .accessibilityLabel(region.title)
     .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
   }
 

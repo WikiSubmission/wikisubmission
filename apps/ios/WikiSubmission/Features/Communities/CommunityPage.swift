@@ -1023,25 +1023,14 @@ struct FoldTitle: View {
   }
 }
 
-/// A region's name with how many places it holds straight after it, on the name's baseline:
-/// the bare number in the name's own role drawn a little smaller, so the two heights
-/// nearly meet, in the light weight and the third ink, close to the name, so it belongs to the
-/// title without competing with it: on Explore, on Communities and in the
-/// sheet of every community. A vicinity counts once, as it is one card (`Community.listed`).
+/// A region's name, on Explore, on Communities and in the sheet of every community, and the
+/// sentence that says it in plain words (`summary`).
 struct RegionTitle: View {
   let title: String
-  let count: Int
   var role = WSTokens.Role.title
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
-      Text(title).role(role).foregroundStyle(WSTokens.Color.ink1)
-      Text(verbatim: count.formatted())
-        .role(role, weight: .light)
-        .foregroundStyle(WSTokens.Color.ink3)
-        // Relative to whichever name it follows, which no one role can say.
-        .scaleEffect(0.85, anchor: .bottomLeading)
-    }
+    Text(title).role(role).foregroundStyle(WSTokens.Color.ink1)
   }
 
   /// A region's sentence in the parts a screen sets: the words before the count of the rest, how
@@ -1075,11 +1064,6 @@ struct RegionTitle: View {
     guard !places.isEmpty else { return nil }
     guard places.count > 5 else { return Summary(before: Community.Meetup.listed(places), more: 0, after: "") }
     return Summary(before: String(localized: "\(places.prefix(5).joined(separator: ", ")) and "), more: places.count - 5, after: "")
-  }
-
-  /// The heading as VoiceOver says it: "Canada, 4 places".
-  static func spoken(_ title: String, _ count: Int) -> String {
-    count == 1 ? String(localized: "\(title), 1 place") : String(localized: "\(title), \(count.formatted()) places")
   }
 }
 

@@ -1341,11 +1341,9 @@ struct CommunitiesHome: View {
   }
 
   /// A region's name in the title's size, as the site's area titles stand (`FoldTitle`), with the
-  /// chevron at its end that folds its communities away and opens them again, and after the
-  /// name how many places it holds (`RegionTitle`). Close beneath the name, the region in one plain
-  /// line (`RegionTitle.summary`), which stays while the region is folded.
+  /// chevron at its end that folds its communities away and opens them again. Close
+  /// beneath the name, the region in one plain line (`RegionTitle.summary`), which stays while the region is folded.
   private func regionHeader(_ title: String, items: [Community], open: Bool) -> some View {
-    let count = Community.listed(items).count
     let summary = RegionTitle.summary(of: items)
     return VStack(alignment: .leading, spacing: 0) {
       Button {
@@ -1354,7 +1352,7 @@ struct CommunitiesHome: View {
         }
       } label: {
         HStack {
-          RegionTitle(title: title, count: count)
+          RegionTitle(title: title)
           Spacer(minLength: WSTokens.Space.sm)
           FoldChevron(open: open)
         }
@@ -1362,7 +1360,7 @@ struct CommunitiesHome: View {
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(.isHeader)
-      .accessibilityLabel(RegionTitle.spoken(title, count))
+      .accessibilityLabel(title)
       .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
       .accessibilityHint(open ? String(localized: "Folds this region away") : String(localized: "Shows this region"))
       // Outside the heading's button, so "9 more" is a link of its own: it opens the region's

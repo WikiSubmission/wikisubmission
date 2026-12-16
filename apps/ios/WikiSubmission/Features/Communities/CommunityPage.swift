@@ -1044,23 +1044,36 @@ struct RegionTitle: View {
     }
   }
 
-  /// A region in one plain line, under its name whether it is open or folded: "11 places, 16
-  /// people to reach and 12 gatherings", and "9 places in 6 countries, ..." where it holds more
-  /// than one country. A part that counts nothing is left out. The site says it in the same words
-  /// (`areaSummary`).
+  /// A region in one plain sentence, under its name whether it is open or folded: its first
+  /// places by name, then the country they are in. "Greater Los Angeles, San Francisco Bay Area,
+  /// Tucson and more in the United States." Three places at most are named, then "and more"; a
+  /// region of many countries names three, then "and beyond". No figures: the name carries the
+  /// count. The site says it in the same words (`areaSummary`).
   @MainActor static func summary(of items: [Community]) -> String {
-    let places = Community.listed(items).count
-    guard places > 0 else { return "" }
-    let countries = Set(items.map(\.country).filter { !$0.isEmpty }).count
-    let people = items.reduce(0) { $0 + $1.contactCount }
-    let gatherings = items.reduce(0) { $0 + $1.gatherings.count }
-    var first = places == 1 ? String(localized: "1 place") : String(localized: "\(places.formatted()) places")
-    if countries > 1 { first = String(localized: "\(first) in \(countries.formatted()) countries") }
-    var parts = [first]
-    if people > 0 { parts.append(people == 1 ? String(localized: "1 person to reach") : String(localized: "\(people.formatted()) people to reach")) }
-    if gatherings > 0 { parts.append(gatherings == 1 ? String(localized: "1 gathering") : String(localized: "\(gatherings.formatted()) gatherings")) }
-    return Community.Meetup.listed(parts)
+    let places = Community.listed(items).map { place in
+      switch place {
+      case .community(let community): community.city
+      case .vicinity(let vicinity, _): vicinity.title
+      }
+    }
+    guard !places.isEmpty else { return "" }
+    var countries: [String] = []
+    for name in items.map(\.countryName) where !name.isEmpty && !countries.contains(name) { countries.append(name) }
+    let lands = countries.map { withArticle.contains($0) || $0.hasPrefix("United ") || $0.hasSuffix("Islands") ? String(localized: "the \($0)") : $0 }
+    let named = places.count > 3
+      ? String(localized: "\(places.prefix(3).joined(separator: ", ")) and more")
+      : Community.Meetup.listed(places)
+    let land = lands.count > 3
+      ? String(localized: "\(lands.prefix(3).joined(separator: ", ")) and beyond")
+      : Community.Meetup.listed(lands)
+    return land.isEmpty ? String(localized: "\(named).") : String(localized: "\(named) in \(land).")
   }
+
+  /// Countries English names with an article, beside those that begin "United" or end "Islands".
+  private static let withArticle: Set<String> = [
+    "Netherlands", "Philippines", "Bahamas", "Maldives", "Gambia", "Czech Republic", "Dominican Republic",
+    "Central African Republic",
+  ]
 
   /// The heading as VoiceOver says it: "Canada, 4 places".
   static func spoken(_ title: String, _ count: Int) -> String {

@@ -19,7 +19,7 @@ export const metadata = pageMeta(meta);
 
 export default function Scripture() {
   return (
-    <Page header={<PageHeader title={group.label} />}>
+    <Page header={<PageHeader title={group.label} />} backdrop="meridians">
       <JsonLd page={meta} />
       <GroupDirectory group={group} />
     </Page>

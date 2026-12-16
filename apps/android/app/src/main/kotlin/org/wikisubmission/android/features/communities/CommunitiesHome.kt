@@ -132,43 +132,36 @@ fun SeeAll(onClick: () -> Unit) {
   GlassAction(stringResource(R.string.see_all), R.drawable.chevron_forward, onClick, Modifier.padding(horizontal = WSTokens.Space.pageMargin), after = true)
 }
 
-/** Countries English names with an article, beside those that begin "United" or end "Islands". */
-private val WITH_ARTICLE = setOf(
-  "Netherlands", "Philippines", "Bahamas", "Maldives", "Gambia", "Czech Republic", "Dominican Republic",
-  "Central African Republic",
-)
-
 /**
- * A region in one plain sentence: its first communities by their own names, never a vicinity's,
- * and in a region of many countries, where they are. "Los Angeles, Irvine, San Jose, Tucson,
- * Phoenix and 6 more." under United States, "Pristina and Stockholm in Kosovo and Sweden." under Europe. Five
- * communities at most are named, then how many more there are, a link that opens the region's full
- * list (`onMore`), as See all does; three countries, then "and beyond". No figures but that one.
- * Null for a region with no place. The site says it in the same words (`areaSummary`).
+ * A region in one plain sentence: its first communities by their own names, never a vicinity's.
+ * "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more." under United States. In a region of
+ * many countries each is followed by its country in brackets: "Pristina (Kosovo) and Stockholm
+ * (Sweden)." under Europe. Five communities at most are named, then how many more there are, a
+ * link that opens the region's full list (`onMore`), as See all does. Null for a region with no
+ * place. The site says it in the same words (`areaSummary`).
  */
 @Composable
 fun regionSummary(items: List<Community>, ref: CommunityReads.Reference, onMore: () -> Unit): AnnotatedString? {
-  // Each community by its own name, never the vicinity a card gathers it under.
-  val places = items.map { it.city }.filter { it.isNotEmpty() }.distinct()
+  // A country's own region is titled with it, so only a region of many says each one's country.
+  val own = Community.isCountryArea(items, ref.areas)
+  val places =
+    items.filter { it.city.isNotEmpty() }
+      .map { if (own || it.countryName.isEmpty()) it.city else stringResource(R.string.cm_sum_placed, it.city, it.countryName) }
+      .distinct()
   if (places.isEmpty()) return null
-  // A country's own region is titled with it, so the sentence does not say it again.
-  val countries = if (Community.isCountryArea(items, ref.areas)) emptyList() else items.map { it.countryName }
-  val lands = countries.filter { it.isNotEmpty() }.distinct().map {
-    if (it in WITH_ARTICLE || it.startsWith("United ") || it.endsWith("Islands")) stringResource(R.string.cm_sum_the, it) else it
-  }
-  @Composable
-  fun joined(words: List<String>) =
-    if (words.size < 2) words.firstOrNull().orEmpty() else stringResource(R.string.list_and, words.dropLast(1).joinToString(", "), words.last())
-  val land = if (lands.size > 3) stringResource(R.string.cm_sum_beyond, lands.take(3).joinToString(", ")) else joined(lands)
-  val after = if (land.isEmpty()) "." else stringResource(R.string.cm_sum_in, land)
   val more = places.size - 5
-  val before = if (more > 0) stringResource(R.string.cm_sum_and, places.take(5).joinToString(", ")) else joined(places)
+  val before =
+    when {
+      more > 0 -> stringResource(R.string.cm_sum_and, places.take(5).joinToString(", "))
+      places.size < 2 -> places.first()
+      else -> stringResource(R.string.list_and, places.dropLast(1).joinToString(", "), places.last())
+    }
   val rest = if (more > 0) stringResource(R.string.cm_sum_more, more) else ""
   val style = linkStyle()
   return buildAnnotatedString {
     append(before)
     if (more > 0) withLink(LinkAnnotation.Clickable("more", style) { onMore() }) { append(rest) }
-    append(after)
+    append(".")
   }
 }
 

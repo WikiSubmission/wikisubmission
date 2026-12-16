@@ -81,9 +81,7 @@
   </plurals>
   <string name="cm_sum_and">"%1$s and "</string>
   <string name="cm_sum_more">%1$d more</string>
-  <string name="cm_sum_beyond">%1$s and beyond</string>
-  <string name="cm_sum_the">the %1$s</string>
-  <string name="cm_sum_in">" in %1$s."</string>
+  <string name="cm_sum_placed">%1$s (%2$s)</string>
   <string name="collapsed">Collapsed</string>
   <string name="translation">Translation</string>
   <string name="more_translations">More translations</string>

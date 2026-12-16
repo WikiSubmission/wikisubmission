@@ -119,8 +119,13 @@ export function AllCommunities({
                   <HStack spacing="xs">
                     {/* The title names the country, so the flag says nothing more to a screen reader. */}
                     {flag ? <Flag country={flag} name="" /> : null}
-                    <Text as="h3" id={heading} font="heading" className="min-w-0 flex-1">
-                      {a.title}
+                    <Text
+                      as="h3"
+                      id={heading}
+                      font="heading"
+                      className="flex min-w-0 flex-1 items-center gap-xs"
+                    >
+                      <span className="min-w-0">{a.title}</span>
                       <AreaCount font="heading" count={listedPlaces(a.rows, vicinities).length} />
                     </Text>
                   </HStack>

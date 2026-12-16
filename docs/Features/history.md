@@ -101,7 +101,7 @@ carries its own (`DismissBadge`), shown only while the card is pointed at or the
 keyboard's focus. A phone, which points at nothing, shows none: there a thing is forgotten in
 History. A card says what it is alone, as the app's does ("15:5-29", a search's words); the
 chips in the dock keep what it belongs to after it. A chat's x removes the chat from the account,
-asked first as the list of chats asks; the app's card offers no such action. Each thing looked at and each search
+asked first as the list of chats asks; the apps' cards offer Delete Chat when held, asked first too. Each thing looked at and each search
 stands once in Recent, at its latest, however often History holds it (`latestRecents`). A search
 kept from the communities' own field says Communities where another says its scope, and leads
 to the place opened from it, else to the communities, since it has no page of results

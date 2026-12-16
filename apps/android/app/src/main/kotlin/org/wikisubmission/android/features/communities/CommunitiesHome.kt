@@ -134,9 +134,9 @@ fun SeeAll(onClick: () -> Unit) {
 
 /**
  * A region in one plain sentence: its first communities by their own names, never a vicinity's.
- * "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more." under United States. In a region of
+ * "Los Angeles, Irvine, San Jose, Tucson, Phoenix and 6 more" under United States. In a region of
  * many countries each is followed by its country in brackets: "Pristina (Kosovo) and Stockholm
- * (Sweden)." under Europe. Five communities at most are named, then how many more there are, a
+ * (Sweden)" under Europe. Five communities at most are named, then how many more there are, a
  * link that opens the region's full list (`onMore`), as See all does. Null for a region with no
  * place. The site says it in the same words (`areaSummary`).
  */
@@ -161,7 +161,6 @@ fun regionSummary(items: List<Community>, ref: CommunityReads.Reference, onMore:
   return buildAnnotatedString {
     append(before)
     if (more > 0) withLink(LinkAnnotation.Clickable("more", style) { onMore() }) { append(rest) }
-    append(".")
   }
 }
 

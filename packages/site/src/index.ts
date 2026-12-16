@@ -367,7 +367,7 @@ const groups: SiteGroup[] = [
       {
         label: "Listing standard",
         href: site.listings,
-        description: "What every community listing agrees to, and when one comes off.",
+        description: "What every community listing is held to, and how one is decided.",
         status: "live",
       },
     ],

@@ -28,11 +28,15 @@ servers and AI providers. Rights that cannot lawfully be waived remain intact.
   points here. The page states the organization's position on Dr. Khalifa's translation (published
   as it was, unaltered, credited, never sold, in the belief that he meant it to reach everyone)
   and invites a rights holder to write. A change of that position is a dated edit of the text.
-- `/legal/listings`: what every listing on the communities pages agrees to, the only grounds on
-  which a contact is taken off (acts shown on a record, never a judgment of a person), what is
-  not judged, the notice and answer periods, and when a listing's notice comes off. A change is
-  a dated edit of the text. Who receives a record and how existing contacts accept the terms
-  are not built.
+- `/legal/listings`: what a listed community is held to. A listed space is open to a newcomer,
+  with no one placed in between, save a space kept for a listed community's members or a real
+  concern for safety. The standard is first about culture: a newcomer leaves treated well and
+  with respect. A community worships God alone and holds to God alone, the Last Day and a
+  righteous life, and the practices a listing names agree in general with Dr. Rashad Khalifa's
+  method. Doubt favors the listing, and one is declined or taken off under the standard only
+  when every director agrees. The record grounds, the notice and answer periods, what is not
+  judged, and when a listing's notice comes off follow. A change is a dated edit of the text.
+  Who receives a record and how existing contacts accept the standard are not built.
 
 ## How it works
 
@@ -111,11 +115,15 @@ be monitored; updating the text does not provision mail or automate deletion req
   name given for them, which can be given short; it had promised a first name and last initial,
   which the database made. A contact's name is theirs to give and to change, so the page shows
   it as kept (`docs/Features/communities.md`).
-- 2026-12-04: the Listing standard's terms stay broad and follow the bylaws' covenant (Article 1):
-  a welcome freely offered, no devotion to a person, no pressure to affirm a conclusion, and a
-  contact's beliefs their own, since the terms ask only how people are treated. This answers a
-  contact who read the hatred term as forbidding disowning idol worship. Verses are not cited
-  rule by rule. The grounds and periods did not change.
+- 2026-12-16: the Listing standard asks more than how people are treated. Listing is no longer
+  open to any community that asks: a listing meets a baseline of an open door, a culture of
+  respect toward a newcomer, and belief in God alone, the Last Day and a righteous life, with
+  named practices in general agreement with Dr. Rashad Khalifa's method. Interpretation is not
+  weighed in its details, doubt favors the listing, and finding that one falls short takes every
+  director's agreement. This replaces the decision of 2026-12-04 that a contact's beliefs are
+  their own; the welcome without payment, devotion to a person or pressure stays, and so do the
+  record grounds and the periods. The page says "every director", not a number, since the bylaws
+  allow three to seven.
 
 ## Reading and navigation
 

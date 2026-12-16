@@ -212,18 +212,18 @@ export const RIGHTS: Document = {
 };
 
 /**
- * What every listing on the communities pages agrees to, and the only grounds on which one comes
- * off. The grounds are acts shown on a record, never a judgment of a person, so the rule is
- * applied the same way to every listing. A change to a ground or a period is a change here, dated.
+ * What a community listed on the communities pages is held to: open to a newcomer, good to the
+ * people who reach out, and devoted to God alone, with the directors' unanimous agreement needed
+ * to find that one falls short.
  */
 export const LISTINGS: Document = {
   file: "apps/web/content/legal.ts",
   title: "Listing standard",
   description:
-    "What every community listed on WikiSubmission agrees to, the only grounds on which a listing is taken off, and what we do not judge.",
-  updated: "2026-12-04",
+    "What a community listed on WikiSubmission is held to: an open door, how people are treated, what it believes, and how a listing is decided.",
+  updated: "2026-12-16",
   summary:
-    "The communities pages are a directory, not an endorsement. This page says what every listing agrees to, the only grounds on which one is taken off, and what we do not judge.",
+    "The communities pages are a directory, not an endorsement. We list the communities that meet the standard on this page: open to a newcomer, good to the people who reach out, and devoted to God alone.",
   sections: [
     {
       title: "What a listing is",
@@ -234,41 +234,59 @@ export const LISTINGS: Document = {
     {
       title: "Who can be listed",
       paragraphs: [
-        "A contact person is a Submitter, agrees to be listed, gives details that are accurate and that a reader can reach them by, and accepts the terms below. Nothing else is asked.",
+        "A contact person is a Submitter, agrees to be listed, and gives details that are accurate and that a reader can reach them by. The community meets the standard below.",
+        "We do not list every community that asks. We list the ones that keep the culture we hope to see among Submitters everywhere.",
       ],
     },
     {
-      title: "The terms",
+      title: "Open to a newcomer",
       paragraphs: [
-        "A listing is a welcome, freely offered. Toward anyone who reaches out through it, a contact is kind and fair, does not call for violence or hatred against any person or group, and does not harass or threaten.",
+        "A listed space is open, and little stands between a newcomer and the people in it. A person reaches the community and takes part directly, with no one placed in between.",
+        "Two exceptions hold: a space kept for the members of a community listed here, and a real concern for people's safety.",
+      ],
+    },
+    {
+      title: "How people are treated",
+      paragraphs: [
+        "The standard is first about culture. A newcomer should leave knowing, at the least, that they were treated well and with respect.",
+        "Toward anyone who reaches out through a listing, a contact is kind and fair, does not call for violence or hatred against any person or group, and does not harass or threaten.",
         "A welcome carries no condition: no payment, no devotion to a person, and no pressure to affirm a conclusion. Each person is left free to verify and to decide.",
-        "A contact's beliefs are their own. The terms ask only how people are treated.",
+        "We cannot see every exchange and do not claim to regulate one. We state the standard so that where we stand is clear.",
+      ],
+    },
+    {
+      title: "Belief",
+      paragraphs: [
+        "A listed community worships God alone. At the least, it holds to belief in God alone, belief in the Last Day, and a righteous life.",
+        "Practices a listing names agree, in general, with the method Dr. Rashad Khalifa set out. We do not weigh minor differences. We do not list a community whose stated beliefs or practices plainly oppose it.",
+        "Doubt is settled in the listing's favor.",
+      ],
+    },
+    {
+      title: "How it is decided",
+      paragraphs: [
+        "Whether a listing meets a fair and reasonable baseline is for WikiSubmission's directors. A listing is declined or taken off under this standard only when every director agrees that it falls short. Without that agreement, the listing stands.",
+        "We write to the contact with the ground and the record, and they have 14 days to answer. A contact taken off may be listed again after six months by meeting the standard anew. The rule is the same for every listing.",
       ],
     },
     {
       title: "When a listing comes off",
       id: "grounds",
       paragraphs: [
-        "A contact is taken off only for one of these, shown on the record: a public statement by the contact that calls for violence or hatred against a person or group; harassment or threats against someone who reached out through the listing, shown in the messages themselves; a court's finding of violence or abuse; details that are false, or no answer from the contact within 30 days; or the contact's own request.",
-        "A community with another contact stays listed.",
+        "A listing comes off when the directors find, as above, that it no longer meets this standard.",
+        "A contact is also taken off for one of these, shown on the record: a public statement by the contact that calls for violence or hatred against a person or group; harassment or threats against someone who reached out through the listing, shown in the messages themselves; a court's finding of violence or abuse; details that are false, or no answer from the contact within 30 days; or the contact's own request. A community with another contact stays listed.",
       ],
     },
     {
       title: "What we do not judge",
       paragraphs: [
-        "We do not weigh an interpretation, a belief, a dispute between Submitters, a reputation, a tone or a manner, or anything from before a contact accepted these terms. We declare no one's standing before God. We do not watch listings or take reports of character. We act on a record sent to us, and only on the grounds above.",
-      ],
-    },
-    {
-      title: "How it is decided",
-      paragraphs: [
-        "We write to the contact with the ground and the record, and they have 14 days to answer. A contact taken off may be listed again after six months by accepting the terms anew. The rule is the same for every listing.",
+        "We do not weigh an interpretation in its details, a dispute between Submitters, a reputation, or anything from before a listing was made. We declare no one's standing before God. We do not watch listings. We act on what a listing says of itself and on a record sent to us.",
       ],
     },
     {
       title: "Listings we know",
       paragraphs: [
-        "A listing's page carries the notice that WikiSubmission does not represent it. The notice comes off only for a listing WikiSubmission runs or knows firsthand, and that listing is held to the same terms.",
+        "A listing's page carries the notice that WikiSubmission does not represent it. The notice comes off only for a listing WikiSubmission runs or knows firsthand, and that listing is held to the same standard.",
       ],
     },
     {

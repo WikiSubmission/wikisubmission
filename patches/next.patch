@@ -28,3 +28,51 @@ index 080d60cb20a57b7e81411c12ed16e41e1fdbf621..01c6a2860c529ce66e46fc02fe87126c
      'content-encoding',
      'transfer-encoding'
  ];
+diff --git a/dist/server/lib/cache-control.js b/dist/server/lib/cache-control.js
+--- a/dist/server/lib/cache-control.js
++++ b/dist/server/lib/cache-control.js
+@@ -9,14 +9,16 @@
+     }
+ });
+ const _constants = require("../../lib/constants");
+-function getCacheControlHeader({ revalidate, expire }) {
+-    const swrHeader = typeof revalidate === 'number' && expire !== undefined && revalidate < expire ? `, stale-while-revalidate=${expire - revalidate}` : '';
++function getCacheControlHeader({ revalidate }) {
++    // Patched (patches/next.patch): no stale-while-revalidate. It is meant for a CDN, but browsers
++    // obey it too, so for a year one could answer a navigation from its own cache with the data of
++    // an older build, whose scripts then ran beside the new build's.
+     if (revalidate === 0) {
+         return 'private, no-cache, no-store, max-age=0, must-revalidate';
+     } else if (typeof revalidate === 'number') {
+-        return `s-maxage=${revalidate}${swrHeader}`;
++        return `s-maxage=${revalidate}`;
+     }
+-    return `s-maxage=${_constants.CACHE_ONE_YEAR_SECONDS}${swrHeader}`;
++    return `s-maxage=${_constants.CACHE_ONE_YEAR_SECONDS}`;
+ }
+ 
+ //# sourceMappingURL=cache-control.js.map
+\ No newline at end of file
+diff --git a/dist/esm/server/lib/cache-control.js b/dist/esm/server/lib/cache-control.js
+--- a/dist/esm/server/lib/cache-control.js
++++ b/dist/esm/server/lib/cache-control.js
+@@ -1,12 +1,14 @@
+ import { CACHE_ONE_YEAR_SECONDS } from '../../lib/constants';
+-export function getCacheControlHeader({ revalidate, expire }) {
+-    const swrHeader = typeof revalidate === 'number' && expire !== undefined && revalidate < expire ? `, stale-while-revalidate=${expire - revalidate}` : '';
++export function getCacheControlHeader({ revalidate }) {
++    // Patched (patches/next.patch): no stale-while-revalidate. It is meant for a CDN, but browsers
++    // obey it too, so for a year one could answer a navigation from its own cache with the data of
++    // an older build, whose scripts then ran beside the new build's.
+     if (revalidate === 0) {
+         return 'private, no-cache, no-store, max-age=0, must-revalidate';
+     } else if (typeof revalidate === 'number') {
+-        return `s-maxage=${revalidate}${swrHeader}`;
++        return `s-maxage=${revalidate}`;
+     }
+-    return `s-maxage=${CACHE_ONE_YEAR_SECONDS}${swrHeader}`;
++    return `s-maxage=${CACHE_ONE_YEAR_SECONDS}`;
+ }
+ 
+ //# sourceMappingURL=cache-control.js.map
+\ No newline at end of file

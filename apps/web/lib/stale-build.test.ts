@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { afterEach, beforeEach, test } from "node:test";
 import { isStaleBuild, reloadStaleBuild } from "./stale-build.ts";
 
@@ -52,6 +53,33 @@ test("a file of the site's code that did not load is told from any other failure
   );
   assert.equal(isStaleBuild(new Error("Cannot read properties of undefined")), false);
   assert.equal(isStaleBuild("ChunkLoadError"), false);
+});
+
+test("no page tells a browser it may answer with an old build's copy", () => {
+  const { getCacheControlHeader } = createRequire(import.meta.url)(
+    "next/dist/server/lib/cache-control.js",
+  );
+  assert.equal(getCacheControlHeader({ revalidate: 300, expire: 31_536_000 }), "s-maxage=300");
+  // The build bundles this copy into the pages.
+  const bundled = new URL(
+    "../node_modules/next/dist/esm/server/lib/cache-control.js",
+    import.meta.url,
+  );
+  assert.doesNotMatch(readFileSync(bundled, "utf8"), /stale-while-revalidate=/);
+});
+
+test("code mixed from two builds is told as a stale build", () => {
+  for (const message of [
+    "Minified React error; visit https://react.dev/errors/130?args[]=undefined&args[]=",
+    "Element type is invalid: expected a string (for built-in components) but got: undefined.",
+    "Module 981809 was instantiated because it was required from module 1, but the module factory is not available.",
+  ]) {
+    assert.equal(isStaleBuild(new Error(message)), true, message);
+  }
+  assert.equal(
+    isStaleBuild(new Error("Minified React error; visit https://react.dev/errors/1301")),
+    false,
+  );
 });
 
 test("a missing file reloads once, and a second failure within the guard does not", () => {

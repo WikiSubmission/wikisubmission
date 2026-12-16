@@ -7,6 +7,12 @@ import { sessionStore } from "./storage.ts";
  * the builds differ; one taken from what the tab prefetched before the deploy does not, nor does a
  * part of a page loaded later, so the error page catches it. Loading the page whole fetches the
  * new build, which is what a hard reload did by hand.
+ *
+ * The other failure is two builds in one tab. A browser could answer a navigation from its own
+ * cache with an older build's data (`patches/next.patch` ends that, but a copy kept before it may
+ * be a year old), and its scripts ran beside the new build's. Turbopack shortens the names modules
+ * export, each build its own way, so one build's page asked another's module for a component by a
+ * name it does not have and drew undefined.
  */
 
 const KEY = "ws.reloaded";
@@ -14,12 +20,17 @@ const KEY = "ws.reloaded";
 /** How long after one reload a second failure is left on the page rather than reloaded again. */
 const GUARD_MS = 30_000;
 
-/** Whether an error is a file of the site's own code that did not load. */
+/** A component that is undefined (React's 130), or a module whose code never came. */
+const MIXED_BUILDS =
+  /react\.dev\/errors\/130\b|Element type is invalid|module factory is not available/;
+
+/** Whether an error is the site's own code missing, or mixed with another build's. */
 export function isStaleBuild(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return (
     error.name === "ChunkLoadError" ||
-    /Failed to load chunk|Loading (CSS )?chunk|dynamically imported module/i.test(error.message)
+    /Failed to load chunk|Loading (CSS )?chunk|dynamically imported module/i.test(error.message) ||
+    MIXED_BUILDS.test(error.message)
   );
 }
 

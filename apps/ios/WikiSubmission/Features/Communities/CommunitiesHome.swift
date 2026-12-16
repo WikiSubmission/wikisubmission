@@ -1097,8 +1097,8 @@ struct OnlineCommunity: Decodable, Identifiable, Hashable {
 /// and then by nearness (`Community.byNearness`), each folding under the chevron at its
 /// title's end, every region open at first as the site's page opens them (Explore alone opens one),
 /// and within one a shelf of cards a country (`CommunityCard`), those within a drive first with
-/// Nearby, a vicinity's places as one card; a long row ends on See all, the sheet of every
-/// community opened on the row's region (`CommunitySearch`). The groups online are a page of their
+/// Nearby, a vicinity's places as one card; the link in a region's sentence raises the sheet of
+/// every community opened on that region (`CommunitySearch`). The groups online are a page of their
 /// own, chosen with Physical at the top as chips, as Explore offers them and the site keeps them
 /// (`/communities/online`). The field under the bar finds both, as the site's search does
 /// (`search-entries.ts`): the places by city, state, country or region and the groups by name,
@@ -1114,7 +1114,7 @@ struct CommunitiesHome: View {
   @State private var online: [OnlineCommunity] = []
   @State private var kind: Kind = .physical
   /// Every community as one list (`CommunitySearch`), raised on All by the list button or on a
-  /// row's region by its See all, and the one picked there, opened here once it has lowered.
+  /// region by the link in its sentence, and the one picked there, opened here once it has lowered.
   @State private var directory: Directory?
   @State private var picked: String?
   /// The regions the reader folded, by title; every region starts open.
@@ -1130,8 +1130,8 @@ struct CommunitiesHome: View {
     var id: String { focus.map { "area-\($0)" } ?? "all" }
   }
 
-  /// A row of more than this many cards, twice what a phone shows at once, ends on See all, here
-  /// and on Explore, since the rest of a long row is reached only by scrolling it (the site's `LONG`).
+  /// A row of more than this many cards, twice what a phone shows at once, ends on See all on
+  /// Explore, whose regions carry no sentence, since the rest of a long row is reached only by scrolling it (the site's `LONG`).
   static let long = 6
 
   /// Every region with communities, the person's own first, then by how near each stands.
@@ -1220,19 +1220,6 @@ struct CommunitiesHome: View {
                         .padding(.horizontal, margin)
                     }
                     shelf(items, near: nearIDs, named: !own)
-                    if Community.listed(items).count > Self.long {
-                      // See all, a small glass pill with its chevron, as the site's row ends.
-                      Button {
-                        directory = Directory(focus: Community.areaID(of: items))
-                      } label: {
-                        HStack(spacing: WSTokens.Space.xs) {
-                          Text("See all")
-                          Image(systemName: "chevron.right").imageScale(.small)
-                        }
-                      }
-                      .glassAction(size: .small)
-                      .padding(.horizontal, margin)
-                    }
                   }
                   .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: 0, bottom: WSTokens.Space.md, trailing: 0))
                   .listRowSeparator(.hidden)
@@ -1379,7 +1366,7 @@ struct CommunitiesHome: View {
       .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
       .accessibilityHint(open ? String(localized: "Folds this region away") : String(localized: "Shows this region"))
       // Outside the heading's button, so "9 more" is a link of its own: it opens the region's
-      // full list, as See all does.
+      // full list.
       if let summary {
         Text(Self.sentence(summary))
           .role(WSTokens.Role.body, weight: .light)
@@ -1425,7 +1412,7 @@ struct CommunitiesHome: View {
   /// its own card, those sharing a vicinity one card, each opening its page. `named`, in a region
   /// of many countries, each card says its country in place of its state.
   private func shelf(_ items: [Community], near: Set<String>, named: Bool = false) -> some View {
-    // Every card measured, so See all under the row stands under its cards as other regions open.
+    // Every card measured, so the row keeps its height as other regions open.
     Shelf(size: .cards, even: true) {
       ForEach(Community.listed(items)) { listed in
         switch listed {

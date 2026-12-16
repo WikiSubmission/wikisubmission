@@ -1024,9 +1024,10 @@ struct FoldTitle: View {
 }
 
 /// A region's name with how many places it holds straight after it, on the name's baseline: the
-/// bare number, small (the subhead role) and in the third ink, so it is there for whoever looks
-/// and never competes with the name: on Explore, on Communities and in the sheet of every
-/// community. A vicinity counts once, as it is one card (`Community.listed`).
+/// bare number one size under the name (the heading role after a title, the body role after a
+/// heading), at the regular weight and in the third ink, so it belongs to the line without
+/// competing with the name: on Explore, on Communities and in the sheet of every community. A
+/// vicinity counts once, as it is one card (`Community.listed`).
 struct RegionTitle: View {
   let title: String
   let count: Int
@@ -1036,7 +1037,7 @@ struct RegionTitle: View {
     HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
       Text(title).role(role).foregroundStyle(WSTokens.Color.ink1)
       Text(verbatim: count.formatted())
-        .role(WSTokens.Role.subhead)
+        .role(role.size > WSTokens.Role.heading.size ? WSTokens.Role.heading : WSTokens.Role.body, weight: .regular)
         .monospacedDigit()
         .foregroundStyle(WSTokens.Color.ink3)
     }

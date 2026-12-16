@@ -41,7 +41,7 @@ export function CommunityTile({
       plain
       backdrop={c.image_url || undefined}
       soften
-      className="flex aspect-tile flex-col justify-between"
+      className="flex aspect-gallery flex-col justify-between"
     >
       {/* Its counts in a row of their own at the top's trailing end, then the name and where it is. */}
       <VStack spacing="xs" className="min-w-0">

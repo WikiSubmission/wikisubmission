@@ -86,7 +86,7 @@ export function CommunityImage({
               seed={`community-${id}`}
               backdrop={url}
               soften
-              className="flex aspect-tile flex-col justify-end"
+              className="flex aspect-gallery flex-col justify-end"
             >
               <Text as="span" font="heading">
                 {name}

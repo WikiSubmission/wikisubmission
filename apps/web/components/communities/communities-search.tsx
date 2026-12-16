@@ -68,8 +68,9 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
   const go = (s: SearchSuggestion) => {
     if (!s.href) return;
     recordSearch?.(query, COMMUNITIES_SEARCH, s.href);
+    // No words, no list. The field keeps its focus on the page this opens, so marking it unfocused
+    // here would keep the next search's list shut.
     type("");
-    setFocused(false);
     router.push(s.href);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -148,7 +149,6 @@ export function CommunitiesSearchField({ entries }: { entries: CommunityEntry[] 
                 onClick={() => {
                   recordSearch?.(query, COMMUNITIES_SEARCH, s.href);
                   type("");
-                  setFocused(false);
                 }}
               />
             ))}

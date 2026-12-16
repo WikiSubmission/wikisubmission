@@ -409,6 +409,10 @@ metadata, and the iOS app.
   the screen's sides and spaces it from its neighbors, and the row added the page's margin again.
   The row adds no margin of its own, its section keeps no gap to the first region, and the list
   begins close under the search field.
+- 2026-12-15: The bar's search looked narrowed to the country on a community's page: a match
+  opened from the field left it focused with its list marked shut, so the next search showed
+  nothing. The list now depends on the words and the focus alone. It finds every community and
+  group from every page.
 - 2026-12-15: At the owner's request, the Communities bar's search stands on every Communities
   page, beside the trail as beside the two views, and an area's page lost the field over its
   grid. A phone's trail is the page alone, since the step above left the field too narrow for its

@@ -69,7 +69,12 @@ export function CardTitle<T extends ElementType = "span">({
       as={(as ?? "span") as ElementType}
       font={font}
       color={color}
-      className={cn(color !== "on-tile" && "group-hover:opacity-85", className)}
+      className={cn(
+        // The quieting is a color where it can be: an opacity moved the words to a layer of
+        // their own while the pointer was over the card, which shifted them a hair.
+        color === "primary" ? "card-title" : color !== "on-tile" && "group-hover:opacity-85",
+        className,
+      )}
       {...rest}
     />
   );

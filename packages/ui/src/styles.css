@@ -2418,6 +2418,12 @@
 
 /* Beside the card surface, a utility, so this one follows it. */
 @layer utilities {
+  /* A linked card's title a step quieter under the pointer, as a color and never an opacity. */
+  @media (hover: hover) {
+    .group:hover .card-title {
+      color: color-mix(in srgb, var(--color-ink-1) 85%, transparent);
+    }
+  }
   /* A card that is one link answers the pointer in dark, where the stronger hairline alone did
      not show against the card's own edge: its frost a step lighter. Color only. */
   @media (hover: hover) {

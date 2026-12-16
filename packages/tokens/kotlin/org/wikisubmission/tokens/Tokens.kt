@@ -37,7 +37,7 @@ object WSTokens {
     val band = Tone(rgba(242, 242, 247, 1f), rgba(28, 28, 30, 1f))
     val panel = Tone(rgba(255, 255, 255, 1f), rgba(28, 28, 30, 1f))
     val card = Tone(rgba(255, 255, 255, 1f), rgba(44, 44, 46, 1f))
-    val cardFrost = Tone(rgba(246, 246, 250, 0.6f), rgba(58, 58, 62, 0.42f))
+    val cardFrost = Tone(rgba(246, 246, 250, 0.6f), rgba(58, 58, 62, 0.66f))
     val cardEdge = Tone(rgba(60, 60, 67, 0.2f), rgba(255, 255, 255, 0.13f))
     val cardRim = Tone(rgba(255, 255, 255, 1f), rgba(255, 255, 255, 0.32f))
     val cardSheen = Tone(rgba(255, 255, 255, 0.9f), rgba(255, 255, 255, 0.07f))

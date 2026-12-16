@@ -132,10 +132,35 @@ fun SeeAll(onClick: () -> Unit) {
 }
 
 /**
+ * A region in one plain line: "11 places, 16 people to reach and 12 gatherings", and "9 places in 6
+ * countries, ..." where it holds more than one country. A part that counts nothing is left out.
+ * The site says it in the same words (`areaSummary`).
+ */
+@Composable
+fun regionSummary(items: List<Community>, ref: CommunityReads.Reference): String {
+  val places = Community.listed(items, ref.vicinities).size
+  if (places == 0) return ""
+  val countries = items.map { it.country }.filter { it.isNotEmpty() }.toSet().size
+  val people = items.sumOf { ref.contactCounts[it.id] ?: 0 }
+  val gatherings = items.sumOf { it.gatherings().size }
+  val first = pluralStringResource(R.plurals.cm_sum_places, places, places).let {
+    if (countries > 1) stringResource(R.string.cm_sum_in_countries, it, countries) else it
+  }
+  val parts = listOfNotNull(
+    first,
+    if (people > 0) pluralStringResource(R.plurals.cm_sum_people, people, people) else null,
+    if (gatherings > 0) pluralStringResource(R.plurals.cm_sum_gatherings, gatherings, gatherings) else null,
+  )
+  return if (parts.size < 2) parts.first() else stringResource(R.string.list_and, parts.dropLast(1).joinToString(", "), parts.last())
+}
+
+/**
  * A region's name with the chevron at its row's end that folds it away and opens it again, as the
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
- * `count`, how many places it holds, follows the name, centered on its height: the bare
- * number in the name's role drawn a little smaller, light, in the third ink, close to the name.
+ * `count`, how many places it holds, follows the name on its baseline: the bare number in the
+ * name's role drawn a little smaller, light, in the third ink, close to the name. `summary`, the
+ * region in one plain line (`regionSummary`), stands close beneath the name and stays while the
+ * region is folded.
  */
 @Composable
 fun RegionHeader(
@@ -144,10 +169,15 @@ fun RegionHeader(
   role: org.wikisubmission.tokens.TextRole = WSTokens.Role.title,
   leading: (@Composable () -> Unit)? = null,
   count: Int? = null,
+  summary: String? = null,
   toggle: () -> Unit,
 ) {
   val state = stringResource(if (open) R.string.expanded else R.string.collapsed)
-  val spoken = if (count == null) title else pluralStringResource(R.plurals.region_places, count, title, count)
+  val spoken = when {
+    !summary.isNullOrEmpty() -> "$title, $summary"
+    count == null -> title
+    else -> pluralStringResource(R.plurals.region_places, count, title, count)
+  }
   Row(
     Modifier.fillMaxWidth().rowPress(onClick = toggle).padding(horizontal = WSTokens.Space.pageMargin).clearAndSetSemantics {
       heading()
@@ -159,24 +189,24 @@ fun RegionHeader(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     leading?.invoke()
-    if (count == null) {
-      RoleText(title, role, Modifier.weight(1f))
-    } else {
-      Row(
-        Modifier.weight(1f),
-        horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        RoleText(title, role, Modifier.weight(1f, fill = false))
-        RoleText(
-          count.toString(),
-          role,
-          // Relative to whichever name it follows, which no one role can say.
-          Modifier.graphicsLayer(scaleX = 0.85f, scaleY = 0.85f, transformOrigin = TransformOrigin(0f, 0.5f)),
-          tone = WSTokens.Color.ink3,
-          weight = FontWeight.Light,
-        )
+    Column(Modifier.weight(1f)) {
+      if (count == null) {
+        RoleText(title, role)
+      } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+          RoleText(title, role, Modifier.weight(1f, fill = false).alignByBaseline())
+          RoleText(
+            count.toString(),
+            role,
+            // Relative to whichever name it follows, which no one role can say; scaled from its
+            // foot, so it keeps the name's baseline.
+            Modifier.alignByBaseline().graphicsLayer(scaleX = 0.85f, scaleY = 0.85f, transformOrigin = TransformOrigin(0f, 1f)),
+            tone = WSTokens.Color.ink3,
+            weight = FontWeight.Light,
+          )
+        }
       }
+      if (!summary.isNullOrEmpty()) RoleText(summary, WSTokens.Role.subhead, tone = WSTokens.Color.ink2)
     }
     Icon(painterResource(R.drawable.chevron_down), null, Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f), tint = WSTokens.Color.accent.color)
   }
@@ -304,7 +334,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
               val open = region !in turned
               item(key = "r$region") {
                 Column(Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.xs)) {
-                  RegionHeader(region, open, count = Community.listed(items, ref.vicinities).size) { turned = if (open) turned + region else turned - region }
+                  RegionHeader(region, open, count = Community.listed(items, ref.vicinities).size, summary = regionSummary(items, ref)) { turned = if (open) turned + region else turned - region }
                 }
               }
               item(key = "s$region") {

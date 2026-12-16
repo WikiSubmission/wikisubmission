@@ -79,6 +79,19 @@
     <item quantity="one">%1$s, %2$d place</item>
     <item quantity="other">%1$s, %2$d places</item>
   </plurals>
+  <plurals name="cm_sum_places">
+    <item quantity="one">%1$d place</item>
+    <item quantity="other">%1$d places</item>
+  </plurals>
+  <string name="cm_sum_in_countries">%1$s in %2$d countries</string>
+  <plurals name="cm_sum_people">
+    <item quantity="one">%1$d person to reach</item>
+    <item quantity="other">%1$d people to reach</item>
+  </plurals>
+  <plurals name="cm_sum_gatherings">
+    <item quantity="one">%1$d gathering</item>
+    <item quantity="other">%1$d gatherings</item>
+  </plurals>
   <string name="collapsed">Collapsed</string>
   <string name="translation">Translation</string>
   <string name="more_translations">More translations</string>

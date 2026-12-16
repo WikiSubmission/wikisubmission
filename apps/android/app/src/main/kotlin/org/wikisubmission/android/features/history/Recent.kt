@@ -7,6 +7,12 @@ import java.time.Instant
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -173,7 +179,7 @@ sealed interface RecentEntry {
  * and its glyph at the foot's trailing end. A sura opens at the verses read, a verse by its key,
  * a document where the reader left it, a search runs again, and a chat with SubmissionAI is
  * picked up where it was left. Nothing while History is empty; paused, the chats alone. A visit's
- * or a search's card held offers to forget it; a chat is deleted from History, which asks first.
+ * or a search's card held offers to forget it, a chat's to delete the chat, asked first.
  */
 @Composable
 fun RecentShelf(history: History, catalog: Catalog, onOpen: (Visit) -> Unit, onSearch: (String) -> Unit, onMore: () -> Unit) {
@@ -187,6 +193,28 @@ fun RecentShelf(history: History, catalog: Catalog, onOpen: (Visit) -> Unit, onS
   // Each time the row is shown, so a chat just had leads it.
   LaunchedEffect(Unit) { history.refreshChats { app.conversations.list(count = RecentEntry.SHOWN) } }
   val shown = RecentEntry.latest(visits, searches, paused, if (open == null) emptyList() else chats)
+  val coroutines = rememberCoroutineScope()
+  var deleting by remember { mutableStateOf<Conversations.Row?>(null) }
+  deleting?.let { chat ->
+    AlertDialog(
+      onDismissRequest = { deleting = null },
+      title = { Text(stringResource(R.string.delete_chat_question)) },
+      text = { Text(stringResource(R.string.questions_deleted_everywhere)) },
+      confirmButton = {
+        TextButton(onClick = {
+          deleting = null
+          // Gone from the row at once; read again where the deletion fails.
+          history.dropChat(chat.id)
+          coroutines.launch {
+            if (runCatching { app.conversations.remove(chat.id) }.isFailure) {
+              history.refreshChats { app.conversations.list(count = RecentEntry.SHOWN) }
+            }
+          }
+        }) { Text(stringResource(R.string.delete_chat), color = WSTokens.Color.danger.color) }
+      },
+      dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
+    )
+  }
   if (shown.isEmpty()) return
   Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     SectionHeader(stringResource(R.string.recent), more = onMore)
@@ -212,6 +240,9 @@ fun RecentShelf(history: History, catalog: Catalog, onOpen: (Visit) -> Unit, onS
                 entry.chat.title.trim().ifEmpty { stringResource(R.string.untitled_chat) },
                 width,
                 onClick = { open?.invoke(Route.Chat(conversation = entry.chat.id)) },
+                // The chat itself goes, not a mention of it, so it asks first.
+                onForget = { deleting = entry.chat },
+                forgetLabel = R.string.delete_chat,
               )
           }
         }
@@ -227,11 +258,18 @@ private const val COVERS_SHARE = 2.15f
  * A low card in a row of things to go back to, as the iOS app's `ShelfCard`: what it is from its
  * top, up to two lines and always room for two so the cards stand alike, and its glyph at the
  * foot's trailing end; inset a step closer than a card's own, so the row stays low. Held, it
- * offers to forget it.
+ * offers to forget it, under `forgetLabel` where that is another word.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ShelfCard(@DrawableRes glyph: Int, title: String, width: Dp, onClick: () -> Unit, onForget: (() -> Unit)? = null) {
+fun ShelfCard(
+  @DrawableRes glyph: Int,
+  title: String,
+  width: Dp,
+  onClick: () -> Unit,
+  onForget: (() -> Unit)? = null,
+  @StringRes forgetLabel: Int = R.string.forget,
+) {
   var asking by remember { mutableStateOf(false) }
   Box {
     Column(
@@ -249,7 +287,7 @@ fun ShelfCard(@DrawableRes glyph: Int, title: String, width: Dp, onClick: () -> 
     }
     if (onForget != null) {
       Popover(asking, onClose = { asking = false }, width = PopoverWidth, below = WSTokens.Space.xl) {
-        MenuRow(stringResource(R.string.forget), R.drawable.trash_glyph, {
+        MenuRow(stringResource(forgetLabel), R.drawable.trash_glyph, {
           asking = false
           onForget()
         })

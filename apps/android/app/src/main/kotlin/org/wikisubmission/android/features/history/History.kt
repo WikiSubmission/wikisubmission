@@ -386,6 +386,11 @@ class History(
     chatState.value = emptyList()
   }
 
+  /** A chat deleted from Recent leaves the row at once; a read brings it back where the deletion failed. */
+  fun dropChat(id: java.util.UUID) {
+    chatState.value = chatState.value.filter { it.id != id }
+  }
+
   /** The account's latest chats read again, kept as they were where the read fails. */
   suspend fun refreshChats(read: suspend () -> List<org.wikisubmission.android.features.assistant.Conversations.Row>) {
     val to = account

@@ -294,6 +294,15 @@
       linear-gradient(to right, black 30%, transparent 80%),
       linear-gradient(to bottom, black 30%, transparent);
   }
+  /* On a card the globe is the card's one picture, and the card too short to fade it in: its lines
+     a step stronger, and whole to the foot. */
+  .card-surface > .backdrop-band.backdrop-meridians {
+    --color-veil-line: color-mix(in srgb, var(--color-accent) 70%, transparent);
+    mask-image: linear-gradient(to left, black 45%, transparent 90%);
+  }
+  .card-surface > .backdrop-band.backdrop-meridians:dir(rtl) {
+    mask-image: linear-gradient(to right, black 45%, transparent 90%);
+  }
   .backdrop-band.backdrop-meridians .veil-layer {
     inset: auto;
     top: 50%;
@@ -874,13 +883,8 @@
       --shelf-n: 2;
     }
   }
-  /* A row's own padding stood its painting a step lower than a card shelf's top; pulled up by
-     it, every shelf starts the same gap under its chips or heading. */
-  .book-shelf {
-    margin-top: calc(-1 * var(--spacing-xs));
-  }
-  /* On a phone a column of rows takes a tile's share, as the app's does: the next column's names
-     show at the edge, where nearly the whole width drew each row out. */
+  /* On a phone a column of suras takes a tile's share, as the app's does: the next column's names
+     show at the edge, where nearly the whole width drew each card out. */
   @variant max-md {
     .book-shelf .shelf-lg {
       --shelf-n: 1.65;
@@ -888,10 +892,10 @@
   }
   /*
    * A shelf just chosen (a chip that changes what a row holds): its cards rise in, each a beat
-   * after the one before, as the app's rows arrive. Only the first eight are held back, so a long
-   * row never drags; at once under reduced motion.
+   * after the one before, as the app's rows arrive. Only the first eight are held back, and only
+   * those that can be on screen rise, so a long row never drags; at once under reduced motion.
    */
-  .shelf-arrive :where(.shelf-row > *) {
+  .shelf-arrive :where(.shelf-row > :nth-child(-n + 24)) {
     animation: ws-enter var(--duration-page) var(--ease-settle) both;
   }
   .shelf-arrive :where(.shelf-row > :nth-child(2)) {
@@ -916,7 +920,7 @@
     animation-delay: 350ms;
   }
   @media (prefers-reduced-motion: reduce) {
-    .shelf-arrive :where(.shelf-row > *) {
+    .shelf-arrive :where(.shelf-row > :nth-child(-n + 24)) {
       animation: none;
     }
   }
@@ -2445,9 +2449,18 @@
       color: color-mix(in srgb, var(--color-ink-1) 85%, transparent);
     }
   }
-  /* A card that is one link answers the pointer in dark, where the stronger hairline alone did
-     not show against the card's own edge: its frost a step lighter. Color only. */
+  /* A shelf's cards slide over the page's flat color, where a blur of what is behind them shows
+     nothing and, paid for each card on every frame, made the row stutter. */
+  .shelf-row .card-surface {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* A card that is one link answers the pointer with a step of its frost, darker on a light page
+     and lighter on a dark one. Color only. */
   @media (hover: hover) {
+    .card-link:hover {
+      background-color: color-mix(in srgb, var(--color-card-frost), var(--color-hairline-1));
+    }
     :where([data-theme="dark"], .appearance-dark) .card-link:hover {
       background-color: color-mix(in srgb, var(--color-card-frost), var(--color-glass-light));
     }

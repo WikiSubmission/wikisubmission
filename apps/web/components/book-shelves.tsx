@@ -1,10 +1,10 @@
 import {
   CardLink,
+  CardTitle,
   CoverLink,
   Grid,
   GridGlyph,
   MoreLink,
-  Row,
   Shelf,
   shuffle,
   Text,
@@ -27,13 +27,13 @@ import { ShelfName } from "./shelf-name";
 
 /**
  * The book's shelves, as the home page's Final Testament and the Quran's front page both hold
- * them: every sura a row with a small square of its painting, the introduction and the appendices
+ * them: every sura a card with a small square of its painting, the introduction and the appendices
  * each a card of its words beside a small painting, and the subjects, every kind together as tiles
  * on their tones, all scrolling sideways. The home page chooses one with chips; the front page sets each as a row of its own.
  */
 
 /**
- * Every sura as a row: a small square of its painting with its number on it, its name and its
+ * Every sura as a small card: a square of its painting with its number on it, its name and its
  * name as it is said, four to a column and the columns scrolling sideways in order (1 to 4, then
  * 5 to 8), so the whole book is a few swipes long and a screen's height holds a column whole. The
  * posters stand at the head of a sura's own page.
@@ -44,17 +44,23 @@ export function SuraShelf({
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
-    <Shelf label="Suras" size="large" rows={4} flow="column" className="book-shelf">
+    <Shelf label="Suras" size="large" rows={4} flow="column" cards className="book-shelf">
       {chapters.map((c) => (
-        <Row
+        <CardLink
           key={c.number}
           href={suraHref(plainState, c.number)}
-          artworkNumber={c.number}
-          artwork={<SuraArtwork number={c.number} />}
-          title={c.title}
-          meta={c.transliterated}
-          className="rounded-control px-xs"
-        />
+          className="flex items-center gap-sm p-sm"
+        >
+          <Thumb number={c.number}>
+            <SuraArtwork number={c.number} />
+          </Thumb>
+          <span className="min-w-0 flex-1">
+            <CardTitle className="block truncate">{c.title}</CardTitle>
+            <Text as="span" font="caption" color="secondary" className="block truncate">
+              {c.transliterated}
+            </Text>
+          </span>
+        </CardLink>
       ))}
     </Shelf>
   );
@@ -101,11 +107,9 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
           them one. A row's cards stand at one height, so a longest title two lines over words on
           two left every other card an empty line at its foot. */}
       <span className="line-clamp-3 min-w-0 flex-1">
-        <Text as="span" font="label" className="block">
-          {d.title}
-        </Text>
+        <CardTitle className="block">{d.title}</CardTitle>
         {d.preview ? (
-          <Text as="span" font="subhead" color="tertiary" className="mt-xs block">
+          <Text as="span" font="subhead" color="secondary" className="mt-xs block">
             {d.preview}
           </Text>
         ) : null}

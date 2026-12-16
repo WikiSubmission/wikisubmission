@@ -368,15 +368,17 @@ export function generateCss(t) {
     "  @media (hover: hover) { :is(a, button).bar-float:hover { --press-light: 0.35; } :is(a, button).glass-prominent:hover:not(:active) { --press-light: 0; background-color: color-mix(in srgb, var(--color-prominent) 88%, var(--color-page)); } :is(a, button).glass-tinted:hover:not(:active) { --press-light: 0; background-color: color-mix(in srgb, var(--color-tinted) 93%, var(--color-page)); } }",
   );
   // The card surface: frosted glass. A translucent body over the blur,
-  // a sheen down its upper half, a bright rim along its top, a stroke round it, and a soft lift
-  // beneath, so a card stands off a white page and reads as a lit pane on a black one.
+  // a sheen down its upper half, light caught along its top and just inside its edge, a little
+  // shade at its foot, and a soft lift beneath. No stroke goes round it: an outline made it a box
+  // where light makes it glass. Its border is clear, for the states that color it.
   const cardEdge = [
-    "inset 0 1px 0 var(--color-card-rim)",
-    "inset 0 0 0 0.5px var(--color-card-edge)",
+    "inset 0 1px 1px -0.5px var(--color-card-rim)",
+    "inset 0 0 12px -4px var(--color-card-sheen)",
+    "inset 0 -10px 16px -14px var(--color-glass-shade)",
     `0 ${t.material["card-lift-y"]}px ${t.material["card-lift-blur"]}px var(--color-glass-lift)`,
   ].join(", ");
   css.push(
-    `  .card-surface { background-color: var(--color-card-frost); background-image: ${glow}, linear-gradient(to bottom, var(--color-card-sheen), transparent 45%); -webkit-backdrop-filter: ${blur}; backdrop-filter: ${blur}; box-shadow: ${cardEdge}; border: ${t.hairline}px solid var(--color-card-edge); }`,
+    `  .card-surface { background-color: var(--color-card-frost); background-image: ${glow}, linear-gradient(to bottom, var(--color-card-sheen), transparent 45%); -webkit-backdrop-filter: ${blur}; backdrop-filter: ${blur}; box-shadow: ${cardEdge}; border: ${t.hairline}px solid transparent; background-origin: border-box; }`,
   );
   // The panel band: the band tone alone, flat, with no sheen and no edge, so a band never reads
   // as fading at its top. Sections separate by tone alone.

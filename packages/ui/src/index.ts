@@ -131,6 +131,7 @@ export {
 export { INPUT_SCRIPT } from "./input.ts";
 export { MeasurePreview, MeasureTiles } from "./insight-visuals.tsx";
 export { LinkElement, LinkProvider, type Links } from "./link.tsx";
+export { LiquidGlass } from "./liquid-glass.tsx";
 export { MarkdownText } from "./markdown-text.tsx";
 export {
   Artwork,

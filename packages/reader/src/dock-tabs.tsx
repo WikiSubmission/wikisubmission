@@ -1,6 +1,6 @@
 "use client";
 
-import { ClearButton, cn, focusRing, PlusGlyph, TabsGlyph, UI_COPY } from "@ws/ui";
+import { ClearButton, cn, focusRing, LiquidGlass, PlusGlyph, TabsGlyph, UI_COPY } from "@ws/ui";
 import type { ComponentProps, ReactNode } from "react";
 
 /*
@@ -26,13 +26,14 @@ export function DockTabsButton({ count, expanded, className, ...rest }: DockTabs
       aria-expanded={expanded}
       aria-label={UI_COPY.tabsOpen(count)}
       className={cn(
-        "bar-float text-subhead inline-flex h-hit-lg min-w-hit-lg shrink-0 items-center justify-center gap-xs rounded-pill px-md tabular-nums [&>svg]:size-icon-md",
+        "choice bar-float text-subhead inline-flex h-hit-lg min-w-hit-lg shrink-0 items-center justify-center gap-xs rounded-pill px-md tabular-nums [&>svg]:size-icon-md",
         expanded ? "glass-prominent" : "text-ink-1",
         focusRing,
         className,
       )}
       {...rest}
     >
+      <LiquidGlass floating chosen={expanded} />
       <TabsGlyph />
       {count}
     </button>
@@ -110,6 +111,7 @@ export function DockTab({
       className="dock-option dock-option-in dock-tab-card bar-float relative flex shrink-0 rounded-card"
       data-selected={selected}
     >
+      <LiquidGlass floating kind="panel" />
       <button
         type="button"
         aria-current={selected ? "page" : undefined}
@@ -156,6 +158,7 @@ export function DockNewTab({ className, type = "button", ...rest }: ComponentPro
         )}
         {...rest}
       >
+        <LiquidGlass floating kind="panel" />
         <span className="flex size-icon-md items-center justify-center" aria-hidden>
           <PlusGlyph />
         </span>

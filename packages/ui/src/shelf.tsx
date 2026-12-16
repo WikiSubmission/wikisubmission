@@ -5,6 +5,7 @@ import { Children, useRef } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { ChevronGlyph } from "./icons.tsx";
+import { LiquidGlass } from "./liquid-glass.tsx";
 import { useScrollEdges } from "./scroll-edges.ts";
 
 /* `regular` is the row's own density, so it adds no class. */
@@ -73,6 +74,7 @@ export function Shelf({
         focusRing,
       )}
     >
+      <LiquidGlass />
       <ChevronGlyph className={direction === 1 ? undefined : "rotate-180"} />
     </button>
   );

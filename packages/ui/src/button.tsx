@@ -8,6 +8,7 @@ import type {
 import { cn, focusRing } from "./cn.ts";
 import { ArrowGlyph, ChevronGlyph } from "./icons.tsx";
 import { LinkElement } from "./link.tsx";
+import { LiquidGlass } from "./liquid-glass.tsx";
 import type { ControlSize } from "./size.ts";
 import { FONT, type Font, Text, type TextProps, textClasses } from "./text.tsx";
 
@@ -55,6 +56,15 @@ function buttonClasses(
   return cn(BASE, SIZE[size], VARIANT[variant], destructive && "text-danger", className);
 }
 
+/*
+ * The glass a button is made of, painted in its own fill. A small bordered one is an action inside a table's row, many to a screen, and
+ * stays the panel it is drawn on.
+ */
+function ButtonGlass({ variant = "bordered", size = "regular" }: ButtonStyle) {
+  if (size === "small" && variant === "bordered") return null;
+  return <LiquidGlass />;
+}
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, ButtonStyle {}
 
 /**
@@ -69,6 +79,7 @@ export function Button({
   destructive,
   className,
   type = "button",
+  children,
   ...props
 }: ButtonProps) {
   return (
@@ -76,7 +87,10 @@ export function Button({
       type={type}
       className={buttonClasses({ variant, size, destructive }, className)}
       {...props}
-    />
+    >
+      <ButtonGlass variant={variant} size={size} />
+      {children}
+    </button>
   );
 }
 
@@ -93,10 +107,16 @@ export function ButtonLink<T extends ElementType = "a">({
   size,
   destructive,
   className,
+  children,
   ...props
 }: ButtonLinkProps<T>) {
   const Tag = (as ?? LinkElement) as ElementType;
-  return <Tag className={buttonClasses({ variant, size, destructive }, className)} {...props} />;
+  return (
+    <Tag className={buttonClasses({ variant, size, destructive }, className)} {...props}>
+      <ButtonGlass variant={variant} size={size} />
+      {children}
+    </Tag>
+  );
 }
 
 /*
@@ -213,6 +233,7 @@ export function MoreLink<T extends ElementType = "a">({
   const Tag = (as ?? LinkElement) as ElementType;
   return (
     <Tag className={buttonClasses({ variant: "glass" }, cn("self-start", className))} {...rest}>
+      <LiquidGlass />
       {glyph ?? <ArrowGlyph />}
       {children}
     </Tag>

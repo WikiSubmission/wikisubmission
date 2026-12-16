@@ -437,6 +437,11 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, a sura on the front page's and the home page's shelf is a
+  small glass card, as an appendix is, its name in the first ink and its transliteration in the
+  second; on the site only. The list at `/quran/chapters` keeps its rows. The chips that choose a
+  shelf keep all three built and show one, since building the suras anew at each press held the
+  page still for over a second.
 - 2026-12-15: The site's appendix cards share three lines between the title and the words. Four
   titles wrap to two lines on a narrow screen, and with two lines of words kept under them every
   other card in the rows stood a line taller than it needed. The apps reserve that line by design

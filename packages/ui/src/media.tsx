@@ -15,6 +15,7 @@ import {
   VolumeGlyph,
 } from "./icons.tsx";
 import { LinkElement } from "./link.tsx";
+import { LiquidGlass } from "./liquid-glass.tsx";
 import { ThinkingStar } from "./thinking.tsx";
 import { TileField } from "./tile-field.tsx";
 
@@ -290,6 +291,7 @@ export function PlayButton({
         className,
       )}
     >
+      <LiquidGlass />
       {loading ? <ThinkingStar announce={false} /> : playing ? <PauseGlyph /> : <PlayGlyph />}
     </button>
   );
@@ -331,6 +333,7 @@ export function PlayerToggle({
         className,
       )}
     >
+      {pressed ? <LiquidGlass /> : null}
       {children}
     </button>
   );

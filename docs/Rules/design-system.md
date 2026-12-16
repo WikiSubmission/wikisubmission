@@ -20,9 +20,10 @@ A method, not a look. Short enough to check a screen against.
   an alpha label; in dark the second tier is `#d1d1d6` (changed 2026-10-01 from `#ebebf5`, which
   stood beside white as white, so "Sura 44" and its name read as one tone). The page carries no tint; violet is the accent.
 - Surfaces: solid objects with an Apple gloss. A card is frosted glass (`card-surface`,
-  2026-12-02): a translucent body (`card-frost`) over the blur, a sheen down its upper half, a
-  bright rim along its top (`card-rim`), a stroke round it (`card-edge`) and the soft lift beneath
-  (`glass-lift`), so a card stands off a white page and reads as a lit pane on a black one, where
+  2026-12-02): a translucent body (`card-frost`) over the blur, a sheen down its upper half,
+  light caught along its top (`card-rim`) and just inside its edge, a little shade at its foot and
+  the soft lift beneath (`glass-lift`), with no stroke round it (2026-12-16, an outline made it a
+  box), so a card stands off a white page and reads as a lit pane on a black one, where
   a solid white card was a ghost and a solid gray one a flat slab. A sheet is near-opaque
   surface color over a backdrop blur, with a sheen fading from the top edge and the liquid glass
   edge: a specular rim where light catches the top and bottom (`glass-rim`) and a shade at the
@@ -45,6 +46,17 @@ A method, not a look. Short enough to check a screen against.
   a choice made (a selected chip, a toggle that is on) is prominent glass (`glass-prominent`, the
   first ink the same way); the rest are the floating glass or the panel. Ghost surfaces, faint fills, and
   faint text are bugs.
+- The liquid glass is drawn (2026-12-16, at the owner's request): on the site an engine
+  (`LiquidGlass` in `packages/ui`, the code in `packages/ui/src/liquid-glass`) paints the body, rim
+  and lift of a control behind its words, swells it a little under the pointer and lets it give
+  under a press. What floats over the page (the dock, menus, notifications) is clear and bends
+  what passes beneath it. A control in the page is painted in its own color, since it lies on a
+  flat one. A card in the page is never the engine's, nor is a label on a picture: each is the
+  stylesheet's glass. The reason is speed: clear glass pictures the page for every element that
+  wears it, which for a shelf of cards took whole frames of a scroll. The stylesheet's glass is
+  also what stands until the engine has loaded and wherever it does not draw (no WebGL 2, reduced
+  transparency, forced colors), so a control always keeps its glass class. The apps have the
+  system's own glass and take none of this.
 - Accent: deep violet, light `#341e76`, dark `#9a84ea` (raised on 2026-09-25 so it reads at AA as text on the dark panel and card). Darkened two steps on 2026-10-08 from `#4a2aa6` in light; the dark accent stays, since it sits at the AA floor as text on the card, and only its fills (the tinted primary button, the switch's track) took the darker steps, the button's label turning white in dark to keep its contrast. It marks the one action that leads (the
   primary button's tinted glass) and a live state (a playing verse, a field being typed in, a switch
   that is on, a link in prose); every other control is glass without it. Decorative accent is a bug, with one exception: an
@@ -56,8 +68,8 @@ A method, not a look. Short enough to check a screen against.
   the content as a band and a hairline between them were each tried and set aside). A picture covers the band
   where a page has one, at the same depth, so a title does not move between sibling pages; until
   it has loaded the header is the plain band, with no shade and no drawn placeholder, its words in
-  the page's inks (`.header-picture`). A card that is one link lightens its frost a step under the
-  pointer in dark (`.card-link`), where the stronger hairline alone did not show. A title band that is a `Section` of its own keeps the page ground
+  the page's inks (`.header-picture`). A card that is one link steps its frost under the
+  pointer (`.card-link`), darker in light and lighter in dark. A title band that is a `Section` of its own keeps the page ground
   and may ask to `fade` into the page at its foot, case by case. The home
   takes the meridians, and the Quran front page's title band the `flourish` with the fade
   (`docs/Features/backdrops.md`).
@@ -83,8 +95,10 @@ A method, not a look. Short enough to check a screen against.
   the heading's weight. Swift's button styles draw the same two boxes. Table rows are 36 on a desk
   and 44 on a phone. Search and filters occupy separate lines above a table. Row descriptions sit below
   their titles instead of competing with them on one line.
-- Hover: a dedicated neutral wash, 4% in light and 6% in dark. Hairlines stay in place. Filters
-  have a solid surface and hairline border at rest, prominent glass when selected. Violet stays with actions and
+- Hover: a dedicated neutral wash, 4% in light and 6% in dark. Hairlines stay in place. A
+  control of drawn glass also swells a little under the pointer, the one movement a hover makes. Filters
+  are the same glass as the pills beside them at rest, prominent glass when selected; the fill and
+  its ink change in the same frame. Violet stays with actions and
   live reader states. Press feedback is liquid glass: the control grows and lights from within
   beneath the pointer.
 - Focus: keyboard focus is a 2 accent ring set 2 off the control (`focus` in the manifest), so it
@@ -101,7 +115,7 @@ A method, not a look. Short enough to check a screen against.
   Generated paintings are a separate set: a card backdrop sits behind a tile's words, and a
   section graphic may stand as a framed picture between two sections of a room (not a document),
   at the card radius and with no words over it. See `docs/Rules/artwork.md`.
-- Forbidden: drop shadows (but the light lift of floating glass and of cards, below), decorative accent, hover movement, restyled system chrome, exclamation
+- Forbidden: drop shadows (but the light lift of floating glass and of cards, below), decorative accent, hover movement (but the swell of drawn glass), restyled system chrome, exclamation
   marks, decorative backdrops beyond the one opening backdrop above, ghost or translucent-over-page surfaces (a card's frost is the one, and reads as a pane, never a ghost), faint text, a control
   that is not a capsule (controls are capsules since 2026-09-13), and eyebrow-style components
   of any kind: no small label, mono line, or overline above a title or a group. Headings carry
@@ -192,7 +206,7 @@ the Swift package keeps no deprecated aliases (2026-10-17).
   highlight, the footer included.
 - Rooms differ by tone, crop, motion, and texture, never by a new layout.
 - A new primitive is a written decision in `docs/Features`, not a local improvisation.
-- Distinction comes from spacing and type. A card is frosted glass with a rim and a stroke.
+- Distinction comes from spacing and type. A card is frosted glass, edged by light and never by a stroke.
 - No drop shadows, but two: glass that floats over the page (`bar-float`, `glass-float`) is lifted
   on a soft, diffuse shadow, `glass-lift`, drawn only by the tokens, in light and dark (2026-10-09),
   and a card stands on a smaller one (`card-lift-y`, `card-lift-blur`, 2026-12-02); a row that

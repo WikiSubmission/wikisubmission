@@ -3,6 +3,7 @@
 import { designTokens } from "@ws/tokens";
 import { type AriaRole, type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { cn } from "./cn.ts";
+import { LiquidGlass } from "./liquid-glass.tsx";
 
 /** The air between the card and its anchor, and the least it keeps from the viewport's edges. */
 const GUTTER = designTokens.space.sm;
@@ -52,6 +53,7 @@ export function Popover({
   ...rest
 }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -71,7 +73,8 @@ export function Popover({
       // The viewport less a page's scrollbar, which the window's own width counts.
       const across = document.documentElement.clientWidth;
       // Its whole height, read past any cap set before, so a cap never shrinks what it measures.
-      const height = el.scrollHeight + el.offsetHeight - el.clientHeight;
+      const held = body.current ?? el;
+      const height = held.scrollHeight + el.offsetHeight - el.clientHeight;
       const room = { above: a.top - gutter, below: window.innerHeight - a.bottom - gutter };
       const other = side === "above" ? "below" : "above";
       const at = room[side] >= height || room[side] >= room[other] ? side : other;
@@ -125,7 +128,10 @@ export function Popover({
       )}
       {...rest}
     >
-      {children}
+      <LiquidGlass floating kind="panel" />
+      <div ref={body} className="popover-body">
+        {children}
+      </div>
     </div>
   );
 }

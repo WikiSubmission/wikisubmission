@@ -4,7 +4,10 @@ import { type ComponentProps, type InputHTMLAttributes, type ReactNode, useState
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { CheckGlyph, CloseGlyph, SearchGlyph, UpDownGlyph } from "./icons.tsx";
+import { LiquidGlass } from "./liquid-glass.tsx";
 import type { ControlSize } from "./size.ts";
+import { SliderGlass } from "./slider-glass.tsx";
+import { SwitchGlass } from "./switch-glass.tsx";
 
 /* 44 tall, a capsule, panel fill, hairline at rest, accent hairline on focus. Same height in every state. */
 const BOX = "flex h-hit items-center gap-xs rounded-pill border bg-panel ps-control-x-sm pe-xs";
@@ -63,6 +66,7 @@ export function Select({ size = "regular", className, disabled, ...props }: Sele
         className,
       )}
     >
+      <LiquidGlass />
       <select
         className={cn(
           // The whole capsule is the control, so the ring draws round all of it, however wide.
@@ -200,6 +204,7 @@ export function SearchField({
         className,
       )}
     >
+      <LiquidGlass kind="still" />
       <SearchGlyph className="shrink-0 text-ink-3 transition-colors group-focus-within/field:text-accent" />
       <input
         type="search"
@@ -266,6 +271,7 @@ export function Switch({
       )}
       {...rest}
     >
+      <SwitchGlass checked={checked} destructive={destructive} moving={moving} />
       <span
         aria-hidden
         className={cn(
@@ -309,6 +315,7 @@ export function SelectionMark({ chosen, className }: { chosen: boolean; classNam
         className,
       )}
     >
+      {chosen ? <LiquidGlass kind="still" /> : null}
       <CheckGlyph className="size-icon-sm" />
     </span>
   );
@@ -362,8 +369,11 @@ export interface SliderProps {
 export function Slider({ value, onChange, label, valueText, disabled, className }: SliderProps) {
   const v = Math.min(1, Math.max(0, value));
   return (
-    <div className={cn("relative h-hit-sm flex-1", disabled && "opacity-disabled", className)}>
-      <div className="absolute inset-x-0 top-1/2 h-xs -translate-y-1/2 overflow-hidden rounded-pill bg-fill">
+    <div
+      className={cn("slider relative h-hit-sm flex-1", disabled && "opacity-disabled", className)}
+    >
+      <SliderGlass value={v} />
+      <div className="slider-bar absolute inset-x-0 top-1/2 h-xs -translate-y-1/2 overflow-hidden rounded-pill bg-fill">
         <div className="h-full bg-ink-1" style={{ width: `${v * 100}%` }} />
       </div>
       <input

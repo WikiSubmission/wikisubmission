@@ -12,9 +12,9 @@ const findings = [];
 // Everything we write: what git tracks or would track, so an ignored folder (dependencies, build
 // output, a local snapshot) is never read. Left out by path: the migrations, which carry the
 // scripture and the documents as published, whose punctuation is the book's, not ours; the
-// images; and what a generator writes.
+// images; the glass engine, which is copied as published; and what a generator writes.
 const skipped =
-  /^(packages\/db\/supabase\/migrations|packages\/ui\/assets|packages\/tokens\/generated)\//;
+  /^(packages\/db\/supabase\/migrations|packages\/ui\/assets|packages\/ui\/src\/liquid-glass|packages\/tokens\/generated)\//;
 const lintable =
   /(\.(tsx?|jsx?|mjs|css|swift|kts?|xml|md|json|toml|ya?ml|sh|sql)|Dockerfile|\.env\.example)$|^\.githooks\//;
 const generated =

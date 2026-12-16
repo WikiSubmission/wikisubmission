@@ -9,6 +9,7 @@ import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { CloseGlyph } from "./icons.tsx";
 import { LinkElement } from "./link.tsx";
+import { LiquidGlass } from "./liquid-glass.tsx";
 import { Rail } from "./rail.tsx";
 import type { ControlSize } from "./size.ts";
 
@@ -90,13 +91,14 @@ export function Chip({
       >
         <span
           className={cn(
-            "inline-flex min-w-0 items-center gap-xs rounded-pill border text-start",
+            "choice inline-flex min-w-0 items-center gap-xs rounded-pill border text-start",
             CAPSULE.small,
             selected
               ? SELECTED
               : "group-hover-tint border-hairline-1 bg-panel text-ink-2 group-hover:text-ink-1",
           )}
         >
+          <LiquidGlass chosen={selected} />
           {glyph}
           {children}
           {figure}
@@ -106,11 +108,12 @@ export function Chip({
   return (
     <span
       className={cn(
-        "text-label-sm inline-flex h-hit-sm shrink-0 items-center whitespace-nowrap rounded-pill border",
+        "choice text-label-sm inline-flex h-hit-sm shrink-0 items-center whitespace-nowrap rounded-pill border",
         tone,
         className,
       )}
     >
+      <LiquidGlass chosen={selected} />
       <button
         type={type}
         className={cn(
@@ -178,7 +181,7 @@ export function ChipLink({
   // Where the reader already is, said aloud as well as shown.
   const current = selected ? ("page" as const) : undefined;
   const capsule = cn(
-    "inline-flex shrink-0 items-center gap-xs whitespace-nowrap rounded-pill border",
+    "choice inline-flex shrink-0 items-center gap-xs whitespace-nowrap rounded-pill border",
     CAPSULE[size],
     selected ? SELECTED : CHIP_VARIANT[variant],
   );
@@ -188,11 +191,12 @@ export function ChipLink({
     return (
       <span
         className={cn(
-          "text-label-sm inline-flex h-hit-sm shrink-0 items-center whitespace-nowrap rounded-pill border",
+          "choice text-label-sm inline-flex h-hit-sm shrink-0 items-center whitespace-nowrap rounded-pill border",
           selected ? SELECTED : CHIP_VARIANT[variant],
           className,
         )}
       >
+        <LiquidGlass chosen={selected} />
         <LinkElement
           aria-current={current}
           className={cn(
@@ -228,11 +232,15 @@ export function ChipLink({
         )}
         {...rest}
       >
-        <span className={capsule}>{children}</span>
+        <span className={capsule}>
+          <LiquidGlass chosen={selected} />
+          {children}
+        </span>
       </LinkElement>
     );
   return (
     <LinkElement aria-current={current} className={cn(capsule, focusRing, className)} {...rest}>
+      <LiquidGlass chosen={selected} />
       {children}
     </LinkElement>
   );
@@ -300,6 +308,7 @@ export function GlyphLink({ as, children, className, variant = "plain", ...rest 
   const Tag = (as ?? LinkElement) as ElementType;
   return (
     <Tag className={cn(GLYPH, GLYPH_VARIANT[variant], focusRing, className)} {...rest}>
+      {variant === "glass" ? <LiquidGlass /> : null}
       {children}
     </Tag>
   );
@@ -330,6 +339,7 @@ export function GlyphButton({
       className={cn(GLYPH, GLYPH_VARIANT[variant], focusRing, className)}
       {...rest}
     >
+      {variant === "glass" ? <LiquidGlass /> : null}
       {children}
     </button>
   );

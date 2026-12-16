@@ -101,11 +101,11 @@ One `.env` at the repository root feeds every tool; `.env.example` holds the loc
 ## Standing constraints
 
 - Backgrounds are Apple's system colors, the page the deepest tone in both appearances; bands are
-  `panel-surface`, flat; cards are frosted glass (`card-surface`), with a rim and a small lift;
+  `panel-surface`, flat; cards are frosted glass (`card-surface`), edged by light, never a stroke, with a small lift;
   other content surfaces are solid with a gloss. The other glass is the bar and what floats
   (`bar-glass`, `bar-float`, `glass-float`), which with cards alone carry the soft `glass-lift`.
   Otherwise no shadows: depth is tone and hairlines. A ghost surface is a bug.
-- Hover changes color only; the press scale belongs to filled controls via `.press`; keyboard focus
+- Hover changes color only, but for the small swell of drawn glass (`LiquidGlass`); the press scale belongs to filled controls via `.press`; keyboard focus
   is `focusRing` on every interactive primitive. Controls are capsules; cards 20, sheets 24,
   rows 10. The accent marks the one action that leads and a live state, nothing decorative.
 - Type is called by role, never by size. Copy on more than one surface lives in one module.

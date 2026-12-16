@@ -7,14 +7,17 @@ import { Text, type TextProps } from "./text.tsx";
 /** A card's padding: `md` for compact content, `lg` (the sheet margin) for longer copy, `none` for a caller that owns its insets. */
 const CARD_PADDING = { none: "", md: "p-md", lg: "p-sheet-margin" } as const;
 
-/** The only container: card fill, sheen over 24, hairline edge, inset highlight, corners 20. Never a drop shadow. */
+/** The only container: frosted glass (`card-surface`), edged by light, corners 20. */
 export function Card({
   padding = "md",
   className,
+  children,
   ...rest
 }: ComponentProps<"div"> & { padding?: keyof typeof CARD_PADDING }) {
   return (
-    <div className={cn("card-surface rounded-card", CARD_PADDING[padding], className)} {...rest} />
+    <div className={cn("card-surface rounded-card", CARD_PADDING[padding], className)} {...rest}>
+      {children}
+    </div>
   );
 }
 
@@ -27,14 +30,15 @@ export type CardLinkProps<T extends ElementType = "a"> = {
 } & Omit<ComponentProps<T>, "as" | "className">;
 
 /**
- * A card that is one link: the card surface, padded, with the focus ring. Hover darkens the edge
- * to the stronger hairline, and in dark lightens the frost a step (`.card-link`), nothing else; its title is a `CardTitle`, which takes the accent,
+ * A card that is one link: the card surface, padded, with the focus ring. Hover steps its frost
+ * (`.card-link`), nothing else; its title is a `CardTitle`, which takes the accent,
  * usually the title in the accent. It never scales.
  */
 export function CardLink<T extends ElementType = "a">({
   as,
   selected,
   className,
+  children,
   ...rest
 }: CardLinkProps<T>) {
   const Tag = (as ?? LinkElement) as ElementType;
@@ -42,13 +46,15 @@ export function CardLink<T extends ElementType = "a">({
     <Tag
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "group card-surface card-link rounded-card p-md hover:border-hairline-2",
+        "group card-surface card-link rounded-card p-md",
         selected && "border-hairline-2",
         focusRing,
         className,
       )}
       {...rest}
-    />
+    >
+      {children}
+    </Tag>
   );
 }
 

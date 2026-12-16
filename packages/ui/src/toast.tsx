@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { cn, focusRing } from "./cn.ts";
 import { AlertGlyph } from "./icons.tsx";
+import { LiquidGlass } from "./liquid-glass.tsx";
 
 export type ToastTone = "plain" | "danger";
 
@@ -76,6 +77,7 @@ export function Toast({
             message.action && "pointer-events-auto",
           )}
         >
+          <LiquidGlass floating kind="surface" />
           {message.tone === "danger" ? <AlertGlyph color="danger" aria-hidden /> : null}
           <span>{message.text}</span>
           {message.action ? (

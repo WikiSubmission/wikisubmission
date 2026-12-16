@@ -169,12 +169,12 @@ The words are SwiftUI's wherever SwiftUI has one.
   (`apps/web/components/document-page.tsx`). The mark in the sentence, FootnoteMark, was removed
   on 2026-10-08 with no caller; the first document that cites comes back for it.
 - Group headings are `Text` at `label` in sentence case. There is no overline or eyebrow component.
-- **Card** is the only container: glass over the content behind it, with a hairline edge.
+- **Card** is the only container: glass over the content behind it, its edge light rather than a line.
   Everything else is a Card with a different filling. If it reads as a flat slab, it is wrong.
   A borderless card set inside a white panel or sheet takes the `inset` tone, a step darker, as a
   grouped list does inside a sheet on iOS, so it never vanishes into its container.
   **CardLink** is a Card that is one link: the same surface and padding with the focus ring. Hover
-  darkens its edge to the stronger hairline and nothing else; its title is a **CardTitle**, the
+  steps its frost and nothing else; its title is a **CardTitle**, the
   primary ink that steps quieter while the card is hovered (a TileLink's too). With `as="button"`
   it is a button that opens something in place. `selected` marks the page the reader is on with
   the stronger hairline at rest, as a tile in the navbar's panel does.
@@ -211,7 +211,8 @@ The words are SwiftUI's wherever SwiftUI has one.
   edge, for cards narrower than a share of the row: the artists' pictures. `rows` stands the cards
   in that many rows that scroll as one, filled a row at a time, the glyphs at their middle: the
   suras. With `flow="column"` they fill a column at a time, and a swipe settles a column on the
-  margin rather than freely, as the app's `RowShelf` pages (2026-12-10).
+  margin rather than freely, as the app's `RowShelf` pages (2026-12-10). Its cards carry no blur:
+  they slide over a flat color, where a blur shows nothing and cost most of each frame.
 - **List** and **Row** are the index register, for lists a reader browses (a table of contents,
   results): a leading number in a 20 column in `subhead` with tabular figures, the title in
   `label`, caption meta beneath it, a dotted leader when `leader` is set, and a trailing figure in
@@ -546,7 +547,9 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   label in the third ink (the first when chosen), as a Chip's does. It is never
   wider than what holds it (`min-w-0`, since a fieldset keeps its content's width otherwise): a set
   too long scrolls inside its capsule. Disabled, the set dims and takes no pointer, so nothing
-  changes on hover.
+  changes on hover. Where its segments are buttons and all fit, the chosen fill lifts into clear
+  glass, travels to the new choice and can be dragged there (`segmented-lens.tsx`); a set of links
+  or one that scrolls changes in place.
 - **Popover** is the card beside an element that WordRow's glance builds on: the top layer, so no
   scroller clips it and no transform carries it, on the preferred side when it fits, held inside
   the viewport's gutters, following its anchor as the page scrolls. Centered, or hung from the
@@ -592,7 +595,7 @@ underline, a button. **NavLink** is the
 ## Chips and the parts of the dock and the sheet
 
 - **Chip** is a 32 capsule that narrows or toggles (`size="small"` a 26 capsule in the caption for
-  a dense bar, the target still 32), the panel with its hairline at rest: `selected` is prominent glass, `aria-pressed`
+  a dense bar, the target still 32), the floating glass at rest: `selected` is prominent glass, `aria-pressed`
   says so, `count` sets a figure after the label in the secondary ink ("Verses 248"), and
   `onDismiss` adds a 32 dismiss target drawn as a 20 dot. A row of chips is a
   **ChipGroup** with a `label`, a `fieldset` read by that name, never a tablist; the chips wrap,

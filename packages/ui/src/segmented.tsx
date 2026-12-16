@@ -4,10 +4,12 @@ import {
   type ElementType,
   isValidElement,
   type KeyboardEvent,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { LinkElement } from "./link.tsx";
+import { SegmentedLens } from "./segmented-lens.tsx";
 import type { ControlSize } from "./size.ts";
 
 export interface SegmentedProps extends ComponentProps<"fieldset"> {
@@ -38,9 +40,11 @@ export interface SegmentedProps extends ComponentProps<"fieldset"> {
 export function Segmented({ size = "regular", className, children, ...rest }: SegmentedProps) {
   // Buttons are always placed by a client component, which holds the choice, so the keys live on
   // the segments and this set stays renderable on the server for a set of links.
-  const radios = Children.toArray(children).some(
-    (c) => isValidElement(c) && (c.props as { as?: unknown }).as === "button",
-  );
+  const segments = Children.toArray(children).filter(isValidElement) as ReactElement<{
+    as?: unknown;
+    selected?: boolean;
+  }>[];
+  const radios = segments.some((c) => c.props.as === "button");
   return (
     <fieldset
       {...(radios ? { role: "radiogroup" } : {})}
@@ -52,6 +56,7 @@ export function Segmented({ size = "regular", className, children, ...rest }: Se
       )}
       {...rest}
     >
+      {radios ? <SegmentedLens chosen={segments.findIndex((c) => c.props.selected)} /> : null}
       {children}
     </fieldset>
   );
@@ -114,6 +119,19 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
 }: SegmentedItemProps<T>) {
   const Tag = (as ?? LinkElement) as ElementType;
   const button = as === "button";
+  const words = (
+    <>
+      {icon !== undefined ? (
+        <span aria-hidden className="inline-flex shrink-0">
+          {icon}
+        </span>
+      ) : null}
+      {children}
+      {count !== undefined ? (
+        <span className={cn("tabular-nums", selected ? "text-ink-2" : "text-ink-3")}>{count}</span>
+      ) : null}
+    </>
+  );
   const { onKeyDown } = rest as { onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void };
   return (
     <Tag
@@ -133,21 +151,17 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
       {...(!button && selected ? { "aria-current": "page" } : {})}
       className={cn(
         "text-label-sm inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-pill border border-transparent px-control-x-sm",
-        selected ? "card-surface text-ink-1" : "text-ink-2 hover:text-ink-1",
+        selected ? cn(!button && "card-surface", "text-ink-1") : "text-ink-2 hover:text-ink-1",
         (icon !== undefined || count !== undefined) && "gap-xs",
         focusRing,
         className,
       )}
     >
-      {icon !== undefined ? (
-        <span aria-hidden className="inline-flex shrink-0">
-          {icon}
-        </span>
+      {/* A radio's chosen fill is a layer of its own, which the lens lifts away and sets down again. */}
+      {button && selected ? (
+        <span aria-hidden data-glass-highlight="" className="segment-chosen card-surface" />
       ) : null}
-      {children}
-      {count !== undefined ? (
-        <span className={cn("tabular-nums", selected ? "text-ink-2" : "text-ink-3")}>{count}</span>
-      ) : null}
+      {button ? <span className="segment-words">{words}</span> : words}
     </Tag>
   );
 }

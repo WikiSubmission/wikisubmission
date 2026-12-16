@@ -8,6 +8,7 @@ import {
   DismissBadge,
   ForwardGlyph,
   focusRing,
+  LiquidGlass,
   PauseGlyph,
   PlayGlyph,
   SearchGlyph,
@@ -347,6 +348,7 @@ export function Dock({
                 collapsed ? "w-hit-lg shrink-0" : "min-w-0 flex-1",
               )}
             >
+              <LiquidGlass floating kind="surface" />
               <DockRoundContext.Provider value={collapsed}>
                 <CrossFade contentKey={contentKey}>{children}</CrossFade>
               </DockRoundContext.Provider>
@@ -511,6 +513,7 @@ export function DockStepper({
     // biome-ignore lint/a11y/useSemanticElements: a group of two steps and a control, not a form
     <div role="group" aria-label={label} className="flex w-full items-center justify-center gap-sm">
       <div className="glass-group bar-float min-w-0">
+        <LiquidGlass floating kind="surface" />
         {step(previousHref, previousLabel, <ChevronGlyph className="rotate-180" />)}
         {/* The control gives way to the steps: it shrinks and truncates rather than push them out. */}
         <div className="flex h-hit-sm min-w-0 items-center px-xs">{children}</div>
@@ -518,6 +521,7 @@ export function DockStepper({
       </div>
       {trailing ? (
         <div className="bar-float flex size-hit-sm shrink-0 items-center justify-center rounded-pill">
+          <LiquidGlass floating />
           {trailing}
         </div>
       ) : null}
@@ -709,6 +713,7 @@ type DockButtonProps<T extends ElementType = "button"> = {
 export function DockButton<T extends ElementType = "button">({
   as,
   className,
+  children,
   ...rest
 }: DockButtonProps<T>) {
   const Tag = (as ?? "button") as ElementType;
@@ -721,7 +726,10 @@ export function DockButton<T extends ElementType = "button">({
         className,
       )}
       {...rest}
-    />
+    >
+      <LiquidGlass floating />
+      {children}
+    </Tag>
   );
 }
 
@@ -745,13 +753,14 @@ export function DockToggle({ pressed, glyph, label, title, className, ...rest }:
       aria-label={label}
       title={title ?? label}
       className={cn(
-        "inline-flex size-hit-lg shrink-0 items-center justify-center rounded-pill transition-colors [&>svg]:size-icon-md",
+        "choice inline-flex size-hit-lg shrink-0 items-center justify-center rounded-pill [&>svg]:size-icon-md",
         pressed ? "glass-prominent" : "bar-float text-ink-2 hover:text-ink-1",
         focusRing,
         className,
       )}
       {...rest}
     >
+      <LiquidGlass floating chosen={pressed} />
       {glyph}
     </button>
   );
@@ -860,6 +869,7 @@ export function FloatingBar({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
+      <LiquidGlass floating kind="surface" />
       {children}
     </div>,
     document.body,
@@ -960,42 +970,46 @@ export function DockMiniPlayer({
       data-dock-player=""
       className="dock-mini-player relative w-full"
     >
-      <div className="bar-float relative flex h-hit w-full items-center gap-xs overflow-hidden rounded-pill ps-xs pe-xs">
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-haspopup="dialog"
-          aria-label={UI_COPY.openPlayer(title, subtitle)}
-          className={cn(
-            "flex min-w-0 flex-1 items-center gap-sm rounded-pill text-start",
-            focusRing,
-          )}
-        >
-          {artwork}
-          <span className="flex min-w-0 flex-col">
-            <span className="text-label-sm truncate text-ink-1">{title}</span>
-            <span className="text-caption flex min-w-0 items-center gap-xs text-ink-3">
-              {mark}
-              <span className="truncate">{subtitle}</span>
+      <div className="bar-float relative h-hit w-full rounded-pill">
+        <LiquidGlass floating kind="surface" />
+        {/* The glass reaches past the capsule, so what is clipped to it lies inside. */}
+        <div className="relative flex size-full items-center gap-xs overflow-hidden rounded-pill ps-xs pe-xs">
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-haspopup="dialog"
+            aria-label={UI_COPY.openPlayer(title, subtitle)}
+            className={cn(
+              "flex min-w-0 flex-1 items-center gap-sm rounded-pill text-start",
+              focusRing,
+            )}
+          >
+            {artwork}
+            <span className="flex min-w-0 flex-col">
+              <span className="text-label-sm truncate text-ink-1">{title}</span>
+              <span className="text-caption flex min-w-0 items-center gap-xs text-ink-3">
+                {mark}
+                <span className="truncate">{subtitle}</span>
+              </span>
             </span>
+          </button>
+          {choice}
+          <DockMiniControl label={previousLabel} onClick={onPrevious} className="max-md:hidden">
+            <BackwardGlyph />
+          </DockMiniControl>
+          <DockMiniControl label={paused ? UI_COPY.play : UI_COPY.pause} onClick={onToggle}>
+            {loading ? <ThinkingStar announce={false} /> : paused ? <PlayGlyph /> : <PauseGlyph />}
+          </DockMiniControl>
+          <DockMiniControl label={nextLabel} onClick={onNext}>
+            <ForwardGlyph />
+          </DockMiniControl>
+          <span aria-hidden className="absolute inset-x-0 bottom-0 h-hairline bg-fill">
+            <span
+              className="block h-full bg-ink-1"
+              style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%` }}
+            />
           </span>
-        </button>
-        {choice}
-        <DockMiniControl label={previousLabel} onClick={onPrevious} className="max-md:hidden">
-          <BackwardGlyph />
-        </DockMiniControl>
-        <DockMiniControl label={paused ? UI_COPY.play : UI_COPY.pause} onClick={onToggle}>
-          {loading ? <ThinkingStar announce={false} /> : paused ? <PlayGlyph /> : <PauseGlyph />}
-        </DockMiniControl>
-        <DockMiniControl label={nextLabel} onClick={onNext}>
-          <ForwardGlyph />
-        </DockMiniControl>
-        <span aria-hidden className="absolute inset-x-0 bottom-0 h-hairline bg-fill">
-          <span
-            className="block h-full bg-ink-1"
-            style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%` }}
-          />
-        </span>
+        </div>
       </div>
       {onStop ? (
         // Outside the capsule, which clips: over its top trailing corner, as the system's delete

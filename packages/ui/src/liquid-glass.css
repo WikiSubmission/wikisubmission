@@ -1,0 +1,140 @@
+/*
+ * What the liquid glass (liquid-glass.tsx) needs of its hosts once the engine draws: it paints the
+ * body, the light and the press itself, so the stylesheet's own versions of those stand aside.
+ */
+@layer utilities {
+  /* The color the glass is stained, by the appearance: the floating glass's own body. */
+  [data-glass-host] {
+    --glass-tint: var(--color-card);
+  }
+  /* A choice made is stained in its fill. */
+  :root [data-glass-host].glass-prominent {
+    --glass-tint: var(--color-prominent);
+  }
+  :root [data-glass-host].glass-tinted {
+    --glass-tint: var(--color-tinted);
+  }
+  /* Its fill and its ink change in the same frame: an ink that faded after the fill was dark on
+     dark for a moment. */
+  .choice,
+  .choice > button {
+    transition-property: border-color, opacity;
+  }
+  /* The glass grows under a press on its own springs; the stylesheet's growth would double it. */
+  .press[data-glass-ready],
+  .press[data-glass-ready]:active {
+    transform: none;
+  }
+  /* Tinted glass is painted from the host's background color alone: a sheen over it is the
+     engine's to draw, and a hover is a step of the color rather than a tint laid on top. */
+  :root[data-liquid-glass]
+    [data-glass-host]:is(.glass-tinted, .glass-prominent, .hover-tint, .bar-float) {
+    background-image: none;
+  }
+  /* The rim is the edge: a hairline painted inside it would draw the capsule twice.
+     Its body is the floating glass's, so a filter and a pill beside it are one material. */
+  :root[data-liquid-glass] [data-glass-host].hover-tint {
+    background-color: var(--color-card);
+    border-color: transparent;
+  }
+  @media (hover: hover) {
+    :root[data-liquid-glass] [data-glass-host].hover-tint:hover {
+      background-color: color-mix(in srgb, var(--color-card) 94%, var(--color-ink-1));
+    }
+  }
+}
+
+@layer utilities {
+  /*
+   * A card that floats keeps its lift from the stylesheet, which follows the appearance. Marked important because the engine clears a host's own with an important rule, and
+   * one in a layer stands over one outside it.
+   */
+  :is(.popover, .dock-tab-card)[data-glass-ready] {
+    /* biome-ignore lint/complexity/noImportantStyles: the engine clears the host's own with one */
+    box-shadow: 0 var(--spacing-xs) var(--spacing-lg) var(--color-glass-lift) !important; /* tokens-allow: the floating card's one lift, as tokens.css draws it */
+  }
+  /* A field's focus is a live state, shown over the glass as it is without it. */
+  .group\/field[data-glass-ready]:focus-within {
+    /* biome-ignore lint/complexity/noImportantStyles: the engine clears the host's own with one */
+    border-color: var(--color-accent) !important;
+  }
+}
+
+@layer components {
+  /* The engine reads what a surface is painted from its background; a band is painted by a border
+     image, so it says its color there too, or glass on it takes the page's black. */
+  .band-on {
+    background-color: var(--color-band);
+  }
+  /* A row that scrolls clips what passes its edge: room round its controls for their glass to
+     swell into, taken back outside so nothing on the page moves. */
+  .rail {
+    padding: var(--spacing-xs);
+    margin: calc(-1 * var(--spacing-xs));
+  }
+  .slider[data-drawn] > .slider-bar {
+    visibility: hidden;
+  }
+  /* A popover's glass reaches past its edge, so what scrolls is the body inside it. */
+  .popover.menu {
+    overflow: visible;
+  }
+  .popover-body {
+    border-radius: inherit;
+  }
+  .popover.menu > .popover-body {
+    max-height: inherit;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /*
+   * The segmented control's lens (GlassLens): it leaves the chosen segment, swells into clear glass
+   * over the others and settles. The track lets it past its edge while every segment fits; a set
+   * too long for its row scrolls, and is cut at the capsule as before.
+   */
+  .segmented[data-lens] {
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+  }
+  .segmented > [role="radio"] {
+    position: relative;
+  }
+  .segment-chosen {
+    position: absolute;
+    inset: calc(var(--spacing-hairline) * -1);
+    border-radius: inherit;
+  }
+  .segment-words {
+    position: relative;
+    z-index: var(--z-index-raised);
+    display: inline-flex;
+    align-items: center;
+    gap: inherit;
+  }
+  .segmented[data-glass-moving] .segment-chosen {
+    opacity: 0;
+  }
+  .segmented[data-glass-traveling] [aria-checked="true"] {
+    color: var(--color-ink-2);
+  }
+
+  /* The switch drawn by the engine (switch-glass.tsx): its canvas holds the track and the knob. */
+  .switch {
+    --glass-surface: var(--color-panel);
+    position: relative;
+  }
+  .switch[data-drawn] {
+    background-color: transparent;
+  }
+  .switch[data-drawn] > .switch-knob {
+    visibility: hidden;
+  }
+  .glass-canvas {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+  }
+}

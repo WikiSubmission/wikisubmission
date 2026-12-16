@@ -2,6 +2,7 @@ import type { ComponentProps, ElementType, ReactNode } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { ArrowGlyph } from "./icons.tsx";
 import { LinkElement } from "./link.tsx";
+import { LiquidGlass } from "./liquid-glass.tsx";
 
 export type PromptButtonProps<T extends ElementType = "button"> = {
   /** The link element, where it is not the router's link; a button unless an `href` is given. */
@@ -40,6 +41,7 @@ export function PromptButton<T extends ElementType = "button">({
       )}
       {...rest}
     >
+      <LiquidGlass kind="surface" />
       <span aria-hidden className="flex shrink-0 text-accent">
         {glyph}
       </span>
@@ -48,6 +50,7 @@ export function PromptButton<T extends ElementType = "button">({
         aria-hidden
         className="glass-tinted flex size-hit-sm shrink-0 items-center justify-center rounded-pill"
       >
+        <LiquidGlass kind="still" />
         <ArrowGlyph className="-rotate-90" />
       </span>
     </Tag>

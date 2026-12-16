@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@ws/tokens/css";
 @import "@ws/ui/styles.css";
+@import "@ws/ui/liquid-glass.css";
 @import "@ws/reader/styles.css";
 
 @layer base {

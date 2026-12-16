@@ -5,6 +5,7 @@ import {
   ClearButton,
   cn,
   focusRing,
+  LiquidGlass,
   SearchGlyph,
   StopGlyph,
   searchInputClasses,
@@ -137,6 +138,7 @@ export function DockSend({
       onMouseDown={(e) => e.preventDefault()}
       {...rest}
     >
+      <LiquidGlass />
       {stop ? <StopGlyph /> : <ArrowGlyph className="-rotate-90" />}
     </button>
   );

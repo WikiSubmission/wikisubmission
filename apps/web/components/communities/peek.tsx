@@ -37,7 +37,7 @@ export function Peek({
         large && "min-h-figure-section justify-end",
         // Over a picture or its own pattern the backdrop is the whole surface, as a community's
         // tile is: no card's border, rim or fill, whose gray showed through as a ring round it.
-        ink ? "overflow-hidden" : "card-surface hover:border-hairline-2",
+        ink ? "overflow-hidden" : "card-surface card-link",
       )}
     >
       {image ? (

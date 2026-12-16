@@ -1045,9 +1045,10 @@ struct RegionTitle: View {
   }
 
   /// A region in one plain sentence, under its name whether it is open or folded: its first
-  /// places by name, then the country they are in. "Greater Los Angeles, San Francisco Bay Area,
-  /// Tucson and more in the United States." Three places at most are named, then "and more"; a
-  /// region of many countries names three, then "and beyond". No figures: the name carries the
+  /// places by name, and in a region of many countries, where they are. "Greater Los Angeles,
+  /// San Francisco Bay Area, Tucson and more." under United States, "Pristina and Stockholm in
+  /// Kosovo and Sweden." under Europe. Three places at most are named, then "and more"; three
+  /// countries, then "and beyond". No figures: the name carries the
   /// count. The site says it in the same words (`areaSummary`).
   @MainActor static func summary(of items: [Community]) -> String {
     let places = Community.listed(items).map { place in
@@ -1058,7 +1059,10 @@ struct RegionTitle: View {
     }
     guard !places.isEmpty else { return "" }
     var countries: [String] = []
-    for name in items.map(\.countryName) where !name.isEmpty && !countries.contains(name) { countries.append(name) }
+    // A country's own region is titled with it, so the sentence does not say it again.
+    if !Community.isCountryArea(of: items) {
+      for name in items.map(\.countryName) where !name.isEmpty && !countries.contains(name) { countries.append(name) }
+    }
     let lands = countries.map { withArticle.contains($0) || $0.hasPrefix("United ") || $0.hasSuffix("Islands") ? String(localized: "the \($0)") : $0 }
     let named = places.count > 3
       ? String(localized: "\(places.prefix(3).joined(separator: ", ")) and more")

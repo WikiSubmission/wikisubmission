@@ -91,11 +91,6 @@ export function NearAreas({
   const near = new Set(nearIds(all, here));
   const viewpoint = { here, own, country: countryNear(all, here, country) };
   const ordered = byNearness(areas, viewpoint);
-  // Every area as the sheet under a long row lists it, a country's places together as here.
-  const listed = ordered.map((g) => ({
-    ...g,
-    rows: byCountry(g.rows, here, own, viewpoint.country).flatMap(([, rows]) => rows),
-  }));
   const fold = (area: string) =>
     setFolded((was) => {
       const next = new Set(was);
@@ -145,8 +140,6 @@ export function NearAreas({
                   near={near}
                   own={own}
                   vicinities={vicinities}
-                  area={g.area}
-                  areas={listed}
                 />
               ))
             ) : (
@@ -160,8 +153,6 @@ export function NearAreas({
                 near={near}
                 own={own}
                 vicinities={vicinities}
-                area={g.area}
-                areas={listed}
               />
             )}
           </VStack>

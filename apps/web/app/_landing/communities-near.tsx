@@ -29,7 +29,6 @@ import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
 import { useViewpoint } from "../../lib/communities/use-viewpoint";
 import { listedPlaces } from "../../lib/communities/vicinities";
-import { AllCommunities, LONG } from "../communities/all-communities";
 
 /**
  * An area as the home lists it: its id, title, tone, its places kept together, and whether it is
@@ -191,14 +190,6 @@ export function CommunitiesNear({
                       ),
                     )}
                   </Shelf>
-                  {places.length > LONG ? (
-                    <AllCommunities
-                      areas={listed}
-                      focus={g.area}
-                      vicinities={vicinities}
-                      own={own}
-                    />
-                  ) : null}
                 </VStack>
               </VStack>
             );

@@ -157,7 +157,7 @@ as the list scrolls.
   sentence in the body role, light, in the second ink says the area in plain words, open or folded: its first five communities by their
   own names, never a vicinity's, then how many more it has, as "Los Angeles, Orange County,
   Campbell, San Jose, Columbus and 7 more", with no full stop. The "7 more" is a link: on the site to the area's own page
-  (`areaHref`), in the apps to the area's full list, as See all opens it. A country's own area
+  (`areaHref`), in the apps to the area's full list. A country's own area
   does not say the country again; an area of many says each community's country in brackets, as
   "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)"
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
@@ -173,12 +173,12 @@ as the list scrolls.
   country's places together in it, and each card says its country in place of its state, so
   Stockholm reads Sweden; the area's own page does the same. The reader's own community leads (`ownFirst`), then the places within 200 km of their
   city, nearest first, then the rest of the reader's own country nearest first, then the rest in
-  the order a keeper set (`nearFirst`, `lib/communities/order.ts`). A row of more than six tiles
-  ends on See all, here and on the home page, which raises one sheet of every community whichever
-  row it ends (`all-communities.tsx`): a search field, All and each area as a choice beneath it,
-  opened on the row's area, and a section an area, its flag beside its title where it is one
-  country's own (`areaFlag`), its places as tiles two to a row (`PlaceGrid`). The app's See all
-  and its list button raise the same sheet (`CommunitySearch`), each community a row with its
+  the order a keeper set (`nearFirst`, `lib/communities/order.ts`). No row ends on See all
+  on the site or on the apps' Communities screen: the link in the area's sentence is the way to
+  every place in it. The apps' Explore, whose regions carry no sentence, keeps See all under a
+  row of more than six cards. In the apps the link, Explore's See all and the list button raise
+  one sheet of every community (`CommunitySearch`): a search field, All and each area as a choice
+  beneath it, opened on the area asked for, each community a row with its
   picture where a flag had stood on every row, as the suras' sheet sets each sura beside its
   painting; the list button and Explore's search open it on All.
 - A vicinity's communities stand together as one tile where the first of them stood
@@ -405,6 +405,10 @@ and Time Zone APIs, the home page, the navbar's Communities panel (`docs/Feature
 metadata, and the iOS app.
 
 ## Decisions
+
+- 2026-12-16: See all under a long row was removed on the site (with its sheet) and on the
+  apps' Communities screen, at the owner's request: the "N more" link in the area's sentence
+  does its work.
 
 - 2026-12-15: At the owner's request, an area's title says how many places it holds, in the
   same face and the second ink, on the site and in both apps, so a folded area says what is

@@ -63,6 +63,8 @@ fun CityStep(done: () -> Unit) {
   LaunchedEffect(Unit) { appeared = true }
 
   fun keep(place: PracticePlace, located: Boolean) {
+    // The city the account brought back, still under the pin, is kept as it is.
+    if (!located && place.sameAs(kept)) return done()
     account.keepPlace(place, follows = located)
     done()
   }

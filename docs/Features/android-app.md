@@ -213,7 +213,8 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   every room again at Explore; the bookmarks stay, as a guest's do on iOS.
 - **The city.** Practices in Settings holds it (`features/settings/CitySection.kt`), as the iOS
   app's: the City row, or one line and Choose a city; beneath, whether it follows the phone (with
-  when it last looked, within the day) or was chosen by hand. Your city (`CitySheet.kt`) finds a
+  when it last looked, within the day), was chosen by hand, or followed the phone until Android
+  stopped allowing it (`rememberFollowing`), which it says rather than that it is live. Your city (`CitySheet.kt`) finds a
   city as it is typed through the phone's geocoder, places the phone with the fused provider at
   the coarse permission (asked as Use my location is tapped; refused, the sheet says so and opens
   the app's settings), and removes it once confirmed. Before anything is typed, Google's map
@@ -323,6 +324,10 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-16: As on iOS: first launch asks for the city unless the one kept follows this phone and
+  still may (`City.asked`), what Android allows is read again as the app comes to the front, a
+  permission given in the system's settings registers the phone then, and Ready lists the
+  notifications, Paused where the account came back with everything paused.
 - 2026-12-14: A process started out of sight (the Prayer times widget, a push) does no network work
   of the app's own: the packs are checked when a screen first comes to the front, and the notices
   read then, where both had run at every start. Notifications still register as they start.

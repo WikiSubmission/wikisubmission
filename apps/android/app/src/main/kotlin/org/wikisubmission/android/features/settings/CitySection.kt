@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.settings
 
+import org.wikisubmission.android.features.practices.rememberFollowing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,18 +29,21 @@ import org.wikisubmission.tokens.WSTokens
  * Practices in Settings, as the iOS app has it: the city, which opens Your city; with none, one
  * quiet line and the way to choose one, not a row reading None. Beneath, where the city comes
  * from: the phone, which it then follows, saying when it last looked within the day, or a choice
- * by hand, which stays where it was put.
+ * by hand, which stays where it was put; one that followed the phone until Android stopped allowing
+ * it says that.
  */
 @Composable
 fun CitySection() {
   val city = LocalCity.current
   val place by city.place.collectAsStateWithLifecycle()
   val follows by city.follows.collectAsStateWithLifecycle()
+  val following = rememberFollowing()
   val locatedAt by city.locatedAt.collectAsStateWithLifecycle()
   var choosing by rememberSaveable { mutableStateOf(false) }
   val footer =
     when {
       place == null -> null
+      follows && !following -> stringResource(R.string.city_live_off)
       follows -> locatedAt?.takeIf { System.currentTimeMillis() - it < DAY }?.let { stringResource(R.string.city_live, locatedPhrase(it)) } ?: stringResource(R.string.city_live_plain)
       else -> stringResource(R.string.city_manual)
     }

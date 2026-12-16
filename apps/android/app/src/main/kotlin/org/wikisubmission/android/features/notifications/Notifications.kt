@@ -135,6 +135,7 @@ class Notifications(
   /** Whether Android lets the app notify. */
   val allowed: StateFlow<Boolean> = allowedNow
 
+  private var statusRead = false
   private var token: String? = null
   private val writing = Mutex()
 
@@ -177,16 +178,23 @@ class Notifications(
     }
   }
 
+  /**
+   * What Android allows, read again: as a screen that shows it opens and as the app comes back to
+   * the front, since the system's settings may have changed it. A permission given there registers
+   * the phone now rather than at the next start; the first reading is `start`'s, which registers.
+   */
   fun refreshStatus() {
+    val was = allowedNow.value
     val granted = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     allowedNow.value = granted && NotificationManagerCompat.from(app).areNotificationsEnabled()
+    if (statusRead && !was && allowedNow.value) scope.launch { renew() }
+    statusRead = true
   }
 
-  /** Android answered the app's ask: on a yes the token is asked for and the device registered. */
-  fun answered(granted: Boolean) {
+  /** Android answered the app's ask: on a yes the device is registered (`refreshStatus`). */
+  fun answered() {
     update { copy(asked = true) }
     refreshStatus()
-    if (granted) scope.launch { renew() }
   }
 
   /** On launch, and whenever who is signed in changes: register again if allowed. */

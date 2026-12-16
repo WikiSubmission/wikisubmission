@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.practices
 
+import androidx.lifecycle.compose.LifecycleEventEffect
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -268,8 +269,7 @@ private fun Head(day: PrayerDay, now: Instant) {
  */
 @Composable
 private fun Footnote(place: PracticePlace, day: PrayerDay, now: Instant, midpoint: Boolean, change: () -> Unit, locate: UseLocation, explain: () -> Unit) {
-  val city = LocalCity.current
-  val follows by city.follows.collectAsStateWithLifecycle()
+  val follows = rememberFollowing()
   Column(Modifier.padding(horizontal = WSTokens.Space.xs), verticalArrangement = Arrangement.spacedBy(WSTokens.hairline * 2)) {
     Row(Modifier.heightIn(min = WSTokens.Space.md), verticalAlignment = Alignment.CenterVertically) {
       RoleText(place.label, WSTokens.Role.caption, tone = WSTokens.Color.ink3, weight = FontWeight.Medium, maxLines = 1)
@@ -345,6 +345,21 @@ private fun FastingModule(place: PracticePlace, day: PrayerDay, now: Instant, mi
   ModuleCard(stringResource(R.string.pr_fasting), R.drawable.night_glyph, lead, rest, open) { ModuleFigure(R.drawable.moon_glyph) }
 }
 
+/**
+ * Whether the kept city moves with the phone now: it came from the phone's location, and Android
+ * still allows it. The choice outlives the permission, so a screen that says live asks this, read
+ * again as the app comes back from the system's settings.
+ */
+@Composable
+fun rememberFollowing(): Boolean {
+  val places = LocalPlaces.current
+  val follows by LocalCity.current.follows.collectAsStateWithLifecycle()
+  var allowed by remember { mutableStateOf(places.allowed) }
+  LaunchedEffect(follows) { allowed = places.allowed }
+  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowed = places.allowed }
+  return follows && allowed
+}
+
 /** Use live location, as the iOS app's: the phone's location as the city, which then follows it. */
 class UseLocation(val locating: Boolean, val start: () -> Unit)
 
@@ -392,11 +407,11 @@ private fun CityCard(place: PracticePlace, change: () -> Unit, locate: UseLocati
       }
     }
     val note = Modifier.padding(horizontal = WSTokens.Space.xs)
-    if (follows) {
+    if (rememberFollowing()) {
       RoleText(locatedAt?.let { stringResource(R.string.pr_from_location, locatedPhrase(it)) } ?: stringResource(R.string.pr_follows), WSTokens.Role.caption, note, tone = WSTokens.Color.ink3)
     } else {
       val link = stringResource(R.string.pr_manual_link)
-      val words = stringResource(R.string.pr_manual, link)
+      val words = stringResource(if (follows) R.string.pr_live_off else R.string.pr_manual, link)
       val accent = WSTokens.Color.accent.color
       val text =
         buildAnnotatedString {

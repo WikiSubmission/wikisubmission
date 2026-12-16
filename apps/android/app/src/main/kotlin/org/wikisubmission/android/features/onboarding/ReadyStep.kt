@@ -1,5 +1,7 @@
 package org.wikisubmission.android.features.onboarding
 
+import org.wikisubmission.android.features.notifications.NotifyGroup
+import android.icu.text.ListFormatter
 import org.wikisubmission.android.features.assistant.AIConsent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -47,9 +49,8 @@ import org.wikisubmission.tokens.color
 /**
  * The onboarding's last stage on a first launch, the same for every path, as the iOS app's
  * `ReadyStep`: what the phone is now set up with, a row each (who is signed in or that they came
- * as a guest, their religion, the city, SubmissionAI, and the bookmarks when there are some), then
+ * as a guest, their religion, the city, the notifications, SubmissionAI, and the bookmarks when there are some), then
  * Continue into the app. What was left for later says so, and Settings changes any of it.
- * Notifications join the rows with their feature.
  */
 @Composable
 fun ReadyStep(done: () -> Unit) {
@@ -60,6 +61,9 @@ fun ReadyStep(done: () -> Unit) {
   val place by LocalCity.current.place.collectAsStateWithLifecycle()
   val bookmarks by app.bookmarks.list.collectAsStateWithLifecycle()
   val ai by app.aiConsent.permission.collectAsStateWithLifecycle()
+  val allowed by app.notifications.allowed.collectAsStateWithLifecycle()
+  val choices by app.notifications.choices.collectAsStateWithLifecycle()
+  val paused by app.notifications.paused.collectAsStateWithLifecycle()
   var appeared by remember { mutableStateOf(false) }
   LaunchedEffect(Unit) { appeared = true }
 
@@ -73,6 +77,12 @@ fun ReadyStep(done: () -> Unit) {
       add(Line(stringResource(R.string.account), stringResource(R.string.ready_guest), set = true))
     }
     add(Line(stringResource(R.string.city), place?.label ?: stringResource(R.string.not_set), set = place != null))
+    // An account may come back with everything paused, which no switch here says.
+    val groups = NotifyGroup.welcomed.filter { choices[it] ?: true }
+    val reaches = allowed && !paused && groups.isNotEmpty()
+    val names = groups.map { stringResource(it.title) }
+    val detail = if (allowed && paused) stringResource(R.string.paused) else if (reaches) ListFormatter.getInstance().format(names) else stringResource(R.string.off)
+    add(Line(stringResource(R.string.notifications), detail, set = reaches))
     // On or Off, plainly: what it is on for is the feature's own to say.
     val on = ai == AIConsent.ALLOWED
     add(Line(stringResource(R.string.submission_ai), stringResource(if (on) R.string.on else R.string.off), set = on))

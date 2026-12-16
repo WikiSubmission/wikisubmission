@@ -36,6 +36,18 @@ class CityTest {
     assertFalse(tucson.sameAs(tucson.copy(label = "Tucson, Arizona")))
   }
 
+  /** A first launch asks for the city unless the one kept follows this phone and still may. */
+  @Test
+  fun asksForTheCityAnAccountBroughtBack() {
+    val city = City(LocalStore(folder.newFile("asked.json")))
+    assertTrue(city.asked(allowed = true))
+    city.keep(tucson)
+    assertTrue(city.asked(allowed = false))
+    city.keep(tucson, follows = true)
+    assertTrue(city.asked(allowed = false))
+    assertFalse(city.asked(allowed = true))
+  }
+
   @Test
   fun keepsThePlaceAcrossLaunchesAndResetForgetsIt() {
     val file = folder.newFile("local.json")

@@ -85,7 +85,7 @@ internal fun rememberNotifications(): Notifications = (LocalContext.current.appl
 private fun rememberAsk(notifications: Notifications, after: (Boolean) -> Unit = {}): () -> Unit {
   val context = LocalContext.current
   val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-    notifications.answered(granted)
+    notifications.answered()
     after(granted)
   }
   return {

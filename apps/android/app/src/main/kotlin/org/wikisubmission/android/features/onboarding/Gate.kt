@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.onboarding
 
+import org.wikisubmission.android.features.practices.LocalPlaces
 import org.wikisubmission.android.features.notifications.NotificationsStep
 
 import androidx.activity.compose.BackHandler
@@ -53,6 +54,7 @@ import org.wikisubmission.tokens.color
 fun Gate(firstRun: Boolean, finish: () -> Unit) {
   val account = LocalAccount.current
   val city = LocalCity.current
+  val places = LocalPlaces.current
   val profile by account.profile.collectAsStateWithLifecycle()
   val user by account.user.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
@@ -61,8 +63,8 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
   // Whether a Submitter is asked for a community: given here, and not yet chosen.
   var asksCommunity by rememberSaveable { mutableStateOf(false) }
 
-  /** The phone's own stages, on a first launch: the city while there is none, then Ready. A later sign-in goes into the app. */
-  fun setup(): Stage? = if (!firstRun) null else if (city.place.value == null) Stage.City else Stage.Notifications
+  /** The phone's own stages, on a first launch: the city where it is to be asked (`City.asked`), then notifications. A later sign-in goes into the app. */
+  fun setup(): Stage? = if (!firstRun) null else if (city.asked(places.allowed)) Stage.City else Stage.Notifications
 
   /** The words fade while the next stage is worked out; none left, the gate is done. */
   fun move(next: suspend () -> Stage?) {

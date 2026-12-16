@@ -252,6 +252,7 @@
   <string name="city_live">Using live location, %1$s.</string>
   <string name="city_live_plain">Using live location.</string>
   <string name="city_manual">Chosen manually. Update it if you travel or move to another city.</string>
+  <string name="city_live_off">Live location is off. Tap City to turn it on.</string>
   <string name="city_not_found">%1$s could not be found.</string>
   <string name="city_no_matches">No city matches “%1$s”.</string>
   <string name="city_names_unavailable">This phone cannot look up places. Use your location instead.</string>
@@ -697,6 +698,7 @@
   <string name="pr_your_city">Your city</string>
   <string name="pr_change">Change</string>
   <string name="pr_manual">Manually set. Update anytime you move or %1$s.</string>
+  <string name="pr_live_off">Live location is off. Update anytime you move or %1$s.</string>
   <string name="pr_manual_link">use live location</string>
   <string name="pr_follows">Follows your location.</string>
   <string name="pr_from_location">From your location, %1$s.</string>
@@ -937,6 +939,7 @@
   <string name="untitled_chat">Untitled chat</string>
   <string name="on">On</string>
   <string name="off">Off</string>
+  <string name="paused">Paused</string>
   <string name="by_credit">By %1$s</string>
   <string name="open_page">Open page %1$s</string>
   <string name="open_in_introduction">Open in Introduction</string>

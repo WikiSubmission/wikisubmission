@@ -336,6 +336,7 @@ class WikiSubmissionApp : Application() {
             }
             // A city that follows the phone is looked at again as the app comes to the front.
             scope.launch { account.followPlace() }
+            notifications.refreshStatus()
             following = scope.launch { notices.follow() }
           }
         }

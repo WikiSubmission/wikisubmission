@@ -140,6 +140,14 @@ class City(private val store: LocalStore) {
     if (at == null) store.forget(LOCATED_AT) else store.keep(LOCATED_AT, JsonPrimitive(at))
   }
 
+  /**
+   * Whether a first launch asks for the city, as the iOS app's `asksCity`: always without one, and
+   * with one unless it follows this phone already. An account brings back its city after a
+   * reinstall, never that the city followed the phone, which is each phone's own, and Android
+   * forgets the permission with the app.
+   */
+  fun asked(allowed: Boolean): Boolean = held.value == null || !(following.value && allowed)
+
   /** Back to a fresh install's: no city. */
   fun reset() {
     store.forget(PLACE, FOLLOWS, LOCATED_AT, PENDING, MIDPOINT, MIDPOINT_PENDING, QIBLA_METHOD, WIDGET_TIP_CLOSED)

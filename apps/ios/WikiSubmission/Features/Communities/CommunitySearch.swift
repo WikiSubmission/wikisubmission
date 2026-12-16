@@ -142,7 +142,7 @@ struct CommunitySearch: View {
         }
         Text(region.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1).textCase(nil)
         Spacer(minLength: WSTokens.Space.sm)
-        RegionCount(count: Community.listed(region.items).count, role: WSTokens.Role.heading).textCase(nil)
+        RegionCount(count: Community.listed(region.items).count).textCase(nil)
         FoldChevron(open: open)
       }
       .contentShape(Rectangle())

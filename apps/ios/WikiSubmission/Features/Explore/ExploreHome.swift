@@ -394,7 +394,7 @@ struct ExploreHome: View {
                         HStack {
                           Text(region.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1)
                           Spacer(minLength: WSTokens.Space.sm)
-                          RegionCount(count: count, role: WSTokens.Role.heading)
+                          RegionCount(count: count)
                           Image(systemName: "chevron.down")
                             .role(WSTokens.Role.heading, weight: .semibold)
                             .imageScale(.small)

@@ -100,7 +100,10 @@ A method, not a look. Short enough to check a screen against.
   and 44 on a phone. Search and filters occupy separate lines above a table. Row descriptions sit below
   their titles instead of competing with them on one line.
 - Hover: a dedicated neutral wash, 4% in light and 6% in dark. Hairlines stay in place. A
-  control of drawn glass also swells a little under the pointer, the one movement a hover makes. Filters
+  control of drawn glass also swells a little under the pointer, and so does a card that opens
+  something (`.swell`, `motion.press.card-hover` and `card-press`; 2026-12-16, at the owner's
+  request): CSS on the same springs, by less, since a card is larger. A card that only holds words
+  stays still. It is the one movement a hover makes. Filters
   are the same glass as the pills beside them at rest, prominent glass when selected; the fill and
   its ink change in the same frame. Violet stays with actions and
   live reader states. Press feedback is liquid glass: the control grows and lights from within
@@ -119,7 +122,7 @@ A method, not a look. Short enough to check a screen against.
   Generated paintings are a separate set: a card backdrop sits behind a tile's words, and a
   section graphic may stand as a framed picture between two sections of a room (not a document),
   at the card radius and with no words over it. See `docs/Rules/artwork.md`.
-- Forbidden: drop shadows (but the light lift of floating glass and of cards, below), decorative accent, hover movement (but the swell of drawn glass), restyled system chrome, exclamation
+- Forbidden: drop shadows (but the light lift of floating glass and of cards, below), decorative accent, hover movement (but the swell of drawn glass and of a card that opens something), restyled system chrome, exclamation
   marks, decorative backdrops beyond the one opening backdrop above, ghost or translucent-over-page surfaces (a card's frost is the one, and reads as a pane, never a ghost), faint text, a control
   that is not a capsule (controls are capsules since 2026-09-13), and eyebrow-style components
   of any kind: no small label, mono line, or overline above a title or a group. Headings carry
@@ -137,7 +140,8 @@ same face at 40, for a figure a tile leads with; `subhead`, Apple's Subheadline,
 face at 14 regular, for table cells and the line beneath a choice (2026-09-27); `danger-wash`, the
 danger ink's tint behind a danger badge (2026-09-27); `inset`, the tone a borderless card takes inside a
 white panel or sheet; `lead`, the interface face at 18 and a weight step up, for the line beneath a
-page's title (2026-10-05); and the six tile
+page's title (2026-10-05); `page-title`, what `hero` is on a phone, 40, so a page's title leads the
+`title` headings under it there too (2026-12-16); and the six tile
 tones for geometry. Space is the named rhythms in the manifest. Anything removed had one use or duplicated a neighbor. The
 Transport and player wait for the audio feature and are not in the system today.
 
@@ -214,7 +218,8 @@ the Swift package keeps no deprecated aliases (2026-10-17).
 - No drop shadows, but two: glass that floats over the page (`bar-float`, `glass-float`) is lifted
   on a soft, diffuse shadow, `glass-lift`, drawn only by the tokens, in light and dark (2026-10-09),
   and a card stands on a smaller one (`card-lift-y`, `card-lift-blur`, 2026-12-02); a row that
-  scrolls keeps room for it (`.shelf-row`).
+  scrolls keeps room for it (`.shelf-row`), and in dark its cards have no lift, since the next
+  card's shade fell across the row (2026-12-16).
   Otherwise lift is glass over content, a hairline, and space. The glass edge is inset lines.
 - What scrolls beneath the bars softens as it nears them (a progressive blur below the lowest bar,
   `styles.css`), in light and dark.

@@ -267,9 +267,10 @@ dialog.deck[open] {
 }
 
 /* The verse cards stand on the system's fill, a step from the card they are on as they are from
-   the page: the inset is the card's own tone in the dark. */
+   the page, without the glass of their own: a card in a card is two edges. */
 .deck-back .verse-card {
-  background-color: var(--color-fill);
+  background: var(--color-fill);
+  box-shadow: none;
 }
 
 /* The foot: Previous and Next as round glass at either side, the one action that leads between. */

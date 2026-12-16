@@ -131,6 +131,7 @@ export function ResultItem({
       <article
         className={cn(
           "card-surface relative flex flex-col gap-sm rounded-card p-md",
+          href && "swell",
           href && "result-card",
         )}
         data-kind={kind}

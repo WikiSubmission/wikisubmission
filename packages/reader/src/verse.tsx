@@ -307,7 +307,7 @@ export function Verse({
         {heading}
         <div className="flex flex-col gap-sm">
           <div
-            className="verse-card flex flex-col gap-sm"
+            className="verse-card card-surface card-flat flex flex-col gap-sm"
             data-live={live || undefined}
             data-words={wordCount ? "" : undefined}
             style={

@@ -77,6 +77,8 @@ describe("generateCss", () => {
   test("presses as liquid glass: grows on a spring and lights from within", () => {
     assert.ok(css.includes(`transform: scale(${tokens.motion.press["scale-web"]})`));
     assert.ok(tokens.motion.press["scale-web"] > 1, "glass grows under a press");
+    assert.ok(css.includes(`.swell:hover { scale: ${tokens.motion.press["card-hover"]}; }`));
+    assert.ok(tokens.motion.press["card-press"] > tokens.motion.press["card-hover"]);
     assert.ok(css.includes("@property --press-light"));
     assert.equal(css.includes("@media (pointer: coarse)"), false);
     assert.ok(css.includes(".press { transition: transform var(--duration-spring-release)"));
@@ -245,8 +247,10 @@ describe("generateKotlin", () => {
     // An object's values are made in the order written, so a role named before it exists is null.
     for (const [k, v] of Object.entries(tokens.type)) {
       if (!v.phone) continue;
-      const own = kotlin.indexOf(`    val ${k} = TextRole(`);
-      const named = kotlin.indexOf(`    val ${v.phone} = TextRole(`);
+      const at = (role) =>
+        kotlin.indexOf(`    val ${role.replace(/-(\w)/g, (_, c) => c.toUpperCase())} = TextRole(`);
+      const own = at(k);
+      const named = at(v.phone);
       assert.ok(named >= 0 && named < own, `${k} stands before ${v.phone}`);
     }
     assert.match(kotlin, /val display = TextRole\(.*, hero\)/);

@@ -8,7 +8,7 @@ const reach = (width: number, height: number) =>
 
 /**
  * Moves a pressed control's light beneath the pointer, as Liquid Glass lights from where it is
- * touched. One listener for the whole page writes where the pointer sits on the `press` control
+ * touched. One listener for the whole page writes where the pointer sits on the `press` control, the `swell` card
  * or the glass link or button under it; without it (before scripts, or with none) the light rises from the middle. Mount it
  * once at the root. It renders nothing.
  */
@@ -17,7 +17,7 @@ export function GlassLight() {
     const place = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       const control = target?.closest<HTMLElement>(
-        ".press, :is(a, button):is(.bar-float, .glass-prominent, .glass-tinted)",
+        ".press, .swell, :is(a, button):is(.bar-float, .glass-prominent, .glass-tinted)",
       );
       if (!control) return;
       const box = control.getBoundingClientRect();

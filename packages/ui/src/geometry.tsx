@@ -146,7 +146,7 @@ export type TileLinkProps<T extends ElementType = "a"> = {
  * A card that is one link, with its geometry behind the words and no edge: its shape alone. A fill
  * tile inks its words white; a line tile keeps the card's fill. A `backdrop` sets an image behind
  * the words in place of the pattern, so a card's picture is a link pasted in, not a build. Hover
- * brightens the lines and nothing else; neither scales.
+ * brightens the lines, and it swells under the pointer and a press as every card that opens does.
  */
 export function TileLink<T extends ElementType = "a">({
   as,
@@ -188,7 +188,7 @@ export function TileLink<T extends ElementType = "a">({
       className={cn(
         // A long word wraps inside the tile rather than running past its edge: hyphenated where
         // the language allows, broken where it cannot be.
-        "group relative isolate flex rounded-card hyphens-auto break-words",
+        "group swell relative isolate flex rounded-card hyphens-auto break-words",
         caption ? "flex-col overflow-hidden card-surface card-flat" : "p-md",
         !caption && (intensity === "fill" || backdrop ? "on-tile" : "tile-line"),
         focusRing,

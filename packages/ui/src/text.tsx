@@ -10,6 +10,7 @@ import { type StackWidth, WIDTH } from "./stack.tsx";
 export const FONT = {
   display: "text-display",
   hero: "text-hero",
+  "page-title": "text-page-title",
   title: "text-title",
   heading: "text-heading",
   reading: "text-reading",
@@ -51,6 +52,7 @@ export type Color = keyof typeof COLOR;
 const DEFAULT_COLOR = {
   display: "primary",
   hero: "primary",
+  "page-title": "primary",
   title: "primary",
   heading: "primary",
   reading: "primary",

@@ -1,3 +1,4 @@
+import { cn } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import type { ReactNode } from "react";
 import { CoverImage } from "./cover-image";
@@ -43,7 +44,8 @@ export function DayCover({
   const picture = chapter ? cover("sura", chapter) : undefined;
   return (
     <article
-      className="day-cover on-media appearance-dark"
+      // The one that fills its row opens something, so it swells as every such card does.
+      className={cn("day-cover on-media appearance-dark", size === "fill" && "swell")}
       data-size={size}
       data-enter={enter || undefined}
       data-shade={shade ? undefined : "none"}

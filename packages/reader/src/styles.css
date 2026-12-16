@@ -1084,9 +1084,10 @@
   }
 
   /*
- * A verse as a card: a soft shape of the inset tone at a card's corners, no edge, its key on a row
- * of its own with the verse's actions at the row's end. The card itself does nothing; its actions
- * do, so its text can be read and selected as text. Live is the wash.
+ * A verse as a card: the card's glass (`card-surface`), without the blur (`card-flat`), since a sura
+ * sets up to 286 of them over the page's flat color. Its key is on a row of its own with the verse's
+ * actions at the row's end. The card itself does nothing; its actions do, so its text can be read
+ * and selected as text. Its tints are in the utilities layer below, where the glass itself is.
  */
   .verse-card {
     position: relative;
@@ -1094,19 +1095,9 @@
     outline-offset: calc(var(--spacing-hairline) * -2);
     padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
     border-radius: var(--radius-card);
-    background-color: var(--color-band);
     transition:
       background-color var(--duration-fast) var(--ease-standard),
       outline-color var(--duration-fast) var(--ease-standard);
-  }
-  /*
-   * The card's tone is one step off its ground, as a grouped list's cell is: on the page, the
-   * band's tone, which in dark sits close to the page as the dock's glass does; on a sheet or a
-   * band, which are that tone themselves in dark, the inset, a step above. In light the two are
-   * one tone. No weight of its own (`:where`), so the tints below still win.
-   */
-  :where(.page-sheet:not([data-presentation="page"]), .sheet-surface, .panel-surface) .verse-card {
-    background-color: var(--color-inset);
   }
   /*
    * A word card out of view is not styled, laid out or painted until it comes near: a sura such
@@ -1141,9 +1132,6 @@
     /* The text follows its key close, a step under the card's gap: the row is the actions' height. */
     margin-bottom: calc(var(--spacing-xs) * -1);
   }
-  .verse-card[data-live] {
-    background-color: var(--color-accent-wash);
-  }
   /*
    * The verse being recited, which the player marks (`data-recited`) as it goes, and in Reading
    * the verse under the pointer (`data-hovered`, with its actions floating over it): the
@@ -1151,9 +1139,6 @@
    * faint. The tint alone marks it, as the app marks the verse playing: no line round its edge.
    * The player marks the verse's article, which holds the card beneath its notes' wrapper.
    */
-  [data-recited] .verse-card {
-    background-color: var(--color-accent-highlight);
-  }
   .book-verse[data-recited],
   .book-verse[data-hovered],
   .book-verse[data-chosen],
@@ -1234,11 +1219,6 @@
   [data-choosable]:has([data-select-toggle]) {
     cursor: pointer;
     user-select: none;
-  }
-  .verse-card:has([data-select-toggle][aria-pressed="true"]),
-  article[data-kind="verse"]:has([data-select-toggle][aria-pressed="true"]),
-  [data-choosable]:has([data-select-toggle][aria-pressed="true"]) {
-    background-color: var(--color-accent-highlight);
   }
   @media (hover: none) {
     .verse-card-actions {
@@ -1973,5 +1953,21 @@
     .book-flow-para {
       text-wrap-style: auto;
     }
+  }
+}
+
+/*
+ * A verse's tints over its card: live is the wash; recited, or chosen while verses are being chosen,
+ * the highlight. In the utilities layer, where the card's glass is, so they stand over it.
+ */
+@layer utilities {
+  .verse-card[data-live] {
+    background-color: var(--color-accent-wash);
+  }
+  [data-recited] .verse-card,
+  .verse-card:has([data-select-toggle][aria-pressed="true"]),
+  article[data-kind="verse"]:has([data-select-toggle][aria-pressed="true"]),
+  [data-choosable]:has([data-select-toggle][aria-pressed="true"]) {
+    background-color: var(--color-accent-highlight);
   }
 }

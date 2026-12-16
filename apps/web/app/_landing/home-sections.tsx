@@ -150,7 +150,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
     // the book's row, the day's row close under SubmissionAI, and Recent a step under that.
     <VStack spacing="lg">
       <VStack spacing="sm">
-        <Text as="h2" id="book-title" font="hero" className="scroll-mt-hit-lg">
+        <Text as="h2" id="book-title" font="hero" className="title-one-line scroll-mt-hit-lg">
           <NavLink
             href={indexHref(plainState)}
             font="hero"

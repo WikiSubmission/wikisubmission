@@ -81,7 +81,8 @@ public enum WSTokens {
   }
   public enum Role {
     public static let display = TextRole(face: .interface, size: 80, lineHeight: 84, weight: .semibold, tracking: -1, design: .default, textStyle: .largeTitle, italic: false, compactRoles: [hero])
-    public static let hero = TextRole(face: .interface, size: 56, lineHeight: 60, weight: .semibold, tracking: -0.6, design: .default, textStyle: .largeTitle, italic: false, compactRoles: [title])
+    public static let hero = TextRole(face: .interface, size: 56, lineHeight: 60, weight: .semibold, tracking: -0.6, design: .default, textStyle: .largeTitle, italic: false, compactRoles: [pageTitle])
+    public static let pageTitle = TextRole(face: .interface, size: 40, lineHeight: 44, weight: .semibold, tracking: -0.6, design: .default, textStyle: .largeTitle, italic: false, compactRoles: [])
     public static let title = TextRole(face: .interface, size: 32, lineHeight: 38, weight: .semibold, tracking: -0.4, design: .default, textStyle: .title, italic: false, compactRoles: [])
     public static let heading = TextRole(face: .interface, size: 22, lineHeight: 28, weight: .semibold, tracking: -0.1, design: .default, textStyle: .title2, italic: false, compactRoles: [])
     public static let reading = TextRole(face: .voice, size: 19, lineHeight: 30, weight: .regular, tracking: 0, design: .serif, textStyle: .body, italic: false, compactRoles: [])

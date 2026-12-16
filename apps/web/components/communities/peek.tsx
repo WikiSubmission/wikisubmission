@@ -33,7 +33,7 @@ export function Peek({
   return (
     <div
       className={cn(
-        "group relative isolate flex min-w-0 flex-col gap-xs rounded-card p-md",
+        "group swell relative isolate flex min-w-0 flex-col gap-xs rounded-card p-md",
         large && "min-h-figure-section justify-end",
         // Over a picture or its own pattern the backdrop is the whole surface, as a community's
         // tile is: no card's border, rim or fill, whose gray showed through as a ring round it.

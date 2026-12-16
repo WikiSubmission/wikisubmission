@@ -77,7 +77,7 @@ export function validate(t) {
   for (const [k, v] of values(t.motion.curve))
     if (!Array.isArray(v) || v.length !== 4 || v.some((n) => typeof n !== "number"))
       fail(`motion.curve.${k} is not four numbers`);
-  for (const f of ["scale", "scale-web", "opacity", "ms"])
+  for (const f of ["scale", "scale-web", "card-hover", "card-press", "opacity", "ms"])
     number(t.motion.press?.[f], `motion.press.${f}`);
   for (const k of ["press", "release", "light"]) {
     const v = t.motion.spring?.[k];
@@ -250,6 +250,18 @@ export function generateCss(t) {
   );
   css.push(
     "  @media (prefers-reduced-motion: reduce) { .press, .press:active { transform: none; } }",
+  );
+  // A card that opens something swells as drawn glass does, on the same springs and by less. It is
+  // the `scale` property, so a card's own transform stands. A control of its own pressed on the
+  // card answers alone.
+  const swells = (move) => `scale ${spring(move)}, --press-light ${spring(move)}, ${colors}`;
+  css.push(`  .swell { transition: ${swells("release")}; }`);
+  css.push(`  @media (hover: hover) { .swell:hover { scale: ${press["card-hover"]}; } }`);
+  css.push(
+    `  .swell:active:not(:has(:is(.press, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active)) { --press-light: 0.5; scale: ${press["card-press"]}; transition: ${swells("press")}; }`,
+  );
+  css.push(
+    "  @media (prefers-reduced-motion: reduce) { .swell, .swell:hover, .swell:active { scale: none !important; } }",
   );
   css.push(
     "  @media (hover: hover) { .hover-wash:hover { background-color: var(--color-hover); } }",

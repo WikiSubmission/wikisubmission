@@ -96,9 +96,10 @@ object WSTokens {
   const val naskhScale = 1.35f
 
   object Role {
-    val title = TextRole(Face.Interface, 32f, 38f, FontWeight.SemiBold, -0.4f, false)
-    val hero = TextRole(Face.Interface, 56f, 60f, FontWeight.SemiBold, -0.6f, false, title)
+    val pageTitle = TextRole(Face.Interface, 40f, 44f, FontWeight.SemiBold, -0.6f, false)
+    val hero = TextRole(Face.Interface, 56f, 60f, FontWeight.SemiBold, -0.6f, false, pageTitle)
     val display = TextRole(Face.Interface, 80f, 84f, FontWeight.SemiBold, -1f, false, hero)
+    val title = TextRole(Face.Interface, 32f, 38f, FontWeight.SemiBold, -0.4f, false)
     val heading = TextRole(Face.Interface, 22f, 28f, FontWeight.SemiBold, -0.1f, false)
     val reading = TextRole(Face.Voice, 19f, 30f, FontWeight.Normal, 0f, false)
     val verse = TextRole(Face.Interface, 19f, 30f, FontWeight.Normal, 0f, false)

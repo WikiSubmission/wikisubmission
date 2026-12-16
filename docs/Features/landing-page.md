@@ -110,6 +110,10 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, a section's title leads on a phone: `hero` there is
+  `page-title` (40), where it had been `title` and read as the headings beneath it. The Final
+  Testament stays on one line, taking a little less where the screen is narrow. Every card that
+  opens something swells under the pointer and a press, as the filters do.
 - 2026-12-15: At the owner's request, the page follows the app's Explore in order and in its
   gaps: the Library moved up before Music, which the app's Explore does not hold, and the book,
   Communities and the Library took the app's steps between their parts. The opening keeps the

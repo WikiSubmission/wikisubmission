@@ -13,7 +13,7 @@ The typed layer is named as SwiftUI names it, so a view reads the same in both a
   default font, and each font has its own default color: titles and the reading in the primary
   ink, copy and labels in the secondary, captions in the tertiary. Pass a prop only to differ.
   Headings balance their lines and everything else avoids an orphan, in the role itself. `hero`
-  and `display` grow with the screen on their own (a phone takes `title` and `hero`), so there is
+  and `display` grow with the screen on their own (a phone takes `page-title` and `hero`), so there is
   no breakpoint prop. Every piece of text in an app goes through it.
 - **VStack** and **HStack** space siblings by the scale: `spacing` and `padding` take `xs` 6, `sm`
   10 (the default), `md` 16, `lg` 28, `xl` 40. A VStack's children stretch unless `alignment` is
@@ -113,7 +113,7 @@ The words are SwiftUI's wherever SwiftUI has one.
   Section as `backdrop` (with `fade` where that one section should settle into the page at its foot), or render it first inside a container carrying `BACKDROP_HOST`. The accent
   kinds draw in hairlines on the page ground. A Section that opens a page sits on the page, never the
   panel band, while a `Page` header stands on the page ground; a top-level area's takes one of them, once per page. See `docs/Features/backdrops.md`.
-- **PageHeader** uses a title on phones and hero size on wider screens beside its aside (the Arabic name, a mark, or the
+- **PageHeader** uses `hero`, which a phone draws as `page-title` (40), a clear step over the `title` headings (32) beneath it, beside its aside (the Arabic name, a mark, or the
   page's one control), then the lede. The lede is the title's second line: what the
   page is, in one sentence, directly beneath the title in `lead` (18, a weight step up) and the
   second ink, or `label-sm` in the second ink in a `small` header, so it reads as part of the
@@ -127,11 +127,11 @@ The words are SwiftUI's wherever SwiftUI has one.
   the accent when a section begins, the verse number in the margin beside the translation with
   its footnote marks as raised asterisks, the Arabic beneath, then the footnotes in italic, each
   led by its asterisk and key. Live is one accent hairline on the start edge plus the wash.
-  `surface="card"` is the reference register: a soft shape of the inset tone at corners 20 with
-  no edge, headed by the full key on a row of its own whose trailing end holds the verse's
+  `surface="card"` is the reference register: a card's glass without the blur (`card-flat`), since a
+  sura stands hundreds of them, headed by the full key on a row of its own whose trailing end holds the verse's
   `actions` (GlyphButtons, and a quiet GlyphLink to the verse's sheet), its subtitle above the
-  shape. The actions are the card's only controls; its text reads and selects as text. Live is
-  the wash. `words` sets a WordRow above
+  shape. The actions are the card's only controls; its text reads and selects as text, so it
+  holds still under the pointer. Live is the wash over the glass. `words` sets a WordRow above
   the translation, whose words stay their own buttons above the card's link; `anchor={false}`
   leaves the key as an id to the verse on the page when the verse is quoted in a sheet over it.
 - **BookFlow** is a sura as printed prose in one scrolling column: a section's verses run on as
@@ -174,7 +174,9 @@ The words are SwiftUI's wherever SwiftUI has one.
   A borderless card set inside a white panel or sheet takes the `inset` tone, a step darker, as a
   grouped list does inside a sheet on iOS, so it never vanishes into its container.
   **CardLink** is a Card that is one link: the same surface and padding with the focus ring. Hover
-  steps its frost and nothing else; its title is a **CardTitle**, the
+  steps its frost and swells it a little, and a press swells it further with a light beneath the
+  finger (`.swell`, which every card that opens something wears, TileLink, CoverLink and a linked
+  MemberCard among them; a card that only holds words does not); its title is a **CardTitle**, the
   primary ink that steps quieter while the card is hovered (a TileLink's too). With `as="button"`
   it is a button that opens something in place. `selected` marks the page the reader is on with
   the stronger hairline at rest, as a tile in the navbar's panel does.

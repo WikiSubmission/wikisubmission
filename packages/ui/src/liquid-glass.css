@@ -72,6 +72,14 @@
     padding: var(--spacing-xs);
     margin: calc(-1 * var(--spacing-xs));
   }
+  /* A row scrolls sideways alone. Left to itself the other way scrolls too, and the glass's canvas,
+     taller than its control, is something to scroll to: a finger dragged the row down out of its
+     own line. */
+  .scroll-quiet.overflow-x-auto,
+  .shelf-row,
+  .dock-tabs-row {
+    overflow-y: hidden;
+  }
   .slider[data-drawn] > .slider-bar {
     visibility: hidden;
   }

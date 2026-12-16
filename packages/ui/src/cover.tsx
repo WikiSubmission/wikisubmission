@@ -76,7 +76,7 @@ export function CoverLink<T extends ElementType = "a">({
   return (
     <Tag
       className={cn(
-        "cover on-tile group relative isolate flex min-w-0 flex-col justify-between rounded-card p-md",
+        "cover on-tile group swell relative isolate flex min-w-0 flex-col justify-between rounded-card p-md",
         shape === "poster" && ASPECT[aspect],
         focusRing,
         className,

@@ -7,8 +7,10 @@ import { useScrollEdges } from "./scroll-edges.ts";
 /**
  * A row that scrolls sideways without a bar, fading at whichever edge more lies past: a row of
  * chips, a row of suggestions. A row that fits shows no fade, so nothing is cut short and nothing
- * fades for no reason; one that outgrows its width as chips arrive starts to fade then. Give it a
- * role and a label when it groups choices.
+ * fades for no reason; one that outgrows its width as chips arrive starts to fade then. It moves
+ * sideways alone: the glass of its controls is drawn on canvases taller than they are, which a row
+ * that scrolls both ways would let a finger drag into view. Give it a role and a label when it
+ * groups choices.
  */
 export function Rail({ className, children, ...rest }: ComponentProps<"div">) {
   const ref = useRef<HTMLDivElement>(null);

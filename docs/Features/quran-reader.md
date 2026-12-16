@@ -437,6 +437,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, a verse card is a card's glass, as the app's is, in place of
+  the band's tone and the inset on a sheet. It has no backdrop blur, since a sura stands hundreds
+  of them in one scroll, and live, recited and chosen are a wash over it.
 - 2026-12-16: At the owner's request, a sura on the front page's and the home page's shelf is a
   small glass card, as an appendix is, its name in the first ink and its transliteration in the
   second; on the site only. The list at `/quran/chapters` keeps its rows. The chips that choose a

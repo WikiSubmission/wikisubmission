@@ -70,12 +70,11 @@
  */
 @layer utilities {
   @variant max-md {
-    /* Keep section titles prominent between the phone and desktop type scales. */
-    .landing h2.text-hero,
-    .landing h2 .text-hero {
-      font-size: clamp(var(--text-title), 9.5vw, calc(var(--text-hero) * 0.85));
-      line-height: 1.1;
-      letter-spacing: var(--text-hero--letter-spacing);
+    /* A long title with its chevron keeps to one line: as large as the phone's page title, and no
+       larger than the width holds. */
+    .title-one-line.text-hero,
+    .title-one-line .text-hero {
+      font-size: min(var(--text-page-title), 9.5vw);
     }
   }
 
@@ -2499,6 +2498,16 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) .card-surface {
       --card-lift: 40%;
+    }
+  }
+  /* A shelf's cards have none on a dark page: rows of them joined into one band of shade that fell
+     over whatever stands close beneath, the buttons under the suras. */
+  :where([data-theme="dark"], .appearance-dark) .shelf-row .card-surface {
+    --card-lift: 0%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .shelf-row .card-surface {
+      --card-lift: 0%;
     }
   }
   /* A card that is one link answers the pointer with a step of its frost, darker on a light page

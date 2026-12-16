@@ -83,7 +83,7 @@ export function DayVerse({
   const theme = current.theme;
   const href = verseHref(plainState, shown.chapter, shown.verse);
   return (
-    <Card className="flex flex-col gap-sm" aria-busy={pending || undefined}>
+    <Card className="swell flex flex-col gap-sm" aria-busy={pending || undefined}>
       <span className="flex items-center justify-between gap-sm">
         <Text as="span" font="caption" color="tertiary" className="line-clamp-1 uppercase">
           {drawn ? "Another verse" : theme}

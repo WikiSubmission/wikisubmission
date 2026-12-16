@@ -64,6 +64,7 @@ export function MemberCard<T extends ElementType = "a">({
       {...(href && !stretched ? { href } : {})}
       className={cn(
         "group card-surface relative flex flex-col overflow-hidden rounded-card",
+        href && "swell",
         href && !stretched && focusRing,
         className,
       )}

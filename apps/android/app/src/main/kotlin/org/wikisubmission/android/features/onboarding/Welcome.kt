@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -80,7 +82,8 @@ fun Welcome(done: () -> Unit) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = WSTokens.Space.xl * 2, bottom = WSTokens.Space.lg)) {
       Column(Modifier.entering(appeared, TITLE), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         Image(painterResource(R.drawable.mark), contentDescription = null, Modifier.size(MARK))
-        RoleText(stringResource(R.string.app_name_words), WSTokens.Role.hero, Modifier.semantics { heading() })
+        // One word: on the narrowest phone it runs a little into the margin rather than breaking.
+        RoleText(stringResource(R.string.app_name_words), WSTokens.Role.hero, Modifier.wrapContentWidth(Alignment.Start, unbounded = true).semantics { heading() })
       }
       // The line stands in the middle of what is left, between the title and the ways in.
       Spacer(Modifier.weight(1f).size(WSTokens.Space.xl))

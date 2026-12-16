@@ -7,7 +7,10 @@ import { Text, type TextProps } from "./text.tsx";
 /** A card's padding: `md` for compact content, `lg` (the sheet margin) for longer copy, `none` for a caller that owns its insets. */
 const CARD_PADDING = { none: "", md: "p-md", lg: "p-sheet-margin" } as const;
 
-/** The only container: frosted glass (`card-surface`), edged by light, corners 20. */
+/**
+ * The only container: frosted glass (`card-surface`), edged by light, corners 20. One that holds
+ * still under the pointer, unless what it holds opens something: then it takes `swell`.
+ */
 export function Card({
   padding = "md",
   className,
@@ -31,8 +34,8 @@ export type CardLinkProps<T extends ElementType = "a"> = {
 
 /**
  * A card that is one link: the card surface, padded, with the focus ring. Hover steps its frost
- * (`.card-link`), nothing else; its title is a `CardTitle`, which takes the accent,
- * usually the title in the accent. It never scales.
+ * (`.card-link`) and swells it a little, as drawn glass does, and a press swells it further
+ * (`.swell`, which every card that opens something wears); its title is a `CardTitle`.
  */
 export function CardLink<T extends ElementType = "a">({
   as,
@@ -46,7 +49,7 @@ export function CardLink<T extends ElementType = "a">({
     <Tag
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "group card-surface card-link rounded-card p-md",
+        "group card-surface card-link swell rounded-card p-md",
         selected && "border-hairline-2",
         focusRing,
         className,

@@ -729,11 +729,15 @@
       transform: translateY(calc(100% + var(--spacing-page-margin)));
     }
   }
+  /* What the open dock offers floats with no container of its own, so the page gives way to it: a
+     veil of the page's own color over a deep blur, through which no title or control can be read. */
   .dock-scrim {
     position: fixed;
     inset: 0;
     z-index: var(--z-index-dock-scrim);
-    background: var(--color-scrim);
+    background: color-mix(in srgb, var(--color-page) 78%, transparent);
+    -webkit-backdrop-filter: blur(var(--spacing-lg));
+    backdrop-filter: blur(var(--spacing-lg));
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--duration-settle) var(--ease-settle);

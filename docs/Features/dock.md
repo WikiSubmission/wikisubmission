@@ -10,7 +10,8 @@ page and over a sheet. Closed, the capsule is a status: a glyph, the place over 
 mono readout where there is a count. In a sura, reading progress is a small ring
 (`DockProgress`) that leads the sura's selector above the capsule. Open, it is the search field,
 its glyph in the accent while it has focus; the glyph buttons fold away so the field takes the
-width, its options float above it, each a capsule of the same glass, and a scrim dims the page.
+width, its options float above it, each a capsule of the same glass, and a scrim
+veils the page in its own color over a deep blur, so nothing behind can be read through them.
 It is the chrome of the Quran reader and is built to be the chrome of any reader that needs one.
 
 ## Where it lives
@@ -69,7 +70,7 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   `aria-activedescendant` and the arrow keys move the mark.
 - `tray` is a second panel that rises from a button beside the capsule rather than from the field:
   the capsule keeps its status and the buttons stay, the dock widens to the column, and the scrim
-  dims the page. Escape, the scrim, or focus leaving hands the close to `onCloseTray`. The leading
+  veils the page. Escape, the scrim, or focus leaving hands the close to `onCloseTray`. The leading
   slot folds in from nothing when its content arrives and out when it goes, so the tabs button
   grows in with the first kept page.
 - The reader's tray holds a line with the count and Clear all over the kept pages: New tab
@@ -123,6 +124,8 @@ which is this dock called up anywhere, and which gives way to a page that claims
 
 ## Decisions
 
+- 2026-12-16: The scrim veils the page (its own color over a deep blur) rather than tinting it
+  gray. The options have no container, and the page's titles and filters read through them.
 - 2026-12-10: Playing, the dock draws in beside the mini player rather than standing full under
   it: the player takes the capsule's row and the capsule a round search button at the trailing
   end, which widens into the field on a press. Two full bars stacked at the foot left little of

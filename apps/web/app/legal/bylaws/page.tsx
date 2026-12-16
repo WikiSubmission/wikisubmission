@@ -76,7 +76,7 @@ function Article({ article }: { article: BylawArticle }) {
 /**
  * The bylaws set as the introduction and the appendices are: the voice face, justified and
  * hyphenated, heads centered, the article's number in small caps above its name, each section's
- * number and title run into its first line, and the recital opening on a drop initial. The page
+ * number and title run into its first line in bold, and the recital opening on a drop initial. The page
  * opens as the other documents do, full width, with the articles as contents beside the text
  * following the reader; on a phone, which has no rail, a contents follows the founding principles; the directors' signatures, each pending until that
  * director signs the text on the dashboard, and the draft's date close the document.

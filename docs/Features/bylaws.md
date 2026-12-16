@@ -25,7 +25,7 @@ board's own, revised against the filed articles and the IRS determination letter
 - Setting: the document primitives from `@ws/reader` (`Document`, `DocumentBlock`,
   `DocumentHeading`, `DocumentParagraph`, `DocumentCaption`), shared with the Quran's
   `DocumentBody`. `DocumentParagraph`'s `runIn` sets a section's number and name into its first
-  line in small caps. The page writes no `document-*` class; their rules live in
+  line in bold, in their own case. The page writes no `document-*` class; their rules live in
   `packages/reader/src/styles.css`.
 
 ## How it works
@@ -34,7 +34,7 @@ The page is a `Page` at reading width, so the title band and the column share on
 the meridians behind the header as every page header has. The column is the reading register:
 the voice face, justified and hyphenated, with a drop initial on the recital; the article's number
 in small caps centered above its name; each section's number and title run into its first line in
-small caps, the text following in paragraphs; the founding principles before a contents of the
+bold, as "2.2 Size and qualifications.", the text following in paragraphs; the founding principles before a contents of the
 articles as `Row`s with a dotted leader to each article's section range; then the Adoption of
 bylaws area at the foot, a row per director with Pending at the trailing edge; and the
 draft's date linking to the file's history (`historyHref` in `components/document-page.tsx`, as

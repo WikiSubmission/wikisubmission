@@ -1600,11 +1600,11 @@
   .document-para[data-opens]::first-line {
     font-variant-caps: small-caps;
   }
-  /* A section's number and name run into its first line, in small caps, as a statute sets them. */
+  /* A section's number and name run into its first line in bold, in their own case with lining
+     figures, so a reader scanning the text finds each section by its lead. */
   .document-runin {
-    font-variant-caps: all-small-caps;
+    font-weight: 600;
     font-variant-numeric: lining-nums;
-    letter-spacing: 0.06em;
   }
   /*
    * An appendix set plain: the interface's face in the voice's place, lining figures, left aligned
@@ -1636,7 +1636,6 @@
     text-indent: 0;
   }
   .document-plain .document-subheading,
-  .document-plain .document-runin,
   .document-plain .document-table th {
     font-variant-caps: normal;
     letter-spacing: 0;

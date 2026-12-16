@@ -2416,6 +2416,27 @@
   }
 }
 
+@layer components {
+  /* A page's content in alternating stripes (`Bands`): each stripe keeps the page's column and
+     its own air, and one on the band paints its ground out to both edges of the window. The
+     first starts where the page's content does, and the last runs to the page's foot, over the
+     air the page keeps beneath its content. */
+  .bands {
+    margin-bottom: calc(-1 * var(--spacing-section-md));
+  }
+  .band {
+    padding-block: var(--spacing-section-sm);
+  }
+  .bands > .band:first-child {
+    padding-top: 0;
+  }
+  /* The band's own color drawn as a border image set out to both sides: a fill past the column,
+     flat, that makes no shadow and adds no width to the page. */
+  .band-on {
+    border-image: conic-gradient(var(--color-band) 0 0) fill 0 / 0 / 0 100vmax;
+  }
+}
+
 /* Beside the card surface, a utility, so this one follows it. */
 @layer utilities {
   /* A linked card's title a step quieter under the pointer, as a color and never an opacity. */

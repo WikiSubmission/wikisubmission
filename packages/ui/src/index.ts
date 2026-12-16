@@ -163,7 +163,7 @@ export { RefreshButton } from "./refresh.tsx";
 export { Segmented, SegmentedItem } from "./segmented.tsx";
 export { Sheet, SheetButton } from "./sheet.tsx";
 export { Shelf } from "./shelf.tsx";
-export { Page, PageHeader, Section, Shell, type ShellWidth } from "./shell.tsx";
+export { Band, Bands, Page, PageHeader, Section, Shell, type ShellWidth } from "./shell.tsx";
 export { SidebarGroup, SidebarLink } from "./sidebar.tsx";
 export { Grid, HStack, Spacer, type Spacing, VStack } from "./stack.tsx";
 export { Card, CardLink, CardTitle, List, Pill, Row, Thumb } from "./surfaces.tsx";

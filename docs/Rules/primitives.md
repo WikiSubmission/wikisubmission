@@ -75,6 +75,11 @@ The words are SwiftUI's wherever SwiftUI has one.
 - **Page** is the one page frame: the header on the page ground, running into the content on the same ground, with a backdrop
   drawn on it where the area warrants one and no fade, or a picture over it; then content on the page with the same rhythm on every route. Pages never set their own band or padding.
   Beneath a header the content starts close, with no edge between them.
+  A page whose content is sections of one kind sets them as `Bands`, each a `Band` given its
+  place in the run: the first on the page ground, every second on the band, as the Quran's front
+  page alternates its sections. A band's ground reaches both edges of the window while its
+  content keeps the page's column, and the last runs to the page's foot. Communities (a stripe a
+  region), the Library and Music are set so.
   The dashboard, a frame with a bar and a column of its own, draws its own main (`TabMain`)
   rather than a Page.
 - **Page** takes a `picture` behind its header in place of a backdrop (2026-10-08): the image

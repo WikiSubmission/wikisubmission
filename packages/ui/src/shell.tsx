@@ -81,6 +81,23 @@ export function Section({
   );
 }
 
+/**
+ * A page's content as stripes that alternate, as the Quran's front page sets its sections: the
+ * first on the page ground, the next on the band, and so on, each a `Band` given its place in the
+ * run. Inside a `Page`'s content, as its last element: a band's ground reaches both edges of the
+ * window though its content keeps the page's column, and the last band runs to the page's foot.
+ */
+export function Bands({ className, ...rest }: ComponentProps<"div">) {
+  return <div className={cn("bands", className)} {...rest} />;
+}
+
+/** One stripe of `Bands`: `index` counts from zero, and every second one stands on the band. */
+export function Band({ index, className, ...rest }: ComponentProps<"div"> & { index: number }) {
+  return (
+    <div className={cn("band", index % 2 === 1 && "band-on panel-surface", className)} {...rest} />
+  );
+}
+
 export interface PageHeaderProps {
   title: ReactNode;
   /**

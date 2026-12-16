@@ -11,9 +11,11 @@ const listed = (words: string[]) =>
 
 /**
  * An area in one plain sentence, under its title whether it is open or folded: its first places
- * by name, then the country they are in. "Greater Los Angeles, San Francisco Bay Area, Tucson and
- * more in the United States." Three places at most are named, then "and more"; an area of many
- * countries names three, then "and beyond". No figures: the title carries the count. An area with
+ * by name, and in an area of many countries, where they are: "Greater Los Angeles, San Francisco
+ * Bay Area, Tucson and more." under United States, "Pristina and Stockholm in Kosovo and Sweden."
+ * under Europe. A country's own area is titled with it, so its caller gives no countries and the
+ * sentence does not say it again. Three places at most are named, then "and more"; three
+ * countries, then "and beyond". No figures: the title carries the count. An area with
  * no place says nothing. The apps say it in the same words (`RegionTitle.summary`,
  * `regionSummary`).
  */

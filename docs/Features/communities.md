@@ -155,9 +155,10 @@ as the list scrolls.
   (`FoldTitle`'s `count`; the apps' `RegionTitle` and `RegionHeader`): on the communities' page,
   the home page and Explore, and in the sheet of every community. Close beneath the title, a
   sentence says the area in plain words, open or folded, with no figures: its first three places
-  by name, "and more" where it has others, then its country, as "Greater Los Angeles, San
-  Francisco Bay Area, Columbus and more in the United States." An area of many countries names
-  up to three and then says "and beyond" (`areaSummary` in
+  by name and "and more" where it has others, as "Greater Los Angeles, San Francisco Bay Area,
+  Columbus and more." A country's own area does not say the country again; an area of many says
+  where its places are, as "Pristina and Stockholm in Kosovo and Sweden.", naming up to three
+  countries and then "and beyond" (`areaSummary` in
   `apps/web/lib/communities/summary.ts`, `RegionTitle.summary` and `regionSummary` in the apps,
   in the same words): on the communities' page of all three and on the site's home page. A vicinity
   counts once, as it is one tile.

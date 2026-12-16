@@ -119,7 +119,8 @@ export function NearAreas({
           count={places.length}
           summary={areaSummary(
             places.map(placeName),
-            shown.map((c) => countryName(c.country)),
+            // A country's own area is titled with it, so the sentence does not say it again.
+            g.country ? [] : shown.map((c) => countryName(c.country)),
           )}
         >
           {g.title}

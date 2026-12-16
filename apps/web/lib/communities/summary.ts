@@ -20,10 +20,10 @@ export const placed = (name: string, country: string) =>
   name && country ? `${name} (${country})` : name;
 
 /**
- * An area in one plain sentence, under its title whether it is open or folded: its first
+ * An area in one plain line, with no full stop, under its title whether it is open or folded: its first
  * communities by their own names, never a vicinity's: "Los Angeles, Irvine, San Jose, Tucson,
- * Phoenix and 6 more." under United States. In an area of many countries each is followed by its
- * country in brackets (`placed`): "Pristina (Kosovo) and Stockholm (Sweden)." under Europe. A
+ * Phoenix and 6 more" under United States. In an area of many countries each is followed by its
+ * country in brackets (`placed`): "Pristina (Kosovo) and Stockholm (Sweden)" under Europe. A
  * country's own area is titled with it, so its caller gives the bare names. Five communities at
  * most are named, then how many more there are. An area with no place says nothing (null). The
  * apps say it in the same words (`RegionTitle.summary`, `regionSummary`).
@@ -35,11 +35,11 @@ export function areaSummary(places: readonly string[]): AreaSummary | null {
     ? {
         before: `${names.slice(0, PLACES).join(", ")} and `,
         more: names.length - PLACES,
-        after: ".",
+        after: "",
       }
-    : { before: listed(names), more: 0, after: "." };
+    : { before: listed(names), more: 0, after: "" };
 }
 
-/** The sentence as plain words, for a reader's ear and the tests: "... and 8 more." */
+/** The sentence as plain words, for a reader's ear and the tests: "... and 8 more" */
 export const summaryWords = (s: AreaSummary) =>
   `${s.before}${s.more ? `${s.more} more` : ""}${s.after}`;

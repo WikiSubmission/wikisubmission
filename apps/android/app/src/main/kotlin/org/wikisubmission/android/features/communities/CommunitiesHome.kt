@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -44,8 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
@@ -167,10 +164,8 @@ fun regionSummary(items: List<Community>, ref: CommunityReads.Reference, onMore:
 /**
  * A region's name with the chevron at its row's end that folds it away and opens it again, as the
  * site's area titles stand; `leading` before the name where it has one, the region's flag.
- * `count`, how many places it holds, follows the name on its baseline: the bare number in the
- * name's role drawn a little smaller, light, in the third ink, close to the name. `summary`, the
- * region in one plain sentence (`regionSummary`), stands close beneath the name and stays while
- * the region is folded.
+ * `summary`, the region in one plain sentence (`regionSummary`), stands close beneath the name
+ * and stays while the region is folded.
  */
 @Composable
 fun RegionHeader(
@@ -178,16 +173,11 @@ fun RegionHeader(
   open: Boolean,
   role: org.wikisubmission.tokens.TextRole = WSTokens.Role.title,
   leading: (@Composable () -> Unit)? = null,
-  count: Int? = null,
   summary: AnnotatedString? = null,
   toggle: () -> Unit,
 ) {
   val state = stringResource(if (open) R.string.expanded else R.string.collapsed)
-  val spoken = when {
-    !summary.isNullOrEmpty() -> "$title, ${summary.text}"
-    count == null -> title
-    else -> pluralStringResource(R.plurals.region_places, count, title, count)
-  }
+  val spoken = if (summary.isNullOrEmpty()) title else "$title, ${summary.text}"
   Row(
     Modifier.fillMaxWidth().rowPress(onClick = toggle).padding(horizontal = WSTokens.Space.pageMargin).clearAndSetSemantics {
       heading()
@@ -200,22 +190,7 @@ fun RegionHeader(
   ) {
     leading?.invoke()
     Column(Modifier.weight(1f)) {
-      if (count == null) {
-        RoleText(title, role)
-      } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-          RoleText(title, role, Modifier.weight(1f, fill = false).alignByBaseline())
-          RoleText(
-            count.toString(),
-            role,
-            // Relative to whichever name it follows, which no one role can say; scaled from its
-            // foot, so it keeps the name's baseline.
-            Modifier.alignByBaseline().graphicsLayer(scaleX = 0.85f, scaleY = 0.85f, transformOrigin = TransformOrigin(0f, 1f)),
-            tone = WSTokens.Color.ink3,
-            weight = FontWeight.Light,
-          )
-        }
-      }
+      RoleText(title, role)
       if (!summary.isNullOrEmpty()) RoleText(summary, WSTokens.Role.body, tone = WSTokens.Color.ink2, weight = FontWeight.Light)
     }
     Icon(painterResource(R.drawable.chevron_down), null, Modifier.size(WSTokens.Icon.md).rotate(if (open) 0f else -90f), tint = WSTokens.Color.accent.color)
@@ -344,7 +319,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
               val open = region !in turned
               item(key = "r$region") {
                 Column(Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.xs)) {
-                  RegionHeader(region, open, count = Community.listed(items, ref.vicinities).size, summary = regionSummary(items, ref) { directory = Community.areaId(items, ref.areas); listing = true }) { turned = if (open) turned + region else turned - region }
+                  RegionHeader(region, open, summary = regionSummary(items, ref) { directory = Community.areaId(items, ref.areas); listing = true }) { turned = if (open) turned + region else turned - region }
                 }
               }
               item(key = "s$region") {
@@ -466,7 +441,6 @@ fun CommunitySearch(
               open,
               WSTokens.Role.heading,
               leading = Community.flagCountry(items, ref.areas)?.let { code -> { FlagImage(Community.flag(code), WSTokens.Icon.lg) } },
-              count = Community.listed(items, ref.vicinities).size,
             ) { turned = if (open) turned + id else turned - id }
           }
         }
@@ -552,7 +526,7 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
           val named = !Community.isCountryArea(items, ref.areas)
           // The gap under the title goes with the cards, so a folded region keeps none.
           Column {
-            RegionHeader(title, open, WSTokens.Role.heading, count = Community.listed(items, ref.vicinities).size) { turned = if (id in turned) turned - id else turned + id }
+            RegionHeader(title, open, WSTokens.Role.heading) { turned = if (id in turned) turned - id else turned + id }
             AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
               Column(Modifier.padding(top = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
                 PlaceShelf(items, ref, near, own, named, onOpen)

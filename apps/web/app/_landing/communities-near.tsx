@@ -27,7 +27,7 @@ import { areaSummary } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
 import { useViewpoint } from "../../lib/communities/use-viewpoint";
-import { listedPlaces, placeName } from "../../lib/communities/vicinities";
+import { listedPlaces } from "../../lib/communities/vicinities";
 import { AllCommunities, LONG } from "../communities/all-communities";
 
 /**
@@ -154,7 +154,8 @@ export function CommunitiesNear({
                   onToggle={() => fold(g.area)}
                   count={places.length}
                   summary={areaSummary(
-                    places.map(placeName),
+                    // Each community by its own name, never the vicinity a tile gathers it under.
+                    rows.map((c) => c.name),
                     // A country's own area is titled with it, so the sentence does not say it again.
                     g.country ? [] : rows.map((c) => countryName(c.country)),
                   )}

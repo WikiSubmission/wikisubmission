@@ -10,9 +10,9 @@ const listed = (words: string[]) =>
   words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : (words[0] ?? "");
 
 /**
- * An area in one plain sentence, under its title whether it is open or folded: its first places
- * by name, and in an area of many countries, where they are: "Greater Los Angeles, San Francisco
- * Bay Area, Tucson and more." under United States, "Pristina and Stockholm in Kosovo and Sweden."
+ * An area in one plain sentence, under its title whether it is open or folded: its first
+ * communities by their own names, never a vicinity's, and in an area of many countries, where
+ * they are: "Los Angeles, Irvine, San Jose and more." under United States, "Pristina and Stockholm in Kosovo and Sweden."
  * under Europe. A country's own area is titled with it, so its caller gives no countries and the
  * sentence does not say it again. Three places at most are named, then "and more"; three
  * countries, then "and beyond". No figures: the title carries the count. An area with
@@ -20,8 +20,9 @@ const listed = (words: string[]) =>
  * `regionSummary`).
  */
 export function areaSummary(places: readonly string[], countries: readonly string[]): string {
-  if (!places.length) return "";
+  if (!places.some(Boolean)) return "";
   const where = [...new Set(countries.filter(Boolean))].map(said);
+  const names = [...new Set(places.filter(Boolean))];
   const named =
     places.length > NAMED ? `${places.slice(0, NAMED).join(", ")} and more` : listed([...places]);
   const land =

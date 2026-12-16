@@ -16,7 +16,7 @@ import {
 import { areaSummary } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
-import { listedPlaces, placeName } from "../../lib/communities/vicinities";
+import { listedPlaces } from "../../lib/communities/vicinities";
 import { CountryShelf } from "./country-shelf";
 
 /**
@@ -105,7 +105,7 @@ export function NearAreas({
     const open = !folded.has(g.area);
     const id = `area-${g.area || "elsewhere"}`;
     const countries = byCountry(g.rows, here, own, viewpoint.country);
-    // In the order the shelves show them, so the sentence names the tiles a reader meets first.
+    // In the order the shelves show them, so the sentence names the places a reader meets first.
     const shown = countries.flatMap(([, rows]) => rows);
     const places = listedPlaces(shown, vicinities);
     return (
@@ -118,7 +118,8 @@ export function NearAreas({
           onToggle={() => fold(g.area)}
           count={places.length}
           summary={areaSummary(
-            places.map(placeName),
+            // Each community by its own name, never the vicinity a tile gathers it under.
+            shown.map((c) => c.name),
             // A country's own area is titled with it, so the sentence does not say it again.
             g.country ? [] : shown.map((c) => countryName(c.country)),
           )}

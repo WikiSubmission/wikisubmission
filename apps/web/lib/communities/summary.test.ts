@@ -5,10 +5,10 @@ import { areaSummary } from "./summary.ts";
 test("an area is one sentence naming its first places and its country", () => {
   assert.equal(
     areaSummary(
-      ["Greater Los Angeles", "San Francisco Bay Area", "Tucson", "Phoenix"],
+      ["Los Angeles", "Irvine", "Tucson", "Phoenix", "Irvine"],
       ["United States", "United States"],
     ),
-    "Greater Los Angeles, San Francisco Bay Area, Tucson and more in the United States.",
+    "Los Angeles, Irvine, Tucson and more in the United States.",
   );
   assert.equal(
     areaSummary(["Greater Toronto", "Lower Mainland"], ["Canada"]),

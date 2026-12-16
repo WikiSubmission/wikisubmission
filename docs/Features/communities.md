@@ -159,7 +159,7 @@ as the list scrolls.
   does not say the country again; an area of many says each community's country in brackets, as
   "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)"
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
-  apps, in the same words): on the communities' page of all three and on the site's home page.
+  apps, in the same words): on the communities' page of all three, on the site's home page and on the apps' Explore.
 - Within a country's own area, a row a country (`country-shelf.tsx`), its cards as wide as the
   app's (`extraLarge`, the app's `.cards`): a little over one to a phone, two on a desk, and the
   home's nearby rows the same. An area is one country's
@@ -170,10 +170,9 @@ as the list scrolls.
   country's places together in it, and each card says its country in place of its state, so
   Stockholm reads Sweden; the area's own page does the same. The reader's own community leads (`ownFirst`), then the places within 200 km of their
   city, nearest first, then the rest of the reader's own country nearest first, then the rest in
-  the order a keeper set (`nearFirst`, `lib/communities/order.ts`). No row ends on See all
-  on the site or on the apps' Communities screen: the link in the area's sentence is the way to
-  every place in it. The apps' Explore, whose regions carry no sentence, keeps See all under a
-  row of more than six cards. In the apps the link, Explore's See all and the list button raise
+  the order a keeper set (`nearFirst`, `lib/communities/order.ts`). No row ends on See all,
+  on the site or in the apps: the link in the area's sentence is the way to every place in it.
+  In the apps the link and the list button raise
   one sheet of every community (`CommunitySearch`): a search field, All and each area as a choice
   beneath it, opened on the area asked for, each community a row with its
   picture where a flag had stood on every row, as the suras' sheet sets each sura beside its
@@ -405,8 +404,8 @@ metadata, and the iOS app.
 
 - 2026-12-16: At the owner's request, an area's title no longer says how many places it holds, on
   all three; the sentence beneath it says how many more there are.
-- 2026-12-16: See all under a long row was removed on the site (with its sheet) and on the
-  apps' Communities screen, at the owner's request: the "N more" link in the area's sentence
+- 2026-12-16: See all under a long row was removed on the site (with its sheet) and in the
+  apps, whose Explore regions gained the sentence, at the owner's request: the "N more" link in the area's sentence
   does its work.
 - 2026-12-16: The search finds a vicinity by the name its card has. "San" found nothing beside a
   card titled San Francisco Bay Area, since only the towns' own names were looked through, on the

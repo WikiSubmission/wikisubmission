@@ -3,6 +3,7 @@
 import { FOOTNOTE_MARK, TRANSLATIONS } from "@ws/quran";
 import { Verse } from "@ws/reader";
 import { GlyphLink, InfoGlyph } from "@ws/ui";
+import { useState } from "react";
 import { ABOUT_VERSE } from "../content/quran";
 import { verseBookmark } from "../lib/bookmarks";
 import { keyOf } from "../lib/daily";
@@ -54,7 +55,8 @@ export function readVersesAhead(keys: readonly string[], state: ReaderState = pl
  * verses ahead (`readVersesAhead`) rather than open them as bare keys. Compact, it is the key and the translation alone, the
  * info glyph its one action, for verses set side by side to compare (a verse sheet's related
  * verses): the rest is a tap away on the verse's own sheet. Its key opens the verse in its sura, in
- * a new tab, since the card shows it alone.
+ * a new tab, since the card shows it alone. One that `arrives` in an answer being written comes in
+ * with the house fade; one already there stands at once.
  */
 export function StudyVerse({
   verseKey,
@@ -63,6 +65,7 @@ export function StudyVerse({
   about,
   compact = false,
   phrase,
+  arrives = false,
 }: {
   verseKey: string;
   /** The words a study quotes, held until the verse is read; a card's verse has none. */
@@ -75,7 +78,11 @@ export function StudyVerse({
   compact?: boolean | undefined;
   /** On a compact card, the words of the translation to mark. */
   phrase?: string | undefined;
+  /** Comes in with the house fade, where the answer it stands in is being written. */
+  arrives?: boolean | undefined;
 }) {
+  // As it was when the card came: the answer ending does not cut the fade short.
+  const [enters] = useState(arrives);
   const at = keyOf(verseKey);
   const t = TRANSLATIONS[state.primary];
   const r = verseRead(verseKey, state);
@@ -88,7 +95,7 @@ export function StudyVerse({
     </GlyphLink>
   ) : null;
   return (
-    <div dir={t.dir} lang={t.lang}>
+    <div dir={t.dir} lang={t.lang} className={enters ? "enter" : undefined}>
       {v && compact ? (
         <Verse
           surface="card"

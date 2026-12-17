@@ -79,7 +79,7 @@ import { AllowanceSummary, allowanceTone, useAiAllowance } from "../ai-allowance
 import { Invitation } from "../reader/invitation";
 import { ScopeMenu } from "../search-options";
 import { readVersesAhead } from "../study-verse";
-import { cardsIn, plainOf } from "./ai-markup";
+import { cardsIn, plainOf, upToUnreadCard } from "./ai-markup";
 import { AiSources, AiText } from "./ai-text";
 import { AnswerMode } from "./answer-mode";
 import { AskedQuestion, ChatAttachment } from "./chat-attachment";
@@ -721,6 +721,32 @@ function AnswerActions({ text, share }: { text: string; share: ReactNode }) {
   );
 }
 
+/** The longest an answer waits on one verse's read before its card stands without its words. */
+const CARD_WAIT_MS = 2500;
+
+/**
+ * An answer being written, as far as its cards are ready: each verse is read as its key arrives,
+ * and what follows a card waits until the card has its words, so it comes in whole. One already
+ * written when it is first drawn is given whole.
+ */
+function useReadCards(text: string, live: boolean, state: ReaderState): string {
+  const [arriving] = useState(live);
+  const [read, setRead] = useState<ReadonlySet<string>>(new Set());
+  const asked = useRef(new Set<string>());
+  const shows = arriving ? cardsIn(text).join(" ") : "";
+  useEffect(() => {
+    for (const key of shows.split(" ").filter(Boolean)) {
+      if (asked.current.has(key)) continue;
+      asked.current.add(key);
+      const waited = new Promise((resolve) => setTimeout(resolve, CARD_WAIT_MS));
+      Promise.race([readVersesAhead([key], state), waited]).then(() =>
+        setRead((was) => new Set(was).add(key)),
+      );
+    }
+  }, [shows, state]);
+  return arriving ? upToUnreadCard(text, read) : text;
+}
+
 const Answer = memo(function Answer({
   message,
   state,
@@ -729,7 +755,8 @@ const Answer = memo(function Answer({
   state: ReaderState;
 }) {
   const live = message.status === "writing";
-  const shown = useUnfurled(message.text, live);
+  const ready = useReadCards(message.text, live, state);
+  const shown = useUnfurled(ready, live || ready.length < message.text.length);
   const writing = live || shown.length < message.text.length;
   const watched = useRef(writing);
   const [said, setSaid] = useState("");
@@ -740,11 +767,6 @@ const Answer = memo(function Answer({
       setSaid(plainOf(message.text));
     }
   }, [writing, message.text]);
-  // The verses it shows as cards are read as their keys arrive, so each card opens on its words.
-  const shows = cardsIn(message.text).join(" ");
-  useEffect(() => {
-    if (shows) readVersesAhead(shows.split(" "), state);
-  }, [shows, state]);
   return (
     <VStack className="enter">
       <span role="status" className="sr-only">

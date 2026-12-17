@@ -9,6 +9,7 @@ import {
   scriptureOf,
   spansOf,
   spanText,
+  upToUnreadCard,
   verseCards,
   withoutOpenCard,
 } from "./ai-markup.ts";
@@ -82,6 +83,17 @@ describe("a verse an answer shows as a card", () => {
       `${before}\n\n(20:71) says`,
     ])
       assert.equal(withoutOpenCard(whole), whole);
+  });
+
+  test("an answer waits at its first card whose verse is not read yet", () => {
+    const text = 'One.\n\n(20:71) "I will"\n\nTwo (3:18).\n\n(20:72-73)\n\nThree.';
+    assert.equal(upToUnreadCard(text, new Set()), "One.\n\n");
+    assert.equal(
+      upToUnreadCard(text, new Set(["20:71", "20:72"])),
+      'One.\n\n(20:71) "I will"\n\nTwo (3:18).\n\n',
+    );
+    assert.equal(upToUnreadCard(text, new Set(["20:71", "20:72", "20:73"])), text);
+    assert.equal(upToUnreadCard("No card (3:18).", new Set()), "No card (3:18).");
   });
 });
 

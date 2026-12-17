@@ -234,7 +234,13 @@ export function AiText({
           return (
             <VStack key={key} spacing="sm">
               {shown.keys.map((k) => (
-                <AnswerVerse key={k} verseKey={k} phrase={shown.phrase} state={state} />
+                <AnswerVerse
+                  key={k}
+                  verseKey={k}
+                  phrase={shown.phrase}
+                  state={state}
+                  arrives={cards === "writing"}
+                />
               ))}
             </VStack>
           );
@@ -286,10 +292,12 @@ function AnswerVerse({
   verseKey,
   phrase,
   state,
+  arrives,
 }: {
   verseKey: string;
   phrase?: string | undefined;
   state: ReaderState;
+  arrives: boolean;
 }) {
   const at = keyOf(verseKey);
   return (
@@ -298,6 +306,7 @@ function AnswerVerse({
       state={state}
       compact
       phrase={phrase}
+      arrives={arrives}
       about={at ? verseHref(state, at.chapter, at.verse) : undefined}
     />
   );

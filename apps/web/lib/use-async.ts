@@ -7,14 +7,22 @@ import { useEffect, useState } from "react";
  * sheet opened twice asks once. A failed read is forgotten, so opening the sheet again retries.
  */
 const cache = new Map<string, Promise<unknown>>();
+/** What each read came to, so a view of one already made shows it from its first paint. */
+const values = new Map<string, unknown>();
 
 function load<T>(key: string, read: () => Promise<T>): Promise<T> {
   const held = cache.get(key) as Promise<T> | undefined;
   if (held) return held;
-  const p = read().catch((error) => {
-    cache.delete(key);
-    throw error;
-  });
+  const p = read().then(
+    (value) => {
+      values.set(key, value);
+      return value;
+    },
+    (error) => {
+      cache.delete(key);
+      throw error;
+    },
+  );
   cache.set(key, p);
   return p;
 }
@@ -49,5 +57,8 @@ export function useAsync<T>(key: string | null, read: () => Promise<T>): Async<T
       live = false;
     };
   }, [key]);
-  return result.key === key ? result.value : { state: "loading" };
+  if (result.key === key) return result.value;
+  return key !== null && values.has(key)
+    ? { state: "done", value: values.get(key) as T }
+    : { state: "loading" };
 }

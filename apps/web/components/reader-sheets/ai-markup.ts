@@ -323,6 +323,19 @@ const OPEN_CARD = /(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s-]*(?:\)\.?\s*(?:["“”„«
  */
 export const withoutOpenCard = (text: string): string => text.replace(OPEN_CARD, "");
 
+/**
+ * An answer as far as its first card whose verse is not read yet, so a card arrives with its words
+ * in it and nothing after it is pushed down as they fill in.
+ */
+export function upToUnreadCard(text: string, read: ReadonlySet<string>): string {
+  let at = 0;
+  for (const part of text.split(/(\n[^\S\n]*\n)/)) {
+    if (verseCards(part)?.keys.some((key) => !read.has(key))) return text.slice(0, at);
+    at += part.length;
+  }
+  return text;
+}
+
 /** A line's runs as a reader sees them, the links as their text. */
 export const spanText = (spans: Span[]): string =>
   spans

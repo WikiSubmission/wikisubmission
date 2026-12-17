@@ -36,12 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import org.wikisubmission.android.R
 import org.wikisubmission.android.features.quran.SelectionMark
 import org.wikisubmission.android.design.GlassAction
@@ -58,10 +54,9 @@ import org.wikisubmission.tokens.color
 
 /** A place's text with the words the search matched washed in the accent, the marks themselves gone, as the site's `Marked`. */
 @Composable
-fun marked(text: String, lead: String? = null): AnnotatedString {
+fun marked(text: String): AnnotatedString {
   val wash = SpanStyle(background = WSTokens.Color.accentHighlight.color)
   return buildAnnotatedString {
-    if (lead != null) append(lead)
     var inside = false
     var from = length
     for (c in text) {
@@ -92,19 +87,12 @@ fun ResultCard(hit: RankedHit, open: (AssistantClient.Source) -> Unit, press: Mo
       .padding(WSTokens.Space.md),
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
   ) {
-    if (kind != ResultKind.Footnote) {
-      Row(verticalAlignment = Alignment.Top) {
-        Box(Modifier.weight(1f)) { Head(hit, kind) }
-        if (chosen != null) SelectionMark(chosen) else if (first != null) Chevron()
-      }
+    Row(verticalAlignment = Alignment.Top) {
+      Box(Modifier.weight(1f)) { Head(hit, kind) }
+      if (chosen != null) SelectionMark(chosen) else if (first != null) Chevron()
     }
     for ((index, place) in hit.places.withIndex()) {
-      if (kind == ResultKind.Footnote && index == 0) {
-        Row(verticalAlignment = Alignment.Top) {
-          Box(Modifier.weight(1f)) { Words(kind, place) }
-          if (chosen != null) SelectionMark(chosen) else Chevron()
-        }
-      } else if (index > 0) {
+      if (index > 0) {
         // A later place's words open that place rather than the card's first.
         Box(Modifier.clickable(onClickLabel = action(hit, place), role = Role.Button) { open(place.at) }) { Words(kind, place) }
       } else {
@@ -118,13 +106,10 @@ fun ResultCard(hit: RankedHit, open: (AssistantClient.Source) -> Unit, press: Mo
 private fun Head(hit: RankedHit, kind: ResultKind) {
   val head = Modifier.semantics { heading() }
   when (kind) {
-    // The key alone: the card is a verse already, so no glyph says so.
-    ResultKind.Verse -> hit.places.firstOrNull()?.locator?.let { RoleText(it, WSTokens.Role.label, head, features = "tnum") }
-    ResultKind.Footnote -> Unit
-    ResultKind.Document ->
-      RoleText(hit.title, WSTokens.Role.subhead, head, features = "smcp, c2sc", tracking = TextUnit(DOCUMENT_TRACKING, TextUnitType.Em))
+    ResultKind.Verse -> hit.places.firstOrNull()?.locator?.let { VerseHead(it, null, hit.title, head) }
+    ResultKind.Footnote -> hit.places.firstOrNull()?.locator?.let { VerseHead(it, stringResource(R.string.footnote), hit.title, head) }
+    ResultKind.Document, ResultKind.Issue -> RoleText(hit.title, WSTokens.Role.label, head)
     ResultKind.Recording -> Headline(hit.title, R.drawable.waveform_glyph)
-    ResultKind.Issue -> RoleText(hit.title.replace(", ", " · ").uppercase(), WSTokens.Role.caption, head, weight = FontWeight.SemiBold)
     ResultKind.Book ->
       Column {
         Headline(hit.title, R.drawable.book_outline)
@@ -132,9 +117,22 @@ private fun Head(hit: RankedHit, kind: ResultKind) {
       }
     ResultKind.Post ->
       Column {
-        RoleText(hit.title, WSTokens.Role.heading, head)
+        RoleText(hit.title, WSTokens.Role.label, head)
         hit.credit?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink3) }
       }
+  }
+}
+
+/**
+ * A verse's head on its card: its key, then in the second ink what was found where that is not the
+ * verse itself ("Footnote") and its sura, as the iOS app's `VerseHead`.
+ */
+@Composable
+fun VerseHead(key: String, kind: String?, sura: String?, modifier: Modifier = Modifier) {
+  Row(modifier, horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+    RoleText(key, WSTokens.Role.label, features = "tnum")
+    val detail = listOfNotNull(kind, sura).joinToString(" · ")
+    if (detail.isNotEmpty()) RoleText(detail, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 1)
   }
 }
 
@@ -151,12 +149,11 @@ private fun Words(kind: ResultKind, place: RankedPlace) {
   when (kind) {
     // The whole verse, as the book prints it; the service sends it so.
     ResultKind.Verse -> RoleText(marked(SearchQuery.versePreview(place.text).first), WSTokens.Role.verse)
-    // As the book prints a note: small and italic, in the second ink, its verse's key first.
+    // Slanted as the reader slants a note; the head has its key.
     ResultKind.Footnote ->
       RoleText(
-        marked(SearchQuery.window(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).first)), lead = "*${place.locator} "),
-        WSTokens.Role.subhead,
-        tone = WSTokens.Color.ink2,
+        marked(SearchQuery.window(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).first))),
+        WSTokens.Role.body,
         italic = true,
       )
     else -> RoleText(marked(SearchQuery.window(place.text)), WSTokens.Role.body, align = TextAlign.Start)
@@ -188,8 +185,6 @@ private fun action(hit: RankedHit, place: RankedPlace): String {
 fun Chevron() {
   Icon(painterResource(R.drawable.chevron_forward), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink3.color)
 }
-
-private const val DOCUMENT_TRACKING = 0.06f
 
 /**
  * SubmissionAI's overview of the query, on the page over every set as an answer's text stands, as

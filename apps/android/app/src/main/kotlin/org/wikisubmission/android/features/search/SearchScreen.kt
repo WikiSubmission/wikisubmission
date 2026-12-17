@@ -90,9 +90,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.features.assistant.WayCard
 import org.wikisubmission.android.features.quran.LocalOpen
@@ -529,6 +526,7 @@ fun SearchScreen(
                   order = order,
                   translation = translation,
                   bodyTitle = ::bodyTitle,
+                  suraName = { catalog.chapter(it)?.title(translation) },
                   choose = ::choose,
                   setScope = { scope = it },
                   retry = { tries++ },
@@ -771,6 +769,7 @@ private fun Results(
   order: Order,
   translation: Translation,
   bodyTitle: (String) -> String,
+  suraName: (Int) -> String?,
   choose: (String) -> Unit,
   setScope: (String) -> Unit,
   retry: () -> Unit,
@@ -867,7 +866,7 @@ private fun Results(
           items(outcome.closest, key = { "c${it.key}" }) { hit ->
             Box(inset) {
               HeldVerse(hit.key, hit.body, choosable = true, open = { onVerse(hit.key) }) { press, chosen ->
-                HitCard(hit, Segment.Verses, words.words, translation, press = press, chosen = chosen) { onVerse(hit.key) }
+                HitCard(hit, Segment.Verses, words.words, translation, suraName(hit.key.chapter), press = press, chosen = chosen) { onVerse(hit.key) }
               }
             }
           }
@@ -933,10 +932,10 @@ private fun Results(
             Box(inset) {
               if (chosenSet == Segment.Verses) {
                 HeldVerse(hit.key, hit.body, choosable = true, open = { onVerse(hit.key) }) { press, chosen ->
-                  HitCard(hit, chosenSet, words.words, translation, press = press, chosen = chosen) { onVerse(hit.key) }
+                  HitCard(hit, chosenSet, words.words, translation, suraName(hit.key.chapter), press = press, chosen = chosen) { onVerse(hit.key) }
                 }
               } else {
-                HitCard(hit, chosenSet, words.words, translation) { onVerse(hit.key) }
+                HitCard(hit, chosenSet, words.words, translation, suraName(hit.key.chapter)) { onVerse(hit.key) }
               }
             }
           }
@@ -1012,14 +1011,11 @@ private fun Filters(
 
 /** The words of a query washed in the accent where they stand, as the site's `Highlight`. */
 @Composable
-private fun highlighted(text: String, words: List<String>, lead: String? = null): AnnotatedString {
+private fun highlighted(text: String, words: List<String>): AnnotatedString {
   val wash = SpanStyle(background = WSTokens.Color.accentHighlight.color)
-  val accent = SpanStyle(color = WSTokens.Color.accent.color)
   return buildAnnotatedString {
-    if (lead != null) withStyle(accent) { append(lead) }
-    val start = length
     append(text)
-    for (range in SearchQuery.ranges(text, words)) addStyle(wash, start + range.first, start + range.last + 1)
+    for (range in SearchQuery.ranges(text, words)) addStyle(wash, range.first, range.last + 1)
   }
 }
 
@@ -1034,6 +1030,7 @@ private fun HitCard(
   segment: Segment,
   words: List<String>,
   translation: Translation,
+  sura: String?,
   press: Modifier? = null,
   chosen: Boolean? = null,
   open: () -> Unit,
@@ -1044,17 +1041,22 @@ private fun HitCard(
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
-      RoleText(hit.key.toString(), WSTokens.Role.label, features = "tnum")
-      if (segment != Segment.Verses) {
-        RoleText(stringResource(if (segment == Segment.Footnotes) R.string.footnote else R.string.subtitle), WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
-      }
-      Box(Modifier.weight(1f))
+      VerseHead(
+        hit.key.toString(),
+        when (segment) {
+          Segment.Footnotes -> stringResource(R.string.footnote)
+          Segment.Subtitles -> stringResource(R.string.subtitle)
+          else -> null
+        },
+        sura?.let { stringResource(R.string.sura_named, hit.key.chapter, it) },
+        Modifier.weight(1f),
+      )
       if (chosen != null) SelectionMark(chosen) else Chevron()
     }
     Directed(translation) {
       if (segment == Segment.Footnotes) {
         Text(
-          highlighted(SearchQuery.excerpt(hit.body, words), words, lead = "*${hit.key} "),
+          highlighted(SearchQuery.excerpt(hit.body, words), words),
           Modifier.fillMaxWidth(),
           color = WSTokens.Color.ink1.color,
           style = WSTokens.Role.body.style().copy(fontStyle = if (translation.rightToLeft) FontStyle.Normal else FontStyle.Italic),
@@ -1069,7 +1071,7 @@ private fun HitCard(
 
 /**
  * A passage of the introduction or an appendix the word search found, as the iOS app's
- * `DocumentRow`: the document's title in small caps and the chevron, then the window around the
+ * `DocumentRow`: the document's title and the chevron, then the window around the
  * words. The documents are not on Android yet, so it opens the site's page at its block.
  */
 @Composable
@@ -1082,10 +1084,8 @@ private fun DocumentCard(hit: DocumentHit, words: List<String>, open: () -> Unit
     Row(verticalAlignment = Alignment.CenterVertically) {
       RoleText(
         title,
-        WSTokens.Role.subhead,
+        WSTokens.Role.label,
         Modifier.weight(1f).semantics { heading() },
-        features = "smcp, c2sc",
-        tracking = TextUnit(DOCUMENT_TRACKING, TextUnitType.Em),
       )
       Chevron()
     }
@@ -1097,8 +1097,6 @@ private fun DocumentCard(hit: DocumentHit, words: List<String>, open: () -> Unit
     )
   }
 }
-
-private const val DOCUMENT_TRACKING = 0.06f
 
 /** How many recent searches stand under the idle field. */
 private const val RECENT_SHOWN = 8

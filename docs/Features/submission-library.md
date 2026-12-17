@@ -235,8 +235,8 @@ Ask, Download and Share stand beneath the work. Share
 sheet, or copies it. Download's link carries `download`, so it never stops the player. An issue
 whose meta lists its articles (`pnpm db ai:write contents`, or an editor) shows them as In this
 issue, each linking by `?page=`. A work's topics link to their pages under `/topics`
-(`quran-reader.md`): on the site among the facts under About this work, in the apps as chips that
-close the page's head, with no title over them. An address a work's text writes out
+(`quran-reader.md`): chips that close the page's head, with no title over them, on the site
+and in the apps alike. An address a work's text writes out
 (`https://...`) is a link on the site, opened in a new tab, as the apps' text makes it
 (`spansOf` with `linked`); an answer's text is never read so. The work's facts stand folded under About this work, and under Identifiers
 its address, its ID, and each hosted file's address and SHA-256. Where the work also lives
@@ -311,8 +311,8 @@ reader for scripture works and topic pages, the music player, and Storage.
 ## Decisions
 
 - 2026-12-17: At the owner's request, the apps' work page sets its topics in its head, after the
-  actions, without the Topics title; a work with no topics shows nothing there. The site keeps
-  them under About this work.
+  actions, without the Topics title; a work with no topics shows nothing there. The site sets
+  them the same way, where they had been a line under About this work.
 - 2026-12-17: An address written out in a work's text is a link on the site, as it already was in
   the apps.
 - 2026-12-17: At the owner's request, the apps' section pages open their search from the bar, in a

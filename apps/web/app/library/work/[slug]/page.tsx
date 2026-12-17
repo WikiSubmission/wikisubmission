@@ -11,6 +11,7 @@ import {
   ArrowOutGlyph,
   ButtonLink,
   ChevronGlyph,
+  ChipLink,
   Disclosure,
   DisclosureGroup,
   DownloadGlyph,
@@ -22,7 +23,6 @@ import {
   Page,
   PageHeader,
   Text,
-  TextLink,
   VStack,
 } from "@ws/ui";
 import { notFound, redirect } from "next/navigation";
@@ -278,6 +278,17 @@ export default async function WorkPage({ params, searchParams }: Props) {
               </ButtonLink>
               <PageHeader title={v.title} lede={lede} />
               {actions}
+              {/* Its topics close the head, each the way to its page, as the apps set them:
+                  chips say what they are, so they carry no title. */}
+              {topics.length ? (
+                <HStack wrap spacing="xs" role="group" aria-label="Topics">
+                  {topics.map((t) => (
+                    <ChipLink key={t.id} href={topicHref(plainState, t.slug)}>
+                      {t.title}
+                    </ChipLink>
+                  ))}
+                </HStack>
+              ) : null}
             </>
           )}
         </VStack>
@@ -434,19 +445,6 @@ export default async function WorkPage({ params, searchParams }: Props) {
                   <Fact name="Collection" href={shelfHref}>
                     {w.shelf_title}
                   </Fact>
-                  {topics.length ? (
-                    <Fact name="Topics">
-                      {/* One run of text, so the list wraps between topics as a sentence does. */}
-                      <span>
-                        {topics.map((t, i) => (
-                          <Fragment key={t.id}>
-                            {i ? ", " : ""}
-                            <TextLink href={topicHref(plainState, t.slug)}>{t.title}</TextLink>
-                          </Fragment>
-                        ))}
-                      </span>
-                    </Fact>
-                  ) : null}
                   {authority ? <Fact name="Standing">{authority}</Fact> : null}
                   {kept.map((r) => (
                     <Fact key={r.id} name={kept.length > 1 && r.label ? r.label : "File"}>

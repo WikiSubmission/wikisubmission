@@ -198,9 +198,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   deeper answers left today beneath. Fast is the default, and a guest's answers are always fast: Haiku 5.5 answers at low effort in two tool rounds at most (`FAST` in
   `wikisubmission.ts`), within 120 seconds and 12,000 tokens a round. Off, for a signed-in
   reader, Sonnet 5.5 is shown six more passages and two more positions, may take six rounds,
-  thinks at high effort, and has 240 seconds and 24,000 tokens a round (`DEEP`). The search's
-  dock keeps its Fast switch for its own answers (`DEEPER_COST` in
-  `apps/web/content/assistant.ts`). The choice is remembered in the browser and sent with each message (`deep: true`). The overview is
+  thinks at high effort, and has 240 seconds and 24,000 tokens a round (`DEEP`). The dock holds no switch of its own. The choice is remembered in the browser and sent with each message (`deep: true`). The overview is
   one quick answer from Haiku 5.5, with thinking off. The details are in `ai-library.md`.
 - **Streaming.** The chat asks with `stream=1` and the function answers in newline-delimited
   JSON: `text` parts to append, a `reset` when text turns out not to be the answer, then `done`

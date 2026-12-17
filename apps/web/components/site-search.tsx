@@ -1,10 +1,9 @@
 "use client";
 
 import { inSura, isRange, parseChapter, parseVerseKey } from "@ws/quran";
-import { Dock, DockButton, DockField, DockSend, DockStatus, DockToggle } from "@ws/reader";
+import { Dock, DockButton, DockField, DockSend, DockStatus } from "@ws/reader";
 import { site } from "@ws/site";
 import {
-  BoltGlyph,
   HStack,
   NavLink,
   SearchGlyph,
@@ -23,16 +22,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import {
-  ANSWERING_PROMPT,
-  ASK_ACTION,
-  ASSISTANT,
-  DEEPER_COST,
-  HELD_PROMPT,
-} from "../content/assistant";
+import { ANSWERING_PROMPT, ASK_ACTION, ASSISTANT, HELD_PROMPT } from "../content/assistant";
 import { aiConfigured } from "../lib/ai";
 import { focusComposerField, onChatDraft, sendToChat } from "../lib/ai/chat-composer";
-import { useFast } from "../lib/ai/chat-fast";
 import { chatPrompt, useChatPhase, useChatSubject, useHeldMessage } from "../lib/ai/chat-hooks";
 import { handScopeToChat, stopAnswer } from "../lib/ai/chat-session";
 import { chatHref, plainState, suraHref, verseHref } from "../lib/reader/href";
@@ -131,7 +123,6 @@ function SearchDock() {
   // The work or the verse a chat was begun about, which its prompt names.
   const subject = useChatSubject();
   const answering = chatting && phase === "answering";
-  const [fast, setFast] = useFast();
   // Read by the opener registered once below, which must know what the field is for right now.
   const composing = useRef(chatting);
   composing.current = chatting;
@@ -306,27 +297,14 @@ function SearchDock() {
         yields={false}
         contentKey={open ? "compose" : `chat:${phase}`}
         waiting={answering ? (held.held ? HELD_PROMPT : ANSWERING_PROMPT) : undefined}
-        // Stop while an answer is on its way, then the switch between quick and deeper answers, as
-        // the reader's dock holds it.
+        // Stop while an answer is on its way. How deep the answers go is chosen in the chat's
+        // toolbar (`AnswerMode`), not here.
         trailing={
-          <HStack>
-            {answering ? (
-              <DockButton aria-label="Stop the answer" title="Stop" onClick={stop}>
-                <StopGlyph />
-              </DockButton>
-            ) : null}
-            <DockToggle
-              pressed={fast}
-              onClick={() => setFast(!fast)}
-              glyph={<BoltGlyph />}
-              label="Fast"
-              title={
-                fast
-                  ? "Fast. Quicker answers; turn off for deeper ones"
-                  : `Fast off. ${DEEPER_COST}`
-              }
-            />
-          </HStack>
+          answering ? (
+            <DockButton aria-label="Stop the answer" title="Stop" onClick={stop}>
+              <StopGlyph />
+            </DockButton>
+          ) : undefined
         }
       >
         {open ? (

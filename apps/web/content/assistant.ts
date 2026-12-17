@@ -85,9 +85,6 @@ export const HELD_PROMPT = "Writing an answer. Your message goes once it is in";
 /** Said beneath the typing indicator once an answer has been on its way a while: it is still coming. */
 export const STILL_WORKING = "Still working. Some answers take a minute.";
 
-/** What Fast off costs, beside the switch and in the chat's note while it is off. */
-export const DEEPER_COST = "Deeper answers can take longer, and a day allows only a few.";
-
 /** How deep the next answer goes, as the app's mode menu names it. */
 export const ANSWER_MODE = {
   label: "Answer mode",

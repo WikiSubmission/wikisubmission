@@ -7,6 +7,9 @@ import { ReadingDevices } from "../../components/devices";
 import { DiscordBotButton } from "../../components/discord-bot-button";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
+import { homedGroup } from "../../lib/site-groups";
+
+const group = homedGroup("scripture");
 
 const meta: PageMeta = {
   kind: "page",
@@ -17,7 +20,7 @@ const meta: PageMeta = {
   image: { kind: "apps" },
   imageAlt: "The app on iPad and iPhone",
   breadcrumbs: [
-    ["Library", site.library],
+    [group.label, group.home],
     ["Apps", site.apps],
   ],
 };

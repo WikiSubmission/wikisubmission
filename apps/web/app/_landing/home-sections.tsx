@@ -17,7 +17,7 @@ import {
   VStack,
 } from "@ws/ui";
 import type { ReactNode } from "react";
-import { AskExamples, AskPrompt } from "../../components/ask-prompt";
+import { AskSection } from "../../components/ask-section";
 import { DocumentShelf, drawSubjects, SubjectWall } from "../../components/book-shelves";
 import { WorkCard } from "../../components/library/work-card";
 import { FeaturedShelf } from "../../components/music/featured-shelf";
@@ -36,13 +36,7 @@ import { utcDay } from "../../lib/daily/days";
 import { libraryFront } from "../../lib/library/front";
 import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
 import { tracks } from "../../lib/music/catalog";
-import {
-  getAppendices,
-  getChapters,
-  getChatOpenings,
-  getDocuments,
-  getSuggestions,
-} from "../../lib/quran";
+import { getAppendices, getChapters, getDocuments, getSuggestions } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
 import { bookmarksHref, DOCUMENTS, indexHref, plainState, topicsHref } from "../../lib/reader/href";
 import { QuranHead } from "../quran/_explore/head";
@@ -205,24 +199,6 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
         />
       </VStack>
       <QuranRecent />
-    </VStack>
-  );
-}
-
-/**
- * SubmissionAI within the book's section, as the app's Explore folds it in: the composer that
- * raises the chat over the home page, which says what it is with no heading over it, then the
- * day's questions to begin with. The chats themselves stand in Recent (`RecentRow`).
- */
-async function AskSection() {
-  const questions = await getChatOpenings();
-  return (
-    // The questions to begin with a small step under the field, so the two read as one.
-    <VStack spacing="xs">
-      <VStack width="reading">
-        <AskPrompt />
-      </VStack>
-      <AskExamples questions={questions} />
     </VStack>
   );
 }

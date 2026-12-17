@@ -15,8 +15,8 @@ app's Google Play page. The Discord button (`DiscordBotButton`), drawn in the An
 - `apps/web/components/devices.tsx`: the app's devices, placed by `apps/web/lib/devices.ts`: the
   iPad and the iPhone at a sura (`ReadingDevices`).
 - `apps/web/lib/meta/card.tsx`: its link card (`apps`), the words beside the home hero's suite.
-- `packages/site/src/index.ts`: `site.apps`, `site.appStore`, `site.playStore` and `site.discordBot`; Apps follows
-  The Library in the Library group.
+- `packages/site/src/index.ts`: `site.apps`, `site.appStore`, `site.playStore` and `site.discordBot`; Apps is a `row`
+  link of the Scripture group, a line in the navbar's Scripture panel and a section of `/scripture`.
 - `packages/ui/src/brand.tsx`: the Apple, Android and Discord marks.
 - `apps/web/components/android-button.tsx`: the Android button.
 
@@ -37,6 +37,8 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, Apps moved from the Library group to Scripture's rows, so
+  the navbar's Library is one page.
 - 2026-12-16: Android is live on Google Play, so nothing on the site says "Coming soon" for it.
 - 2026-12-16: As Sarim asked, the Android button links to Google Play; the dialog is
   gone.

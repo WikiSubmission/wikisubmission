@@ -12,7 +12,7 @@ import {
   socials,
 } from "./index.ts";
 
-const groupLinks = siteGroups.flatMap((g) => g.links);
+const groupLinks = siteGroups.flatMap((g) => [...g.links, ...(g.rows ?? [])]);
 const allLinks: SiteLink[] = [...groupLinks, ...calls];
 const hrefs = [
   ...allLinks.map((l) => l.href),
@@ -51,8 +51,9 @@ describe("liveGroups", () => {
 describe("a group's description", () => {
   test("names nothing a reader cannot open: one live link among several describes its group", () => {
     for (const g of siteGroups) {
-      const live = g.links.filter(isLive);
-      if (live.length === 1 && g.links.length > 1 && live[0]?.description)
+      const main = g.links.filter((l) => !l.row);
+      const live = main.filter(isLive);
+      if (live.length === 1 && main.length > 1 && live[0]?.description)
         assert.equal(g.description, live[0].description, g.id);
       assert.ok(g.description.length > 0, g.id);
     }
@@ -92,9 +93,24 @@ describe("barItems", () => {
     }
   });
 
+  test("an entry's rows are live: its group's, its row links, then those of a group that is part of it", () => {
+    for (const item of barItems)
+      assert.ok(item.rows.every(isLive), `${item.id} lists a planned row`);
+    assert.deepEqual(
+      barItems.find((i) => i.id === "scripture")?.rows.map((l) => l.href),
+      ["/topics", site.chat, site.apps],
+    );
+    for (const item of barItems)
+      assert.ok(!item.links.some((l) => l.row), `${item.id} shows a row as a tile`);
+    assert.ok(barItems.find((i) => i.id === "legal")?.rows.some((l) => l.href === site.privacy));
+  });
+
   test("an entry stands for the address it lands on and every one it lists", () => {
     for (const item of barItems)
-      for (const href of [item.href, ...item.links.map((l) => l.href)])
+      for (const href of [
+        item.href,
+        ...(navGroups.find((g) => g.id === item.id)?.links ?? []).map((l) => l.href),
+      ])
         assert.ok(item.within.includes(href), `${item.id} does not stand for ${href}`);
   });
 

@@ -20,7 +20,7 @@ const answers = (dir: URL): boolean =>
 const built = (path: string) => answers(new URL(`.${path === "/" ? "" : path}/`, app));
 
 test("every live link in the site map leads to a route the app builds", () => {
-  const links = [...siteGroups.flatMap((g) => g.links), ...calls].filter(
+  const links = [...siteGroups.flatMap((g) => [...g.links, ...(g.rows ?? [])]), ...calls].filter(
     (link) => isLive(link) && !link.external,
   );
   assert.ok(links.length > 0, "the site map has no live internal links");

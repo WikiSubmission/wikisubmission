@@ -61,7 +61,7 @@ const reachable = (bar: HTMLElement | null) =>
     (el) => el.getClientRects().length > 0,
   );
 
-/** A place a group's panel lists beneath its own links, one line each: a community area. */
+/** A place a group's panel lists beneath its own links, one line each: a community area, a row of the site map. */
 export interface PanelRow {
   label: string;
   href: string;
@@ -402,9 +402,15 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                       </li>
                     ))}
                   </ul>
-                  {shown.id === "community" ? (
-                    <CommunityAreaLinks rows={areaRows} path={path} onPick={pick} />
-                  ) : null}
+                  <PanelRows
+                    rows={[
+                      // The chat's row only where there is a chat to open.
+                      ...shown.rows.filter((row) => aiConfigured || row.href !== site.chat),
+                      ...(shown.id === "community" ? areaRows : []),
+                    ]}
+                    path={path}
+                    onPick={pick}
+                  />
                 </VStack>
               </nav>
             ) : (
@@ -498,8 +504,8 @@ function useAreaRows(areas: Promise<PanelRow[]>): PanelRow[] {
   return rows;
 }
 
-/** The areas under the Communities panel's tiles, once they have come. */
-function CommunityAreaLinks({
+/** The lines under a panel's tiles: the group's rows, and the Communities' areas once they have come. */
+function PanelRows({
   rows,
   path,
   onPick,
@@ -553,11 +559,9 @@ function PanelLink({ variant, size = "regular", link, selected, onPick }: PanelL
     onClick: onPick,
     ...(link.external ? { target: "_blank", rel: "noreferrer" } : {}),
   };
-  const end = link.external ? (
-    <ArrowOutGlyph color="tertiary" />
-  ) : (
-    <ChevronGlyph color="tertiary" />
-  );
+  // The lines under a panel's tiles lead on in the accent; a tile's and the phone's rows stay quiet.
+  const tint = variant === "row" && size === "regular" ? "accent" : "tertiary";
+  const end = link.external ? <ArrowOutGlyph color={tint} /> : <ChevronGlyph color={tint} />;
   if (variant === "quick")
     return (
       <NavLink

@@ -53,10 +53,13 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   closes as it leaves, and from the keyboard on Down Arrow with the word focused. The groups come from `barItems` in
   `packages/site/src/index.ts`. A group also stands for its footer-only subgroups, so Nonprofit
   is current on the policies under Legal.
-- A group that is one page (Music) goes straight to it: no panel opens, and the phone's menu and the
+- A group that is one page (Music, Library) goes straight to it: no panel opens, and the phone's menu and the
   footer show it once.
-- The panel shows the group's live links as tiles. Communities also lists its areas
-  (`listedAreas` in `apps/web/lib/communities`). The root layout starts that read without waiting
+- The panel shows the group's live links as tiles, and beneath them its rows, one line each with
+  an accent chevron: the site map's `rows` on the group (Scripture's Topics and SubmissionAI, the
+  chat's only where the AI is configured), its links marked `row` (Apps), then the live links of a group that is part of it
+  (Nonprofit's policies). The phone's menu leaves the rows out. Communities also lists its areas
+  as rows (`listedAreas` in `apps/web/lib/communities`). The root layout starts that read without waiting
   for it. The main links show immediately, and the area rows appear when ready. A failed area
   read leaves the main links available.
 - Opening the panel moves focus to its first link. Shift Tab from the first link or Escape
@@ -86,4 +89,6 @@ Every page. Accounts, through the account menu and the dashboard's registry
 
 ## Decisions
 
-None yet.
+- 2026-12-17: At the owner's request, every panel can list rows beneath its tiles as Communities
+  lists its areas, Scripture's being Topics, SubmissionAI and Apps, and the rows' chevrons are accent. Library,
+  left with one page, opens no panel.

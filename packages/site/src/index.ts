@@ -16,6 +16,11 @@ export interface SiteLink {
   /** The name the work goes by, where the label is its common name: "The Final Testament". */
   formal?: string;
   /**
+   * A smaller page of its group: the navbar's panel lists it as a line beneath the tiles, and the
+   * group's own page gives it a section in place of a card. The footer lists it as any link.
+   */
+  row?: boolean;
+  /**
    * Said on every link, so a link added before its route is built cannot ship live by omission.
    * A planned link is shown nowhere until it is live.
    */
@@ -27,6 +32,12 @@ export interface SiteGroup {
   label: string;
   description: string;
   links: SiteLink[];
+  /**
+   * Places that stand elsewhere, which the navbar's panel lists beneath the group's links, one
+   * line each, as the Communities panel lists its areas, ahead of the group's own `row` links.
+   * The footer and the sitemap leave them out.
+   */
+  rows?: SiteLink[];
   /**
    * The navbar's one link for the group, in place of its menu: a tap goes straight there. The
    * footer and the landing page still list every link.
@@ -209,6 +220,17 @@ const groups: SiteGroup[] = [
         formal: "Old & New Testament",
         status: "planned",
       },
+      {
+        label: "Apps",
+        href: site.apps,
+        description: "iPhone, iPad, Android, and Discord.",
+        row: true,
+        status: "live",
+      },
+    ],
+    rows: [
+      { label: "Topics", href: "/topics", status: "live" },
+      { label: "SubmissionAI", href: site.chat, status: "live" },
     ],
   },
   {
@@ -263,12 +285,6 @@ const groups: SiteGroup[] = [
         label: "Library",
         href: site.library,
         description: "The shared catalog, with reading, transcripts and original sources.",
-        status: "live",
-      },
-      {
-        label: "Apps",
-        href: site.apps,
-        description: "iPhone, iPad, Android, and Discord.",
         status: "live",
       },
     ],
@@ -385,11 +401,13 @@ export const isLive = (link: SiteLink) => link.status === "live";
 /**
  * A group in the words that are true today. Its own description names everything it will hold,
  * so while only one of several links is live the group is described by that link, and takes its
- * own description back as the others arrive, with nothing to reword here.
+ * own description back as the others arrive, with nothing to reword here. A `row` link is a
+ * smaller page, which the description never names, so it counts on neither side.
  */
 const described = (g: SiteGroup): string => {
-  const live = g.links.filter(isLive);
-  const only = live.length === 1 && g.links.length > 1 ? live[0] : undefined;
+  const main = g.links.filter((l) => !l.row);
+  const live = main.filter(isLive);
+  const only = live.length === 1 && main.length > 1 ? live[0] : undefined;
   return only?.description ?? g.description;
 };
 
@@ -406,6 +424,7 @@ export const liveGroups: SiteGroup[] = siteGroups
     ...g,
     ...(bar && isLive(bar) ? { bar } : {}),
     links: g.links.filter(isLive),
+    ...(g.rows ? { rows: g.rows.filter(isLive) } : {}),
   }))
   .filter((g) => g.links.length > 0 || g.bar !== undefined);
 
@@ -429,7 +448,7 @@ export const OVERVIEW = "Overview";
 /**
  * One entry in the navbar: a group as the bar shows it. Every entry is the same two things, so
  * no word in the bar behaves unlike its neighbor: a link to `href` and a button that opens
- * its panel of `links`. `within` is every address the entry stands for,
+ * its panel of `links`, with its `rows` beneath. `within` is every address the entry stands for,
  * the live links of a group that is part of it included, so the bar can mark it while the reader
  * is on any of them.
  */
@@ -440,6 +459,11 @@ export interface BarItem {
   href: string;
   description: string;
   links: SiteLink[];
+  /**
+   * The lines beneath the panel's links: the group's rows, its own `row` links, then the live
+   * links of a group that is part of it (Nonprofit's policies).
+   */
+  rows: SiteLink[];
   within: string[];
 }
 
@@ -457,7 +481,8 @@ export const barItems: BarItem[] = navGroups.flatMap((g): BarItem[] => {
       label: g.bar?.label ?? g.label,
       href,
       description: g.description,
-      links: g.links,
+      links: g.links.filter((l) => !l.row),
+      rows: [...(g.rows ?? []), ...g.links.filter((l) => l.row), ...partLinks(g.id)],
       within: [...new Set([href, ...[...g.links, ...partLinks(g.id)].map((l) => l.href)])],
     },
   ];

@@ -4,7 +4,7 @@ The website has a page for each group in the navigation. Update this file when t
 
 ## What it is
 
-Scripture is a directory: it opens the Quran and offers passages by topic.
+Scripture is a directory: it opens the Quran, then offers SubmissionAI, the apps, and passages by topic.
 Music is a group of one page, so its word in the navbar goes straight to `/music`.
 `/media`, the page it will share once the archive is built, redirects there for now (a 307).
 Nonprofit at `/nonprofit` shows everything in the group as large cards, each with a name and
@@ -25,7 +25,12 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 ## How it works
 
-- Below the Quran, Scripture shares the Library's topic shelf (`apps/web/components/book-shelves.tsx`).
+- Below the Quran, Scripture has SubmissionAI as the home page has it (`AskSection` in
+  `apps/web/components/ask-section.tsx`): the way into the chat and the day's questions, shown
+  only where the AI is configured.
+- Then Apps, the site map's `row` link of the group: its name opens `/apps`, with the store
+  buttons beneath (`AppButtons`). A `row` link has no card in the directory.
+- Below that, Scripture shares the Library's topic shelf (`apps/web/components/book-shelves.tsx`).
   It draws from topics with published passages. The Topics heading opens the full directory.
   If no passages are available, the shelf stays hidden and the Quran remains available.
 - Each live destination gets one card with its name and description from the site map.
@@ -53,6 +58,8 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, SubmissionAI is Scripture's second section, Apps its third and
+  Topics its fourth.
 - 2026-12-16: At the owner's request, the navbar's Media is Music, straight to its page, and
   `/media` redirects there until the catalogue grows. The redirect is temporary, so no browser or
   search engine keeps it.

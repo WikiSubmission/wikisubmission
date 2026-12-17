@@ -8,7 +8,7 @@ makes it stale.
 The shelves on the Quran front page: today's verse, the themes, the figures, the questions the
 chat offers, and the appendices to begin with. Forty-four cards, one per slot (twenty-four of them
 questions), chosen once a day by a worker and checked before they are shown. A theme's or a
-prophet's card opens its topic's page, `/quran/topics/<slug>`, and carries the passages its topic
+prophet's card opens its topic's page, `/topics/<slug>`, and carries the passages its topic
 holds; the worker chooses which subjects are shown and words each card's note.
 
 ## Where it lives

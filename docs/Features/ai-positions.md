@@ -42,7 +42,7 @@ catalog, topic list or ingestion path.
 - `packages/db/supabase/functions/ai/tools.ts`: the `search_positions` tool.
 - `apps/web/app/dashboard/contributor/library/positions/`: the Positions tool, at
   `/dashboard/contributor/library/positions`, registered in `apps/web/lib/dashboard/tools.ts`.
-- `apps/web/app/quran/topics/`: the public topic pages.
+- `apps/web/app/topics/`: the public topic pages.
 
 ## How it works
 
@@ -108,7 +108,7 @@ models and budgets stay under Developer > AI.
 The Positions tool lists topics with proposed or unresolved work first. A topic's sheet shows
 each statement beside its quote, author, location and the way to open the original.
 
-A topic's public page (`/quran/topics`, and the Quran page's Explore by topic row) shows every
+A topic's public page (`/topics`, and the Quran page's Explore by topic row) shows every
 approved position a reader may see: one from a listed, public work whose quote the text still
 holds, statement by statement, the quotes linked to their place in the work, Dr. Khalifa's own
 works first and the newsletter's credited to its issue (`quran-reader.md`). The page opens on

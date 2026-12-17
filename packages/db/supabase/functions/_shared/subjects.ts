@@ -1,6 +1,6 @@
 // The Quran's themes and figures (its prophets and messengers): Library topics with a kind, each opening on its passages in
 // order (library_topic_passages). The cron-suggest worker puts them on shelves, the ai service
-// writes each one's account, and the web gives each its page under /quran/topics. A folder whose
+// writes each one's account, and the web gives each its page under /topics. A folder whose
 // name starts with an underscore is shared code, never deployed as a function of its own.
 import type { Db } from "./db.ts";
 

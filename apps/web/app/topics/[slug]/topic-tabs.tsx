@@ -1,6 +1,5 @@
 "use client";
 
-import { PageSheetRow } from "@ws/reader";
 import { Segmented, SegmentedItem } from "@ws/ui";
 import type { ReactNode } from "react";
 
@@ -16,15 +15,14 @@ export interface TopicTab {
 }
 
 /**
- * A topic's parts as one segmented control at the leading end of the sheet's second row, as a
- * sura's modes stand on a phone: Overview, Library and Works, each only where it holds something,
- * each with its glyph and how much it holds ("Library 332"), the count a step quieter. Each is a link, so a part is an address and
- * Back returns to the last.
+ * A topic's parts as one segmented control beneath the page's header: Overview, Library and Works,
+ * each only where it holds something, with its glyph and how much it holds ("Library 332"), the
+ * count a step quieter. Each is a link, so a part is an address and Back returns to the last.
  */
 export function TopicTabs({ tabs, selected }: { tabs: TopicTab[]; selected: string }) {
   if (tabs.length < 2) return null;
   return (
-    <PageSheetRow aria-label="Parts of the topic">
+    <nav aria-label="Parts of the topic" className="flex">
       <Segmented aria-label="Parts of the topic">
         {tabs.map((t) => (
           <SegmentedItem
@@ -34,11 +32,13 @@ export function TopicTabs({ tabs, selected }: { tabs: TopicTab[]; selected: stri
             selected={t.id === selected}
             icon={t.icon}
             count={t.count}
+            // A phone has room for the names alone beside the way back and the search.
+            className="max-md:[&>span]:hidden"
           >
             {t.label}
           </SegmentedItem>
         ))}
       </Segmented>
-    </PageSheetRow>
+    </nav>
   );
 }

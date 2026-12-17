@@ -75,10 +75,11 @@ expect 200 "/quran/2?verse=255&t=french&also=turkish,german&arabic=1"
 expect 200 /quran/chapters
 expect 200 /quran/appendices
 expect 200 /quran/appendices/1
-expect 200 /quran/topics
+expect 200 /topics
+expect 200 /topics/sitemap.xml
 expect 200 /quran/bookmarks
 expect 200 /quran/history
-expect 404 /quran/topics/nope
+expect 404 /topics/nope
 expect 200 /quran/introduction
 # The book: a key that names no edition a reader is offered is not found, never a server error.
 expect 404 /quran/book/nope.pdf
@@ -316,7 +317,9 @@ redirects 308 /introduction "$BASE/quran/introduction"
 redirects 308 /legal/privacy-policy "$BASE/legal/privacy"
 redirects 308 /privacy-policy "$BASE/legal/privacy"
 redirects 308 /me/bookmarks "$BASE/quran/bookmarks"
-redirects 308 "/quran/index?letter=A" "$BASE/quran/topics?letter=A"
+redirects 308 "/quran/index?letter=A" "$BASE/topics?letter=A"
+redirects 308 /quran/topics "$BASE/topics"
+redirects 308 "/quran/topics/abraham?view=works" "$BASE/topics/abraham?view=works"
 redirects 308 /quran/2:62 "$BASE/quran/2?verse=62"
 redirects 308 "/quran/2%20255" "$BASE/quran/2?verse=255"
 redirects 308 /quran/2/255 "$BASE/quran/2?verse=255"

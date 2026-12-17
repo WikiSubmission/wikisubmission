@@ -11,6 +11,7 @@ export const SECTION_SITEMAPS = [
   "/communities/sitemap.xml",
   "/music/sitemap.xml",
   "/library/sitemap.xml",
+  "/topics/sitemap.xml",
 ] as const;
 
 const escapeXml = (s: string) =>

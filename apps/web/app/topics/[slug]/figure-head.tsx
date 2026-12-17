@@ -1,9 +1,9 @@
 "use client";
 
 import { VStack } from "@ws/ui";
-import { AiSources, AiText } from "../../../../components/reader-sheets/ai-text";
-import type { AiAnswer } from "../../../../lib/ai";
-import type { ReaderState } from "../../../../lib/reader/href";
+import { AiSources, AiText } from "../../../components/reader-sheets/ai-text";
+import type { AiAnswer } from "../../../lib/ai";
+import type { ReaderState } from "../../../lib/reader/href";
 
 /**
  * The account of a figure or a theme, its page's Overview, in full with its sources. It is

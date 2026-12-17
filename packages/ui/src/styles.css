@@ -2146,8 +2146,9 @@
 .bar-glass.bar-flush {
   position: relative;
 }
-:root:not(:has(.bar-glass.sticky)) .bar-glass.bar-flush::after,
-.bar-glass.sticky::after {
+:root:not(:has(.bar-glass:is(.sticky, .pinned-ground[data-pinned="true"])))
+  .bar-glass.bar-flush::after,
+.bar-glass:is(.sticky, .pinned-ground[data-pinned="true"])::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -2436,6 +2437,15 @@
      its own air, and one on the band paints its ground out to both edges of the window. The
      first starts where the page's content does, and the last runs to the page's foot, over the
      air the page keeps beneath its content. */
+  /* A page header's ground: the page's own at its head, part of the way to the band at its foot,
+     so the content's ground begins where it ends. A picture covers it. */
+  .page-head:not(.header-picture) {
+    background-image: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--color-band) 60%, transparent)
+    );
+  }
   .bands {
     margin-bottom: calc(-1 * var(--spacing-section-md));
   }

@@ -61,9 +61,20 @@ const serves = (path: string): boolean => {
   return walk(app, 0);
 };
 
-test("every path in the app's link contract is a page the site builds", () => {
+/** Where a path the site has moved lands: its redirect's destination, a segment carried over. */
+const moved = (path: string): string => {
+  for (const r of REDIRECTS) {
+    if (r.has || !r.destination.startsWith("/")) continue;
+    const at = new RegExp(`^${r.source.replace(/:\w+$/, "([^/]+)")}$`).exec(path);
+    if (at) return r.destination.replace(/:\w+$/, at[1] ?? "");
+  }
+  return path;
+};
+
+test("every path in the app's link contract lands on a page the site builds", () => {
+  assert.equal(moved("/quran/topics/a-topic"), "/topics/a-topic");
   for (const path of [...appLinks.opens, ...appLinks.site])
-    assert.ok(serves(path), `${path} has no page or route under apps/web/app`);
+    assert.ok(serves(moved(path)), `${path} has no page or route under apps/web/app`);
 });
 
 test("the association claims for the app exactly the paths it opens", () => {

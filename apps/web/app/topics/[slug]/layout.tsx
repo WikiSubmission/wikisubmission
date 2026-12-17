@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { getTopic, readTopic } from "../../../../lib/quran/topics";
+import { getTopic, readTopic } from "../../../lib/quran/topics";
 
 /**
  * Turns away an address that names no topic before the page's loading state begins, so the

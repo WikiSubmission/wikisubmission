@@ -23,13 +23,13 @@ test("the introduction stands before the first appendix", () => {
 });
 
 test("the browser's own list decides between pages of different runs", () => {
-  assert.equal(wayOf({ kind: "topics" }, { kind: "chapter", chapter: 2 }, true), "back");
+  assert.equal(wayOf({ kind: "appendices" }, { kind: "chapter", chapter: 2 }, true), "back");
   assert.equal(wayOf({ kind: "chapter", chapter: 2 }, { kind: "chapters" }, false), "ahead");
 });
 
 test("without the list, a page nearer the front page is a step back", () => {
   assert.equal(wayOf({ kind: "chapter", chapter: 2 }, { kind: "chapters" }, null), "back");
   assert.equal(wayOf({ kind: "chapters" }, { kind: "chapter", chapter: 2 }, null), "ahead");
-  assert.equal(wayOf({ kind: "chapters" }, { kind: "topics" }, null), "ahead");
+  assert.equal(wayOf({ kind: "chapters" }, { kind: "appendices" }, null), "ahead");
   assert.equal(wayOf(null, { kind: "chapters" }, null), "ahead");
 });

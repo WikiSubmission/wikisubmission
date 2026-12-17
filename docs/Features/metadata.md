@@ -30,7 +30,7 @@ sitemaps, robots.txt and llms.txt. No route writes a `Metadata` object by hand.
 - Routes: `app/og/route.tsx` (cards), `app/sitemap.xml` (the index), `app/sitemap-pages.xml`
   (pages outside a section), `app/quran/sitemap.ts` (served at `/quran/sitemap.xml`),
   `app/communities/sitemap.xml`, `app/music/sitemap.xml`, `app/library/sitemap.xml`,
-  `app/robots.ts`, `app/llms.txt`, `app/favicon.ico`, `app/apple-touch-icon.png` and
+  `app/topics/sitemap.ts` (served at `/topics/sitemap.xml`), `app/robots.ts`, `app/llms.txt`, `app/favicon.ico`, `app/apple-touch-icon.png` and
   `app/logo.png` (bytes at stable paths).
 - Icons: `packages/ui/assets/favicon`, drawn from the mark by `pnpm icons` (`scripts/icons.mjs`).
 - Check: `pnpm --filter @ws/web seo:check [origin]`, in `apps/web/scripts/seo-check.mjs`.

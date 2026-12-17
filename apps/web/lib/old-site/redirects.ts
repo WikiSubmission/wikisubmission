@@ -30,7 +30,7 @@ export const OLD_SITE_REDIRECTS: Redirect[] = [
   { source: "/appendices/:n(\\d{1,3})", destination: "/quran/appendices/:n", permanent: true },
   // Its page on the number 19; Appendix 1 is the book's own account of it.
   { source: "/miracle", destination: "/quran/appendices/1", permanent: true },
-  { source: "/quran/index", destination: "/quran/topics", permanent: true },
+  { source: "/quran/index", destination: "/topics", permanent: true },
   // Its Word Lab, every root by its letters; here each word of a verse opens its root in the
   // reader. Search engines still list it, and the path would otherwise read as a search for
   // "words".
@@ -64,7 +64,7 @@ export const OLD_SITE_REDIRECTS: Redirect[] = [
   { source: "/terms-of-service", destination: "/legal/terms", permanent: true },
   { source: "/prayer-times", destination: "/practices/prayer-times", permanent: true },
   // The book's index, then a file in the old library; the topics are its index here.
-  { source: "/index", destination: "/quran/topics", permanent: true },
+  { source: "/index", destination: "/topics", permanent: true },
   { source: "/appendix/0", destination: "/quran/introduction", permanent: true },
   { source: "/appendix/:n(\\d{1,3})", destination: "/quran/appendices/:n", permanent: true },
   { source: "/dashboard/quran/search/:query", destination: "/quran/:query", permanent: true },

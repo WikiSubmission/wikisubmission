@@ -228,7 +228,7 @@ Ask, Download and Share stand beneath the work. Share
 (`components/library/share-work.tsx`) offers the work's address through the system's share
 sheet, or copies it. Download's link carries `download`, so it never stops the player. An issue
 whose meta lists its articles (`pnpm db ai:write contents`, or an editor) shows them as In this
-issue, each linking by `?page=`. A work's topics link to their pages under `/quran/topics`
+issue, each linking by `?page=`. A work's topics link to their pages under `/topics`
 (`quran-reader.md`). The work's facts stand folded under About this work, and under Identifiers
 its address, its ID, and each hosted file's address and SHA-256. Where the work also lives
 waits in a menu of backups named for their hosts (`SourcesMenu`, `libraryLinkLabel`), never the

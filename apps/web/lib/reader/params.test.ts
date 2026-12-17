@@ -353,8 +353,6 @@ describe("routeOf", () => {
       { kind: "introduction" },
       { kind: "appendices" },
       { kind: "appendix", appendix: 19 },
-      { kind: "topics" },
-      { kind: "topic", slug: "the-arabs" },
       { kind: "bookmarks" },
     ] as const) {
       const href = readerHref({ ...plainState, route });
@@ -368,7 +366,7 @@ describe("routeOf", () => {
       "/quran/115",
       "/quran/2/3",
       "/quran/appendices/0",
-      "/quran/topics/Not%20A%20Slug",
+      "/topics/the-arabs",
       "/about",
     ])
       assert.equal(routeOf(path), null, path);

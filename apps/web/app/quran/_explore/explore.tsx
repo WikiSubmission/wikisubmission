@@ -217,9 +217,9 @@ export function Explore({
           <BookRow
             id="explore"
             title="Explore"
-            href={withView(topicsHref(plainState), "grid")}
+            href={topicsHref(plainState)}
             list="Topics as a list"
-            listHref={topicsHref(plainState)}
+            listHref={withView(topicsHref(plainState), "list")}
           >
             <SubjectWall subjects={subjects} />
           </BookRow>

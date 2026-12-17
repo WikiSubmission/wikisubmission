@@ -50,7 +50,7 @@ Routes, all under `apps/web/app/quran/`:
 | `/quran/search` | Results (`?q=`, `&c=`, `&n=`); see `search.md`. |
 | `/quran/introduction`, `/quran/appendices/[number]` | A document (`?block=` lands on a block). |
 | `/quran/appendices` | The introduction and every appendix as a row with a small square of its painting (`appendix-grid.tsx`). |
-| `/quran/topics`, `/quran/topics/<slug>` | The Library's topics as a directory, and one topic, theme or figure. |
+| `/topics`, `/topics/<slug>` | The Library's topics as a directory, and one topic, theme or figure: pages of the site's own, outside the reader. `/quran/topics` and what is under it redirect there for good. |
 | `/quran/figures/[id]` | A document's picture, by the hash of its bytes. |
 | `/quran/daily`, `/quran/bookmarks`, `/quran/history` | Pages of the Quran with their own documents (`daily-reading.md`, `bookmarks.md`, `history.md`). |
 
@@ -209,8 +209,7 @@ Reading mode, words, search or SubmissionAI yet (`docs/Features/android-app.md`)
   Web, iOS and Android test the same reader links in `packages/site/src/app-links.json`.
   A valid verse sheet opens over the page on the web and takes the apps to the verse.
 - An address that names nothing (`app/quran/not-found.tsx`) registers a place as a page does, so
-  the sheet keeps its bar and the dock; a topic's has its own (`app/quran/topics/not-found.tsx`,
-  above the topic's layout, which turns the address away). The server answers with an empty 404
+  the sheet keeps its bar and the dock. The server answers with an empty 404
   document that the client draws into: the layouts turn it away above the loading state so the
   status can be a 404.
 
@@ -327,11 +326,30 @@ order (`_explore/explore.tsx`):
 
 ### Topics
 
-`/quran/topics` is a directory of every topic with how many statements readers may see under it
-and how many works are filed there, found by name, every kind together; `?view=grid` shows tiles. A topic's page is one page for a Library topic, a theme and a
-figure, read whole by one database function the app shares (`library_topic`). Its parts are tabs
-at the leading end of the sheet's second row (`topics/[slug]/topic-tabs.tsx`), each with how much it holds, each
-only where it holds something, each an address (`?view=`):
+`/topics` and `/topics/<slug>` are ordinary pages of the site, under its header and globe, and
+not sheets of the reader; a verse cited or held there opens in a sheet over the page. Playing
+a verse and choosing several to copy are the reader's, so neither is offered there. `/quran/topics`, where they were, redirects for good, and the apps still claim and share
+that address, since a shipped build knows no other.
+
+The directory (`topics/(index)/topic-directory.tsx`) is every topic, every kind together, across
+the page's width: Explore's tiles, or with `?view=list` a list of how many statements readers may
+see under each and how many works are filed there. They stand by statements, by name or by works
+(`?sort=`), found by name. Every topic is in hand, so finding and ordering take them all in, and
+three dozen are drawn at a time as the reader scrolls.
+
+A topic's page is one page for a Library topic, a theme and a figure, read whole by one database
+function the app shares (`library_topic`). The header holds the way back to every topic, the name,
+and the account's first paragraph, or the entry's where there is no account; the Overview goes on
+from there and does not repeat it. Its parts are tabs beneath (`topics/[slug]/topic-tabs.tsx`),
+each with how much it holds, each only where it holds something, each an address (`?view=`):
+
+The tabs, and the directory's orders and views, stand in one row with a search at its trailing
+end, which finds a topic by name, and that row pins beneath the navbar as the page scrolls
+(`components/pinned-bar.tsx`): the glass comes in behind it and the name opens at its leading side,
+on a topic's page as one link with the way back, the tabs moving to the center. It is one row
+throughout, never a second bar in its place. On a phone the name and the counts give way and the
+search waits behind its glyph. A choice made while it is pinned opens at the head of what it
+changed.
 
 - Overview: a theme's or a figure's account and the topic's entry (`ai_topic_entries`), then a
   theme's or a figure's passages (`components/reader/passages.tsx`). `ai.md` says how they are
@@ -437,6 +455,11 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, topics moved from `/quran/topics` to `/topics` and left the
+  reader for pages of the site's own, with the brand header; the directory opens as tiles that
+  load on as they are scrolled, with a list and three orders, and each page's row of controls pins
+  beneath the navbar. On the site only: the apps keep
+  their own screens, and their parsers read both addresses.
 - 2026-12-16: At the owner's request, a verse card is a card's glass, as the app's is, in place of
   the band's tone and the inset on a sheet. It has no backdrop blur, since a sura stands hundreds
   of them in one scroll, and live, recited and chosen are a wash over it.

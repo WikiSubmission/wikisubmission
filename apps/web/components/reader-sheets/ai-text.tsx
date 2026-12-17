@@ -235,7 +235,14 @@ export function AiText({
             ))}
           </VStack>
         ) : block.kind === "heading" ? (
-          <Text as="h2" color="primary" key={key} font="heading" dir="auto" className="pt-md">
+          <Text
+            as="h2"
+            color="primary"
+            key={key}
+            font="heading"
+            dir="auto"
+            className="pt-md first:pt-0"
+          >
             {inline(spansOf(block.text), state, notes)}
           </Text>
         ) : (

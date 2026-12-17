@@ -1,49 +1,46 @@
 import { parseVerseRefs, TRANSLATIONS } from "@ws/quran";
-import { PageSheetActions } from "@ws/reader";
 import {
   BookGlyph,
+  ButtonLink,
+  ChevronGlyph,
   ChipGroup,
   ChipLink,
-  GlyphLink,
+  HStack,
   List,
-  ListGlyph,
   OrganizationGlyph,
+  Page,
+  PageHeader,
   Row,
-  Shell,
+  Spacer,
   SparkleGlyph,
   Text,
   VStack,
 } from "@ws/ui";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { DockPages } from "../../../../components/library/dock-pages";
-import { Passages } from "../../../../components/reader/passages";
-import { ResultsMenu } from "../../../../components/reader/results-menu";
-import { AiText } from "../../../../components/reader-sheets/ai-text";
-import type { AiAnswer } from "../../../../lib/ai";
-import { JsonLd } from "../../../../lib/meta/json-ld";
-import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
-import { alsoFrom, getPassages, translationFrom } from "../../../../lib/quran";
+import { DockPages } from "../../../components/library/dock-pages";
+import { Passages } from "../../../components/reader/passages";
+import { blocksOf, spansOf } from "../../../components/reader-sheets/ai-markup";
+import { AiText, inline, notesOf } from "../../../components/reader-sheets/ai-text";
+import type { AiAnswer } from "../../../lib/ai";
+import { JsonLd } from "../../../lib/meta/json-ld";
+import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
+import { alsoFrom, getPassages, translationFrom } from "../../../lib/quran";
 import {
   getTopic,
+  getTopicsOrNone,
   readTopic,
   TOPIC_FORMATS,
   type TopicSummary,
   topicPage,
-} from "../../../../lib/quran/topics";
-import {
-  BASE,
-  type Place,
-  plainState,
-  readerStateFrom,
-  topicHref,
-  topicsHref,
-} from "../../../../lib/reader/href";
-import { quranQuery, type RawQuery } from "../../../../lib/reader/params";
-import { QuranFrame } from "../../_shell/frame";
+} from "../../../lib/quran/topics";
+import { plainState, readerStateFrom, topicHref, topicsHref } from "../../../lib/reader/href";
+import { quranQuery, type RawQuery } from "../../../lib/reader/params";
 import { FigureAccount } from "./figure-head";
+import { PassageLanguages } from "./passage-languages";
 import { Positions, setOf } from "./positions";
-import { type TopicTab, TopicTabs } from "./topic-tabs";
+import { TopicParts } from "./topic-parts";
+import type { TopicTab } from "./topic-tabs";
 
 /** A topic's parts, in the order its tabs stand. */
 const VIEWS = ["overview", "library", "works"] as const;
@@ -84,7 +81,6 @@ const metaFor = (
     path: topicHref(plainState, slug),
     image: { kind: "topic", slug },
     breadcrumbs: [
-      ["Quran", BASE],
       ["Topics", topicsHref(plainState)],
       [title, topicHref(plainState, slug)],
     ],
@@ -107,9 +103,9 @@ export async function generateMetadata({ params }: Props) {
 }
 
 /**
- * One topic, in the sheet, which names it, as the same page for a Library topic, a theme and a
- * figure, with no picture of it: its parts as tabs in the
- * sheet's second row (topic-tabs.tsx), each only where it holds something, each an address
+ * One topic, the same page for a Library topic, a theme and a figure, under the site's header: the
+ * way back to every topic, its name, and the account's first paragraph as the line beneath, which
+ * the Overview then goes on from. Its parts are tabs beneath (topic-tabs.tsx), each only where it holds something, each an address
  * (`?view=`). Overview: the account written from the whole library, or where a topic has none yet
  * what the Library teaches on it from its approved entry, then a theme's or a figure's passages, read as in the book
  * (once a part of their own, Verses, which an address still asking for opens here).
@@ -123,10 +119,10 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const query = await searchParams;
   // The page in one read (`library_topic`), so each tab stands for what it holds now and says how
   // much: the counts the directory caches for a day can run ahead of or behind it.
-  const topic = await readTopic(slug);
+  const [topic, every] = await Promise.all([readTopic(slug), getTopicsOrNone()]);
   if (!topic) notFound();
   const settings = quranQuery(query);
-  const state = readerStateFrom(settings, { kind: "topic", slug });
+  const state = readerStateFrom(settings);
   const translation = translationFrom(settings.t);
   // The passages were a part of their own; an address kept from then opens the overview.
   const asked = query.view === "verses" ? "overview" : String(query.view ?? "");
@@ -141,13 +137,16 @@ export default async function TopicPage({ params, searchParams }: Props) {
   // An overview is what is kept: the account, written ahead from the whole library for a theme, a
   // figure or a Library topic (the library run, `ai/library/accounts.ts`, and `ai:write
   // accounts`), or, where a topic has none yet, its approved entry. A page never writes one.
+  // The header is the same on every part, so nothing moves as a reader goes between them.
+  const told = opening(account?.text ?? entry?.entry ?? "");
+  const notes = notesOf((account?.sources ?? []) as AiAnswer["sources"]);
   const counts: Record<View, number | undefined> = {
     overview: undefined,
     library: held.total,
     works: held.works.length,
   };
   const has: Record<View, boolean> = {
-    overview: Boolean(entry || account || verseTotal > 0),
+    overview: Boolean(told.rest || account || verseTotal > 0),
     library: held.total > 0,
     works: held.works.length > 0,
   };
@@ -183,35 +182,37 @@ export default async function TopicPage({ params, searchParams }: Props) {
     count: counts[v],
     href: link({ view: v }),
   }));
-  const place: Place = { kind: "document", title: topic.title };
   return (
-    <QuranFrame state={state} place={place}>
+    <Page
+      header={
+        // The one column its header and its parts keep, so the two start and end together.
+        <VStack spacing="md" alignment="leading" width="narrow">
+          <ButtonLink href={topicsHref(state)} variant="glass">
+            <ChevronGlyph direction="back" aria-hidden />
+            All topics
+          </ButtonLink>
+          <PageHeader
+            title={topic.title}
+            lede={told.first ? inline(spansOf(told.first), state, notes) : undefined}
+          />
+        </VStack>
+      }
+      backdrop="meridians"
+    >
       <JsonLd page={meta} />
-      {/* The passages read in the reader's languages, chosen from the sheet's menu as results are. */}
-      {read ? <ResultsMenu state={state} place={place} verses /> : null}
-      <TopicTabs tabs={tabs} selected={view} />
-      {/* Every topic, to go on to another, as the app's list button in a topic's toolbar. */}
-      <PageSheetActions>
-        <GlyphLink
-          href={topicsHref(plainState)}
-          variant="glass"
-          aria-label="All topics"
-          className="pointer-events-auto"
-        >
-          <ListGlyph />
-        </GlyphLink>
-      </PageSheetActions>
-      <Shell width="narrow" className="pt-sm pb-lg">
-        {/* The sheet's bar names the topic; the heading stays for a screen reader. */}
-        <Text as="h1" font="title" className="sr-only">
-          {topic.title}
-        </Text>
+      <TopicParts
+        title={topic.title}
+        back={topicsHref(state)}
+        tabs={tabs}
+        selected={view}
+        topics={every.map((t) => ({ title: t.title, href: topicHref(state, t.slug) }))}
+      >
         {view === "overview" ? (
           <VStack spacing="xl">
             {account ? (
               <FigureAccount
                 account={{
-                  text: account.text,
+                  text: told.rest,
                   sources: account.sources as AiAnswer["sources"],
                   useful: true,
                 }}
@@ -219,19 +220,17 @@ export default async function TopicPage({ params, searchParams }: Props) {
               />
             ) : null}
             {/* The entry only until the topic has an account, set as one is, its verses linked. */}
-            {entry && !account ? <AiText text={entry.entry} state={state} /> : null}
+            {entry && !account ? <AiText text={told.rest} state={state} /> : null}
             {/* Then what the Quran says of it, after what is said about it. */}
             {read ? (
               <VStack as="section" spacing="md" aria-labelledby="topic-verses">
-                {account || entry ? (
+                <HStack>
                   <Text as="h2" id="topic-verses" font="heading">
                     Verses
                   </Text>
-                ) : (
-                  <Text as="h2" id="topic-verses" font="heading" className="sr-only">
-                    Verses
-                  </Text>
-                )}
+                  <Spacer />
+                  <PassageLanguages state={state} />
+                </HStack>
                 <Passages
                   refs={passages}
                   readings={read.readings}
@@ -289,9 +288,21 @@ export default async function TopicPage({ params, searchParams }: Props) {
             </List>
           </VStack>
         ) : null}
-      </Shell>
-    </QuranFrame>
+      </TopicParts>
+    </Page>
   );
+}
+
+/**
+ * An account's first paragraph, which the header says, and the rest, which the Overview goes on
+ * with. One that opens on a heading or a list has nothing for the header, and reads whole.
+ */
+function opening(text: string): { first: string; rest: string } {
+  const [head = "", ...after] = text.trim().split(/\n\s*\n/);
+  const [only, more] = blocksOf(head);
+  return only?.kind === "paragraph" && !more
+    ? { first: only.text, rest: after.join("\n\n") }
+    : { first: "", rest: text };
 }
 
 /** How many of each kind of work there are, in the order kinds lead in (TOPIC_FORMATS). */

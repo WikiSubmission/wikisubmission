@@ -64,10 +64,6 @@ export type ReaderRoute =
   /** Every appendix, as a list. */
   | { kind: "appendices" }
   | { kind: "appendix"; appendix: number }
-  /** The Library's topics, as a directory. */
-  | { kind: "topics" }
-  /** One topic: the positions readers may see under it and the works filed there. */
-  | { kind: "topic"; slug: string }
   /** What the reader keeps to come back to: verses, suras, appendices and Library works. */
   | { kind: "bookmarks" }
   /** What the reader has read and searched. */
@@ -152,8 +148,6 @@ export function routeOf(path: string): ReaderRoute | null {
       return { kind: "introduction" };
     case "appendices":
       return { kind: "appendices" };
-    case "topics":
-      return { kind: "topics" };
     case "bookmarks":
       return { kind: "bookmarks" };
     case "history":
@@ -163,8 +157,6 @@ export function routeOf(path: string): ReaderRoute | null {
   }
   const day = /^daily\/(\d{4}-\d{2}-\d{2})$/.exec(rest)?.[1];
   if (day !== undefined) return { kind: "daily", day };
-  const topic = /^topics\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(rest)?.[1];
-  if (topic !== undefined) return { kind: "topic", slug: topic };
   const appendix = /^appendices\/(\d{1,3})$/.exec(rest)?.[1];
   if (appendix !== undefined) {
     const n = parseAppendix(appendix);
@@ -210,10 +202,6 @@ export const readerHref = (state: ReaderState): string => {
       return withQuery(`${BASE}/appendices`, settingsParams(state));
     case "appendix":
       return withQuery(`${BASE}/appendices/${route.appendix}`, settingsParams(state));
-    case "topics":
-      return withQuery(`${BASE}/topics`, settingsParams(state));
-    case "topic":
-      return withQuery(`${BASE}/topics/${route.slug}`, settingsParams(state));
     case "bookmarks":
       return withQuery(`${BASE}/bookmarks`, settingsParams(state));
     case "history":
@@ -249,13 +237,13 @@ export const introductionHref = (state: Settings) => hrefAt(state, { kind: "intr
 /** The front page, keeping the settings. */
 export const indexHref = (state: Settings) => hrefAt(state, { kind: "index" });
 
-/** The Library's topics as a directory, keeping the settings. */
-export const topicsHref = (state: Settings) => hrefAt(state, { kind: "topics" });
+/** Every topic, a page of the site's own outside the reader, keeping the settings. */
+export const topicsHref = (state: Settings) => withQuery("/topics", settingsParams(state));
 
 /**
  * How a shelf's sheet sets its set (`?view=`): the suras and the appendices as posters unless asked
- * for as a list, every subject as a list unless asked for as a grid, as the front page's headings
- * open them, the title one way and the list glyph the other.
+ * for as a list, every topic as tiles the same way, as the front page's headings open them, the title
+ * one way and the list glyph the other.
  */
 export type SheetView = "list" | "grid";
 
@@ -273,7 +261,8 @@ export const historyHref = (state: Settings) => hrefAt(state, { kind: "history" 
 export const dailyHref = (state: Settings) => hrefAt(state, { kind: "daily" });
 
 /** One topic's page, keeping the settings for the way back. */
-export const topicHref = (state: Settings, slug: string) => hrefAt(state, { kind: "topic", slug });
+export const topicHref = (state: Settings, slug: string) =>
+  withQuery(`/topics/${slug}`, settingsParams(state));
 
 /** An address with landing marks added after what it has. */
 const landing = (href: string, marks: QuranQuery) => {

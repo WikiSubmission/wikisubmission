@@ -68,6 +68,10 @@ const PATHS: Redirect[] = [
   { source: "/legal/transparency", destination: site.transparency, permanent: true },
   { source: "/legal/bylaws", destination: site.bylaws, permanent: true },
   { source: "/legal/listings", destination: site.listings, permanent: true },
+  // The topics stood in the Quran's reader. Links already shared, and the ones the apps make and
+  // claim, still land.
+  { source: "/quran/topics", destination: "/topics", permanent: true },
+  { source: "/quran/topics/:slug", destination: "/topics/:slug", permanent: true },
   // The word a person types for help: every way to reach us is the Contact page.
   { source: "/support", destination: site.contactPage, permanent: true },
   // The old site's addresses, apart from the site's own (`old-site/`).

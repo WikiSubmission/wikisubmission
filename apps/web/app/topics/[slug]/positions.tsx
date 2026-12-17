@@ -1,10 +1,10 @@
 import type { ResultKind } from "@ws/reader";
 import { Card, NavLink, Text, TextLink, VStack } from "@ws/ui";
-import { spansOf } from "../../../../components/reader-sheets/ai-markup";
-import { inline } from "../../../../components/reader-sheets/ai-text";
-import { playAt, RESULT_ACTIONS } from "../../../../content/search";
-import type { TopicPosition } from "../../../../lib/quran/topics";
-import type { ReaderState } from "../../../../lib/reader/href";
+import { spansOf } from "../../../components/reader-sheets/ai-markup";
+import { inline } from "../../../components/reader-sheets/ai-text";
+import { playAt, RESULT_ACTIONS } from "../../../content/search";
+import type { TopicPosition } from "../../../lib/quran/topics";
+import type { ReaderState } from "../../../lib/reader/href";
 
 /** Each kind of work, as its chip names it and its cards are set (ResultKind). */
 const SETS: Record<string, { title: string; kind: ResultKind }> = {

@@ -22,7 +22,6 @@ const DEPTH: Record<ReaderRoute["kind"], number> = {
   index: 0,
   chapters: 1,
   appendices: 1,
-  topics: 1,
   search: 1,
   bookmarks: 1,
   history: 1,
@@ -30,7 +29,6 @@ const DEPTH: Record<ReaderRoute["kind"], number> = {
   chapter: 2,
   introduction: 2,
   appendix: 2,
-  topic: 2,
 };
 
 /**

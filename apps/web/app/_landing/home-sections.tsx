@@ -43,14 +43,7 @@ import {
   getSuggestions,
 } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
-import {
-  bookmarksHref,
-  DOCUMENTS,
-  indexHref,
-  plainState,
-  topicsHref,
-  withView,
-} from "../../lib/reader/href";
+import { bookmarksHref, DOCUMENTS, indexHref, plainState, topicsHref } from "../../lib/reader/href";
 import { QuranHead } from "../quran/_explore/head";
 import { RAIL } from "./pill-rail";
 import { RecentlyRead } from "./recently-read";
@@ -191,7 +184,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
                     row: withActions(<SubjectWall subjects={drawn} />),
                     control: (
                       <GlyphLink
-                        href={withView(topicsHref(plainState), "grid")}
+                        href={topicsHref(plainState)}
                         variant="glass"
                         aria-label="Every subject"
                       >

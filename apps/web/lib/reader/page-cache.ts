@@ -75,7 +75,6 @@ export const QURAN_FOLDERS = new Set([
   "introduction",
   "search",
   "sitemap.xml",
-  "topics",
 ]);
 
 /**

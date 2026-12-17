@@ -115,7 +115,7 @@ The words are SwiftUI's wherever SwiftUI has one.
   kinds draw in hairlines on the page ground. A Section that opens a page sits on the page, never the
   panel band, while a `Page` header stands on the page ground; a top-level area's takes one of them, once per page. See `docs/Features/backdrops.md`.
 - **PageHeader** uses `hero`, which a phone draws as `page-title` (40), a clear step over the `title` headings (32) beneath it, beside its aside (the Arabic name, a mark, or the
-  page's one control), then the lede (**Lede**, which the front page's sections and the not-found page use too). The lede is the title's second line: what the
+  page's one control), then the lede (**Lede**, which the front page's sections and beliefs, the footer and the not-found page use too; both apps have their own, and the header's shade as `pageHead`). The lede is the title's second line: what the
   page is, in one sentence, directly beneath the title in `heading` (22) at the light
   weight and the second ink, as the front page's line is, or `label-sm` in the second ink in a
   `small` header, so it reads as part of the heading rather than as body copy (2026-12-16). `small` (until 2026-10-17 `compact`) names a

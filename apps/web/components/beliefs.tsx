@@ -1,4 +1,4 @@
-import { Card, Disclosure, Grid, HStack, NavLink, Pill, Text, VStack } from "@ws/ui";
+import { Card, Disclosure, Grid, HStack, Lede, NavLink, Pill, Text, VStack } from "@ws/ui";
 import type { Tenet } from "../content/beliefs";
 import { plainState, verseHref } from "../lib/reader/href";
 
@@ -12,9 +12,9 @@ function Belief({ tenet }: { tenet: Tenet }) {
         {title}
       </Text>
       <HStack spacing="md" className="items-start justify-between">
-        <Text font="lead" className="min-w-0 flex-1">
+        <Lede width="reading" className="min-w-0 flex-1">
           {body}
-        </Text>
+        </Lede>
         {graphic ? (
           // biome-ignore lint/performance/noImgElement: a stored ink drawing from the artwork bucket
           <img

@@ -17,6 +17,7 @@ import {
   focusRing,
   GiftGlyph,
   HStack,
+  Lede,
   NavLink,
   Shell,
   Text,
@@ -66,8 +67,8 @@ function Links({ group }: { group: SiteGroup }) {
 }
 
 /**
- * The mark beside the wordmark, the one-sentence description, then the asks as buttons, each
- * neutral: the footer sits on every page, so none may be that page's one primary action.
+ * The mark beside the wordmark, the one-sentence description as the line under a page's title is
+ * set (`Lede`), then the asks as buttons, each neutral: the footer sits on every page, so none may be that page's one primary action.
  */
 function Identity() {
   return (
@@ -78,7 +79,7 @@ function Identity() {
           {site.name}
         </Text>
       </HStack>
-      <Text>{site.description}</Text>
+      <Lede width="reading">{site.description}</Lede>
       <HStack wrap className="pt-xs">
         {calls.filter(isLive).map((c) =>
           c.external ? (

@@ -4,11 +4,12 @@ import SwiftUI
 import WSTokens
 
 /// A work of the Library, by its slug, as the site's work page leads (`work/[slug]/page.tsx`):
-/// the title and its about, or its credit where it has none; then the work itself as the Library holds it,
+/// the title and its about, or its credit where it has none, and its topics closing the head,
+/// each opening its page; then the work itself as the Library holds it,
 /// scripture read in the reader, a recording played in the app's one player (a video's picture in
 /// Now Playing) from the moment a citation names, a PDF read in place at the page a citation
 /// names and whole from Open PDF; then Ask, Download and where it also lives; what an issue
-/// holds (In this issue); its topics, each opening its page; where the text was read from a page
+/// holds (In this issue); where the text was read from a page
 /// of prose, the text itself, or for a long work its contents, each page opening alone
 /// (`WorkPageView`); then what the Library knows of it and its identifiers.
 struct WorkView: View {
@@ -92,6 +93,17 @@ struct WorkView: View {
               head(study.work)
               // Where nothing is played or drawn here, its ways in stand under the title, as on the site.
               if !study.shown { lead(study) }
+              if !study.topics.isEmpty {
+                // Its topics close the head, each opening its own page, as the site links them:
+                // chips say what they are, so they carry no title.
+                FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
+                  ForEach(study.topics) { topic in
+                    Button(topic.title) { router.show(.topic(topic.slug)) }.glassAction(size: .small)
+                  }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Topics")
+              }
             }
             // The shelves the site's work page opens on, behind its title and fading into the page.
             .pageHead(drawing: .shelves)
@@ -99,17 +111,6 @@ struct WorkView: View {
               if study.shown { lead(study) }
               if let articles = study.details?.articles, !articles.isEmpty {
                 issue(articles, pdf: study.pdf != nil)
-              }
-              if !study.topics.isEmpty {
-                VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-                  Text("Topics").role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-                  FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
-                    // Each topic's own page, as the site links them.
-                    ForEach(study.topics) { topic in
-                      Button(topic.title) { router.show(.topic(topic.slug)) }.glassAction(size: .small)
-                    }
-                  }
-                }
               }
               if !study.prose.isEmpty, !outline.isEmpty {
                 // A long work reads as GitBook does: its contents here, each page opened alone.

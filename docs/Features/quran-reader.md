@@ -319,7 +319,7 @@ order (`_explore/explore.tsx`):
    tab, Explore and the suras' sheet share theirs. Explore's subjects are the Library's topics, themes and figures
    together, with no distinction made (`SubjectWall` in `components/book-shelves.tsx`): four dozen
    at random on every visit, in three rows, each title at the heading's size on a phone too. The
-   home page and the apps' Explore set theirs in two rows of smaller tiles (`landing-page.md`). Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
+   home page and the apps' Explore set theirs in three rows of smaller tiles (`landing-page.md`). Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
    kind of history with the latest chats, as a shelf of the app's low cards (`history.md`).
 5. Ask SubmissionAI, where the site has an AI service: the composer, New chat, then the day's
    questions as tiles that start the chat (`suggestions.md`).

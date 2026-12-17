@@ -171,10 +171,7 @@ export function SubjectWall({
   compact?: boolean;
 }) {
   if (!subjects.length) return null;
-  const rows = Math.max(
-    1,
-    Math.min(compact ? 2 : SUBJECT_ROWS, Math.floor(subjects.length / LEAST_A_ROW)),
-  );
+  const rows = Math.max(1, Math.min(SUBJECT_ROWS, Math.floor(subjects.length / LEAST_A_ROW)));
   const cols = Math.ceil(subjects.length / rows);
   return (
     <Shelf label="Subjects" size={compact ? "regular" : "large"} rows={rows}>

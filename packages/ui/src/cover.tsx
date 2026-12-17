@@ -22,7 +22,10 @@ export type CoverLinkProps<T extends ElementType = "a"> = {
   title: ReactNode;
   /** A line beneath the name, held back: the transliterated name. */
   subtitle?: ReactNode;
-  /** How many lines the name may take: four, or five for the appendices' longer titles. */
+  /**
+   * How many lines the name may take: four, or five for the appendices' longer titles. A tile
+   * takes three whatever is asked, which is what its shape holds.
+   */
   titleLines?: 4 | 5;
   /**
    * What stands at the foot in place of a figure: the Quran front's Continue card puts the verse
@@ -78,6 +81,9 @@ export function CoverLink<T extends ElementType = "a">({
       className={cn(
         "cover on-tile group swell relative isolate flex min-w-0 flex-col justify-between rounded-card p-md",
         shape === "poster" && ASPECT[aspect],
+        // A tile keeps its shape under a name on three lines, which runs a little into the foot's
+        // padding on the smallest, where it would otherwise stand taller than its neighbors.
+        shape === "poster" && aspect === "tile" && "min-h-0",
         focusRing,
         className,
       )}
@@ -103,7 +109,11 @@ export function CoverLink<T extends ElementType = "a">({
             // throughout.
             "cover-title",
             shape === "poster" && aspect !== "tile" ? "text-label md:text-heading" : "text-heading",
-            titleLines === 5 ? "line-clamp-5" : "line-clamp-4",
+            shape === "poster" && aspect === "tile"
+              ? "line-clamp-3"
+              : titleLines === 5
+                ? "line-clamp-5"
+                : "line-clamp-4",
           )}
         >
           {title}

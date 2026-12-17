@@ -32,7 +32,7 @@ scriptures' own words, and the app.
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
   is chosen, on the suras' order (`SuraOrderButton`, a row's `control`), choosing what the row
   beneath holds: every sura, each a row with its number over its painting (four rows), or the introduction and the appendices as quiet cards of their title and opening words beside a small painting (`DocumentShelf`);
-  or Explore, with 48 random subjects in the same two rows of compact tiles as Topics.
+  or Explore, with 48 random subjects in the same three rows of compact tiles as Topics.
   The grid button opens the full directory. The rows are drawn on the server, so every link is in the
   page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: the languages (`LanguagesButton`, "EN · FA", raising the languages sheet), first as on the Quran front and in the app; Bookmarks; Random (`RandomVerseButton`); then Recently read. The section closes, under SubmissionAI, on the Quran front's day row
   (`QuranHead`), the same height as on the Quran front page. Last, Recent
@@ -59,7 +59,7 @@ scriptures' own words, and the app.
   says the same and opens Communities on its own stack.
   The town drawing sits behind the section's heading.
 - **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
-  in directory order fill two rows that scroll together (`SubjectWall`). Each opens its own page.
+  in directory order fill three rows that scroll together (`SubjectWall`). Each opens its own page.
   Shuffle beside the heading draws another 48 from the full directory and returns to the start
   of the shelf (`apps/web/app/_landing/home-topics.tsx`).
   The book's Explore chip keeps its random selection. Both share the same read.
@@ -113,6 +113,9 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, Topics and the book's Explore stand in three rows on the
+  site and in both apps, and a tile keeps its shape under a name on three lines, where a long
+  name had stood its tile taller than its neighbors on a phone.
 - 2026-12-16: At the owner's request, a section's title leads on a phone: `hero` there is
   `page-title` (40), where it had been `title` and read as the headings beneath it. The Final
   Testament stays on one line, taking a little less where the screen is narrow. Every card that

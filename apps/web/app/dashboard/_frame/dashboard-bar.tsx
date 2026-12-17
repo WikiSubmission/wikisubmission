@@ -1,14 +1,15 @@
 "use client";
 
 import {
+  ChevronGlyph,
   HStack,
+  NavLink,
   Option,
   OptionGroup,
   OptionList,
   PickerButton,
   Sheet,
   Shell,
-  Text,
   VStack,
 } from "@ws/ui";
 import { useEffect, useState } from "react";
@@ -51,10 +52,12 @@ export function DashboardBar() {
   return (
     <div className="bar-glass sticky top-hit z-subbar md:hidden">
       <Shell>
-        <HStack spacing="sm" className="h-hit">
-          <Text as="span" font="caption" color="secondary">
+        {/* The trail as the site's other bars set it (`SectionBar`). */}
+        <HStack spacing="xs" className="h-hit">
+          <NavLink href={OVERVIEW.href} font="label-sm" color="tertiary">
             Dashboard
-          </Text>
+          </NavLink>
+          <ChevronGlyph color="tertiary" aria-hidden />
           <PickerButton
             open={open}
             aria-label={`Dashboard navigation, ${here}`}

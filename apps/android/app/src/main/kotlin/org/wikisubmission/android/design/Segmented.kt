@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -24,6 +26,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,10 +36,11 @@ import org.wikisubmission.tokens.color
 /**
  * A choice of a few, as the iOS app's `Segmented` and the site's: the choices side by side in a
  * capsule of glass, the chosen one on the card's tone within a hairline, which slides to the next
- * as it is chosen. Each is as wide as its words; the capsule as wide as them all.
+ * as it is chosen. Each is as wide as its words; the capsule as wide as them all. With `glyph` each
+ * is its glyph alone, its words for TalkBack, as the site picks a grid or a list.
  */
 @Composable
-fun <T> Segmented(choices: List<Pair<T, String>>, chosen: T, choose: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> Segmented(choices: List<Pair<T, String>>, chosen: T, choose: (T) -> Unit, modifier: Modifier = Modifier, glyph: ((T) -> Int)? = null) {
   val haptics = LocalHapticFeedback.current
   val density = LocalDensity.current
   // Where each choice stands within the capsule, as laid out, so the chosen surface slides to it.
@@ -69,7 +73,12 @@ fun <T> Segmented(choices: List<Pair<T, String>>, chosen: T, choose: (T) -> Unit
             .padding(horizontal = WSTokens.Space.controlXSm),
           contentAlignment = Alignment.Center,
         ) {
-          RoleText(title, WSTokens.Role.labelSm, tone = if (selected) WSTokens.Color.ink1 else WSTokens.Color.ink2, maxLines = 1)
+          val ink = if (selected) WSTokens.Color.ink1 else WSTokens.Color.ink2
+          if (glyph != null) {
+            Icon(painterResource(glyph(id)), contentDescription = title, Modifier.size(WSTokens.Icon.sm), tint = ink.color)
+          } else {
+            RoleText(title, WSTokens.Role.labelSm, tone = ink, maxLines = 1)
+          }
         }
       }
     }

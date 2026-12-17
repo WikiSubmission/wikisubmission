@@ -1,6 +1,8 @@
 package org.wikisubmission.android.features.topics
 
 import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -11,6 +13,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.wikisubmission.android.app.LocalStore
 import org.wikisubmission.android.backend.Tables
 import org.wikisubmission.android.features.search.SearchQuery
 import org.wikisubmission.tokens.Tone
@@ -174,6 +177,38 @@ object SubjectTones {
 
   /** The tone of the tile at `index` in its row or grid. */
   fun tone(index: Int): Tone = tones[index % tones.size]
+}
+
+/** How every topic is shown, as the iOS app's `TopicLayout` and the site's directory: tiles, or rows. */
+enum class TopicLayout(val id: String) {
+  Grid("grid"),
+  List("list"),
+}
+
+/** How every topic is shown, kept on the phone as the iOS app keeps it (`ws.topics.view`). */
+class TopicLayouts(private val store: LocalStore) {
+  private val state = MutableStateFlow(read())
+  val layout: StateFlow<TopicLayout> = state
+
+  fun set(layout: TopicLayout) {
+    store.keep(KEY, JsonPrimitive(layout.id))
+    state.value = layout
+  }
+
+  /** Tiles, as on a fresh install. */
+  fun reset() {
+    store.forget(KEY)
+    state.value = TopicLayout.Grid
+  }
+
+  private fun read(): TopicLayout {
+    val id = runCatching { store.record(KEY)?.jsonPrimitive?.contentOrNull }.getOrNull()
+    return TopicLayout.entries.firstOrNull { it.id == id } ?: TopicLayout.Grid
+  }
+
+  companion object {
+    const val KEY = "topics_view"
+  }
 }
 
 /**

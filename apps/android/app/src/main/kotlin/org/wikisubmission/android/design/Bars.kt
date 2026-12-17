@@ -127,7 +127,9 @@ fun RoomBar(
 
 /**
  * The bar of a screen pushed in a room: Back as a round glass button at the leading end, the
- * screen's name beside it, its own buttons at the trailing end. Over a cover (`overCover`), as
+ * screen's name beside it, its own buttons at the trailing end, after a choice of views where it has
+ * one (`views`, a `Segmented`, which is its own glass). What stands under the name as part of the bar
+ * (`below`), as a search opened from its button, takes the bar's ground. Over a cover (`overCover`), as
  * the iOS app's bar stands over a page's painting, it lays no ground, its glass and the status
  * bar take the dark appearance, and the name waits until the cover's own has passed beneath it.
  */
@@ -139,10 +141,12 @@ fun StackBar(
   overCover: Boolean = false,
   /** In a sheet, the way out closes it, as Close does on iOS, rather than stepping back. */
   close: Boolean = false,
+  views: (@Composable () -> Unit)? = null,
+  below: (@Composable () -> Unit)? = null,
 ) {
   StatusBarsOnDark(overCover)
   CompositionLocalProvider(LocalDarkAppearance provides (overCover || LocalDarkAppearance.current)) {
-    BarRow(ground = !overCover) {
+    BarRow(ground = !overCover, below = below) {
       Box(Modifier.size(WSTokens.Space.hit).clip(CircleShape).floatingGlass(CircleShape)) {
         BarGlyph(if (close) R.drawable.close else R.drawable.chevron_back, stringResource(if (close) R.string.close else R.string.back), onClick = onBack)
       }
@@ -153,6 +157,7 @@ fun StackBar(
       ) {
         title()
       }
+      views?.invoke()
       actions?.let { BarGroup(it) }
     }
   }

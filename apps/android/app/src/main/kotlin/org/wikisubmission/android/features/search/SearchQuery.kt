@@ -264,6 +264,15 @@ object SearchQuery {
     return words.size >= 3 && words[0] in QUESTION_WORDS
   }
 
+  /**
+   * What SubmissionAI is asked where no topic goes by the words typed, as the site's `askTopic`:
+   * the words as they stand where they already ask something, else a question about them.
+   */
+  fun askTopic(text: String): String {
+    val words = text.trim().replace(Regex("""\s+"""), " ")
+    return if (asksQuestion(words)) words else "What does the Quran teach about $words?"
+  }
+
   private val QUESTION_WORDS =
     setOf(
       "who", "what", "why", "how", "when", "where", "which", "whom", "whose", "is", "are", "was", "were",

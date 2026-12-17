@@ -81,6 +81,13 @@ class SearchQueryTest {
   }
 
   @Test
+  fun `words that name no topic are asked as the site asks them`() {
+    assertEquals("What does the Quran teach about solar eclipse?", SearchQuery.askTopic("  solar   eclipse "))
+    assertEquals("why do we fast", SearchQuery.askTopic("why do we fast"))
+    assertEquals("patience?", SearchQuery.askTopic("patience?"))
+  }
+
+  @Test
   fun `a hit loses its marks and a footnote its key`() {
     val rows = Json.parseToJsonElement("""[{"chapter_number":2,"verse_number":1,"body":"±2:1 These initials","score":10,"total":7}]""").jsonArray
     val hit = SearchResults.hits(rows).single()

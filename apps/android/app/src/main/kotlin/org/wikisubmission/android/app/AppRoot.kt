@@ -666,7 +666,15 @@ private fun openVisit(visit: Visit, app: WikiSubmissionApp, nav: NavController, 
 
 /** The subjects' screens on a room's stack: the list, and a topic's page, one over another taking its place. */
 private fun androidx.navigation.NavGraphBuilder.topics(app: WikiSubmissionApp, nav: NavController) {
-  composable<TopicList> { TopicsScreen(app.topics, onBack = { nav.popBackStack() }, onTopic = { nav.show(Route.Topic(it)) }) }
+  composable<TopicList> {
+    TopicsScreen(
+      app.topics,
+      app.topicLayouts,
+      onBack = { nav.popBackStack() },
+      onTopic = { nav.show(Route.Topic(it)) },
+      onAsk = { nav.show(Route.Chat(it)) },
+    )
+  }
   composable<TopicPage> { entry ->
     val context = LocalContext.current
     val open = LocalOpen.current

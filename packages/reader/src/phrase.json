@@ -19,7 +19,7 @@
       "why": "a footnote's mark within the phrase is passed over"
     },
     {
-      "text": "A light \u2014 upon light.",
+      "text": "A light \u2014 upon light. GOD guides to His light.",
       "phrase": "A light, upon light",
       "found": "A light \u2014 upon light",
       "why": "a dash the service wrote as a comma is still the phrase"
@@ -83,6 +83,24 @@
       "phrase": "göklerin ışığı",
       "found": null,
       "why": "another translation's words mark nothing"
+    },
+    {
+      "text": "Resorting to patience and forgiveness reflects a true strength of character.",
+      "phrase": "Resorting to patience and forgiveness reflects a true strength of character",
+      "found": null,
+      "why": "a whole verse marks nothing"
+    },
+    {
+      "text": "Say, \"He is the One and only GOD.\"",
+      "phrase": "He is the One and only GOD",
+      "found": null,
+      "why": "nearly the whole verse marks nothing"
+    },
+    {
+      "text": "Resorting to patience and forgiveness reflects a true strength of character.",
+      "phrase": "a true strength of character",
+      "found": "a true strength of character",
+      "why": "a part of a short verse is still marked"
     },
     { "text": "God is the light.", "phrase": "...", "found": null, "why": "no words mark nothing" }
   ]

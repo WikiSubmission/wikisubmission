@@ -16,11 +16,13 @@ enum VersePhrase {
 
   /// Where the phrase first stands, from its first word to its last, or nil where the text does not
   /// have those words in a row. Only the words are compared, folded as search folds them, so the
-  /// quotes, dashes, spacing and footnote marks between them may differ from what was copied.
+  /// quotes, dashes, spacing and footnote marks between them may differ from what was copied. Nil too
+  /// where the phrase is more than three quarters of the verse: a mark picks a part out of the
+  /// rest, and there it would have nothing to stand out from.
   static func range(of phrase: String, in text: String) -> NSRange? {
     let sought = words(of: phrase).map(\.word)
     let held = words(of: text)
-    guard !sought.isEmpty, held.count >= sought.count else { return nil }
+    guard !sought.isEmpty, sought.count * 4 <= held.count * 3 else { return nil }
     for at in 0...(held.count - sought.count)
     where sought.indices.allSatisfy({ held[at + $0].word == sought[$0] }) {
       return NSUnionRange(held[at].range, held[at + sought.count - 1].range)

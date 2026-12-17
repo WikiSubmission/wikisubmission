@@ -17,12 +17,14 @@ object VersePhrase {
   /**
    * Where the phrase first stands, from its first word to its last, or null where the text does not
    * have those words in a row. Only the words are compared, folded as search folds them, so the
-   * quotes, dashes, spacing and footnote marks between them may differ from what was copied.
+   * quotes, dashes, spacing and footnote marks between them may differ from what was copied. Null
+   * too where the phrase is more than three quarters of the verse: a mark picks a part out of the
+   * rest, and there it would have nothing to stand out from.
    */
   fun range(phrase: String, text: String): IntRange? {
     val sought = words(phrase).map { it.first }
     val held = words(text)
-    if (sought.isEmpty()) return null
+    if (sought.isEmpty() || sought.size * 4 > held.size * 3) return null
     for (at in 0..held.size - sought.size) {
       if (sought.indices.all { held[at + it].first == sought[it] }) return held[at].second.first..held[at + sought.size - 1].second.last
     }

@@ -168,8 +168,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     tokens of their text, for those readers alone. Each platform finds the phrase by its words
     (`phraseSpan` in `@ws/reader`, `VersePhrase` in both apps, tested on the shared
     `phrase.json`), whatever quotes, dashes or footnote marks stand between them. A phrase the
-    verse does not hold marks nothing, so a saved or shared chat opened in another translation
-    shows its cards unmarked.
+    verse does not hold marks nothing, nor does one that is over three quarters of the verse, so a
+    saved or shared chat opened in another translation shows its cards unmarked.
   - Stop ends an answer where it is: the words written stand under "Stopped" with Try again,
     and a stopped answer is never context for the next question and never on a share. A failure
     offers Try again and keeps the words written. A question the model declined says
@@ -401,6 +401,9 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a card never marks its whole verse: a mark draws the eye to a
+  part among the rest. The `cards` prompt said so and answers did it regardless, so each platform
+  leaves a phrase over three quarters of its verse unmarked, in saved chats as well.
 - 2026-12-17: At the owner's request, a chat talks as a person does, working the question through
   with the reader, sets the words an answer comes down to in bold, and cites a run of sentences on
   one source once. The `voice` prompt says so, for chats alone. It keeps asides out of rulings,

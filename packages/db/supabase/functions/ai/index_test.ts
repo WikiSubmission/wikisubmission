@@ -649,10 +649,14 @@ Deno.test("how a sentence names its source is a prompt row's to say, beside the 
     }
   };
   const standing = await asked([]);
-  assertEquals(standing.includes("an author, a footnote or an appendix"), true);
+  assertEquals(standing.includes("let the number after it be the only sign"), true);
+  assertEquals(standing.includes("Sound like a person talking"), true);
+  const spoken = await asked([{ id: "voice", body: "Speak as the editors say." }]);
+  assertEquals(spoken.includes("Speak as the editors say."), true);
+  assertEquals(spoken.includes("Sound like a person talking"), false);
   const edited = await asked([{ id: "sources", body: "Name a source as the editors say." }]);
   assertEquals(edited.includes("Name a source as the editors say."), true);
-  assertEquals(edited.includes("an author, a footnote or an appendix"), false);
+  assertEquals(edited.includes("let the number after it be the only sign"), false);
 });
 
 Deno.test("a verse is given in the reader's own translation where their cards show it", async () => {

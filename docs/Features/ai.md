@@ -155,6 +155,10 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     than `MAX_VERSE_CARDS` verses leave it a link. While an answer is written its last line waits
     until it is whole (`withoutOpenCard`). Only a chat draws cards: an overview and a page's
     account are not told of them. Copy takes the citation, not the verse's words.
+  - A card comes in whole while an answer is written: its verse is read as its key arrives, what
+    follows waits until the card has its words (2.5 seconds at most), and the card takes the house
+    fade, or none under Reduce Motion. An answer already there stands at once. The site
+    (`useReadCards` in `chat-view.tsx`) and both apps (`AiBlocks`) do the same.
   - A card can mark the words the answer turns on, in the accent on its wash. The model quotes
     them after the citation on the same line, `(20:71) "without my permission"`, which an older
     build reads as a link and a quote. The card shows the reader's own translation, so the client
@@ -368,7 +372,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   account reads its own alone; only the service writes them; removing a chat or closing the
   account removes its messages. `pnpm db check ai-chats` proves it.
 - `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`,
-  `positions`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
+  `positions`, `voice`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
   writer's `today-passage`, `today-topic`, `today-rules`). A row missing or empty leaves the code's
   default in force, and an admin's first save of a prompt with no row adds it (`add_ai_prompt`),
   so a new prompt is editable once the site that lists it deploys. The service reads the rows at most once a minute, and a
@@ -397,6 +401,14 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a chat talks as a person does, working the question through
+  with the reader, sets the words an answer comes down to in bold, and cites a run of sentences on
+  one source once. The `voice` prompt says so, for chats alone. It keeps asides out of rulings,
+  numbers and practices and away from a reader in distress, and never hedges a verse. How many
+  verses an answer shows follows from the question, with no figure given.
+- 2026-12-17: A footnote is labeled to the model by its verse and an n ("12:9n"), not "The
+  translation's footnote to 12:9", since answers repeated the label as the one speaking. Over the
+  last eight test answers one still named an appendix.
 - 2026-12-17: At the owner's request, the dashboard adds a prompt's row on its first save. It saved
   only to a row that was there, so each new prompt read as closed until a row was put in by hand.
   A function adds it rather than an insert grant, which no browser role holds on any table.
@@ -409,7 +421,7 @@ repository.
   they are the `sources` and `positions` prompts, edited on the dashboard as the others are.
 - 2026-12-17: At the owner's request, a chat's answer is built along its verses: each point said,
   the verse that establishes it shown as its card with the words that make the point marked, and
-  the reasoning carried on to the next, two to five cards for most questions. The `cards` prompt
+  the reasoning carried on to the next. The `cards` prompt
   leads with it. It keeps the standing rule that an answer explains and does not string quotes
   together: a verse with no point of its own beside it is left out. The other verses and the
   works are cited within the sentences as before.

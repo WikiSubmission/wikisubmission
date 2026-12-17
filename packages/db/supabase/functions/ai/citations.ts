@@ -30,7 +30,7 @@ export function describe(p: LibraryPassage, n: number, beside = ""): string {
   const where =
     p.kind === "quran"
       ? p.meta.footnote
-        ? `The translation's footnote to ${p.locator} (${p.title}): commentary, not the verse's words`
+        ? `${p.locator}n (${p.title}): explains the verse, and is not its words`
         : `Quran ${p.locator} (${p.title})`
       : p.kind === "positions"
         ? p.documentMeta.format === "newsletter"

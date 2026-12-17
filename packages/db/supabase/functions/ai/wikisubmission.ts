@@ -376,6 +376,7 @@ export async function answerFromLibrary(
         // Said here, beside the question, as well as in the system prompt: this is where the
         // passages' own labels are freshest, and an answer that read them last opened on them.
         told.sources,
+        mode === "chat" ? told.voice : "",
         positions.length
           ? `The first ${positions.length === 1 ? "passage is a position" : `${positions.length} passages are positions`} WikiSubmission's editors reviewed: a statement of what the work teaches, with the words that establish it and whose they are. ${told.positions}`
           : "",

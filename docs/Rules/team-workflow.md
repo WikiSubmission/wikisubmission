@@ -1,10 +1,11 @@
 # How the product changes
 
-Nobody edits source by hand. A person describes a change to an agent; the agent writes it on a
-branch of its own and opens a pull request; checks and an approval land it on `main`. This holds
-for the team and for anyone outside it: an outside contributor's pull request meets the same
-checks and the same approval. The agent's conduct is in `AGENTS.md`; this document is the
-mechanism around it.
+In the owner's local checkout, work and commit directly on `main` by default. Create a branch
+or open a pull request only when the owner asks. Run `pnpm check` before committing.
+
+The rest of this document covers team sessions, including every cloud session, and outside
+contributions. Each change goes through a pull request, checks and review. The agent's
+instructions are in `AGENTS.md`.
 
 ## Where to ask
 

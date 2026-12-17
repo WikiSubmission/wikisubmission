@@ -162,15 +162,17 @@ The corrections made most often, in every kind of session:
 
 ## Sessions
 
-Nobody edits source by hand: a change is asked of an agent and lands through a pull request
-(`docs/Rules/team-workflow.md`). A session is a team session unless it runs in the owner's own
-checkout: every cloud session is one, whichever agent takes it. The person asking may not read
-code and judges by the result. In a team session:
+In the owner's local checkout, work and commit directly on `main` by default. Create a branch
+or open a pull request only when the owner asks. Run `pnpm check` before committing and keep
+unrelated changes out of the commit.
+
+All other checkouts and every cloud session follow the team workflow
+(`docs/Rules/team-workflow.md`). The following rules apply only to team sessions.
 
 - Restate the request as what a visitor or member will see, and read the feature document and
   the rules it touches before writing. When a request runs against a rule or a recorded decision,
   say so and name the document; do not quietly do it, and do not quietly refuse.
-- One request, one branch, one pull request. Never commit to `main`. Run `gh pr list` first and
+- Use a feature branch and a pull request for each team request. Run `gh pr list` first and
   read any open pull request on the same feature; build on it or wait, and say which.
 - `.github/CODEOWNERS` lists the guarded paths. Change one only when the request needs it, say so
   in the pull request's first line, and tell the person it waits for the owner.

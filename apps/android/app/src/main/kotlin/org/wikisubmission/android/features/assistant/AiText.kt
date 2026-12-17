@@ -28,6 +28,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -41,12 +49,18 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.TABULAR
+import org.wikisubmission.android.design.entering
 import org.wikisubmission.android.features.daily.StudyVerse
+import org.wikisubmission.android.features.quran.HeldVerse
 import org.wikisubmission.android.features.quran.LocalCitations
 import org.wikisubmission.android.features.quran.LocalQuran
+import org.wikisubmission.android.features.quran.LocalReaderSettings
 import org.wikisubmission.android.features.quran.NoteReference
+import org.wikisubmission.android.features.quran.QuranSource
 import org.wikisubmission.android.features.quran.VerseKey
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
@@ -140,6 +154,17 @@ object AiText {
    * waits until what follows tells, so a card never begins as its key in parentheses.
    */
   fun withoutOpenCard(text: String): String = text.replace(openCard, "")
+
+  /** The verses the blocks show as cards, in order. */
+  fun cardsIn(blocks: List<Block>): List<VerseKey> =
+    blocks.flatMap { block -> (block as? Block.Paragraph)?.let { verseCards(it.text) }?.keys.orEmpty() }
+
+  /**
+   * The blocks as far as the first card whose verse is not ready, so a card arrives with its words
+   * in it and nothing after it is pushed down as they fill in.
+   */
+  fun upToUnreadCard(blocks: List<Block>, ready: Set<VerseKey>): List<Block> =
+    blocks.takeWhile { block -> cardsIn(listOf(block)).all { it in ready } }
 
   /** How a chat's answer draws the verses it cites on a line of their own: as cards, the last line waiting while it is still written. */
   enum class Cards { Whole, Writing }
@@ -251,12 +276,19 @@ fun AiBlocks(text: String, modifier: Modifier = Modifier, sources: List<Assistan
   val quran = LocalQuran.current
   val open = LocalCitations.current
   val weight = FontWeight.Normal
+  val blocks = AiText.blocks(if (cards == AiText.Cards.Writing) AiText.withoutOpenCard(text) else text)
+  // An answer that was being written when it was first drawn: each verse it shows is read as its key
+  // arrives, and what follows a card waits until the card has its words.
+  val arriving = remember { cards == AiText.Cards.Writing && quran != null }
+  val read = if (arriving && quran != null) readCards(AiText.cardsIn(blocks), quran) else null
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-    for (block in AiText.blocks(if (cards == AiText.Cards.Writing) AiText.withoutOpenCard(text) else text)) {
+    for (block in if (read != null) AiText.upToUnreadCard(blocks, read.keys) else blocks) {
       val shown = if (cards != null && quran != null && block is AiText.Block.Paragraph) AiText.verseCards(block.text) else null
       if (shown != null && quran != null) {
-        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-          for (key in shown.keys) StudyVerse(key, "", quran, compact = true, phrase = shown.phrase) { open?.invoke(NoteReference.Cited(key, key.toString())) }
+        var entered by remember { mutableStateOf(!arriving) }
+        LaunchedEffect(Unit) { entered = true }
+        Column(Modifier.entering(entered, 0, rise = false), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+          for (key in shown.keys) StudyVerse(key, "", quran, compact = true, phrase = shown.phrase, held = read?.get(key)) { open?.invoke(NoteReference.Cited(key, key.toString())) }
         }
         continue
       }
@@ -283,6 +315,27 @@ fun AiBlocks(text: String, modifier: Modifier = Modifier, sources: List<Assistan
       }
     }
   }
+}
+
+/** The longest an answer waits on one verse's read before its card stands without its words. */
+private const val CARD_WAIT_MS = 2500L
+
+/** The verses an answer shows, each read once as its key arrives; null for one that could not be read in time. */
+@Composable
+private fun readCards(keys: List<VerseKey>, quran: QuranSource): Map<VerseKey, HeldVerse?> {
+  val choices by LocalReaderSettings.current.choices.collectAsState()
+  val primary = choices.primary
+  val scope = rememberCoroutineScope()
+  val asked = remember(primary) { mutableSetOf<VerseKey>() }
+  val read = remember(primary) { mutableStateMapOf<VerseKey, HeldVerse?>() }
+  LaunchedEffect(keys, primary) {
+    for (key in keys.filter(asked::add)) {
+      scope.launch {
+        read[key] = withTimeoutOrNull(CARD_WAIT_MS) { runCatching { HeldVerse.of(quran.verse(key, primary), key.verse) }.getOrNull() }
+      }
+    }
+  }
+  return read
 }
 
 /**

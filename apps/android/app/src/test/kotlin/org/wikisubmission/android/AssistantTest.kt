@@ -98,6 +98,15 @@ class AssistantTest {
     for (whole in listOf("Before.\n\n(20:71)\n\nThey", "Before (20:71)", "Before.\n\n(as", "Before.\n\n(20:71) says")) assertEquals(whole, AiText.withoutOpenCard(whole))
   }
 
+  @Test fun waitsAtTheFirstCardWhoseVerseIsNotRead() {
+    val blocks = AiText.blocks("One.\n\n(20:71) \"I will\"\n\nTwo (3:18).\n\n(20:72-73)\n\nThree.")
+    val keys = (71..73).map { VerseKey(20, it) }
+    assertEquals(keys, AiText.cardsIn(blocks))
+    assertEquals(1, AiText.upToUnreadCard(blocks, emptySet()).size)
+    assertEquals(3, AiText.upToUnreadCard(blocks, keys.take(2).toSet()).size)
+    assertEquals(blocks, AiText.upToUnreadCard(blocks, keys.toSet()))
+  }
+
   @Test fun readsALinkedWork() {
     val runs = AiText.runs("See [Submitters Perspective](/library/work/sp?t=30) and **this**.")
     assertEquals("Submitters Perspective", runs[1].text)

@@ -216,6 +216,27 @@ object AiText {
     if (at < text.length) out += Piece(text.substring(at), null)
     return out
   }
+
+  private val address = Regex("""https?://[^\s<>"]+""")
+
+  /**
+   * A run cut at the addresses it writes out ("https://example.org/page"), each marked as one, as
+   * the site's `spansOf` reads a work's text: what ends its sentence, or closes a parenthesis
+   * around it, is not the address's.
+   */
+  fun addresses(text: String): List<Pair<String, Boolean>> {
+    val out = mutableListOf<Pair<String, Boolean>>()
+    var at = 0
+    for (m in address.findAll(text)) {
+      var href = m.value.trimEnd('.', ',', ';', ':', '!', '?', '\'', '"', '\u2019', '\u201d', ']')
+      while (href.endsWith(")") && '(' !in href) href = href.dropLast(1).trimEnd('.', ',', ';', ':', '!', '?')
+      if (m.range.first > at) out += text.substring(at, m.range.first) to false
+      out += href to true
+      at = m.range.first + href.length
+    }
+    if (at < text.length) out += text.substring(at) to false
+    return out
+  }
 }
 
 /** Opens what a footnote or a linked work names; none leaves them plain. */
@@ -227,10 +248,11 @@ val LocalPathOpen = staticCompositionLocalOf<((String) -> Unit)?> { null }
 /**
  * A line of AI text with its marks, and its citations links in the accent where they open: a
  * verse, an appendix or the introduction it names, a Library work it links, and each footnote,
- * bold at its sentence's size, opening the source it numbers (`sources`).
+ * bold at its sentence's size, opening the source it numbers (`sources`). In a work's text
+ * (`addresses`), an address written out is a link too, which an answer's never is.
  */
 @Composable
-fun aiText(text: String, sources: List<AssistantClient.Source> = emptyList()): AnnotatedString {
+fun aiText(text: String, sources: List<AssistantClient.Source> = emptyList(), addresses: Boolean = false): AnnotatedString {
   val open = LocalCitations.current
   val openSource = LocalSourceOpen.current
   val openPath = LocalPathOpen.current
@@ -244,20 +266,26 @@ fun aiText(text: String, sources: List<AssistantClient.Source> = emptyList()): A
           else withLink(LinkAnnotation.Clickable(run.link, TextLinkStyles(accent)) { openPath(run.link) }) { append(run.text) }
           return@withStyle
         }
-        for (part in AiText.footnotes(run.text)) {
-          if (part.note != null) {
-            // The superscript digits are small already; bold keeps them seen.
-            val source = sources.firstOrNull { it.footnote == part.note }
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-              if (source == null || openSource == null) append(part.text)
-              else withLink(LinkAnnotation.Clickable("note-${part.note}", TextLinkStyles(accent)) { openSource(source) }) { append(part.text) }
-            }
+        for ((words, address) in if (addresses) AiText.addresses(run.text) else listOf(run.text to false)) {
+          if (address) {
+            withLink(LinkAnnotation.Url(words, TextLinkStyles(accent))) { append(words) }
             continue
           }
-          // No sura is named for a bare "verse 4", so only full keys, appendices and the introduction link.
-          for (piece in NoteReference.cut(part.text, chapter = 0)) {
-            if (open == null || piece is NoteReference.Plain) append(piece.text)
-            else withLink(LinkAnnotation.Clickable(piece.text, TextLinkStyles(accent)) { open(piece) }) { append(piece.text) }
+          for (part in AiText.footnotes(words)) {
+            if (part.note != null) {
+              // The superscript digits are small already; bold keeps them seen.
+              val source = sources.firstOrNull { it.footnote == part.note }
+              withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                if (source == null || openSource == null) append(part.text)
+                else withLink(LinkAnnotation.Clickable("note-${part.note}", TextLinkStyles(accent)) { openSource(source) }) { append(part.text) }
+              }
+              continue
+            }
+            // No sura is named for a bare "verse 4", so only full keys, appendices and the introduction link.
+            for (piece in NoteReference.cut(part.text, chapter = 0)) {
+              if (open == null || piece is NoteReference.Plain) append(piece.text)
+              else withLink(LinkAnnotation.Clickable(piece.text, TextLinkStyles(accent)) { open(piece) }) { append(piece.text) }
+            }
           }
         }
       }

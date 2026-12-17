@@ -585,7 +585,7 @@ fun WorkContents(outline: List<WorkOutlineEntry>, margin: Modifier, onPage: (Wor
 /**
  * A part of a work read from a page of prose, set as the article it was, as the iOS app's
  * `WorkArticle`: headings, paragraphs, quotations set in from a hairline, list items, tables, and
- * Arabic set right to left; every verse or appendix it names a link.
+ * Arabic set right to left; every verse or appendix it names a link, and an address it writes out.
  */
 @Composable
 fun ArticlePart(parts: List<WorkTextPart>, index: Int, margin: Modifier) {
@@ -594,7 +594,7 @@ fun ArticlePart(parts: List<WorkTextPart>, index: Int, margin: Modifier) {
     when (part.shape) {
       WorkTextPart.Shape.Heading ->
         RoleText(
-          aiText(part.text),
+          aiText(part.text, addresses = true),
           when {
             part.level <= 2 -> WSTokens.Role.title
             part.level == 3 -> WSTokens.Role.heading
@@ -607,7 +607,7 @@ fun ArticlePart(parts: List<WorkTextPart>, index: Int, margin: Modifier) {
       WorkTextPart.Shape.Item ->
         Row(Modifier.padding(start = WSTokens.Space.sm), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
           RoleText(if (part.ordered) "${ordinal(parts, index)}." else "•", WSTokens.Role.lead, tone = WSTokens.Color.ink3, weight = FontWeight.Normal)
-          RoleText(aiText(part.text), WSTokens.Role.lead, weight = FontWeight.Normal)
+          RoleText(aiText(part.text, addresses = true), WSTokens.Role.lead, weight = FontWeight.Normal)
         }
       else ->
         if (part.hasArabic) {
@@ -616,14 +616,14 @@ fun ArticlePart(parts: List<WorkTextPart>, index: Int, margin: Modifier) {
               when {
                 arabic -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { RoleText(text, WSTokens.Role.arabic, Modifier.fillMaxWidth()) }
                 part.shape == WorkTextPart.Shape.Quote -> Quote(text)
-                else -> RoleText(aiText(text), WSTokens.Role.lead, weight = FontWeight.Normal)
+                else -> RoleText(aiText(text, addresses = true), WSTokens.Role.lead, weight = FontWeight.Normal)
               }
             }
           }
         } else if (part.shape == WorkTextPart.Shape.Quote) {
           Quote(part.text)
         } else {
-          SelectionContainer { RoleText(aiText(part.text), WSTokens.Role.lead, weight = FontWeight.Normal) }
+          SelectionContainer { RoleText(aiText(part.text, addresses = true), WSTokens.Role.lead, weight = FontWeight.Normal) }
         }
     }
   }
@@ -634,7 +634,7 @@ fun ArticlePart(parts: List<WorkTextPart>, index: Int, margin: Modifier) {
 private fun Quote(text: String) {
   Row {
     Box(Modifier.size(width = WSTokens.hairline, height = WSTokens.Space.hit).background(WSTokens.Color.hairline1.color))
-    RoleText(aiText(text), WSTokens.Role.lead, Modifier.padding(start = WSTokens.Space.md), tone = WSTokens.Color.ink2, weight = FontWeight.Normal)
+    RoleText(aiText(text, addresses = true), WSTokens.Role.lead, Modifier.padding(start = WSTokens.Space.md), tone = WSTokens.Color.ink2, weight = FontWeight.Normal)
   }
 }
 

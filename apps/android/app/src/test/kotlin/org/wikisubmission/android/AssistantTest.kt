@@ -71,6 +71,18 @@ class AssistantTest {
     assertFalse(ChatSession.names("12:255", key))
   }
 
+  @Test fun cutsTheAddressesOutOfAWorksText() {
+    assertEquals(
+      listOf("See " to false, "https://example.org/a/2:255" to true, ". Then (" to false, "https://example.org/b" to true, ")." to false),
+      AiText.addresses("See https://example.org/a/2:255. Then (https://example.org/b)."),
+    )
+    assertEquals(
+      listOf("https://en.wikipedia.org/wiki/Caliph_(title)" to true, ", and 2:255." to false),
+      AiText.addresses("https://en.wikipedia.org/wiki/Caliph_(title), and 2:255."),
+    )
+    assertEquals(listOf("No address here." to false), AiText.addresses("No address here."))
+  }
+
   @Test fun cutsTheFootnotesOutOfARun() {
     val pieces = AiText.footnotes("God is one¹ and near¹².")
     assertEquals(listOf(null, 1, null, 12, null), pieces.map { it.note })

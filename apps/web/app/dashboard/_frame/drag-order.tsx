@@ -141,6 +141,9 @@ export function useDragOrder<T extends { id: string }>(
             }
           }}
           onPointerCancel={() => {
+            // A mouse's pointer is cancelled as the browser's own drag begins, which is the drag
+            // starting, not ending: cleared here, the row in hand was forgotten and nothing landed.
+            if (!touching.current) return;
             touching.current = false;
             setDragging(null);
             setOver(null);

@@ -382,7 +382,9 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 - Server actions check the role before they write, and the database checks it again. An action
   answers an expected refusal with a sentence, since a production build hides a thrown action's
   message, and an update that matched no row is not a save.
-- A grip drags by touch as well as by mouse (`useDragOrder`).
+- A grip drags by touch as well as by mouse (`useDragOrder`). The browser cancels a mouse's pointer
+  as its own drag begins, so only a touch's cancel ends a drag; taken for both, it had stopped
+  every mouse drag from landing.
 - Figures share one treatment: a peak is a card with the figure in the `numeral` role and its
   note beneath, the danger ink only where the figure says something is wrong; every chart stands
   on a card; a share is one bar with the share in words beneath, so the bar is never the only

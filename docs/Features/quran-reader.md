@@ -408,11 +408,10 @@ in one vocabulary for every document, set in one column of the reading measure:
   introduction and each appendix carry their overview, written ahead (`ai.md`), as Overview. A verse's sheet ends with Related verses, each a compact verse card (`compact` on
   `StudyVerse`, both platforms): its key and the reader's translation alone, with no Arabic,
   other languages or footnotes, to compare with the verse above, and a tap on it opens that
-  verse's own sheet for the rest. Beneath each, for a reader reading in English, its gist set
-  as every AI text is (`AiText`, `AiBlocks`), on the page rather than on the card. Then its
-  Topics as chips that search for them. Word by word, Related verses and Topics are set as a community page's sections are: each
-  under a hairline, its title folding it under the accent chevron (`Disclosure` with a heading
-  on the site, `FoldTitle` in the app), all open but Word by word. A page or a verse without a note
+  verse's own sheet for the rest. Then its Topics as chips that search for them. Both are set as
+  a community page's sections are: each under a hairline, its title folding it under the accent
+  chevron (`Disclosure` with a heading on the site, `FoldTitle` in the apps), open until folded.
+  A page or a verse without a note
   shows none of this.
 - An AI answer links every verse it names that exists (`components/reader-sheets/ai-markup.ts`,
   tested beside it): a citation as the service counts one (a parenthesis of keys, "(2:255)",
@@ -460,6 +459,12 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, from readers' feedback, a verse's sheet sets its verse as
+  Verses does or word by word, by a switch over the card (Verse, Word by word) whose choice is
+  kept for every sheet after, on the site (`ws.quran.verse`) and in both apps (`sheetWords` in
+  the reader's settings). It takes the place of the folded Word by word section. The related
+  verses stand alone, their gists gone from beneath them: the verses speak for themselves. The
+  apps step between verses with chevrons that point left and right, as the site's do.
 - 2026-12-17: At the owner's request, a verse shown out of its sura on the site (its own sheet,
   its related verses, a root's verses, Learn) has its key as a link to the verse in its sura, in
   a new tab (`contextHref` on `Verse`). The apps have no tabs and keep Read in Sura.
@@ -574,8 +579,3 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   sura keeps in its row as a list and a set of switches with no place for a file.
 - 2026-12-06: A sura's Overview gives way to Ask, the chat about the sura, and a sura and a
   document end in steps to their neighbors, on the site and in the app.
-- 2026-12-05: Related verses are compact cards, the translation alone, each with its gist
-  beneath set as every AI text is rather than as a faint secondary line, on the site and in the
-  app.
-- 2026-12-05: The verse sheet's sections take the community pages' folding sections, all open
-  but Word by word, on the site and in the app.

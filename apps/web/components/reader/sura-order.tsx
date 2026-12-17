@@ -1,46 +1,19 @@
 "use client";
 
 import { GlyphButton, Menu, Option, OptionList, SortGlyph } from "@ws/ui";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
+import { useKeptChoice } from "../../lib/use-kept-choice";
 
 /** The order the front's suras stand in: the book's, or as they were revealed. */
 export type SuraOrder = "standard" | "revelation";
 
-/** Kept in this browser, as the app keeps it on the phone (`ws.quran.order`). */
-const KEY = "ws.quran.order";
-const listeners = new Set<() => void>();
+const ORDERS = ["standard", "revelation"] as const;
 
-const read = (): SuraOrder => {
-  try {
-    return localStorage.getItem(KEY) === "revelation" ? "revelation" : "standard";
-  } catch {
-    return "standard";
-  }
-};
-
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY || e.key === null) l();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(l);
-    window.removeEventListener("storage", onStorage);
-  };
-};
-
-function choose(order: SuraOrder) {
-  try {
-    localStorage.setItem(KEY, order);
-  } catch {
-    // A browser that keeps nothing still turns the shelf for this visit.
-  }
-  for (const l of listeners) l();
-}
+/** The order chosen, kept in this browser as the app keeps it on the phone (`ws.quran.order`). */
+const useOrdering = () => useKeptChoice<SuraOrder>("ws.quran.order", ORDERS);
 
 /** The order chosen; the server draws the book's, and the browser turns it once it has arrived. */
-export const useSuraOrder = () => useSyncExternalStore(subscribe, read, () => "standard" as const);
+export const useSuraOrder = () => useOrdering()[0];
 
 /** The suras in `order`; in revelation order, any without one last, in the book's. */
 export function ordered<T extends { number: number; revelationOrder?: number | null }>(
@@ -62,7 +35,7 @@ const CHOICES: { order: SuraOrder; title: string }[] = [
  * glyph, as the app's (`SuraOrderMenu`): the book's order or as revealed.
  */
 export function SuraOrderButton() {
-  const order = useSuraOrder();
+  const [order, choose] = useOrdering();
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
   return (

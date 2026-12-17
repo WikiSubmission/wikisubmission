@@ -8,14 +8,17 @@ import {
   verseCount,
   type Word,
 } from "@ws/quran";
-import { PageSheetProgress, PageSheetRow, Verse, WordRow } from "@ws/reader";
+import { PageSheetProgress, PageSheetRow, Verse } from "@ws/reader";
 import {
   Button,
   ChevronGlyph,
   ChipLink,
   DocumentGlyph,
+  HStack,
   NavLink,
   PlayGlyph,
+  Segmented,
+  SegmentedItem,
   ShareGlyph,
   Shell,
   SparkleGlyph,
@@ -33,6 +36,7 @@ import { currentStack, useOverlay } from "../../lib/reader/overlay";
 import { verseCopy } from "../../lib/reader/selection";
 import { verseView } from "../../lib/reader/verse-view";
 import { useAsync } from "../../lib/use-async";
+import { useKeptChoice } from "../../lib/use-kept-choice";
 import { BookmarkToggle } from "../bookmarks/bookmark-toggle";
 import { useNoteVerse } from "../history/history";
 import { useVerseVisit } from "../history/visits";
@@ -40,14 +44,17 @@ import { useRecitation } from "../reader/recitation";
 import { shareWords, useTextSheet } from "../reader/verse-selection";
 import { type PageWord, type RootGlance, RootsProvider, VerseWords } from "../reader/verse-words";
 import { StudyVerse } from "../study-verse";
-import { AiText } from "./ai-text";
 import { StudyFailed, StudySection } from "./study-section";
-import { CopyVerse, WordGlance } from "./verse-parts";
+import { CopyVerse } from "./verse-parts";
 
 interface Detail {
   verse: QuranVerse;
   words: Word[];
 }
+
+/** How the sheet sets its verse: as Verses does, or word by word over its translation. */
+const LOOKS = ["verse", "words"] as const;
+const LOOK_NAMES = { verse: "Verse", words: "Word by word" } as const;
 
 /** The address with this sheet stepped to another verse, the sheets beneath as they are. */
 const stepTo = (chapter: number, verse: number) =>
@@ -59,9 +66,9 @@ const stepTo = (chapter: number, verse: number) =>
 /**
  * A verse's own sheet, the reference at its fullest: the verse's card as Verses draws it, its
  * subtitle above it and its footnotes beneath it, with the Arabic and its transliteration, each as
- * the reader has them on, what can be done with it, and the verse word by word (each word opening
- * its root). The steps to the verses
- * either side sit in the sheet's second row. Each part is a StudySection, so a new one (tafsir,
+ * the reader has them on, or the same card word by word (each word opening its root), whichever
+ * was last chosen in this browser, and what can be done with it. The steps to the verses either
+ * side sit in the sheet's second row. Each part is a StudySection, so a new one (tafsir,
  * recitation, notes) is one more. Read in the browser.
  */
 export function VerseStudy({
@@ -83,6 +90,8 @@ export function VerseStudy({
   // An address can name a verse past the sura's end (`open=verse:1:30`); that is not a failed
   // read, and asking again would never find it, so it is not asked for at all.
   const exists = hasVerse(chapter, verse);
+  // One choice for every verse's sheet, the one beneath this one included.
+  const [look, setLook] = useKeptChoice("ws.quran.verse", LOOKS);
   useVerseVisit(chapter, verse, exists);
 
   // A failed read is forgotten by the cache; asking again under a new key reads afresh.
@@ -99,25 +108,19 @@ export function VerseStudy({
       return v ? ({ verse: v, words: words[0]?.words ?? [] } satisfies Detail) : null;
     },
   );
-  // The verse's note, and the verses it names, each with its own words in the reader's language
-  // and its gist, as the app lists them. Notes are extra: one that fails to load, or a verse
-  // without one, leaves the sheet as it was.
+  // The verse's note, and the verses it names, each with its own words in the reader's language,
+  // as the app lists them. Notes are extra: one that fails to load, or a verse without one, leaves
+  // the sheet as it was.
   const notes = useAsync(
     exists ? `verse-notes:${chapter}:${verse}:${state.primary}` : null,
     async () => {
       const q = browserQuran();
       const [note] = await q.verseNotes([`${chapter}:${verse}`]);
       if (!note) return null;
-      const [related, texts] = await Promise.all([
-        q.verseNotes(note.related),
-        q.verseTexts(note.related, state.primary),
-      ]);
-      return { note, related, texts };
+      return { note, texts: await q.verseTexts(note.related, state.primary) };
     },
   );
   const note = notes.state === "done" ? notes.value : null;
-  // The gists are written in English, so they are shown to a reader reading in English.
-  const gists = state.primary === "english";
 
   const detail: Detail | "failed" | "missing" | null = !exists
     ? "missing"
@@ -191,12 +194,29 @@ export function VerseStudy({
   const view = verseView(v, state);
   // What Copy takes, and Share and Text the same: the verse with what the reader has on.
   const copied = verseCopy(v, state);
+  const byWord = look === "words" && words.length > 0;
 
   return (
     <Shell width="narrow">
       {steps}
       <VStack spacing="lg" dir="ltr" className="pb-lg">
         <VStack>
+          {words.length ? (
+            <HStack>
+              <Segmented role="radiogroup" aria-label="How the verse is set">
+                {LOOKS.map((l) => (
+                  <SegmentedItem
+                    key={l}
+                    as="button"
+                    selected={look === l}
+                    onClick={() => setLook(l)}
+                  >
+                    {LOOK_NAMES[l]}
+                  </SegmentedItem>
+                ))}
+              </Segmented>
+            </HStack>
+          ) : null}
           <div dir={t.dir} lang={t.lang}>
             <Verse
               {...view}
@@ -205,8 +225,16 @@ export function VerseStudy({
               contextHref={verseHref(state, chapter, verse)}
               number={v.verse}
               footnoteMark={FOOTNOTE_MARK}
-              arabicWords={<ArabicLine chapter={chapter} verse={verse} words={words} />}
-              showArabic={state.arabic}
+              words={
+                byWord ? (
+                  <StudyWords chapter={chapter} verse={verse} words={words} layout="tiles" />
+                ) : undefined
+              }
+              arabicWords={
+                <StudyWords chapter={chapter} verse={verse} words={words} layout="line" />
+              }
+              // The tiles are the verse's Arabic, so its own line is left out beside them.
+              showArabic={state.arabic && !byWord}
               showTransliteration={state.translit}
               actions={
                 <>
@@ -271,52 +299,23 @@ export function VerseStudy({
           {textSheet.sheet}
         </VStack>
 
-        {words.length ? (
-          // Folded until asked for: the verse stands above it, and the words are a long read.
-          <StudySection title="Word by word" fold="folded">
-            <WordRow
-              aria-label={`Verse ${key}, word by word`}
-              words={words}
-              glance={(i) => {
-                const w = words[i];
-                return w ? (
-                  <WordGlance transliterated={w.transliterated} root={w.root} gist={w.gist} />
-                ) : null;
-              }}
-              onChoose={(i) => {
-                const w = words[i];
-                if (w?.root)
-                  open({
-                    kind: "root",
-                    root: w.root,
-                    word: { chapter, verse, position: w.position },
-                  });
-              }}
-            />
-          </StudySection>
-        ) : null}
-
         {note?.note.related.length ? (
-          <StudySection title="Related verses" fold="open">
-            <VStack spacing="lg">
+          <StudySection title="Related verses" fold>
+            <VStack>
               {note.note.related.map((k) => {
                 const [c, n] = k.split(":").map(Number);
-                const gist = note.related.find((r) => r.key === k)?.gist;
                 const words = note.texts.find((r) => r.key === k)?.text;
                 // Compact, to compare with the verse above: the translation alone, its info
-                // glyph opening the verse's own sheet for the rest. Beneath it, its gist set as
-                // every AI text is (`AiText`), on the page rather than on the verse's card.
+                // glyph opening the verse's own sheet for the rest.
                 return (
-                  <VStack key={k} spacing="sm">
-                    <StudyVerse
-                      verseKey={k}
-                      quoted={words ?? ""}
-                      state={state}
-                      about={stepTo(c ?? chapter, n ?? verse)}
-                      compact
-                    />
-                    {gists && gist ? <AiText text={gist} state={state} /> : null}
-                  </VStack>
+                  <StudyVerse
+                    key={k}
+                    verseKey={k}
+                    quoted={words ?? ""}
+                    state={state}
+                    about={stepTo(c ?? chapter, n ?? verse)}
+                    compact
+                  />
                 );
               })}
             </VStack>
@@ -324,7 +323,7 @@ export function VerseStudy({
         ) : null}
 
         {note?.note.topics.length ? (
-          <StudySection title="Topics" fold="open">
+          <StudySection title="Topics" fold>
             <div className="flex flex-wrap gap-xs">
               {note.note.topics.map((topic) => (
                 <ChipLink key={topic} href={searchHref(state, topic)}>
@@ -340,10 +339,20 @@ export function VerseStudy({
 }
 
 /**
- * The verse's Arabic as Verses sets it, a line of words to glance at and open, from the words the
- * sheet has read.
+ * The verse's words, each glanced at and opening its root, from the words the sheet has read: the
+ * Arabic as Verses sets it, a line, or as tiles, each word over its transliteration and meaning.
  */
-function ArabicLine({ chapter, verse, words }: { chapter: number; verse: number; words: Word[] }) {
+function StudyWords({
+  chapter,
+  verse,
+  words,
+  layout,
+}: {
+  chapter: number;
+  verse: number;
+  words: Word[];
+  layout: "line" | "tiles";
+}) {
   const line = useMemo<PageWord[]>(
     () => words.map((w) => [w.arabic, w.transliterated, w.gloss, w.root] as const),
     [words],
@@ -356,7 +365,13 @@ function ArabicLine({ chapter, verse, words }: { chapter: number; verse: number;
   if (!line.length) return null;
   return (
     <RootsProvider roots={roots}>
-      <VerseWords chapter={chapter} verse={verse} words={line} layout="line" />
+      <VerseWords
+        chapter={chapter}
+        verse={verse}
+        words={line}
+        layout={layout}
+        transliteration={layout === "tiles"}
+      />
     </RootsProvider>
   );
 }

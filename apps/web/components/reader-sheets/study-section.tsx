@@ -6,19 +6,19 @@ import { TRY_AGAIN } from "../../content/errors";
  * One part of a study sheet, a verse's or a root's: its name as a group heading in sentence case,
  * in the first ink, then what it holds. The sheets are a run of these, so a new part is one more
  * section. With `fold` it is set as a community page's sections are: apart under a hairline, its
- * title folding what it holds under the accent chevron (`Disclosure`), starting `open` or `folded`.
+ * title folding what it holds under the accent chevron (`Disclosure`), open until folded.
  */
 export function StudySection(
   props:
-    | { title: string; fold: "open" | "folded"; children: ReactNode }
-    | { title: ReactNode; fold?: undefined; children: ReactNode },
+    | { title: string; fold: true; children: ReactNode }
+    | { title: ReactNode; fold?: false; children: ReactNode },
 ) {
   if (props.fold)
     return (
       <section>
         <Disclosure
           heading="h3"
-          defaultOpen={props.fold === "open"}
+          defaultOpen
           className="border-t border-hairline-1 pt-xl"
           summary={props.title}
         >

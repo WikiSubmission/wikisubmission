@@ -26,7 +26,7 @@ export {
   FloatingBar,
 } from "./dock.tsx";
 export { DockField, DockSend } from "./dock-field.tsx";
-export { DockNewTab, DockTab, DockTabs, DockTabsButton } from "./dock-tabs.tsx";
+export { DockTab, DockTabs, DockTabsButton } from "./dock-tabs.tsx";
 export {
   Document,
   DocumentBlock,

@@ -223,7 +223,8 @@ export interface MediaTileProps {
 
 /**
  * A track or a release on a shelf: its artwork at the tile's width, its title and who it is by
- * beneath, on the page with no card of its own, as a shelf in Apple Music sets them.
+ * beneath, on the page with no card of its own, as a shelf in Apple Music sets them. It swells and
+ * its artwork lights under the pointer as a card that opens does.
  */
 export function MediaTile({
   artwork,
@@ -245,7 +246,7 @@ export function MediaTile({
       </span>
     </>
   );
-  const cls = cn("flex w-full flex-col gap-sm rounded-card text-start", focusRing, className);
+  const cls = cn("swell flex w-full flex-col gap-sm rounded-card text-start", focusRing, className);
   return href ? (
     <LinkElement href={href} className={cls}>
       {inner}

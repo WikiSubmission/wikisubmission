@@ -17,7 +17,7 @@ export function GlassLight() {
     const place = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       const control = target?.closest<HTMLElement>(
-        ".press, .swell, :is(a, button):is(.bar-float, .glass-prominent, .glass-tinted)",
+        ".press, .swell, .swell-within, :is(a, button):is(.bar-float, .glass-prominent, .glass-tinted)",
       );
       if (!control) return;
       const box = control.getBoundingClientRect();

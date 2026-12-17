@@ -49,7 +49,7 @@
    * A card that floats keeps its lift from the stylesheet, which follows the appearance. Marked important because the engine clears a host's own with an important rule, and
    * one in a layer stands over one outside it.
    */
-  :is(.popover, .dock-tab-card)[data-glass-ready] {
+  .popover[data-glass-ready] {
     /* biome-ignore lint/complexity/noImportantStyles: the engine clears the host's own with one */
     box-shadow: 0 var(--spacing-xs) var(--spacing-lg) var(--color-glass-lift) !important; /* tokens-allow: the floating card's one lift, as tokens.css draws it */
   }

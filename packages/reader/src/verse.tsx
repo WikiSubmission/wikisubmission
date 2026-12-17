@@ -307,7 +307,7 @@ export function Verse({
         {heading}
         <div className="flex flex-col gap-sm">
           <div
-            className="verse-card card-surface card-flat flex flex-col gap-sm"
+            className="verse-card swell-within flex flex-col gap-sm"
             data-live={live || undefined}
             data-words={wordCount ? "" : undefined}
             style={
@@ -319,6 +319,8 @@ export function Verse({
                 : undefined
             }
           >
+            {/* The glass on a layer of its own, so it swells and lights and the words hold still. */}
+            <span aria-hidden className="verse-glass swell-glass card-surface card-flat" />
             <div className="verse-card-head" dir="ltr">
               <span className="text-subhead text-ink-2 tabular-nums">{verseKey}</span>
               {actions ? <div className="verse-card-actions">{actions}</div> : null}

@@ -729,14 +729,14 @@
       transform: translateY(calc(100% + var(--spacing-page-margin)));
     }
   }
-  /* The kept pages tray floats directly over the page. */
   .dock-scrim {
     position: fixed;
     inset: 0;
-    z-index: var(--z-index-dock-scrim);
-    background: color-mix(in srgb, var(--color-page) 78%, transparent);
-    -webkit-backdrop-filter: blur(var(--spacing-lg));
-    backdrop-filter: blur(var(--spacing-lg));
+    z-index: calc(var(--z-index-bar) + 1);
+    background: color-mix(in srgb, var(--color-page) 42%, transparent);
+    -webkit-backdrop-filter: blur(var(--spacing-xs));
+    backdrop-filter: blur(var(--spacing-xs));
+    touch-action: none;
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--duration-settle) var(--ease-settle);
@@ -756,15 +756,6 @@
   }
   :root:has(.dock[data-search]) {
     overflow: hidden;
-  }
-  .dock-scrim[data-search][data-open="true"] {
-    z-index: calc(var(--z-index-bar) + 1);
-  }
-  .dock-scrim[data-search] {
-    background: color-mix(in srgb, var(--color-page) 42%, transparent);
-    -webkit-backdrop-filter: blur(var(--spacing-xs));
-    backdrop-filter: blur(var(--spacing-xs));
-    touch-action: none;
   }
   .dock[data-search] .dock-body {
     margin-inline: auto;
@@ -842,22 +833,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     animation: ws-enter var(--duration-settle) var(--ease-settle) both;
-  }
-  /*
-   * The tray's cards run sideways and scroll past the panel's edge, each a small card of a set
-   * size, so a dozen kept pages take one row. The gutter either side keeps the first and last
-   * card's accent border inside the row.
-   */
-  .dock-tabs-row {
-    display: flex;
-    gap: var(--spacing-sm);
-    padding: var(--spacing-hairline);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-  }
-  .dock-tab-card {
-    width: calc(var(--spacing-hit) * 3.5);
-    min-height: calc(var(--spacing-hit) * 2);
   }
   /* The option Enter would choose, a result or a chip, is bordered in the accent, inside its edge. */
   .dock-option {
@@ -1134,19 +1109,26 @@
 
   /*
  * A verse as a card: the card's glass (`card-surface`), without the blur (`card-flat`), since a sura
- * sets up to 286 of them over the page's flat color. Its key is on a row of its own with the verse's
+ * sets up to 286 of them over the page's flat color. The glass is a layer behind the words
+ * (`.verse-glass`): it swells under the pointer, gives under a press and is lit where it is
+ * touched, as every card is, while the words over it hold still to be read and selected. Its key is on a row of its own with the verse's
  * actions at the row's end. The card itself does nothing; its actions do, so its text can be read
  * and selected as text. Its tints are in the utilities layer below, where the glass itself is.
  */
   .verse-card {
     position: relative;
-    outline: calc(var(--spacing-hairline) * 2) solid transparent;
-    outline-offset: calc(var(--spacing-hairline) * -2);
+    isolation: isolate;
+    /* The glass's own edge, kept so the words stand as far in as on any card. */
+    border: var(--spacing-hairline) solid transparent;
     padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
     border-radius: var(--radius-card);
-    transition:
-      background-color var(--duration-fast) var(--ease-standard),
-      outline-color var(--duration-fast) var(--ease-standard);
+  }
+  .verse-glass {
+    position: absolute;
+    inset: calc(var(--spacing-hairline) * -1);
+    z-index: var(--z-index-backdrop);
+    border-radius: inherit;
+    pointer-events: none;
   }
   /*
    * A word card out of view is not styled, laid out or painted until it comes near: a sura such
@@ -1159,6 +1141,13 @@
   .verse-card[data-words] {
     content-visibility: auto;
     contain-intrinsic-size: auto var(--word-card-narrow-size);
+    /* Drawn apart, it is cut at its own box: this leaves the glass its swell. */
+    overflow-clip-margin: var(--spacing-md);
+  }
+  @supports not (overflow-clip-margin: 0) {
+    .verse-card[data-words] > .verse-glass {
+      scale: none !important;
+    }
   }
   @variant md {
     .verse-card[data-words] {
@@ -1251,13 +1240,17 @@
     align-items: center;
     margin-inline-end: calc(var(--spacing-sm) * -1);
     opacity: 0;
-    transition: opacity var(--duration-fast);
+    translate: var(--spacing-xs) 0;
+    transition:
+      opacity var(--duration-fast),
+      translate var(--duration-spring-release) var(--ease-spring-release);
   }
   .verse-card:hover .verse-card-actions,
   .verse-card:focus-within .verse-card-actions,
   .verse-card-actions:has([aria-expanded="true"]),
   .verse-card-actions:has([data-select-toggle]) {
     opacity: 1;
+    translate: none;
   }
   /*
    * While verses are being chosen, the card is the target and its choice shows on the whole card,
@@ -1272,10 +1265,12 @@
   @media (hover: none) {
     .verse-card-actions {
       opacity: 1;
+      translate: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .verse-card {
+    .verse-card-actions {
+      translate: none;
       transition: none;
     }
   }
@@ -1896,7 +1891,8 @@
   /*
    * A pushed page's bar keeps its controls bare, as the section bar's glyphs and picker are,
    * rather than each in a capsule of glass of its own: the back chevron, the page's menu and play,
-   * the language and Show. Hover is the ink's step and nothing else. The modes keep their track,
+   * the language and Show. The glass comes in behind one under the pointer, the focus or a press,
+   * lit where it is touched, and stays while what it opens is open. The modes keep their track,
    * the one control whose state is its look. Here in the utilities layer, to beat the glass. A
    * panel the bar opens (`.popover`, Show's) keeps its controls whole: stripped, its switches
    * lost their knobs.
@@ -1917,11 +1913,65 @@
     .glass-edge:not(.segmented, .segmented *, .popover *) {
     padding-inline: calc((var(--spacing-hit-sm) - var(--spacing-icon-sm)) / 2);
   }
-  @media (hover: hover) {
-    .page-sheet[data-presentation="page"]
-      .page-sheet-bar
-      :is(a, button):is(.bar-float, .glass-edge):not(.segmented, .popover *):hover {
-      color: var(--color-ink-2);
+  .page-sheet[data-presentation="page"]
+    .page-sheet-bar
+    :is(a, button):is(.bar-float, .glass-edge, .bar-bare):not(.segmented *, .popover *) {
+    position: relative;
+    isolation: isolate;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: var(--z-index-backdrop);
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      scale: 0.8;
+      background-color: var(--color-fill);
+      background-image:
+        radial-gradient(
+          var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%),
+          color-mix(
+            in srgb,
+            var(--color-glass-light) calc(var(--press-light, 0) * 100%),
+            transparent
+          ),
+          transparent
+        ),
+        linear-gradient(to bottom, var(--color-card-sheen), transparent);
+      /* The light along its upper rim. */
+      box-shadow: inset 0 var(--spacing-hairline) 0 var(--color-card-rim);
+      transition:
+        opacity var(--duration-fast) var(--ease-standard),
+        scale var(--duration-spring-release) var(--ease-spring-release),
+        --press-light var(--duration-spring-release) var(--ease-spring-release);
+    }
+    /* The name is two lines with no inset of its own, so its glass stands a little outside them. */
+    &.bar-bare::before {
+      inset: calc(var(--spacing-xs) / -2) calc(-1 * var(--spacing-xs));
+      border-radius: var(--radius-control);
+    }
+    &:focus-visible::before,
+    &[aria-expanded="true"]::before {
+      opacity: 1;
+      scale: 1;
+    }
+    @media (hover: hover) {
+      &:hover::before {
+        --press-light: 0.35;
+        opacity: 1;
+        scale: 1;
+      }
+    }
+    &:active::before {
+      --press-light: 1;
+      opacity: 1;
+      scale: 1.05;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      &::before {
+        scale: none !important;
+      }
     }
   }
   /* Whatever a page pins at its top in the sheet sticks beneath the bar that floats over it: at 0,
@@ -2010,11 +2060,23 @@
  * the highlight. In the utilities layer, where the card's glass is, so they stand over it.
  */
 @layer utilities {
-  .verse-card[data-live] {
+  /* A tint comes in and goes as slowly as the swell, so the recitation moves down the page. */
+  .verse-glass {
+    transition:
+      scale var(--duration-spring-release) var(--ease-spring-release),
+      --press-light var(--duration-spring-release) var(--ease-spring-release),
+      background-color var(--duration-settle) var(--ease-settle);
+  }
+  .verse-card[data-live] > .verse-glass {
     background-color: var(--color-accent-wash);
   }
-  [data-recited] .verse-card,
-  .verse-card:has([data-select-toggle][aria-pressed="true"]),
+  /* One chosen or recited stands out as one under the pointer does. */
+  [data-recited] .verse-card > .verse-glass,
+  .verse-card:has([data-select-toggle][aria-pressed="true"]) > .verse-glass {
+    scale: var(--swell-held);
+  }
+  [data-recited] .verse-card > .verse-glass,
+  .verse-card:has([data-select-toggle][aria-pressed="true"]) > .verse-glass,
   article[data-kind="verse"]:has([data-select-toggle][aria-pressed="true"]),
   [data-choosable]:has([data-select-toggle][aria-pressed="true"]) {
     background-color: var(--color-accent-highlight);

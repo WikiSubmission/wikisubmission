@@ -102,8 +102,9 @@ A method, not a look. Short enough to check a screen against.
 - Hover: a dedicated neutral wash, 4% in light and 6% in dark. Hairlines stay in place. A
   control of drawn glass also swells a little under the pointer, and so does a card that opens
   something (`.swell`, `motion.press.card-hover` and `card-press`; 2026-12-16, at the owner's
-  request): CSS on the same springs, by less, since a card is larger. A card that only holds words
-  stays still. It is the one movement a hover makes. Filters
+  request): CSS on the same springs, by less, since a card is larger, lit under the pointer as a
+  control is. A card that only holds words stays still, but for a verse's, whose glass moves behind
+  words that hold still. A bare control in the reader's bar takes its glass under the pointer. It is the one movement a hover makes. Filters
   are the same glass as the pills beside them at rest, prominent glass when selected; the fill and
   its ink change in the same frame. Violet stays with actions and
   live reader states. Press feedback is liquid glass: the control grows and lights from within

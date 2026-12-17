@@ -173,13 +173,6 @@ interface DockProps {
   onClose: () => void;
   /** Below the search field: suggestions, examples. */
   panel?: ReactNode;
-  /**
-   * Rises above the capsule from a button beside it rather than from the field: the kept pages.
-   * While it is up the capsule keeps its status, the buttons stay, and the scrim dims the page.
-   * Escape, the scrim, or focus leaving the dock hands the close to `onCloseTray`.
-   */
-  tray?: ReactNode;
-  onCloseTray?: () => void;
   /** Round glyph buttons beside the capsule, in the same glass. They fold away while open. */
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -244,8 +237,6 @@ export function Dock({
   open,
   onClose,
   panel,
-  tray,
-  onCloseTray,
   leading,
   trailing,
   children,
@@ -263,23 +254,21 @@ export function Dock({
   const viewport = useVisualViewport(fixed && open);
   const host = useContext(DockHostContext);
   const searching = fixed && open && scrim;
-  const trayUp = !open && Boolean(tray);
-  const up = open || trayUp;
   // The player shares the capsule's row rather than standing over it: open or closed, so the room
   // the page keeps for the dock does not change as the field opens.
   const inline = fixed && yields && !bare && !summoned && Boolean(host?.playerAlone);
-  const collapsed = inline && !up;
+  const collapsed = inline && !open;
   const close = useRef(onClose);
-  close.current = trayUp ? (onCloseTray ?? (() => {})) : onClose;
+  close.current = onClose;
 
   useEffect(() => {
-    if (!up) return;
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [up]);
+  }, [open]);
 
   const style = viewport
     ? ({
@@ -294,8 +283,7 @@ export function Dock({
         <div
           aria-hidden
           className="dock-scrim"
-          data-search={!trayUp || undefined}
-          data-open={(open && scrim) || trayUp}
+          data-open={searching}
           onClick={() => close.current()}
         />
       ) : null}
@@ -303,7 +291,7 @@ export function Dock({
         aria-label={label}
         data-dock=""
         data-search={searching || undefined}
-        data-open={up}
+        data-open={open}
         data-summoned={summoned ? "" : undefined}
         data-bare={bare && !open ? "" : undefined}
         data-compact={compact ? "" : undefined}
@@ -315,7 +303,7 @@ export function Dock({
         onBlur={(e) => {
           // Focus moving to something outside the dock closes it. Focus leaving the window does not.
           const next = e.relatedTarget as Node | null;
-          if (up && next && !e.currentTarget.contains(next)) close.current();
+          if (open && next && !e.currentTarget.contains(next)) close.current();
         }}
       >
         <span role="status" className="sr-only">
@@ -329,9 +317,8 @@ export function Dock({
             searching && "glass-float rounded-sheet p-sm",
           )}
         >
-          {trayUp ? <div className="dock-panel">{tray}</div> : null}
           {/* What the page on screen puts above the capsule (its steps), while nothing else is up. */}
-          <div ref={host?.setSlot} className="dock-accessory" hidden={up} />
+          <div ref={host?.setSlot} className="dock-accessory" hidden={open} />
           <div className={cn("flex items-center", collapsed && "shrink-0")} hidden={bare && !open}>
             {leading !== undefined ? (
               <div className="dock-fold" data-shown={!open && Boolean(leading)} inert={open}>

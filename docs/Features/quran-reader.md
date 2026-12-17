@@ -347,8 +347,9 @@ The tabs, and the directory's orders and views, stand in one row with a search a
 end, which finds a topic by name, and that row pins beneath the navbar as the page scrolls
 (`components/pinned-bar.tsx`): the glass comes in behind it and the name opens at its leading side,
 on a topic's page as one link with the way back, the tabs moving to the center. It is one row
-throughout, never a second bar in its place. On a phone the name and the counts give way and the
-search waits behind its glyph. A choice made while it is pinned opens at the head of what it
+throughout, never a second bar in its place. On a phone the name and the counts give way; on a
+topic's page the search waits behind its glyph, and in the directory, whose work is finding, it
+keeps a row of its own beneath the orders and the views (`stacked`), and both pin. A choice made while it is pinned opens at the head of what it
 changed. Words that name no topic are offered to SubmissionAI as a question (`askTopic` in
 `lib/search/questions.ts`), set in the chat for the reader to send.
 
@@ -456,6 +457,12 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, a verse card moves as the site's other cards do, its words
+  holding still: the glass is a layer behind them (`.verse-glass`) that swells and is lit under the
+  pointer, gives under a press, and stays swelled while the verse is chosen or recited. The
+  sura's bar keeps its layout and its controls bare at rest; glass comes in behind one under the
+  pointer or while its menu is open, and Verses and Reading are a switch with the moving lens,
+  which shows the choice at once.
 - 2026-12-16: At the owner's request, topics moved from `/quran/topics` to `/topics` and left the
   reader for pages of the site's own, with the brand header; the directory opens as tiles that
   load on as they are scrolled, with a list and three orders, and each page's row of controls pins

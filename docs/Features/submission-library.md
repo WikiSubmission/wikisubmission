@@ -301,4 +301,5 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
-None yet.
+- 2026-12-16: At the owner's request, a recording's card swells under the pointer and its picture
+  is lit there, as the Library's other cards are.

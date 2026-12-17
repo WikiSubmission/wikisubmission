@@ -46,7 +46,7 @@ export function PersonTile<T extends ElementType = "button">({
       {...(Tag === "button" ? { type: "button" } : {})}
       {...(href !== undefined ? { href } : {})}
       className={cn(
-        "flex flex-col items-center gap-sm rounded-card text-center",
+        "swell flex flex-col items-center gap-sm rounded-card text-center",
         even ? "w-figure-card shrink-0" : "min-w-figure-card max-w-figure-section",
         focusRing,
         className,

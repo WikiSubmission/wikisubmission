@@ -1,12 +1,20 @@
 "use client";
 
-import { ClearButton, cn, focusRing, LiquidGlass, PlusGlyph, TabsGlyph, UI_COPY } from "@ws/ui";
-import type { ComponentProps, ReactNode } from "react";
-
-/*
- * The tray of kept pages: the button beside the capsule that opens it, the tray, a kept page's
- * card and the New tab card before them.
- */
+import {
+  Button,
+  CloseGlyph,
+  cn,
+  focusRing,
+  LiquidGlass,
+  Option,
+  OptionList,
+  PlusGlyph,
+  Sheet,
+  SheetButton,
+  TabsGlyph,
+  UI_COPY,
+} from "@ws/ui";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 interface DockTabsButtonProps extends Omit<ComponentProps<"button">, "children"> {
   /** How many pages are kept, drawn beside the glyph. */
@@ -23,6 +31,7 @@ export function DockTabsButton({ count, expanded, className, ...rest }: DockTabs
   return (
     <button
       type="button"
+      aria-haspopup="dialog"
       aria-expanded={expanded}
       aria-label={UI_COPY.tabsOpen(count)}
       className={cn(
@@ -40,44 +49,50 @@ export function DockTabsButton({ count, expanded, className, ...rest }: DockTabs
   );
 }
 
-/**
- * The tray: a line naming the kept pages and their count with Clear all at its end, over a row
- * of small cards that scrolls sideways, New tab first and then the kept pages, oldest first.
- */
+/** Keep the actions in reach while a long list of pages scrolls. */
 export function DockTabs({
-  id,
-  label,
   count,
   onClear,
+  onNew,
+  onClose,
   children,
 }: {
-  /** For the tabs button to name the tray it opens. */
-  id?: string | undefined;
-  label: string;
   count: number;
   onClear: () => void;
+  onNew: () => void;
+  onClose: () => void;
   children: ReactNode;
 }) {
+  const [confirm, setConfirm] = useState(false);
   return (
-    <div id={id} className="flex flex-col gap-sm">
-      {/* The count and Clear all share one line and one size; letting every page go is destructive, so it is in the danger ink. Clear all is 24 tall, the least a target may be. */}
-      <div className="text-caption flex items-baseline justify-between px-xs">
-        <span className="text-ink-3 tabular-nums">{UI_COPY.tabCount(count)}</span>
-        <button
-          type="button"
-          onClick={onClear}
-          className={cn(
-            "-mx-xs inline-flex h-icon-lg items-center rounded-pill px-xs text-danger transition-colors hover:bg-danger-wash",
-            focusRing,
-          )}
-        >
-          {UI_COPY.clearAll}
-        </button>
-      </div>
-      <ul aria-label={label} className="dock-tabs-row scroll-quiet">
-        {children}
-      </ul>
-    </div>
+    <Sheet
+      open
+      anchor="center"
+      title={UI_COPY.tabCount(count)}
+      onClose={onClose}
+      actions={
+        <Button onClick={onNew}>
+          <PlusGlyph />
+          {UI_COPY.newTab}
+        </Button>
+      }
+      footer={
+        confirm ? (
+          <>
+            <Button onClick={() => setConfirm(false)}>{UI_COPY.cancel}</Button>
+            <Button destructive onClick={onClear}>
+              Close all tabs
+            </Button>
+          </>
+        ) : (
+          <Button destructive onClick={() => setConfirm(true)}>
+            {UI_COPY.clearAll}
+          </Button>
+        )
+      }
+    >
+      <OptionList>{children}</OptionList>
+    </Sheet>
   );
 }
 
@@ -85,7 +100,7 @@ interface DockTabProps {
   glyph: ReactNode;
   title: ReactNode;
   caption?: ReactNode;
-  /** The page in the sheet now: bordered in the accent, where the reader already is. */
+  /** The page in the sheet now: marked with a check, where the reader already is. */
   selected?: boolean;
   onOpen: () => void;
   onDismiss: () => void;
@@ -93,10 +108,6 @@ interface DockTabProps {
   label: string;
 }
 
-/**
- * A kept page in the tray: a small card of the dock's glass with the glyph, the title over its
- * caption, and an x at its top corner that lets the page go. The card opens it.
- */
 export function DockTab({
   glyph,
   title,
@@ -107,63 +118,19 @@ export function DockTab({
   label,
 }: DockTabProps) {
   return (
-    <li
-      className="dock-option dock-option-in dock-tab-card bar-float relative flex shrink-0 rounded-card"
-      data-selected={selected}
-    >
-      <LiquidGlass floating kind="panel" />
-      <button
-        type="button"
-        aria-current={selected ? "page" : undefined}
-        aria-label={selected ? `${label}, open now` : label}
+    <div className="flex items-center gap-xs pe-sm">
+      <Option
+        className="min-w-0 flex-1"
+        leading={glyph}
+        title={title}
+        subtitle={caption}
+        selected={Boolean(selected)}
+        aria-label={label}
         onClick={onOpen}
-        className={cn(
-          "group/tab flex size-full min-w-0 flex-col items-start justify-between gap-xs rounded-card p-sm text-start",
-          focusRing,
-        )}
-      >
-        <span
-          className="flex size-icon-md shrink-0 items-center justify-center text-ink-2"
-          aria-hidden
-        >
-          {glyph}
-        </span>
-        <span className="flex w-full min-w-0 flex-col">
-          <span className="text-label truncate text-ink-1">{title}</span>
-          {caption ? <span className="text-caption truncate text-ink-3">{caption}</span> : null}
-        </span>
-      </button>
-      <ClearButton
-        className="absolute end-sm top-sm"
-        aria-label={UI_COPY.closeOne(label)}
-        onClick={onDismiss}
       />
-    </li>
-  );
-}
-
-/**
- * The row's first card: a plus over "New tab", a card of the dock's glass the size of a kept
- * page's. Color is the whole hover.
- */
-export function DockNewTab({ className, type = "button", ...rest }: ComponentProps<"button">) {
-  return (
-    <li className="dock-option-in dock-tab-card flex shrink-0">
-      <button
-        type={type}
-        className={cn(
-          "bar-float text-label flex size-full flex-col items-center justify-center gap-xs rounded-card text-ink-1",
-          focusRing,
-          className,
-        )}
-        {...rest}
-      >
-        <LiquidGlass floating kind="panel" />
-        <span className="flex size-icon-md items-center justify-center" aria-hidden>
-          <PlusGlyph />
-        </span>
-        {UI_COPY.newTab}
-      </button>
-    </li>
+      <SheetButton aria-label={UI_COPY.closeOne(label)} onClick={onDismiss}>
+        <CloseGlyph />
+      </SheetButton>
+    </div>
   );
 }

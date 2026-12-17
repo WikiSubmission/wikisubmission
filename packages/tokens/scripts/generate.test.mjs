@@ -77,7 +77,11 @@ describe("generateCss", () => {
   test("presses as liquid glass: grows on a spring and lights from within", () => {
     assert.ok(css.includes(`transform: scale(${tokens.motion.press["scale-web"]})`));
     assert.ok(tokens.motion.press["scale-web"] > 1, "glass grows under a press");
-    assert.ok(css.includes(`.swell:hover { scale: ${tokens.motion.press["card-hover"]}; }`));
+    assert.ok(
+      css.includes(
+        `.swell:hover { --press-light: 0.35; scale: ${tokens.motion.press["card-hover"]}; }`,
+      ),
+    );
     assert.ok(tokens.motion.press["card-press"] > tokens.motion.press["card-hover"]);
     assert.ok(css.includes("@property --press-light"));
     assert.equal(css.includes("@media (pointer: coarse)"), false);

@@ -176,7 +176,9 @@ The words are SwiftUI's wherever SwiftUI has one.
   **CardLink** is a Card that is one link: the same surface and padding with the focus ring. Hover
   steps its frost and swells it a little, and a press swells it further with a light beneath the
   finger (`.swell`, which every card that opens something wears, TileLink, CoverLink and a linked
-  MemberCard among them; a card that only holds words does not); its title is a **CardTitle**, the
+  MemberCard among them, and a picture with its words beneath: MediaTile, PersonTile, a recording's
+  card; a card that only holds words does not, but for a verse's, whose glass alone moves behind
+  its words: `.swell-within` on the card, `.swell-glass` on the layer); its title is a **CardTitle**, the
   primary ink that steps quieter while the card is hovered (a TileLink's too). With `as="button"`
   it is a button that opens something in place. `selected` marks the page the reader is on with
   the stronger hairline at rest, as a tile in the navbar's panel does.

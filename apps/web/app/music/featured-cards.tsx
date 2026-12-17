@@ -19,7 +19,7 @@ import type { Track } from "../../lib/music/catalog";
 
 /**
  * The head of a Music page, as the Quran's front opens: the featured tracks as a row of cards that
- * swipes, the cards close together, each its artwork filling the card in the frame the day's card
+ * swipes, each its artwork filling the card in the frame the day's card
  * stands in (`DayCover`), or, without artwork, its tone unshaded with a note at its top trailing
  * corner; the title and who it is by, under a clear capsule reading Playing while it plays; the card
  * itself plays the featured tracks on from it, or pauses the one playing. Beneath, the ways
@@ -44,7 +44,7 @@ export function MusicHead({
   return (
     <div className="flex flex-col gap-md">
       {featured.length ? (
-        <Shelf label="Featured" size="large" close>
+        <Shelf label="Featured" size="large">
           {featured.map((t) => (
             <FeaturedCard key={t.id} track={t} list={featured} />
           ))}

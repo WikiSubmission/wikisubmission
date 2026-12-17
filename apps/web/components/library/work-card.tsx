@@ -117,9 +117,12 @@ function VideoCard({ work }: { work: LibraryTile }) {
   return (
     <LinkElement
       href={hrefOf(work)}
-      className={cn("group flex flex-col gap-sm rounded-card", focusRing)}
+      className={cn("group swell flex flex-col gap-sm rounded-card", focusRing)}
     >
-      <span aria-hidden className="relative aspect-video overflow-hidden rounded-card bg-fill">
+      <span
+        aria-hidden
+        className="artwork-edge relative aspect-video overflow-hidden rounded-card bg-fill"
+      >
         {work.cover ? (
           // biome-ignore lint/performance/noImgElement: a thumbnail on YouTube's host, which next/image is not set up for; decoration, loaded lazily
           <img

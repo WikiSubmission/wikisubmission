@@ -253,15 +253,27 @@ export function generateCss(t) {
   );
   // A card that opens something swells as drawn glass does, on the same springs and by less. It is
   // the `scale` property, so a card's own transform stands. A control of its own pressed on the
-  // card answers alone.
+  // card answers alone. Under the pointer it is lit as a control is. A card held to read
+  // (`swell-within`: a verse's) keeps its words still, and the glass behind them (`swell-glass`)
+  // does the same for it. The picture of a card that swells takes the light over it.
   const swells = (move) => `scale ${spring(move)}, --press-light ${spring(move)}, ${colors}`;
-  css.push(`  .swell { transition: ${swells("release")}; }`);
-  css.push(`  @media (hover: hover) { .swell:hover { scale: ${press["card-hover"]}; } }`);
+  css.push(`  .swell, .swell-glass { transition: ${swells("release")}; }`);
+  // The swell a card keeps while something holds it (a verse chosen, or recited).
+  css.push(`  .swell-glass { --swell-held: ${press["card-hover"]}; }`);
+  const lit = ":is(.swell, .swell-within)";
+  const pictures = ":is(.artwork, .artwork-edge)::after";
   css.push(
-    `  .swell:active:not(:has(:is(.press, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active)) { --press-light: 0.5; scale: ${press["card-press"]}; transition: ${swells("press")}; }`,
+    `  ${pictures} { transition: --press-light ${spring("release")}; }`,
+    `  @media (hover: hover) { .swell:hover { --press-light: 0.35; scale: ${press["card-hover"]}; } .swell-within:hover > .swell-glass { --press-light: 0.35; scale: ${press["card-hover"]}; } ${lit}:hover ${pictures} { --press-light: 0.35; } }`,
+  );
+  const alone =
+    ":active:not(:has(:is(.press, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active))";
+  css.push(
+    `  .swell${alone}, .swell-within${alone} > .swell-glass { --press-light: 0.5; scale: ${press["card-press"]}; transition: ${swells("press")}; }`,
+    `  ${lit}${alone} ${pictures} { --press-light: 0.5; }`,
   );
   css.push(
-    "  @media (prefers-reduced-motion: reduce) { .swell, .swell:hover, .swell:active { scale: none !important; } }",
+    "  @media (prefers-reduced-motion: reduce) { .swell, .swell:hover, .swell:active, .swell-glass { scale: none !important; } }",
   );
   css.push(
     "  @media (hover: hover) { .hover-wash:hover { background-color: var(--color-hover); } }",
@@ -318,7 +330,9 @@ export function generateCss(t) {
   // without it the light rises from the middle). Off, it is transparent.
   const glow =
     "radial-gradient(var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%), color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent), transparent)";
-  css.push(`  .press { background-image: ${glow}; }`);
+  css.push(
+    `  .press, :is(.swell, .swell-within) :is(.artwork, .artwork-edge)::after { background-image: ${glow}; }`,
+  );
   // Glass: a near-opaque surface over a backdrop blur, a sheen fading from the top edge, the liquid
   // glass edge, and a hairline. Surfaces read as solid.
   const blur = `blur(${t.material.blur}px) saturate(${t.material.saturate})`;

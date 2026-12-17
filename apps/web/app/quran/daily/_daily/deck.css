@@ -268,7 +268,7 @@ dialog.deck[open] {
 
 /* The verse cards stand on the system's fill, a step from the card they are on as they are from
    the page, without the glass of their own: a card in a card is two edges. */
-.deck-back .verse-card {
+.deck-back .verse-glass {
   background: var(--color-fill);
   box-shadow: none;
 }

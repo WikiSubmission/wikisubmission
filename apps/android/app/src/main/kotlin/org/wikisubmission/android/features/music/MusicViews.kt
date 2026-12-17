@@ -423,7 +423,8 @@ fun FeaturedShelf(tracks: List<Track>) {
 }
 
 /**
- * The head of a Music page, as the iOS app's `MusicHead`: the featured tracks as cards that swipe,
+ * The head of a Music page, as the iOS app's `MusicHead`: under the title Featured, the featured
+ * tracks as cards that swipe,
  * each the page's width less a step so the next shows at the edge; then Favorites (on all of Music)
  * and Shuffle in glass.
  */
@@ -432,6 +433,8 @@ fun MusicHead(featured: List<Track>, tracks: List<Track>, favorites: Boolean = t
   val music = LocalMusic.current
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     if (featured.isNotEmpty()) {
+      // Named as the sections beneath it are, in their title's type.
+      SectionHeader(stringResource(R.string.featured))
       BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = maxWidth - WSTokens.Space.pageMargin * 2 - WSTokens.Space.lg
         val list = rememberLazyListState()

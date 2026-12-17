@@ -2,19 +2,18 @@
 
 import { GlyphButton, HStack, ShuffleGlyph, shuffle, VStack } from "@ws/ui";
 import { type ReactNode, useState } from "react";
-import { SubjectWall } from "../../components/book-shelves";
+import { SUBJECTS_SHOWN, SubjectWall } from "../../components/book-shelves";
 import type { TopicSummary } from "../../lib/quran/topics";
 
-const SHOWN = 24;
 type Topic = Pick<TopicSummary, "slug" | "title">;
 
 export function HomeTopics({ topics, children }: { topics: Topic[]; children: ReactNode }) {
-  const [selection, setSelection] = useState(() => topics.slice(0, SHOWN));
+  const [selection, setSelection] = useState(() => topics.slice(0, SUBJECTS_SHOWN));
   function randomize() {
     const order = shuffle(topics.length);
     // Keep the first tile from looking unchanged, even with a small directory.
     if (topics[order[0] ?? 0]?.slug === selection[0]?.slug) order.reverse();
-    setSelection(order.slice(0, SHOWN).flatMap((index) => topics[index] ?? []));
+    setSelection(order.slice(0, SUBJECTS_SHOWN).flatMap((index) => topics[index] ?? []));
   }
 
   return (

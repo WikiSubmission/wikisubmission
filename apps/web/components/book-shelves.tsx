@@ -119,7 +119,7 @@ function DocumentCard({ document: d }: { document: DocumentSummary }) {
 }
 
 /** How many subjects a wall or a grid draws; the rest are in the directory. */
-const SUBJECTS_SHOWN = 48;
+export const SUBJECTS_SHOWN = 48;
 
 /** The rows a wall of subjects stands in, scrolling as one, while each holds this many at least. */
 const SUBJECT_ROWS = 3;

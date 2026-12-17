@@ -555,7 +555,7 @@ struct ExploreHome: View {
   /// A section: its heading, and close beneath it what it holds, its chips first where it has
   /// them, so the two read as one.
   /// A section: its heading, with a line beneath it where the site's home gives one (`lede`), in
-  /// the lead's size and the second ink, then its row, close beneath where it opens on chips;
+  /// the heading's size at the light weight and the second ink, then its row, close beneath where it opens on chips;
   /// `gap` sets it further down where it opens on a control (Communities' switch) or a heading of
   /// its own (the Library's shelves).
   private func row<Content: View>(
@@ -567,7 +567,7 @@ struct ExploreHome: View {
         SectionHeader(title: title, more: more, search: search)
         if let lede {
           Text(lede)
-            .role(WSTokens.Role.lead)
+            .role(WSTokens.Role.heading, weight: .light)
             .foregroundStyle(WSTokens.Color.ink2)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

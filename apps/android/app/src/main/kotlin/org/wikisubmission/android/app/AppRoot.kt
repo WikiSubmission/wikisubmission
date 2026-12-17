@@ -8,6 +8,7 @@ import org.wikisubmission.android.features.communities.CommunityPage
 import org.wikisubmission.android.features.communities.LocalCommunityKinds
 import org.wikisubmission.android.features.communities.OnlineGroupScreen
 import org.wikisubmission.android.features.communities.VicinityPage
+import org.wikisubmission.android.features.communities.rememberIsVicinity
 import org.wikisubmission.android.features.quran.VerseKey
 import org.wikisubmission.android.features.quran.VerseSheet
 import org.wikisubmission.android.features.library.WorkScreen
@@ -728,7 +729,7 @@ private fun NavGraphBuilder.library(app: WikiSubmissionApp, nav: NavController) 
 
 /**
  * The communities' screens on a room's stack: every community, one community or the places of a
- * vicinity (an id with a hyphen), and a group online. The verse their footnote cites opens in its
+ * vicinity at the same address (`rememberIsVicinity`), and a group online. The verse their footnote cites opens in its
  * sheet over them.
  */
 private fun NavGraphBuilder.communities(app: WikiSubmissionApp, nav: NavController) {
@@ -740,7 +741,7 @@ private fun NavGraphBuilder.communities(app: WikiSubmissionApp, nav: NavControll
   composable<CommunityOne> { entry ->
     val id = entry.toRoute<CommunityOne>().id
     VerseHost(app, nav) { onVerse ->
-      if (id.contains('-')) {
+      if (rememberIsVicinity(app.communities, id)) {
         VicinityPage(app.communities, id, onBack = { nav.popBackStack() }, onOpen, onVerse)
       } else {
         CommunityPage(app.communities, id, onBack = { nav.popBackStack() }, onOpen, onGroup, onVerse)

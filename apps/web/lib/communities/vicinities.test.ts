@@ -41,7 +41,7 @@ describe("communities read together under a vicinity", () => {
     assert.deepEqual(shape([place("la", "gone-away"), place("oc", "gone-away")]), ["la", "oc"]);
   });
 
-  test("a vicinity's id is never a community's", () => {
+  test("a vicinity's id is two words or more, joined by hyphens", () => {
     for (const id of ["greater-toronto", "greater-los-angeles"]) assert.ok(VICINITY_ID.test(id));
     for (const id of ["toronto", "la", "online", "areas", "Greater-Toronto", "-x", "x-"])
       assert.ok(!VICINITY_ID.test(id), id);

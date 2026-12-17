@@ -611,6 +611,20 @@ fun OnlineGroupScreen(reads: CommunityReads, id: String, onBack: () -> Unit, onV
 }
 
 /**
+ * Whether a community's address is a vicinity's, as the iOS app's `CommunityAddress` tells: from the
+ * rows as last read, or read for it where the app was opened by the link.
+ */
+@Composable
+fun rememberIsVicinity(reads: CommunityReads, id: String): Boolean {
+  fun told() = Community.isVicinity(id, reads.reference.value.vicinities, reads.communities.orEmpty())
+  val vicinity by produceState(told(), id) {
+    if (!value && '-' in id && reads.communities == null) runCatching { reads.published() }
+    value = told()
+  }
+  return vicinity
+}
+
+/**
  * Communities that share a vicinity, as the iOS app's `VicinityPage`: each place's card; the
  * gatherings that next meet across them as an agenda by day; the people to reach with the places
  * each answers for; Help with these listings, folded, each place's Request to manage and Suggest a

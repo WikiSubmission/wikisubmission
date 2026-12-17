@@ -184,7 +184,7 @@ export async function generateMetadata({ params }: Params) {
  */
 export default async function CommunityPage({ params }: Params) {
   const { id } = await params;
-  if (VICINITY_ID.test(id)) return <VicinityPage id={id} />;
+  if (VICINITY_ID.test(id) && (await publishedVicinity(id))) return <VicinityPage id={id} />;
   if (!COMMUNITY_ID.test(id)) notFound();
   const c = await publishedCommunity(id);
   if (!c) {

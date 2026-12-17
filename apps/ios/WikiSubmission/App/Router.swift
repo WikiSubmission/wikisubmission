@@ -247,9 +247,7 @@ enum Route: Hashable {
     case .topic(let slug): TopicView(slug: slug)
     case .topics: TopicsView()
     case .communities: CommunitiesHome()
-    // A vicinity lives at a community's address, told apart by the hyphen its id holds.
-    case .community(let id):
-      if id.contains("-") { VicinityPage(id: id) } else { CommunityPage(id: id) }
+    case .community(let id): CommunityAddress(id: id)
     case .onlineGroup(let group): OnlineGroupView(group: group)
     case .artist(let slug): ArtistView(slug: slug)
     case .artists: ArtistsView()

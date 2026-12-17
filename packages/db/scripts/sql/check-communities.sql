@@ -54,6 +54,7 @@ declare
   n bigint;
   refused boolean;
   reserved text;
+  bad text;
 begin
   insert into public.contacts (name, phone) values ('Birmingham Person', '+44 20 7946 0958') returning id into theirs;
   insert into public.contacts (name) values ('Hidden Person') returning id into hidden;
@@ -513,6 +514,45 @@ begin
   end;
   if not refused then raise exception 'a contributor set a community''s aliases'; end if;
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', developer), true);
+  -- An id may be the name in full, its words joined by single hyphens; none is both a
+  -- community's and a vicinity's, whichever came first.
+  perform public.set_community_aliases('zzdal', array['zz-north-dallas']);
+  perform public.change_community_id('zzdal', 'zz-north-dallas');
+  perform public.change_community_id('zz-north-dallas', 'zzdal');
+  foreach bad in array array['zz--dallas', 'zz-dallas-', '-zz', 'zz-' || repeat('a', 30)] loop
+    refused := false;
+    begin
+      perform public.set_community_aliases('zzdal', array[bad]);
+    exception when check_violation then refused := true;
+    end;
+    if not refused then raise exception 'a community took an id of the wrong shape: %', bad; end if;
+    refused := false;
+    begin
+      perform public.change_community_id('zzdal', bad);
+    exception when check_violation then refused := true;
+    end;
+    if not refused then raise exception 'a community''s id took the wrong shape: %', bad; end if;
+  end loop;
+  refused := false;
+  begin
+    perform public.set_community_vicinity('zzbir', 'North Dallas', 'zz-north-dallas');
+  exception when unique_violation then refused := true;
+  end;
+  if not refused then raise exception 'a vicinity took a community''s other id'; end if;
+  perform public.set_community_vicinity('zzbir', 'South Dallas', 'zz-south-dallas');
+  refused := false;
+  begin
+    perform public.change_community_id('zzdal', 'zz-south-dallas');
+  exception when unique_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community took a vicinity''s id'; end if;
+  refused := false;
+  begin
+    perform public.set_community_aliases('zzdal', array['zz-south-dallas']);
+  exception when unique_violation then refused := true;
+  end;
+  if not refused then raise exception 'a community took a vicinity''s id as an alias'; end if;
+  perform public.set_community_vicinity('zzbir', '');
   perform public.set_community_aliases('zzdal', '{}');
 
   -- A developer removes.
@@ -629,7 +669,7 @@ begin
   update public.community_areas set title = 'Australia and Oceania' where id = 'australia';
 end $$;
 
--- A vicinity: named with a hyphen, so it never meets a community's id at one address; held, with
+-- A vicinity: always named with a hyphen, which a shipped build of the app knows it by; held, with
 -- its id, while a community names it; its title free to change.
 do $$
 declare
@@ -639,7 +679,7 @@ begin
     insert into public.community_vicinities (id, title) values ('zzgreater', 'Greater Check');
   exception when others then refused := true;
   end;
-  if not refused then raise exception 'a vicinity took an id a community could hold'; end if;
+  if not refused then raise exception 'a vicinity took an id with no hyphen'; end if;
   insert into public.community_vicinities (id, title) values ('zz-greater-check', 'Greater Check');
   update public.communities set vicinity = 'zz-greater-check' where id = 'zzpub';
   refused := false;

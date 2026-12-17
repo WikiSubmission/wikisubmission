@@ -8,7 +8,7 @@ import { authClient } from "../../../../../lib/auth/server";
 import { VICINITY_ID, vicinityId } from "../../../../../lib/communities/vicinities";
 import { requireTool } from "../../../_frame/access";
 import { VICINITY_FIELDS } from "../fields";
-import { refresh, refused, said } from "./common";
+import { refresh, refused, said, takenIds } from "./common";
 
 /**
  * The community's vicinity by its name: a name a vicinity already has joins it, a new name makes
@@ -26,15 +26,16 @@ export async function setCommunityVicinity(
   const wrong = title ? refused(VICINITY_FIELDS, "title", title) : null;
   if (wrong) return wrong;
   const db = await authClient();
-  const { data: taken, error: unread } = await db.from("community_vicinities").select("id");
-  if (unread) return said(unread);
+  let taken: string[];
+  try {
+    taken = await takenIds(db);
+  } catch (unread) {
+    return said(unread as { code?: string; message: string });
+  }
   const { error } = await db.rpc("set_community_vicinity", {
     p_community: community,
     p_title: title,
-    p_id: vicinityId(
-      title || "none",
-      (taken ?? []).map((v) => v.id),
-    ),
+    p_id: vicinityId(title || "none", taken),
   });
   if (error) return said(error);
   refresh();

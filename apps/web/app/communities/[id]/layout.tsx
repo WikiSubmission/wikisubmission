@@ -8,7 +8,7 @@ import { publishedVicinity } from "./vicinity";
 /**
  * Turns away a community that does not exist before the section's loading state begins, so the
  * response can still be a 404. See the sura layout beside the reader. A vicinity lives at the
- * same address, told from a community by the hyphen its id holds. An id a community had before,
+ * same address as a community, and is looked for first; no id is both. An id a community had before,
  * or answers to besides its own, is sent on to its own address for good, so one address is the
  * page's and a link made to an old one still opens it.
  */
@@ -20,10 +20,7 @@ export default async function CommunityLayout({
   children: ReactNode;
 }) {
   const { id } = await params;
-  if (VICINITY_ID.test(id)) {
-    if (!(await publishedVicinity(id))) notFound();
-    return children;
-  }
+  if (VICINITY_ID.test(id) && (await publishedVicinity(id))) return children;
   if (!COMMUNITY_ID.test(id)) notFound();
   if (!(await publishedCommunity(id))) {
     const own = await communityByAlias(id);

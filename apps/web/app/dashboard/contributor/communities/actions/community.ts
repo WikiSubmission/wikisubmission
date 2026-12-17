@@ -8,14 +8,12 @@ import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
 import { communityAreas } from "../../../../../lib/communities";
 import { areaOf } from "../../../../../lib/communities/areas";
-import { aliasesOf } from "../../../../../lib/communities/labels";
 import { geocode } from "../../../../../lib/geocode";
-import { readAll } from "../../../../../lib/read-all";
 import { requireTool } from "../../../_frame/access";
 import { COMMUNITY_FIELDS } from "../fields";
 import { undoOf } from "../history";
 import { communityHref } from "../links";
-import { refresh, refused, said } from "./common";
+import { refresh, refused, said, takenIds } from "./common";
 
 /**
  * A new community from a city, placed by Google where the key is set, with its id minted from the
@@ -35,19 +33,15 @@ export async function addCommunity(
   const wrong = refused(COMMUNITY_FIELDS, "name", name);
   if (wrong) return { error: wrong };
   const db = await authClient();
-  // The id is minted clear of every taken one, another's other ids among them, read a page at a
-  // time past the API's thousand rows, so a failed read mints nothing.
-  let taken: Array<{ id: string; aliases: string[] | null }>;
+  let taken: string[];
   try {
-    taken = await readAll((from, to) =>
-      db.from("communities").select("id, aliases").order("id").range(from, to),
-    );
+    taken = await takenIds(db);
   } catch (unread) {
     return { error: said(unread as { code?: string; message: string }) };
   }
   // The groups' own address under /communities is no community's; the database refuses it too.
   const reserved = ["online", "sitemap", "areas"];
-  const id = communityId(name, [...reserved, ...taken.flatMap((c) => [c.id, ...aliasesOf(c)])]);
+  const id = communityId(name, [...reserved, ...taken]);
   const g = await geocode(value).catch(() => null);
   const patch = {
     name,
@@ -149,6 +143,9 @@ export async function setDisclaimer(
   return null;
 }
 
+const ID_SHAPE =
+  "Lowercase letters, digits and single hyphens between them, starting with a letter, at most 32.";
+
 /** What a refused id says: one in use, as an id or another's other id, or one of the site's. */
 const idRefused = (error: { code?: string; message: string }) =>
   error.code === "23505"
@@ -169,8 +166,7 @@ export async function changeCommunityId(
 ): Promise<{ href: string } | { error: string }> {
   await requireViewer("developer");
   if (typeof id !== "string" || !COMMUNITY_ID.test(id)) return { error: "No such community." };
-  if (typeof next !== "string" || !COMMUNITY_ID.test(next))
-    return { error: "Lowercase letters and digits, starting with a letter, at most 32." };
+  if (typeof next !== "string" || !COMMUNITY_ID.test(next)) return { error: ID_SHAPE };
   if (next === id) return { error: "A different id." };
   const db = await authClient();
   const { error } = await db.rpc("change_community_id", { p_id: id, p_new: next });
@@ -188,13 +184,43 @@ export async function setCommunityAliases(id: unknown, aliases: unknown): Promis
   if (typeof id !== "string" || !COMMUNITY_ID.test(id)) return "No such community.";
   if (!Array.isArray(aliases) || !aliases.every((a) => typeof a === "string"))
     return NOT_SAVED_SHORT;
-  if (!aliases.every((a) => COMMUNITY_ID.test(a)))
-    return "Lowercase letters and digits, starting with a letter, at most 32.";
+  if (!aliases.every((a) => COMMUNITY_ID.test(a))) return ID_SHAPE;
   const db = await authClient();
   const { error } = await db.rpc("set_community_aliases", { p_id: id, p_aliases: aliases });
   if (error) return idRefused(error);
   refresh();
   return null;
+}
+
+/**
+ * A community's own id removed, where it has another to stand in its place: `next`, one of its
+ * other ids, becomes its id, and the old one is taken off rather than kept. Should the second
+ * step fail, the old id is left among the others, where it can be removed again. Answers as a
+ * change of id does.
+ */
+export async function removeCommunityId(
+  id: unknown,
+  next: unknown,
+): Promise<{ href: string } | { error: string }> {
+  await requireViewer("developer");
+  if (typeof id !== "string" || typeof next !== "string") return { error: NOT_SAVED_SHORT };
+  const db = await authClient();
+  const { data: row, error: unread } = await db
+    .from("communities")
+    .select("aliases")
+    .eq("id", id)
+    .maybeSingle();
+  if (unread) return { error: said(unread) };
+  if (!row?.aliases.includes(next)) return { error: "No such id." };
+  const changed = await changeCommunityId(id, next);
+  if ("error" in changed) return changed;
+  const { error } = await db.rpc("set_community_aliases", {
+    p_id: next,
+    p_aliases: row.aliases.filter((a) => a !== next),
+  });
+  if (error) return { error: idRefused(error) };
+  refresh();
+  return changed;
 }
 
 export async function removeCommunity(id: unknown): Promise<string | null> {

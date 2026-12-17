@@ -1,6 +1,30 @@
 import SwiftUI
 import WSTokens
 
+/// What stands at a community's address: the community, or a vicinity, which lives at the same
+/// one. A vicinity's id always holds a hyphen and a community's may (upstate-new-york), so the rows
+/// say which it is (`Community.isVicinity`), read first where the app was opened by the link.
+struct CommunityAddress: View {
+  let id: String
+  /// Whether the rows, read for this address, say it is a vicinity.
+  @State private var found = false
+
+  var body: some View {
+    Group {
+      if found || Community.isVicinity(id, vicinities: Community.vicinities) {
+        VicinityPage(id: id)
+      } else {
+        CommunityPage(id: id)
+      }
+    }
+    .task {
+      guard id.contains("-"), !Community.isVicinity(id, vicinities: Community.vicinities) else { return }
+      let all = (try? await Community.published()) ?? []
+      found = Community.isVicinity(id, vicinities: Community.vicinities, in: all)
+    }
+  }
+}
+
 /// A vicinity: the wider place two or more communities share ("Greater Toronto"), as the site's
 /// vicinity page sets it, a summary of its places rather than their pages again: each place as its
 /// own card under the bar's title (`CommunityCard`), so a reader goes to whichever suits them and

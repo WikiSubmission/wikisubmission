@@ -4,10 +4,13 @@
 
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
+import type { authClient } from "../../../../../lib/auth/server";
 import { refreshCommunities } from "../../../../../lib/communities";
+import { aliasesOf } from "../../../../../lib/communities/labels";
 import { GONE, NOT_YOURS, type Refusal, refusalOf } from "../../../../../lib/dashboard/refusals";
 import { tabById } from "../../../../../lib/dashboard/tools";
 import { asPlaceId, geocode } from "../../../../../lib/geocode";
+import { readAll } from "../../../../../lib/read-all";
 import type { RecordField } from "../../../_frame/record-facts";
 import { CHOOSE_ADDRESS, ENDS_BEFORE_START } from "../fields";
 
@@ -42,6 +45,19 @@ export const said = (error: { message: string; code?: string }): string => {
   console.error("communities:", error);
   return NOT_SAVED_SHORT;
 };
+
+/**
+ * Every id held at an address under /communities: the communities', their other ids and the
+ * vicinities', since a community and a vicinity are read at the same one. Read a page at a time
+ * past the API's thousand rows; throws the read's error, so a failed read mints nothing.
+ */
+export async function takenIds(db: Awaited<ReturnType<typeof authClient>>): Promise<string[]> {
+  const [communities, vicinities] = await Promise.all([
+    readAll((from, to) => db.from("communities").select("id, aliases").order("id").range(from, to)),
+    readAll((from, to) => db.from("community_vicinities").select("id").order("id").range(from, to)),
+  ]);
+  return [...communities.flatMap((c) => [c.id, ...aliasesOf(c)]), ...vicinities.map((v) => v.id)];
+}
 
 /**
  * The registry's check of a field, run here as the dialog runs it, so a value sent straight to

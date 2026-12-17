@@ -3,11 +3,13 @@ import Testing
 
 /// How Explore's communities row orders its areas and what each holds, the person's own first.
 @MainActor struct CommunityOrderTests {
-  private static func community(_ id: String, _ country: String, _ area: String, at: (Double, Double)? = nil) -> Community {
+  private static func community(
+    _ id: String, _ country: String, _ area: String, at: (Double, Double)? = nil, vicinity: String? = nil
+  ) -> Community {
     Community(
       id: id, name: id, locality: id, region: "", country: country, area: area, description: "", imageUrl: "",
       latitude: at?.0, longitude: at?.1, meetups: [], disclaimer: nil,
-      vicinity: nil, timeZone: nil, position: nil, aliases: nil
+      vicinity: vicinity, timeZone: nil, position: nil, aliases: nil
     )
   }
 
@@ -23,6 +25,16 @@ import Testing
 
   private static func place(_ latitude: Double, _ longitude: Double) -> PracticePlace {
     PracticePlace(label: "Here", latitude: latitude, longitude: longitude, timeZone: "UTC")
+  }
+
+  /// A community's id may hold a hyphen as a vicinity's does, so the rows tell the two apart.
+  @Test func tellsAVicinityFromACommunityByTheRows() {
+    let greater = Community.Vicinity(id: "greater-toronto", title: "Greater Toronto", position: 0, imageURL: nil)
+    let upstate = Self.community("upstate-new-york", "US", "united_states")
+    let vaughan = Self.community("vaughan", "CA", "canada", vicinity: "greater-toronto")
+    #expect(Community.isVicinity("greater-toronto", vicinities: [greater]))
+    #expect(Community.isVicinity("greater-toronto", vicinities: [], in: [upstate, vaughan]))
+    #expect(!Community.isVicinity("upstate-new-york", vicinities: [greater], in: [upstate, vaughan]))
   }
 
   @Test func keepsTheAreasOrderWhereNothingPlacesThePerson() {

@@ -15,14 +15,18 @@ import {
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { tried } from "../../../../../../lib/dashboard/refusals";
-import { changeCommunityId, setCommunityAliases } from "../../actions/community";
+import { changeCommunityId, removeCommunityId, setCommunityAliases } from "../../actions/community";
 
-/** The dialog that stands open: the id's field, a new other id's, one other id's, or its removal. */
+/**
+ * The dialog that stands open: the id's field, a new other id's, one other id's, its removal, or
+ * the removal of the id itself, which another then takes the place of.
+ */
 type Open =
   | { kind: "id" }
   | { kind: "add" }
   | { kind: "other"; alias: string }
-  | { kind: "remove"; alias: string };
+  | { kind: "remove"; alias: string }
+  | { kind: "replace"; by: string };
 
 /**
  * A community's ids as a fact: its id, which is its address, then the other ids that open it too
@@ -30,6 +34,8 @@ type Open =
  * old one among the others, so a link made to the old address goes on working and nothing has to
  * be added by hand; Add gives it one more. A pill opens its id, which can be made the community's
  * id, the two changing places, or removed, which asks first since its address then opens nothing.
+ * The id itself is removed the same way from its own dialog, once there is another to take its
+ * place: the first of the others, as the question says.
  * One dialog at a time, as the ways to reach are set (`Ways`).
  */
 export function IdFact({
@@ -52,10 +58,11 @@ export function IdFact({
     setWhy(null);
     setOpen(to);
   };
-  // The id changed, to a new one or to one of the others; the sheet moves to its new address.
-  const change = (to: string) =>
+  // The id changed, to a new one or to one of the others, which keeps it among the others or, as
+  // it is removed, does not; the sheet moves to its new address.
+  const change = (to: string, by = changeCommunityId) =>
     start(async () => {
-      const done = await changeCommunityId(id, to).catch(() => ({ error: "Not changed." }));
+      const done = await by(id, to).catch(() => ({ error: "Not changed." }));
       if ("error" in done) return setWhy(done.error);
       setOpen(null);
       router.replace(done.href);
@@ -80,6 +87,7 @@ export function IdFact({
       onChange={(e) => setTyped(e.target.value)}
     />
   );
+  const [heir] = aliases;
   return (
     <>
       <span className="min-w-0 break-words">{id}</span>
@@ -126,6 +134,7 @@ export function IdFact({
           canSave={next !== id && COMMUNITY_ID.test(next)}
           busy={pending}
           error={why}
+          onRemove={heir ? () => begin({ kind: "replace", by: heir }) : undefined}
         >
           {field}
         </FieldDialog>
@@ -170,6 +179,19 @@ export function IdFact({
           destructive
           saveLabel="Remove"
           onSave={() => keep(aliases.filter((a) => a !== open.alias))}
+          busy={pending}
+          error={why}
+        />
+      ) : null}
+      {open?.kind === "replace" ? (
+        <FieldDialog
+          open
+          onClose={() => setOpen(null)}
+          title="Remove ID"
+          note={`/communities/${id} will open nothing. The ID becomes ${open.by}.`}
+          destructive
+          saveLabel="Remove"
+          onSave={() => change(open.by, removeCommunityId)}
           busy={pending}
           error={why}
         />

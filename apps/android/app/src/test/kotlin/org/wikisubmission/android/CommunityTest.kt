@@ -113,6 +113,15 @@ class CommunityTest {
     assertEquals("Los Angeles and Orange County, CA", Community.vicinityWhere(listOf(la, oc)))
   }
 
+  @Test fun aVicinityIsToldFromACommunityByTheRows() {
+    val greater = Community.Vicinity("greater-los-angeles", "Greater Los Angeles", null)
+    val la = Community("la", "Los Angeles", "Los Angeles", "California", "US", "united_states", "greater-los-angeles", 0)
+    val upstate = Community("upstate-new-york", "Upstate New York", "", "New York", "US", "united_states", null, 0)
+    assertTrue(Community.isVicinity("greater-los-angeles", listOf(greater), emptyList()))
+    assertTrue(Community.isVicinity("greater-los-angeles", emptyList(), listOf(la, upstate)))
+    assertFalse(Community.isVicinity("upstate-new-york", listOf(greater), listOf(la, upstate)))
+  }
+
   @Test fun requestsGoToThePeopleFirst() {
     val group = OnlineCommunity("g", "Readers", "whatsapp", "", "", "invite", emptyList(), null, emptyList(), true)
     val person = Contact("c", "Sam", "+1 520 555 0100", null, null, null)

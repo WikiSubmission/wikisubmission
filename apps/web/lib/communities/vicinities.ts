@@ -4,8 +4,9 @@ import { regionCode } from "./regions.ts";
 import { listed } from "./time.ts";
 
 /**
- * A vicinity's id, as the database holds it: words joined by hyphens. A community's id holds
- * none, so the two are told apart by their shape at one address, `/communities/<id>`.
+ * A vicinity's id, as the database holds it: two words or more joined by hyphens. A community's
+ * may look the same, and the two share one address, `/communities/<id>`, so which it is comes
+ * from the rows (`publishedVicinity`); the database lets no id be both.
  */
 export const VICINITY_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
 
@@ -61,8 +62,8 @@ const fold = (s: string) =>
 /**
  * A vicinity's id, minted once from its name and never changed: its words joined by hyphens
  * (Greater Toronto is greater-toronto), folded to ASCII lowercase. A name of one word takes
- * "area" after it (cascadia-area), since the hyphen is what tells a vicinity from a community
- * at one address. One that is taken takes the next free number.
+ * "area" after it (cascadia-area), since a hyphen is what a shipped build of the app knows a
+ * vicinity by. One that is taken takes the next free number.
  */
 export function vicinityId(title: string, taken: Iterable<string> = []): string {
   const words = fold(title)

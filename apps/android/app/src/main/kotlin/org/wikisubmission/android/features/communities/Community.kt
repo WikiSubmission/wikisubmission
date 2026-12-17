@@ -496,7 +496,7 @@ data class Community(
     }
   }
 
-  /** A wider place two or more communities share (`community_vicinities`); its id always holds a hyphen. */
+  /** A wider place two or more communities share (`community_vicinities`); its id always holds a hyphen, and is no community's. */
   data class Vicinity(val id: String, val title: String, val imageUrl: String?) {
     val picture: String? get() = imageUrl?.ifEmpty { null }
   }
@@ -731,6 +731,14 @@ data class Community(
       }
       return out
     }
+
+    /**
+     * Whether an id is a vicinity's rather than a community's, which may hold a hyphen too: a row
+     * holds it, or a community names it, as the phone's own copy tells where the vicinities could
+     * not be read.
+     */
+    fun isVicinity(id: String, vicinities: List<Vicinity>, items: List<Community>): Boolean =
+      vicinities.any { it.id == id } || members(id, items).isNotEmpty()
 
     /** The communities that name a vicinity, in the order given. */
     fun members(vicinity: String, items: List<Community>): List<Community> = if (vicinity.isEmpty()) emptyList() else items.filter { it.vicinity == vicinity }

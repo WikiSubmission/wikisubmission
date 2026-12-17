@@ -104,6 +104,7 @@ struct RouteTests {
     #expect(Route(path: "/dashboard/member/access") == .access)
     #expect(Route(path: "/dashboard/member/access")?.room == .explore)
     #expect(Route(path: "/communities/tucson") == .community("tucson"))
+    #expect(Route(path: "/communities/upstate-new-york") == .community("upstate-new-york"))
   }
 
   /// The Daily reading on the phone's own calendar, a day by its date or by `day`; the deck has no

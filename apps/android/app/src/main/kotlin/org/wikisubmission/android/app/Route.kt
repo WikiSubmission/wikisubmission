@@ -48,7 +48,7 @@ sealed interface Route {
   /** Every community, physical and online. */
   data object Communities : Route
 
-  /** A community, or a vicinity's places where its id holds a hyphen. */
+  /** A community, or a vicinity's places, which live at the same address. */
   data class Community(val id: String) : Route
 
   /**

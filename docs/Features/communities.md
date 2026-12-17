@@ -12,22 +12,27 @@ submitters gather, and Online, their groups on Discord, WhatsApp, Facebook or Re
 ### The records
 
 - A community is a place: a city, with its area of the world, a description, a picture, and
-  whether it is published. Its id is short and minted once from its name by `communityId` in
-  `packages/db`: the initials of two or more words (la, slc, oc), one word as itself (dubai),
-  folded to ASCII, at most 32 long, a number on a collision, never changed after. The database
-  holds the same shape and refuses the ids the section's own addresses take (`online`,
-  `sitemap`, `areas`). The id is the public address and the key a member is tagged with.
+  whether it is published. Its id is minted from its name by `communityId` in `packages/db`: the
+  name in full, its words joined by hyphens (upstate-new-york, dubai), folded to ASCII, at most 32
+  long, a number on a collision. Those minted before are initials (la, slc, oc) and stand until a
+  developer changes one. The database holds the same shape and refuses the ids the section's own
+  addresses take (`online`, `sitemap`, `areas`). The id is the public address and the key a member
+  is tagged with.
 - A vicinity is the wider place two or more communities share ("Greater Toronto"), so they are
   met as one place with several gatherings. The communities stay their own rows; a community
-  names one vicinity or none (`communities.vicinity`). A vicinity's id always holds a hyphen,
-  which a community's never does, so the two share the address `/communities/<id>`
-  (`VICINITY_ID` in `apps/web/lib/communities/vicinities.ts`). It is made from a community's
-  sheet by the name typed there and goes with the last community to leave it.
+  names one vicinity or none (`communities.vicinity`). The two share the address
+  `/communities/<id>`, and no id is both (`community_ids_distinct`, `community_vicinity_id_free`),
+  so the rows say which one it is: `publishedVicinity` on the site, `Community.isVicinity` in the
+  apps. A vicinity's id always holds a hyphen (`VICINITY_ID` in
+  `apps/web/lib/communities/vicinities.ts`), since a shipped build of the app
+  knows it by that. It is made from a community's sheet by the name typed there and goes with the
+  last community to leave it.
 - A community's id is its key and its address, `/communities/<id>`. It answers to other ids too
   (`communities.aliases`): a changed id keeps the old one among them, and a developer adds or
   removes one on the sheet's ID row (`id-fact.tsx`, `set_community_aliases`), where one can also
-  be made the id, the two changing places. The site sends another id on to the community's own
-  address for good (`communityByAlias`, the layout of `/communities/[id]`); the app opens the
+  be made the id, the two changing places. The id itself is removed from its own dialog once there
+  is another, and the first of the others takes its place (`removeCommunityId`).
+  The site sends another id on to the community's own address for good (`communityByAlias`, the layout of `/communities/[id]`); the app opens the
   same page by either (`Community.own`). No id is held twice, as an id or as another community's
   other id (`community_ids_distinct`). A build of the app from before this opens a community by
   its own id alone.
@@ -376,6 +381,11 @@ or the link, so it shows a daily gathering as weekly on the weekday the row keep
 the sun at the time kept in `starts_at`, and no way to join online. An older editor that saves
 `starts_at` or `ends_at` alone leaves a start by the sun as it was (`save_meetup`).
 
+A build up to 4.20 takes any id with a hyphen for a vicinity's. It lists a community whose own id
+holds one as any other, but opening it, from the list or a link, says "There is no such
+community." until the app is updated. A hyphenated id among a community's other ids costs such a
+build nothing but the link made with it.
+
 ## Removing a contact's details
 
 The change log keeps whole `contacts` rows, name, email and phone with them, and
@@ -404,6 +414,11 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, a community's id is its name in full with hyphens
+  (upstate-new-york), where it was the initials (uny), and an id typed by hand may hold hyphens.
+  They had been refused because the hyphen told a vicinity from a community at their one address;
+  the rows tell them apart now. The id a community was made with can be removed, not only joined
+  by others.
 - 2026-12-16: The area that starts open on the home page and on Explore is the one nearest the
   chosen city. It went by the phone's or the request's country, so with a city in Australia on a
   phone set to the United States, Australia led and the United States stood open.

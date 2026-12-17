@@ -656,7 +656,7 @@ struct Community: Decodable, Identifiable, Hashable {
   @MainActor private(set) static var kinds: [MeetupKind] = []
 
   /// A wider place two or more communities share, as `community_vicinities` holds it ("Greater
-  /// Toronto"). Its id always holds a hyphen, which a community's never does.
+  /// Toronto"). Its id always holds a hyphen; no id is both a vicinity's and a community's.
   struct Vicinity: Codable, Identifiable, Hashable {
     let id: String
     let title: String
@@ -733,6 +733,12 @@ struct Community: Decodable, Identifiable, Hashable {
       if seen.insert(vicinity.id).inserted { out.append(.vicinity(vicinity, held)) }
     }
     return out
+  }
+
+  /// Whether an id is a vicinity's rather than a community's: a row holds it, or a community names
+  /// it, as the phone's own copy tells where the vicinities could not be read.
+  static func isVicinity(_ id: String, vicinities: [Vicinity], in items: [Community] = []) -> Bool {
+    vicinities.contains { $0.id == id } || !members(of: id, in: items).isEmpty
   }
 
   /// The communities that name a vicinity, in the order given; none for no vicinity.

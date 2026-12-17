@@ -2,11 +2,12 @@
 
 import { atLeast, isRole } from "@ws/db";
 import { site } from "@ws/site";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../content/errors";
 import { authClient, requireViewer } from "../../../lib/auth/server";
 import { isAccountId } from "../../../lib/dashboard/profiles";
 import { NOT_YOURS, type Refusal, refusalOf } from "../../../lib/dashboard/refusals";
+import { SIGNATURES_TAG } from "../../../lib/signatures";
 import { mayEdit, memberField } from "./member-fields";
 
 /** The database's refusals, in its words, and the dashboard's. */
@@ -63,7 +64,10 @@ export async function setMember(id: unknown, key: unknown, value: unknown): Prom
     console.error("set member:", error);
     return NOT_SAVED_SHORT;
   }
-  // A person's community is read by the dashboard alone; no public page shows who chose one.
+  // A person's community is read by the dashboard alone; no public page shows who chose one. The
+  // signed documents do name the directors, so a role or a name changed shows beneath them at once.
+  if (field.key === "role" || field.key === "display_name")
+    revalidateTag(SIGNATURES_TAG, { expire: 0 });
   revalidatePath(site.dashboard, "layout");
   return null;
 }

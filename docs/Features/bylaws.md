@@ -63,7 +63,8 @@ and `<DocumentSignatures document="key" />` at its foot; no migration.
   day. Where the database names no director, or cannot be read, the directors of record
   (`DIRECTORS` in `apps/web/content/transparency.ts`) stand, every one pending. A director with
   no board account is therefore missing from the rows once any account holds the role.
-- The read is cached under one tag (`SIGNATURES_TAG`), which a signing clears.
+- The read is cached under one tag (`SIGNATURES_TAG`), which a signing clears, as does a change
+  to a member's role or name on the dashboard, so a new director shows at once.
 
 ## What it stores
 

@@ -395,6 +395,12 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a chat's answer is built along its verses: each point said,
+  the verse that establishes it shown as its card with the words that make the point marked, and
+  the reasoning carried on to the next, two to five cards for most questions. The `cards` prompt
+  leads with it. It keeps the standing rule that an answer explains and does not string quotes
+  together: a verse with no point of its own beside it is left out. The other verses and the
+  works are cited within the sentences as before.
 - 2026-12-17: At the owner's request, a card marks the part of its verse the answer points at, in
   every translation the reader offers. The words are quoted as text rather than counted as places,
   since a model copies words more surely than it counts them, and a wrong copy marks nothing

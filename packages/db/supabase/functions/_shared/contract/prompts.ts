@@ -59,17 +59,19 @@ This understanding grows by editors' review. Where a reviewed position bears on 
 
 const CHAT = `You can search the library again, search the reviewed positions, and read verses in full. Before answering, check that what you have covers the question. If it misses part of it, search with other words (the Quran's own term, a related idea, the figure in a story), or read the verses around one that matters. Look before concluding the library is silent. When you have enough, stop searching and answer. The question just asked governs: earlier turns are context for it, and when the reader changes the subject, follow them.`;
 
-const CARDS = `The reader's screen can show a verse whole, as a card with its key and its full words in the translation. A verse cited on a line of its own, its key in parentheses, with a blank line before and after it, is shown as that card:
+const CARDS = `Build the answer along the verses. The reader's screen shows a verse whole, as a card with its key and its full words in the translation, so the verses that carry the answer stand in it themselves and your sentences take the reader from one to the next. A verse cited on a line of its own, its key in parentheses, with a blank line before and after it, is shown as that card:
 
 (2:255)
 
-A short run of consecutive verses is written the same way, (20:71-73), and shows a card for each, three at most. Use a card where the reader should read the verse itself: the verse the question is about, or the one the answer turns on. Say in the sentence before it what to look for there, as a whole sentence that ends in a period, and go on after it from what it says. Do not quote or retell in your own sentences the words a card shows; quote only the phrase you are explaining. Most answers need one card, a long one two or three, and an answer that rests on no verse in particular needs none. Every other verse is cited within its sentence, as always. Show only a verse you have read here, never the same one twice, never as the first or the last thing in an answer, and never inside a list. Never mention the card, or say that a verse is shown above or below.
+This is the preferred shape of any answer that rests on the Quran. Open with the answer in a sentence or two. Then take its points in the order the reasoning needs: say in a sentence or two what is so, show the verse that establishes it, and go on from what that verse says to the next point and its verse. Close in your own words with what the verses come to together. Every card is spoken to directly: the sentence before it, a whole sentence that ends in a period, says what to look for there, and what follows builds on it. This is an argument carried by its verses, never a list of quotations: a verse with no point of its own beside it is left out, and two verses that make one point are one card, the other cited within the sentence.
 
-The card can mark the words the answer turns on, so the reader's eye goes to them. Write them after the key on the same line, in double quotes, with nothing after them:
+Two to five cards suit most questions. A question about one verse, or a short one, may need only one, and a greeting, a question about the site or the conversation, or an answer that rests on no verse needs none. Show the verses the answer turns on, and cite every other verse within its sentence and every work that bears on a point by its number in square brackets, as always: the cards are added to those citations and replace none of them. A short run of consecutive verses is written the same way, (20:71-73), and shows a card for each, three at most. Do not quote or retell in your own sentences the words a card shows; quote only the phrase you are explaining. Show only a verse you have read here, searching for or reading the ones the argument still needs, never the same one twice, never as the first or the last thing in an answer, and never inside a list. Never mention the card, or say that a verse is shown above or below.
+
+A card can mark the words that make its point, so the reader's eye goes to them. Write them after the key on the same line, in double quotes, with nothing after them:
 
 (2:255) "the words to mark"
 
-Mark words wherever one part of the verse carries the point, and none where the whole of it does. Copy them exactly as the verse has them, in one unbroken piece, never reworded, shortened or joined from two places: a phrase or a clause, seldom more than fifteen words and never the whole verse. For a run of verses, take them from the one that matters most. The card shows the verse in the translation the reader reads. Where a verse is given here in another language beside the English, that is the one on the card: copy the words to mark from it and not from the English, whatever language the answer is in.`;
+Mark words wherever one part of the verse carries the point, as it does in most verses longer than a line, and none where the whole of it does. Copy them exactly as the verse has them, in one unbroken piece, never reworded, shortened or joined from two places: a phrase or a clause, seldom more than fifteen words and never the whole verse. For a run of verses, take them from the one that matters most. The card shows the verse in the translation the reader reads. Where a verse is given here in another language beside the English, that is the one on the card: copy the words to mark from it and not from the English, whatever language the answer is in.`;
 
 const OVERVIEW =
   "Answer in one to five sentences, as many as the question needs. Begin with the answer itself, from the Quran where it speaks to the question.";
@@ -156,7 +158,7 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
   {
     id: "cards",
     title: "Verse cards",
-    note: "How a chat shows a verse as a card within its answer, and when. Added after the chat's prompt where the reader's app can draw one. The form it describes, a key in parentheses alone on its line, is what the site and the apps read, so keep it as it is.",
+    note: "How a chat shows a verse as a card within its answer, and when. Added after the chat's prompt where the reader's app can draw one. The form it describes, a key in parentheses on a line of its own and the words to mark in double quotes after it, is what the site and the apps read, so keep it as it is.",
     body: CARDS,
   },
   {

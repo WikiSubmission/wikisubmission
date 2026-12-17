@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today>
+# pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval>
 # [--trial=<value>] [--max-dollars=<n>]   writes content ahead of time with Claude: the verse notes,
 # the page accounts, the stored search overviews, the Library's topics and filing, the works'
 # descriptions, the passages a theme's or a figure's page opens with, the AI positions pilot's
@@ -7,19 +7,35 @@
 # (the embedded passages live only there) with the service role, and writes no database: each
 # kind leaves packages/db/.written/<kind>/*.sql for pnpm db prod:run.
 #
-# `--local` reads the local stack instead, with no production credential. `--plan` (today only)
-# prints the schedule and asks no model, so it needs no Anthropic or OpenAI key, and
-# `--local --plan` needs no key at all.
+# `--local` reads the local stack instead, with no production credential. `--plan` (today and
+# eval) asks no model, so it needs no Anthropic or OpenAI key, and `--local --plan` needs no key
+# at all. `eval` asks the test questions of the chat and writes no SQL; `--questions=<file>` copies
+# its cases in from wherever they are kept, a path read from where pnpm was called.
+called_from=${INIT_CWD:-$PWD}
 . "$(dirname "$0")/lib.sh"
 
 local_stack=false
 asks_model=true
+questions=
 for arg in "$@"; do
   case "$arg" in
     --local) local_stack=true ;;
     --plan) asks_model=false ;;
+    --questions=*) questions=${arg#--questions=} ;;
   esac
 done
+if [ -n "$questions" ]; then
+  case "$questions" in
+    /*) ;;
+    *) questions="$called_from/$questions" ;;
+  esac
+  [ -f "$questions" ] || {
+    echo "No questions at $questions." >&2
+    exit 1
+  }
+  mkdir -p .written/eval
+  cp "$questions" .written/eval/cases.json
+fi
 
 if $local_stack; then
   eval "$(supabase status -o env 2>/dev/null)"

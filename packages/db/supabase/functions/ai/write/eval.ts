@@ -1,0 +1,534 @@
+// The questions SubmissionAI is tested on, asked of the chat's own path and scored: several runs a
+// question, the checks code can make (eval-checks.ts), then a judge for what only reading can
+// tell, one verdict per stated requirement (eval-report.ts). The questions are read from
+// .written/eval/cases.json, which `--questions=<file>` copies in: they are kept out of the public
+// tree, since a question a model was tuned on tests nothing. A run reads the database and writes
+// none. Under .written/eval/<label>/ it keeps the answers (results.jsonl), each answer's trace
+// (traces/), the verdicts (judged.jsonl), what gave no answer (errors.jsonl), the prompts in force
+// (prompts.json) and the report (report.json, summary.md); held cases are kept apart under held/
+// and enter the report as totals alone. `--plan` asks no model: it checks the cases against the
+// Quran, writes the document an editor reviews them in, and says what a run would cost.
+
+import { AsyncLocalStorage } from "node:async_hooks";
+import { VERSE_LANGUAGES, verseLanguageOf } from "../../_shared/contract/index.ts";
+import type { Db } from "../../_shared/db.ts";
+import { everyRow } from "../../_shared/db.ts";
+import { AiError } from "../errors.ts";
+import { chatModel, deepModel } from "../models.ts";
+import { loadPrompts, promptsNow } from "../prompts.ts";
+import { answerFromLibrary, type Spent } from "../wikisubmission.ts";
+import {
+  appendLine,
+  ask,
+  CeilingReached,
+  folder,
+  pool,
+  readDocuments,
+  readJson,
+  readLines,
+  Tally,
+  WRITER,
+} from "./common.ts";
+import {
+  type Corpus,
+  check,
+  type EvalCase,
+  kept,
+  keysIn,
+  plain,
+  problemsIn,
+  readTrace,
+} from "./eval-checks.ts";
+import {
+  JUDGE,
+  judgeMessage,
+  type Mode,
+  type Report,
+  type ReviewTexts,
+  type Row,
+  reportOf,
+  reviewOf,
+  scoreOf,
+  summaryOf,
+  VERDICT_SCHEMA,
+  type Verdict,
+} from "./eval-report.ts";
+
+export interface EvalOptions {
+  tally: Tally;
+  /** Check the cases, write the review and the estimate, and ask no model. */
+  plan: boolean;
+  /** The run's folder: a baseline and the run after a change are two labels. */
+  label: string;
+  split: "open" | "held" | "all";
+  ids?: string[];
+  tags?: string[];
+  /** Runs of each question on the fast chat, and of each marked question on the deeper one. */
+  reps: number;
+  deepReps: number;
+  /** Whether the answers are judged, or left at what code checks. */
+  judge: boolean;
+  judgeModel?: string;
+  /** One case by its id: answered once, checked, judged and printed, with nothing kept. */
+  trial?: string;
+}
+
+const WIDTH = 4;
+/** What an answer and its judging are taken to cost before a run has measured them. */
+const GUESS = { fast: 0.01, deep: 0.25, judge: 0.15 };
+/** Requests lost to the provider in a row before a run stops: the limit is the live service's too. */
+const LOST_IN_A_ROW = 4;
+
+interface Texts {
+  corpus: Corpus;
+  review: ReviewTexts;
+  appendices: Set<number>;
+}
+
+interface CasesFile {
+  status?: string;
+  cases: EvalCase[];
+}
+
+const unmarked = (text: string | null | undefined) =>
+  (text ?? "").replace(/±/g, "").replace(/\s+/g, " ").trim();
+
+/** The Quran, its notes and its appendices: what a quotation is checked against and a review prints. */
+async function readTexts(db: Db, cases: EvalCase[]): Promise<Texts> {
+  const [chapters, verses, footnotes, headings, documents] = await Promise.all([
+    everyRow((a, b) => db.from("quran_chapters").select("chapter_number, verse_count").range(a, b)),
+    everyRow((a, b) => db.from("quran_verses").select("*").order("verse_index").range(a, b)),
+    everyRow((a, b) => db.from("quran_footnotes").select("*").range(a, b)),
+    everyRow((a, b) => db.from("quran_subtitles").select("*").range(a, b)),
+    readDocuments(db),
+  ]);
+  const counts = new Map(chapters.map((c) => [c.chapter_number, c.verse_count]));
+  const languages = [
+    "english",
+    ...new Set(
+      cases.flatMap((c) => (c.translation && c.translation !== "english" ? [c.translation] : [])),
+    ),
+  ];
+  const column = (row: Record<string, unknown>, name: string) =>
+    typeof row[name] === "string" ? (row[name] as string) : "";
+  const texts: string[] = [];
+  const tables: Array<Array<Record<string, unknown>>> = [verses, footnotes, headings];
+  for (const language of [...languages, "arabic"]) {
+    for (const rows of tables) {
+      const joined = rows.map((r) => column(r, language)).join(" ");
+      if (joined.trim()) texts.push(plain(joined));
+    }
+  }
+  texts.push(plain(documents.map((d) => `${d.title} ${d.text}`).join(" ")));
+  const verse = new Map<string, string>();
+  const english = new Map<string, string>();
+  for (const v of verses) {
+    if (v.verse_number < 1) continue;
+    english.set(v.verse_id, unmarked(v.english));
+    verse.set(v.verse_id, plain([...languages, "arabic"].map((l) => column(v, l)).join(" ")));
+  }
+  const footnote = new Map(footnotes.map((f) => [f.verse_id, unmarked(f.english)]));
+  const heading = new Map(headings.map((h) => [h.verse_id, unmarked(h.english)]));
+  const titles = new Map(documents.map((d) => [d.number, d.title]));
+  return {
+    corpus: { texts, verse, verseCount: (chapter) => counts.get(chapter) ?? 0 },
+    review: {
+      verse: (key) => english.get(key) ?? "",
+      heading: (key) => heading.get(key) ?? "",
+      footnote: (key) => footnote.get(key) ?? "",
+      appendix: (number) => titles.get(number) ?? "",
+    },
+    appendices: new Set(documents.map((d) => d.number).filter((n) => n > 0)),
+  };
+}
+
+/** The request the chat's path last sent to Claude for the answer now being written, by its run. */
+const running = new AsyncLocalStorage<{ body: unknown }>();
+let watching = false;
+
+/**
+ * Keeps, for each answer, the last request its path sent to Claude: the system prompt and the
+ * whole exchange before the reply that became the answer. Read off the wire here rather than
+ * handed out by the service, so a test changes nothing a reader's answer runs through.
+ */
+function watchRequests() {
+  if (watching) return;
+  watching = true;
+  const send = globalThis.fetch;
+  globalThis.fetch = ((input: Request | URL | string, init?: RequestInit) => {
+    const held = running.getStore();
+    const url = input instanceof Request ? input.url : String(input);
+    if (held && typeof init?.body === "string" && url.endsWith("/v1/messages")) {
+      try {
+        held.body = JSON.parse(init.body);
+      } catch {
+        // Not a request to keep.
+      }
+    }
+    return send(input, init);
+  }) as typeof fetch;
+}
+
+interface Item {
+  c: EvalCase;
+  mode: Mode;
+  rep: number;
+  id: string;
+}
+
+function itemsOf(cases: EvalCase[], reps: number, deepReps: number): Item[] {
+  const out: Item[] = [];
+  for (const c of cases) {
+    for (let rep = 1; rep <= reps; rep++)
+      out.push({ c, mode: "fast", rep, id: `${c.id}:fast:${rep}` });
+    if (!c.deep) continue;
+    for (let rep = 1; rep <= deepReps; rep++)
+      out.push({ c, mode: "deep", rep, id: `${c.id}:deep:${rep}` });
+  }
+  return out;
+}
+
+const NO_USAGE = {
+  input_tokens: 0,
+  output_tokens: 0,
+  cache_read_input_tokens: 0,
+  cache_creation_input_tokens: 0,
+};
+
+/** One answer through the chat's own path, as a signed-out reader's client asks for it. */
+async function answer(
+  item: Item,
+  texts: Texts,
+  tally: Tally,
+): Promise<{ row: Row; request: unknown; evidence: string }> {
+  const { c, mode, rep } = item;
+  const own = new Tally(Number.POSITIVE_INFINITY);
+  const seen: { spent: Spent | null } = { spent: null };
+  const held: { body: unknown } = { body: null };
+  const started = Date.now();
+  let text = "";
+  let sources: Row["sources"] = [];
+  let truncated = false;
+  let error = "";
+  try {
+    const got = await running.run(held, () =>
+      answerFromLibrary(c.question, "chat", new AbortController().signal, c.turns ?? [], {
+        deep: mode === "deep",
+        cards: true,
+        translation: verseLanguageOf(c.translation),
+        // Watched, as a reader's is, so the time to the first words is measured.
+        onText: () => {},
+        onUsage: (s) => {
+          seen.spent = s;
+          tally.add(s.model, { ...s.usage });
+          own.add(s.model, { ...s.usage });
+        },
+      }),
+    );
+    text = got.text;
+    sources = got.sources;
+    truncated = got.truncated === true;
+  } catch (failure) {
+    // A decline or an empty reply is the answer a reader would have had; anything else is the
+    // provider's or the network's, and the item is tried again.
+    if (!(failure instanceof AiError) || (failure.kind !== "declined" && failure.kind !== "shape"))
+      throw failure;
+    error = `${failure.kind}: ${failure.message}`;
+  }
+  const trace = readTrace(held.body);
+  const shown: Record<string, number> = {};
+  for (const s of trace.shown) {
+    shown[s.kind] = (shown[s.kind] ?? 0) + 1;
+    if (s.community) shown.community = (shown.community ?? 0) + 1;
+  }
+  const spent = seen.spent;
+  const row: Row = {
+    id: item.id,
+    case: c.id,
+    mode,
+    rep,
+    text,
+    sources,
+    truncated,
+    ...(error ? { error } : {}),
+    model: spent?.model ?? "",
+    rounds: spent?.rounds ?? 0,
+    usage: { ...(spent?.usage ?? NO_USAGE) },
+    ms: Date.now() - started,
+    found_ms: spent?.timing?.found_ms ?? 0,
+    first_ms: spent?.timing?.first_ms ?? null,
+    dollars: own.dollars(),
+    tools: trace.tools.map((t) => t.name),
+    shown,
+    checks: error ? [] : check(c, { text, sources, truncated }, texts.corpus, trace),
+  };
+  return { row, request: kept(held.body), evidence: trace.evidence };
+}
+
+/** The words of every verse an answer cites, with its heading and footnote, for the judge. */
+function citedVerses(text: string, texts: Texts): string {
+  const { cited } = keysIn(text, texts.corpus.verseCount);
+  return [...cited]
+    .slice(0, 80)
+    .flatMap((key) => {
+      const verse = texts.review.verse(key);
+      if (!verse) return [];
+      const heading = texts.review.heading(key);
+      const note = texts.review.footnote(key);
+      return [
+        ...(heading ? [`[Heading before ${key}, not the verse's words: ${heading}]`] : []),
+        `${key} ${verse}`,
+        ...(note ? [`[Footnote to ${key}, not the verse's words: ${note}]`] : []),
+      ];
+    })
+    .join("\n");
+}
+
+async function judge(
+  c: EvalCase,
+  row: Row,
+  evidence: string,
+  texts: Texts,
+  model: string,
+  tally: Tally,
+): Promise<Verdict> {
+  const { text } = await ask(
+    {
+      model,
+      // Room for the thinking as well as the verdict: a small bound is spent before a word is written.
+      max_tokens: 12_000,
+      thinking: { type: "adaptive" },
+      output_config: { effort: "medium", format: { type: "json_schema", schema: VERDICT_SCHEMA } },
+      system: JUDGE,
+      messages: [
+        { role: "user", content: judgeMessage(c, row, citedVerses(row.text, texts), evidence) },
+      ],
+    },
+    tally,
+  );
+  return { ...readJson<Omit<Verdict, "id" | "model">>(text), id: row.id, model };
+}
+
+const fileIn = (dir: URL, c: EvalCase, name: string) =>
+  new URL(c.set === "held" ? `held/${name}` : name, dir);
+
+async function readCases(): Promise<CasesFile> {
+  const file = new URL("cases.json", await folder("eval"));
+  try {
+    return JSON.parse(await Deno.readTextFile(file)) as CasesFile;
+  } catch (error) {
+    if (!(error instanceof Deno.errors.NotFound)) throw error;
+    throw new Error(
+      "No questions to ask: pass --questions=<file> to copy a cases file into .written/eval/cases.json.",
+    );
+  }
+}
+
+async function readReport(label: string): Promise<Report | null> {
+  try {
+    return JSON.parse(
+      await Deno.readTextFile(new URL(`${label}/report.json`, await folder("eval"))),
+    ) as Report;
+  } catch {
+    return null;
+  }
+}
+
+/** Asks the test questions, checks and judges the answers, and writes the report. */
+export async function writeEval(db: Db, options: EvalOptions) {
+  const { tally, label } = options;
+  const file = await readCases();
+  const texts = await readTexts(db, file.cases);
+  const problems = problemsIn(
+    file.cases,
+    texts.corpus.verseCount,
+    texts.appendices,
+    new Set(Object.keys(VERSE_LANGUAGES)),
+  );
+  if (problems.length) throw new Error(`The cases need correcting:\n${problems.join("\n")}`);
+
+  const chosen = file.cases.filter(
+    (c) =>
+      (options.split === "all" || c.set === options.split) &&
+      (!options.ids?.length || options.ids.includes(c.id)) &&
+      (!options.tags?.length || options.tags.some((t) => c.tags.includes(t))),
+  );
+  const judgeModel = options.judgeModel ?? WRITER;
+
+  if (options.plan) {
+    const root = await folder("eval");
+    await Deno.writeTextFile(
+      new URL("review.md", root),
+      reviewOf(file.status ?? "", file.cases, texts.review),
+    );
+    const items = itemsOf(chosen, options.reps, options.deepReps);
+    // A run already made says what an answer costs; before one, a guess stands in.
+    const measured = (await readReport(label)) ?? (await readReport("pilot"));
+    const each = measured?.perAnswer ?? GUESS;
+    const fast = items.filter((i) => i.mode === "fast").length;
+    const deep = items.length - fast;
+    const cost =
+      fast * each.fast + deep * each.deep + (options.judge ? items.length * each.judge : 0);
+    console.log(
+      [
+        `${file.cases.length} cases, every reference a real verse, footnote or appendix: ${file.cases.filter((c) => c.set === "held").length} held back.`,
+        `This run: ${chosen.length} cases, ${fast} fast answers and ${deep} deeper${options.judge ? `, each judged by ${judgeModel}` : ", not judged"}.`,
+        `About $${cost.toFixed(2)} at the list price (${measured ? `measured in ${measured.label}` : "a guess until a pilot measures it"}: $${each.fast.toFixed(4)} a fast answer, $${each.deep.toFixed(3)} a deeper one, $${each.judge.toFixed(3)} a verdict).`,
+        `The review document is ${new URL("review.md", root).pathname}`,
+      ].join("\n"),
+    );
+    return;
+  }
+
+  watchRequests();
+  await loadPrompts(new AbortController().signal);
+  const models = { fast: chatModel(), deep: deepModel(), judge: judgeModel };
+
+  if (options.trial) {
+    const c = file.cases.find((x) => x.id === options.trial);
+    if (!c) throw new Error(`no case named ${options.trial}`);
+    const mode: Mode = options.reps > 0 ? "fast" : "deep";
+    const got = await answer({ c, mode, rep: 1, id: `${c.id}:trial:1` }, texts, tally);
+    const verdict =
+      options.judge && !got.row.error
+        ? await judge(c, got.row, got.evidence, texts, judgeModel, tally)
+        : undefined;
+    console.log(got.row.text || got.row.error);
+    console.log(
+      JSON.stringify(
+        { ...got.row, text: undefined, verdict, score: scoreOf(c, got.row, verdict) },
+        null,
+        2,
+      ),
+    );
+    console.log(`spent ${tally}`);
+    return;
+  }
+
+  const dir = await folder(`eval/${label}`);
+  await folder(`eval/${label}/traces`);
+  await folder(`eval/${label}/held/traces`);
+  // One label is one state of the prompts: answers under two would average two systems.
+  const inForce = JSON.stringify({
+    models: { fast: models.fast, deep: models.deep },
+    prompts: promptsNow(),
+  });
+  const promptsFile = new URL("prompts.json", dir);
+  const before = await Deno.readTextFile(promptsFile).catch(() => null);
+  if (before !== null && before !== inForce)
+    throw new Error(
+      `The prompts or the models changed since ${label} began: its answers were written under others. Give this run another --label.`,
+    );
+  await Deno.writeTextFile(promptsFile, inForce);
+
+  const rows = new Map<string, Row>();
+  for (const name of ["results.jsonl", "held/results.jsonl"])
+    for (const row of await readLines<Row>(new URL(name, dir))) rows.set(row.id, row);
+  const items = itemsOf(chosen, options.reps, options.deepReps);
+  const todo = items.filter((i) => !rows.has(i.id));
+  console.log(`${items.length} answers in all, ${todo.length} still to write`);
+  const evidenceOf = new Map<string, string>();
+  let lost = 0;
+  const failed = await pool(
+    todo,
+    WIDTH,
+    async (item) => {
+      if (lost >= LOST_IN_A_ROW) {
+        const why = `${lost} requests in a row were lost to the provider, so the run stopped rather than press on the organization's limit`;
+        console.error(why);
+        throw new CeilingReached(tally, why);
+      }
+      let got: Awaited<ReturnType<typeof answer>>;
+      try {
+        got = await answer(item, texts, tally);
+        lost = 0;
+      } catch (error) {
+        lost++;
+        throw error;
+      }
+      rows.set(item.id, got.row);
+      evidenceOf.set(item.id, got.evidence);
+      await appendLine(fileIn(dir, item.c, "results.jsonl"), got.row);
+      if (got.row.error)
+        await appendLine(fileIn(dir, item.c, "errors.jsonl"), {
+          id: item.id,
+          error: got.row.error,
+        });
+      await Deno.writeTextFile(
+        fileIn(dir, item.c, `traces/${item.id.replaceAll(":", "_")}.json`),
+        JSON.stringify(
+          { id: item.id, question: item.c.question, answer: got.row.text, request: got.request },
+          null,
+          2,
+        ),
+      );
+    },
+    (item) => item.id,
+    tally,
+  );
+
+  const verdicts = new Map<string, Verdict>();
+  for (const name of ["judged.jsonl", "held/judged.jsonl"])
+    for (const v of await readLines<Verdict>(new URL(name, dir))) verdicts.set(v.id, v);
+  const beforeJudging = tally.dollars();
+  let judgeFailed: string[] = [];
+  if (options.judge) {
+    const byId = new Map(file.cases.map((c) => [c.id, c]));
+    const toJudge = items.flatMap((item) => {
+      const row = rows.get(item.id);
+      return row && !row.error && !verdicts.has(item.id) ? [{ item, row }] : [];
+    });
+    console.log(`${toJudge.length} answers to judge`);
+    judgeFailed = await pool(
+      toJudge,
+      WIDTH,
+      async ({ item, row }) => {
+        const c = byId.get(row.case);
+        if (!c) return;
+        // An answer written by an earlier run is judged from its kept trace.
+        const evidence =
+          evidenceOf.get(item.id) ??
+          readTrace(
+            (
+              JSON.parse(
+                await Deno.readTextFile(
+                  fileIn(dir, c, `traces/${item.id.replaceAll(":", "_")}.json`),
+                ),
+              ) as { request?: unknown }
+            ).request,
+          ).evidence;
+        const verdict = await judge(c, row, evidence, texts, judgeModel, tally);
+        verdicts.set(item.id, verdict);
+        await appendLine(fileIn(dir, c, "judged.jsonl"), verdict);
+      },
+      ({ item }) => `judge ${item.id}`,
+      tally,
+    );
+  }
+
+  const wanted = new Set(items.map((i) => i.id));
+  const report = reportOf(
+    file.cases,
+    [...rows.values()].filter((r) => wanted.has(r.id)),
+    [...verdicts.values()].filter((v) => wanted.has(v.id)),
+    {
+      label,
+      written: new Date().toISOString(),
+      database: new URL(Deno.env.get("SUPABASE_URL") ?? "http://unknown").hostname,
+      models,
+      spent: tally.toString(),
+      failed: [...failed, ...judgeFailed],
+      judgeDollars: tally.dollars() - beforeJudging,
+    },
+  );
+  // A run that judged nothing new keeps the cost an earlier one measured.
+  const earlier = await readReport(label);
+  if (!report.perAnswer.judge && earlier?.perAnswer.judge)
+    report.perAnswer.judge = earlier.perAnswer.judge;
+  await Deno.writeTextFile(new URL("report.json", dir), JSON.stringify(report, null, 2));
+  const summary = summaryOf(report);
+  await Deno.writeTextFile(new URL("summary.md", dir), summary);
+  console.log(summary);
+  console.log(`report in ${new URL("summary.md", dir).pathname}; spent this run ${tally}`);
+  if (tally.spent()) throw new CeilingReached(tally);
+}

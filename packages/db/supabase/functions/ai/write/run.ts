@@ -1,12 +1,19 @@
-// pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today> [--trial=<value>] [--max-dollars=<n>] [--sql] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>]:
+// pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--sql] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>]:
 // writes content ahead of time with Claude, reading production's library and Quran and writing
 // nothing to any database. Each kind leaves a SQL file in packages/db/.written/<kind>/ for pnpm db
 // prod:run. See docs/Features/ai.md, Written ahead. For overviews, `--list` stops at the list and
 // `--sql` writes the SQL from what is written without asking for more. `--local` (read by
 // ai-write.sh) reads the local stack. For today, `--plan` prints the schedule and asks nothing,
 // `--from` and `--days` name the range (from today, 30 days), and `--trial=<date>` writes one day,
-// printed. A run stops starting new requests once it has spent `--max-dollars` (5 unless named),
-// and a run that is not a trial asks before it begins when a person is at the terminal.
+// printed. `eval` asks the test questions of the chat and scores the answers, and writes no SQL:
+// `--questions=<file>` (read by ai-write.sh) names the cases, `--label` the run's folder,
+// `--split=<open|held|all>`, `--ids` and `--tags` which cases, `--reps` and `--deep-reps` how many
+// runs of each on the fast chat and the deeper one, `--no-judge` leaves the answers at what code
+// checks, `--judge=<model>` names the judge, `--plan` checks the cases, writes the review document
+// and the estimate and asks nothing, and `--trial=<id>` answers one case and prints it (the deeper
+// chat with `--reps=0`). A run stops starting new requests once it has spent `--max-dollars` (5
+// unless named), and a run that is not a trial asks before it begins when a person is at the
+// terminal.
 
 import { BATCH_MS, serviceDb } from "../library/db.ts";
 import { writeAccounts } from "./accounts.ts";
@@ -15,6 +22,7 @@ import { PAIRS, type Pair, writeComparison } from "./compare.ts";
 import { writeContents } from "./contents.ts";
 import { writeDescriptions } from "./descriptions.ts";
 import { writeEntries } from "./entries.ts";
+import { writeEval } from "./eval.ts";
 import { writeOverviews } from "./overviews.ts";
 import { writePassages } from "./passages.ts";
 import { POSITION_SETS, type PositionSet, writePositions } from "./positions.ts";
@@ -23,7 +31,7 @@ import { writeTopics } from "./topics.ts";
 import { writeVerseNotes } from "./verses.ts";
 
 const USAGE =
-  "usage: pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today> [--trial=<value>] [--max-dollars=<n>] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>]";
+  "usage: pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>] [--questions=<file>] [--label=<name>] [--split=<open|held|all>] [--ids=<id,...>] [--tags=<tag,...>] [--reps=<n>] [--deep-reps=<n>] [--no-judge] [--judge=<model>]";
 
 const [kind, ...rest] = Deno.args;
 const trial = rest.find((a) => a.startsWith("--trial="))?.slice("--trial=".length);
@@ -46,6 +54,7 @@ if (
     "positions",
     "compare",
     "today",
+    "eval",
   ].includes(kind ?? "")
 ) {
   console.error(USAGE);
@@ -145,6 +154,42 @@ if (kind === "verses") {
     sql: rest.includes("--sql"),
     days,
     ...(from ? { from } : {}),
+    ...(trial ? { trial } : {}),
+  });
+} else if (kind === "eval") {
+  const value = (name: string) =>
+    rest.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+  const count = (name: string, unless: number) =>
+    value(name) === undefined ? unless : Number(value(name));
+  const split = value("split") ?? "all";
+  const reps = count("reps", 3);
+  const deepReps = count("deep-reps", 2);
+  const label = value("label") ?? "baseline";
+  if (
+    !["open", "held", "all"].includes(split) ||
+    !Number.isInteger(reps) ||
+    !Number.isInteger(deepReps) ||
+    reps < 0 ||
+    deepReps < 0 ||
+    !/^[a-z0-9][a-z0-9-]*$/.test(label)
+  ) {
+    console.error(
+      `--split is open, held or all, --reps and --deep-reps whole numbers, and --label lowercase words joined by hyphens\n${USAGE}`,
+    );
+    Deno.exit(2);
+  }
+  const judgeModel = value("judge");
+  await writeEval(db, {
+    tally,
+    plan: rest.includes("--plan"),
+    label,
+    split: split as "open" | "held" | "all",
+    reps,
+    deepReps,
+    judge: !rest.includes("--no-judge"),
+    ...(judgeModel ? { judgeModel } : {}),
+    ...(value("ids") ? { ids: value("ids")?.split(",") } : {}),
+    ...(value("tags") ? { tags: value("tags")?.split(",") } : {}),
     ...(trial ? { trial } : {}),
   });
 } else if (kind === "compare")

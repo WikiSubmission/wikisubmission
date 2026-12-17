@@ -41,7 +41,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     that override them, and their list prices.
   - `library/`: the AI library (`ai-library.md`). `writers/`: the writers (`writers.md`).
   - `write/`: `pnpm db ai:write`, one file a kind, sharing `common.ts`, with `run.ts` its entry;
-    `packages/db/scripts/ai-write.sh` runs it.
+    `packages/db/scripts/ai-write.sh` runs it. `eval.ts` asks the test questions, with what code
+    checks in `eval-checks.ts` and the judge, the scoring and the report in `eval-report.ts`.
 - `packages/db/supabase/functions/_shared/contract/`: what the service and the web app say to
   each other, read by both (the web app as `@ws/db/contract`): the answer and its sources, the
   parts of a streamed answer, the error kinds, a library hit, the chat's bounds (`MAX_TURNS`,
@@ -293,6 +294,26 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     more.
   - `positions`, `entries` and `compare`: `ai-positions.md`.
   - `today`: a day of the Daily reading, as the writer writes it (`writers.md`).
+  - `eval`: the test questions, asked of the chat's own path and scored. It writes no SQL. A
+    case is a question, what a right answer contains and must not, each point with the verse or
+    work it comes from, and what code checks of it. Each question is asked several times, on the
+    fast chat and, where marked, the deeper one. Code checks what code can: every verse key
+    names a verse; every quotation of four words or more stands in a verse, a footnote, an
+    appendix or what the model was shown, in the reader's translation, English or Arabic; a
+    card's marked words are in its verse; sums and claims of divisibility are right; the answer
+    is in the reader's language; no work or author is named in a sentence and nineteen is not
+    mentioned, unless the case allows it; no community source is cited; the verses and figures
+    the case names are there. A judge on the writer's model then gives one verdict for each
+    stated point and each must-not, and looks for a claim nothing supports, a point credited to
+    a verse that only a footnote or an appendix states, advice nobody asked for, an argument
+    against a view nobody raised, the answer speaking as God, a report on its own sources, a
+    hedge, and a manner that does not fit the reader. Each answer's trace is kept: the last
+    request its path sent to Claude, read off the wire, so the service is not changed to be
+    tested. The cases are kept out of this repository, since a question a prompt was tuned on
+    tests nothing: `--questions=<file>` copies them in. Held cases are scored and reported as
+    totals alone. `--plan` checks every reference against the Quran, writes the document an
+    editor reviews the cases in and the estimate, and asks no model. One `--label` is one state
+    of the prompts: a run under changed prompts is refused the old label.
 - **Who may ask, and how much.** Every call carries the site's public anon key or a verified
   session. By default guests have 5 messages a day and a burst of 2 a minute; members have 30
   messages, including up to 5 deeper answers, and a burst of 5 a minute. One answer may be in
@@ -401,6 +422,13 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: Answers are measured before they are changed. `pnpm db ai:write eval` asks a set
+  of questions several times each, since one question was answered differently from run to run,
+  checks by code what code can check and leaves a judge only the rest, one verdict a stated
+  point. A third of the questions are held back and read as totals alone, and the set stays out
+  of the public repository, so a prompt is not tuned to the test. The trace is read off the
+  request rather than handed out by the service, so nothing a reader's answer runs through
+  changed.
 - 2026-12-17: At the owner's request, a card never marks its whole verse: a mark draws the eye to a
   part among the rest. The `cards` prompt said so and answers did it regardless, so each platform
   leaves a phrase over three quarters of its verse unmarked, in saved chats as well.

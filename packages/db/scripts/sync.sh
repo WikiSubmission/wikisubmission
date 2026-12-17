@@ -18,8 +18,10 @@ blanked=$(for c in $BLANKED_COLUMNS; do printf "'%s'," "$c"; done | sed 's/,$//'
 # A line per table in key order: its name, the columns to copy (generated ones left out), the
 # columns an upsert may set (an identity column that is always generated cannot be set, even to
 # itself) and the same as excluded.<column>, its identity columns, whose sequences the load moves
-# past production's ids so a row made afterwards takes a free one, its primary key, and the
-# deletes for the rows outside CONTENT_TABLES that point at it, and last what to read from production, the
+# past production's ids so a row made afterwards takes a free one, its primary key, and what
+# happens to the rows outside CONTENT_TABLES that point at one that is gone, as their own foreign key
+# says: the reference cleared where it is `on delete set null` (a person's profile keeps everything but
+# a community production no longer has), the row deleted otherwise, and last what to read from production, the
 # columns again with each of BLANKED_COLUMNS read as null. A table with such rows (the AI index hangs off ai_sources, the
 # Graphics runs off graphics_prompts) is merged rather than emptied, so they survive a load.
 prod_psql -F "$us" > "$tmp/tables" <<SQL
@@ -53,7 +55,11 @@ fk as (
     (select string_agg(quote_ident(a.attname), ', ' order by k.n) from unnest(f.conkey) with ordinality k(num, n)
       join pg_attribute a on a.attrelid = f.conrelid and a.attnum = k.num) as child_cols,
     (select string_agg(quote_ident(a.attname), ', ' order by k.n) from unnest(f.confkey) with ordinality k(num, n)
-      join pg_attribute a on a.attrelid = f.confrelid and a.attnum = k.num) as parent_cols
+      join pg_attribute a on a.attrelid = f.confrelid and a.attnum = k.num) as parent_cols,
+    case when f.confdeltype = 'n' then
+      (select string_agg(quote_ident(a.attname) || ' = null', ', ' order by a.attnum) from pg_attribute a
+        where a.attrelid = f.conrelid and a.attnum = any(coalesce(f.confdelsetcols, f.conkey)))
+    end as cleared
   from pg_constraint f
   where f.contype = 'f' and f.confrelid in (select rel from content)
     and f.conrelid not in (select rel from content)
@@ -61,8 +67,8 @@ fk as (
 select c.name, cols.list, cols.settable, cols.excluded, coalesce(cols.idents, ''), coalesce(keys.list, ''),
   -- A child table a local migration has dropped is skipped, so a snapshot of the deployed schema
   -- still loads into the proposed one.
-  coalesce((select string_agg(format('DO \$d\$ BEGIN IF to_regclass(%L) IS NOT NULL THEN DELETE FROM %s WHERE (%s) NOT IN (SELECT %s FROM snapshot_%s); END IF; END \$d\$;',
-    fk.child, fk.child, fk.child_cols, fk.parent_cols, c.name), ' ') from fk where fk.rel = c.rel), ''),
+  coalesce((select string_agg(format('DO \$d\$ BEGIN IF to_regclass(%L) IS NOT NULL THEN %s WHERE (%s) NOT IN (SELECT %s FROM snapshot_%s); END IF; END \$d\$;',
+    fk.child, coalesce('UPDATE ' || fk.child || ' SET ' || fk.cleared, 'DELETE FROM ' || fk.child), fk.child_cols, fk.parent_cols, c.name), ' ') from fk where fk.rel = c.rel), ''),
   cols.read
 from content c join cols on cols.rel = c.rel left join keys on keys.rel = c.rel
 order by c.n;

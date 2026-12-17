@@ -24,27 +24,30 @@ struct SectionHeader: View {
       heading
       if trails {
         Spacer(minLength: WSTokens.Space.sm)
-      }
-      if let order {
-        SuraOrderMenu(order: order, glass: true)
-      }
-      if let shuffle {
-        Button("Shuffle", systemImage: "shuffle", action: shuffle)
-          .labelStyle(.iconOnly)
-          .glassAction(size: .regular)
-          .buttonBorderShape(.circle)
-      }
-      if let list {
-        Button("List", systemImage: "list.bullet", action: list)
-          .labelStyle(.iconOnly)
-          .glassAction(size: .regular)
-          .buttonBorderShape(.circle)
-      }
-      if let search {
-        Button("Search", systemImage: "magnifyingglass", action: search)
-          .labelStyle(.iconOnly)
-          .glassAction(size: .regular)
-          .buttonBorderShape(.circle)
+        // The glyphs keep closer to each other than to the title, so they read as one set.
+        HStack(spacing: WSTokens.Space.xs) {
+          if let order {
+            SuraOrderMenu(order: order, glass: true)
+          }
+          if let shuffle {
+            Button("Shuffle", systemImage: "shuffle", action: shuffle)
+              .labelStyle(.iconOnly)
+              .glassAction(size: .regular)
+              .buttonBorderShape(.circle)
+          }
+          if let list {
+            Button("List", systemImage: "list.bullet", action: list)
+              .labelStyle(.iconOnly)
+              .glassAction(size: .regular)
+              .buttonBorderShape(.circle)
+          }
+          if let search {
+            Button("Search", systemImage: "magnifyingglass", action: search)
+              .labelStyle(.iconOnly)
+              .glassAction(size: .regular)
+              .buttonBorderShape(.circle)
+          }
+        }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

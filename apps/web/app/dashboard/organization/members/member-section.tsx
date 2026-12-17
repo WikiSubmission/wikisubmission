@@ -6,23 +6,18 @@ export function MemberSection({
   title,
   icon,
   note,
-  danger,
-  defaultOpen = false,
   children,
 }: {
   title: string;
   icon: ReactNode;
   note?: ReactNode;
-  danger?: boolean;
-  defaultOpen?: boolean;
   children: ReactNode;
 }) {
   return (
     <Disclosure
-      defaultOpen={defaultOpen}
       summary={
-        <HStack as="span" spacing="md" className="py-xs">
-          <span aria-hidden className="shrink-0">
+        <HStack as="span" spacing="xs" className="py-xs">
+          <span aria-hidden className="min-w-lg shrink-0">
             {icon}
           </span>
           <VStack as="span" spacing="xs" className="min-w-0 break-words">
@@ -30,7 +25,7 @@ export function MemberSection({
               {title}
             </Text>
             {note ? (
-              <Text as="span" font="caption" color={danger ? "danger" : "secondary"}>
+              <Text as="span" font="caption" color="secondary">
                 {note}
               </Text>
             ) : null}

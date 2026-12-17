@@ -111,14 +111,13 @@ export default async function MemberSheet({ params }: Params) {
           </DisclosureGroup>
         ) : null}
         <DisclosureGroup>
-          <MemberSection icon={<PersonGlyph />} title="Account details" note="Profile, role and ID">
+          <MemberSection icon={<PersonGlyph />} title="Account details">
             <MemberFacts member={m} viewer={viewer} communities={choices} />
           </MemberSection>
           {atLeast(m.role, "contributor") ||
           access.grants.length > 0 ||
           atLeast(viewer.role, "admin") ? (
             <MemberSection
-              defaultOpen={access.grants.length > 0}
               icon={<KeyGlyph />}
               title="Permissions"
               note={

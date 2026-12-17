@@ -128,12 +128,13 @@ filters as they were (`docs/Features/page-sheet.md`).
     address. Nothing is edited in a row. A row opens the member's card with their religion and
     community. Developers also see reported app versions and how many devices have push
     enabled. The latest event and its local time sit above 30 days of reading, searches and
-    AI questions (`member-snapshot.tsx`, `member_snapshot`). The timeline gives the latest
-    time for each kind of activity, never what someone read, searched or asked. The timeline,
-    30-day push and email totals and device lists of three or fewer are open on arrival.
-    The daily AI allowance shows usage before opening and expands when used. Longer lists
-    and delivery logs open on demand. Account details use the field registry
-    (`_frame/member-fields.tsx`). Current grants are open, with timelines for changes to
+    AI questions (`member-snapshot.tsx`, `member_snapshot`). Each figure shows the last date of that
+    activity. Activity details give the exact times, never what someone read, searched or
+    asked. Up to three devices appear as direct links. Longer lists open together. The
+    notification summary shows 30-day push and email totals and recent failures. Open it
+    for channel settings and delivery history. The daily AI allowance shows usage before
+    opening. Account details use the field registry
+    (`_frame/member-fields.tsx`). Permissions show a summary, with timelines for changes to
     permissions and roles below. An admin
     edits a fact through `set_member`, which refuses the last admin's demotion, an admin's own
     role and a person ranked above the caller (`mayEdit`). Religion is a fact no one but the

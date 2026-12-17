@@ -14,13 +14,13 @@ import {
   EmptyState,
   Grid,
   HStack,
-  MailGlyph,
   Meter,
   SparkleGlyph,
   Text,
   VStack,
 } from "@ws/ui";
 import { authClient } from "../../../../lib/auth/server";
+import { plural } from "../../../../lib/format";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
 import { DeliveryDetail, DeliveryStatusPill } from "../../developer/notifications/delivery-status";
@@ -148,117 +148,111 @@ export async function MemberActivity({ id }: { id: string }) {
   ]
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, DELIVERY_PAGE);
-  const failures = history.filter((entry) => entry.status === "failed").length;
+  const failures = failed + emailsFailed;
+  const status = paused
+    ? "Paused"
+    : push.length && !live.length
+      ? "No push devices"
+      : !push.length && !email.length
+        ? "Off"
+        : null;
+  const totals = `${plural(pushTotal.count ?? 0, "push", "pushes")} and ${plural(emailTotal.count ?? 0, "email", "emails")} in 30 days`;
   return (
     <>
       <MemberSection
-        defaultOpen
         icon={<BellGlyph />}
         title="Notifications"
         note={
-          paused
-            ? "Paused"
-            : push.length && !live.length
-              ? "No device for push notifications"
-              : [push.length && "Push", email.length && "Email"].filter(Boolean).join(" and ") ||
-                "Off"
+          <>
+            {status ? `${status} · ` : null}
+            {totals}
+            {failures ? (
+              <Text as="span" font="caption" color="danger">
+                {" "}
+                · {plural(failures, "recent failure", "recent failures")}
+              </Text>
+            ) : null}
+          </>
         }
       >
-        <VStack spacing="md" className="pt-sm">
-          <Grid cols={2} spacing="md">
-            {[
-              {
-                label: "Push",
-                total: pushTotal.count,
-                channels: push,
-                sampled: deliveries.length,
-                failures: failed,
-                recent: last ? streamLabel(last.stream, last.test) : null,
-                at: last?.sent_at ?? last?.due_at,
-              },
-              {
-                label: "Email",
-                total: emailTotal.count,
-                channels: email,
-                sampled: emails.data?.length,
-                failures: emailsFailed,
-                recent: lastEmail ? emailName(lastEmail) : null,
-                at: lastEmail?.sent_at,
-              },
-            ].map((channel) => (
-              <VStack key={channel.label} spacing="xs" className="min-w-0 break-words">
-                <HStack wrap>
-                  <Text font="label">{channel.label}</Text>
-                  <Text font="subhead" color="secondary">
-                    {channel.total ?? 0} sent in 30 days
-                  </Text>
-                </HStack>
-                {!paused ? <Text font="subhead">{said(channel.channels)}</Text> : null}
-                {channel.failures ? (
-                  <Text font="caption" color="danger">
-                    {channel.failures} of the last {channel.sampled} failed
-                  </Text>
-                ) : null}
-                {channel.at ? (
-                  <Text font="caption" color="secondary">
-                    Last sent · {channel.recent} · <When iso={channel.at} />
-                  </Text>
-                ) : null}
-              </VStack>
-            ))}
-          </Grid>
-        </VStack>
+        <Grid cols={2} spacing="md">
+          {[
+            {
+              label: "Push",
+              channels: push,
+              sampled: deliveries.length,
+              failures: failed,
+              recent: last ? streamLabel(last.stream, last.test) : null,
+              at: last?.sent_at ?? last?.due_at,
+            },
+            {
+              label: "Email",
+              channels: email,
+              sampled: emails.data?.length,
+              failures: emailsFailed,
+              recent: lastEmail ? emailName(lastEmail) : null,
+              at: lastEmail?.sent_at,
+            },
+          ].map((channel) => (
+            <VStack key={channel.label} spacing="xs" className="min-w-0 break-words">
+              <Text font="label">{channel.label}</Text>
+              {!paused ? <Text font="subhead">{said(channel.channels)}</Text> : null}
+              {channel.failures ? (
+                <Text font="caption" color="danger">
+                  {channel.failures} of the last {channel.sampled} failed
+                </Text>
+              ) : null}
+              {channel.at ? (
+                <Text font="caption" color="secondary">
+                  Last sent · {channel.recent}
+                  <br />
+                  <When iso={channel.at} />
+                </Text>
+              ) : null}
+            </VStack>
+          ))}
+        </Grid>
+        <div>
+          <Disclosure
+            summary={
+              <Text as="span" font="label">
+                Delivery history
+              </Text>
+            }
+          >
+            <VStack spacing="sm" className="pt-sm">
+              {history.length ? (
+                history.map((h) => (
+                  <Disclosure
+                    key={h.id}
+                    summary={
+                      <VStack as="span" spacing="xs" className="min-w-0 break-words">
+                        <HStack as="span" wrap>
+                          <Text as="span" font="label">
+                            {h.what}
+                          </Text>
+                          <DeliveryStatusPill status={h.status} />
+                        </HStack>
+                        <Text as="span" font="caption" color="secondary">
+                          {h.how} · <When iso={h.at} />
+                        </Text>
+                      </VStack>
+                    }
+                  >
+                    <DeliveryDetail delivery={h.detail} />
+                  </Disclosure>
+                ))
+              ) : (
+                <EmptyState>No deliveries yet.</EmptyState>
+              )}
+              {history.length === DELIVERY_PAGE ? (
+                <Text font="caption">The latest {DELIVERY_PAGE}</Text>
+              ) : null}
+            </VStack>
+          </Disclosure>
+        </div>
       </MemberSection>
       <MemberSection
-        icon={<MailGlyph />}
-        title="Delivery history"
-        danger={failures > 0}
-        note={
-          failures ? (
-            failures === 1 ? (
-              "1 recent failure"
-            ) : (
-              `${failures} recent failures`
-            )
-          ) : history[0] ? (
-            <When iso={history[0].at} />
-          ) : (
-            "No deliveries"
-          )
-        }
-      >
-        <VStack spacing="sm" className="pt-sm">
-          {history.length ? (
-            history.map((h) => (
-              <Disclosure
-                key={h.id}
-                summary={
-                  <VStack as="span" spacing="xs" className="min-w-0 break-words">
-                    <HStack as="span" wrap>
-                      <Text as="span" font="label">
-                        {h.what}
-                      </Text>
-                      <DeliveryStatusPill status={h.status} />
-                    </HStack>
-                    <Text as="span" font="caption" color="secondary">
-                      {h.how} · <When iso={h.at} />
-                    </Text>
-                  </VStack>
-                }
-              >
-                <DeliveryDetail delivery={h.detail} />
-              </Disclosure>
-            ))
-          ) : (
-            <EmptyState>No deliveries yet.</EmptyState>
-          )}
-          {history.length === DELIVERY_PAGE ? (
-            <Text font="caption">The latest {DELIVERY_PAGE}</Text>
-          ) : null}
-        </VStack>
-      </MemberSection>
-      <MemberSection
-        defaultOpen={Boolean(ai?.messages_used || ai?.deeper_used)}
         icon={<SparkleGlyph />}
         title="Daily AI allowance"
         note={

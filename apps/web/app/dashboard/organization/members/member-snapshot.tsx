@@ -3,16 +3,17 @@ import "server-only";
 import {
   BookGlyph,
   Card,
+  ChevronGlyph,
   Grid,
   HistoryGlyph,
   HStack,
   Metric,
   PhoneGlyph,
   Pill,
+  Row,
   SearchGlyph,
   SparkleGlyph,
   Text,
-  TextLink,
   VStack,
 } from "@ws/ui";
 import { cache } from "react";
@@ -25,7 +26,7 @@ import { agoWords } from "../../_frame/when";
 import { deviceHref } from "../../developer/notifications/links";
 import { DEVICE_COLUMNS, KIND_LABEL } from "../../developer/notifications/reads";
 
-import { MemberEvent, MemberSection } from "./member-section";
+import { MemberSection } from "./member-section";
 
 /** Time read as the shortest honest words: "45m", "3h 20m". */
 const spent = (seconds: number) => {
@@ -114,14 +115,19 @@ export async function MemberSnapshot({ id }: { id: string }) {
       label: "Reading",
       icon: <BookGlyph aria-hidden />,
       value: spent(s.read_seconds),
-      detail: plural(s.visits, "visit", "visits"),
+      at: s.read_last_at,
     },
-    { label: "Searches", icon: <SearchGlyph aria-hidden />, value: count(s.searches) },
+    {
+      label: "Searches",
+      icon: <SearchGlyph aria-hidden />,
+      value: count(s.searches),
+      at: s.searched_at,
+    },
     {
       label: "AI questions",
       icon: <SparkleGlyph aria-hidden />,
       value: count(s.ai_messages),
-      detail: plural(s.ai_conversations, "chat", "chats"),
+      at: s.ai_last_at,
     },
   ];
   const fitLength = Math.max(...volume.map(({ value }) => value.length));
@@ -146,17 +152,21 @@ export async function MemberSnapshot({ id }: { id: string }) {
             Last 30 days
           </Text>
           <Grid cols={3} spacing="xs" className="grid-cols-3">
-            {volume.map(({ label, icon, value, detail }) => (
+            {volume.map(({ label, icon, value, at }) => (
               <VStack key={label} spacing="xs" className="items-center text-center min-w-0">
                 {icon}
                 <div className="w-full">
                   <Metric value={value} note={label} fitLength={fitLength} />
                 </div>
-                {detail ? (
-                  <Text font="caption" color="secondary">
-                    {detail}
-                  </Text>
-                ) : null}
+                <Text font="caption" color="secondary">
+                  {at ? (
+                    <>
+                      Last <When iso={at} date />
+                    </>
+                  ) : (
+                    "Never"
+                  )}
+                </Text>
               </VStack>
             ))}
           </Grid>
@@ -170,50 +180,80 @@ export async function MemberPresence({ id }: { id: string }) {
   const { s, list, activity } = await snapshotOf(id);
   if (!s) return null;
 
-  const live = (d: (typeof list)[number]) => d.enabled && !d.disabled_at;
+  const devices = list.map((d) => {
+    const platform = KIND_LABEL[d.kind] ?? d.kind;
+    const label = d.label.trim() || platform;
+    const enabled = d.enabled && !d.disabled_at;
+    return (
+      <Row
+        key={d.id}
+        href={deviceHref(d.id)}
+        leading={<PhoneGlyph aria-hidden />}
+        title={
+          <HStack as="span" wrap spacing="xs">
+            <span className="min-w-0 break-words">{label}</span>
+            {d.app_version ? (
+              <Text as="span" font="subhead" color="secondary" className="break-words">
+                {d.app_version}
+              </Text>
+            ) : null}
+          </HStack>
+        }
+        meta={
+          <>
+            {label.toLowerCase().includes(platform.toLowerCase()) ? null : `${platform} · `}
+            <When iso={d.seen_at} />
+          </>
+        }
+        trailing={
+          <HStack as="span" spacing="xs">
+            <Pill size="small" tone={d.disabled_at ? "danger" : "quiet"}>
+              {d.disabled_at ? "Disabled" : enabled ? "Push on" : "Push off"}
+            </Pill>
+            <ChevronGlyph direction="right" aria-hidden />
+          </HStack>
+        }
+        className="gap-xs py-sm pe-sm"
+      />
+    );
+  });
+  const usage = [
+    s.visits ? plural(s.visits, "visit", "visits") : null,
+    s.ai_conversations ? plural(s.ai_conversations, "AI chat", "AI chats") : null,
+  ]
+    .filter(Boolean)
+    .join(" and ");
   return (
     <>
-      {activity.length > 1 ? (
-        <MemberSection icon={<HistoryGlyph />} defaultOpen title="Last activity by type">
-          <ol className="pt-sm">
-            {activity.map(({ name, at }) => (
-              <MemberEvent key={name} title={name} at={at} />
-            ))}
-          </ol>
-        </MemberSection>
-      ) : null}
-      {list.length ? (
+      {activity.length || usage ? (
         <MemberSection
-          defaultOpen={list.length <= 3}
-          icon={<PhoneGlyph />}
-          title="Devices"
-          note={list.length > 3 ? plural(list.length, "device", "devices") : undefined}
+          icon={<HistoryGlyph />}
+          title="Activity details"
+          note={usage ? `${usage} in 30 days` : undefined}
         >
-          <VStack spacing="md">
-            {list.map((d) => (
-              <VStack key={d.id} spacing="xs" className="break-words">
-                <HStack wrap>
-                  <TextLink font="label" href={deviceHref(d.id)}>
-                    {d.label}
-                  </TextLink>
-                  <Pill size="small" tone={d.disabled_at ? "danger" : "quiet"}>
-                    {live(d) ? "Push on" : "Push off"}
-                  </Pill>
-                </HStack>
+          <Grid cols={2} spacing="md" className="pt-sm">
+            {activity.map(({ name, at }) => (
+              <VStack key={name} spacing="xs">
+                <Text font="subhead">{name}</Text>
                 <Text font="caption" color="secondary">
-                  {[KIND_LABEL[d.kind] ?? d.kind, d.app_version].filter(Boolean).join(" ")} ·{" "}
-                  <When iso={d.seen_at} />
+                  <When iso={at} />
                 </Text>
-                {d.disabled_at ? (
-                  <Text font="caption" color="danger">
-                    Turned off by the service
-                  </Text>
-                ) : null}
               </VStack>
             ))}
-          </VStack>
+          </Grid>
         </MemberSection>
       ) : null}
+      {devices.length > 3 ? (
+        <MemberSection
+          icon={<PhoneGlyph />}
+          title="Devices"
+          note={plural(devices.length, "device", "devices")}
+        >
+          <div className="-mx-md">{devices}</div>
+        </MemberSection>
+      ) : (
+        devices
+      )}
     </>
   );
 }

@@ -1,7 +1,8 @@
 import SwiftUI
 import WSTokens
 
-/// The head of a Music page, as the Quran tab opens (`QuranHead`): the featured tracks as a row of
+/// The head of a Music page, as the Quran tab opens (`QuranHead`): under the title Featured, the
+/// featured tracks as a row of
 /// cards that swipes, close together, each the width of the page less a little so the next shows
 /// at the edge; then the ways in that need no choosing, in glass: Favorites, on all of Music, and
 /// Shuffle, every track in an order of chance. The site's Music page opens the same (`MusicHead`).
@@ -18,6 +19,10 @@ struct MusicHead: View {
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       if !featured.isEmpty {
+        // Named as the sections beneath it are, in their title's type.
+        Text("Featured").role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
+          .accessibilityAddTraits(.isHeader)
+          .pageMargins()
         ScrollView(.horizontal) {
           HStack(spacing: WSTokens.Space.sm) {
             ForEach(featured) { track in

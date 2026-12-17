@@ -19,7 +19,7 @@ struct MusicHead: View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       if !featured.isEmpty {
         ScrollView(.horizontal) {
-          HStack(spacing: WSTokens.Space.xs / 2) {
+          HStack(spacing: WSTokens.Space.sm) {
             ForEach(featured) { track in
               FeaturedCard(track: track, list: featured)
                 // Nearly the width on a phone held upright; wider screens set them as the site's
@@ -27,7 +27,7 @@ struct MusicHead: View {
                 .containerRelativeFrame(.horizontal) { length, _ in
                   guard screenWidth != .narrow else { return length - WSTokens.Space.lg }
                   let share = ShelfSize.tiles.share(screenWidth)
-                  return (length - WSTokens.Space.xs / 2 * (share.rounded(.up) - 1)) / share
+                  return (length - WSTokens.Space.sm * (share.rounded(.up) - 1)) / share
                 }
             }
           }

@@ -9,6 +9,20 @@ extension View {
   func entering(_ shown: Bool, after delay: Double, rise: Bool = true) -> some View {
     modifier(Entering(shown: shown, delay: delay, rise: rise))
   }
+
+  /// Fades in as it comes onto the screen where `comes` was set then, as a card arriving in an
+  /// answer being written does; anything already there stands at once.
+  func fadesIn(_ comes: Bool) -> some View { modifier(FadesIn(comes: comes)) }
+}
+
+private struct FadesIn: ViewModifier {
+  @State private var shown: Bool
+
+  init(comes: Bool) { _shown = State(initialValue: !comes) }
+
+  func body(content: Content) -> some View {
+    content.entering(shown, after: 0, rise: false).onAppear { shown = true }
+  }
 }
 
 private struct Entering: ViewModifier {

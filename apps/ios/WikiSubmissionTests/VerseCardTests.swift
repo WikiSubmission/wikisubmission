@@ -33,4 +33,13 @@ struct VerseCardTests {
   func whatIsWholeStands(_ text: String) {
     #expect(AiText.withoutOpenCard(text) == text)
   }
+
+  @Test func anAnswerWaitsAtItsFirstUnreadCard() {
+    let blocks = AiBlockText.set("One.\n\n(20:71) \"I will\"\n\nTwo (3:18).\n\n(20:72-73)\n\nThree.", cards: .writing)
+    let keys = (71...73).map { VerseKey(chapter: 20, verse: $0) }
+    #expect(AiBlockText.cards(in: blocks) == keys)
+    #expect(AiBlockText.upToUnreadCard(blocks, ready: []).count == 1)
+    #expect(AiBlockText.upToUnreadCard(blocks, ready: Set(keys.prefix(2))).count == 3)
+    #expect(AiBlockText.upToUnreadCard(blocks, ready: Set(keys)) == blocks)
+  }
 }

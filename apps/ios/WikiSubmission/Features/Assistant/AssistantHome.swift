@@ -1149,6 +1149,7 @@ private struct MessageView: View {
         AiBlocks(
           blocks: message.blocks.isEmpty ? AiBlockText.set(message.text, sources: message.sources, cards: .whole) : message.blocks,
           ink: message.failed ? WSTokens.Color.danger : message.stopped ? WSTokens.Color.ink3 : WSTokens.Color.ink1,
+          writing: writing,
           openVerse: openVerse
         )
         .textSelection(.enabled)

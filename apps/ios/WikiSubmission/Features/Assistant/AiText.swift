@@ -261,15 +261,48 @@ struct AiBlocks: View {
   var ink: Color = WSTokens.Color.ink1
   /// Opens the sheet of a verse a chat's answer shows as its card.
   var openVerse: (VerseKey) -> Void = { _ in }
+  /// Whether the answer was being written when it was first drawn: each verse it shows is then read
+  /// as its key arrives, and what follows a card waits until the card has its words.
+  @State private var arriving: Bool
+  /// The verses read, or waited on long enough (`cardWait`).
+  @State private var ready: Set<VerseKey> = []
+  /// The longest an answer waits on one verse's read before its card stands without its words.
+  private static let cardWait = Duration.milliseconds(2500)
   /// Every AI text reads alike, a chat's answer as a topic's account, a search's overview and the
   /// Daily study: at the lead's size in the regular weight, since the lead's own medium set a whole
   /// answer too heavy beside the verses under it.
   private static let role = WSTokens.Role.lead
   private static let weight = Font.Weight.regular
 
+  init(blocks: [AiBlockText], ink: Color = WSTokens.Color.ink1, writing: Bool = false, openVerse: @escaping (VerseKey) -> Void = { _ in }) {
+    self.blocks = blocks
+    self.ink = ink
+    self.openVerse = openVerse
+    _arriving = State(initialValue: writing)
+  }
+
+  /// Reads the verses the answer has come to, each once, letting each card in as its read ends.
+  private func readCards(_ keys: [VerseKey]) {
+    for key in keys where !ready.contains(key) {
+      if StudyVerses.stored(key, compact: true) != nil {
+        ready.insert(key)
+        continue
+      }
+      Task {
+        _ = await StudyVerses.read(key, compact: true)
+        ready.insert(key)
+      }
+      Task {
+        try? await Task.sleep(for: Self.cardWait)
+        ready.insert(key)
+      }
+    }
+  }
+
   var body: some View {
+    let shown = arriving ? AiBlockText.upToUnreadCard(blocks, ready: ready) : blocks
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-      ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+      ForEach(Array(shown.enumerated()), id: \.offset) { _, block in
         switch block {
         case .heading(let text):
           Text(text).role(WSTokens.Role.heading).foregroundStyle(ink)
@@ -310,10 +343,12 @@ struct AiBlocks: View {
           VStack(spacing: WSTokens.Space.sm) {
             ForEach(shown.keys) { key in StudyVerse(key: key, compact: true, phrase: shown.phrase, open: openVerse) }
           }
+          .fadesIn(arriving)
         }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .onChange(of: arriving ? AiBlockText.cards(in: blocks) : [], initial: true) { _, keys in readCards(keys) }
   }
 }
 
@@ -328,6 +363,17 @@ enum AiBlockText: Hashable {
   /// How a chat's answer draws the verses it cites on a line of their own: as cards, the last line
   /// waiting while the answer is still written.
   enum Cards { case whole, writing }
+
+  /// The verses the blocks show as cards, in order.
+  static func cards(in blocks: [AiBlockText]) -> [VerseKey] {
+    blocks.flatMap { if case .verses(let shown) = $0 { shown.keys } else { [] } }
+  }
+
+  /// The blocks as far as the first card whose verse is not ready, so a card arrives with its words
+  /// in it and nothing after it is pushed down as they fill in.
+  static func upToUnreadCard(_ blocks: [AiBlockText], ready: Set<VerseKey>) -> [AiBlockText] {
+    Array(blocks.prefix { if case .verses(let shown) = $0 { ready.isSuperset(of: shown.keys) } else { true } })
+  }
 
   /// `sources`, where the answer has them, make its footnotes open what they name. `cards` is given
   /// for a chat's answer alone.

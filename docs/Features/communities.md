@@ -187,6 +187,8 @@ as the list scrolls.
   beneath it, opened on the area asked for, each community a row with its
   picture where a flag had stood on every row, as the suras' sheet sets each sura beside its
   painting; the list button and Explore's search open it on All.
+  The page's own search, for places and groups online, is a button in its bar whose field stays
+  as the list scrolls (`barSearch`, `BarSearch`).
 - A vicinity's communities stand together as one tile where the first of them stood
   (`listedPlaces`).
 - Where the reader is: the account's kept city, read on the server; a guest's kept in the
@@ -421,6 +423,8 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the apps' Communities page opens its search from the bar, in
+  a field that stays as the list scrolls.
 - 2026-12-17: At the owner's request, a vicinity's page has Also nearby, on the site and in both
   apps. It ended on Help with these listings, with no way on to the communities around it.
 - 2026-12-17: At the owner's request, a community's ids stand in one row with Add first, and Public

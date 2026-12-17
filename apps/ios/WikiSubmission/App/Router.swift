@@ -351,6 +351,9 @@ final class Router {
   /// A track to play, which Music takes up when it opens: a link to one.
   var pendingMusic: Route?
 
+  /// Whether Music's search is open: the room's bar holds its button, ahead of the person's avatar.
+  var musicSearching = false
+
   /// Select, for the results Search shows, while they hold a verse to choose: the room's bar sets
   /// it beside SubmissionAI, ahead of the person's avatar.
   var searchSelect: (@MainActor () -> Void)?

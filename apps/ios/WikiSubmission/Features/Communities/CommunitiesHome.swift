@@ -1145,8 +1145,9 @@ struct CommunitiesHome: View {
   @State private var picked: String?
   /// The regions the reader folded, by title; every region starts open.
   @State private var turned: Set<String> = []
-  /// The words typed in the field; while it holds any, the list is what they find.
+  /// The words typed in the field the bar's button opens; while it holds any, the list is what they find.
   @State private var query = ""
+  @State private var searching = false
   private let store = LocalStore.shared
 
   /// The sheet of every community as a caller raises it: on the region it was showing, by area
@@ -1266,19 +1267,22 @@ struct CommunitiesHome: View {
       .drawnHead(.town, hue: WSTokens.Color.accent, inList: true, formed: true)
       .pageBackground()
       .scrollDismissesKeyboard(.immediately)
+      // A new list for each change of the words, so it opens at its head.
+      .id(words)
     }
     .background(WSTokens.Color.page.ignoresSafeArea())
     .navigationTitle("Communities")
     // Inline, as Music's library sets its title over pinned choices: a large title collapsing
     // above two pinned rows of chips stuttered as the list scrolled and left a gap above them.
     .navigationBarTitleDisplayMode(.inline)
-    .appSearchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "City, region or country")
+    .barSearch(text: $query, isOpen: $searching, prompt: "City, region or country")
     .toolbar {
       // Every community as one list by region, opened on All, the sheet Explore's search raises.
       ToolbarItem(placement: .topBarTrailing) {
         Button("All communities", systemImage: "list.bullet") { directory = Directory() }
           .disabled(physical.value == nil)
       }
+      BarSearchItem("Search communities", isOpen: $searching)
     }
     // Every community as a list, on the region asked for, the one picked opened here once it has
     // lowered.

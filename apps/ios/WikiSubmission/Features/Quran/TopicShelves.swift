@@ -361,13 +361,7 @@ struct TopicsView: View {
     .navigationTitle("Topics")
     .toolbar {
       TopicLayoutItem(layout: $layout)
-      if !searching {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Find a topic", systemImage: "magnifyingglass") {
-            withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { searching = true }
-          }
-        }
-      }
+      BarSearchItem("Find a topic", isOpen: $searching)
     }
     .task { if topics.value == nil { await load() } }
     .task { if lines.isEmpty { lines = await LibraryAPI.topicLines() } }

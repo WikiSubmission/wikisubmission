@@ -213,6 +213,10 @@ private struct RoomView: View {
             Button("Search", systemImage: "magnifyingglass") { router.focusSearch() }
           }
         }
+        // Music's own search, over its tracks and artists, opened under the title.
+        if room == .music {
+          BarSearchItem("Search Music", isOpen: Bindable(router).musicSearching)
+        }
         // Search's Select, while its results hold a verse to choose, beside SubmissionAI.
         if room == .search, let select = router.searchSelect {
           ToolbarItem(placement: .topBarTrailing) {

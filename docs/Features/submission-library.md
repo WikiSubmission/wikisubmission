@@ -192,7 +192,8 @@ the shelf's kinds of work and the years its works were published (`libraryFacets
 `?year=`). Each row of chips is counted under the other's choice and the search, so a pair
 never leads to nothing. A `?page=` past the last opens the last. The catalog's search finds a
 work holding every word somewhere in its title or credit, in any order (`libraryTerms`), as
-Music and the app's Library search match.
+Music and the app's Library search match. In the apps a section's search is a button in its bar,
+its field staying as the works scroll, and Return runs it.
 
 ### A work's page
 
@@ -306,6 +307,8 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the apps' section pages open their search from the bar, in a
+  field that stays as the works scroll.
 - 2026-12-17: At the owner's request, the PDF reader has Full screen in its toolbar, and its
   scroll indicator is dark over the pages in the dark appearance, where it was lost.
 - 2026-12-17: At the owner's request, the site's Library front lost the section tiles with their

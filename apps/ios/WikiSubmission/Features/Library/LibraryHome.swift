@@ -204,6 +204,9 @@ private struct LibrarySectionView: View {
   /// The order chosen over the shelf's own: date_desc, date_asc or title; nil for the shelf's.
   @State private var sort: String?
   @State private var query = ""
+  /// The words the works shown were found by: those typed, once Return runs them.
+  @State private var asked = ""
+  @State private var searching = false
   /// One kind of work alone, or one year alone, chosen under Options; nil for every one.
   @State private var kind: String?
   @State private var year: Int?
@@ -271,7 +274,7 @@ private struct LibrarySectionView: View {
               .glassAction(size: .small)
               .listRowSeparator(.hidden)
           } else if works.isEmpty, !reading {
-            EmptyState(bare ? "Nothing here yet." : !query.isEmpty ? "Nothing here matches." : kind != nil || year != nil ? "Nothing here is of that kind or year." : "Nothing on this shelf yet.")
+            EmptyState(bare ? "Nothing here yet." : !asked.isEmpty ? "Nothing here matches." : kind != nil || year != nil ? "Nothing here is of that kind or year." : "Nothing on this shelf yet.")
               .listRowSeparator(.hidden)
               .listRowBackground(Color.clear)
               .listRowInsets(EdgeInsets())
@@ -280,10 +283,12 @@ private struct LibrarySectionView: View {
       }
       .listStyle(.plain)
       .pageBackground()
+      // A new list for each search, so it opens at its head.
+      .id(asked)
       // Found by title or credit, the catalog's own search; the Search tab finds words inside works.
-      .appSearchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("Find in \(chosen?.title ?? section.shelf.title)"))
-      .onSubmit(of: .search) { Task { await read(section) } }
-      .onChange(of: query) { _, now in if now.isEmpty { Task { await read(section) } } }
+      .barSearch(text: $query, isOpen: $searching, prompt: Text("Find in \(chosen?.title ?? section.shelf.title)"))
+      .onSubmit { find(query, in: section) }
+      .onChange(of: query) { _, now in if now.isEmpty, !asked.isEmpty { find("", in: section) } }
       .toolbar {
         // The order, the kind and the year behind one door, as the site's shelf tools are: the
         // shelf's own order then the rest; every kind then each the shelf holds, with how many;
@@ -314,15 +319,23 @@ private struct LibrarySectionView: View {
               Label("Options", systemImage: kind != nil || year != nil ? "ellipsis.circle.fill" : "ellipsis.circle")
             }
           }
+          BarSearchItem(Text("Find in \(chosen?.title ?? section.shelf.title)"), isOpen: $searching)
         }
       }
     }
     .navigationTitle(section.value?.shelf.title ?? "")
-    .navigationBarTitleDisplayMode(.large)
+    // Inline while the field stands under it: a large title folding above a pinned row stutters as
+    // the list scrolls, as Communities' did.
+    .navigationBarTitleDisplayMode(searching ? .inline : .large)
     .task { if section.value == nil { await load() } }
     // A check as the shelf comes into view, and a newer Library pack: the shelf shown read
     // again, keeping the series, order and filters chosen.
     .readsPacks(["library"]) { if let section = section.value { await read(section) } }
+  }
+
+  private func find(_ words: String, in section: LibrarySection) {
+    asked = words
+    Task { await read(section) }
   }
 
   private func choose(_ shelf: LibraryShelf) {
@@ -374,7 +387,7 @@ private struct LibrarySectionView: View {
     let at = next ? page + 1 : 1
     // What there is to choose by, read once with the shelf's first page.
     if facets == nil { facets = try? await LibraryAPI.facets(shelf: shelf) }
-    guard let found = try? await LibraryAPI.entries(shelf: shelf, sort: sort, query: query, kind: kind, year: year, page: at) else { return }
+    guard let found = try? await LibraryAPI.entries(shelf: shelf, sort: sort, query: asked, kind: kind, year: year, page: at) else { return }
     works = next ? works + found.rows : found.rows
     more = found.more
     page = at

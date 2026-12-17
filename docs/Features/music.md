@@ -27,7 +27,8 @@ sign in.
 - Every page stands under Music's bar (`app/music/music-bar.tsx`), as the Library's do: All, Tracks
   and Favorites as one choice, or, on a genre or an artist, the way back to Music and the page's
   name. It ends on Music's search (`search.md`): the first artists before anything is typed, then
-  the artists named and the tracks by title, artist or genre. The app's field stands under its title.
+  the artists named and the tracks by title, artist or genre. In the apps
+  a button in the room's bar opens the field under the title, where it stays as the page scrolls.
 - /music/tracks: every track, the newest first, as a list with Play and Shuffle; the app's
   Tracks page (`TracksView`) is the same.
 - /music/<genre>: the same for one genre, with Shuffle alone beneath its featured cards and no
@@ -233,10 +234,12 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the apps' search is a button in the bar whose field stays as
+  the page scrolls, in place of the field under the title, which went away with it on iOS.
 - 2026-12-16: An artist's picture in the apps stops growing at 320 points tall on a wide window,
   as a community's does (`pictureFrame`).
 - 2026-12-16: At the owner's request, the site's Music has a bar, and its search opens the site's
-  search panel in place of a field on the page. The apps keep the field under the title, which
+  search panel in place of a field on the page. The apps' own field
   narrows the page where it stands, as a phone's own search does.
 - 2026-12-16: At the owner's request, on every platform, the featured cards stand at a card row's
   own gap (`sm`): set closer, their corners ran together and read as square. On the site a track's

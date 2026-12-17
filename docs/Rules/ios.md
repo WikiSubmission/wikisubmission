@@ -20,6 +20,9 @@ for a sheet about one thing.
   Not a strip under the bar, not a settings sheet with rows, not a bar at the foot. The one choice
   that stands in the bar itself is a page's grid or list, two glyphs in the site's track
   (`Segmented` with `glyphs`), as every topic has.
+- A page's own search is a magnifier in its bar (`BarSearchItem`) that opens a field under the title
+  (`barSearch`), where it stays as the page scrolls: Topics, Music, Communities and a Library
+  section. A sheet or a list made to be searched keeps the system's field, always shown.
 - A screen's own moves live in its title: a tap opens every sura as a short list where the name
   stands, scrolled to the one read and checked, as a menu of chapters is. What follows the content stands at its foot as quiet buttons at the ends (the sura
   before at the leading end, the sura after at the trailing end), as a book's chapters step.

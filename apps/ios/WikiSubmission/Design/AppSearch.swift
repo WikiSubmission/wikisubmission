@@ -60,9 +60,14 @@ extension View {
 
   /// A list's search behind its bar's own button: opened, the field stands under the title with the
   /// keyboard up and stays there as the list scrolls, where the system's drawer goes away with the
-  /// scroll; closing it clears the words. The screen's bar holds the button that opens it.
+  /// scroll; closing it clears the words. The screen's bar holds the button that opens it
+  /// (`BarSearchItem`). A screen that runs its search on Return hears it with `onSubmit`, set after this.
   func barSearch(text: Binding<String>, isOpen: Binding<Bool>, prompt: LocalizedStringKey) -> some View {
-    modifier(BarSearch(text: text, open: isOpen, prompt: Text(prompt)))
+    barSearch(text: text, isOpen: isOpen, prompt: Text(prompt))
+  }
+
+  func barSearch(text: Binding<String>, isOpen: Binding<Bool>, prompt: Text) -> some View {
+    modifier(BarSearch(text: text, open: isOpen, prompt: prompt))
   }
 
   /// Where the field is the page's own (Mac, iPad on Mac), the scroll's soft edge under it is left
@@ -113,11 +118,41 @@ private struct AppSearchField: ViewModifier {
   }
 }
 
+/// The button that opens a bar's search (`barSearch`), away while the field stands.
+struct BarSearchItem: ToolbarContent {
+  let title: Text
+  @Binding var isOpen: Bool
+
+  init(_ title: LocalizedStringKey, isOpen: Binding<Bool>) {
+    self.init(Text(title), isOpen: isOpen)
+  }
+
+  init(_ title: Text, isOpen: Binding<Bool>) {
+    self.title = title
+    _isOpen = isOpen
+  }
+
+  var body: some ToolbarContent {
+    if !isOpen {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button {
+          withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { isOpen = true }
+        } label: {
+          Label { title } icon: { Image(systemName: "magnifyingglass") }
+        }
+      }
+    }
+  }
+}
+
 private struct BarSearch: ViewModifier {
   @Binding var text: String
   @Binding var open: Bool
   let prompt: Text
   @FocusState private var focused: Bool
+  /// Whether the keyboard came up for this opening: the field appears again each time its screen is
+  /// come back to, and raised the keyboard over it.
+  @State private var raised = false
   @Environment(\.pageMargin) private var margin
 
   func body(content: Content) -> some View {
@@ -136,10 +171,15 @@ private struct BarSearch: ViewModifier {
         }
         .padding(.horizontal, margin)
         .padding(.vertical, WSTokens.Space.xs)
-        .onAppear { focused = true }
+        .onAppear {
+          guard !raised else { return }
+          raised = true
+          focused = true
+        }
         .transition(.opacity)
       }
     }
+    .onChange(of: open) { _, now in if !now { raised = false } }
   }
 }
 

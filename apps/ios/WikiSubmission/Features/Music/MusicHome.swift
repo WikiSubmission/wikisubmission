@@ -4,9 +4,9 @@ import WSTokens
 /// Music, set as the Quran tab is (docs/Features/music.md), opening on the backdrop in the rose:
 /// the featured tracks as cards that swipe, Favorites and Shuffle in glass beneath them; then
 /// Tracks, the newest first, and Genres, as compact rows four to a column that scroll sideways;
-/// and Artists as a row of pictures under a heading that is the way to all of them. A search field
-/// under the title, as Apple Music's, finds tracks and artists across the catalog by name, each
-/// word typed somewhere in them. One player serves the whole app, so a track plays on from room to
+/// and Artists as a row of pictures under a heading that is the way to all of them. The
+/// search in its bar, its field standing under the title while it is open, finds tracks and
+/// artists across the catalog by name, each word typed somewhere in them. One player serves the whole app, so a track plays on from room to
 /// room. A link to a track opens here (`Router.pendingMusic`): the track in the player from every
 /// track, Now Playing open, as the site's track page.
 struct MusicHome: View {
@@ -34,10 +34,12 @@ struct MusicHome: View {
         .drawnHead(.echo, hue: WSTokens.Color.tileRose)
       }
       .scrollIndicators(.hidden)
+      // A new page for each change of the words, so it opens at its head.
+      .id(words)
     }
     .pageBackground()
+    .barSearch(text: $query, isOpen: Bindable(router).musicSearching, prompt: "Tracks and artists")
     .navigationTitle("Music")
-    .appSearchable(text: $query, prompt: "Tracks and artists")
     .task { await music.load() }
     // Read again each time the tab comes into view, so a track published since shows.
     .onAppear { Task { await music.engaged() } }
@@ -75,6 +77,7 @@ struct MusicHome: View {
     guard let all = music.tracks.value else { return }
     router.pendingMusic = nil
     query = ""
+    router.musicSearching = false
     guard case .track(let slug) = route, let track = all.first(where: { $0.slug == slug }) else { return }
     if player.current?.id != track.id { Music.play(track, in: all, on: player) }
     if player.current?.id == track.id { player.showsNowPlaying = true }

@@ -349,7 +349,8 @@ end, which finds a topic by name, and that row pins beneath the navbar as the pa
 on a topic's page as one link with the way back, the tabs moving to the center. It is one row
 throughout, never a second bar in its place. On a phone the name and the counts give way and the
 search waits behind its glyph. A choice made while it is pinned opens at the head of what it
-changed.
+changed. Words that name no topic are offered to SubmissionAI as a question (`askTopic` in
+`lib/search/questions.ts`), set in the chat for the reader to send.
 
 - Overview: a theme's or a figure's account and the topic's entry (`ai_topic_entries`), then a
   theme's or a figure's passages (`components/reader/passages.tsx`). `ai.md` says how they are

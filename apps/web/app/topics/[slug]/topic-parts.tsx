@@ -4,6 +4,7 @@ import { VStack } from "@ws/ui";
 import { type ReactNode, useEffect, useRef } from "react";
 import { BarSearch } from "../../../components/bar-search";
 import { PinnedBar, toHead } from "../../../components/pinned-bar";
+import { askTopic } from "../../../lib/search/questions";
 import { type TopicTab, TopicTabs } from "./topic-tabs";
 
 const MOST = 10;
@@ -66,7 +67,14 @@ export function TopicParts({
       back={{ href: back, label: "All topics" }}
       controls={<TopicTabs tabs={tabs} selected={selected} />}
       pinned="center"
-      search={<BarSearch label="Search topics" suggest={suggest} empty="No topic matches." />}
+      search={
+        <BarSearch
+          label="Search topics"
+          suggest={suggest}
+          empty="No topic matches."
+          ask={askTopic}
+        />
+      }
       content={part}
     >
       <VStack spacing="lg" width="narrow">

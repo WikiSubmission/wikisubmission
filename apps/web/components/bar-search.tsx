@@ -1,20 +1,25 @@
 "use client";
 
-import { Option, OptionList, Popover, SearchField, Text } from "@ws/ui";
+import { Option, OptionList, Popover, SearchField, SparkleGlyph, Text } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
+import { ASK_ACTION } from "../content/assistant";
+import { aiConfigured } from "../lib/ai";
+import { useOverlay } from "../lib/reader/overlay";
 import type { SearchSuggestion } from "../lib/search/types";
 
 /**
  * A search at the trailing end of a bar beneath the navbar: as the words are typed, what matches
  * drops beneath the field, each opening where it lives. The field is a combobox over the matches:
  * the arrow keys mark one and Enter opens it; Escape clears the words. The communities' bar and a
- * topic's hold one.
+ * topic's hold one. Where a search says what to ask (`ask`), words that match nothing are offered to
+ * SubmissionAI as a question instead of an empty line, waiting in the chat for the reader to send.
  */
 export function BarSearch({
   label,
   suggest,
   empty,
+  ask,
   leading,
   onOpen,
   className,
@@ -25,6 +30,8 @@ export function BarSearch({
   suggest: (query: string) => SearchSuggestion[];
   /** The line where nothing matches. */
   empty: string;
+  /** The question made of words that match nothing. */
+  ask?: (query: string) => string;
   /** A match's glyph. */
   leading?: (found: SearchSuggestion) => ReactNode;
   /** Told of the words and the match they opened. */
@@ -32,18 +39,29 @@ export function BarSearch({
   className?: string;
 }) {
   const router = useRouter();
+  const { open: raise } = useOverlay();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [marked, setMarked] = useState(-1);
   const box = useRef<HTMLElement>(null);
   const listId = useId();
-  const found = suggest(query);
+  const matches = suggest(query);
+  const found: SearchSuggestion[] =
+    matches.length || !ask || !aiConfigured || !query.trim()
+      ? matches
+      : [{ id: "ask", label: ask(query), meta: ASK_ACTION, kind: "ask", href: "" }];
   const open = focused && query.trim() !== "";
   const type = (next: string) => {
     setQuery(next);
     setMarked(-1);
   };
+  const asking = (s: SearchSuggestion) => {
+    box.current?.querySelector("input")?.blur();
+    raise({ kind: "chat" }, s.label);
+    type("");
+  };
   const go = (s: SearchSuggestion) => {
+    if (s.kind === "ask") return asking(s);
     if (!s.href) return;
     onOpen?.(query, s.href);
     // No words, no list. The field keeps its focus on the page this opens, so marking it unfocused
@@ -120,12 +138,13 @@ export function BarSearch({
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === marked}
-                href={s.href}
+                href={s.kind === "ask" ? undefined : s.href}
                 title={s.label}
                 subtitle={s.meta}
-                leading={leading?.(s)}
+                leading={s.kind === "ask" ? <SparkleGlyph aria-hidden /> : leading?.(s)}
                 className={i === marked ? "bg-hover" : ""}
                 onClick={() => {
+                  if (s.kind === "ask") return asking(s);
                   if (s.href) onOpen?.(query, s.href);
                   type("");
                 }}

@@ -3,6 +3,7 @@
 import {
   Button,
   CoverLink,
+  EmptyState,
   GlyphButton,
   Grid,
   GridGlyph,
@@ -11,6 +12,7 @@ import {
   SearchField,
   Segmented,
   SegmentedItem,
+  SparkleGlyph,
   Table,
   TableRow,
   Text,
@@ -18,11 +20,15 @@ import {
 } from "@ws/ui";
 import { useEffect, useRef, useState } from "react";
 import { PinnedBar, toHead } from "../../../components/pinned-bar";
+import { ASK_ACTION } from "../../../content/assistant";
+import { aiConfigured } from "../../../lib/ai";
 import { subjectTone } from "../../../lib/quran/chapter-tile";
 import { TOPIC_SORTS, type TopicSort, topicsIn } from "../../../lib/quran/topic-order";
 import type { TopicSummary } from "../../../lib/quran/topics";
 import { useFindOnArrival } from "../../../lib/reader/find";
 import { type ReaderState, type SheetView, topicHref } from "../../../lib/reader/href";
+import { useOverlay } from "../../../lib/reader/overlay";
+import { askTopic } from "../../../lib/search/questions";
 
 /** How many topics are drawn at first, and how many more as their end nears. */
 const STEP = 36;
@@ -50,6 +56,7 @@ export function TopicDirectory({
   sort: TopicSort;
   view: SheetView;
 }) {
+  const { open } = useOverlay();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState(firstSort);
   const [view, setView] = useState(firstView);
@@ -104,6 +111,13 @@ export function TopicDirectory({
     return () => observer.disconnect();
   }, [drawn, left > 0]);
 
+  // Words that name no topic are still a question SubmissionAI can take.
+  const ask = aiConfigured ? (
+    <Button variant="primary" onClick={() => open({ kind: "chat" }, askTopic(query))}>
+      <SparkleGlyph aria-hidden />
+      {ASK_ACTION}
+    </Button>
+  ) : null;
   const order = (
     <Segmented role="radiogroup" aria-label="Order of the topics">
       {(Object.keys(TOPIC_SORTS) as TopicSort[]).map((s) => (
@@ -180,6 +194,7 @@ export function TopicDirectory({
               { key: "works", header: "Works", kind: "mono", alignment: "trailing", wide: true },
             ]}
             empty="No topic matches."
+            emptyAction={ask}
           >
             {shown.map((t) => (
               <TableRow
@@ -204,7 +219,7 @@ export function TopicDirectory({
             ))}
           </Grid>
         ) : (
-          <Text color="secondary">No topic matches.</Text>
+          <EmptyState action={ask}>No topic matches.</EmptyState>
         )}
         {left > 0 ? (
           // Drawn before it is reached; a press does the same where the page is not scrolled.

@@ -10,6 +10,7 @@ import { siteGroups } from "@ws/site";
 import { aiConfigured } from "../ai";
 import { plainState, type ReaderState, searchHref } from "../reader/href";
 import { settingsParams, withQuery, writeParams } from "../reader/params";
+import { asksQuestion } from "./questions";
 
 /**
  * The scopes are the Library's sections, read from its shelves: the site reads them once a
@@ -73,15 +74,6 @@ export function scopedSearchHref(
   if (scope !== EVERYTHING) params.set("in", scope);
   return withQuery("/search", params);
 }
-
-const ASKS =
-  /^(who|what|why|how|when|where|which|whom|whose|is|are|was|were|do|does|did|can|could|should|would|will|explain|tell|define|describe|compare)\b/i;
-
-/** Whether a query reads as a question, which SubmissionAI is offered to answer. */
-export const asksQuestion = (raw: string) => {
-  const q = raw.trim();
-  return q.endsWith("?") || (ASKS.test(q) && q.split(/\s+/).length >= 3);
-};
 
 /**
  * How a query is read, said while it is searched: a question is answered by meaning, a quoted

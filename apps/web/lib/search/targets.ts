@@ -2,15 +2,9 @@ import { ASK_ACTION } from "../../content/assistant";
 import { scopeExamples } from "../../content/search";
 import { aiConfigured } from "../ai";
 import { chatHref, plainState } from "../reader/href";
+import { asksQuestion } from "./questions";
 import { quranTarget } from "./quran";
-import {
-  asksQuestion,
-  EVERYTHING,
-  type Scope,
-  type ScopeId,
-  scopedSearchHref,
-  scopeLabel,
-} from "./scopes";
+import { EVERYTHING, type Scope, type ScopeId, scopedSearchHref, scopeLabel } from "./scopes";
 import { siteTarget } from "./site";
 import type { SearchSuggestion, SearchTarget } from "./types";
 

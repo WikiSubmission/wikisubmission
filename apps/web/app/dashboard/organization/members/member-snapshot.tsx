@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Disclosure, Fact, Facts, Table, TableRow, Text } from "@ws/ui";
+import { Card, Fact, Facts, Grid, HStack, Metric, Table, TableRow, Text, VStack } from "@ws/ui";
 import { cache } from "react";
 import { authClient } from "../../../../lib/auth/server";
 import { APP_NAMES, appVersions } from "../../../../lib/dashboard/app-versions";
@@ -11,8 +11,11 @@ import { agoWords } from "../../_frame/when";
 import { deviceHref } from "../../developer/notifications/links";
 import { DEVICE_COLUMNS, KIND_LABEL } from "../../developer/notifications/reads";
 
+import { MemberSection } from "./member-section";
+
 /** Time read as the shortest honest words: "45m", "3h 20m". */
 const spent = (seconds: number) => {
+  if (seconds > 0 && seconds < 60) return "<1m";
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
@@ -36,46 +39,39 @@ const snapshotOf = cache(async (id: string) => {
   return { s: snapshot.data?.[0] ?? null, list: devices.data ?? [] };
 });
 
-/**
- * One account at a glance, for a developer, beneath its card: when it was last seen anywhere, the
- * devices its notifications reach, its questions to SubmissionAI and its reading in the last 30
- * days, and the app versions it reported. Counts and moments only; nothing it read, searched or
- * asked is shown. Where it was seen and its devices are folded beneath the facts
- * (`MemberPresence`).
- */
 export async function MemberSnapshot({ id }: { id: string }) {
   const { s } = await snapshotOf(id);
   if (!s) return null;
-  const apps = appVersions(s.app);
   return (
-    <Facts label="At a glance">
-      <Fact name="Last seen">{s.seen_at ? agoWords(s.seen_at) : "Never"}</Fact>
-      <Fact name="Devices notified">{count(s.devices_on)}</Fact>
-      <Fact name="Questions in 30 days">{count(s.ai_messages)}</Fact>
-      <Fact name="Reading in 30 days">{spent(s.read_seconds)}</Fact>
-      <Fact name="App versions">
-        {apps.length
-          ? apps.map((app) => `${APP_NAMES[app.platform]} ${app.version}`).join(", ")
-          : "None reported yet"}
-      </Fact>
-    </Facts>
+    <Card>
+      <VStack spacing="sm">
+        <HStack wrap className="justify-between">
+          <Text as="h3" font="label">
+            Last 30 days
+          </Text>
+          <Text font="subhead" color="secondary">
+            {s.seen_at ? `Last seen ${agoWords(s.seen_at)}` : "No recorded activity"}
+          </Text>
+        </HStack>
+        <Grid base={2} cols={2}>
+          <Metric value={spent(s.read_seconds)} note="Reading time" />
+          <Metric value={count(s.ai_messages)} note="SubmissionAI questions" />
+        </Grid>
+      </VStack>
+    </Card>
   );
 }
 
-/**
- * Where an account was seen and what it is seen on, two folded parts of its sheet, each saying
- * what it holds before it is opened: each way it shows up with its moment (a sign in, a device,
- * a page, a search, a question), the latest first, and its devices, each with its app, when it
- * was last seen and whether it takes notifications, opening the device's sheet. A part with
- * nothing in it is left out.
- */
 export async function MemberPresence({ id }: { id: string }) {
   const { s, list } = await snapshotOf(id);
   if (!s) return null;
+  const apps = appVersions(s.app)
+    .map((app) => `${APP_NAMES[app.platform]} ${app.version}`)
+    .join(", ");
   const live = (d: (typeof list)[number]) => d.enabled && !d.disabled_at;
   const seen = [
     { name: "Signed in", at: s.signed_in_at },
-    { name: "A device", at: s.device_seen_at },
+    { name: "Device check-in", at: s.device_seen_at },
     { name: "Read", at: s.read_last_at },
     { name: "Searched", at: s.searched_at },
     { name: "Asked SubmissionAI", at: s.ai_last_at },
@@ -85,21 +81,23 @@ export async function MemberPresence({ id }: { id: string }) {
   return (
     <>
       {seen.length ? (
-        <Disclosure heading="h3" headingFont="heading" defaultOpen summary="Last seen">
-          <div className="pt-md">
-            <Facts label="Last seen">
-              {seen.map((w) => (
-                <Fact key={w.name} name={w.name}>
-                  {agoWords(w.at)}
-                </Fact>
-              ))}
-            </Facts>
-          </div>
-        </Disclosure>
+        <MemberSection title="Recent activity" note={seen[0]?.name}>
+          <Facts label="Last seen">
+            {seen.map((w) => (
+              <Fact key={w.name} name={w.name}>
+                <When iso={w.at} />
+              </Fact>
+            ))}
+          </Facts>
+        </MemberSection>
       ) : null}
-      {list.length ? (
-        <Disclosure heading="h3" headingFont="heading" defaultOpen summary="Devices">
-          <div className="pt-md">
+      {list.length || apps ? (
+        <MemberSection
+          title="Devices"
+          note={list.length ? `Push on for ${s.devices_on} of ${s.devices}` : "App versions"}
+        >
+          {apps ? <Text font="subhead">App versions · {apps}</Text> : null}
+          {list.length ? (
             <Table
               label="Devices"
               columns={[
@@ -128,8 +126,8 @@ export async function MemberPresence({ id }: { id: string }) {
                 />
               ))}
             </Table>
-          </div>
-        </Disclosure>
+          ) : null}
+        </MemberSection>
       ) : null}
     </>
   );

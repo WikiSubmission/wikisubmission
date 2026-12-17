@@ -8,7 +8,7 @@ import {
   streamByKey,
   streamPreference,
 } from "@ws/db/contract";
-import { Disclosure, EmptyState, Fact, Facts, Table, TableRow, Text, VStack } from "@ws/ui";
+import { EmptyState, Fact, Facts, Table, TableRow, Text } from "@ws/ui";
 import { authClient } from "../../../../lib/auth/server";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
@@ -21,6 +21,8 @@ import {
   streamLabel,
 } from "../../developer/notifications/reads";
 
+import { MemberSection } from "./member-section";
+
 /** Names in a sentence: "Prayer times", "Prayer times and fasting", "Prayer times, fasting and announcements". */
 function listed(names: string[]) {
   const words = names.map((n, i) => (i ? n.charAt(0).toLowerCase() + n.slice(1) : n));
@@ -29,13 +31,6 @@ function listed(names: string[]) {
     : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }
 
-/**
- * A member's notifications at a glance, each line inferred rather than a setting read back: what
- * reaches them by push and by email (or that everything is paused), the last push and email to
- * go, and how many of the latest failed; the devices are in the snapshot above
- * (`MemberPresence`). Then today's SubmissionAI allowance. Each part's fold says what it holds:
- * when the last push went, or that everything is paused, and today's messages of the allowance.
- */
 export async function MemberActivity({ id }: { id: string }) {
   await requireTool("members");
   const db = await authClient();
@@ -129,101 +124,127 @@ export async function MemberActivity({ id }: { id: string }) {
   ]
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, DELIVERY_PAGE);
+  const failures = history.filter((entry) => entry.status === "failed").length;
   return (
     <>
-      <Disclosure heading="h3" headingFont="heading" defaultOpen summary="Notifications">
-        <div className="pt-md">
-          <Facts label="Notifications">
-            {paused ? <Fact name="Paused">Everything, push and email</Fact> : null}
-            {paused ? null : (
-              <Fact name="Push">
-                {push.length && !live.length
-                  ? `${said(push)}, but no device takes them`
-                  : said(push)}
-              </Fact>
-            )}
-            {paused ? null : <Fact name="Email">{said(email)}</Fact>}
-            {last ? (
-              <Fact name="Last push">
-                <span>
-                  {`${streamLabel(last.stream, last.test)}, `}
-                  <When iso={last.due_at} />
-                </span>
-              </Fact>
-            ) : null}
-            {lastEmail ? (
-              <Fact name="Last email">
-                <span>
-                  {`${emailName(lastEmail)}, `}
-                  <When iso={lastEmail.sent_at ?? lastEmail.created_at} />
-                </span>
-              </Fact>
-            ) : null}
-            {failed + emailsFailed ? (
-              <Fact name="Failed lately">
-                <Text as="span" font="subhead" color="danger">
-                  {listed(
-                    [
-                      failed ? `${failed} ${failed === 1 ? "push" : "pushes"}` : "",
-                      emailsFailed
-                        ? `${emailsFailed} ${emailsFailed === 1 ? "email" : "emails"}`
-                        : "",
-                    ].filter(Boolean),
-                  )}
-                </Text>
-              </Fact>
-            ) : null}
-          </Facts>
-        </div>
-      </Disclosure>
-      <Disclosure heading="h3" headingFont="heading" summary="History">
-        <VStack spacing="md" className="pt-md">
-          <Table
-            label="History"
-            expandable
-            columns={[
-              { key: "what", header: "Notification" },
-              { key: "how", header: "Channel" },
-              { key: "at", header: "When", kind: "mono", size: "fit", wide: true },
-              { key: "status", header: "Status", size: "fit" },
-            ]}
-            footer={history.length === DELIVERY_PAGE ? `The latest ${DELIVERY_PAGE}` : undefined}
-            empty="Nothing sent to them yet."
-          >
-            {history.map((h) => (
-              <TableRow
-                key={h.id}
-                detail={<DeliveryDetail delivery={h.detail} />}
-                cells={{
-                  what: h.what,
-                  how: h.how,
-                  at: <When iso={h.at} />,
-                  status: <DeliveryStatusPill status={h.status} />,
-                }}
-              />
-            ))}
-          </Table>
-        </VStack>
-      </Disclosure>
-      <Disclosure heading="h3" headingFont="heading" defaultOpen summary="SubmissionAI">
-        <div className="pt-md">
-          {ai ? (
-            <Facts label="SubmissionAI usage today">
-              <Fact name="Messages today">
-                {ai.messages_used} of {ai.messages_limit}
-              </Fact>
-              <Fact name="Deeper answers today">
-                {ai.deeper_used} of {ai.deeper_limit}
-              </Fact>
-              <Fact name="Resets">
-                <When iso={ai.resets_at} />
-              </Fact>
-            </Facts>
-          ) : (
-            <EmptyState>No usage on record.</EmptyState>
+      <MemberSection
+        title="Notifications"
+        note={
+          paused
+            ? "Paused"
+            : push.length && !live.length
+              ? "No device for push notifications"
+              : [push.length && "Push", email.length && "Email"].filter(Boolean).join(" and ") ||
+                "Off"
+        }
+      >
+        <Facts label="Notifications">
+          {paused ? <Fact name="Paused">Everything, push and email</Fact> : null}
+          {paused ? null : (
+            <Fact name="Push">
+              {push.length && !live.length
+                ? `${said(push)}, but no device has push enabled`
+                : said(push)}
+            </Fact>
           )}
-        </div>
-      </Disclosure>
+          {paused ? null : <Fact name="Email">{said(email)}</Fact>}
+          {last ? (
+            <Fact name="Last push">
+              <span>
+                {`${streamLabel(last.stream, last.test)}, `}
+                <When iso={last.due_at} />
+              </span>
+            </Fact>
+          ) : null}
+          {lastEmail ? (
+            <Fact name="Last email">
+              <span>
+                {`${emailName(lastEmail)}, `}
+                <When iso={lastEmail.sent_at ?? lastEmail.created_at} />
+              </span>
+            </Fact>
+          ) : null}
+          {failed + emailsFailed ? (
+            <Fact name="Failed lately">
+              <Text as="span" font="subhead" color="danger">
+                {listed(
+                  [
+                    failed ? `${failed} ${failed === 1 ? "push" : "pushes"}` : "",
+                    emailsFailed
+                      ? `${emailsFailed} ${emailsFailed === 1 ? "email" : "emails"}`
+                      : "",
+                  ].filter(Boolean),
+                )}
+              </Text>
+            </Fact>
+          ) : null}
+        </Facts>
+      </MemberSection>
+      <MemberSection
+        title="Delivery history"
+        danger={failures > 0}
+        note={
+          failures ? (
+            failures === 1 ? (
+              "1 recent failure"
+            ) : (
+              `${failures} recent failures`
+            )
+          ) : history[0] ? (
+            <When iso={history[0].at} />
+          ) : (
+            "No deliveries"
+          )
+        }
+      >
+        <Table
+          label="History"
+          expandable
+          columns={[
+            { key: "what", header: "Notification" },
+            { key: "how", header: "Channel" },
+            { key: "at", header: "When", kind: "mono", size: "fit", wide: true },
+            { key: "status", header: "Status", size: "fit" },
+          ]}
+          footer={history.length === DELIVERY_PAGE ? `The latest ${DELIVERY_PAGE}` : undefined}
+          empty="Nothing sent to them yet."
+        >
+          {history.map((h) => (
+            <TableRow
+              key={h.id}
+              detail={<DeliveryDetail delivery={h.detail} />}
+              cells={{
+                what: h.what,
+                how: h.how,
+                at: <When iso={h.at} />,
+                status: <DeliveryStatusPill status={h.status} />,
+              }}
+            />
+          ))}
+        </Table>
+      </MemberSection>
+      <MemberSection
+        title="SubmissionAI"
+        note={
+          ai ? `${ai.messages_used} of ${ai.messages_limit} messages today` : "No usage recorded"
+        }
+      >
+        {ai ? (
+          <Facts label="SubmissionAI usage today">
+            <Fact name="Messages today">
+              {ai.messages_used} of {ai.messages_limit}
+            </Fact>
+            <Fact name="Deeper answers today">
+              {ai.deeper_used} of {ai.deeper_limit}
+            </Fact>
+            <Fact name="Resets">
+              <When iso={ai.resets_at} />
+            </Fact>
+          </Facts>
+        ) : (
+          <EmptyState>No usage on record.</EmptyState>
+        )}
+      </MemberSection>
     </>
   );
 }

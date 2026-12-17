@@ -1,5 +1,5 @@
 import { atLeast } from "@ws/db";
-import { Disclosure, HStack, MemberCard, Table, TableRow, Text, VStack } from "@ws/ui";
+import { DisclosureGroup, HStack, MemberCard, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { PERMISSIONS } from "../../../../../content/access";
 import { supabaseEnv } from "../../../../../lib/auth/env";
@@ -21,6 +21,7 @@ import { accessOf } from "../../../member/access/reads";
 import { memberHref } from "../links";
 import { MemberActivity } from "../member-activity";
 import { MemberGrants } from "../member-grants";
+import { MemberSection } from "../member-section";
 import { MemberPresence, MemberSnapshot } from "../member-snapshot";
 import { ROLE_HISTORY, roleHistory } from "../reads";
 
@@ -37,14 +38,6 @@ export async function generateMetadata({ params }: Params) {
   });
 }
 
-/**
- * One account, in the sheet over the directory, in the order every part of it is read: the member
- * card and their few words, for a developer its activity at a glance (`MemberSnapshot`), then what it may edit beyond
- * its role and the folded account details, each fact editable by those allowed. The other folds say what each
- * holds before it is opened: where it was last seen, its devices, its notifications, its AI
- * usage, its permission history and the changes of its role. The directory only shows; this is
- * where a member is changed.
- */
 export default async function MemberSheet({ params }: Params) {
   const { id } = await params;
   const { viewer } = await requireTool("members", memberHref(id));
@@ -78,15 +71,32 @@ export default async function MemberSheet({ params }: Params) {
             roleLabel={roleLabel(m.role)}
             since={<JoinedWith since={m.created_at} providers={m.providers} prefix="Since" />}
           />
-          {m.bio ? <Text className="break-words">{m.bio}</Text> : null}
           {atLeast(viewer.role, "developer") ? <MemberSnapshot id={id} /> : null}
         </VStack>
-        <VStack spacing="lg">
+        {atLeast(viewer.role, "developer") ? (
+          <DisclosureGroup>
+            <MemberPresence id={id} />
+            <MemberActivity id={id} />
+          </DisclosureGroup>
+        ) : null}
+        <DisclosureGroup>
+          <MemberSection title="Account details" note="Profile, role and ID">
+            <MemberFacts member={m} viewer={viewer} communities={choices} />
+          </MemberSection>
           {atLeast(m.role, "contributor") ||
           access.grants.length > 0 ||
           atLeast(viewer.role, "admin") ? (
-            <Disclosure heading="h3" headingFont="heading" defaultOpen summary="Permissions">
-              <div className="pt-md">
+            <MemberSection
+              title="Permissions"
+              note={
+                atLeast(m.role, "developer")
+                  ? "Full access"
+                  : access.grants.length
+                    ? `${access.grants.length} granted`
+                    : "No extra permissions"
+              }
+            >
+              <div>
                 {/* Permissions beyond the role: what a contributor or a member holds, removed by a
             developer and given by an admin, a member one community. A developer and above hold
             none and edit everything, which their sheet says in the same place. */}
@@ -112,73 +122,63 @@ export default async function MemberSheet({ params }: Params) {
                   />
                 ) : null}
               </div>
-            </Disclosure>
+            </MemberSection>
           ) : null}
-          <Disclosure heading="h3" headingFont="heading" defaultOpen summary="Account details">
-            <div className="pt-md">
-              <MemberFacts member={m} viewer={viewer} communities={choices} />
-            </div>
-          </Disclosure>
-          {atLeast(viewer.role, "developer") ? <MemberPresence id={id} /> : null}
-          {atLeast(viewer.role, "developer") ? <MemberActivity id={id} /> : null}
           {access.steps.length ? (
-            <Disclosure heading="h3" headingFont="heading" summary={PERMISSIONS.history}>
-              <div className="pt-md">
-                <Table
-                  label={PERMISSIONS.history}
-                  columns={[
-                    { key: "what", header: "What" },
-                    { key: "step", header: "Step", wrap: true },
-                    { key: "when", header: "When", kind: "mono" },
-                  ]}
-                >
-                  {access.steps.map((s) => (
-                    <TableRow
-                      key={s.id}
-                      cells={{
-                        what: s.title,
-                        step: s.note
-                          ? `${stepWords(s.kind, s.actor)}. ${s.note}`
-                          : stepWords(s.kind, s.actor),
-                        when: <When iso={s.created_at} />,
-                      }}
-                    />
-                  ))}
-                </Table>
-              </div>
-            </Disclosure>
+            <MemberSection title={PERMISSIONS.history}>
+              <Table
+                label={PERMISSIONS.history}
+                columns={[
+                  { key: "what", header: "What" },
+                  { key: "step", header: "Step", wrap: true },
+                  { key: "when", header: "When", kind: "mono" },
+                ]}
+              >
+                {access.steps.map((s) => (
+                  <TableRow
+                    key={s.id}
+                    cells={{
+                      what: s.title,
+                      step: s.note
+                        ? `${stepWords(s.kind, s.actor)}. ${s.note}`
+                        : stepWords(s.kind, s.actor),
+                      when: <When iso={s.created_at} />,
+                    }}
+                  />
+                ))}
+              </Table>
+            </MemberSection>
           ) : null}
           {history.length ? (
-            <Disclosure heading="h3" headingFont="heading" summary="Role changes">
-              <div className="pt-md">
-                <Table
-                  label="Role changes"
-                  columns={[
-                    { key: "change", header: "Change" },
-                    { key: "by", header: "By", wide: true },
-                    { key: "when", header: "When", kind: "mono" },
-                  ]}
-                  footer={
-                    history.length === ROLE_HISTORY
-                      ? `The latest ${ROLE_HISTORY} changes`
-                      : undefined
-                  }
-                >
-                  {history.map((c) => (
-                    <TableRow
-                      key={c.id}
-                      cells={{
-                        change: `${roleLabel(c.from)} to ${roleLabel(c.to)}`,
-                        by: c.by,
-                        when: <When iso={c.at} />,
-                      }}
-                    />
-                  ))}
-                </Table>
-              </div>
-            </Disclosure>
+            <MemberSection
+              title="Role changes"
+              note={history[0] ? <When iso={history[0].at} /> : null}
+            >
+              <Table
+                label="Role changes"
+                columns={[
+                  { key: "change", header: "Change" },
+                  { key: "by", header: "By", wide: true },
+                  { key: "when", header: "When", kind: "mono" },
+                ]}
+                footer={
+                  history.length === ROLE_HISTORY ? `The latest ${ROLE_HISTORY} changes` : undefined
+                }
+              >
+                {history.map((c) => (
+                  <TableRow
+                    key={c.id}
+                    cells={{
+                      change: `${roleLabel(c.from)} to ${roleLabel(c.to)}`,
+                      by: c.by,
+                      when: <When iso={c.at} />,
+                    }}
+                  />
+                ))}
+              </Table>
+            </MemberSection>
           ) : null}
-        </VStack>
+        </DisclosureGroup>
       </VStack>
     </>
   );

@@ -125,12 +125,13 @@ filters as they were (`docs/Features/page-sheet.md`).
     by name or email, narrowed by role and by chips (Has permissions, New this week,
     Notifications off), ordered from its headings. The database finds, narrows, orders and
     counts (`member_directory`), and the role, the narrowing and the order are kept in the
-    address. Nothing is edited in a row. A row opens the member's sheet: for a developer its
-    snapshot (`member-snapshot.tsx`, `member_snapshot`: last seen, devices, questions to
-    SubmissionAI, reading in the last 30 days, the app versions the account reports), its facts
-    from the registry (`_frame/member-fields.tsx`), what it may edit beyond its role, and folded
-    parts that each say what they hold (Last seen, Devices, Notifications, AI usage, Permissions,
-    Role changes); counts and moments only, never what was read, searched or asked. An admin
+    address. Nothing is edited in a row. A row opens the member's card. Developers see when the
+    member was last seen and 30 days of reading time and SubmissionAI questions
+    (`member-snapshot.tsx`, `member_snapshot`). The first group shows recent activity, devices
+    and app versions, notification settings, delivery failures and today's AI allowance.
+    Open a row for details. Activity shows counts and times only, never what someone read,
+    searched or asked. The second group holds account details including the bio
+    (`_frame/member-fields.tsx`), permissions and changes to access and role. An admin
     edits a fact through `set_member`, which refuses the last admin's demotion, an admin's own
     role and a person ranked above the caller (`mayEdit`). Religion is a fact no one but the
     person changes (`set_religion`). A new piece of metadata is one registry entry, a column, and

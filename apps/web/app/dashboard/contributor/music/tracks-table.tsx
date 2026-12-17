@@ -8,7 +8,6 @@ import {
   HStack,
   Pill,
   PlusGlyph,
-  SearchField,
   Table,
   TableRow,
   Text,
@@ -17,6 +16,7 @@ import {
 import { useState } from "react";
 import { dayOf } from "../../../../lib/format";
 import { EditOnly } from "../../_frame/edit-access";
+import { TableSearch } from "../../_frame/table-search";
 import { TrailAside } from "../../_frame/tool-panel";
 import { ranked, useOrder } from "../../_frame/use-order";
 
@@ -88,7 +88,7 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
         <EditOnly>
           <ButtonLink variant="primary" href={addHref}>
             <PlusGlyph aria-hidden />
-            Track
+            Add track
           </ButtonLink>
         </EditOnly>
       </TrailAside>
@@ -110,14 +110,12 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
         toolbar={
           tracks.length ? (
             <VStack className="w-full" spacing="sm">
-              <VStack width="sheet" className="w-full">
-                <SearchField
-                  value={query}
-                  onChange={setQuery}
-                  placeholder="Title or artist"
-                  aria-label="Find a track by its title or its artist"
-                />
-              </VStack>
+              <TableSearch
+                value={query}
+                onChange={setQuery}
+                placeholder="Title or artist"
+                aria-label="Find a track by its title or its artist"
+              />
               <ChipGroup label="State" visibleLabel>
                 {NARROWINGS.map((n) => {
                   const held = tracks.filter(n.holds).length;

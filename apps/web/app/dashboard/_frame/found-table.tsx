@@ -1,8 +1,9 @@
 "use client";
 
-import { SearchField, Table, TableRow, VStack } from "@ws/ui";
+import { Table, TableRow } from "@ws/ui";
 import { useState } from "react";
 import { count } from "../../../lib/format";
+import { TableSearch } from "./table-search";
 import { type Order, ranked, useOrder } from "./use-order";
 
 /** A named thing with one figure, as a found table lists it. */
@@ -68,14 +69,12 @@ export function FoundTable({
       ]}
       toolbar={
         rows.length > WORTH_FINDING ? (
-          <VStack width="sheet" className="w-full">
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder={`Find among ${count(rows.length)}`}
-              aria-label={`Find in ${label}`}
-            />
-          </VStack>
+          <TableSearch
+            value={query}
+            onChange={setQuery}
+            placeholder={`Find among ${count(rows.length)}`}
+            aria-label={`Find in ${label}`}
+          />
         ) : undefined
       }
       empty={rows.length ? "None by that name." : empty}

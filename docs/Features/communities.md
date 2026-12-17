@@ -94,7 +94,8 @@ of the record sheet:
   order by a grip (`sorted-area.tsx`, `reorder_communities`). A search narrows the places, with
   reordering off while searching. A place the viewer holds on its own carries a You manage pill,
   and one not yet published a quiet Not public pill.
-  + Community, at the trail's end, adds one by typing a city that Google suggests and places.
+  Add community opens a city search with suggestions from Google. Add online group asks for
+  a name and platform. Both open the new listing so the editor can add details.
 - Contacts and Locations: every record under each region, with the communities it serves
   (`contacts-by-region.tsx`, `addresses-by-region.tsx`, `represents.tsx`). A record with
   communities in two regions is under both.

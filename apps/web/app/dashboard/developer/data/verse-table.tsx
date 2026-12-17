@@ -6,7 +6,6 @@ import {
   ChevronGlyph,
   HStack,
   Pill,
-  SearchField,
   Select,
   Spacer,
   Table,
@@ -17,6 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { plural } from "../../../../lib/format";
+import { TableSearch } from "../../_frame/table-search";
 import { type ChapterChoice, chapterHref, dataHref, type VerseLine, verseHref } from "./reads";
 
 /**
@@ -93,14 +93,12 @@ export function VerseTable({
               go(typed);
             }}
           >
-            <VStack width="sheet" className="w-full">
-              <SearchField
-                value={typed}
-                onChange={setTyped}
-                placeholder="Go to 2:255, or find words"
-                aria-label="Go to a verse by its key, or find verses by their English words"
-              />
-            </VStack>
+            <TableSearch
+              value={typed}
+              onChange={setTyped}
+              placeholder="Go to 2:255, or find words"
+              aria-label="Go to a verse by its key, or find verses by their English words"
+            />
           </form>
           <HStack spacing="sm">
             <Select

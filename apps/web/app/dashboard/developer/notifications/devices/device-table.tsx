@@ -1,19 +1,10 @@
 "use client";
 
-import {
-  Chip,
-  ChipGroup,
-  HStack,
-  Pill,
-  SearchField,
-  Table,
-  TableRow,
-  TextLink,
-  VStack,
-} from "@ws/ui";
+import { Chip, ChipGroup, HStack, Pill, Table, TableRow, TextLink, VStack } from "@ws/ui";
 import { useState } from "react";
 import { count as n } from "../../../../../lib/format";
 import { When } from "../../../_frame/local-time";
+import { TableSearch } from "../../../_frame/table-search";
 import { memberHref } from "../../../organization/members/links";
 import { DeviceState } from "../device-state";
 import { deviceHref } from "../links";
@@ -97,14 +88,12 @@ export function DeviceTable({
         rows.length ? (
           <VStack className="w-full">
             <HStack className="w-full">
-              <VStack width="sheet" className="min-w-0 flex-1">
-                <SearchField
-                  value={query}
-                  onChange={setQuery}
-                  placeholder="Find a device"
-                  aria-label="Find a device by name or owner"
-                />
-              </VStack>
+              <TableSearch
+                value={query}
+                onChange={setQuery}
+                placeholder="Find a device"
+                aria-label="Find a device by name or owner"
+              />
             </HStack>
             <ChipGroup label="Kind" visibleLabel>
               {kinds.map((k) => (

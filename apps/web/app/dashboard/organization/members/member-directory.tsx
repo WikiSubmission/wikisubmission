@@ -4,13 +4,11 @@ import { atLeast, ROLES, type Role } from "@ws/db";
 import {
   Avatar,
   BrandGlyph,
-  Chip,
-  ChipGroup,
   GlobeGlyph,
   HStack,
   NamedCell,
   Pill,
-  SearchField,
+  Select,
   Table,
   TableRow,
   Text,
@@ -36,6 +34,7 @@ import { count as n } from "../../../../lib/format";
 import { JoinedWith } from "../../_frame/joined-with";
 import { When } from "../../_frame/local-time";
 import { PermissionPills } from "../../_frame/permission-pills";
+import { TableSearch } from "../../_frame/table-search";
 import { findMembers } from "./actions";
 import { memberHref } from "./links";
 import type { MemberPage } from "./reads";
@@ -53,7 +52,7 @@ interface Search {
 
 /**
  * Everyone with an account, a page at a time from the server: the field finds a name or an email
- * and sortable column headings order them (newest, last seen, by name); chips narrow them to a role,
+ * and sortable column headings order them (newest, last seen, by name); filters narrow them to a role,
  * each with how many hold it, and to the accounts with permissions, the ones new this week or the
  * ones whose devices take no notifications. The table lists the matches with their role, which
  * carries what they edit beyond it in the same field, their community and when each was last seen, so the list is read without opening anyone; a row opens the member's
@@ -84,7 +83,7 @@ export function MemberDirectory({
     else url.searchParams.delete(key);
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
   };
-  const chooseRole = (role: Role | "all") => keep("role", role === "all" ? null : role);
+
   // The unnarrowed first page, which the layout already read.
   const plain = role === "all" && !show && sort === MEMBER_SORTS[0].id;
   const [query, setQuery] = useState("");
@@ -269,36 +268,51 @@ export function MemberDirectory({
       toolbar={
         <VStack className="w-full">
           <HStack className="w-full">
-            <VStack width="sheet" className="min-w-0 flex-1">
-              <SearchField
-                value={query}
-                onChange={setQuery}
-                placeholder="Find a member"
-                aria-label="Find a member by name or email"
-              />
-            </VStack>
+            <TableSearch
+              value={query}
+              onChange={setQuery}
+              placeholder="Find by name or email"
+              aria-label="Find a member by name or email"
+            />
           </HStack>
-          <ChipGroup label="Role" visibleLabel>
-            <Chip selected={role === "all"} count={everyone} onClick={() => chooseRole("all")}>
-              Everyone
-            </Chip>
-            {[...ROLES].reverse().map((r) => (
-              <Chip key={r} selected={role === r} count={counts[r]} onClick={() => chooseRole(r)}>
-                {label(r)}
-              </Chip>
-            ))}
-          </ChipGroup>
-          <ChipGroup label="Show" visibleLabel>
-            {MEMBER_SHOWS.map((s) => (
-              <Chip
-                key={s.id}
-                selected={show === s.id}
-                onClick={() => keep("show", show === s.id ? null : s.id)}
+          <HStack wrap spacing="sm">
+            <Select
+              aria-label="Role"
+              value={role === "all" ? "" : role}
+              onChange={(event) => keep("role", event.currentTarget.value || null)}
+            >
+              <option value="">All roles ({n(everyone)})</option>
+              {[...ROLES].reverse().map((r) => (
+                <option key={r} value={r}>
+                  {label(r)} ({n(counts[r])})
+                </option>
+              ))}
+            </Select>
+            <Select
+              aria-label="Show members"
+              value={show ?? ""}
+              onChange={(event) => keep("show", event.currentTarget.value || null)}
+            >
+              <option value="">All members</option>
+              {MEMBER_SHOWS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+            {role !== "all" || show ? (
+              <TextButton
+                onClick={() => {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("role");
+                  url.searchParams.delete("show");
+                  window.history.replaceState(null, "", url);
+                }}
               >
-                {s.label}
-              </Chip>
-            ))}
-          </ChipGroup>
+                Clear filters
+              </TextButton>
+            ) : null}
+          </HStack>
         </VStack>
       }
       footer={

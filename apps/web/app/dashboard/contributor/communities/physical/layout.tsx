@@ -37,8 +37,9 @@ export default async function PhysicalLayout({ children }: { children: ReactNode
     <EditGate concern="communities" asksInList>
       <TrailAside>
         <AddRecord
-          label="Community"
+          label="Add community"
           field="City"
+          note="Choose a city from the suggestions. You can add locations and contacts next."
           placeholder="Los Angeles"
           suggest={suggestAddresses}
           primary

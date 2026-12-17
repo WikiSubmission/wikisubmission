@@ -19,6 +19,7 @@ function AddRecordControl({
   label,
   field,
   placeholder,
+  note,
   choice,
   suggest,
   glyph = false,
@@ -27,9 +28,10 @@ function AddRecordControl({
 }: {
   /** The button's words: "Add a contact". */
   label: string;
-  /** The dialog's title: "Name". */
+  /** The field's name: "Name". */
   field: string;
   placeholder?: string;
+  note?: string;
   /** Matches for what is typed, from the server or a list in hand. */
   suggest?: (query: string) => Promise<Suggested[]>;
   /** The small form, with the plus leading the label, for a group's action beneath its list. */
@@ -81,7 +83,8 @@ function AddRecordControl({
       <FieldDialog
         open={open}
         onClose={() => setOpen(false)}
-        title={field}
+        title={label}
+        note={note ?? (label === field ? undefined : field)}
         canSave={(suggest ? shown : draft).trim().length > 0}
         busy={pending}
         error={why}

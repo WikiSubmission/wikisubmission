@@ -28,7 +28,7 @@ import { plural } from "../../../lib/format";
 import { NeedList } from "./need-list";
 import { OverviewFigure } from "./overview-figure";
 import { type Insight, type OverviewState, overviewState } from "./overview-reads";
-import { OverviewSwitcher } from "./overview-switcher";
+import { OverviewGroups, OverviewSwitcher } from "./overview-switcher";
 import { Group, TabMain } from "./tab-page";
 import { TrendCard } from "./trend-card";
 
@@ -54,7 +54,7 @@ export async function OverviewPage({
   const title = only ? (shown[0]?.title ?? OVERVIEW.title) : OVERVIEW.title;
   return (
     <TabMain>
-      <VStack spacing="lg" className="flex-1">
+      <VStack spacing="md" className="flex-1">
         <Breadcrumbs
           heading
           items={
@@ -64,12 +64,14 @@ export async function OverviewPage({
           }
         />
         {only ? (
-          <>
+          <OverviewGroups>
             <Attention needs={needs} />
             {shown.map((group) => (
-              <GroupBody key={group.id} group={group} state={state} viewer={viewer} />
+              <Group key={group.id} id={`overview-${group.id}`} title="Sections">
+                <GroupBody group={group} state={state} viewer={viewer} />
+              </Group>
             ))}
-          </>
+          </OverviewGroups>
         ) : (
           <OverviewSwitcher
             allNeeds={needs.length ? <Attention needs={needs} /> : null}

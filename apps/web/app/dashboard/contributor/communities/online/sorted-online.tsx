@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Failure } from "../../../../../components/failure";
 import { useDragOrder } from "../../../_frame/drag-order";
 import { useEditAccess } from "../../../_frame/edit-access";
+import { TrailAside } from "../../../_frame/tool-panel";
 import { reorderOnline } from "../actions/online";
 import { isPlatform, type Online, platformLabel } from "../fields";
 import { onlineHref } from "../links";
@@ -85,7 +86,7 @@ export function SortedOnline({
         ))}
       </Table>
       {order.why ? <Failure why={order.why} /> : null}
-      {rows.length ? add : null}
+      {rows.length ? <TrailAside>{add}</TrailAside> : null}
     </VStack>
   );
 }

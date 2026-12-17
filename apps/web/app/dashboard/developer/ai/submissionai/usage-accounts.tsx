@@ -1,9 +1,10 @@
 "use client";
 
-import { SearchField, Table, TableRow, VStack } from "@ws/ui";
+import { Table, TableRow } from "@ws/ui";
 import { useState } from "react";
 import { count } from "../../../../../lib/format";
 import { When } from "../../../_frame/local-time";
+import { TableSearch } from "../../../_frame/table-search";
 import { type Order, ranked, useOrder } from "../../../_frame/use-order";
 import { memberHref } from "../../../organization/members/links";
 
@@ -93,14 +94,12 @@ export function UsageAccounts({
       ]}
       toolbar={
         accounts.length > 8 ? (
-          <VStack width="sheet" className="w-full">
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder="Find an account"
-              aria-label="Find an account by name or email"
-            />
-          </VStack>
+          <TableSearch
+            value={query}
+            onChange={setQuery}
+            placeholder="Find an account"
+            aria-label="Find an account by name or email"
+          />
         ) : null
       }
       footer={footer}

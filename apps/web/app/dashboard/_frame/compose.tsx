@@ -86,6 +86,7 @@ export function useSteps() {
     picking: step === "audience" && picking,
     setPicking,
     next: STEPS[at + 1]?.id,
+    nextTitle: STEPS[at + 1]?.title,
     back: STEPS[at - 1]?.id,
     go: (s: Step) => {
       setPicking(false);
@@ -155,6 +156,7 @@ export function useFlow<S extends string>(steps: StepList<S>, done: Record<S, bo
     step,
     go: setStep,
     next: steps[at + 1]?.id,
+    nextTitle: steps[at + 1]?.title,
     back: steps[at - 1]?.id,
     open: (s: S) =>
       steps
@@ -186,6 +188,7 @@ export function StepButtons<S extends string>({
     setPicking: (picking: boolean) => void;
     back: S | undefined;
     next: S | undefined;
+    nextTitle: string | undefined;
     go: (step: S) => void;
   };
   ready: boolean;
@@ -210,8 +213,8 @@ export function StepButtons<S extends string>({
         cancel
       )}
       {next ? (
-        <Button variant="primary" disabled={!ready} onClick={() => go(next)}>
-          Next
+        <Button variant="primary" disabled={pending || !ready} onClick={() => go(next)}>
+          Next: {steps.nextTitle}
         </Button>
       ) : (
         children

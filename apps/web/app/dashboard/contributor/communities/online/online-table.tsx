@@ -13,8 +13,10 @@ export async function OnlineTable() {
   const names = Object.fromEntries(places.map((c) => [c.id, c.name]));
   const add = (
     <AddRecord
-      label="Add a group"
+      primary
+      label="Add online group"
       field="Name"
+      note="Enter the group name and choose a platform. You can add contact details next."
       placeholder="Submitters Discord"
       choice={{
         label: "Platform",

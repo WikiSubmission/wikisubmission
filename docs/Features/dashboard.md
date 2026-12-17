@@ -30,8 +30,8 @@ Each section has a glyph no other section has.
 - The sidebar, on a desk, is one flat column beneath the site navbar: the Overview, then each
   group's name, which opens that group's overview, and each section a row beneath. It holds its
   place while the panel scrolls (the site's footer is left off dashboard addresses), never opens
-  or shifts under the pointer, and scrolls when it outgrows the window. A section's pages are
-  chosen in the panel, not the sidebar.
+  or shifts under the pointer, and scrolls when it outgrows the window. A section with several pages has a menu beside its name. It links directly to
+  the pages the viewer can open. The panel keeps its page switcher.
 - On a phone, the bar names the dashboard and the current section. The picker opens a
   sheet with the same groups, each overview named for its group.
 - People with work sections can use Find a page in the sidebar or phone sheet. It matches
@@ -46,7 +46,9 @@ Each section has a glyph no other section has.
 
 The Overview says where things stand before anything is opened (`_frame/overview-page.tsx`). A
 segmented control switches between all groups and one group, using the figures already loaded;
-a group's own address opens the page narrowed to it.
+a group's own address opens the page narrowed to it. Alternating bands separate the groups,
+starting with Needs attention when present. Dashboard sections built with `Group` open by
+default. The accent chevron beside each title folds the section, including its actions.
 
 - Needs attention counts the issues shown and appears only when there are any. Each row opens where it is
   seen to (`_frame/need-list.tsx`). It is derived on every load from the sections' own reads
@@ -99,7 +101,12 @@ away.
 
 Beside the title an eye says what the viewer may do on the tool, from the registry's `minimum`
 and `changes`: "Can view and edit" or "Can view only", then the roles that open and edit it.
-Pages every member opens go without it.
+The eye also names the permission that can open a page or allow changes and shows which
+areas or records the viewer can edit. Account pages open to everyone omit it.
+
+Table searches share `_frame/table-search.tsx`, with a common width and a label specific to
+each list. In Members, Clear filters resets both menus and keeps the search and sort order.
+When adding a track, work, announcement or alert, the Next button names the following step.
 
 Changing sections or tools starts the page at the top and replaces the panel with its loading
 star; the finished panel replaces that in one step, and the site's page fade stays off dashboard
@@ -122,7 +129,7 @@ filters as they were (`docs/Features/page-sheet.md`).
   (`ACCOUNT_SECTIONS`).
 - Members holds Accounts (developer) and Team (contributor).
   - Accounts (`/dashboard/organization/members`): everyone with an account as one table, found
-    by name or email, narrowed by role and by chips (Has permissions, New this week,
+    by name or email, narrowed by role and a second menu (Has permissions, New this week,
     Notifications off), ordered from its headings. The database finds, narrows, orders and
     counts (`member_directory`), and the role, the narrowing and the order are kept in the
     address. Nothing is edited in a row. A row opens the member's card with their religion and

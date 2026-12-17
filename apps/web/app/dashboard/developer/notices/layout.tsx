@@ -20,7 +20,7 @@ export default async function NoticesLayout({ children }: { children: ReactNode 
   const add = (
     <ButtonLink variant="primary" href={newNoticeHref()}>
       <PlusGlyph aria-hidden />
-      Alert
+      Add alert
     </ButtonLink>
   );
   return (

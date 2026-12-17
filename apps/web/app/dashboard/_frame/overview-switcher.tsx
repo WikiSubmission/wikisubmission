@@ -15,7 +15,7 @@ export function OverviewSwitcher({
   const current = groups.find((group) => group.id === selected);
 
   return (
-    <VStack spacing="lg">
+    <VStack spacing="md">
       <HStack className="min-w-0">
         <Segmented aria-label="Overview groups">
           <SegmentedItem
@@ -37,17 +37,28 @@ export function OverviewSwitcher({
           ))}
         </Segmented>
       </HStack>
-      {current ? (
-        <>
-          {current.needs}
-          {current.content}
-        </>
-      ) : (
-        <>
-          {allNeeds}
-          {groups.map((group) => group.content)}
-        </>
-      )}
+      <OverviewGroups>
+        {current ? (
+          <>
+            {current.needs}
+            {current.content}
+          </>
+        ) : (
+          <>
+            {allNeeds}
+            {groups.map((group) => group.content)}
+          </>
+        )}
+      </OverviewGroups>
     </VStack>
+  );
+}
+
+/** Count only the visible sections, since the attention list may be empty. */
+export function OverviewGroups({ children }: { children: ReactNode }) {
+  return (
+    <div className="[&>section]:p-md md:[&>section]:p-lg [&>section:nth-of-type(odd)]:bg-band">
+      {children}
+    </div>
   );
 }

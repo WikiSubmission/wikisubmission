@@ -1,8 +1,9 @@
 "use client";
 
-import { SearchField, Table, TableRow, Text, VStack } from "@ws/ui";
+import { Table, TableRow, Text } from "@ws/ui";
 import { useState } from "react";
 import { count } from "../../../../../../../../../lib/format";
+import { TableSearch } from "../../../../../../../_frame/table-search";
 
 interface Passage {
   id: string;
@@ -31,14 +32,12 @@ export function PassageTable({ passages }: { passages: Passage[] }) {
       ]}
       toolbar={
         passages.length > 8 ? (
-          <VStack width="sheet" className="w-full">
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder="Find words in a passage"
-              aria-label="Find words in a passage"
-            />
-          </VStack>
+          <TableSearch
+            value={query}
+            onChange={setQuery}
+            placeholder="Find words in a passage"
+            aria-label="Find words in a passage"
+          />
         ) : null
       }
       {...(needle ? { footer: `${count(shown.length)} of ${count(passages.length)}` } : {})}

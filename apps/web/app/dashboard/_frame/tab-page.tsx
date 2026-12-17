@@ -1,4 +1,4 @@
-import { cn, HStack, Text, VStack } from "@ws/ui";
+import { cn, Disclosure, HStack, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 
 /**
@@ -14,12 +14,7 @@ export function TabMain({ className, children }: { className?: string; children:
   );
 }
 
-/**
- * A titled part of a page: the heading with a mark right after it where one says something of the
- * whole group, what it holds, and beneath that the group's own action (its Add), on a line of its
- * own. Nothing stands at the heading's far edge, where a control reads as a property of the
- * heading, and no sentence stands under it: what the group is shows in what it holds.
- */
+/** Keep each section open until the reader folds it. Its actions stay with its contents. */
 export function Group({
   id,
   title,
@@ -36,15 +31,23 @@ export function Group({
   children: ReactNode;
 }) {
   return (
-    <VStack as="section" aria-labelledby={id} spacing="md" className="min-w-0">
-      <HStack spacing="xs" className="min-w-0">
-        <Text as="h2" id={id} font="heading">
-          {title}
-        </Text>
-        {mark}
-      </HStack>
-      {children}
-      {action ? <HStack spacing="sm">{action}</HStack> : null}
-    </VStack>
+    <section aria-labelledby={id} className="min-w-0">
+      <Disclosure
+        defaultOpen
+        heading="h2"
+        headingFont="heading"
+        summary={
+          <>
+            <span id={id}>{title}</span>
+            {mark}
+          </>
+        }
+      >
+        <VStack spacing="md" className="min-w-0 pt-md">
+          {children}
+          {action ? <HStack spacing="sm">{action}</HStack> : null}
+        </VStack>
+      </Disclosure>
+    </section>
   );
 }

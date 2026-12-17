@@ -114,8 +114,7 @@ function accessWords(
   gate: Gate | undefined,
 ): string {
   const role = roleLabel(viewer.role);
-  if (tool.changes && !atLeast(viewer.role, tool.changes))
-    return `Editing takes ${roleLabel(tool.changes)} or above. You are ${role}.`;
+  if (tool.changes && !atLeast(viewer.role, tool.changes)) return `Your role is ${role}.`;
   const concern = gate?.concern;
   if (!concern || atLeast(viewer.role, "developer"))
     return gate?.readOnly ? `You view this as ${role}.` : `You edit all of this as ${role}.`;
@@ -141,19 +140,39 @@ function accessWords(
  */
 function Access({ tool, gate }: { tool: Tool; gate: Gate | undefined }) {
   const { viewer } = useViewer();
-  if (!viewer || tool.minimum === "member") return null;
+  if (!viewer || (!tool.changes && !gate && atLeast("member", tool.minimum))) return null;
   const readOnly = gate?.readOnly ?? false;
   const edits = !readOnly && (!tool.changes || atLeast(viewer.role, tool.changes));
   const state = edits ? "Can view and edit" : "Can view only";
+  const view =
+    tool.grant && isConcern(tool.grant)
+      ? `${roleLabel(tool.minimum)} or higher, or permission for ${CONCERNS[tool.grant].title}`
+      : `${roleLabel(tool.minimum)} or higher`;
+  const concern = gate?.concern;
+  const edit =
+    concern && isConcern(concern)
+      ? `${roleLabel("developer")} or higher, or permission for ${CONCERNS[concern].title}`
+      : `${roleLabel(tool.changes ?? tool.minimum)} or higher`;
   const words = accessWords(viewer, tool, gate);
   return (
-    <Hint glyph={<EyeGlyph aria-hidden color="tertiary" />} label={`${state}. ${words}`}>
+    <Hint
+      glyph={<EyeGlyph aria-hidden color="tertiary" />}
+      label={`${state}. View: ${view}. Edit: ${edit}. ${words}`}
+    >
       <VStack spacing="xs" alignment="leading">
         <Pill tone={edits ? "success" : "quiet"}>
           {edits ? <CheckGlyph aria-hidden /> : <EyeGlyph aria-hidden />}
           {state}
         </Pill>
-        <Text font="subhead">{words}</Text>
+        <Text font="subhead">
+          <strong>View</strong> · {view}
+        </Text>
+        <Text font="subhead">
+          <strong>Edit</strong> · {edit}
+        </Text>
+        <Text font="caption" color="secondary">
+          {words}
+        </Text>
       </VStack>
     </Hint>
   );

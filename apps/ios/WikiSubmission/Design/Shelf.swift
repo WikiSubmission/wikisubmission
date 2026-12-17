@@ -43,8 +43,9 @@ enum ShelfSize {
   /// Tiles: one and two thirds to a phone, so a tile reads at a glance and the next invites the
   /// swipe; three to a phone on its side, four to an iPad (`shelf-lg`).
   case tiles
-  /// Smaller tiles: a little over two to a phone, four on its side, six to an iPad, where the tiles
-  /// stand in rows and many are to be seen at once (the site's `regular` shelf).
+  /// Smaller tiles: a tile's own share of a phone, where a smaller one broke its name mid-word,
+  /// four on its side, six to an iPad, where the tiles stand in rows and many are to be seen at
+  /// once (the site's `regular` shelf).
   case compactTiles
   /// Posters: a little over two to a phone, four on its side, five to an iPad, as a row of Apple
   /// TV's titles stands, the next one's edge inviting the swipe.
@@ -66,7 +67,7 @@ enum ShelfSize {
     case (.tiles, .narrow): 1.65
     case (.tiles, .medium): 3
     case (.tiles, .wide): 4
-    case (.compactTiles, .narrow): 2.4
+    case (.compactTiles, .narrow): 1.65
     case (.compactTiles, .medium): 4
     case (.compactTiles, .wide): 6
     case (.covers, .narrow): 2.15

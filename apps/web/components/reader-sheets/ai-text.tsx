@@ -161,6 +161,10 @@ export function inline(
       <TextLink key={s.at} href={s.href} target="_blank" rel="noreferrer">
         {s.label}
       </TextLink>
+    ) : s.kind === "link" ? (
+      <TextLink key={s.at} href={s.href} target="_blank" rel="noreferrer">
+        {s.href}
+      </TextLink>
     ) : s.kind === "note" ? (
       <Note key={s.at} number={s.number} source={notes.get(s.number)} state={state} />
     ) : s.kind === "issue" ? (

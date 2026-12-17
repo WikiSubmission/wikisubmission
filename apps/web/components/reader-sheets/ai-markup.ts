@@ -15,6 +15,8 @@ export type Span =
   | { kind: "verse"; at: number; chapter: number; verse: number; label: string }
   | { kind: "appendix"; at: number; number: number; label: string }
   | { kind: "work"; at: number; href: string; label: string }
+  /** An address written out in a work's text, "https://example.org/page": a link to it. */
+  | { kind: "link"; at: number; href: string }
   /** A footnote: the number of the source the claim before it rests on (`AiSource.footnote`). */
   | { kind: "note"; at: number; number: number }
   /**
@@ -54,21 +56,33 @@ const KEYS = new RegExp(KEY, "g");
  * a claim for the source it rests on. Then an issue by its month, "November 2017 issue", which the
  * answer writes for a newsletter it cites (`issueSource`).
  */
-const INLINE = new RegExp(
-  [
-    String.raw`\*\*(.+?)\*\*`,
-    String.raw`(?<![*\w])\*(?![\s*])([^*\n]+?)(?<!\s)\*(?![*\w])`,
-    String.raw`(?<!\w)_(?![\s_])([^_\n]+?)(?<!\s)_(?!\w)`,
-    String.raw`\((${KEY}(?:\s*[,;]\s*${KEY})*)\)`,
-    String.raw`\[(${KEY})\]`,
-    String.raw`(?<![\w:./\u2013-])(${KEY})(?!\w|:\d|\.\d)`,
-    String.raw`\b(Appendix\s+(\d{1,2}))\b`,
-    String.raw`\[([^\]\n]+)\]\((/library/work/[^\s()]+)\)`,
-    `([${SUPERSCRIPTS}]+)`,
-    String.raw`\b((${MONTHS}\s+\d{4})\s+issue)\b`,
-  ].join("|"),
-  "g",
-);
+const PATTERNS = [
+  String.raw`\*\*(.+?)\*\*`,
+  String.raw`(?<![*\w])\*(?![\s*])([^*\n]+?)(?<!\s)\*(?![*\w])`,
+  String.raw`(?<!\w)_(?![\s_])([^_\n]+?)(?<!\s)_(?!\w)`,
+  String.raw`\((${KEY}(?:\s*[,;]\s*${KEY})*)\)`,
+  String.raw`\[(${KEY})\]`,
+  String.raw`(?<![\w:./\u2013-])(${KEY})(?!\w|:\d|\.\d)`,
+  String.raw`\b(Appendix\s+(\d{1,2}))\b`,
+  String.raw`\[([^\]\n]+)\]\((/library/work/[^\s()]+)\)`,
+  `([${SUPERSCRIPTS}]+)`,
+  String.raw`\b((${MONTHS}\s+\d{4})\s+issue)\b`,
+];
+const INLINE = new RegExp(PATTERNS.join("|"), "g");
+/**
+ * The same, and an address written out: a work's text names its sources by their addresses, where
+ * an answer never writes one. What follows an address in its sentence is not part of it
+ * (`addressOf`).
+ */
+const INLINE_LINKED = new RegExp([...PATTERNS, String.raw`(https?://[^\s<>"]+)`].join("|"), "g");
+
+/** An address as written, without the sentence's punctuation after it or a parenthesis closed around it. */
+const addressOf = (written: string) => {
+  let href = written.replace(/[.,;:!?'"\u2019\u201d\]]+$/, "");
+  while (href.endsWith(")") && !href.includes("("))
+    href = href.slice(0, -1).replace(/[.,;:!?]+$/, "");
+  return href;
+};
 
 /** The books of the Bible and their usual short forms. */
 const BOOKS =
@@ -164,11 +178,16 @@ function citation(m: RegExpMatchArray, at: number): Span[] | null {
  * One line's runs: bold and italics kept, cited verses as verses. In a passage that is the
  * Bible's (`scriptureOf`), only a key in brackets or after the Quran's name is a verse.
  */
-export function spansOf(text: string, scripture: "quran" | "bible" = "quran"): Span[] {
+export function spansOf(
+  text: string,
+  scripture: "quran" | "bible" = "quran",
+  /** Whether an address written out is a link: a work's text, never an answer. */
+  linked = false,
+): Span[] {
   const bible = scripture === "bible";
   const spans: Span[] = [];
   let last = 0;
-  for (const m of text.matchAll(INLINE)) {
+  for (const m of text.matchAll(linked ? INLINE_LINKED : INLINE)) {
     const at = m.index;
     const inner = m[1] ?? m[2] ?? m[3];
     if (inner !== undefined) {
@@ -176,9 +195,16 @@ export function spansOf(text: string, scripture: "quran" | "bible" = "quran"): S
       add(spans, {
         kind: m[1] !== undefined ? "strong" : "em",
         at,
-        spans: spansOf(inner, scripture),
+        spans: spansOf(inner, scripture, linked),
       });
       last = at + m[0].length;
+      continue;
+    }
+    if (m[14] !== undefined) {
+      const href = addressOf(m[14]);
+      add(spans, { kind: "text", text: text.slice(last, at) });
+      add(spans, { kind: "link", at, href });
+      last = at + href.length;
       continue;
     }
     const bare = m[6];
@@ -344,9 +370,11 @@ export const spanText = (spans: Span[]): string =>
         ? s.text
         : s.kind === "verse" || s.kind === "appendix" || s.kind === "work" || s.kind === "issue"
           ? s.label
-          : s.kind === "note"
-            ? ""
-            : spanText(s.spans),
+          : s.kind === "link"
+            ? s.href
+            : s.kind === "note"
+              ? ""
+              : spanText(s.spans),
     )
     .join("");
 

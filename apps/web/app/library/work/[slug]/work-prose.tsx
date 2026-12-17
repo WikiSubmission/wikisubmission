@@ -60,7 +60,7 @@ function TablePart({ part, scripture }: { part: Part; scripture: "quran" | "bibl
     const cells = body.map((r) => r[k] ?? "").filter(Boolean);
     return cells.length > 0 && cells.every((c) => FIGURE.test(c));
   });
-  const cell = (c: string) => inline(spansOf(tidy(c), scripture), plainState);
+  const cell = (c: string) => inline(spansOf(tidy(c), scripture, true), plainState);
   return (
     <div id={`part-${part.position}`}>
       <DocumentTable
@@ -102,7 +102,8 @@ const EVEN = "text-wrap";
  * topic's account reads, its main headings at
  * the title's size with room above each and a step down beneath them, its quotations inset
  * behind a hairline, its lists, and every verse or appendix it names a link that opens in the
- * verse sheet, as SubmissionAI's answers are set. Each part keeps its `part-N` anchor, where a
+ * verse sheet, as SubmissionAI's answers are set; an address it writes out is a link too, opened
+ * in a new tab. Each part keeps its `part-N` anchor, where a
  * citation lands.
  */
 export function WorkProse({ parts }: { parts: readonly Part[] }) {
@@ -110,7 +111,8 @@ export function WorkProse({ parts }: { parts: readonly Part[] }) {
   // A study of the Bible (a page of Problems in Christianity) cites the Bible with its bare keys,
   // and the Quran only in brackets or by name.
   const scripture = scriptureOf(parts.map((p) => p.body));
-  const words = (part: Part) => inline(spansOf(tidy(part.body), scripture), plainState);
+  // An address the text writes out is a link, as the app's text makes it.
+  const words = (part: Part) => inline(spansOf(tidy(part.body), scripture, true), plainState);
   // A page's text was read from a PDF with its lines broken where the page broke them: the
   // lines are joined back into their paragraph, and each new page is named where it begins.
   let page: string | null = null;
@@ -197,7 +199,7 @@ export function WorkProse({ parts }: { parts: readonly Part[] }) {
         color="primary"
         className={EVEN}
       >
-        {inline(spansOf(tidy(joined(group.part.body)), scripture), plainState)}
+        {inline(spansOf(tidy(joined(group.part.body)), scripture, true), plainState)}
       </Text>
     ) : (
       <Text

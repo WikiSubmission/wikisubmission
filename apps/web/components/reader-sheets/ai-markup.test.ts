@@ -304,3 +304,27 @@ test("an issue named by its month is the way to the cited issue of that date", (
   );
   assert.equal(issueSource("December 2021", sources), undefined);
 });
+
+test("an address a work's text writes out is a link, and an answer's stays as written", () => {
+  const links = (text: string) =>
+    spansOf(text, "quran", true).flatMap((s) => (s.kind === "link" ? [s.href] : []));
+  assert.deepEqual(links("https://sunnah.com/bukhari:3455\nhttps://sunnah.com/ibnmajah:2871"), [
+    "https://sunnah.com/bukhari:3455",
+    "https://sunnah.com/ibnmajah:2871",
+  ]);
+  // What ends its sentence, or closes a parenthesis around it, is not the address's.
+  assert.deepEqual(links("See https://example.org/a/2:255. Then (https://example.org/b)."), [
+    "https://example.org/a/2:255",
+    "https://example.org/b",
+  ]);
+  assert.deepEqual(links("At https://en.wikipedia.org/wiki/Caliph_(title), and 2:255."), [
+    "https://en.wikipedia.org/wiki/Caliph_(title)",
+  ]);
+  const text = "See https://example.org/a. Then 2:255.";
+  assert.equal(spanText(spansOf(text, "quran", true)), text);
+  assert.deepEqual(labels(spansOf(text, "quran", true)), ["2:255"]);
+  assert.equal(
+    spansOf("See https://example.org/a.").some((s) => s.kind === "link"),
+    false,
+  );
+});

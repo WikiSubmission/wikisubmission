@@ -375,9 +375,9 @@ export async function answerFromLibrary(
         "",
         // Said here, beside the question, as well as in the system prompt: this is where the
         // passages' own labels are freshest, and an answer that read them last opened on them.
-        'State each point as what is so, then its number: the number is the credit. No sentence opens on a work, an issue, an author, a footnote or an appendix, and none says what one holds, notes, concludes, adds, explains, points out or works out further ("The translation\'s footnote to 2:178 holds that", "Appendix 37 works this out further", "Appendix 37 also holds that", "The Submitters Perspective of May 1988 notes that"). Write the point alone: "A convicted thief must make full restitution to the victim [2]." Several points from one work are several plain sentences, each with its number. Name a work in a sentence only where the reader asked about that work, where a quote\'s words must be someone\'s, or where two works differ. There, name it as the passage does: an issue of the newsletter by its month and year, a book, article or recording by its title, Dr. Khalifa\'s own writing as his, never "a newsletter" or "the newsletter" alone, which names nothing a reader can open.',
+        told.sources,
         positions.length
-          ? `The first ${positions.length === 1 ? "passage is a position" : `${positions.length} passages are positions`} WikiSubmission's editors reviewed: a statement of what the work teaches, with the words that establish it and whose they are. Where one bears on the question, build on it: state what it holds as what is so and cite it by its number as any passage. Where you quote its words, they are whose they are marked: his own from his own work, a verse the Quran's, the newsletter's the newsletter's and never his. Never call it a position or say it was reviewed.`
+          ? `The first ${positions.length === 1 ? "passage is a position" : `${positions.length} passages are positions`} WikiSubmission's editors reviewed: a statement of what the work teaches, with the words that establish it and whose they are. ${told.positions}`
           : "",
         reader
           ? `The reader reads the Quran in ${reader.language}, so a verse's card shows it in ${reader.language}. A verse given here in English alone is shown with no words marked.`

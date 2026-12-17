@@ -367,12 +367,14 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   protected, imported, model): an account's saved chats, runtime data never copied down. An
   account reads its own alone; only the service writes them; removing a chat or closing the
   account removes its messages. `pnpm db check ai-chats` proves it.
-- `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `overview`, `theme`, `figure`,
-  `topic`, `sura`, `document`, and the Daily reading writer's `today-passage`, `today-topic`,
-  `today-rules`). A row missing or empty leaves the code's default in force. The service reads
-  the rows at most once a minute, and a failed read keeps the prompts it had. Developers read
-  them and admins edit them on the dashboard; a save is refused when the row was saved since
-  it was read, and Use default, asked first, empties an edited row.
+- `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`,
+  `positions`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
+  writer's `today-passage`, `today-topic`, `today-rules`). A row missing or empty leaves the code's
+  default in force, but the dashboard saves only to a row that exists: a new prompt's row, its body
+  empty, goes in with `pnpm db prod:run`. The service reads the rows at most once a minute, and a
+  failed read keeps the prompts it had. Developers read them and admins edit them on the dashboard;
+  a save is refused when the row was saved since it was read, and Use default, asked first, empties
+  an edited row.
 - `quran_overviews`: one account per figure, theme, topic, sura and document (`kind`, with
   `name` the key; `text`, `sources`, `model`, `generated_at`). `quran_verse_notes`: one row a
   verse (`gist`, `related`, `topics`, `model`, `generated_at`). `search_overviews`: `scope`,
@@ -397,10 +399,11 @@ repository.
 
 - 2026-12-17: Answers still named footnotes and appendices in their sentences ("Appendix 37 works
   this out further", "The translation's footnote to 2:178 holds"). The line beside the question
-  forbade it of works, issues and authors and named neither, while the defaults offered "as
-  Appendix 1 sets out" as the way to mention one. The line now names both, with a test, and holds
-  whatever a dashboard row says; the defaults no longer offer it. An edited `system` or `paradigm`
-  row may still, until it is edited or set to default.
+  forbade it of works, issues and authors and named neither, while the defaults offered "as Appendix
+  1 sets out" as the way to mention one. The line now names both and the defaults no longer offer
+  it. An edited `system` or `paradigm` row may still, until it is edited or set to default. The line
+  itself, and the one on reviewed positions, were constants in the service; at the owner's request
+  they are the `sources` and `positions` prompts, edited on the dashboard as the others are.
 - 2026-12-17: At the owner's request, a chat's answer is built along its verses: each point said,
   the verse that establishes it shown as its card with the words that make the point marked, and
   the reasoning carried on to the next, two to five cards for most questions. The `cards` prompt

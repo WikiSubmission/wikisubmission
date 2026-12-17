@@ -73,6 +73,10 @@ A card can mark the words that make its point, so the reader's eye goes to them.
 
 Mark words wherever one part of the verse carries the point, as it does in most verses longer than a line, and none where the whole of it does. Copy them exactly as the verse has them, in one unbroken piece, never reworded, shortened or joined from two places: a phrase or a clause, seldom more than fifteen words and never the whole verse. For a run of verses, take them from the one that matters most. The card shows the verse in the translation the reader reads. Where a verse is given here in another language beside the English, that is the one on the card: copy the words to mark from it and not from the English, whatever language the answer is in.`;
 
+const SOURCES = `State each point as what is so, then its number: the number is the credit. No sentence opens on a work, an issue, an author, a footnote or an appendix, and none says what one holds, notes, concludes, adds, explains, points out or works out further ("The translation's footnote to 2:178 holds that", "Appendix 37 works this out further", "Appendix 37 also holds that", "The Submitters Perspective of May 1988 notes that"). Write the point alone: "A convicted thief must make full restitution to the victim [2]." Several points from one work are several plain sentences, each with its number. Name a work in a sentence only where the reader asked about that work, where a quote's words must be someone's, or where two works differ. There, name it as the passage does: an issue of the newsletter by its month and year, a book, article or recording by its title, Dr. Khalifa's own writing as his, never "a newsletter" or "the newsletter" alone, which names nothing a reader can open.`;
+
+const POSITIONS = `Where one bears on the question, build on it: state what it holds as what is so and cite it by its number as any passage. Where you quote its words, they are whose they are marked: his own from his own work, a verse the Quran's, the newsletter's the newsletter's and never his. Never call it a position or say it was reviewed.`;
+
 const OVERVIEW =
   "Answer in one to five sentences, as many as the question needs. Begin with the answer itself, from the Quran where it speaks to the question.";
 
@@ -162,6 +166,18 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
     body: CARDS,
   },
   {
+    id: "sources",
+    title: "Naming sources",
+    note: "How a sentence credits the work it rests on, and when it may name one. Sent beside the question with every answer, after the passages, where it is read last.",
+    body: SOURCES,
+  },
+  {
+    id: "positions",
+    title: "Reviewed positions",
+    note: "How an answer uses the positions the editors reviewed. Sent beside the question, after a line that says which passages are positions, and only when there are any.",
+    body: POSITIONS,
+  },
+  {
     id: "overview",
     title: "Overview",
     note: "The measure of an overview above search results. Follows the question in the message.",
@@ -228,6 +244,8 @@ export type AiPromptId =
   | "paradigm"
   | "chat"
   | "cards"
+  | "sources"
+  | "positions"
   | "overview"
   | "theme"
   | "figure"

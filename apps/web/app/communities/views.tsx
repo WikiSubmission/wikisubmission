@@ -1,10 +1,20 @@
 "use client";
 
 import { isLive, siteGroups } from "@ws/site";
-import { HStack, Segmented, SegmentedItem, Shell, Spacer } from "@ws/ui";
+import {
+  GlyphButton,
+  GridGlyph,
+  HStack,
+  ListGlyph,
+  Segmented,
+  SegmentedItem,
+  Shell,
+  Spacer,
+} from "@ws/ui";
 import { usePathname } from "next/navigation";
 import { BarTrail, type TrailStep } from "../../components/bar-trail";
 import { CommunitiesSearch } from "../../components/communities/communities-search";
+import { PLACE_VIEWS, type PlaceView, usePlaceView } from "../../lib/communities/place-view";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
 
 /**
@@ -22,7 +32,8 @@ export const VIEWS = (siteGroups.find((g) => g.id === "community")?.links ?? [])
  * link, as a site-map group's bar shows its trail: Communities, the area, the country where the
  * area holds many, the vicinity a place shares, and the page itself last, in the first ink. The
  * trail has the bar's room (`BarTrail`), and the communities' search ends the bar on every page as
- * a button (`CommunitiesSearch`).
+ * a button (`CommunitiesSearch`). On the places, before the search, the choice of cards or rows
+ * (`PlaceViews`).
  */
 export function CommunitiesBar({
   trails,
@@ -54,11 +65,56 @@ export function CommunitiesBar({
                 ))}
               </Segmented>
               <Spacer />
+              {selected ? null : <PlaceViews />}
             </>
           )}
           <CommunitiesSearch entries={entries} />
         </HStack>
       </Shell>
     </div>
+  );
+}
+
+const PLACE_VIEW_NAMES: Record<PlaceView, string> = { grid: "Grid", list: "List" };
+const PLACE_VIEW_GLYPHS: Record<PlaceView, typeof GridGlyph> = {
+  grid: GridGlyph,
+  list: ListGlyph,
+};
+
+/**
+ * Cards or rows for the places, as the Topics page chooses its view: two glyphs in a capsule on
+ * a desk, and on a phone the one glyph of the view it turns to, so the bar keeps its room.
+ */
+function PlaceViews() {
+  const [view, setView] = usePlaceView();
+  const other: PlaceView = view === "grid" ? "list" : "grid";
+  const Other = PLACE_VIEW_GLYPHS[other];
+  return (
+    <>
+      <Segmented role="radiogroup" aria-label="How the places are shown" className="max-md:hidden">
+        {PLACE_VIEWS.map((v) => {
+          const Glyph = PLACE_VIEW_GLYPHS[v];
+          return (
+            <SegmentedItem
+              key={v}
+              as="button"
+              selected={view === v}
+              aria-label={PLACE_VIEW_NAMES[v]}
+              onClick={() => setView(v)}
+            >
+              <Glyph aria-hidden />
+            </SegmentedItem>
+          );
+        })}
+      </Segmented>
+      <GlyphButton
+        variant="glass"
+        aria-label={other === "grid" ? "Show as a grid" : "Show as a list"}
+        onClick={() => setView(other)}
+        className="md:hidden"
+      >
+        <Other aria-hidden />
+      </GlyphButton>
+    </>
   );
 }

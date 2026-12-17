@@ -14,6 +14,7 @@ import {
   nearIds,
   ownFirst,
 } from "../../lib/communities/near";
+import { usePlaceView } from "../../lib/communities/place-view";
 import { areaSummary, placed } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
@@ -67,7 +68,8 @@ function byCountry(
  * says its country in place of its state. The places within a drive of
  * the city lead it with the Nearby pill. Each area's title folds its places away and opens them
  * again under the accent chevron at its end, as the app's region headings do. Every area starts
- * open, so a reader sees every place without a tap.
+ * open, so a reader sees every place without a tap. Listed (`usePlaceView`), each row of cards is
+ * a panel of rows instead, in the same order.
  */
 export function NearAreas({
   areas,
@@ -85,6 +87,9 @@ export function NearAreas({
   vicinities: readonly Vicinity[];
 }) {
   const here = useHere(kept, signedIn);
+  // Cards or rows, as the Communities bar sets it.
+  const [view] = usePlaceView();
+  const list = view === "list";
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const all = areas.flatMap((a) => a.rows);
   const near = new Set(nearIds(all, here));
@@ -137,6 +142,7 @@ export function NearAreas({
                   near={near}
                   own={own}
                   vicinities={vicinities}
+                  list={list}
                 />
               ))
             ) : (
@@ -150,6 +156,7 @@ export function NearAreas({
                 near={near}
                 own={own}
                 vicinities={vicinities}
+                list={list}
               />
             )}
           </VStack>

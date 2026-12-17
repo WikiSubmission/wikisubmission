@@ -1,7 +1,8 @@
 import type { GeometryTone } from "@ws/ui";
-import { Shelf, Text, VStack } from "@ws/ui";
+import { List, Shelf, Text, VStack } from "@ws/ui";
 import { useId } from "react";
 import { CommunityTile } from "../../components/communities/community-tile";
+import { PlaceRow } from "../../components/communities/place-row";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { listedPlaces } from "../../lib/communities/vicinities";
@@ -11,7 +12,8 @@ import { listedPlaces } from "../../lib/communities/vicinities";
  * country's, its name a group's heading (`titled`) where the area holds another beside it. An
  * area of many (the Middle East) is one row of every place in it, with no heading, each card
  * saying its country in place of its state (`named`). The way to every place in the area is the
- * link in the sentence under the area's title.
+ * link in the sentence under the area's title. Listed (`list`), the same places are rows in one
+ * panel under the same heading.
  */
 export function CountryShelf({
   name,
@@ -22,6 +24,7 @@ export function CountryShelf({
   near,
   own,
   vicinities,
+  list = false,
 }: {
   /** What the row holds, by name: a country, or the area where the row is all of it. */
   name: string;
@@ -36,6 +39,8 @@ export function CountryShelf({
   own?: string | null | undefined;
   /** The wider places, under which the communities that name one stand as one tile. */
   vicinities: readonly Vicinity[];
+  /** The places as rows rather than a shelf of cards. */
+  list?: boolean;
 }) {
   const id = useId();
   const places = listedPlaces(rows, vicinities);
@@ -47,29 +52,39 @@ export function CountryShelf({
             {name}
           </Text>
         ) : null}
-        <Shelf label={name} size="extraLarge">
-          {places.map((p) =>
-            p.kind === "vicinity" ? (
-              <VicinityTile
-                key={p.vicinity.id}
-                vicinity={p.vicinity}
-                members={p.members}
-                tone={tone}
-                near={p.members.some((c) => near?.has(c.id))}
-                yours={p.members.some((c) => c.id === own)}
-              />
-            ) : (
-              <CommunityTile
-                key={p.community.id}
-                community={p.community}
-                tone={tone}
-                near={near?.has(p.community.id) ?? false}
-                yours={p.community.id === own}
-                named={named}
-              />
-            ),
-          )}
-        </Shelf>
+        {list ? (
+          <List as="ul" aria-label={name}>
+            {places.map((p) => (
+              <li key={p.kind === "vicinity" ? p.vicinity.id : p.community.id}>
+                <PlaceRow place={p} near={near} own={own} named={named} />
+              </li>
+            ))}
+          </List>
+        ) : (
+          <Shelf label={name} size="extraLarge">
+            {places.map((p) =>
+              p.kind === "vicinity" ? (
+                <VicinityTile
+                  key={p.vicinity.id}
+                  vicinity={p.vicinity}
+                  members={p.members}
+                  tone={tone}
+                  near={p.members.some((c) => near?.has(c.id))}
+                  yours={p.members.some((c) => c.id === own)}
+                />
+              ) : (
+                <CommunityTile
+                  key={p.community.id}
+                  community={p.community}
+                  tone={tone}
+                  near={near?.has(p.community.id) ?? false}
+                  yours={p.community.id === own}
+                  named={named}
+                />
+              ),
+            )}
+          </Shelf>
+        )}
       </VStack>
     </section>
   );

@@ -182,11 +182,19 @@ as the list scrolls.
   city, nearest first, then the rest of the reader's own country nearest first, then the rest in
   the order a keeper set (`nearFirst`, `lib/communities/order.ts`). No row ends on See all,
   on the site or in the apps: the link in the area's sentence is the way to every place in it.
-  In the apps the link and the list button raise
+  In the apps the link raises
   one sheet of every community (`CommunitySearch`): a search field, All and each area as a choice
   beneath it, opened on the area asked for, each community a row with its
   picture where a flag had stood on every row, as the suras' sheet sets each sura beside its
-  painting; the list button and Explore's search open it on All.
+  painting; Explore's search opens it on All.
+- The places show as cards or as rows, chosen by two glyphs in the bar as Topics chooses its view:
+  in the Communities bar beside its search on the site (`PlaceViews` in `views.tsx`, one glyph
+  turning to the other on a phone), in the bar on the apps (`TileLayoutItem`, the Segmented in
+  `StackBar`). The choice is kept on the device (`ws.communities.view` on the site and on iOS,
+  `communities_view` on Android). As rows, each country's shelf is its places' rows under the same
+  name, in the same order, each its picture, its name, where it is, and the seal or Nearby
+  (`PlaceRow` on the site in a panel, `CommunityLine` and `PlaceLine` in the apps, the rows the
+  sheet of every community sets).
   The page's own search, for places and groups online, is a button in its bar whose field stays
   as the list scrolls (`barSearch`, `BarSearch`).
 - A vicinity's communities stand together as one tile where the first of them stood
@@ -423,6 +431,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the places can be shown as rows, on the site and in both
+  apps. The apps' list button, which raised the sheet of every community on All, gave way to the
+  choice, since the rows now stand on the page; the area's link still raises the sheet.
 - 2026-12-17: At the owner's request, the apps' Communities page opens its search from the bar, in
   a field that stays as the list scrolls.
 - 2026-12-17: At the owner's request, a vicinity's page has Also nearby, on the site and in both

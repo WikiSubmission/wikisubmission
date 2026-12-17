@@ -31,7 +31,8 @@ const SHUT = {
  * behind it and the way back and the page's name open at its leading side. It is one row
  * throughout, so nothing on it is swapped for a copy. Pinned, its controls move to the center, or
  * stay beside the name (`pinned`). On a phone the name is left out, and the search waits behind its
- * glyph and takes the row while it is in use.
+ * glyph and takes the row while it is in use; where finding is the page's work (`stacked`) it keeps a
+ * row of its own beneath the controls instead, and both rows pin.
  */
 export function PinnedBar({
   label,
@@ -40,6 +41,7 @@ export function PinnedBar({
   controls,
   search,
   pinned: place = "leading",
+  stacked = false,
   content,
   children,
 }: {
@@ -50,6 +52,8 @@ export function PinnedBar({
   controls: ReactNode;
   search: ReactNode;
   pinned?: keyof typeof OPEN;
+  /** On a phone, the search open on a row of its own rather than behind its glyph. */
+  stacked?: boolean;
   /** The content the bar heads, for `toHead`. */
   content: RefObject<HTMLDivElement | null>;
   children: ReactNode;
@@ -101,6 +105,7 @@ export function PinnedBar({
             finding ? "flex md:grid" : "grid",
             turn,
             pinned ? OPEN[place] : SHUT[place],
+            stacked && "max-md:h-auto max-md:grid-cols-[minmax(0,1fr)]",
           )}
         >
           <div
@@ -112,7 +117,7 @@ export function PinnedBar({
                 ? "grid-cols-[minmax(0,1fr)]"
                 : "grid-cols-[minmax(0,0fr)]",
               !pinned && "opacity-0",
-              finding && "max-md:hidden",
+              (finding || stacked) && "max-md:hidden",
             )}
           >
             <div className="flex min-w-0 overflow-hidden">
@@ -138,18 +143,30 @@ export function PinnedBar({
               )}
             </div>
           </div>
-          <div className={cn("flex min-w-0", finding && "max-md:hidden")}>{controls}</div>
+          <div
+            className={cn(
+              "flex min-w-0",
+              finding && "max-md:hidden",
+              stacked && "max-md:h-hit max-md:items-center",
+            )}
+          >
+            {controls}
+          </div>
           <HStack
             spacing="sm"
-            className={cn("min-w-0 flex-1 justify-end ps-sm", finding && "max-md:ps-0")}
+            className={cn(
+              "min-w-0 flex-1 justify-end ps-sm",
+              (finding || stacked) && "max-md:ps-0",
+              stacked && "max-md:h-hit",
+            )}
           >
             <div
               ref={searching}
-              className={cn("w-full min-w-0 md:w-sidebar", !finding && "max-md:hidden")}
+              className={cn("w-full min-w-0 md:w-sidebar", !finding && !stacked && "max-md:hidden")}
             >
               {search}
             </div>
-            {finding ? (
+            {stacked ? null : finding ? (
               <TextButton font="label-sm" className="md:hidden" onClick={() => setFinding(false)}>
                 Cancel
               </TextButton>

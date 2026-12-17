@@ -4,7 +4,6 @@ import {
   Button,
   CoverLink,
   EmptyState,
-  GlyphButton,
   Grid,
   GridGlyph,
   HStack,
@@ -119,12 +118,13 @@ export function TopicDirectory({
     </Button>
   ) : null;
   const order = (
-    <Segmented role="radiogroup" aria-label="Order of the topics">
+    <Segmented role="radiogroup" aria-label="Order of the topics" className="max-md:flex-1">
       {(Object.keys(TOPIC_SORTS) as TopicSort[]).map((s) => (
         <SegmentedItem
           key={s}
           as="button"
           selected={sort === s}
+          className="max-md:flex-1 max-md:px-xs"
           onClick={() => {
             setSort(s);
             keep("sort", s === "statements" ? null : s);
@@ -137,7 +137,7 @@ export function TopicDirectory({
     </Segmented>
   );
   const views = (
-    <Segmented role="radiogroup" aria-label="How the topics are shown">
+    <Segmented role="radiogroup" aria-label="How the topics are shown" className="shrink-0">
       {(["grid", "list"] as const).map((v) => (
         <SegmentedItem
           key={v}
@@ -156,18 +156,12 @@ export function TopicDirectory({
     <PinnedBar
       label="Topics"
       title="Topics"
+      stacked
       controls={
-        <HStack spacing="sm">
+        // On a phone the two fill the row, the orders sharing what the views leave.
+        <HStack spacing="sm" className="max-md:w-full">
           {order}
-          <div className="flex max-md:hidden">{views}</div>
-          {/* A phone's row has room for the one press that turns the page to its other view. */}
-          <GlyphButton
-            className="md:hidden"
-            aria-label={view === "grid" ? "Show as a list" : "Show as a grid"}
-            onClick={() => show(view === "grid" ? "list" : "grid")}
-          >
-            {view === "grid" ? <ListGlyph aria-hidden /> : <GridGlyph aria-hidden />}
-          </GlyphButton>
+          {views}
         </HStack>
       }
       search={

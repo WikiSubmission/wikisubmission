@@ -218,7 +218,7 @@ export function Page({
           className={cn(
             // One depth with a picture or without, so a title does not move between sibling pages.
             // It deepens a shade to its foot, where the content opens on the page ground.
-            "page-head py-section-sm md:pt-section-md",
+            "page-head pt-section-md pb-section-sm",
             (backdrop || picture) && BACKDROP_HOST,
             // A picture is media: floating glass over it turns clear, with white ink. Until it
             // has loaded the header is the plain band, its words in the page's inks.

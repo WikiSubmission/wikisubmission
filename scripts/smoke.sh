@@ -140,7 +140,6 @@ expect 404 /library/file/nope
 expect 404 /library/file/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
 expect 404 /library/file/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b -I
 expect 200 /scripture --link /quran
-expect 200 /media --link /music
 expect 200 /nonprofit
 expect 200 /apps
 expect 200 /contact
@@ -307,6 +306,8 @@ expect 200 "/email/unsubscribe/one-click?token=nope" -X POST -H "Host: web.wikis
 # The old site's addresses land on their homes here (`apps/web/lib/old-site/`); one with none is
 # a 404, above.
 redirects 308 /support "$BASE/contact"
+# Media's address is kept for the archive, and leads to Music until then.
+redirects 307 /media "$BASE/music"
 redirects 308 /appendices/1 "$BASE/quran/appendices/1"
 # Asked on www., an old address lands on its home in one step, not two.
 redirects 308 /appendices/1 "https://wikisubmission.org/quran/appendices/1" -H "Host: www.wikisubmission.org"

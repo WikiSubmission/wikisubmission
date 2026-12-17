@@ -53,6 +53,8 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   closes as it leaves, and from the keyboard on Down Arrow with the word focused. The groups come from `barItems` in
   `packages/site/src/index.ts`. A group also stands for its footer-only subgroups, so Nonprofit
   is current on the policies under Legal.
+- A group that is one page (Music) goes straight to it: no panel opens, and the phone's menu and the
+  footer show it once.
 - The panel shows the group's live links as tiles. Communities also lists its areas
   (`listedAreas` in `apps/web/lib/communities`). The root layout starts that read without waiting
   for it. The main links show immediately, and the area rows appear when ready. A failed area

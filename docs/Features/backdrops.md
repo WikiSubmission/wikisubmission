@@ -41,7 +41,7 @@ Three hairline backdrops and a library of drawn scenes, chosen by name. A Sectio
   faint on the far, so the spin has a direction, held at twice the site's strength
   (`prominence`). Either draws no frames while scrolled past, and keeps moving while its page
   scrolls.
-- Web: the landing page's opening section carries the meridians; the Quran front page's title band (`apps/web/app/quran/_explore/hero.tsx`) carries the flourish, as a shared chat's header does, placed as a band with the fade; a `Page` header carries one when it names it (the Library the shelves, Communities the town, Donate the lantern, Music and Media the echo, Practices the dawn, a shared chat and Scripture the flourish, the rest the meridians); a prophet's page opens on a band carrying the dots. The Apps link preview card (`apps/web/lib/meta/card.tsx`) draws the meridians as standalone SVG.
+- Web: the landing page's opening section carries the meridians; the Quran front page's title band (`apps/web/app/quran/_explore/hero.tsx`) carries the flourish, as a shared chat's header does, placed as a band with the fade; a `Page` header carries one when it names it (the Library the shelves, Communities the town, Donate the lantern, Music the echo, Practices the dawn, a shared chat and Scripture the flourish, the rest the meridians); a prophet's page opens on a band carrying the dots. The Apps link preview card (`apps/web/lib/meta/card.tsx`) draws the meridians as standalone SVG.
 
 The app's onboarding has its own drawing. The welcome opens the door onto the passage. Later
 scenes ease into each other. The light stays strongest above and toward the trailing edge so the

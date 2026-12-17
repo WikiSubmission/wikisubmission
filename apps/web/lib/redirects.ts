@@ -1,7 +1,7 @@
 /**
- * Every permanent redirect the site answers, read by `redirects()` in `next.config.ts`. Kept here
- * so the table can be read and tested without the framework. Next answers each with a 308, which
- * keeps the method, and carries the query over.
+ * Every redirect the site answers, read by `redirects()` in `next.config.ts`. Kept here
+ * so the table can be read and tested without the framework. Next answers each with a 308, or a 307
+ * where it is not `permanent`; either keeps the method, and carries the query over.
  */
 
 import { site } from "@ws/site";
@@ -10,7 +10,8 @@ import { OLD_SITE_REDIRECTS } from "./old-site/redirects.ts";
 export interface Redirect {
   source: string;
   destination: string;
-  permanent: true;
+  /** False for an address that waits for a page of its own: a 307, which nothing keeps. */
+  permanent: boolean;
   has?: Array<{ type: "host"; value: string } | { type: "query"; key: string; value?: string }>;
 }
 
@@ -72,6 +73,8 @@ const PATHS: Redirect[] = [
   // claim, still land.
   { source: "/quran/topics", destination: "/topics", permanent: true },
   { source: "/quran/topics/:slug", destination: "/topics/:slug", permanent: true },
+  // Media is Music alone until the archive is built, so the address is kept for it.
+  { source: "/media", destination: site.music, permanent: false },
   // The word a person types for help: every way to reach us is the Contact page.
   { source: "/support", destination: site.contactPage, permanent: true },
   // The old site's addresses, apart from the site's own (`old-site/`).

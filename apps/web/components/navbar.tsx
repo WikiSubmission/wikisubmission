@@ -50,6 +50,9 @@ const MENU = "site-menu";
 /** How long the pointer rests on a group before its panel opens, and leaves before it closes. */
 const HOVER_OPEN_MS = 120;
 const HOVER_CLOSE_MS = 220;
+/** A group that is one page (Music): its word goes there, with no panel that would hold it alone. */
+const onePage = (href: string | undefined, links: SiteLink[]) =>
+  links.length === 1 && links[0]?.href === href;
 const quickHrefs = new Set(quickLinks.map((link) => link.href));
 
 /** The bar's controls a keyboard can reach, in order: the mark, the groups, the glyphs. */
@@ -217,12 +220,14 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
             <ul className="hidden flex-1 items-center justify-center gap-md lg:flex xl:gap-lg">
               {barItems.map((entry) => {
                 const within = entry.within.some(isCurrent);
+                const panels = !onePage(entry.href, entry.links);
                 return (
                   <li
                     key={entry.id}
                     className="flex items-center"
                     onPointerEnter={(event) => {
-                      if (event.pointerType === "mouse") hoverOpen(entry.id, event.currentTarget);
+                      if (panels && event.pointerType === "mouse")
+                        hoverOpen(entry.id, event.currentTarget);
                     }}
                     onPointerLeave={(event) => {
                       if (event.pointerType === "mouse") hoverClose();
@@ -240,7 +245,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
                           return;
                         const link = event.currentTarget;
-                        if (event.key === "ArrowDown") {
+                        if (event.key === "ArrowDown" && panels) {
                           event.preventDefault();
                           if (active === entry.id) {
                             hovered.current = false;
@@ -256,9 +261,13 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                         closeAll();
                         links[(links.indexOf(link) + step + links.length) % links.length]?.focus();
                       }}
-                      aria-controls={MENU}
-                      aria-expanded={active === entry.id}
-                      aria-keyshortcuts="ArrowDown"
+                      {...(panels
+                        ? {
+                            "aria-controls": MENU,
+                            "aria-expanded": active === entry.id,
+                            "aria-keyshortcuts": "ArrowDown",
+                          }
+                        : {})}
                       className={item}
                     >
                       {entry.label}
@@ -419,7 +428,12 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                     const home = barItems.find((entry) => entry.id === group.id)?.href;
                     return (
                       <VStack key={group.id} spacing="xs">
-                        <Text as="h2" font="caption" color="tertiary">
+                        <Text
+                          as="h2"
+                          font="caption"
+                          color="tertiary"
+                          hidden={onePage(home, group.links)}
+                        >
                           {home ? (
                             <NavLink
                               href={home}

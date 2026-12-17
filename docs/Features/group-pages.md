@@ -4,8 +4,9 @@ The website has a page for each group in the navigation. Update this file when t
 
 ## What it is
 
-Scripture and Media are directories. Scripture opens the Quran and offers passages by topic.
-Media opens Music.
+Scripture is a directory: it opens the Quran and offers passages by topic.
+Music is a group of one page, so its word in the navbar goes straight to `/music`.
+`/media`, the page it will share once the archive is built, redirects there for now (a 307).
 Nonprofit at `/nonprofit` shows everything in the group as large cards, each with a name and
 description, and adds when each document last changed and the organization's
 particulars. Donate and Contact are also listed in Nonprofit, after Bylaws, and then the policies
@@ -16,10 +17,9 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 - `packages/site/src/index.ts`: `home` on a `SiteGroup`, the group's page. A test holds it to a
   path of its own that no other group and none of its links share.
 - `apps/web/components/group-directory.tsx`: `GroupDirectory`, the shared directory cards.
-- `apps/web/app/scripture/page.tsx`, `apps/web/app/media/page.tsx` and
-  `apps/web/app/nonprofit/page.tsx`: the pages.
+- `apps/web/app/scripture/page.tsx` and `apps/web/app/nonprofit/page.tsx`: the pages.
 - `apps/web/lib/site-groups.ts`: `homedGroup`, a group by id with its page, which fails the build
-  when the site map loses either. Scripture, Media, Nonprofit and the scripture bar read it.
+  when the site map loses either. Scripture, Nonprofit and the scripture bar read it.
 - `apps/web/lib/legal.ts`: `LEGAL_INDEX`, Nonprofit's page, which the documents' trails open on.
 - `apps/web/next.config.ts`: `/legal` redirects to `/nonprofit`.
 
@@ -29,7 +29,7 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
   It draws from topics with published passages. The Topics heading opens the full directory.
   If no passages are available, the shelf stays hidden and the Quran remains available.
 - Each live destination gets one card with its name and description from the site map.
-  Reading shortcuts stay on the Quran page. Tracks and artists stay on Music.
+  Reading shortcuts stay on the Quran page.
 - Each card uses a `TileLink` door on its tone with the pixels drifting behind its words
   (`TileField`), the tones taken in order so
   neighbors differ: the name in `title`, its description beneath, and an optional line at the foot. A
@@ -41,7 +41,7 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 - The footer titles the group with its page on a desk and lists it first, as Overview, in the
   phone's folded group. The legal documents and Donate share a section bar that links back to the group.
 - The pages-sitemap lists every group's page. `apps/web/app/site-routes.test.ts` fails when a
-  group's page has no route, and the smoke suite checks the `/legal` redirect and looks for links to the Quran, Music and a Library work inside the main content of their pages.
+  group's page has no route, and the smoke suite checks the `/legal` and `/media` redirects and looks for links to the Quran and a Library work inside the main content of their pages.
 
 ## What it stores
 
@@ -53,4 +53,7 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, the navbar's Media is Music, straight to its page, and
+  `/media` redirects there until the catalogue grows. The redirect is temporary, so no browser or
+  search engine keeps it.
 - 2026-12-11: Scripture and Media list destinations. A new site map entry appears when it goes live.

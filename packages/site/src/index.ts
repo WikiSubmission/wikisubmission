@@ -212,10 +212,12 @@ const groups: SiteGroup[] = [
     ],
   },
   {
-    id: "media",
-    label: "Media",
-    description: "Recitations, talks, and music.",
-    home: "/media",
+    // Media's own page waits for the archive: until then its address leads to Music, and the group is
+    // Music alone.
+    id: "music",
+    label: "Music",
+    description: "Tracks from the community, by artist and by genre.",
+    bar: { label: "Music", href: site.music, status: "live" },
     links: [
       {
         label: "Archive",

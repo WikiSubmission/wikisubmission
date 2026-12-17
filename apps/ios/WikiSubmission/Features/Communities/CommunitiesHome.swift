@@ -1148,6 +1148,8 @@ struct CommunitiesHome: View {
   /// The words typed in the field the bar's button opens; while it holds any, the list is what they find.
   @State private var query = ""
   @State private var searching = false
+  /// The places as cards on shelves or as rows, as the site's Communities bar offers them.
+  @AppStorage(Preferences.Key.communityLayout) private var layout: TileLayout = .grid
   private let store = LocalStore.shared
 
   /// The sheet of every community as a caller raises it: on the region it was showing, by area
@@ -1237,16 +1239,33 @@ struct CommunitiesHome: View {
                   : [(title: region.title, items: grouped.flatMap { $0 })]
                 ForEach(shelves, id: \.title) { row in
                   let items = row.items
-                  VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+                  if layout == .list {
+                    // As rows, the sheet of every community's, under the same country name.
                     if own, shelves.count > 1 {
                       Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
-                        .padding(.horizontal, margin)
+                        .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: 0, trailing: WSTokens.Space.pageMargin))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                     }
-                    shelf(items, near: nearIDs, named: !own)
+                    ForEach(Community.listed(items)) { listed in
+                      CommunityLine(listed: listed, near: nearIDs, own: session.profile?.communityID, named: !own) {
+                        router.show(.community($0))
+                      }
+                      .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: WSTokens.Space.pageMargin))
+                      .listRowBackground(Color.clear)
+                    }
+                  } else {
+                    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+                      if own, shelves.count > 1 {
+                        Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
+                          .padding(.horizontal, margin)
+                      }
+                      shelf(items, near: nearIDs, named: !own)
+                    }
+                    .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: 0, bottom: WSTokens.Space.md, trailing: 0))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                   }
-                  .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: 0, bottom: WSTokens.Space.md, trailing: 0))
-                  .listRowSeparator(.hidden)
-                  .listRowBackground(Color.clear)
                 }
               }
             }
@@ -1277,10 +1296,9 @@ struct CommunitiesHome: View {
     .navigationBarTitleDisplayMode(.inline)
     .barSearch(text: $query, isOpen: $searching, prompt: "City, region or country")
     .toolbar {
-      // Every community as one list by region, opened on All, the sheet Explore's search raises.
-      ToolbarItem(placement: .topBarTrailing) {
-        Button("All communities", systemImage: "list.bullet") { directory = Directory() }
-          .disabled(physical.value == nil)
+      // The places as cards or as rows, while they are what is shown.
+      if kind == .physical {
+        TileLayoutItem(layout: $layout, label: "How the places are shown")
       }
       BarSearchItem("Search communities", isOpen: $searching)
     }

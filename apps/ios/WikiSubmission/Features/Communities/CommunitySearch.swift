@@ -153,22 +153,37 @@ struct CommunitySearch: View {
     .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
   }
 
-  /// A community, or a vicinity with the ones it holds, as a row. `named`, in a region of many
-  /// countries, says its country where it would say its state, as its card does.
-  @ViewBuilder private func row(_ listed: Community.Listed, near: Set<String>, named: Bool) -> some View {
+  /// A community, or a vicinity with the ones it holds, as a row.
+  private func row(_ listed: Community.Listed, near: Set<String>, named: Bool) -> some View {
+    CommunityLine(listed: listed, near: near, own: own, named: named, open: pick)
+  }
+}
+
+/// A community, or a vicinity with the ones it holds, as a row, in the sheet of every community and
+/// on Communities as rows: the picture, the name with where it is beneath, and Selected (the card's
+/// seal) or Nearby before the chevron. `named`, in a region of many countries, says its country
+/// where it would say its state, as its card does. A vicinity of one place opens that place itself.
+struct CommunityLine: View {
+  let listed: Community.Listed
+  let near: Set<String>
+  let own: String?
+  var named = false
+  let open: (String) -> Void
+
+  var body: some View {
     switch listed {
     case .community(let community):
       line(
         picture: community.picture, title: community.city,
         place: named ? community.countryName : community.state,
         near: near.contains(community.id), yours: community.id == own
-      ) { pick(community.id) }
+      ) { open(community.id) }
     case .vicinity(let vicinity, let members):
       line(
         picture: vicinity.picture ?? members.first { $0.picture != nil }?.picture,
         title: vicinity.title, place: Community.vicinityWhere(members),
         near: members.contains { near.contains($0.id) }, yours: members.contains { $0.id == own }
-      ) { pick(members.count == 1 ? members[0].id : vicinity.id) }
+      ) { open(members.count == 1 ? members[0].id : vicinity.id) }
     }
   }
 

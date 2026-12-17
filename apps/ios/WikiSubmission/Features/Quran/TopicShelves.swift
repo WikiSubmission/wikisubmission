@@ -313,14 +313,6 @@ struct TopicTile: View {
   }
 }
 
-/// How every topic is shown, as the site's directory offers it: tiles, or rows. Kept on the phone.
-enum TopicLayout: String, CaseIterable {
-  case grid, list
-
-  var title: String { self == .grid ? String(localized: "Grid") : String(localized: "List") }
-  var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
-}
-
 /// Every topic of the Library, as the site's `/topics` shows them: the most discussed first, as the
 /// tiles Explore draws, two to a row on a phone held upright and four on a wide screen
 /// (`screenWidth`), or from the bar's picker as rows, each over the opening of its account and with
@@ -331,7 +323,7 @@ enum TopicLayout: String, CaseIterable {
 struct TopicsView: View {
   @Environment(Router.self) private var router
   @Environment(\.screenWidth) private var width
-  @AppStorage(Preferences.Key.topicLayout) private var layout: TopicLayout = .grid
+  @AppStorage(Preferences.Key.topicLayout) private var layout: TileLayout = .grid
   @State private var topics: Loadable<[LibraryAPI.Topic]> = .idle
   /// Each subject's opening, by slug, beneath its name; read beside the list, never holding it up.
   @State private var lines: [String: String] = [:]
@@ -360,7 +352,7 @@ struct TopicsView: View {
     .barSearch(text: $query, isOpen: $searching, prompt: "Find a topic")
     .navigationTitle("Topics")
     .toolbar {
-      TopicLayoutItem(layout: $layout)
+      TileLayoutItem(layout: $layout, label: "How the topics are shown")
       BarSearchItem("Find a topic", isOpen: $searching)
     }
     .task { if topics.value == nil { await load() } }
@@ -403,30 +395,6 @@ struct TopicsView: View {
     } catch {
       topics = .failed(error.loadMessage)
     }
-  }
-}
-
-/// Tiles or rows, in the bar: the two as glyphs in the site's track (`Segmented`), which is its own
-/// glass, so the bar lays none of its own behind it.
-private struct TopicLayoutItem: ToolbarContent {
-  @Binding var layout: TopicLayout
-
-  var body: some ToolbarContent {
-    if #available(iOS 26, *) {
-      ToolbarItem(placement: .topBarTrailing) { picker }
-        .sharedBackgroundVisibility(.hidden)
-    } else {
-      ToolbarItem(placement: .topBarTrailing) { picker }
-    }
-  }
-
-  private var picker: some View {
-    Segmented(
-      choices: TopicLayout.allCases.map { RowChoice(id: $0, title: $0.title, systemImage: $0.symbol) },
-      chosen: layout, glyphs: true
-    ) { layout = $0 }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("How the topics are shown")
   }
 }
 

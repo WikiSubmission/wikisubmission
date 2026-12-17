@@ -14,7 +14,7 @@ sign in.
 
 ## Where it lives
 
-- /music: set as the Quran's front is. At its head the featured tracks as a row of cards that
+- /music: set as the Quran's front is. At its head, under the title Featured, the featured tracks as a row of cards that
   swipes, three or four across a wide screen and nearly a phone's width in the app,
   at a card row's own gap, each its artwork in the day card's frame (`DayCover`), or without
   artwork its tone unshaded with a note at its top trailing corner, the card itself the press that
@@ -234,6 +234,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the featured cards at the head of Music stand under the
+  title Featured, set as the sections' titles are, on the site and in both apps.
 - 2026-12-17: At the owner's request, the apps' search is a button in the bar whose field stays as
   the page scrolls, in place of the field under the title, which went away with it on iOS.
 - 2026-12-16: An artist's picture in the apps stops growing at 320 points tall on a wide window,

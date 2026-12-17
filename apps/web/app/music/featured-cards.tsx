@@ -18,7 +18,8 @@ import { creditLine, FAVORITES_HREF, type Playable } from "../../lib/music";
 import type { Track } from "../../lib/music/catalog";
 
 /**
- * The head of a Music page, as the Quran's front opens: the featured tracks as a row of cards that
+ * The head of a Music page, as the Quran's front opens: under the title Featured, the featured
+ * tracks as a row of cards that
  * swipes, each its artwork filling the card in the frame the day's card
  * stands in (`DayCover`), or, without artwork, its tone unshaded with a note at its top trailing
  * corner; the title and who it is by, under a clear capsule reading Playing while it plays; the card
@@ -44,11 +45,17 @@ export function MusicHead({
   return (
     <div className="flex flex-col gap-md">
       {featured.length ? (
-        <Shelf label="Featured" size="large">
-          {featured.map((t) => (
-            <FeaturedCard key={t.id} track={t} list={featured} />
-          ))}
-        </Shelf>
+        <>
+          {/* Named as the sections beneath it are, in their title's type. */}
+          <Text as="h2" font="title">
+            Featured
+          </Text>
+          <Shelf label="Featured" size="large">
+            {featured.map((t) => (
+              <FeaturedCard key={t.id} track={t} list={featured} />
+            ))}
+          </Shelf>
+        </>
       ) : null}
       <Rail className="gap-sm">
         {favorites ? (

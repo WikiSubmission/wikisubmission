@@ -46,7 +46,11 @@ struct CityStep: View {
         initial: LocalStore.shared.contents.place,
         shown: shown,
         action: nil,
-        search: { choosing = true },
+        // Let go first, so the same city typed again after the map was moved is shown again.
+        search: {
+          shown = nil
+          choosing = true
+        },
         reads: { underPin = $0 }
       )
       .frame(minHeight: WSTokens.Figure.section, maxHeight: .infinity)

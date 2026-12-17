@@ -96,7 +96,11 @@ fun CityStep(done: () -> Unit) {
         initial = kept,
         shown = shown,
         Modifier.fillMaxWidth().weight(1f).heightIn(min = WSTokens.Figure.section).padding(top = WSTokens.Space.lg).entering(appeared, 600),
-        search = { choosing = true },
+        // Let go first, so the same city typed again after the map was moved is shown again.
+        search = {
+          shown = null
+          choosing = true
+        },
         reads = { underPin = it },
       )
     } else {

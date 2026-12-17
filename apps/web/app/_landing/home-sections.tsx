@@ -46,6 +46,7 @@ import {
 import { getTopicsOrNone } from "../../lib/quran/topics";
 import { bookmarksHref, DOCUMENTS, indexHref, plainState, topicsHref } from "../../lib/reader/href";
 import { QuranHead } from "../quran/_explore/head";
+import { HomeTopics } from "./home-topics";
 import { RAIL } from "./pill-rail";
 import { RecentlyRead } from "./recently-read";
 
@@ -253,14 +254,13 @@ export async function MusicSection({ treatment }: Placed) {
 
 /** The directory's most discussed subjects, in the same order as the full list. */
 export async function TopicsSection({ treatment }: Placed) {
-  const subjects = (await getTopicsOrNone()).slice(0, 12);
+  const subjects = (await getTopicsOrNone()).map(({ slug, title }) => ({ slug, title }));
   if (!subjects.length) return null;
   return (
     <Section padding="lg" treatment={treatment} reveal aria-labelledby="topics-title">
-      <VStack spacing="md">
+      <HomeTopics topics={subjects}>
         <Heading id="topics-title" title="Topics" href={topicsHref(plainState)} />
-        <SubjectWall subjects={subjects} compact />
-      </VStack>
+      </HomeTopics>
     </Section>
   );
 }

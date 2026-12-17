@@ -59,8 +59,10 @@ scriptures' own words, and the app.
   full list with its arrow, the way to `/communities` (`COMMUNITIES_FULL_LIST`); the app's Explore
   says the same and opens Communities on its own stack.
   The town drawing sits behind the section's heading.
-- **Topics** appears on the web only. The heading opens the directory. The first twelve subjects
+- **Topics** appears on the web only. The heading opens the directory. The first 24 subjects
   in directory order fill two rows that scroll together (`SubjectWall`). Each opens its own page.
+  Shuffle beside the heading draws another 24 from the full directory and returns to the start
+  of the shelf (`apps/web/app/_landing/home-topics.tsx`).
   The book's Explore chip keeps its random selection. Both share the same read.
 - **Music**: its name with a chevron, the way to Music, as the Library's is; then up to twelve
   featured tracks, or the newest tracks if none are featured. Each has artwork (`FeaturedShelf`) that plays in the site's player. The sound waves sit behind the

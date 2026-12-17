@@ -1,11 +1,12 @@
-import { atLeast } from "@ws/db";
-import { DisclosureGroup, HStack, MemberCard, Table, TableRow, VStack } from "@ws/ui";
+import { atLeast, religionLabel } from "@ws/db";
+import { DisclosureGroup, Grid, HStack, MemberCard, Table, TableRow, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { PERMISSIONS } from "../../../../../content/access";
 import { supabaseEnv } from "../../../../../lib/auth/env";
 import { authClient } from "../../../../../lib/auth/server";
 import { avatarSrc } from "../../../../../lib/avatars";
 import { communityAreas } from "../../../../../lib/communities";
+import { namedChoice } from "../../../../../lib/communities/choices";
 import { communityChoices } from "../../../../../lib/dashboard/communities";
 import { stepWords } from "../../../../../lib/dashboard/contributions";
 import { isAccountId, PROFILE_COLUMNS, profileName } from "../../../../../lib/dashboard/profiles";
@@ -69,6 +70,24 @@ export default async function MemberSheet({ params }: Params) {
             email={m.email}
             backdrop={home?.data?.image_url}
             roleLabel={roleLabel(m.role)}
+            details={
+              <Grid base={2} cols={2} className="border-t border-hairline-1 pt-sm">
+                <VStack spacing="xs">
+                  <Text font="caption" color="secondary">
+                    Religion
+                  </Text>
+                  <Text font="label">{religionLabel(m.religion) ?? "Not given"}</Text>
+                </VStack>
+                <VStack spacing="xs">
+                  <Text font="caption" color="secondary">
+                    Community
+                  </Text>
+                  <Text font="label" className="break-words">
+                    {m.community_id ? namedChoice(choices, m.community_id) : "None selected"}
+                  </Text>
+                </VStack>
+              </Grid>
+            }
             since={<JoinedWith since={m.created_at} providers={m.providers} prefix="Since" />}
           />
           {atLeast(viewer.role, "developer") ? <MemberSnapshot id={id} /> : null}

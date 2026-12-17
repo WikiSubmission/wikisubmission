@@ -125,9 +125,10 @@ filters as they were (`docs/Features/page-sheet.md`).
     by name or email, narrowed by role and by chips (Has permissions, New this week,
     Notifications off), ordered from its headings. The database finds, narrows, orders and
     counts (`member_directory`), and the role, the narrowing and the order are kept in the
-    address. Nothing is edited in a row. A row opens the member's card. Developers see when the
-    member was last seen and 30 days of reading time and SubmissionAI questions
-    (`member-snapshot.tsx`, `member_snapshot`). The first group shows recent activity, devices
+    address. Nothing is edited in a row. A row opens the member's card with their religion and
+    community. Developers see the latest recorded event and its local time, then 30 days of
+    reading time, visits, searches, SubmissionAI questions and chats
+    (`member-snapshot.tsx`, `member_snapshot`). The first group shows the last recorded time for each activity, devices
     and app versions, notification settings, delivery failures and today's AI allowance.
     Open a row for details. Activity shows counts and times only, never what someone read,
     searched or asked. The second group holds account details including the bio

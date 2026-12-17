@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Card, Fact, Facts, Grid, HStack, Metric, Table, TableRow, Text, VStack } from "@ws/ui";
+import { Card, Fact, Facts, HStack, Table, TableRow, Text, VStack } from "@ws/ui";
 import { cache } from "react";
 import { authClient } from "../../../../lib/auth/server";
 import { APP_NAMES, appVersions } from "../../../../lib/dashboard/app-versions";
@@ -36,56 +36,103 @@ const snapshotOf = cache(async (id: string) => {
   ]);
   if (snapshot.error) throw new Error(`member snapshot: ${snapshot.error.message}`);
   if (devices.error) throw new Error(`member devices: ${devices.error.message}`);
-  return { s: snapshot.data?.[0] ?? null, list: devices.data ?? [] };
+  const s = snapshot.data?.[0];
+  if (!s) return { s, list: [], activity: [] };
+  const activity = [
+    { name: "Reading", at: s.read_last_at },
+    { name: "Search", at: s.searched_at },
+    { name: "SubmissionAI question", at: s.ai_last_at },
+    { name: "Sign-in", at: s.signed_in_at },
+    { name: "Device check-in", at: s.device_seen_at },
+  ]
+    .filter((entry): entry is { name: string; at: string } => Boolean(entry.at))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return { s, list: devices.data ?? [], activity };
 });
 
 export async function MemberSnapshot({ id }: { id: string }) {
-  const { s } = await snapshotOf(id);
+  const { s, activity } = await snapshotOf(id);
   if (!s) return null;
+  const latest = activity[0];
+  const volume = [
+    {
+      label: "Reading",
+      value: spent(s.read_seconds),
+      detail: `${count(s.visits)} ${s.visits === 1 ? "visit" : "visits"}`,
+    },
+    { label: "Searches", value: count(s.searches) },
+    {
+      label: "SubmissionAI questions",
+      value: count(s.ai_messages),
+      detail: `${count(s.ai_conversations)} ${s.ai_conversations === 1 ? "chat" : "chats"}`,
+    },
+  ];
   return (
     <Card>
-      <VStack spacing="sm">
-        <HStack wrap className="justify-between">
+      <VStack spacing="md">
+        <VStack spacing="xs">
+          <Text as="h3" font="label" color="secondary">
+            Last seen
+          </Text>
+          {latest ? (
+            <>
+              <Text font="heading">
+                {latest.name} {agoWords(latest.at)}
+              </Text>
+              <Text font="subhead" color="secondary">
+                <When iso={latest.at} />
+              </Text>
+            </>
+          ) : (
+            <Text>No recorded activity</Text>
+          )}
+        </VStack>
+        <VStack spacing="sm" className="border-t border-hairline-1 pt-md">
           <Text as="h3" font="label">
             Last 30 days
           </Text>
-          <Text font="subhead" color="secondary">
-            {s.seen_at ? `Last seen ${agoWords(s.seen_at)}` : "No recorded activity"}
-          </Text>
-        </HStack>
-        <Grid base={2} cols={2}>
-          <Metric value={spent(s.read_seconds)} note="Reading time" />
-          <Metric value={count(s.ai_messages)} note="SubmissionAI questions" />
-        </Grid>
+          {s.visits || s.searches || s.ai_messages || s.read_seconds ? (
+            volume.map(({ label, value, detail }) => (
+              <HStack key={label} wrap className="justify-between">
+                <Text font="subhead" color="secondary">
+                  {label}
+                </Text>
+                <HStack spacing="xs" className="tabular-nums">
+                  {detail ? (
+                    <Text font="subhead" color="secondary">
+                      {detail} ·
+                    </Text>
+                  ) : null}
+                  <Text font="label">{value}</Text>
+                </HStack>
+              </HStack>
+            ))
+          ) : (
+            <Text font="subhead" color="secondary">
+              No reading, searches or SubmissionAI questions recorded.
+            </Text>
+          )}
+        </VStack>
       </VStack>
     </Card>
   );
 }
 
 export async function MemberPresence({ id }: { id: string }) {
-  const { s, list } = await snapshotOf(id);
+  const { s, list, activity } = await snapshotOf(id);
   if (!s) return null;
   const apps = appVersions(s.app)
     .map((app) => `${APP_NAMES[app.platform]} ${app.version}`)
     .join(", ");
   const live = (d: (typeof list)[number]) => d.enabled && !d.disabled_at;
-  const seen = [
-    { name: "Signed in", at: s.signed_in_at },
-    { name: "Device check-in", at: s.device_seen_at },
-    { name: "Read", at: s.read_last_at },
-    { name: "Searched", at: s.searched_at },
-    { name: "Asked SubmissionAI", at: s.ai_last_at },
-  ]
-    .filter((w): w is { name: string; at: string } => Boolean(w.at))
-    .sort((a, b) => b.at.localeCompare(a.at));
   return (
     <>
-      {seen.length ? (
-        <MemberSection title="Recent activity" note={seen[0]?.name}>
-          <Facts label="Last seen">
-            {seen.map((w) => (
-              <Fact key={w.name} name={w.name}>
-                <When iso={w.at} />
+      {activity.length > 1 ? (
+        <MemberSection title="Last activity by type" note="All time">
+          <Facts label="Last activity by type">
+            {activity.map(({ name, at }) => (
+              <Fact key={name} name={name}>
+                <When iso={at} />
               </Fact>
             ))}
           </Facts>

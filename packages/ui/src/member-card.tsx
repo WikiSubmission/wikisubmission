@@ -28,6 +28,8 @@ export type MemberCardProps<T extends ElementType = "a"> = {
    * then lies under the card rather than around it, so the control is a button of its own.
    */
   avatarAction?: ReactNode;
+  /** Optional profile details below the role and join date. */
+  details?: ReactNode;
   className?: string;
 } & Omit<ComponentProps<T>, "as" | "className" | "children" | "href">;
 
@@ -52,6 +54,7 @@ export function MemberCard<T extends ElementType = "a">({
   href,
   as,
   avatarAction,
+  details,
   className,
   ...rest
 }: MemberCardProps<T>) {
@@ -94,6 +97,7 @@ export function MemberCard<T extends ElementType = "a">({
           <Pill>{roleLabel}</Pill>
           {since ? <span className="text-caption text-ink-3">{since}</span> : null}
         </div>
+        {details}
       </div>
     </Tag>
   );

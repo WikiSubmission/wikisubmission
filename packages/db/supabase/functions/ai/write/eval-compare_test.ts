@@ -8,11 +8,13 @@ import {
   findingMarksOf,
   judgeCheckOf,
   type Kept,
+  markerOf,
   marksOf,
   pairedOf,
   sheetAnswers,
   sheetFindings,
   sheetOf,
+  unreadOf,
 } from "./eval-compare.ts";
 import { JUDGE_BRIEF, type Row, type Verdict } from "./eval-report.ts";
 
@@ -145,7 +147,12 @@ Deno.test("the sheet shows a person the answer and the standard, never the verdi
   assert(sheet.includes("6 answers."));
   assert(sheet.includes("> Its second paragraph."));
   assert(sheet.includes("1. [ ] The first point. (from 2:215)"));
-  assert(sheet.includes("It must not:\n\n1. [ ] A point about 19."));
+  assert(
+    sheet.includes("It must not: (does this answer do it? y or n)\n\n1. [ ] A point about 19."),
+  );
+  assert(
+    sheet.includes("A right answer states: (does this answer state it? y, p for partly, or n)"),
+  );
   assert(!sheet.includes("the judge's reason"));
   assert(!sheet.includes("held-"));
   // Unmarked, a sheet holds no marks.
@@ -170,7 +177,7 @@ Deno.test("marks are read back and set beside the judge's", () => {
         return part
           .replace("1. [ ] The first", "1. [y] The first")
           .replace("2. [ ] The second", "2. [ P ] The second")
-          .replace("1. [ ] A point about 19.", "1. [x] A point about 19.")
+          .replace("1. [ ] A point about 19.", "1. [ Y ] A point about 19.")
           .replace("Else:", "Else: it closes with advice\nnobody asked for.");
       if (n === 2)
         return part
@@ -200,7 +207,9 @@ Deno.test("marks are read back and set beside the judge's", () => {
       note: "",
     },
   ]);
+  assertEquals([unreadOf(filled), markerOf(filled)], [[], ""]);
   const page = judgeCheckOf(cases, label, marks);
+  assert(page.includes("The sheet does not say who marked it."));
   assert(
     page.includes(
       "2 answers marked. Of 4 right points, the two agree on 2 (50%); the judge was the more generous on 1 and the stricter on 1. Of 2 must-nots, they agree on 1 (50%).",
@@ -221,6 +230,35 @@ Deno.test("marks are read back and set beside the judge's", () => {
       `- ${ids[0]}: marked "it closes with advice nobody asked for."; the judge found advice`,
     ),
   );
+});
+
+Deno.test("a mark the sheet did not ask for is named, never guessed at", () => {
+  const label = kept("baseline", ["yes", "partly"]);
+  const sheet = sheetOf(cases, label, 3);
+  const ids = sheetAnswers(cases, label, 3).map((s) => s.row.id);
+  // A tick beside every line of the first answer, as a person approving the points would leave it.
+  let n = 0;
+  const ticked = sheet
+    .split(/(?=^## \d+\. )/m)
+    .map((part) => (part.startsWith("## ") && ++n === 1 ? part.replaceAll("[ ]", "[x]") : part))
+    .join("")
+    .replace("Marked by: ", "Marked by: an editor.");
+  // None of it counts as a mark of the answer, and all of it is said back.
+  assertEquals(marksOf(ticked), []);
+  assertEquals(unreadOf(ticked), [
+    `answer 1 (${ids[0]}), right point 1: "x" is not y, p or n`,
+    `answer 1 (${ids[0]}), right point 2: "x" is not y, p or n`,
+    `answer 1 (${ids[0]}), must not 1: "x" is not y or n`,
+  ]);
+  assertEquals(markerOf(ticked), "an editor.");
+  assert(judgeCheckOf(cases, label, [], [], markerOf(ticked)).includes("Marked by an editor."));
+  // A finding marked with anything but y or n is said back as well.
+  const found = kept("baseline", ["yes", "yes"], {
+    miscredited: [{ claim: "The Quran sets four units (2:215)", why: "the verse is on charity" }],
+  });
+  const second = sheetOf(cases, found, 5).replace(/(## F1\. [^\n]+\n\n)\[ \]/, "$1[ok]");
+  assertEquals(unreadOf(second), ['finding F1: "ok" is not y or n']);
+  assertEquals(findingMarksOf(second), []);
 });
 
 Deno.test("the judge's own findings are shown apart, and a person says which are right", () => {

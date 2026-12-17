@@ -43,7 +43,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   - `write/`: `pnpm db ai:write`, one file a kind, sharing `common.ts`, with `run.ts` its entry;
     `packages/db/scripts/ai-write.sh` runs it. `eval.ts` asks the test questions, with what code
     checks in `eval-checks.ts`, the judge, the scoring and the report in `eval-report.ts`, and
-    two runs set side by side and the judge's check against a person's marks in
+    two runs set side by side and the judge's check against a reader's marks in
     `eval-compare.ts`.
 - `packages/db/supabase/functions/_shared/contract/`: what the service and the web app say to
   each other, read by both (the web app as `@ws/db/contract`): the answer and its sources, the
@@ -339,12 +339,15 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     earlier one: a question counts once, as the mean of its runs, the two are paired question by
     question, and a difference is called a change only where it is larger than twice its
     standard error and at least eight questions carry it; held cases enter as totals alone.
-    `--sheet` writes about twenty open answers for a person to mark, one a question, without the
+    `--sheet` writes about twenty open answers for a reader to mark, one a question, without the
     judge's verdicts, and after them findings the judge made on other answers (a point credited
     to a verse that does not state it, a claim nothing supports) with the words of the verses
-    each names, for the person to confirm or reject. `--marks` reads the marked sheet and lists
-    where the person and the judge differ, so the judge's brief is corrected before its
-    verdicts are leaned on.
+    each names, to confirm or reject. Each list says beside itself what to write, and the sheet
+    has a line for who marks it. `--marks` reads the marked sheet and lists where the reader and
+    the judge differ, so the judge's brief is corrected before its verdicts are leaned on. A
+    mark the sheet did not ask for stops it, with the line named: a tick beside a point may mean
+    that the answer met it or that the point is right, and it is not guessed at. A sheet that
+    holds any mark is never written over.
 - **Who may ask, and how much.** Every call carries the site's public anon key or a verified
   session. By default guests have 5 messages a day and a burst of 2 a minute; members have 30
   messages, including up to 5 deeper answers, and a burst of 5 a minute. One answer may be in
@@ -466,7 +469,12 @@ repository.
   of the public repository, so a prompt is not tuned to the test. The trace is read off the
   request rather than handed out by the service, so nothing a reader's answer runs through
   changed. A change to a prompt is tried as a draft file against the same questions before the
-  row is edited, never by editing production to see.
+  row is edited, never by editing production to see. The judge was then read against a second
+  reader's marks on twenty answers and sixteen of its findings. On the questions' own points
+  they agreed. Of its findings that an answer states something nothing supports, fewer than half
+  held: the rest were the answer's own reasoning on a verse it quotes, a verse said again in
+  other words, or advice it credits to no one. The brief now lists only what an answer gives as
+  scripture, a ruling or a fact of its sources, and reads a verse with its passage.
 - 2026-12-17: At the owner's request, a card never marks its whole verse: a mark draws the eye to a
   part among the rest. The `cards` prompt said so and answers did it regardless, so each platform
   leaves a phrase over three quarters of its verse unmarked, in saved chats as well.

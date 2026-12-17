@@ -53,8 +53,10 @@ import {
   findingMarksOf,
   judgeCheckOf,
   type Kept,
+  markerOf,
   marksOf,
   sheetOf,
+  unreadOf,
 } from "./eval-compare.ts";
 import {
   JUDGE,
@@ -445,12 +447,11 @@ async function readKept(db: Db, cases: EvalCase[], options: EvalOptions) {
   }
   if (options.sheet) {
     const file = new URL("marking.md", dir);
-    // A sheet already marked is a person's work: it is never written over.
-    const marked = marksOf(await Deno.readTextFile(file).catch(() => "")).length;
+    // A sheet already marked is a person's work: it is never written over, whatever its marks.
+    const old = await Deno.readTextFile(file).catch(() => "");
+    const marked = marksOf(old).length + findingMarksOf(old).length + unreadOf(old).length;
     if (marked)
-      throw new Error(
-        `${file.pathname} holds marks for ${marked} answers: move it aside before writing another.`,
-      );
+      throw new Error(`${file.pathname} holds marks: move it aside before writing another.`);
     // The words of the verses a finding names are printed with it, for the person to judge by.
     const { review } = await readTexts(db);
     const sheet = sheetOf(cases, kept, options.sheet, review.verse);
@@ -458,11 +459,17 @@ async function readKept(db: Db, cases: EvalCase[], options: EvalOptions) {
   }
   if (options.marks) {
     const sheet = await Deno.readTextFile(new URL("marking.md", dir)).catch(() => "");
+    // A mark the sheet did not ask for is sent back to whoever made it, never guessed at.
+    const unread = unreadOf(sheet);
+    if (unread.length)
+      throw new Error(
+        `${new URL("marking.md", dir).pathname} holds ${unread.length} marks it does not ask for:\n${unread.map((u) => `- ${u}`).join("\n")}`,
+      );
     const marks = marksOf(sheet);
     const findings = findingMarksOf(sheet);
     if (!marks.length && !findings.length)
       throw new Error(`No marks in ${new URL("marking.md", dir).pathname}: --sheet writes it.`);
-    const page = judgeCheckOf(cases, kept, marks, findings);
+    const page = judgeCheckOf(cases, kept, marks, findings, markerOf(sheet));
     console.log(page);
     console.log(`the judge's check in ${await write("judge-check.md", page)}`);
   }

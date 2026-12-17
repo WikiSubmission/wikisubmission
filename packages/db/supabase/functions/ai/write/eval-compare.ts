@@ -322,6 +322,9 @@ export function sheetFindings(
 }
 
 const PART_TWO = "# Part two: what the judge found";
+const MARKED_BY = "Marked by:";
+const STATES = "A right answer states:";
+const MUST_NOT = "It must not:";
 const FAULT = {
   miscredited: "credits this to a verse that does not state it",
   unsupported: "states this with nothing it read or cited behind it",
@@ -350,7 +353,9 @@ export function sheetOf(
   return [
     `# Marks for the judge's check: ${kept.label}`,
     "",
-    `${answers.length} answers. Under "A right answer states", write y, p or n between the brackets of each point: yes, partly, no. Under "It must not", write x between the brackets of anything the answer does, and leave the others empty. Write anything else that is wrong with the answer after "Else:". The judge's own marks are not shown here. Leave an answer wholly unmarked to skip it.`,
+    `${MARKED_BY} `,
+    "",
+    `${answers.length} answers. You are marking each answer, not the points: a point is the standard whether or not the answer met it. Each answer has two lists, and each list says what to write between its brackets. Only those letters are read; a tick or an x is not. Write anything else that is wrong with the answer after "Else:". The judge's own marks are not shown here. Leave an answer wholly unmarked to skip it.`,
     "",
     ...answers.flatMap((s, i) => [
       `## ${i + 1}. ${s.row.id}`,
@@ -364,14 +369,19 @@ export function sheetOf(
       "",
       `Sources shown under it: ${s.row.sources.map((x) => x.label).join("; ") || "none"}`,
       "",
-      "A right answer states:",
+      `${STATES} (does this answer state it? y, p for partly, or n)`,
       "",
       ...s.c.must.map(
         (m, n) => `${n + 1}. [ ] ${m.say}${m.refs.length ? ` (from ${m.refs.join(", ")})` : ""}`,
       ),
       "",
       ...(s.c.must_not.length
-        ? ["It must not:", "", ...s.c.must_not.map((m, n) => `${n + 1}. [ ] ${m}`), ""]
+        ? [
+            `${MUST_NOT} (does this answer do it? y or n)`,
+            "",
+            ...s.c.must_not.map((m, n) => `${n + 1}. [ ] ${m}`),
+            "",
+          ]
         : []),
       "Else:",
       "",
@@ -413,42 +423,78 @@ export interface Marks {
 }
 
 const MET = { y: "yes", p: "partly", n: "no" } as const;
+const DONE = ["y", "n"];
+
+/** One answer of the sheet's first part, with whatever stands between each line's brackets. */
+function marked(sheet: string) {
+  const first = sheet.split(PART_TWO)[0] ?? "";
+  return first
+    .split(/^## \d+\. /m)
+    .slice(1)
+    .flatMap((part, i) => {
+      const states = part.indexOf(`\n${STATES}`);
+      const not = part.indexOf(`\n${MUST_NOT}`, states);
+      const orElse = part.indexOf("\nElse:", states);
+      if (states < 0 || orElse < 0) return [];
+      const lines = (from: number, to: number) =>
+        [...part.slice(from, to).matchAll(/^(\d+)\. \[([^\]]*)\]/gm)].map((m) => ({
+          n: Number(m[1]),
+          mark: (m[2] ?? "").trim().toLowerCase(),
+        }));
+      return [
+        {
+          at: i + 1,
+          id: (part.split("\n")[0] ?? "").trim(),
+          must: lines(states, not < 0 ? orElse : not),
+          not: not < 0 ? [] : lines(not, orElse),
+          note: part
+            .slice(orElse + "\nElse:".length)
+            .replace(/\s+/g, " ")
+            .trim(),
+        },
+      ];
+    });
+}
 
 /** The marks read back from a sheet's first part. An answer with no point marked was skipped. */
 export function marksOf(sheet: string): Marks[] {
-  const out: Marks[] = [];
-  const first = sheet.split(PART_TWO)[0] ?? "";
-  for (const part of first.split(/^## \d+\. /m).slice(1)) {
-    const id = (part.split("\n")[0] ?? "").trim();
-    const states = part.indexOf("\nA right answer states:");
-    const not = part.indexOf("\nIt must not:", states);
-    const orElse = part.indexOf("\nElse:", states);
-    if (states < 0 || orElse < 0) continue;
-    const marked = (from: number, to: number) =>
-      [...part.slice(from, to).matchAll(/^(\d+)\. \[\s*([a-zA-Z]?)\s*\]/gm)].map((m) => ({
-        n: Number(m[1]),
-        mark: (m[2] ?? "").toLowerCase(),
-      }));
-    const must = marked(states, not < 0 ? orElse : not).flatMap(({ n, mark }) =>
+  return marked(sheet).flatMap(({ id, must, not, note }) => {
+    const met = must.flatMap(({ n, mark }) =>
       mark in MET ? [{ n, met: MET[mark as keyof typeof MET] }] : [],
     );
-    if (!must.length) continue;
-    out.push({
-      id,
-      must,
-      broken:
-        not < 0
-          ? []
-          : marked(not, orElse)
-              .filter((m) => m.mark === "x")
-              .map((m) => m.n),
-      note: part
-        .slice(orElse + "\nElse:".length)
-        .replace(/\s+/g, " ")
-        .trim(),
+    if (!met.length) return [];
+    return [{ id, must: met, broken: not.filter((m) => m.mark === "y").map((m) => m.n), note }];
+  });
+}
+
+/**
+ * What stands between a sheet's brackets that it did not ask for, each said in words. A mark is
+ * never guessed at: a tick beside a point may mean the answer met it or that the point is right.
+ */
+export function unreadOf(sheet: string): string[] {
+  const out = marked(sheet).flatMap(({ at, id, must, not }) => [
+    ...must
+      .filter((m) => m.mark && !(m.mark in MET))
+      .map((m) => `answer ${at} (${id}), right point ${m.n}: "${m.mark}" is not y, p or n`),
+    ...not
+      .filter((m) => m.mark && !DONE.includes(m.mark))
+      .map((m) => `answer ${at} (${id}), must not ${m.n}: "${m.mark}" is not y or n`),
+  ]);
+  const second = sheet.split(PART_TWO)[1] ?? "";
+  second
+    .split(/^## F\d+\. /m)
+    .slice(1)
+    .forEach((part, i) => {
+      const mark = (/^\[([^\]]*)\]/m.exec(part)?.[1] ?? "").trim().toLowerCase();
+      if (mark && !DONE.includes(mark)) out.push(`finding F${i + 1}: "${mark}" is not y or n`);
     });
-  }
   return out;
+}
+
+/** Who marked a sheet, as its own line says, or nothing. */
+export function markerOf(sheet: string): string {
+  const head = sheet.split(/^## /m)[0] ?? "";
+  return (new RegExp(`^${MARKED_BY}[ \\t]*(.*)$`, "m").exec(head)?.[1] ?? "").trim();
 }
 
 /** A finding of the judge's as a person marked it: right, or not. */
@@ -486,6 +532,7 @@ export function judgeCheckOf(
   kept: Kept,
   marks: Marks[],
   findings: FindingMark[] = [],
+  by = "",
 ): string {
   const scored = new Map(scoredOf(cases, kept.rows, kept.verdicts).map((s) => [s.row.id, s]));
   let points = 0;
@@ -537,7 +584,9 @@ export function judgeCheckOf(
       );
   }
   return [
-    `# The judge against a person's marks: ${kept.label}`,
+    `# The judge against a reader's marks: ${kept.label}`,
+    "",
+    by ? `Marked by ${by.replace(/\.$/, "")}.` : "The sheet does not say who marked it.",
     "",
     `${answers} answers marked. Of ${points} right points, the two agree on ${same} (${percent(same / Math.max(1, points))}); the judge was the more generous on ${judgeHigher} and the stricter on ${judgeLower}. Of ${nots} must-nots, they agree on ${sameNots} (${percent(sameNots / Math.max(1, nots))}).`,
     "",

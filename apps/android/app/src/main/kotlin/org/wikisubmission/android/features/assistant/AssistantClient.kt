@@ -35,6 +35,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.wikisubmission.android.features.quran.Translation
 import org.wikisubmission.android.features.quran.VerseKey
 
 /**
@@ -47,6 +48,8 @@ class AssistantClient(
   private val anonKey: String,
   private val consent: AIConsent,
   private val token: suspend () -> String?,
+  /** The translation the reader's verse cards show, which the words an answer marks on them are copied from. */
+  private val translation: () -> Translation,
   // An answer can take a minute to begin; the read waits on each line rather than the whole.
   private val http: OkHttpClient = OkHttpClient.Builder().readTimeout(150, TimeUnit.SECONDS).build(),
 ) {
@@ -154,6 +157,7 @@ class AssistantClient(
           put("scope", scope)
           put("followUps", true)
           put("cards", true)
+          put("translation", translation().column)
           if (work != null) put("work", work)
           if (signedIn != null && conversation != null && request != null) {
             put("conversation", conversation.toString().lowercase())

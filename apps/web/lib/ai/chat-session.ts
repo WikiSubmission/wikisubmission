@@ -8,6 +8,7 @@ import {
   EVERYTHING,
   type ScopeId,
 } from "@ws/db/contract";
+import { DEFAULT_TRANSLATION, type Translation } from "@ws/quran";
 import { browserAuth } from "../auth/client";
 import { readAll } from "../read-all";
 import { provideNewChat } from "../reader/composer";
@@ -386,6 +387,14 @@ export function stopAnswer() {
   }));
 }
 
+/** The translation the chat's reader reads, which their cards show and its marks are copied from. */
+let translation: Translation = DEFAULT_TRANSLATION;
+
+/** Says which translation the reader reads, as the view that draws the chat knows it. */
+export function readChatIn(primary: Translation) {
+  translation = primary;
+}
+
 /**
  * Asks for the answer to a message. A saved conversation names itself and the send's request, and
  * the service reads the turns before it from its own copy; a guest's sends its turns. A saved
@@ -412,6 +421,7 @@ async function answer(question: string, pendingId: string, turns: unknown[], req
         deep: !fastNow(),
         followUps: true,
         cards: true,
+        translation,
         scope: c.scope ?? EVERYTHING,
         ...(c.work ? { work: c.work } : {}),
       },

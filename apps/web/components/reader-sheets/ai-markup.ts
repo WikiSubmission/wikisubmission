@@ -275,8 +275,19 @@ export function blocksOf(text: string): Block[] {
   return blocks;
 }
 
-/** A paragraph that is a citation and nothing else: "(20:71)", "(20:71-73)", "(2:255, 3:18)". */
-const ALONE = new RegExp(String.raw`^\((${KEY}(?:\s*[,;]\s*${KEY})*)\)\.?$`);
+/**
+ * A paragraph that is a citation and nothing else, "(20:71)", "(20:71-73)", "(2:255, 3:18)", or one
+ * with the words its card marks after it in double quotes, `(20:71) "the words"`.
+ */
+const ALONE = new RegExp(
+  String.raw`^\((${KEY}(?:\s*[,;]\s*${KEY})*)\)\.?(?:\s*["“”„«](.+)["“”»]\.?)?$`,
+);
+
+/** The verses a paragraph shows as cards, by key, and the words marked on the one that has them. */
+export interface VerseCards {
+  keys: string[];
+  phrase?: string;
+}
 
 /**
  * The verses a paragraph shows as cards, by key, where it is a citation standing alone: how an
@@ -284,8 +295,8 @@ const ALONE = new RegExp(String.raw`^\((${KEY}(?:\s*[,;]\s*${KEY})*)\)\.?$`);
  * for one that names a verse that does not exist, and for more verses than cards are drawn for
  * (`MAX_VERSE_CARDS`), each of which stays the link it reads as. The apps read it the same.
  */
-export function verseCards(paragraph: string): string[] | null {
-  const group = ALONE.exec(paragraph.trim())?.[1];
+export function verseCards(paragraph: string): VerseCards | null {
+  const [, group, phrase] = ALONE.exec(paragraph.trim()) ?? [];
   if (!group) return null;
   const keys = new Set<string>();
   for (const [range] of group.matchAll(KEYS)) {
@@ -296,15 +307,15 @@ export function verseCards(paragraph: string): string[] | null {
       keys.add(`${chapter}:${verse}`);
     }
   }
-  return keys.size <= MAX_VERSE_CARDS ? [...keys] : null;
+  return keys.size <= MAX_VERSE_CARDS ? { keys: [...keys], ...(phrase ? { phrase } : {}) } : null;
 }
 
 /** Every verse an answer shows as a card, in order, to be read before its card is drawn. */
 export const cardsIn = (text: string): string[] =>
-  blocksOf(text).flatMap((b) => (b.kind === "paragraph" ? (verseCards(b.text) ?? []) : []));
+  blocksOf(text).flatMap((b) => (b.kind === "paragraph" ? (verseCards(b.text)?.keys ?? []) : []));
 
-/** A last paragraph that is so far only the start of a citation, or one with nothing after it. */
-const OPEN_CARD = /(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s-]*\)?\.?\s*$/;
+/** A last paragraph that is so far only the start of a citation, or one with at most its quoted words after it. */
+const OPEN_CARD = /(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s-]*(?:\)\.?\s*(?:["“”„«][^\n]*)?)?\s*$/;
 
 /**
  * An answer still being written, without a citation it may be about to show as a card: the line

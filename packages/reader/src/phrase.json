@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "text": "He said, \"Did you believe in him without my permission? He must be your chief.\"",
+      "phrase": "without my permission",
+      "found": "without my permission",
+      "why": "a phrase as the verse has it"
+    },
+    {
+      "text": "He said, \"Did you believe in him without my permission? He must be your chief.\"",
+      "phrase": "he said, “did you believe in him",
+      "found": "He said, \"Did you believe in him",
+      "why": "case and quotes are not words"
+    },
+    {
+      "text": "GOD: there is no other god besides Him,± the Living, the Eternal.",
+      "phrase": "no other god besides Him, the Living",
+      "found": "no other god besides Him,± the Living",
+      "why": "a footnote's mark within the phrase is passed over"
+    },
+    {
+      "text": "A light \u2014 upon light.",
+      "phrase": "A light, upon light",
+      "found": "A light \u2014 upon light",
+      "why": "a dash the service wrote as a comma is still the phrase"
+    },
+    {
+      "text": "Therefore, an art of the heart.",
+      "phrase": "art",
+      "found": "art",
+      "why": "whole words only, never a part of one"
+    },
+    {
+      "text": "Yalnız İbrahim'in dinine uyun.",
+      "phrase": "ibrahim’in dinine",
+      "found": "İbrahim'in dinine",
+      "why": "Turkish, its dotted capital folded as search folds it"
+    },
+    {
+      "text": "خدا نور آسمان‌ها و زمین است.",
+      "phrase": "نور آسمان‌ها و زمین",
+      "found": "نور آسمان‌ها و زمین",
+      "why": "Persian, with the joiner its plurals are written with"
+    },
+    {
+      "text": "اللہ آسمانوں اور زمین کا نور ہے۔",
+      "phrase": "زمین کا نور",
+      "found": "زمین کا نور",
+      "why": "Urdu"
+    },
+    {
+      "text": "আল্লাহ আসমান ও যমীনের আলো।",
+      "phrase": "যমীনের আলো",
+      "found": "যমীনের আলো",
+      "why": "Bengali, whose vowel signs are marks within a word"
+    },
+    {
+      "text": "கடவுள் வானங்கள் மற்றும் பூமியின் ஒளி.",
+      "phrase": "பூமியின் ஒளி",
+      "found": "பூமியின் ஒளி",
+      "why": "Tamil, whose vowel signs are marks within a word"
+    },
+    {
+      "text": "Бог - свет небес и земли.",
+      "phrase": "СВЕТ НЕБЕС",
+      "found": "свет небес",
+      "why": "Russian, whatever its case"
+    },
+    {
+      "text": "Dieu est la lumière des cieux.",
+      "phrase": "la lumie\u0300re des cieux",
+      "found": "la lumière des cieux",
+      "why": "an accent written as a letter and a mark"
+    },
+    {
+      "text": "God is the light of the heavens and the earth.",
+      "phrase": "the light of the earth",
+      "found": null,
+      "why": "words the verse does not have in a row mark nothing"
+    },
+    {
+      "text": "God is the light of the heavens and the earth.",
+      "phrase": "göklerin ışığı",
+      "found": null,
+      "why": "another translation's words mark nothing"
+    },
+    { "text": "God is the light.", "phrase": "...", "found": null, "why": "no words mark nothing" }
+  ]
+}

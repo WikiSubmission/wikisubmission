@@ -155,6 +155,17 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     than `MAX_VERSE_CARDS` verses leave it a link. While an answer is written its last line waits
     until it is whole (`withoutOpenCard`). Only a chat draws cards: an overview and a page's
     account are not told of them. Copy takes the citation, not the verse's words.
+  - A card can mark the words the answer turns on, in the accent on its wash. The model quotes
+    them after the citation on the same line, `(20:71) "without my permission"`, which an older
+    build reads as a link and a quote. The card shows the reader's own translation, so the client
+    names it (`translation`, a column of `VERSE_LANGUAGES`), and where it is not the English each
+    verse the model finds or reads is given to it in that language as well
+    (`ai/reader-translation.ts`), to copy from. That is one more read of the verses found and the
+    tokens of their text, for those readers alone. Each platform finds the phrase by its words
+    (`phraseSpan` in `@ws/reader`, `VersePhrase` in both apps, tested on the shared
+    `phrase.json`), whatever quotes, dashes or footnote marks stand between them. A phrase the
+    verse does not hold marks nothing, so a saved or shared chat opened in another translation
+    shows its cards unmarked.
   - Stop ends an answer where it is: the words written stand under "Stopped" with Try again,
     and a stopped answer is never context for the next question and never on a share. A failure
     offers Try again and keeps the words written. A question the model declined says
@@ -384,6 +395,10 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a card marks the part of its verse the answer points at, in
+  every translation the reader offers. The words are quoted as text rather than counted as places,
+  since a model copies words more surely than it counts them, and a wrong copy marks nothing
+  rather than the wrong words.
 - 2026-12-17: At the owner's request, a chat's answer can show a verse as its card, on the site and
   in both apps. The form is a citation alone on its line rather than a tag of its own, so the
   stored words stay plain and every older build still links it, and the flag is the client's

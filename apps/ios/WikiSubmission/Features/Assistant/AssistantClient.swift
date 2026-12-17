@@ -134,8 +134,9 @@ enum AssistantClient {
   /// Asks `message` in `scope`, or about one Library `work` alone, `deep` asking for the deeper,
   /// slower model, which the service gives a signed-in reader alone and counts against their day.
   /// A signed-in person's conversation is named by `conversation` and this send by `request`, and
-  /// the service holds the turns; a guest sends `turns`.
-  static func chat(message: String, turns: [Turn], scope: String, work: String? = nil, deep: Bool = false, conversation: UUID?, request: UUID?, seed: Opening? = nil) -> AsyncThrowingStream<Part, Error> {
+  /// the service holds the turns; a guest sends `turns`. `translation` is the one the reader's
+  /// verse cards show, which the words an answer marks on them are copied from.
+  static func chat(message: String, turns: [Turn], scope: String, work: String? = nil, deep: Bool = false, translation: Translation, conversation: UUID?, request: UUID?, seed: Opening? = nil) -> AsyncThrowingStream<Part, Error> {
     AsyncThrowingStream { continuation in
       let task = Task {
         do {
@@ -148,7 +149,7 @@ enum AssistantClient {
           urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
           urlRequest.setValue(AppConfig.supabaseAnonKey, forHTTPHeaderField: "apikey")
           urlRequest.setValue("application/json", forHTTPHeaderField: "content-type")
-          var body: [String: Any] = ["message": message, "deep": deep, "scope": scope, "followUps": true, "cards": true]
+          var body: [String: Any] = ["message": message, "deep": deep, "scope": scope, "followUps": true, "cards": true, "translation": translation.rawValue]
           if let work { body["work"] = work }
           if let conversation, let request {
             body["conversation"] = conversation.uuidString.lowercased()

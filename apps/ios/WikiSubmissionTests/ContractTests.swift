@@ -36,6 +36,7 @@ struct ContractTests {
       let maxTurns: Int
       let maxTurnChars: Int
       let maxVerseCards: Int
+      let verseLanguages: [String]
     }
     struct PrayerLabel: Decodable {
       let event: String
@@ -91,6 +92,7 @@ struct ContractTests {
     #expect(chat.maxTurns == AssistantClient.maxTurns)
     #expect(chat.maxTurnChars == AssistantClient.maxTurnChars)
     #expect(chat.maxVerseCards == AiText.maxVerseCards)
+    #expect(Set(chat.verseLanguages) == Set(Translation.allCases.map(\.rawValue)))
   }
 
   @Test func thePacks() throws {

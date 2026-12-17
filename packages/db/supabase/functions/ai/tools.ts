@@ -5,6 +5,7 @@ import { AiError } from "./errors.ts";
 import { publicDb } from "./library/db.ts";
 import { positionPassage, searchPositions } from "./library/positions.ts";
 import { type LibraryPassage, searchLibrary } from "./library/search.ts";
+import type { ReaderTranslation } from "./reader-translation.ts";
 
 const SOURCES = ["quran", "recordings", "newsletters", "appendices", "files", "books"] as const;
 
@@ -66,6 +67,8 @@ export interface ToolContext {
   given: LibraryPassage[];
   describe: (p: LibraryPassage, n: number) => string;
   verseCount: (chapter: number) => number;
+  /** The translation the reader's cards show, where a verse is to be given in it as well. */
+  reader?: ReaderTranslation;
   /** Whether a search may reach the private sources; the answer's own setting. */
   includePrivate: boolean;
   work?: string;
@@ -107,6 +110,7 @@ async function search(input: Record<string, unknown>, ctx: ToolContext): Promise
     signal: ctx.signal,
   });
   if (!found.length) return "Nothing found. Try other words, or a broader query.";
+  await ctx.reader?.read(found);
   return found
     .map((p) => {
       const known = ctx.given.findIndex((g) => g.id === p.id);
@@ -152,18 +156,16 @@ async function readVerses(input: Record<string, unknown>, ctx: ToolContext): Pro
   const db = publicDb();
   const { data: verses, error } = await db
     .from("quran_verses")
-    .select("verse_id,verse_number,english")
+    .select(["verse_id", "verse_number", "english", ctx.reader?.column].filter(Boolean).join(","))
     .eq("chapter_number", chapter)
     .gte("verse_number", from)
     .lte("verse_number", to)
     .order("verse_number")
     .abortSignal(ctx.signal);
   if (error) throw new AiError("upstream", `verses: ${error.message}`);
-  const rows = (verses ?? []) as Array<{
-    verse_id: string;
-    verse_number: number;
-    english: string;
-  }>;
+  const rows = (verses ?? []) as unknown as Array<
+    { verse_id: string; verse_number: number; english: string } & Partial<Record<string, string>>
+  >;
   const ids = rows.map((v) => v.verse_id);
   const [notes, headings] = await Promise.all(
     (["quran_footnotes", "quran_subtitles"] as const).map(async (table) => {
@@ -183,6 +185,7 @@ async function readVerses(input: Record<string, unknown>, ctx: ToolContext): Pro
       return [
         heading ? `## ${heading}` : "",
         `(${chapter}:${v.verse_number}) ${v.english}`,
+        ctx.reader ? ctx.reader.line(v[ctx.reader.column]) : "",
         note ? `Footnote: ${note}` : "",
       ]
         .filter(Boolean)

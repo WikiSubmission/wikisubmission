@@ -109,28 +109,31 @@ object AiText {
   const val MAX_VERSE_CARDS = 5
 
   private const val KEY = """\d{1,3}:\d{1,3}(?:-\d{1,3})?"""
-  private val alone = Regex("""\(($KEY(?:\s*[,;]\s*$KEY)*)\)\.?""")
+  private val alone = Regex("""\(($KEY(?:\s*[,;]\s*$KEY)*)\)\.?(?:\s*["“”„«](.+)["“”»]\.?)?""")
   private val cited = Regex("""(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?""")
+
+  /** The verses a paragraph shows as cards, and the words marked on the one that has them. */
+  data class VerseCards(val keys: List<VerseKey>, val phrase: String? = null)
 
   /**
    * The verses a paragraph shows as cards, where it is a citation standing alone, "(20:71)" or
-   * "(20:71-73)", as the site reads one (`verseCards` in `ai-markup.ts`). Null for any other
+   * "(20:71-73)", or with the words to mark after it in double quotes, `(20:71) "the words"`, as the site reads one (`verseCards` in `ai-markup.ts`). Null for any other
    * paragraph, for a verse that does not exist and for more verses than cards are drawn for, each
    * of which stays the link it reads as.
    */
-  fun verseCards(paragraph: String): List<VerseKey>? {
-    val group = alone.matchEntire(paragraph.trim())?.groupValues?.get(1) ?: return null
+  fun verseCards(paragraph: String): VerseCards? {
+    val match = alone.matchEntire(paragraph.trim()) ?: return null
     val keys = linkedSetOf<VerseKey>()
-    for (m in cited.findAll(group)) {
+    for (m in cited.findAll(match.groupValues[1])) {
       val (chapter, first) = m.groupValues.subList(1, 3).map(String::toInt)
       val last = m.groupValues[3].toIntOrNull() ?: first
       if (first < 1 || last < first || last - first >= MAX_VERSE_CARDS || last > VerseKey.count(chapter)) return null
       for (verse in first..last) keys += VerseKey(chapter, verse)
     }
-    return keys.toList().takeIf { it.size <= MAX_VERSE_CARDS }
+    return if (keys.size <= MAX_VERSE_CARDS) VerseCards(keys.toList(), match.groups[2]?.value) else null
   }
 
-  private val openCard = Regex("""(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s-]*\)?\.?\s*$""")
+  private val openCard = Regex("""(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s-]*(?:\)\.?\s*(?:["“”„«][^\n]*)?)?\s*$""")
 
   /**
    * An answer still being written, without a last line that may be about to show as a card: it
@@ -253,7 +256,7 @@ fun AiBlocks(text: String, modifier: Modifier = Modifier, sources: List<Assistan
       val shown = if (cards != null && quran != null && block is AiText.Block.Paragraph) AiText.verseCards(block.text) else null
       if (shown != null && quran != null) {
         Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-          for (key in shown) StudyVerse(key, "", quran, compact = true) { open?.invoke(NoteReference.Cited(key, key.toString())) }
+          for (key in shown.keys) StudyVerse(key, "", quran, compact = true, phrase = shown.phrase) { open?.invoke(NoteReference.Cited(key, key.toString())) }
         }
         continue
       }

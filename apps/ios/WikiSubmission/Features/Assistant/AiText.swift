@@ -179,13 +179,19 @@ enum AiText {
   /// The most verses one citation shows as cards, `MAX_VERSE_CARDS` in the contract.
   static let maxVerseCards = 5
 
+  /// The verses a paragraph shows as cards, and the words marked on the one that has them.
+  struct VerseCards: Hashable {
+    let keys: [VerseKey]
+    var phrase: String?
+  }
+
   /// The verses a paragraph shows as cards, where it is a citation standing alone, "(20:71)" or
-  /// "(20:71-73)", as the site reads one (`verseCards` in `ai-markup.ts`). Nil for any other
+  /// "(20:71-73)", or with the words to mark after it in double quotes, `(20:71) "the words"`, as the site reads one (`verseCards` in `ai-markup.ts`). Nil for any other
   /// paragraph, for a verse that does not exist and for more verses than cards are drawn for, each
   /// of which stays the link it reads as.
-  static func verseCards(_ paragraph: String) -> [VerseKey]? {
+  static func verseCards(_ paragraph: String) -> VerseCards? {
     guard let alone = paragraph.trimmingCharacters(in: .whitespaces)
-      .wholeMatch(of: /\((\d{1,3}:\d{1,3}(?:-\d{1,3})?(?:\s*[,;]\s*\d{1,3}:\d{1,3}(?:-\d{1,3})?)*)\)\.?/)
+      .wholeMatch(of: /\((\d{1,3}:\d{1,3}(?:-\d{1,3})?(?:\s*[,;]\s*\d{1,3}:\d{1,3}(?:-\d{1,3})?)*)\)\.?(?:\s*["“”„«](.+)["“”»]\.?)?/)
     else { return nil }
     var keys: [VerseKey] = []
     for match in alone.1.matches(of: /(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?/) {
@@ -197,13 +203,13 @@ enum AiText {
         if !keys.contains(key) { keys.append(key) }
       }
     }
-    return keys.count <= maxVerseCards ? keys : nil
+    return keys.count <= maxVerseCards ? VerseCards(keys: keys, phrase: alone.2.map(String.init)) : nil
   }
 
   /// An answer still being written, without a last line that may be about to show as a card: it
   /// waits until what follows tells, so a card never begins as its key in parentheses.
   static func withoutOpenCard(_ text: String) -> String {
-    text.replacing(/(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s\-]*\)?\.?\s*$/, with: "")
+    text.replacing(/(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s\-]*(?:\)\.?\s*(?:["“”„«][^\n]*)?)?\s*$/, with: "")
   }
 
   /// The route a citation's link names, or nil for any other link.
@@ -300,9 +306,9 @@ struct AiBlocks: View {
           }
           // A list keeps one direction, its first item's, so its markers stand on one side.
           .reads(items.first ?? "")
-        case .verses(let keys):
+        case .verses(let shown):
           VStack(spacing: WSTokens.Space.sm) {
-            ForEach(keys) { key in StudyVerse(key: key, compact: true, open: openVerse) }
+            ForEach(shown.keys) { key in StudyVerse(key: key, compact: true, phrase: shown.phrase, open: openVerse) }
           }
         }
       }
@@ -317,7 +323,7 @@ enum AiBlockText: Hashable {
   case paragraph(AttributedString)
   case list(ordered: Bool, items: [AttributedString])
   /// Verses an answer shows whole, each as its compact card.
-  case verses([VerseKey])
+  case verses(AiText.VerseCards)
 
   /// How a chat's answer draws the verses it cites on a line of their own: as cards, the last line
   /// waiting while the answer is still written.
@@ -327,7 +333,7 @@ enum AiBlockText: Hashable {
   /// for a chat's answer alone.
   static func set(_ text: String, sources: [AssistantClient.Source] = [], cards: Cards? = nil) -> [AiBlockText] {
     AiText.blocks(cards == .writing ? AiText.withoutOpenCard(text) : text).map { block in
-      if cards != nil, case .paragraph(let t) = block, let keys = AiText.verseCards(t) { return .verses(keys) }
+      if cards != nil, case .paragraph(let t) = block, let shown = AiText.verseCards(t) { return .verses(shown) }
       return switch block {
       case .heading(let t): .heading(AiText.rendered(t, sources: sources))
       case .paragraph(let t): .paragraph(AiText.rendered(t, sources: sources))

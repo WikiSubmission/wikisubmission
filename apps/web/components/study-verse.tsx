@@ -62,6 +62,7 @@ export function StudyVerse({
   state = plainState,
   about,
   compact = false,
+  phrase,
 }: {
   verseKey: string;
   /** The words a study quotes, held until the verse is read; a card's verse has none. */
@@ -72,6 +73,8 @@ export function StudyVerse({
   about?: string | undefined;
   /** The key and the translation alone, with no Arabic, other languages, footnotes or Copy. */
   compact?: boolean | undefined;
+  /** On a compact card, the words of the translation to mark. */
+  phrase?: string | undefined;
 }) {
   const at = keyOf(verseKey);
   const t = TRANSLATIONS[state.primary];
@@ -94,6 +97,7 @@ export function StudyVerse({
           verseKey={v.key}
           number={v.verse}
           text={v.text}
+          phrase={phrase}
           footnoteMark={FOOTNOTE_MARK}
           showArabic={false}
           actions={info}

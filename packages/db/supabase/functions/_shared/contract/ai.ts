@@ -116,6 +116,33 @@ export const MAX_TURN_CHARS = 1500;
  */
 export const MAX_VERSE_CARDS = 5;
 
+/**
+ * The translations a verse's card may show, by their column on `quran_verses`, each as it is named
+ * to the model. A chat says which its reader reads (`translation`), and the words the answer marks
+ * on a card are copied from it. The site's and the apps' own lists are tested against this one.
+ */
+export const VERSE_LANGUAGES = {
+  english: "English",
+  turkish: "Turkish",
+  french: "French",
+  german: "German",
+  spanish: "Spanish",
+  bahasa: "Indonesian",
+  swedish: "Swedish",
+  russian: "Russian",
+  persian: "Persian",
+  urdu: "Urdu",
+  bengali: "Bengali",
+  tamil: "Tamil",
+} as const;
+export type VerseLanguage = keyof typeof VERSE_LANGUAGES;
+
+/** The translation a request names, English where it names none we have. */
+export const verseLanguageOf = (value: unknown): VerseLanguage =>
+  typeof value === "string" && Object.hasOwn(VERSE_LANGUAGES, value)
+    ? (value as VerseLanguage)
+    : "english";
+
 /** The largest request body the service reads, so a sender cannot make it hold a huge one. */
 export const MAX_BODY_BYTES = 64 * 1024;
 

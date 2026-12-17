@@ -22,19 +22,40 @@ const cited = (text: string) => labels(spansOf(text));
 
 describe("a verse an answer shows as a card", () => {
   test("a citation alone in its paragraph is its verses, a range each of them", () => {
-    assert.deepEqual(verseCards("(20:71)"), ["20:71"]);
-    assert.deepEqual(verseCards("(20:71)."), ["20:71"]);
-    assert.deepEqual(verseCards("(20:71-73)"), ["20:71", "20:72", "20:73"]);
-    assert.deepEqual(verseCards("(2:255, 3:18; 2:255)"), ["2:255", "3:18"]);
+    assert.deepEqual(verseCards("(20:71)"), { keys: ["20:71"] });
+    assert.deepEqual(verseCards("(20:71)."), { keys: ["20:71"] });
+    assert.deepEqual(verseCards("(20:71-73)")?.keys, ["20:71", "20:72", "20:73"]);
+    assert.deepEqual(verseCards("(2:255, 3:18; 2:255)")?.keys, ["2:255", "3:18"]);
   });
 
   test("anything else stays text: words beside it, no such verse, a range backward or too long", () => {
     for (const text of ["He said so (20:71).", "20:71", "(20:71) \u00b9", "(20:136)", "(115:1)"])
       assert.equal(verseCards(text), null, text);
     assert.equal(verseCards("(20:73-71)"), null);
-    assert.deepEqual(verseCards("(2:1-5)")?.length, 5);
+    assert.deepEqual(verseCards("(2:1-5)")?.keys.length, 5);
     assert.equal(verseCards("(2:1-6)"), null);
     assert.equal(verseCards("(2:1-3, 3:1-3)"), null);
+  });
+
+  test("the words quoted after the citation are what its card marks", () => {
+    for (const text of [
+      '(20:71) "without my permission"',
+      "(20:71) \u201cwithout my permission\u201d.",
+      "(20:71). \u00abwithout my permission\u00bb",
+    ])
+      assert.deepEqual(
+        verseCards(text),
+        { keys: ["20:71"], phrase: "without my permission" },
+        text,
+      );
+    assert.equal(verseCards('(20:71) "He said, "I will.""')?.phrase, 'He said, "I will."');
+    for (const text of [
+      '(20:71) "Never", they said.',
+      "(20:71) without",
+      '(20:71) "without',
+      '(115:1) "a"',
+    ])
+      assert.equal(verseCards(text), null, text);
   });
 
   test("an answer's cards are read from its paragraphs alone", () => {
@@ -44,9 +65,22 @@ describe("a verse an answer shows as a card", () => {
 
   test("a card still being written waits for what follows it", () => {
     const before = "Pharaoh threatens them.";
-    for (const part of ["(", "(20:", "(20:71", "(20:71)", "(20:71-"])
+    for (const part of [
+      "(",
+      "(20:",
+      "(20:71",
+      "(20:71)",
+      "(20:71-",
+      '(20:71) "I will',
+      '(20:71) "I will"',
+    ])
       assert.equal(withoutOpenCard(`${before}\n\n${part}`), before, part);
-    for (const whole of [`${before}\n\n(20:71)\n\nThey`, `${before} (20:71)`, `${before}\n\n(as`])
+    for (const whole of [
+      `${before}\n\n(20:71)\n\nThey`,
+      `${before} (20:71)`,
+      `${before}\n\n(as`,
+      `${before}\n\n(20:71) says`,
+    ])
       assert.equal(withoutOpenCard(whole), whole);
   });
 });

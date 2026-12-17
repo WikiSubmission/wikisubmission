@@ -79,7 +79,7 @@ class AssistantTest {
 
   /** The cases of the site's `ai-markup.test.ts`. */
   @Test fun readsACitationAloneAsItsVerses() {
-    fun cards(text: String) = AiText.verseCards(text)?.map { it.toString() }
+    fun cards(text: String) = AiText.verseCards(text)?.keys?.map { it.toString() }
     assertEquals(listOf("20:71"), cards("(20:71)"))
     assertEquals(listOf("20:71"), cards("(20:71)."))
     assertEquals(listOf("20:71", "20:72", "20:73"), cards("(20:71-73)"))
@@ -87,9 +87,15 @@ class AssistantTest {
     for (text in listOf("He said so (20:71).", "20:71", "(20:136)", "(115:1)", "(20:73-71)", "(2:1-6)", "(2:1-3, 3:1-3)")) assertEquals(text, null, cards(text))
   }
 
+  @Test fun readsTheWordsQuotedAfterACitationAsMarked() {
+    for (text in listOf("(20:71) \"without my permission\"", "(20:71) \u201Cwithout my permission\u201D.", "(20:71). \u00ABwithout my permission\u00BB"))
+      assertEquals(text, AiText.VerseCards(listOf(VerseKey(20, 71)), "without my permission"), AiText.verseCards(text))
+    for (text in listOf("(20:71) \"Never\", they said.", "(20:71) without", "(20:71) \"without", "(115:1) \"a\"")) assertNull(text, AiText.verseCards(text))
+  }
+
   @Test fun holdsACardStillBeingWritten() {
-    for (part in listOf("(", "(20:", "(20:71", "(20:71)", "(20:71-")) assertEquals(part, "Before.", AiText.withoutOpenCard("Before.\n\n$part"))
-    for (whole in listOf("Before.\n\n(20:71)\n\nThey", "Before (20:71)", "Before.\n\n(as")) assertEquals(whole, AiText.withoutOpenCard(whole))
+    for (part in listOf("(", "(20:", "(20:71", "(20:71)", "(20:71-", "(20:71) \"I will", "(20:71) \"I will\"")) assertEquals(part, "Before.", AiText.withoutOpenCard("Before.\n\n$part"))
+    for (whole in listOf("Before.\n\n(20:71)\n\nThey", "Before (20:71)", "Before.\n\n(as", "Before.\n\n(20:71) says")) assertEquals(whole, AiText.withoutOpenCard(whole))
   }
 
   @Test fun readsALinkedWork() {

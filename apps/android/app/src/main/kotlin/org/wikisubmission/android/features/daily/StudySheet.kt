@@ -136,9 +136,10 @@ internal fun studyReference(day: QuranDay, catalog: Catalog): String? {
  * A verse the study leans on, as the reader's card sets it, with its footnotes; the words the study
  * quotes stand in until it is read, so it never stands empty. Its key opens its sheet. Compact, as
  * the iOS app's, it is the key and the translation alone: the rest is a tap away on its sheet.
+ * `phrase` is marked in the translation, where an answer points at part of the verse.
  */
 @Composable
-internal fun StudyVerse(key: VerseKey, quoted: String, quran: QuranSource, compact: Boolean = false, open: () -> Unit) {
+internal fun StudyVerse(key: VerseKey, quoted: String, quran: QuranSource, compact: Boolean = false, phrase: String? = null, open: () -> Unit) {
   val choices by LocalReaderSettings.current.choices.collectAsState()
   val also = if (compact) emptyList() else choices.besides
   val read by produceState<HeldVerse?>(null, key, choices.primary, also) {
@@ -147,7 +148,7 @@ internal fun StudyVerse(key: VerseKey, quoted: String, quran: QuranSource, compa
   val verse = read?.verse ?: Verse(key.chapter, key.verse, arabic = "", text = quoted)
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     SelectionContainer {
-      VerseBody(verse, Modifier.fillMaxWidth().glassSurface().rowPress(onClick = open).padding(WSTokens.Space.md), compact = compact)
+      VerseBody(verse, Modifier.fillMaxWidth().glassSurface().rowPress(onClick = open).padding(WSTokens.Space.md), compact = compact, phrase = phrase)
     }
     val notes = read?.footnotes.orEmpty()
     if (!compact && choices.footnotes && notes.isNotEmpty()) Footnotes(key, notes, Modifier.padding(horizontal = WSTokens.Space.md))

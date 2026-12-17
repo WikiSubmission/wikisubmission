@@ -41,6 +41,8 @@ interface VerseProps {
   alternates?: Array<{ id: string; text: string; dir: "ltr" | "rtl"; lang: string }> | undefined;
   /** Words to mark in the translation and footnotes, for search results. */
   highlight?: readonly string[] | undefined;
+  /** One phrase of the translation to mark, where an answer points at part of the verse. */
+  phrase?: string | undefined;
   /**
    * The character in `text` where a footnote attaches, from the package that stores the verses.
    * Leave it out for text with no marks.
@@ -146,6 +148,7 @@ export function Verse({
   showTransliteration = false,
   alternates,
   highlight,
+  phrase,
   footnoteMark,
   meta,
   margin = "number",
@@ -164,7 +167,7 @@ export function Verse({
   const translated = glossed ? (
     <GlossText text={text} highlight={highlight} footnoteMark={footnoteMark} />
   ) : (
-    <MarkedText text={text} highlight={highlight} footnoteMark={footnoteMark} />
+    <MarkedText text={text} highlight={highlight} phrase={phrase} footnoteMark={footnoteMark} />
   );
   const scoped = (node: ReactNode) => (glossed ? <GlossScope>{node}</GlossScope> : node);
   const card = surface === "card";

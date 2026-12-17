@@ -323,7 +323,12 @@ function services(
     if (url.includes("/quran_verses"))
       return Promise.resolve(
         Response.json([
-          { verse_id: "6:12", verse_number: 12, english: "He has decreed mercy upon Himself." },
+          {
+            verse_id: "6:12",
+            verse_number: 12,
+            english: "He has decreed mercy upon Himself.",
+            turkish: "Merhameti Kendisine yazd\u0131.\u00b1",
+          },
         ]),
       );
     if (url.includes("/quran_footnotes") || url.includes("/quran_subtitles"))
@@ -619,6 +624,36 @@ Deno.test("a chat is told of verse cards only where its client draws them", asyn
       const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
       const sent = claude ? await claude.json() : {};
       assertEquals(sent.system.includes("cited on a line of its own"), cards);
+    } finally {
+      s.restore();
+    }
+  }
+});
+
+Deno.test("a verse is given in the reader's own translation where their cards show it", async () => {
+  const line = "In Turkish, as the reader's card shows it: Merhameti Kendisine yazd\u0131.";
+  for (const [body, given] of [
+    [{ cards: true, translation: "turkish" }, true],
+    [{ cards: true, translation: "english" }, false],
+    // A name that is no translation of ours never reaches the database.
+    [{ cards: true, translation: "verse_id,secret" }, false],
+    [{ translation: "turkish" }, false],
+  ] as const) {
+    const s = services();
+    try {
+      await ask("task=chat", {
+        method: "POST",
+        body: JSON.stringify({ message: "Is God merciful?", ...body }),
+      });
+      const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+      const sent = claude ? await claude.json() : {};
+      const told = JSON.stringify(sent.messages);
+      assertEquals(told.includes(line), given, JSON.stringify(body));
+      assertEquals(told.includes("a verse's card shows it in Turkish"), given);
+      const reads = s.seen.filter((r) => r.url.includes("/quran_verses"));
+      assertEquals(reads.length, given ? 1 : 0);
+      if (given)
+        assertEquals(new URL(reads[0]?.url ?? "").searchParams.get("select"), "verse_id,turkish");
     } finally {
       s.restore();
     }

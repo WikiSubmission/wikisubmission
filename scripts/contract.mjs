@@ -27,6 +27,7 @@ const contract = {
     maxTurns: ai.MAX_TURNS,
     maxTurnChars: ai.MAX_TURN_CHARS,
     maxVerseCards: ai.MAX_VERSE_CARDS,
+    verseLanguages: Object.keys(ai.VERSE_LANGUAGES),
   },
   // In the contract's order, which the apps' lists keep.
   prayerLabels: Object.entries(practices.PRAYER_LABELS).map(([event, label]) => ({ event, label })),

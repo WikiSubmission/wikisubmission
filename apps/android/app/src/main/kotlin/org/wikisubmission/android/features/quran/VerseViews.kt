@@ -156,6 +156,8 @@ fun VerseBody(
   chosen: Boolean? = null,
   /** Words to mark in the text: in a root's sheet, the root's glosses. */
   highlight: List<String> = emptyList(),
+  /** One phrase of the text to mark, where an answer points at part of the verse. */
+  phrase: String? = null,
   /** A study of the words: the text and the verse's words beneath it whatever the reader shows, the words at `markedWords` washed. */
   study: Boolean = false,
   markedWords: Set<Int> = emptySet(),
@@ -174,7 +176,7 @@ fun VerseBody(
         }
       }
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-        Directed(choices.primary) { RoleText(highlighted(marked(text), marks), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
+        Directed(choices.primary) { RoleText(highlighted(marked(text), marks, phrase), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
         if (study && words.isNotEmpty()) WordsGrid(words, verse.key, markedWords) { glanced = it }
         if (!study && !compact && choices.mode == ReadingMode.Verses) {
           for (language in choices.additional) {
@@ -207,13 +209,15 @@ fun VerseBody(
 
 /**
  * Words marked in a text, in the accent on its wash, wherever they stand and whatever their case,
- * as the iOS app's `highlighted`.
+ * as the iOS app's `highlighted`, and one `phrase` where it first stands, word for word.
  */
 @Composable
-fun highlighted(text: AnnotatedString, words: List<String>): AnnotatedString {
-  if (words.none(String::isNotEmpty)) return text
+fun highlighted(text: AnnotatedString, words: List<String>, phrase: String? = null): AnnotatedString {
+  val found = phrase?.let { VersePhrase.range(it, text.text) }
+  if (found == null && words.none(String::isNotEmpty)) return text
   val mark = SpanStyle(color = WSTokens.Color.accent.color, background = WSTokens.Color.accentWash.color)
   return AnnotatedString.Builder(text).apply {
+    if (found != null) addStyle(mark, found.first, found.last + 1)
     for (word in words.filter(String::isNotEmpty)) {
       var from = 0
       while (true) {

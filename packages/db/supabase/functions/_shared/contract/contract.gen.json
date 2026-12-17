@@ -165,7 +165,21 @@
   "chat": {
     "maxTurns": 8,
     "maxTurnChars": 1500,
-    "maxVerseCards": 5
+    "maxVerseCards": 5,
+    "verseLanguages": [
+      "english",
+      "turkish",
+      "french",
+      "german",
+      "spanish",
+      "bahasa",
+      "swedish",
+      "russian",
+      "persian",
+      "urdu",
+      "bengali",
+      "tamil"
+    ]
   },
   "prayerLabels": [
     {

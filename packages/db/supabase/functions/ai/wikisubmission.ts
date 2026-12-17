@@ -11,15 +11,17 @@ import {
   type ChatTurn,
   MAX_TURN_CHARS,
   MAX_TURNS,
+  type VerseLanguage,
 } from "../_shared/contract/index.ts";
 import { warn } from "../_shared/log.ts";
 import { describe, inert, privateMark, readCitations } from "./citations.ts";
 import { type Block, claude, Spending, USAGE_KEYS, type Usage } from "./claude.ts";
 import { AiError } from "./errors.ts";
 import { positionPassage, searchPositions } from "./library/positions.ts";
-import { searchLibrary, vectorFor } from "./library/search.ts";
+import { type LibraryPassage, searchLibrary, vectorFor } from "./library/search.ts";
 import { chatModel, deepModel, fastModel } from "./models.ts";
 import { counts, loadPrompts, promptsNow } from "./prompts.ts";
+import { ReaderTranslation } from "./reader-translation.ts";
 import { echoable, type StreamEvent } from "./stream.ts";
 import { runTool, TOOLS } from "./tools.ts";
 import { Writer } from "./writer.ts";
@@ -194,6 +196,7 @@ export async function answerFromLibrary(
   {
     deep = false,
     cards = false,
+    translation = "english",
     includePrivate = false,
     work,
     workChapter,
@@ -212,6 +215,8 @@ export async function answerFromLibrary(
     deep?: boolean;
     /** Whether the reader's client draws a verse cited on a line of its own as its card. */
     cards?: boolean;
+    /** The translation those cards show, which the words marked on them are copied from. */
+    translation?: VerseLanguage;
     /** Whether the reviewed positions lead the passages and may be searched; off for a comparison. */
     positions?: boolean;
     /**
@@ -340,6 +345,11 @@ export async function answerFromLibrary(
         ? mergePassages(secondary, primary, passageCount)
         : mergePassages(primary, secondary, passageCount);
     const passages = [...positions.map(positionPassage), ...found];
+    // The verses in the reader's own translation too, where a card may show and mark them.
+    const reader =
+      cards && translation !== "english" ? new ReaderTranslation(translation, within) : undefined;
+    await reader?.read(passages);
+    const described = (p: LibraryPassage, n: number) => describe(p, n, reader?.lineFor(p));
     if (!passages.length && mode === "overview") {
       return { text: "The library has nothing on this yet.", sources: [], useful: false };
     }
@@ -361,13 +371,16 @@ export async function answerFromLibrary(
       content: [
         material ? `<material>\n${inert(material)}\n</material>\n` : "",
         "Passages found for this question:",
-        passages.length ? passages.map((p, i) => describe(p, i + 1)).join("\n\n") : "(none)",
+        passages.length ? passages.map((p, i) => described(p, i + 1)).join("\n\n") : "(none)",
         "",
         // Said here, beside the question, as well as in the system prompt: this is where the
         // passages' own labels are freshest, and an answer that read them last opened on them.
         'State each point as what is so, then its number: the number is the credit. No sentence opens on a work, an issue or an author, and none says what a work notes, concludes, adds, explains or points out ("The Submitters Perspective of May 1988 notes that", "The March 2006 issue concludes that"). Name a work in a sentence only where the reader asked about that work, where a quote\'s words must be someone\'s, or where two works differ. There, name it as the passage does: an issue of the newsletter by its month and year, a book, article or recording by its title, Dr. Khalifa\'s own writing as his, never "a newsletter" or "the newsletter" alone, which names nothing a reader can open.',
         positions.length
           ? `The first ${positions.length === 1 ? "passage is a position" : `${positions.length} passages are positions`} WikiSubmission's editors reviewed: a statement of what the work teaches, with the words that establish it and whose they are. Where one bears on the question, build on it: state what it holds as what is so and cite it by its number as any passage. Where you quote its words, they are whose they are marked: his own from his own work, a verse the Quran's, the newsletter's the newsletter's and never his. Never call it a position or say it was reviewed.`
+          : "",
+        reader
+          ? `The reader reads the Quran in ${reader.language}, so a verse's card shows it in ${reader.language}. A verse given here in English alone is shown with no words marked.`
           : "",
         scope ? `The reader narrowed this to ${scope}: draw on it alone.` : "",
         messages.length
@@ -503,7 +516,8 @@ export async function answerFromLibrary(
             try {
               const content = await runTool(call.name, call.input ?? {}, {
                 given,
-                describe,
+                describe: described,
+                ...(reader ? { reader } : {}),
                 verseCount,
                 includePrivate,
                 ...(work ? { work, workChapter } : {}),

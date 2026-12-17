@@ -1026,7 +1026,7 @@ struct AssistantHome: View {
         shown = .now
       }
       do {
-        for try await part in AssistantClient.chat(message: question, turns: turns, scope: chosenScope, work: aboutWork?.id, deep: deep, conversation: conversation, request: request, seed: seed) {
+        for try await part in AssistantClient.chat(message: question, turns: turns, scope: chosenScope, work: aboutWork?.id, deep: deep, translation: ReaderSettings.shared.primary, conversation: conversation, request: request, seed: seed) {
           if Task.isCancelled { break }
           guard let i = messages.firstIndex(where: { $0.id == id }) else { break }
           switch part {

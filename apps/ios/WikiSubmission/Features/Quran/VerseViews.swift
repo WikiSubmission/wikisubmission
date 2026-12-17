@@ -147,6 +147,8 @@ struct VerseRow: View {
   /// The key and the primary translation alone, whatever else the settings turn on: no other
   /// languages, Arabic, transliteration or footnotes, for verses set side by side to compare.
   var compact = false
+  /// One phrase of the translation to mark, where an answer points at part of the verse.
+  var phrase: String?
   /// False leaves the key out where something else names the verse, as a verse's sheet's bar
   /// does, so the text takes the card's whole width.
   var keyed = true
@@ -283,7 +285,7 @@ struct VerseRow: View {
     VStack(alignment: .leading, spacing: Self.gap) {
       // Every line its full height, never cut short with an ellipsis, whatever width the card was
       // first measured at.
-      Text(highlighted(markedText(verse.text(settings.primary)), highlight + glossTerms(glanced)))
+      Text(VersePhrase.marking(phrase, in: highlighted(markedText(verse.text(settings.primary)), highlight + glossTerms(glanced))))
         .translationFace(settings.primary, role: WSTokens.Role.verse)
         .foregroundStyle(WSTokens.Color.ink1)
         .directed(settings.primary)

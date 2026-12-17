@@ -194,7 +194,8 @@ const blockText = (b: Block) => (b.kind === "list" ? b.items.join(" ") : b.text)
  * and in Safari it evens every line of a settled one, which left a wide empty edge on a phone. A
  * bold run still open is set bold as it is written, rather than showing its asterisks until it
  * closes. In a chat (`cards`), a verse the answer cites on a line of its own stands there as its
- * compact card (`StudyVerse`), the key and the translation; while the answer is still written, that
+ * compact card (`StudyVerse`), the key and the translation, with the words the answer points at
+ * marked; while the answer is still written, that
  * line waits until it is whole.
  */
 export function AiText({
@@ -232,8 +233,8 @@ export function AiText({
         if (shown)
           return (
             <VStack key={key} spacing="sm">
-              {shown.map((k) => (
-                <AnswerVerse key={k} verseKey={k} state={state} />
+              {shown.keys.map((k) => (
+                <AnswerVerse key={k} verseKey={k} phrase={shown.phrase} state={state} />
               ))}
             </VStack>
           );
@@ -281,13 +282,22 @@ export function AiText({
 }
 
 /** A verse an answer shows whole: its compact card, whose info glyph opens the verse's sheet. */
-function AnswerVerse({ verseKey, state }: { verseKey: string; state: ReaderState }) {
+function AnswerVerse({
+  verseKey,
+  phrase,
+  state,
+}: {
+  verseKey: string;
+  phrase?: string | undefined;
+  state: ReaderState;
+}) {
   const at = keyOf(verseKey);
   return (
     <StudyVerse
       verseKey={verseKey}
       state={state}
       compact
+      phrase={phrase}
       about={at ? verseHref(state, at.chapter, at.verse) : undefined}
     />
   );

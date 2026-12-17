@@ -64,6 +64,7 @@ import {
   type ChatMessage,
   carryOnSignIn,
   current,
+  readChatIn,
   releaseUnaskedSubject,
   SIGN_IN_AGAIN,
   sendMessage,
@@ -177,6 +178,8 @@ export function ChatView({
   onStarted: () => void;
 }) {
   const { chat, ready, send, retry, reset } = useChat();
+  // Before anything is sent below, so the first answer marks its cards in the reader's translation.
+  useEffect(() => readChatIn(state.primary), [state.primary]);
   const { viewer, loading: whoLoading } = useViewer();
   // A saved chat is the account's: once the page knows no one is signed in (signed out, or on
   // another's device), it leaves this tab rather than stay readable here.

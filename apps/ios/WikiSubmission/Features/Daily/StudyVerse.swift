@@ -14,6 +14,8 @@ struct StudyVerse: View {
   var quoted: String = ""
   /// The translation alone, with no Arabic, other languages or footnotes.
   var compact = false
+  /// The words of the translation to mark, where an answer points at part of the verse.
+  var phrase: String?
   let open: (VerseKey) -> Void
   @State private var read: StudyVerses.Read?
   private let settings = ReaderSettings.shared
@@ -22,7 +24,7 @@ struct StudyVerse: View {
     let shown = read ?? StudyVerses.stored(key, compact: compact)
     VerseRow(
       verse: shown?.verse ?? standIn, footnotes: settings.footnotes ? (shown?.footnotes ?? []) : [],
-      live: false, picked: false, about: { open(key) }, compact: compact
+      live: false, picked: false, about: { open(key) }, compact: compact, phrase: phrase
     )
     .task(id: key) { read = await StudyVerses.read(key, compact: compact) }
   }

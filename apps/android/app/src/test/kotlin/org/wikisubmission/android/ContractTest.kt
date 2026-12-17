@@ -12,6 +12,7 @@ import org.junit.Test
 import org.wikisubmission.android.features.assistant.AiText
 import org.wikisubmission.android.features.assistant.AssistantClient
 import org.wikisubmission.android.features.notifications.Notifications
+import org.wikisubmission.android.features.quran.Translation
 import org.wikisubmission.android.offline.Packs
 
 /**
@@ -52,5 +53,6 @@ class ContractTest {
     assertEquals(chat.getValue("maxTurns").jsonPrimitive.int, AssistantClient.MAX_TURNS)
     assertEquals(chat.getValue("maxTurnChars").jsonPrimitive.int, AssistantClient.MAX_TURN_CHARS)
     assertEquals(chat.getValue("maxVerseCards").jsonPrimitive.int, AiText.MAX_VERSE_CARDS)
+    assertEquals(chat.strings("verseLanguages").toSet(), Translation.entries.map { it.column }.toSet())
   }
 }

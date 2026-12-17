@@ -24,9 +24,9 @@ export const inert = (text: string) => text.replace(/</g, "&lt;").replace(/>/g, 
  * marks it as material rather than as part of the conversation. A label says what a passage is and
  * whose words it holds, and never tells the answer to credit it: read on every passage, "credited
  * by its issue" outweighed the standing rule that a sentence leads with its point, and answers
- * opened on the issue.
+ * opened on the issue. `beside` is a line set under its text: a verse in the reader's translation.
  */
-export function describe(p: LibraryPassage, n: number): string {
+export function describe(p: LibraryPassage, n: number, beside = ""): string {
   const where =
     p.kind === "quran"
       ? p.meta.footnote
@@ -51,7 +51,7 @@ export function describe(p: LibraryPassage, n: number): string {
   // as any. What the editors want kept in mind is the preface, which is said apart from the work's
   // own text and which the standing instructions tell the model to follow.
   const preface = p.preface ? `<preface>${inert(p.preface)}</preface>\n` : "";
-  return `<passage n="${n}" source="${source}"${by}>\n${preface}${inert(`[${n}] ${where}\n${p.body}`)}\n</passage>`;
+  return `<passage n="${n}" source="${source}"${by}>\n${preface}${inert(`[${n}] ${where}\n${p.body}`)}${beside ? `\n${beside}` : ""}\n</passage>`;
 }
 
 /**

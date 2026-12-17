@@ -3,16 +3,7 @@
 import { inSura, isRange, parseChapter, parseVerseKey } from "@ws/quran";
 import { Dock, DockButton, DockField, DockSend, DockStatus } from "@ws/reader";
 import { site } from "@ws/site";
-import {
-  HStack,
-  NavLink,
-  SearchGlyph,
-  SparkleGlyph,
-  StopGlyph,
-  Text,
-  ThinkingStar,
-  VStack,
-} from "@ws/ui";
+import { NavLink, SearchGlyph, SparkleGlyph, StopGlyph, Text, ThinkingStar, VStack } from "@ws/ui";
 import { usePathname, useRouter } from "next/navigation";
 import {
   type KeyboardEvent as ReactKeyboardEvent,

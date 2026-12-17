@@ -102,8 +102,8 @@ export interface PageHeaderProps {
   title: ReactNode;
   /**
    * The title's second line: what the page is, in one sentence, directly beneath the title. The
-   * second ink a weight step up (`lead`, or `label-sm` in a small header), so it reads as part of
-   * the heading rather than as body copy.
+   * second ink in the heading's size and the light weight, as the front page's is (`label-sm` in a
+   * small header), so it reads as part of the heading rather than as body copy.
    */
   lede?: ReactNode;
   /**
@@ -167,14 +167,16 @@ export function PageHeader({
       </div>
       {lede ? (
         <Text
-          font={small ? "label-sm" : "lead"}
+          font={small ? "label-sm" : "heading"}
+          {...(small ? {} : { weight: "light" as const })}
           color={onPicture ? "on-tile" : "secondary"}
           width="reading"
+          className="text-pretty"
         >
           {lede}
         </Text>
       ) : ledeSpace ? (
-        <Text font={small ? "label-sm" : "lead"} aria-hidden>
+        <Text font={small ? "label-sm" : "heading"} aria-hidden>
           {"\u00a0"}
         </Text>
       ) : null}

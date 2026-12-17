@@ -115,9 +115,9 @@ The words are SwiftUI's wherever SwiftUI has one.
   panel band, while a `Page` header stands on the page ground; a top-level area's takes one of them, once per page. See `docs/Features/backdrops.md`.
 - **PageHeader** uses `hero`, which a phone draws as `page-title` (40), a clear step over the `title` headings (32) beneath it, beside its aside (the Arabic name, a mark, or the
   page's one control), then the lede. The lede is the title's second line: what the
-  page is, in one sentence, directly beneath the title in `lead` (18, a weight step up) and the
-  second ink, or `label-sm` in the second ink in a `small` header, so it reads as part of the
-  heading rather than as body copy (2026-10-05). `small` (until 2026-10-17 `compact`) names a
+  page is, in one sentence, directly beneath the title in `heading` (22) at the light
+  weight and the second ink, as the front page's line is, or `label-sm` in the second ink in a
+  `small` header, so it reads as part of the heading rather than as body copy (2026-12-16). `small` (until 2026-10-17 `compact`) names a
   place the reader is already in, at heading size: a search for a long phrase. No grid behind it,
   no context row, no facts row, nothing above the title.
 

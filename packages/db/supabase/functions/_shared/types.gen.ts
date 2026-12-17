@@ -1915,6 +1915,9 @@ isOneToOne: false
 "add_ai_evidence":
 { Args: { "p_part": number,"p_position": string,"p_quote": string,"p_voice": string }; Returns: string
                            },
+"add_ai_prompt":
+{ Args: { "p_body": string,"p_id": string,"p_title": string }; Returns: boolean
+                           },
 "add_library_resource":
 { Args: { "p_data": Json,"p_revision"?: number,"p_work": string }; Returns: string
                            },

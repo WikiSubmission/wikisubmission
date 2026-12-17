@@ -370,8 +370,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 - `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`,
   `positions`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
   writer's `today-passage`, `today-topic`, `today-rules`). A row missing or empty leaves the code's
-  default in force, but the dashboard saves only to a row that exists: a new prompt's row, its body
-  empty, goes in with `pnpm db prod:run`. The service reads the rows at most once a minute, and a
+  default in force, and an admin's first save of a prompt with no row adds it (`add_ai_prompt`),
+  so a new prompt is editable once the site that lists it deploys. The service reads the rows at most once a minute, and a
   failed read keeps the prompts it had. Developers read them and admins edit them on the dashboard;
   a save is refused when the row was saved since it was read, and Use default, asked first, empties
   an edited row.
@@ -397,6 +397,9 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the dashboard adds a prompt's row on its first save. It saved
+  only to a row that was there, so each new prompt read as closed until a row was put in by hand.
+  A function adds it rather than an insert grant, which no browser role holds on any table.
 - 2026-12-17: Answers still named footnotes and appendices in their sentences ("Appendix 37 works
   this out further", "The translation's footnote to 2:178 holds"). The line beside the question
   forbade it of works, issues and authors and named neither, while the defaults offered "as Appendix

@@ -450,7 +450,7 @@ open records. Other sections read and write their features' tables through their
   `ai_library_makeup`, `ai_library_shelves`, `ai_limits`, `ai_usage_days`, `ai_usage_accounts`,
   `ai_prompts`, `my_ai_allowance` (Profile); writes `ai_sources.enabled`,
   `ai_documents.enabled`, `library_shelves.ai_enabled` and `ai_weight` (`set_library_shelf_ai`),
-  the limits (`save_ai_limits`) and `ai_prompts.body`.
+  the limits (`save_ai_limits`) and `ai_prompts.body` (`add_ai_prompt` where it has no row).
 - Writers: `writer_overview`, `save_writer_settings`, `request_writer_job`,
   `cancel_writer_job`, reading `quran_days`.
 - Push & Mails: the notification tables, writing `notification_templates`, announcements and

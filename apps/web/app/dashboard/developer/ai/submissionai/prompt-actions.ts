@@ -19,10 +19,10 @@ const savesPrompts = () => {
 /**
  * An admin rewrites one of the assistant's prompts; a developer reads them. Every edit is logged in content_changes,
  * so none is lost. Answers with what went wrong, or null once it saved: a refusal is returned
- * rather than thrown, since a production build hides a thrown action's message. A prompt with no
- * row yet cannot be saved from here, and its editor offers no Save; its row is content. `stamp` is
+ * rather than thrown, since a production build hides a thrown action's message. `stamp` is
  * the row's updated_at as the editor read it: a row saved since is left as it is and the save
- * refused, so two admins do not overwrite each other on the live system prompt.
+ * refused, so two admins do not overwrite each other on the live system prompt. A prompt the
+ * editor read with no row has no stamp, and its first save adds the row unless someone has since.
  */
 export async function saveAiPrompt(
   id: unknown,
@@ -30,27 +30,39 @@ export async function saveAiPrompt(
   stamp: unknown,
 ): Promise<string | null> {
   await requireViewer(savesPrompts());
-  if (typeof id !== "string" || !AI_PROMPTS.some((p) => p.id === id)) return "No such prompt.";
-  if (typeof body !== "string" || typeof stamp !== "string" || Number.isNaN(Date.parse(stamp)))
+  const prompt = AI_PROMPTS.find((p) => p.id === id);
+  if (!prompt || typeof body !== "string") return "No such prompt.";
+  if (stamp !== null && (typeof stamp !== "string" || Number.isNaN(Date.parse(stamp))))
     return "No such prompt.";
   const text = body.trim();
   if (text.length > MAX_AI_PROMPT)
     return `A prompt is ${MAX_AI_PROMPT.toLocaleString("en-US")} characters at most. This one is ${text.length.toLocaleString("en-US")}.`;
   const db = await authClient();
+  if (stamp === null) {
+    const added = await db.rpc("add_ai_prompt", {
+      p_id: prompt.id,
+      p_title: prompt.title,
+      p_body: text,
+    });
+    if (added.error) {
+      console.error("ai prompt:", added.error);
+      return NOT_SAVED_SHORT;
+    }
+    if (!added.data) return NEWER_CHANGE;
+    refresh();
+    return null;
+  }
   const { data, error } = await db
     .from("ai_prompts")
     .update({ body: text })
-    .eq("id", id)
+    .eq("id", prompt.id)
     .eq("updated_at", stamp)
     .select("id");
   if (error) {
     console.error("ai prompt:", error);
     return NOT_SAVED_SHORT;
   }
-  if (!data.length) {
-    const { data: row } = await db.from("ai_prompts").select("id").eq("id", id).maybeSingle();
-    return row ? NEWER_CHANGE : "This prompt cannot be saved here.";
-  }
+  if (!data.length) return NEWER_CHANGE;
   refresh();
   return null;
 }

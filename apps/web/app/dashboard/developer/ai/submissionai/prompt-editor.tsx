@@ -20,7 +20,7 @@ import { saveAiPrompt } from "./prompt-actions";
 /**
  * One prompt's text, saved on its own, as a row of the page's DisclosureGroup. Its edits go to
  * content_changes like any content. A prompt with no row yet, or an empty one, shows the default
- * the code ships; one with no row reads only, since there is nothing here to save it to. A save
+ * the code ships; the first save of one with no row adds it. A save
  * that is refused says why in a toast, such as a prompt over the length kept or one someone else
  * saved since this page read it. Use default asks first, since it throws away the edited words.
  * Only an admin edits; anyone else reads it.
@@ -44,7 +44,7 @@ export function PromptEditor({
   body: string | null;
   /** When the row last changed, or null with no row. */
   changed: ReactNode;
-  /** The row's updated_at as read, which a save sends back so a newer save is not overwritten. */
+  /** The row's updated_at as read, or null with no row: a save sends it back so a newer save is not overwritten. */
   stamp: string | null;
   /** Whether the viewer may save it, as the tool's `changes` says. */
   editable: boolean;
@@ -59,8 +59,6 @@ export function PromptEditor({
   const { toast, show } = useToast();
   const edited = text.trim() !== inForce.trim();
   const custom = Boolean(body?.trim());
-  // A prompt with no row has nowhere to save; it reads as the default.
-  const savable = editable && stamp !== null;
   const save = (words: string, done: string) =>
     start(async () => {
       setWhy("");
@@ -88,11 +86,11 @@ export function PromptEditor({
           aria-label={title}
           rows={id === "system" ? 18 : 6}
           maxLength={MAX_AI_PROMPT}
-          readOnly={!savable}
+          readOnly={!editable}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        {savable ? (
+        {editable ? (
           <HStack wrap>
             <Button
               variant="primary"

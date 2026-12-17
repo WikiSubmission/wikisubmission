@@ -204,6 +204,12 @@ begin
   update public.ai_prompts set body = body where id = 'check';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'a developer edited an AI prompt'; end if;
+  denied := false;
+  begin
+    perform public.add_ai_prompt('check-added', 'Check', 'a developer''s words');
+  exception when insufficient_privilege then denied := true;
+  end;
+  if not denied then raise exception 'a developer may add an AI prompt'; end if;
   update public.ai_sources set enabled = enabled where id = a_source;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'a developer changed a source'; end if;
@@ -247,6 +253,13 @@ begin
   update public.ai_prompts set body = body where id = 'check';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'an admin could not edit an AI prompt'; end if;
+  if public.add_ai_prompt('check-added', 'Check', 'first words') is not true then
+    raise exception 'an admin could not add an AI prompt';
+  end if;
+  if public.add_ai_prompt('check-added', 'Check', 'later words') is not false
+     or (select body from public.ai_prompts where id = 'check-added') is distinct from 'first words' then
+    raise exception 'adding an AI prompt wrote over one already there';
+  end if;
   update public.ai_sources set enabled = enabled where id = a_source;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'an admin could not change a source'; end if;

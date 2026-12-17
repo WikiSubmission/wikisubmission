@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
@@ -65,7 +66,7 @@ import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.RoomScaffold
-import org.wikisubmission.android.design.SearchField
+import org.wikisubmission.android.design.BarField
 import org.wikisubmission.android.design.StackBar
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.android.design.rowPress
@@ -206,6 +207,7 @@ fun HistoryScreen(
     }
   val zone = ZoneId.systemDefault()
   val now = Instant.now()
+  val list = rememberLazyListState()
 
   RoomScaffold(
     bar = {
@@ -231,26 +233,19 @@ fun HistoryScreen(
             }
           }
         },
+        below = {
+          val prompt = when (part) {
+            HistoryPart.Searches -> R.string.searches
+            HistoryPart.Questions -> R.string.questions
+            HistoryPart.All -> R.string.history
+            else -> R.string.history_prompt_reading
+          }
+          BarField(query, { query = it }, stringResource(prompt), list)
+        },
       )
     },
   ) { bars ->
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = bars) {
-      item(key = "field") {
-        SearchField(
-          query,
-          { query = it },
-          prompt = stringResource(
-            when (part) {
-              HistoryPart.Searches -> R.string.searches
-              HistoryPart.Questions -> R.string.questions
-              HistoryPart.All -> R.string.history
-              else -> R.string.history_prompt_reading
-            },
-          ),
-          onSubmit = {},
-          modifier = Modifier.padding(horizontal = WSTokens.Space.pageMargin),
-        )
-      }
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = bars) {
       // The filters as the list's first row, a sideways scroll where they run past the width.
       item(key = "parts") {
         Row(

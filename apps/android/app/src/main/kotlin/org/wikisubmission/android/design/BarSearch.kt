@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -106,3 +107,23 @@ fun BarSearchField(search: BarSearch, prompt: String, onSubmit: () -> Unit = {})
 /** The button in the bar that opens its search; the screen leaves it out while the field stands. */
 @Composable
 fun BarSearchGlyph(search: BarSearch, label: String) = BarGlyph(R.drawable.search, label, onClick = search::start)
+
+/**
+ * The field of a list made to be searched, as Bookmarks and History, always in its bar (the bar's
+ * `below`) while the list scrolls, as the iOS app's drawer that is always shown. Each change of the
+ * words takes the list to its head, as a `BarSearch` does.
+ */
+@Composable
+fun BarField(query: String, onQuery: (String) -> Unit, prompt: String, list: LazyListState) {
+  val keys = LocalSoftwareKeyboardController.current
+  SearchField(
+    query,
+    {
+      if (it.trim() != query.trim()) list.requestScrollToItem(0)
+      onQuery(it)
+    },
+    prompt = prompt,
+    onSubmit = { keys?.hide() },
+    modifier = Modifier.padding(horizontal = WSTokens.Space.pageMargin),
+  )
+}

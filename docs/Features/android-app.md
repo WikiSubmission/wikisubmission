@@ -327,6 +327,9 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the search in Music, Communities and a Library section is a
+  button in the bar (`BarSearch`), as in the topics, and the fields of Bookmarks and History stand in
+  their bars (`BarField`), as on iOS. Each had scrolled away with its rows.
 - 2026-12-17: At the owner's request, the topics directory opens as a grid, with the site's choice of
   grid or list in its bar (`TopicLayouts`), and its search is a button there. The field had scrolled
   away with the rows, and words that name no topic go on to SubmissionAI, as on the site and iOS.

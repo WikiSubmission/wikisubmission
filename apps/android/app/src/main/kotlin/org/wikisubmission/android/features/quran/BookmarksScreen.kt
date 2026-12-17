@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
-import org.wikisubmission.android.design.SearchField
+import org.wikisubmission.android.design.BarField
 import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.MenuSection
@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -150,6 +151,7 @@ fun BookmarksScreen(
   val groups = byWhen(shown, LocalDate.now(zone), zone) { it.at ?: Instant.EPOCH }
   // Those chosen among those shown, so a filter or a find narrowing the list narrows the choice.
   val chosen = shown.filter { it.id in selected }
+  val list = rememberLazyListState()
 
   RoomScaffold(
     bar = {
@@ -200,6 +202,7 @@ fun BookmarksScreen(
             }
           }
         },
+        below = if (kept.isEmpty()) null else ({ BarField(query, { query = it }, stringResource(R.string.find_bookmarks), list) }),
       )
     },
   ) { bars ->
@@ -211,11 +214,9 @@ fun BookmarksScreen(
     }
     Box(Modifier.fillMaxSize()) {
     LazyColumn(
+      state = list,
       contentPadding = if (selecting) PaddingValues(top = bars.calculateTopPadding(), bottom = WSTokens.Space.hitLg + WSTokens.Space.xl) else bars,
     ) {
-      item(key = "find") {
-        SearchField(query, { query = it }, stringResource(R.string.find_bookmarks), onSubmit = {}, Modifier.padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs))
-      }
       if (shown.isEmpty()) {
         item(key = "none") {
           EmptyState(if (query.isBlank()) stringResource(R.string.bookmarks_none_here) else stringResource(R.string.no_results_for, query.trim()), Modifier.padding(WSTokens.Space.pageMargin))

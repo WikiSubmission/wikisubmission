@@ -81,7 +81,8 @@ is rewritten as its screens are.
   Material expand or arrow glyph beside them.
 - A row of choices among sets takes `Chip` (`design/Chip.kt`), and a search its `SearchField`
   (`design/SearchField.kt`), which on a page opens from a magnifier in the bar and stays there
-  (`design/BarSearch.kt`); a menu's rows take `MenuSection`, `MenuChoice` and `MenuDisclosure`
+  (`design/BarSearch.kt`); a list made to be searched, as Bookmarks and History, keeps its field in
+  the bar (`BarField`); a menu's rows take `MenuSection`, `MenuChoice` and `MenuDisclosure`
   (`design/Menu.kt`).
 - Both appearances follow the system. Check a screen in each.
 

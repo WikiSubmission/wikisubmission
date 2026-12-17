@@ -170,7 +170,7 @@ export { Grid, HStack, Spacer, type Spacing, VStack } from "./stack.tsx";
 export { Card, CardLink, CardTitle, List, Pill, Row, Thumb } from "./surfaces.tsx";
 export { Fact, Facts, NamedCell, Table, TableRow } from "./table.tsx";
 export type { TableColumn } from "./table-columns.ts";
-export { ArabicInline, type Color, Text, type TextProps } from "./text.tsx";
+export { ArabicInline, type Color, Lede, Text, type TextProps } from "./text.tsx";
 export { ThinkingStar } from "./thinking.tsx";
 export { TileField } from "./tile-field.tsx";
 export { Toast, useToast } from "./toast.tsx";

@@ -8,6 +8,7 @@ import {
   DocumentGlyph,
   GlyphLink,
   GridGlyph,
+  Lede,
   NavLink,
   Rail,
   Section,
@@ -83,11 +84,7 @@ function Heading({
           title
         )}
       </Text>
-      {lede ? (
-        <Text font="lead" width="status">
-          {lede}
-        </Text>
-      ) : null}
+      {lede ? <Lede>{lede}</Lede> : null}
     </VStack>
   );
 }

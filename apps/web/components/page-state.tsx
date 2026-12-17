@@ -1,4 +1,4 @@
-import { BACKDROP_HOST, Backdrop, cn, HStack, Shell, Text, VStack } from "@ws/ui";
+import { BACKDROP_HOST, Backdrop, cn, HStack, Lede, Shell, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 
 /**
@@ -36,9 +36,7 @@ export function PageState({
             <Text as="h1" font="hero" className="text-balance">
               {title}
             </Text>
-            <Text font="lead" className="text-balance">
-              {line}
-            </Text>
+            <Lede className="text-balance">{line}</Lede>
           </VStack>
           <HStack wrap className="justify-center">
             {actions}

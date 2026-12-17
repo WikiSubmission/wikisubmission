@@ -5,7 +5,7 @@ import { cn } from "./cn.ts";
 import { Reveal } from "./reveal.tsx";
 import type { ControlSize } from "./size.ts";
 import { WIDTH as STACK_WIDTH } from "./stack.tsx";
-import { Text } from "./text.tsx";
+import { Lede, Text } from "./text.tsx";
 
 /* The stack's widths that a page column takes, a page sheet's whole width, and the full column. */
 const WIDTH = {
@@ -165,16 +165,14 @@ export function PageHeader({
         </Text>
         {aside ? <div className="flex shrink-0 items-baseline gap-sm">{aside}</div> : null}
       </div>
-      {lede ? (
-        <Text
-          font={small ? "label-sm" : "heading"}
-          {...(small ? {} : { weight: "light" as const })}
-          color={onPicture ? "on-tile" : "secondary"}
-          width="reading"
-          className="text-pretty"
-        >
+      {lede && small ? (
+        <Text font="label-sm" color={onPicture ? "on-tile" : "secondary"} width="reading">
           {lede}
         </Text>
+      ) : lede ? (
+        <Lede color={onPicture ? "on-tile" : "secondary"} width="reading">
+          {lede}
+        </Lede>
       ) : ledeSpace ? (
         <Text font={small ? "label-sm" : "heading"} aria-hidden>
           {"\u00a0"}

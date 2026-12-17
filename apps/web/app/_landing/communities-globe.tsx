@@ -1,4 +1,4 @@
-import { ChevronGlyph, NavLink, Text, VStack } from "@ws/ui";
+import { ChevronGlyph, Lede, NavLink, Text, VStack } from "@ws/ui";
 import { OnlineList } from "../../components/communities/online-list";
 import { COMMUNITIES_LINE } from "../../content/communities";
 import {
@@ -51,9 +51,7 @@ export async function CommunitiesGlobe() {
             <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
           </NavLink>
         </Text>
-        <Text font="lead" width="status">
-          {COMMUNITIES_LINE}
-        </Text>
+        <Lede>{COMMUNITIES_LINE}</Lede>
       </VStack>
       {areas.length || online.length ? (
         <CommunitiesNear

@@ -1,5 +1,14 @@
 import { site } from "@ws/site";
-import { ArrowGlyph, ArrowOutGlyph, ButtonLink, Feature, Section, Text, VStack } from "@ws/ui";
+import {
+  ArrowGlyph,
+  ArrowOutGlyph,
+  ButtonLink,
+  Feature,
+  Lede,
+  Section,
+  Text,
+  VStack,
+} from "@ws/ui";
 import { AppButtons } from "../components/app-store-badge";
 import { Beliefs } from "../components/beliefs";
 import { PairDevices, SuiteDevices } from "../components/devices";
@@ -51,16 +60,10 @@ export default function Landing() {
             <Text as="h1" font="display">
               Scripture, prayer, and reflection.
             </Text>
-            <Text
-              font="heading"
-              weight="light"
-              color="secondary"
-              width="sheet"
-              className="text-balance"
-            >
+            <Lede className="text-balance">
               We create faith-based technology and creative works. All open-source, in the cause of
               God.
-            </Text>
+            </Lede>
             <div className="flex flex-wrap justify-center gap-sm pt-xs">
               <ButtonLink variant="primary" href={indexHref(plainState)} size="large">
                 {READ_BOOK}
@@ -112,9 +115,7 @@ export default function Landing() {
             <Text as="h2" id="app-title" font="hero" className="scroll-mt-hit-lg">
               WikiSubmission on the go
             </Text>
-            <Text width="status" font="lead">
-              {site.appAvailability}
-            </Text>
+            <Lede>{site.appAvailability}</Lede>
             <AppButtons className="justify-center pt-xs md:justify-start" />
             {/* The Discord bot and the rest stand on the Apps page. */}
             <ButtonLink variant="glass" href={site.apps}>

@@ -142,3 +142,27 @@ export function ArabicInline({ children, className }: { children: ReactNode; cla
     </span>
   );
 }
+
+/**
+ * The line under a title at `hero` or `display` size, saying what the page or the section is: the
+ * heading's size at the light weight in the second ink, so it reads as the title's second line and
+ * not as body copy. Every such line is this one, a page's header and the front page's sections alike.
+ */
+export function Lede({
+  color = "secondary",
+  width = "sheet",
+  className,
+  children,
+}: Pick<TextProps, "color" | "width" | "className" | "children">) {
+  return (
+    <Text
+      font="heading"
+      weight="light"
+      color={color}
+      width={width}
+      className={cn("text-pretty", className)}
+    >
+      {children}
+    </Text>
+  );
+}

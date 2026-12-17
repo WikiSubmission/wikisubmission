@@ -31,19 +31,22 @@ struct CommunityAddress: View {
 /// none reads as the one they belong to; then Upcoming gatherings, every gathering among them as an
 /// agenda, a day at a time, soonest first, each a row with the place that holds it, and Contact persons, everyone to reach in any of
 /// them once, saying where, both open at first; and Help with these listings, folded, each place's
-/// Request to manage and Suggest a change. Each card, and each gathering's place, opens its
+/// Request to manage and Suggest a change; then Also nearby, the communities around it
+/// (`NearbyShelf`). Each card, and each gathering's place, opens its
 /// community. The site's page is the illustration (`apps/web/app/communities/[id]/vicinity.tsx`).
 struct VicinityPage: View {
   let id: String
   @Environment(Router.self) private var router
   @Environment(Session.self) private var session
   @State private var places: Loadable<[Community]> = .idle
+  /// The other communities within a drive of any of its places, then the rest of the country.
+  @State private var nearby: [Community] = []
   /// Everyone to reach in any of its places, once each, with the places they answer for, read
   /// online as a community's page reads its own (they are not in the communities pack).
   @State private var people: [(contact: Contact, places: [String])] = []
-  /// The sections opened by their title's chevron, by title: Upcoming gatherings and Contact
-  /// persons open at first, Help folded, as the site's vicinity page has them.
-  @State private var opened: Set<String> = [String(localized: "Upcoming gatherings"), String(localized: "Contact persons")]
+  /// The sections opened by their title's chevron, by title: Upcoming gatherings, Contact persons
+  /// and Also nearby open at first, Help folded, as the site's vicinity page has them.
+  @State private var opened: Set<String> = [String(localized: "Upcoming gatherings"), String(localized: "Contact persons"), String(localized: "Also nearby")]
   /// Each place's clock, for when its gatherings next meet (`Community.clock`).
   @State private var clocks: [String: TimeZone] = [:]
 
@@ -67,6 +70,10 @@ struct VicinityPage: View {
           gatherings(members)
           contacts()
           help(members)
+          // The communities around it, as a community's page closes.
+          if !nearby.isEmpty {
+            section(String(localized: "Also nearby")) { NearbyShelf(communities: nearby) }
+          }
           CommunitiesNotice(scope: .directory)
         }
         .pageMargins()
@@ -322,10 +329,12 @@ struct VicinityPage: View {
   private func load() async {
     if places.value == nil { places = .loading }
     do {
-      let members = Community.members(of: id, in: try await Community.published())
+      let all = try await Community.published()
+      let members = Community.members(of: id, in: all)
       if members.isEmpty {
         places = .failed(String(localized: "There is no such community."))
       } else {
+        nearby = Community.alsoNear(members, in: all)
         places = .loaded(members)
         await readPeople(members)
         for c in members { clocks[c.id] = await c.clock() }

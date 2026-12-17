@@ -756,13 +756,19 @@ data class Community(
     fun near(all: List<Community>, to: Pair<Double, Double>, within: Double = DRIVE_METERS): List<Community> =
       all.mapNotNull { c -> c.point?.let { c to meters(to, it) } }.filter { it.second <= within }.sortedBy { it.second }.map { it.first }
 
-    /** The others at the foot of a community's page (`alsoNear`): those within a drive, then the rest of its country, each nearest first. */
-    fun alsoNear(community: Community, all: List<Community>, max: Int = 8): List<Community> {
-      val here = community.point ?: return emptyList()
+    /**
+     * The others at the foot of a community's page, or of a vicinity's, whose places are all given
+     * (`own`) and none named again (`alsoNear`): those within a drive of any of them, then the rest
+     * of their country, each nearest first.
+     */
+    fun alsoNear(own: List<Community>, all: List<Community>, max: Int = 8): List<Community> {
+      val here = own.mapNotNull { it.point }
+      val ids = own.map { it.id }.toSet()
       return all.mapNotNull { c ->
-        if (c.id == community.id) return@mapNotNull null
-        val d = meters(here, c.point ?: return@mapNotNull null)
-        if (d <= DRIVE_METERS || c.country.equals(community.country, ignoreCase = true)) c to d else null
+        if (c.id in ids) return@mapNotNull null
+        val there = c.point ?: return@mapNotNull null
+        val d = here.minOfOrNull { meters(it, there) } ?: return@mapNotNull null
+        if (d <= DRIVE_METERS || own.any { c.country.equals(it.country, ignoreCase = true) }) c to d else null
       }.sortedWith(compareBy({ if (it.second <= DRIVE_METERS) 0 else 1 }, { it.second })).take(max).map { it.first }
     }
 

@@ -15,10 +15,8 @@ struct CommunityPage: View {
   @State private var own: String?
   /// The id everything on the page names the community by.
   private var key: String { own ?? id }
-  @Environment(Session.self) private var session
   @Environment(Router.self) private var router
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.pageMargin) private var margin
   @State private var page: Loadable<Page> = .idle
   /// The sections folded away by their title's chevron, by title: Prayer times starts folded, as
   /// Help with this listing does, so the listing itself leads the page.
@@ -85,24 +83,10 @@ struct CommunityPage: View {
             // The ways to help with the listing, or for its keeper that it is theirs, above the
             // footnote as the site has them.
             CommunityHelp()
-            // The other communities within a drive, then the rest of its country, nearest first
-            // (`Community.alsoNear`), as the room's cards, in a row that scrolls
-            // sideways to the screen's edges; open, unlike the sections above it, since it is
-            // the way on from this page.
+            // The other communities around it, the way on from this page, so open.
             if !page.nearby.isEmpty {
               Rectangle().fill(WSTokens.Color.hairline1).frame(height: WSTokens.hairline)
-              section(String(localized: "Also nearby"), folds: true) {
-                Shelf(size: .cards) {
-                  ForEach(page.nearby) { other in
-                    Button { router.show(.community(other.id)) } label: {
-                      CommunityCard(community: other, yours: other.id == session.profile?.communityID)
-                    }
-                    .cardLink()
-                    .shelfItem(.cards)
-                  }
-                }
-                .padding(.horizontal, -margin)
-              }
+              section(String(localized: "Also nearby"), folds: true) { NearbyShelf(communities: page.nearby) }
             }
             CommunitiesNotice(scope: .listing, disclaimer: c.showsDisclaimer)
           }
@@ -642,7 +626,7 @@ struct CommunityPage: View {
         locations: (try? await places) ?? [],
         contacts: (try? await people.compactMap(\.contacts)) ?? [],
         online: ((try? await groups) ?? []).filter { $0.communityId == id },
-        nearby: Community.alsoNear(community, in: others)
+        nearby: Community.alsoNear([community], in: others)
       ))
     } catch {
       if page.value == nil { page = .failed(error.loadMessage) }
@@ -993,6 +977,28 @@ struct UntilChip: View {
         .background(live ? WSTokens.Color.accentWash : .clear, in: Capsule())
         .overlay { if !live { Capsule().strokeBorder(WSTokens.Color.hairline2, lineWidth: WSTokens.hairline) } }
     }
+  }
+}
+
+/// The other communities around a page's own (`Community.alsoNear`), a community's or a vicinity's,
+/// as the room's cards in a row that scrolls sideways to the screen's edges.
+struct NearbyShelf: View {
+  let communities: [Community]
+  @Environment(Router.self) private var router
+  @Environment(Session.self) private var session
+  @Environment(\.pageMargin) private var margin
+
+  var body: some View {
+    Shelf(size: .cards) {
+      ForEach(communities) { other in
+        Button { router.show(.community(other.id)) } label: {
+          CommunityCard(community: other, yours: other.id == session.profile?.communityID)
+        }
+        .cardLink()
+        .shelfItem(.cards)
+      }
+    }
+    .padding(.horizontal, -margin)
   }
 }
 

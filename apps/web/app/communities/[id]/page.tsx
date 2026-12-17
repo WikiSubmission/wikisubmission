@@ -1,34 +1,18 @@
 import { COMMUNITY_ID } from "@ws/db";
-import {
-  CheckSeal,
-  Disclosure,
-  GlyphLink,
-  HStack,
-  Page,
-  PageHeader,
-  PlusGlyph,
-  Shelf,
-  VStack,
-} from "@ws/ui";
+import { CheckSeal, GlyphLink, HStack, Page, PageHeader, PlusGlyph, VStack } from "@ws/ui";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CommunityPrayers } from "../../../components/communities/community-prayers";
-import { CommunityTile } from "../../../components/communities/community-tile";
-import { ALSO_NEARBY, YOUR_COMMUNITY } from "../../../content/communities";
+import { YOUR_COMMUNITY } from "../../../content/communities";
 import { signInHref } from "../../../lib/auth/next";
 import type { Vicinity } from "../../../lib/communities";
 import {
-  communityAreas,
   communityByAlias,
   type PublicCommunity,
   type PublicMeetup,
-  publishedCommunities,
   publishedCommunity,
 } from "../../../lib/communities";
 import { locationName } from "../../../lib/communities/address";
-import { areaOrder } from "../../../lib/communities/areas";
 import { cityOf, placeOf, stateOf } from "../../../lib/communities/labels";
-import { alsoNear } from "../../../lib/communities/near";
-import { areaTone } from "../../../lib/communities/order";
 import { regionCode } from "../../../lib/communities/regions";
 import {
   countryName,
@@ -48,6 +32,7 @@ import { fitting, type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { ChooseCommunity } from "../../dashboard/contributor/communities/physical/choose-community";
 import { CommunitiesNotice } from "../parts";
 import { TrailBack } from "../trail-back";
+import { AlsoNearby } from "./also-nearby";
 import { CommunityDetails } from "./details";
 import { CommunityEditAccess } from "./edit-access";
 import { CommunityHelp } from "./help";
@@ -197,17 +182,11 @@ export default async function CommunityPage({ params }: Params) {
   const where = [placeOf(c), countryName(c.country)].filter(Boolean).join(", ");
   const now = new Date();
   // One of a vicinity's places goes back to the vicinity, where its neighbors stand beside it.
-  const [within, standing, reader, all, areas] = await Promise.all([
+  const [within, standing, reader] = await Promise.all([
     c.vicinity ? publishedVicinity(c.vicinity) : null,
     communityStanding(c.id, c.area),
     communityViewer(),
-    publishedCommunities(),
-    communityAreas(),
   ]);
-  // The others for the row at the foot: within a drive, then the rest of its country, nearest
-  // first, eight at most.
-  const nearby = alsoNear(c, all);
-  const order = areaOrder(areas);
   // A vicinity of several places is where the way back goes; one this place stands in alone is not.
   const shared = within && within.members.length > 1 ? within : null;
   const meta = metaFor(c, now, shared?.vicinity);
@@ -279,29 +258,7 @@ export default async function CommunityPage({ params }: Params) {
           />
         ) : null}
         <CommunityHelp id={c.id} city={cityOf(c)} standing={standing} />
-        {/* The other communities within a drive, then the rest of the country, as the index's tiles at the larger size (two
-            to a wide screen, one and a fifth on a phone), in a row that scrolls sideways; open, unlike the sections above it, since it is the way on from this page. */}
-        {nearby.length ? (
-          <Disclosure
-            heading="h2"
-            defaultOpen
-            className="border-t border-hairline-1 pt-xl"
-            summary={ALSO_NEARBY}
-          >
-            <div className="pt-md">
-              <Shelf label={ALSO_NEARBY} size="extraLarge">
-                {nearby.map((n) => (
-                  <CommunityTile
-                    key={n.id}
-                    community={n}
-                    tone={areaTone(n.area, order)}
-                    yours={n.id === reader?.community}
-                  />
-                ))}
-              </Shelf>
-            </div>
-          </Disclosure>
-        ) : null}
+        <AlsoNearby of={[c]} own={reader?.community} />
         <CommunitiesNotice of="listing" disclaimer={c.disclaimer} />
       </VStack>
     </Page>

@@ -34,6 +34,7 @@ import { JsonLd } from "../../../lib/meta/json-ld";
 import { fitting, type PageMeta } from "../../../lib/meta/page-meta";
 import { CommunitiesNotice } from "../parts";
 import { TrailBack } from "../trail-back";
+import { AlsoNearby } from "./also-nearby";
 import { ContactPersons } from "./details";
 import { VicinityHelp } from "./help";
 
@@ -161,8 +162,9 @@ function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
  * A vicinity's page, its places in brief: its name, then every place in it side by side, each a
  * community's own tile, so Toronto and Vaughan are read as the places of one wider place; then
  * Upcoming gatherings, every gathering among them as an agenda, a day at a time, the soonest
- * first, each a row with the place that holds it; Contact persons, everyone to reach in any of them, each saying where; and Help
- * with these listings, Request to manage and Suggest a change for each. The rest of a place (where
+ * first, each a row with the place that holds it; Contact persons, everyone to reach in any of them, each saying where; Help
+ * with these listings, Request to manage and Suggest a change for each; and Also nearby, the
+ * communities around it (`AlsoNearby`), as a community's page closes. The rest of a place (where
  * it meets, its groups online, its prayer times) is on its own page, which its tile and each of
  * its gatherings open.
  */
@@ -249,6 +251,7 @@ export async function VicinityPage({ id }: { id: string }) {
             }))}
             back={vicinityHref(vicinity.id)}
           />
+          <AlsoNearby of={members} own={reader?.community} />
           <CommunitiesNotice />
         </VStack>
       </VStack>

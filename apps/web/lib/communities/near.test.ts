@@ -89,13 +89,30 @@ test("alsoNear names those a drive away, then the rest of the country, nearest f
   const toronto = place("toronto", "canada", "CA", 43.65, -79.38);
   const pasadena = place("pasadena", "united_states", "US", 34.15, -118.14);
   assert.deepEqual(
-    alsoNear(la, [la, tucson, bay, toronto, pasadena, phoenix]).map((c) => c.id),
+    alsoNear([la], [la, tucson, bay, toronto, pasadena, phoenix]).map((c) => c.id),
     ["pasadena", "bay", "phx", "tucson"],
   );
   assert.deepEqual(
-    alsoNear(la, [la, tucson, bay], { max: 1 }).map((c) => c.id),
+    alsoNear([la], [la, tucson, bay], { max: 1 }).map((c) => c.id),
     ["bay"],
   );
+});
+
+test("alsoNear of a vicinity reads from the nearest of its places and names none of them", () => {
+  const bay = place("bay", "united_states", "US", 37.77, -122.42);
+  const toronto = place("toronto", "canada", "CA", 43.65, -79.38);
+  const unplaced = {
+    ...place("unplaced", "united_states", "US", 0, 0),
+    latitude: null,
+    longitude: null,
+  };
+  assert.deepEqual(
+    alsoNear([la, tucson, unplaced], [la, tucson, unplaced, bay, toronto, phoenix]).map(
+      (c) => c.id,
+    ),
+    ["phx", "bay"],
+  );
+  assert.deepEqual(alsoNear([unplaced], [la, unplaced]), []);
 });
 
 test("byNearness puts the person's own area first", () => {

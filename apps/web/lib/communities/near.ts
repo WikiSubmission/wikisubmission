@@ -87,27 +87,36 @@ export function nearFirst<T extends Placed>(
 }
 
 /**
- * The others to name at the foot of a community's page: those within `km` of it, then the rest of
- * its country, each nearest first, at most `max`. A place is worth naming in its own country even
- * past a drive; another country's past a drive is not.
+ * The others to name at the foot of a community's page, or of a vicinity's, whose places are all
+ * given (`of`) and none named again: those within `km` of any of them, then the rest of their
+ * country, each nearest first, at most `max`. A place is worth naming in its own country even past
+ * a drive; another country's past a drive is not.
  */
 export function alsoNear<T extends Placed>(
-  of: Placed,
+  of: readonly Placed[],
   all: readonly T[],
   { km = NEAR_KM, max = 8 }: { km?: number; max?: number } = {},
 ): T[] {
-  if (of.latitude === null || of.longitude === null) return [];
-  const here = { latitude: of.latitude, longitude: of.longitude };
-  return nearFirst(
-    all.filter((c) => c.id !== of.id),
-    here,
-    { km, country: of.country },
-  )
-    .filter((c) => {
-      const d = distance(c, here);
-      return d <= km || (Number.isFinite(d) && sameCountry(c.country, of.country));
-    })
-    .slice(0, max);
+  const own = new Set(of.map((c) => c.id));
+  return all
+    .filter((c) => !own.has(c.id))
+    .map((c) => ({
+      c,
+      d: Math.min(
+        ...of.map(({ latitude, longitude }) =>
+          latitude === null || longitude === null
+            ? Number.POSITIVE_INFINITY
+            : distance(c, { latitude, longitude }),
+        ),
+      ),
+    }))
+    .filter(
+      ({ c, d }) =>
+        d <= km || (Number.isFinite(d) && of.some((o) => sameCountry(c.country, o.country))),
+    )
+    .sort((a, b) => Number(a.d > km) - Number(b.d > km) || a.d - b.d)
+    .slice(0, max)
+    .map(({ c }) => c);
 }
 
 /**

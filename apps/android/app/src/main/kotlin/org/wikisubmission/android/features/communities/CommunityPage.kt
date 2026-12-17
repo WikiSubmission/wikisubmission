@@ -121,7 +121,7 @@ fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen:
         val places = runCatching { reads.places(key, fresh) }.getOrDefault(emptyList())
         val people = runCatching { reads.contacts(listOf(key)).map { it.second } }.getOrDefault(emptyList())
         val groups = runCatching { reads.online ?: reads.groups() }.getOrDefault(emptyList())
-        PageData(community, places, people, groups.filter { it.communityId == key }, Community.alsoNear(community, all.filter { it.id != key }))
+        PageData(community, places, people, groups.filter { it.communityId == key }, Community.alsoNear(listOf(community), all))
       }
   }
   val page = (load as? Load.Ready)?.value
@@ -179,11 +179,7 @@ fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen:
             }
             if (p.nearby.isNotEmpty()) {
               Hairline()
-              Section(stringResource(R.string.cm_also_nearby)) {
-                Box(Modifier.layoutBleed()) {
-                  PlaceShelf(p.nearby, ref, emptySet(), own, named = false, onOpen, grouped = false)
-                }
-              }
+              Section(stringResource(R.string.cm_also_nearby)) { Nearby(p.nearby, ref, own, onOpen) }
             }
             // The day's prayer times where it gathers, on its own clock, above the help.
             val sunPlace = c.sunPlace
@@ -202,6 +198,12 @@ fun CommunityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen:
       }
     }
   }
+}
+
+/** The other communities around a page's own (`Community.alsoNear`), a community's or a vicinity's, each on its own card. */
+@Composable
+private fun Nearby(communities: List<Community>, ref: CommunityReads.Reference, own: String?, onOpen: (String) -> Unit) {
+  Box(Modifier.layoutBleed()) { PlaceShelf(communities, ref, emptySet(), own, named = false, onOpen, grouped = false) }
 }
 
 /** A row reaching past the page's margin to the screen's edges, as a shelf scrolls under it. */
@@ -628,7 +630,7 @@ fun rememberIsVicinity(reads: CommunityReads, id: String): Boolean {
  * Communities that share a vicinity, as the iOS app's `VicinityPage`: each place's card; the
  * gatherings that next meet across them as an agenda by day; the people to reach with the places
  * each answers for; Help with these listings, folded, each place's Request to manage and Suggest a
- * change, or the seal and Edit for one the reader keeps; the footnote.
+ * change, or the seal and Edit for one the reader keeps; the communities also nearby; the footnote.
  */
 @Composable
 fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: (String) -> Unit, onVerse: (VerseKey) -> Unit) {
@@ -645,6 +647,9 @@ fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: 
       }
   }
   val members = (load as? Load.Ready)?.value.orEmpty()
+  val nearby by produceState(emptyList<Community>(), members) {
+    value = runCatching { Community.alsoNear(members, reads.communities ?: reads.published()) }.getOrDefault(emptyList())
+  }
   val people by produceState<List<Pair<Contact, List<String>>>>(emptyList(), members) {
     val rows = runCatching { reads.contacts(members.map { it.id }) }.getOrDefault(emptyList())
     val kept = mutableListOf<Pair<Contact, MutableList<String>>>()
@@ -707,6 +712,8 @@ fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: 
             }
           }
         }
+        // The communities around it, as a community's page has them.
+        if (nearby.isNotEmpty()) VicinitySection(stringResource(R.string.cm_also_nearby)) { Nearby(nearby, ref, own, onOpen) }
         CommunitiesNotice(NoticeScope.Directory, onVerse = onVerse)
       }
     }

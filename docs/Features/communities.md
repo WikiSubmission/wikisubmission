@@ -110,7 +110,9 @@ the clock with an optional end, or by sunrise or sunset with the minutes before 
 `setMeetupTime`) and its link beside its place; its picture; its changes, a
 page from the clock in the sheet's bar (`[id]/changes/`, `history.ts`): the latest thirty logged
 edits in words with who made each and when, with Revert on each that still stands; and, for a
-developer, Remove.
+developer, Remove, beside Public page, the sheet's one primary button (`_frame/public-page.tsx`, the
+same on every record's sheet). The ids are one row that scrolls sideways: a plus to add one, the id,
+then the others that open it (`id-fact.tsx`).
 
 A contact's ways are one row of pills (`ways.tsx`, `contact-facts.tsx`): a press opens a way's
 field, whose Remove takes it off after asking, and Add offers the ways it lacks. A phone field starts with the
@@ -253,8 +255,12 @@ A vicinity's page (`[id]/vicinity.tsx`) is a summary of its places: their tiles,
 gatherings among them as an agenda (a day's name, Today, Tomorrow or its date, under the chip
 saying how long until its first gathering, "In 2 days", once for the day; then a row for each
 gathering that next meets on it, its name, its place and how often beneath, its times at the end, the row the way to the place; those
-with none ahead under Later), Contact persons once each, and Help with these listings (`VicinityHelp`).
+with none ahead under Later), Contact persons once each, Help with these listings (`VicinityHelp`), and Also nearby.
 It has no prayer times.
+
+Also nearby (`[id]/also-nearby.tsx`, `alsoNear`) closes a community's page and a vicinity's: the
+others within a drive, then the rest of the country, nearest first, eight at most. A vicinity's is
+read from the nearest of its places and names none of them. Both apps have it on both pages.
 
 The community's own place carries no maps link; only a location does. Structured data
 (`docs/Features/metadata.md`) is a `WebPage` about the community's `Place` and an `Event` for
@@ -414,6 +420,11 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a vicinity's page has Also nearby, on the site and in both
+  apps. It ended on Help with these listings, with no way on to the communities around it.
+- 2026-12-17: At the owner's request, a community's ids stand in one row with Add first, and Public
+  page is a primary button. On a phone the id broke in the middle of a word beside Add, so Add is
+  a plus alone there, which leaves the id its room.
 - 2026-12-16: At the owner's request, a community's picture in the apps stops growing at 320
   points tall (`pictureFrame`), keeping the column's width. At 3:2 of a Mac's or an iPad's width it
   filled the window before anything about the community showed. Its shade is measured for the

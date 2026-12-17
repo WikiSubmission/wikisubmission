@@ -896,17 +896,19 @@ struct Community: Decodable, Identifiable, Hashable {
       .map(\.0)
   }
 
-  /// The others to name at the foot of a community's page, as the site's `alsoNear`: those within
-  /// a drive of it, then the rest of its country, each nearest first, at most `max`. A place is
-  /// worth naming in its own country even past a drive; another country's past a drive is not.
-  static func alsoNear(_ community: Community, in all: [Community], max: Int = 8) -> [Community] {
-    guard let point = community.coordinate else { return [] }
-    let here = CLLocation(latitude: point.latitude, longitude: point.longitude)
+  /// The others to name at the foot of a community's page, or of a vicinity's, whose places are all
+  /// given (`own`) and none named again, as the site's `alsoNear`: those within a drive of any of
+  /// them, then the rest of their country, each nearest first, at most `max`. A place is worth
+  /// naming in its own country even past a drive; another country's past a drive is not.
+  static func alsoNear(_ own: [Community], in all: [Community], max: Int = 8) -> [Community] {
+    let here = own.compactMap(\.coordinate).map { CLLocation(latitude: $0.latitude, longitude: $0.longitude) }
+    let ids = Set(own.map(\.id))
     return all
       .compactMap { c -> (Community, CLLocationDistance)? in
-        guard c.id != community.id, let at = c.coordinate else { return nil }
-        let d = here.distance(from: CLLocation(latitude: at.latitude, longitude: at.longitude))
-        let sameCountry = c.country.caseInsensitiveCompare(community.country) == .orderedSame
+        guard !ids.contains(c.id), let at = c.coordinate else { return nil }
+        let there = CLLocation(latitude: at.latitude, longitude: at.longitude)
+        guard let d = here.map({ $0.distance(from: there) }).min() else { return nil }
+        let sameCountry = own.contains { c.country.caseInsensitiveCompare($0.country) == .orderedSame }
         return d <= driveMeters || sameCountry ? (c, d) : nil
       }
       .sorted { a, b in

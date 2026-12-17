@@ -37,6 +37,15 @@ import Testing
     #expect(!Community.isVicinity("upstate-new-york", vicinities: [greater], in: [upstate, vaughan]))
   }
 
+  /// A vicinity's foot is read from the nearest of its places and names none of them.
+  @Test func namesTheCommunitiesAroundAVicinity() {
+    let boston = Self.community("boston", "US", "united_states", at: (42.36, -71.06))
+    let near = Community.alsoNear([Self.tucson, Self.chicago], in: Self.all + [boston])
+    #expect(near.map(\.id) == ["boston"])
+    #expect(Community.alsoNear([Self.tucson], in: Self.all + [boston]).map(\.id) == ["chicago", "boston"])
+    #expect(Community.alsoNear([Self.community("unplaced", "US", "united_states")], in: Self.all).isEmpty)
+  }
+
   @Test func keepsTheAreasOrderWhereNothingPlacesThePerson() {
     let areas = Community.byNearness(Self.all, areas: Self.regions, to: nil, own: nil, country: nil)
     #expect(areas.map(\.title) == ["United States", "Canada"])

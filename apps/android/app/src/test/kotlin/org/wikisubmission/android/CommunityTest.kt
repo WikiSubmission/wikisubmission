@@ -104,7 +104,10 @@ class CommunityTest {
     val boston = Community("boston", "Boston", "Boston", "Massachusetts", "US", "united_states", null, 2, latitude = 42.36, longitude = -71.06)
     val toronto = Community("toronto", "Toronto", "Toronto", "Ontario", "CA", "canada", null, 0, latitude = 43.65, longitude = -79.38)
     assertEquals(listOf("tucson", "phoenix"), Community.near(listOf(boston, phoenix, tucson), 32.2 to -110.9).map { it.id })
-    assertEquals(listOf("phoenix", "boston"), Community.alsoNear(tucson, listOf(tucson, boston, phoenix, toronto)).map { it.id })
+    assertEquals(listOf("phoenix", "boston"), Community.alsoNear(listOf(tucson), listOf(tucson, boston, phoenix, toronto)).map { it.id })
+    // A vicinity's foot is read from the nearest of its places and names none of them.
+    assertEquals(listOf("phoenix"), Community.alsoNear(listOf(tucson, boston), listOf(tucson, boston, phoenix, toronto)).map { it.id })
+    assertEquals(emptyList<String>(), Community.alsoNear(emptyList(), listOf(tucson)).map { it.id })
   }
 
   @Test fun vicinityWhere() {

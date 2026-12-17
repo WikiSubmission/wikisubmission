@@ -49,17 +49,30 @@ class TopicsTest {
     assertEquals(front.topics, front.read(directory).topics)
   }
 
-  @Test fun aFullShelfStandsInTwoRowsInOrder() {
+  @Test fun aFullShelfStandsInThreeRowsInOrder() {
     val placed = SubjectRows.placed(directory.take(48))
-    assertEquals(directory.take(24), placed.filter { it.row == 0 }.map { it.subject })
-    assertEquals(directory.subList(24, 48), placed.filter { it.row == 1 }.map { it.subject })
-    assertEquals(listOf(0, 24, 1, 25), placed.take(4).map { directory.indexOf(it.subject) })
+    assertEquals(directory.take(16), placed.filter { it.row == 0 }.map { it.subject })
+    assertEquals(directory.subList(16, 32), placed.filter { it.row == 1 }.map { it.subject })
+    assertEquals(directory.subList(32, 48), placed.filter { it.row == 2 }.map { it.subject })
+    assertEquals(listOf(0, 16, 32, 1), placed.take(4).map { directory.indexOf(it.subject) })
+  }
+
+  @Test fun onlyTheLastColumnIsEverShort() {
+    for (count in 1..48) {
+      val rows = SubjectRows.rows(count)
+      val columns = SubjectRows.placed(directory.take(count)).chunked(rows)
+      for ((at, column) in columns.withIndex()) {
+        assertEquals(setOf(at), column.map { it.column }.toSet())
+        if (at < columns.lastIndex) assertEquals(rows, column.size)
+      }
+    }
   }
 
   @Test fun everySubjectHasOnePlaceAndAFewStandInOneRow() {
     for (count in 0..48) assertEquals(directory.take(count).toSet(), SubjectRows.placed(directory.take(count)).map { it.subject }.toSet())
     assertEquals(1, SubjectRows.rows(11))
     assertEquals(2, SubjectRows.rows(12))
+    assertEquals(3, SubjectRows.rows(18))
   }
 
   private val answer =

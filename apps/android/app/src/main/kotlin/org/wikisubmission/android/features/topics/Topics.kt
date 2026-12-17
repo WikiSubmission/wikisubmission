@@ -238,19 +238,29 @@ data class PlacedSubject(val subject: Subject, val column: Int, val row: Int)
 
 /** The rows subjects stand in as small tiles, as the iOS app's `SubjectWall`. */
 object SubjectRows {
-  private const val ROWS = 2
+  private const val ROWS = 3
 
-  /** The fewest a row holds before the tiles stand in two. */
+  /** The fewest a row holds before the tiles stand in another. */
   private const val LEAST_A_ROW = 6
 
   fun rows(count: Int): Int = (count / LEAST_A_ROW).coerceIn(1, ROWS)
 
-  /** The subjects in order along the first row and then the second, listed a column at a time. */
+  /**
+   * The subjects in order along the first row, then the second and the third, listed a column at a
+   * time. A count the rows do not divide leaves the upper rows one longer, so only the last column
+   * is short and the shelf, which takes its columns as runs of `rows`, keeps every tile in its row.
+   */
   fun placed(subjects: List<Subject>): List<PlacedSubject> {
     val rows = rows(subjects.size)
-    val across = (subjects.size + rows - 1) / rows
+    val each = subjects.size / rows
+    val longer = subjects.size % rows
+    val starts = (0 until rows).map { row -> row * each + minOf(row, longer) }
+    val across = each + if (longer > 0) 1 else 0
     return (0 until across).flatMap { column ->
-      (0 until rows).mapNotNull { row -> subjects.getOrNull(row * across + column)?.let { PlacedSubject(it, column, row) } }
+      (0 until rows).mapNotNull { row ->
+        val length = each + if (row < longer) 1 else 0
+        if (column < length) PlacedSubject(subjects[starts[row] + column], column, row) else null
+      }
     }
   }
 }

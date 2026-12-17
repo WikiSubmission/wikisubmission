@@ -112,8 +112,8 @@ fun ExploreGrid(topics: TopicReads, onTopic: (String) -> Unit, onAll: () -> Unit
 }
 
 /**
- * Subjects as small tiles in two rows that swipe as one, as the iOS app's `SubjectWall`: in order
- * along the first row and then the second, each opening its topic's page. The tone is the tile's
+ * Subjects as small tiles in three rows that swipe as one, as the iOS app's `SubjectWall`: in order
+ * along the first row, then the second and the third, each opening its topic's page. The tone is the tile's
  * place, one step along a row and two down a column, so no two neighbors share one.
  */
 @Composable

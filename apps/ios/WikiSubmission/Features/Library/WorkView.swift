@@ -4,7 +4,7 @@ import SwiftUI
 import WSTokens
 
 /// A work of the Library, by its slug, as the site's work page leads (`work/[slug]/page.tsx`):
-/// the title, its credit, kind and year, its about; then the work itself as the Library holds it,
+/// the title and its about, or its credit where it has none; then the work itself as the Library holds it,
 /// scripture read in the reader, a recording played in the app's one player (a video's picture in
 /// Now Playing) from the moment a citation names, a PDF read in place at the page a citation
 /// names and whole from Open PDF; then Ask, Download and where it also lives; what an issue
@@ -66,6 +66,8 @@ struct WorkView: View {
     var kept: [WorkResource] { resources.filter(\.isKept) }
     var hosted: WorkResource? { kept.first { $0.kind == "video" } ?? kept.first { $0.kind == "audio" } }
     var pdf: WorkResource? { kept.first { $0.kind == "pdf" } }
+    /// Whether the work itself is played or drawn on the page, rather than only led to from it.
+    var shown: Bool { hosted != nil || pdf != nil }
     /// The files offered to download: every one kept, but the PDF read in place, which Open PDF
     /// shares.
     var downloads: [WorkResource] { hosted == nil ? kept.filter { $0.id != pdf?.id } : kept }
@@ -85,52 +87,51 @@ struct WorkView: View {
     LoadState(state: study, retry: load) { study in
       ScrollViewReader { proxy in
         ScrollView {
-          VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-            head(study.work)
-            lead(study)
-            if let articles = study.details?.articles, !articles.isEmpty {
-              issue(articles, pdf: study.pdf != nil)
+          VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+              head(study.work)
+              // Where nothing is played or drawn here, its ways in stand under the title, as on the site.
+              if !study.shown { lead(study) }
             }
-            if !study.topics.isEmpty {
-              VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-                Text("Topics").role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-                FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
-                  // Each topic's own page, as the site links them.
-                  ForEach(study.topics) { topic in
-                    Button(topic.title) { router.show(.topic(topic.slug)) }.glassAction(size: .small)
+            // The shelves the site's work page opens on, behind its title and fading into the page.
+            .pageHead(drawing: .shelves)
+            VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+              if study.shown { lead(study) }
+              if let articles = study.details?.articles, !articles.isEmpty {
+                issue(articles, pdf: study.pdf != nil)
+              }
+              if !study.topics.isEmpty {
+                VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+                  Text("Topics").role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
+                  FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
+                    // Each topic's own page, as the site links them.
+                    ForEach(study.topics) { topic in
+                      Button(topic.title) { router.show(.topic(topic.slug)) }.glassAction(size: .small)
+                    }
                   }
                 }
               }
-            }
-            if !study.prose.isEmpty, !outline.isEmpty {
-              // A long work reads as GitBook does: its contents here, each page opened alone.
-              WorkContents(outline: outline) { reading = $0 }
-            } else if !study.prose.isEmpty {
-              WorkArticle(parts: parts)
-              if !textDone {
-                // Reached as the reader nears the end of what is held: the next run comes in.
-                ProgressView()
-                  .frame(maxWidth: .infinity)
-                  .task(id: parts.count) { await loadMore() }
+              if !study.prose.isEmpty, !outline.isEmpty {
+                // A long work reads as GitBook does: its contents here, each page opened alone.
+                WorkContents(outline: outline) { reading = $0 }
+              } else if !study.prose.isEmpty {
+                WorkArticle(parts: parts)
+                if !textDone {
+                  // Reached as the reader nears the end of what is held: the next run comes in.
+                  ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .task(id: parts.count) { await loadMore() }
+                }
               }
+              // What the Library knows of the work, then the identifiers a citation, a backup or a
+              // correction names it by: quiet, beneath the work, as the site keeps them.
+              facts("About this work", about(study))
+              facts("Identifiers", identifiers(study))
             }
-            // What the Library knows of the work, then the identifiers a citation, a backup or a
-            // correction names it by: quiet, beneath the work, as the site keeps them.
-            facts("About this work", about(study))
-            facts("Identifiers", identifiers(study))
-          }
-          .pageMargins()
-          .padding(.vertical, WSTokens.Space.md)
-          .frame(maxWidth: WSTokens.Screen.reading)
-          .frame(maxWidth: .infinity)
-          // The shelves the site's work page opens on, behind its title and fading into the page,
-          // as the Library's own header draws them (`pageSection`).
-          .background(alignment: .top) {
-            Backdrop(drawing: .shelves)
-              .frame(height: WSTokens.Figure.section)
-              .scaleEffect(1.10)
-              .opacity(0.72)
-              .frame(maxWidth: .infinity, alignment: .trailing)
+            .pageMargins()
+            .padding(.vertical, WSTokens.Space.md)
+            .frame(maxWidth: WSTokens.Screen.reading, alignment: .leading)
+            .frame(maxWidth: .infinity)
           }
         }
         .countsReading()
@@ -174,18 +175,19 @@ struct WorkView: View {
     }
   }
 
-  /// The title, then its credit, its kind and its year on one line, then its about.
+  /// The title, then one line beneath it (`Lede`), as the site's: an article's byline, who, what
+  /// and the day it was published; any other work's about, or where it has none its credit and year,
+  /// which About this work gives either way.
   private func head(_ work: Work) -> some View {
-    // An article leads with its byline, as the site's does: who, what and the day it was
-    // published, and no note beneath it; any other work, its credit and year, then its note.
     let article = work.format == "article"
+    let credit = (article ? [work.credit, work.kind, work.date] : [work.credit, work.year ?? ""])
+      .filter { !$0.isEmpty }.joined(separator: article ? " · " : ", ")
+    let about = article ? "" : work.description ?? ""
+    let line = about.isEmpty ? credit : about
     return VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
       Text(work.title).role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
-      Text((article ? [work.credit, work.kind, work.date] : [work.credit, work.year ?? ""]).filter { !$0.isEmpty }.joined(separator: article ? " · " : ", "))
-        .role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
-      if !article, let about = work.description, !about.isEmpty {
-        Text(about).role(WSTokens.Role.body).foregroundStyle(WSTokens.Color.ink1).padding(.top, WSTokens.Space.xs)
-      }
+        .accessibilityAddTraits(.isHeader)
+      if !line.isEmpty { Lede(Text(line)) }
     }
   }
 

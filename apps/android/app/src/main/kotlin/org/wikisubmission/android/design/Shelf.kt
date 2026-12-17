@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -63,12 +64,30 @@ fun PageSection(band: Boolean, content: @Composable () -> Unit) {
 }
 
 /**
- * The line under a section's heading, saying what the section is: the heading role at the light
- * weight in the second ink, as the site's `Lede` and the iOS app's sections set it.
+ * A page's head, its title and the line beneath it (`Lede`): the page's own ground at its top, part
+ * of the way to the band at its foot, as the site's page header (`.page-head`) and the iOS app's
+ * `pageHead`, so its end is seen with no line.
  */
 @Composable
-fun SectionLede(text: String) =
-  RoleText(text, WSTokens.Role.heading, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2, weight = FontWeight.Light)
+fun Modifier.pageHead(): Modifier {
+  val band = WSTokens.Color.band.color
+  return fillMaxWidth()
+    .background(Brush.verticalGradient(listOf(band.copy(alpha = 0f), band.copy(alpha = 0.6f))))
+    .padding(vertical = WSTokens.Space.md)
+}
+
+/**
+ * The line under a title, saying what the page or the section is: the heading role at the light
+ * weight in the second ink, as the site's and the iOS app's `Lede`, so it reads as the title's
+ * second line and not as body copy.
+ */
+@Composable
+fun Lede(text: String, modifier: Modifier = Modifier) =
+  RoleText(text, WSTokens.Role.heading, modifier, tone = WSTokens.Color.ink2, weight = FontWeight.Light)
+
+/** A section's `Lede`, at the page's margin. */
+@Composable
+fun SectionLede(text: String) = Lede(text, Modifier.padding(horizontal = WSTokens.Space.pageMargin))
 
 /**
  * A section's heading over its row, in the title role at the page's margin, as the iOS app's

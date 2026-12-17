@@ -68,6 +68,7 @@ import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.Detents
 import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.GlassAction
+import org.wikisubmission.android.design.Lede
 import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.Remote
@@ -76,6 +77,7 @@ import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.StackBar
+import org.wikisubmission.android.design.pageHead
 import org.wikisubmission.android.design.ChoiceRow
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.android.design.rememberRemoteImage
@@ -110,6 +112,12 @@ data class Study(
   val kept: List<WorkResource> get() = resources.filter { it.isKept }
   val hosted: WorkResource? get() = kept.firstOrNull { it.kind == "video" } ?: kept.firstOrNull { it.kind == "audio" }
   val pdf: WorkResource? get() = kept.firstOrNull { it.kind == "pdf" }
+
+  /** Whether the work itself is played or drawn on the page, rather than only led to from it. */
+  val shown: Boolean get() = hosted != null || pdf != null
+
+  /** Where the article's parts begin in the page's list: after the head, and the lead, the issue and the topics it has. */
+  val articleStart: Int get() = 1 + listOf(shown, !details?.articles.isNullOrEmpty(), topics.isNotEmpty()).count { it }
 
   /** The files offered to download: every one kept, but the PDF read in place where nothing plays. */
   val downloads: List<WorkResource> get() = if (hosted == null) kept.filter { it.id != pdf?.id } else kept
@@ -230,7 +238,7 @@ fun WorkScreen(
       if (parts.size == held) break
     }
     val index = parts.indexOfFirst { it.position >= part }
-    if (index >= 0) list.animateScrollToItem(index + ARTICLE_OFFSET)
+    if (index >= 0) list.animateScrollToItem(index + s.articleStart)
   }
 
   fun play(file: WorkResource, s: Study) {
@@ -268,6 +276,57 @@ fun WorkScreen(
       }
       val work = found.work
       val margin = Modifier.padding(horizontal = WSTokens.Space.pageMargin)
+      // The work itself first, then the actions in a row that scrolls.
+      val lead: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+          val hosted = found.hosted
+          val pdf = found.pdf
+          when {
+            hosted != null && hosted.kind == "video" -> Box(margin) { VideoLead(found.poster, live) { if (live) onNowPlaying() else { play(hosted, found); onNowPlaying() } } }
+            hosted != null -> Box(margin) { RecordingLead(work, live, playing.playing, playing.loading) { play(hosted, found) } }
+            pdf != null -> Box(margin) { WorkPdf(pdf.fileUrl(work.title), pdfPage, { pdfPage = it }, { pdfFile = it }) }
+          }
+          Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
+            horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+          ) {
+            val reader = found.reader
+            when {
+              reader != null -> GlassAction(stringResource(R.string.lib_read_reader), R.drawable.book, {
+                open?.invoke(if (reader is ScriptureRef.Sura) Route.Sura(reader.chapter) else Route.Document((reader as ScriptureRef.Document).number.takeIf { it > 0 }))
+              }, tone = WSTokens.Color.accent)
+              found.hosted == null && found.pdf != null ->
+                GlassAction(stringResource(R.string.open_pdf), R.drawable.document_glyph, { showsPdf = true }, tone = WSTokens.Color.accent, enabled = pdfFile != null)
+              found.hosted == null && found.links.isNotEmpty() -> {
+                val first = found.links.first()
+                GlassAction(first.linkLabel ?: stringResource(R.string.lib_alternative), R.drawable.open_external_glyph, { context.view(first.link!!) }, tone = WSTokens.Color.accent)
+              }
+            }
+            // A conversation about this one work, the answers drawn from it alone, as the site's.
+            if (work.aiAllowed == true && open != null) {
+              GlassAction(stringResource(R.string.ask), R.drawable.sparkle_glyph, {
+                open(Route.Chat(typing = true, work = work.id, workTitle = work.title))
+              })
+            }
+            for (file in found.downloads) {
+              GlassAction(downloadLabel(file, found.downloads), R.drawable.download_glyph, { context.download(file.fileUrl(work.title), work.title) })
+            }
+            if (found.links.isNotEmpty() && (found.hosted != null || found.pdf != null || found.reader != null)) {
+              Box {
+                GlassAction(stringResource(R.string.lib_also_at), R.drawable.more_horiz, { elsewhere = true })
+                Popover(elsewhere, onClose = { elsewhere = false }, width = WSTokens.Screen.sidebar * 1.4f) {
+                  Column {
+                    for (link in found.links) {
+                      val label = link.linkLabel ?: stringResource(R.string.lib_alternative)
+                      ChoiceRow(label, false, onClick = { elsewhere = false; context.view(cited(link.link!!, link.kind, at)) })
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
       Citations(onVerse = onVerse) {
         LazyColumn(
           Modifier.fillMaxSize().countsReading(LocalVisits.current),
@@ -277,57 +336,14 @@ fun WorkScreen(
           // page the larger step from the one before (`section`).
           verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
         ) {
-          item(key = "head") { WorkHead(work, margin) }
-          item(key = "lead") { Section {
-            Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-              val hosted = found.hosted
-              val pdf = found.pdf
-              when {
-                hosted != null && hosted.kind == "video" -> Box(margin) { VideoLead(found.poster, live) { if (live) onNowPlaying() else { play(hosted, found); onNowPlaying() } } }
-                hosted != null -> Box(margin) { RecordingLead(work, live, playing.playing, playing.loading) { play(hosted, found) } }
-                pdf != null -> Box(margin) { WorkPdf(pdf.fileUrl(work.title), pdfPage, { pdfPage = it }, { pdfFile = it }) }
-              }
-              Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
-                horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-              ) {
-                val reader = found.reader
-                when {
-                  reader != null -> GlassAction(stringResource(R.string.lib_read_reader), R.drawable.book, {
-                    open?.invoke(if (reader is ScriptureRef.Sura) Route.Sura(reader.chapter) else Route.Document((reader as ScriptureRef.Document).number.takeIf { it > 0 }))
-                  }, tone = WSTokens.Color.accent)
-                  found.hosted == null && found.pdf != null ->
-                    GlassAction(stringResource(R.string.open_pdf), R.drawable.document_glyph, { showsPdf = true }, tone = WSTokens.Color.accent, enabled = pdfFile != null)
-                  found.hosted == null && found.links.isNotEmpty() -> {
-                    val first = found.links.first()
-                    GlassAction(first.linkLabel ?: stringResource(R.string.lib_alternative), R.drawable.open_external_glyph, { context.view(first.link!!) }, tone = WSTokens.Color.accent)
-                  }
-                }
-                // A conversation about this one work, the answers drawn from it alone, as the site's.
-                if (work.aiAllowed == true && open != null) {
-                  GlassAction(stringResource(R.string.ask), R.drawable.sparkle_glyph, {
-                    open(Route.Chat(typing = true, work = work.id, workTitle = work.title))
-                  })
-                }
-                for (file in found.downloads) {
-                  GlassAction(downloadLabel(file, found.downloads), R.drawable.download_glyph, { context.download(file.fileUrl(work.title), work.title) })
-                }
-                if (found.links.isNotEmpty() && (found.hosted != null || found.pdf != null || found.reader != null)) {
-                  Box {
-                    GlassAction(stringResource(R.string.lib_also_at), R.drawable.more_horiz, { elsewhere = true })
-                    Popover(elsewhere, onClose = { elsewhere = false }, width = WSTokens.Screen.sidebar * 1.4f) {
-                      Column {
-                        for (link in found.links) {
-                          val label = link.linkLabel ?: stringResource(R.string.lib_alternative)
-                          ChoiceRow(label, false, onClick = { elsewhere = false; context.view(cited(link.link!!, link.kind, at)) })
-                        }
-                      }
-                    }
-                  }
-                }
-              }
+          item(key = "head") {
+            Column(Modifier.pageHead(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
+              WorkHead(work, margin)
+              // Where nothing is played or drawn here, its ways in stand under the title, as on the site.
+              if (!found.shown) lead()
             }
-          } }
+          }
+          if (found.shown) item(key = "lead") { lead() }
           found.details?.articles?.takeIf { it.isNotEmpty() }?.let { articles ->
             item(key = "issue") { Section {
               Facts(stringResource(R.string.lib_in_issue), margin) {
@@ -385,19 +401,19 @@ private fun Section(content: @Composable () -> Unit) {
   Box(Modifier.padding(top = WSTokens.Space.lg - WSTokens.Space.md)) { content() }
 }
 
-/** Where the article's parts begin in the page's list: after the head and the lead. */
-private const val ARTICLE_OFFSET = 2
-
-/** The title, then its credit and year (an article's byline), then its about. */
+/**
+ * The title, then one line beneath it (`Lede`), as the site's: an article's byline; any other
+ * work's about, or where it has none its credit and year, which About this work gives either way.
+ */
 @Composable
 private fun WorkHead(work: Work, margin: Modifier) {
   val article = work.format == "article"
   val line = if (article) listOf(work.credit(), kindName(work.format), work.date).filter { it.isNotEmpty() }.joinToString(" · ")
   else listOf(work.credit(), work.year.orEmpty()).filter { it.isNotEmpty() }.joinToString(", ")
-  Column(margin.padding(top = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+  val about = if (article) "" else work.description.orEmpty()
+  Column(margin, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     RoleText(work.title, WSTokens.Role.title, Modifier.semantics { heading() })
-    RoleText(line, WSTokens.Role.subhead, tone = WSTokens.Color.ink2)
-    if (!article) work.description?.ifEmpty { null }?.let { RoleText(it, WSTokens.Role.body, Modifier.padding(top = WSTokens.Space.xs)) }
+    about.ifEmpty { line }.ifEmpty { null }?.let { Lede(it) }
   }
 }
 
@@ -739,9 +755,9 @@ fun WorkPageScreen(reads: LibraryReads, slug: String, start: Int, onBack: () -> 
       Citations(onVerse = onVerse) {
         LazyColumn(Modifier.fillMaxSize().countsReading(LocalVisits.current), state = list, contentPadding = bars, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
           item(key = "head") {
-            Column(Modifier.padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-              chapter?.let { RoleText(it.title, WSTokens.Role.subhead, tone = WSTokens.Color.ink2) }
+            Column(Modifier.pageHead().padding(horizontal = WSTokens.Space.pageMargin), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
               RoleText(entry?.title.orEmpty(), WSTokens.Role.title, Modifier.semantics { heading() })
+              chapter?.let { Lede(it.title) }
             }
           }
           when (val now = parts) {

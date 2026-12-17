@@ -513,6 +513,11 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a Library work's page opens as the site's does: its title, then
+  one line in the light style (`Lede`), and a shade toward the band at the head's foot (`pageHead`).
+  The line is the work's about, or its credit and year where it has none; the credit is under About
+  this work either way. The about had been body copy under a small credit, and the head had no end.
+  A page of a long work has its chapter under its title the same way.
 - 2026-12-16: At the owner's request, Explore holds Topics between Communities and the Library, as
   the site's home does, and the book's Explore chip takes its smaller tiles in three rows, where it
   had three rows of larger ones. View all stays under the chip's tiles. A word wider than a tile

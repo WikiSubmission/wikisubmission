@@ -74,6 +74,23 @@ struct SectionHeader: View {
   }
 }
 
+/// The line under a title, saying what the page or the section is, as the site's `Lede`: the
+/// heading's size at the light weight in the second ink, so it reads as the title's second line and
+/// not as body copy.
+struct Lede: View {
+  let text: Text
+
+  init(_ text: Text) { self.text = text }
+
+  var body: some View {
+    text
+      .role(WSTokens.Role.heading, weight: .light)
+      .foregroundStyle(WSTokens.Color.ink2)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
 /// A heading and the chevron after it that says it leads to more, the chevron centered on the
 /// heading's first line: on the middle between its capitals and its small letters, the line's
 /// middle as the eye takes it, measured from the heading's own baseline at its scaled size, so a

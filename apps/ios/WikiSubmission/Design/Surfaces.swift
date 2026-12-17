@@ -74,6 +74,31 @@ extension View {
       .background(band ? WSTokens.Color.band : Color.clear)
   }
 
+  /// A page's head, its title and the line beneath it (`Lede`), in the reading column: the page's
+  /// own ground at its top, part of the way to the band at its foot, as the site's page header
+  /// (`.page-head`), so its end is seen with no line; `drawing` stands behind it, fading into the page.
+  func pageHead(drawing: BackdropDrawing? = nil) -> some View {
+    pageMargins()
+      .padding(.vertical, WSTokens.Space.md)
+      .frame(maxWidth: WSTokens.Screen.reading, alignment: .leading)
+      .frame(maxWidth: .infinity)
+      .background(alignment: .top) {
+        if let drawing {
+          Backdrop(drawing: drawing)
+            .frame(height: WSTokens.Figure.section)
+            .scaleEffect(1.10)
+            .opacity(0.72)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+      }
+      .background {
+        LinearGradient(
+          colors: [WSTokens.Color.band.opacity(0), WSTokens.Color.band.opacity(0.6)],
+          startPoint: .top, endPoint: .bottom
+        )
+      }
+  }
+
   /// Where a sheet's inline title stands, beneath it in the bar, on iOS 26, which draws one.
   @ViewBuilder
   func sheetSubtitle(_ text: String) -> some View {

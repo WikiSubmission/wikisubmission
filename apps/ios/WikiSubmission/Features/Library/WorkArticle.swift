@@ -214,20 +214,19 @@ struct WorkPageView: View {
   var body: some View {
     LoadState(state: parts, retry: load) { parts in
       ScrollView {
-        VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-            if let chapter {
-              Text(chapter.title).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
-            }
+        VStack(spacing: 0) {
+          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
             Text(entry.title).role(WSTokens.Role.title).foregroundStyle(WSTokens.Color.ink1)
               .accessibilityAddTraits(.isHeader)
+            if let chapter { Lede(Text(chapter.title)) }
           }
+          .pageHead()
           WorkArticle(parts: parts)
+            .pageMargins()
+            .padding(.vertical, WSTokens.Space.md)
+            .frame(maxWidth: WSTokens.Screen.reading, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .pageMargins()
-        .padding(.vertical, WSTokens.Space.md)
-        .frame(maxWidth: WSTokens.Screen.reading)
-        .frame(maxWidth: .infinity)
       }
       .countsReading()
       // A new page starts at its top.

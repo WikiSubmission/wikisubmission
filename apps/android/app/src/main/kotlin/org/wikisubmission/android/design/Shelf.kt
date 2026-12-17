@@ -116,7 +116,7 @@ fun SectionHeader(
  * for longer titles, nearly the phone's width with a card's gap between them (`ShelfSize.cards`).
  * The rows stand flush, each padded to its own height (`SuraRow`, `TrackRow`): the shelf adds no
  * padding of its own, which laid over a row's stood them twice as far apart as the site's.
- * `tiles` sets small tiles instead, a little over two to a phone, the same gap between the rows as
+ * `tiles` sets tiles instead, at the same share of a phone, the same gap between the rows as
  * between the columns (the iOS app's `ShelfSize.compactTiles`).
  */
 @Composable
@@ -126,7 +126,7 @@ fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean =
   val margin = WSTokens.Space.pageMargin
   val gap = if (wide) WSTokens.Space.md else WSTokens.Space.sm
   BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val width = columnWidth(maxWidth - margin * 2, gap, if (wide) CARDS_SHARE else if (tiles) COMPACT_SHARE else TILES_SHARE)
+    val width = columnWidth(maxWidth - margin * 2, gap, if (wide) CARDS_SHARE else TILES_SHARE)
     LazyRow(
       state = list,
       contentPadding = PaddingValues(horizontal = margin),
@@ -175,9 +175,6 @@ fun <T> CardShelf(items: List<T>, wide: Boolean, rows: Int = 1, card: @Composabl
 
 /** A tile's share of a phone's width, one and two thirds, as the site's `shelf-lg` holds it. */
 private const val TILES_SHARE = 1.65f
-
-/** A small tile's share of a phone's width, as the site's regular shelf holds it. */
-private const val COMPACT_SHARE = 2.4f
 
 /** A wide card's share of a phone's width, as the site's `shelf-xl` holds it. */
 private const val CARDS_SHARE = 1.12f

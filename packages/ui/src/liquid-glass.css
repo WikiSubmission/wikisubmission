@@ -112,6 +112,7 @@
     position: relative;
   }
   .segment-chosen {
+    color: var(--color-ink-1);
     position: absolute;
     inset: calc(var(--spacing-hairline) * -1);
     border-radius: inherit;
@@ -126,7 +127,7 @@
   .segmented[data-glass-moving] .segment-chosen {
     opacity: 0;
   }
-  .segmented[data-glass-traveling] [aria-checked="true"] {
+  .segmented[data-glass-traveling] > [role="radio"] {
     color: var(--color-ink-2);
   }
 

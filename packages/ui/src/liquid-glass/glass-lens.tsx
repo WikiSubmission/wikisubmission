@@ -31,7 +31,7 @@
 //   data-glass-traveling  — paint the selected label as unselected, so it reads under clear glass
 // Without WebGL2 or with reduced motion the highlight simply jumps. COPY VERBATIM. MIT.
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { drawAround, inlineUses } from './dom-snapshot'
 import { GlassStyles } from './glass-layer'
@@ -300,7 +300,15 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       }
       return best
     }
+    // LOCAL: Keep the resting fill at the departure point until the canvas takes over.
+    let waiting: HTMLElement | null = null
+    const releaseFill = () => {
+      if (waiting) waiting.style.removeProperty('transform')
+      waiting = null
+    }
     const stop = () => {
+      releaseFill()
+      wasTraveling = false
       active = false
       press.x = press.v = 0
       apart = leaving = false
@@ -312,10 +320,6 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
       view.dirty = true
-      setTimeout(() => {
-        const el = root.querySelector('[data-glass-highlight]')?.parentElement
-        if (!active && el) selectedColor = getComputedStyle(el).color
-      }, 400)
     }
     let wasTraveling = false
     const start = () => {
@@ -357,8 +361,9 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
         wasTraveling = traveling
         // Glass apart from the selection stays clear, on its way out too.
         const open = pressed || traveling || apart
-        if (!open || leaving) delete root.dataset.glassTraveling
-        else if ('glassMoving' in root.dataset) root.dataset.glassTraveling = ''
+        // LOCAL: Only change the label styles when the lens enters or leaves travel.
+        const clear = open && !leaving && 'glassMoving' in root.dataset
+        if (clear !== ('glassTraveling' in root.dataset)) root.toggleAttribute('data-glass-traveling', clear)
         const e = stepSpring(press, open ? 1 : 0, SPRINGS.press, dt)
         const g = stepSpring(bud, leaving ? 0 : 1, SPRINGS.press, dt)
         if (leaving && bud.x < 0.02) {
@@ -456,6 +461,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       // The flat highlight hides only once the lens has drawn its first frame.
       drawn: () => {
         if (!active || 'glassMoving' in root.dataset) return
+        releaseFill()
         root.dataset.glassMoving = ''
         root.dataset.glassTraveling = ''
       },
@@ -476,14 +482,17 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       const a = root.getBoundingClientRect()
       const b = el.getBoundingClientRect()
       if (b.width < 2 || b.height < 2) return null
-      const c = engine.resolveColor(getComputedStyle(hl).backgroundColor)
-      color = [c[0], c[1], c[2]]
+      // LOCAL: Read the selected ink from the fill, independent of hover and label transitions.
+      const fill = getComputedStyle(hl)
+      selectedColor = fill.color
+      const c = engine.resolveColor(fill.backgroundColor)
       const s = engine.resolveColor(surfaceColorOf(root.parentElement))
       surface = [s[0], s[1], s[2]]
       const t = engine.resolveColor(getComputedStyle(root).backgroundColor)
       track = [lerp(s[0], t[0], t[3]), lerp(s[1], t[1], t[3]), lerp(s[2], t[2], t[3])]
+      // LOCAL: The resting card is translucent. The shader takes an opaque RGB fill.
+      color = [lerp(track[0], c[0], c[3]), lerp(track[1], c[1], c[3]), lerp(track[2], c[2], c[3])]
       const st = getComputedStyle(el)
-      if (!active) selectedColor = st.color
       // The corners the highlight shows: its own, or its option's when the option clips it.
       let r = cornerOf(hl, b.width, b.height)
       if (st.overflowX !== 'visible' || st.overflowY !== 'visible') r = Math.max(r, cornerOf(el, b.width, b.height))
@@ -492,7 +501,6 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       return { x: b.left - a.left + w / 2, y: b.top - a.top + h / 2, w, h, r: r >= Math.min(w, h) / 2 - 0.5 ? null : r }
     }
     const sync = (slide: boolean) => {
-      const keepColor = selectedColor
       const old = target
       const next = measure()
       const same =
@@ -516,8 +524,12 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
         if (active && !pressed) stop()
         return
       }
-      selectedColor = keepColor
       start()
+      if (!('glassMoving' in root.dataset)) {
+        releaseFill()
+        waiting = root.querySelector<HTMLElement>('[data-glass-highlight]')
+        if (waiting) waiting.style.transform = `translate(${mx.x - next.x}px, ${my.x - next.y}px) scale(${mw.x / next.w}, ${mh.x / next.h})`
+      }
       target = next
       engine.wake()
     }
@@ -653,6 +665,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     engine.add(view)
 
     return () => {
+      releaseFill()
       engine.remove(view)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
@@ -674,7 +687,8 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     }
   }, [disabled, orientation])
 
-  useEffect(() => {
+  // LOCAL: Position the fill before the browser paints the new selection.
+  useLayoutEffect(() => {
     syncRef.current?.(true)
   }, [value])
 

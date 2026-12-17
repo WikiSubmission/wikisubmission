@@ -24,6 +24,7 @@ struct ExploreHome: View {
   /// only once the page can be seen.
   @Environment(\.roomsShown) private var roomsShown
   private let suggestions = Suggestions.shared
+  private let subjects = FrontSubjects.shared
   @AppStorage(Preferences.Key.suraOrder) private var suraOrder: SuraOrder = .standard
   /// The Library's shelves with a row of works each, read as the page opens.
   @State private var library: LibraryCatalog?
@@ -69,6 +70,8 @@ struct ExploreHome: View {
     /// Communities: the person's own area with its cards, the rest by name, or the groups online;
     /// short since the other areas stand as their names, so it comes before the Library again.
     case world
+    /// Topics: the directory's first four dozen, or a draw from all of it by the shuffle.
+    case topics
     /// The Library: each shelf's works in a row of its own, but scripture, which the
     /// book's row holds.
     case library
@@ -79,7 +82,7 @@ struct ExploreHome: View {
       switch self {
       case .world: .town
       case .library: .shelves
-      case .book, .about: nil
+      case .book, .topics, .about: nil
       }
     }
   }
@@ -122,6 +125,10 @@ struct ExploreHome: View {
     }
     .task {
       await catalog.load()
+      await subjects.load()
+    }
+    .task {
+      await catalog.load()
       library = try? await LibraryCatalog.load()
     }
     .task {
@@ -137,7 +144,10 @@ struct ExploreHome: View {
     // The packs are checked each time the page comes into view, and as a row of theirs is worked
     // (`Packs.engaged`): the app may stand in front on this page long past the last check.
     // A newer Library pack: its rows read again as it lands.
-    .readsPacks(["library"]) { library = (try? await LibraryCatalog.load()) ?? library }
+    .readsPacks(["library"]) {
+      library = (try? await LibraryCatalog.load()) ?? library
+      await subjects.refresh()
+    }
     // A newer communities pack, or a regrouping of the areas, read again as it lands, so an edit
     // on the site shows in the row.
     .readsPacks(["communities", "community-reference"]) {
@@ -462,6 +472,18 @@ struct ExploreHome: View {
           }
         }
       }
+    case .topics:
+      if !subjects.topics.isEmpty {
+        // The heading opens the directory; the shuffle draws from all of it, the new tiles coming
+        // in at the row's start as a chip's row does.
+        row(
+          "Topics", more: { router.show(.topics) },
+          shuffle: (subjects.directory?.count ?? 0) > 1 ? { choose(.topics) { subjects.shuffle() } } : nil,
+          gap: WSTokens.Space.md
+        ) {
+          switching(subjects.draws, in: .topics) { SubjectWall(subjects: subjects.topics) }
+        }
+      }
     case .library:
       if !libraryShelves.isEmpty {
         row(
@@ -547,6 +569,7 @@ struct ExploreHome: View {
     switch section {
     case .book: catalog.chapters.value != nil
     case .world: !communities.isEmpty
+    case .topics: !subjects.topics.isEmpty
     case .library: !libraryShelves.isEmpty
     case .about: true
     }
@@ -560,11 +583,11 @@ struct ExploreHome: View {
   /// its own (the Library's shelves).
   private func row<Content: View>(
     _ title: LocalizedStringKey, lede: LocalizedStringKey? = nil, more: (() -> Void)? = nil,
-    search: (() -> Void)? = nil, gap: CGFloat = WSTokens.Space.sm, @ViewBuilder content: () -> Content
+    search: (() -> Void)? = nil, shuffle: (() -> Void)? = nil, gap: CGFloat = WSTokens.Space.sm, @ViewBuilder content: () -> Content
   ) -> some View {
     VStack(alignment: .leading, spacing: gap) {
       VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-        SectionHeader(title: title, more: more, search: search)
+        SectionHeader(title: title, more: more, search: search, shuffle: shuffle)
         if let lede {
           Text(lede)
             .role(WSTokens.Role.heading, weight: .light)

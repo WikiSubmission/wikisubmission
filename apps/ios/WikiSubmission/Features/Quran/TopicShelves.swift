@@ -14,72 +14,81 @@ enum SubjectTones {
   static func tone(_ index: Int) -> Color { tones[index % tones.count] }
 }
 
-/// What the book teaches by subject as Explore's book row holds it: four dozen tiles, every topic,
-/// theme and figure together in an order of chance, in three rows that swipe as one; then View
-/// all, every subject as cards in their sheet. Each tile opens its topic's page (`TopicView`). The
-/// Quran tab and Search hold the grid instead (`ExploreGrid`).
-/// Until the topics come it stands as its placeholder, quiet blank tiles in the rows, which the
-/// topics simply replace, with no motion, so nothing beneath it moves; it folds away if they never
-/// come.
-struct TopicShelves: View {
-  @Environment(Router.self) private var router
-  @State private var topics: [LibraryAPI.Topic] = []
-  @State private var loading = true
-  /// Every subject as cards in a sheet, from View all.
-  @State private var sheet: BookSheet.Opening?
+/// The subjects Explore's front shows, from one read of the directory: under the book's Explore chip
+/// a draw at random, kept for the launch so coming back from a topic finds it as it was; under
+/// Topics the first of the directory in its own order, until the shuffle draws from the whole.
+@MainActor @Observable
+final class FrontSubjects {
+  static let shared = FrontSubjects()
 
-  /// How many the row holds, three rows of sixteen.
-  private static let wall = 48
-  private static let rows = 3
+  /// How many each shelf holds; the rest are in the directory.
+  nonisolated static let count = 48
+
+  /// Every subject, the most discussed first; nil until the first read lands.
+  private(set) var directory: [LibraryAPI.Topic]?
+  /// What the book's Explore chip holds.
+  private(set) var explore: [LibraryAPI.Topic] = []
+  /// What Topics holds.
+  private(set) var topics: [LibraryAPI.Topic] = []
+  /// How many times Topics has been shuffled, so each draw stands as a new row at its start.
+  private(set) var draws = 0
+
+  /// Reads the directory unless it is held.
+  func load() async {
+    if directory?.isEmpty ?? true { await refresh() }
+  }
+
+  /// Reads the directory again, the shelves keeping what was drawn at random.
+  func refresh() async {
+    guard let all = try? await LibraryAPI.topics() else {
+      directory = directory ?? []
+      return
+    }
+    directory = all
+    if explore.isEmpty { explore = Array(all.shuffled().prefix(Self.count)) }
+    if draws == 0 { topics = Array(all.prefix(Self.count)) }
+  }
+
+  /// A new draw for Topics, from every subject.
+  func shuffle() {
+    guard let directory, directory.count > 1 else { return }
+    topics = Self.drawn(from: directory.shuffled(), after: topics.first)
+    draws += 1
+  }
+
+  /// The first of a shuffled directory, turned round where it would open on the subject the row
+  /// opens on now, so a shuffle never looks as if nothing changed.
+  nonisolated static func drawn(from order: [LibraryAPI.Topic], after first: LibraryAPI.Topic?) -> [LibraryAPI.Topic] {
+    let turned = order.first?.slug == first?.slug ? order.reversed() : order
+    return Array(turned.prefix(count))
+  }
+}
+
+/// Subjects as small tiles in two rows that swipe as one, as the site's `SubjectWall` with
+/// `compact`: in order along the first row and then the second, one row where there are too few
+/// for two. Each tile is its tone alone, the tone by its place in the rows, and opens its topic's
+/// page (`TopicView`). With no subjects it stands as blank tiles in the quiet fill.
+struct SubjectWall: View {
+  let subjects: [LibraryAPI.Topic]
+  @Environment(Router.self) private var router
+
+  private nonisolated static let rows = 2
+  /// The fewest a row holds before the tiles stand in two.
+  private nonisolated static let leastARow = 6
+
+  /// Where each subject stands: the columns in order, each the places in it from the top.
+  nonisolated static func columns(_ count: Int) -> [[Int]] {
+    let rows = max(1, min(Self.rows, count / leastARow))
+    let across = (count + rows - 1) / rows
+    return (0..<across).map { column in
+      (0..<rows).map { $0 * across + column }.filter { $0 < count }
+    }
+  }
 
   var body: some View {
-    let ready = !topics.isEmpty
-    VStack(alignment: .leading, spacing: 0) {
-      if loading || ready { shelves(ready: ready) }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .task {
-      guard topics.isEmpty else { return }
-      // In an order of chance once a launch, so the row shows others another day, and kept, so
-      // coming back from a topic finds the row as it was left; the sheet and the list keep every
-      // one, most discussed first.
-      if Self.kept.isEmpty { Self.kept = ((try? await LibraryAPI.topics()) ?? []).shuffled() }
-      topics = Self.kept
-      loading = false
-    }
-  }
-
-  /// The subjects in the order drawn this launch.
-  @MainActor private static var kept: [LibraryAPI.Topic] = []
-
-  /// The rows, then View all, a small glass button with its chevron as See all ends a row, every
-  /// subject as cards in their sheet (`BookSheet`).
-  private func shelves(ready: Bool) -> some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-      row(ready: ready)
-      Button { sheet = .init(shelf: .subjects) } label: {
-        HStack(spacing: WSTokens.Space.xs) {
-          Text("View all")
-          Image(systemName: "chevron.right").imageScale(.small)
-        }
-      }
-      .glassAction(size: .small)
-      .disabled(!ready)
-      .pageMargins()
-    }
-    .sheet(item: $sheet) { BookSheet(shelf: $0.shelf, listed: $0.listed).environment(router) }
-  }
-
-  /// The tiles in columns of three, read down then across, the rows swiping together as one; each
-  /// tile its tone alone, with no geometry, the tone its place in the row.
-  private func row(ready: Bool) -> some View {
-    let items = Array(topics.prefix(Self.wall).enumerated())
-    let columns = stride(from: 0, to: items.count, by: Self.rows).map { start in
-      Array(items[start..<min(start + Self.rows, items.count)])
-    }
-    return Shelf(size: .tiles) {
-      if !ready {
-        ForEach(0..<4, id: \.self) { _ in
+    Shelf(size: .compactTiles) {
+      if subjects.isEmpty {
+        ForEach(0..<6, id: \.self) { _ in
           VStack(spacing: WSTokens.Space.sm) {
             ForEach(0..<Self.rows, id: \.self) { _ in
               RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
@@ -87,23 +96,59 @@ struct TopicShelves: View {
                 .aspectRatio(WSTokens.Aspect.tile, contentMode: .fit)
             }
           }
-          .shelfItem(.tiles)
+          .shelfItem(.compactTiles)
           .accessibilityHidden(true)
         }
       }
-      ForEach(columns, id: \.first!.element.id) { column in
+      ForEach(Array(Self.columns(subjects.count).enumerated()), id: \.offset) { column, places in
         VStack(spacing: WSTokens.Space.sm) {
-          ForEach(column, id: \.element.id) { item in
-            let topic = item.element
+          ForEach(Array(places.enumerated()), id: \.element) { row, place in
+            let topic = subjects[place]
             Button { router.show(.topic(topic.slug)) } label: {
-              TopicTile(title: topic.title, note: "", tone: SubjectTones.tone(item.offset))
+              // One step along a row and two down a column, so no two neighbors share a tone.
+              TopicTile(title: topic.title, tone: SubjectTones.tone(column + 2 * row))
             }
             .cardLink()
           }
         }
-        .shelfItem(.tiles)
+        .shelfItem(.compactTiles)
+        .arrives()
       }
     }
+  }
+}
+
+/// What the book teaches by subject as Explore's book row holds it: four dozen tiles, every topic,
+/// theme and figure together in an order of chance (`FrontSubjects`), set as Topics sets its own
+/// (`SubjectWall`); then View all, every subject as cards in their sheet. The Quran tab and Search
+/// hold the grid instead (`ExploreGrid`).
+/// Until the subjects come it stands as blank tiles, which they simply replace, with no motion, so
+/// nothing beneath it moves; it folds away if they never come.
+struct TopicShelves: View {
+  @Environment(Router.self) private var router
+  private let subjects = FrontSubjects.shared
+  /// Every subject as cards in a sheet, from View all.
+  @State private var sheet: BookSheet.Opening?
+
+  var body: some View {
+    let ready = !subjects.explore.isEmpty
+    VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+      if ready || subjects.directory == nil {
+        SubjectWall(subjects: subjects.explore)
+        // A small glass button with its chevron, as See all ends a row (`BookSheet`).
+        Button { sheet = .init(shelf: .subjects) } label: {
+          HStack(spacing: WSTokens.Space.xs) {
+            Text("View all")
+            Image(systemName: "chevron.right").imageScale(.small)
+          }
+        }
+        .glassAction(size: .small)
+        .disabled(!ready)
+        .pageMargins()
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .sheet(item: $sheet) { BookSheet(shelf: $0.shelf, listed: $0.listed).environment(router) }
   }
 }
 
@@ -162,7 +207,7 @@ struct ExploreGrid: View {
           // side or one above another share one.
           ForEach(Array(tiles.enumerated()), id: \.element.id) { place, tile in
             Button { router.show(.topic(tile.topic.slug)) } label: {
-              TopicTile(title: tile.topic.title, note: "", tone: SubjectTones.tone(place))
+              TopicTile(title: tile.topic.title, tone: SubjectTones.tone(place))
             }
             .cardLink()
           }
@@ -244,26 +289,26 @@ struct TopicRow: View {
   }
 }
 
-/// A theme or a figure as a tile: its name at the top, the line that says what it holds at the foot.
+/// A subject as a tile: its name at the top of its tone alone, with no geometry, as the site's
+/// subject cards are. A word wider than the tile breaks at a syllable, as the site's does.
 struct TopicTile: View {
   let title: String
-  let note: String
   let tone: Color
+  @ScaledMetric(relativeTo: WSTokens.Role.heading.textStyle) private var size = WSTokens.Role.heading.size
 
   var body: some View {
-    // Its tone alone, with no geometry, as the site's subject cards are.
     GeometryTile(tone: tone, pattern: .plain) {
-      VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-        Text(title).role(WSTokens.Role.heading).lineLimit(3)
-        Spacer(minLength: 0)
-        if !note.isEmpty {
-          Text(note).role(WSTokens.Role.subhead).lineLimit(2)
-        }
+      GeometryReader { room in
+        Text(title.hyphenated(within: room.size.width, font: .systemFont(ofSize: size, weight: .semibold)))
+          .role(WSTokens.Role.heading)
+          .lineLimit(3)
+          // Three lines stand a hair taller than a small tile's padding leaves, so the foot gives
+          // a little of its own.
+          .frame(width: room.size.width, height: room.size.height + WSTokens.Space.sm, alignment: .topLeading)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(note.isEmpty ? Text(title) : Text("\(title), \(note)"))
+    .accessibilityLabel(Text(title))
     .accessibilityAddTraits(.isButton)
   }
 }

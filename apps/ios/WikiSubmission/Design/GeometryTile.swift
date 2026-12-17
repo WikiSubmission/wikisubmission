@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WSTokens
 
 /// The site's geometry (`packages/ui/src/geometry.tsx`): line patterns drawn from nineteen, the
@@ -143,5 +144,31 @@ struct TileBackdrop: View {
         context.stroke(pattern.path(), with: .color(WSTokens.Color.accentInk.opacity(0.3)), lineWidth: 0.45)
       }
     }
+  }
+}
+
+extension String {
+  /// With a soft hyphen at each syllable of the words wider than `width` in `font`, so such a word
+  /// breaks there and shows its hyphen, as the site's cover titles do, where `Text` would cut it at
+  /// any letter. A word that fits a line is left whole.
+  func hyphenated(within width: CGFloat, font: UIFont) -> String {
+    let locale = Locale(identifier: "en_US") as CFLocale
+    guard width > 0, CFStringIsHyphenationAvailableForLocale(locale) else { return self }
+    return split(separator: " ", omittingEmptySubsequences: false).map { word in
+      let text = NSMutableString(string: String(word))
+      guard text.size(withAttributes: [.font: font]).width > width else { return String(word) }
+      let whole = CFRange(location: 0, length: text.length)
+      var breaks: [Int] = []
+      var before = text.length
+      while before > 0 {
+        let at = CFStringGetHyphenationLocationBeforeIndex(text, before, whole, 0, locale, nil)
+        guard at != kCFNotFound else { break }
+        if at < before, at > 0 { breaks.append(at) }
+        before = min(at, before - 1)
+      }
+      // From the last back, so each lands where it was found.
+      for at in breaks { text.insert("\u{00AD}", at: at) }
+      return text as String
+    }.joined(separator: " ")
   }
 }

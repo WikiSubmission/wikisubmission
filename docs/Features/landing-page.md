@@ -58,7 +58,7 @@ scriptures' own words, and the app.
   full list with its arrow, the way to `/communities` (`COMMUNITIES_FULL_LIST`); the app's Explore
   says the same and opens Communities on its own stack.
   The town drawing sits behind the section's heading.
-- **Topics** appears on the web only. The heading opens the directory. The first 48 subjects
+- **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
   in directory order fill two rows that scroll together (`SubjectWall`). Each opens its own page.
   Shuffle beside the heading draws another 48 from the full directory and returns to the start
   of the shelf (`apps/web/app/_landing/home-topics.tsx`).

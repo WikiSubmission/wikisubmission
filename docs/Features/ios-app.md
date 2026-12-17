@@ -32,14 +32,17 @@ generated from `apps/ios/project.yml`.
 The feature folders, each with the site's document for what the feature is and the app's own
 routes and differences:
 
-- `Explore/`: the front. Its sections (`ExploreHome.Section`) are the book, communities, the
-  Library and the foot. The book section holds the suras, the introduction and appendices or the
+- `Explore/`: the front. Its sections (`ExploreHome.Section`) are the book, communities,
+  Topics, the Library and the foot. The book section holds the suras, the introduction and appendices or the
   topics (chosen by chips), the languages (raising `LanguagesSheet`), Bookmarks and Random, Ask
   SubmissionAI with the day's questions (`quran_suggestions`), under it the day's row compact
   (`TodayRow`): the Quran tab's own cards, a little lower, and last the Recent row from History
   (`RecentShelf`), as Search holds it. While Chapters shows, the chips end on the
   suras' order. Communities shows the person's own
-  area first (`Community.byNearness`). The foot (`AboutSection`) is the work's card, which opens the
+  area first (`Community.byNearness`). Topics is the directory's first 48 subjects in two rows of
+  small tiles (`SubjectWall`), its heading the way to the directory, its shuffle a new 48 from all
+  of it; the book's Explore chip sets its random 48 the same way. Both stand on one read
+  (`FrontSubjects`). The foot (`AboutSection`) is the work's card, which opens the
   site in Safari's sheet over the app (`SafariSheet`), then Donate, Contact, Share and Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.
 - `Quran/`: the Quran tab, the reader, a verse's sheet, a root's sheet, the introduction and
   appendices (`DocumentView`), bookmarks, topics. See `docs/Features/quran-reader.md`,
@@ -510,6 +513,11 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, Explore holds Topics between Communities and the Library, as
+  the site's home does, and the book's Explore chip takes its smaller tiles in two rows, where it
+  had three rows of larger ones. View all stays under the chip's tiles. A word wider than a tile
+  breaks at a syllable (`hyphenated(within:font:)`), as on the site: the smaller tile cut it at
+  any letter. The Quran tab's and Search's grids are as they were.
 - 2026-12-16: What iOS allows is read in one place and again each time the app comes to the front
   (`Notifications.allowed`, `LocationAccess.following`), where four screens had each kept a copy
   from when they opened. A permission given in iOS Settings shows at once and registers the phone

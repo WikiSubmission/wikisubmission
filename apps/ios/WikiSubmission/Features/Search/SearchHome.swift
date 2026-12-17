@@ -602,7 +602,7 @@ struct SearchHome: View {
         Shelf(size: .tiles) {
           ForEach(Array(topics.enumerated()), id: \.element.id) { index, topic in
             Button { open(.topic(topic.slug)) } label: {
-              TopicTile(title: topic.title, note: "", tone: SubjectTones.tone(index))
+              TopicTile(title: topic.title, tone: SubjectTones.tone(index))
             }
             .cardLink()
             .shelfItem(.tiles)

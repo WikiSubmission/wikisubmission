@@ -1,12 +1,13 @@
 import { COMMUNITY_ID, isUuid } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
-import { ArrowOutGlyph, ButtonLink, VStack } from "@ws/ui";
+import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { MapLinks } from "../../../../../../../../components/map-links";
 import { locationName } from "../../../../../../../../lib/communities/address";
 import { gatheringName } from "../../../../../../../../lib/communities/time";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../../../_frame/access";
+import { PublicPage } from "../../../../../../_frame/public-page";
 import { RemoveRecord } from "../../../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../../../_frame/sheet-frame";
 import { removeMeetup } from "../../../../actions/meetups";
@@ -66,12 +67,7 @@ export default async function MeetupPage({ params }: Params) {
             back={communityHref(c.id)}
           />
         </div>
-        {c.published ? (
-          <ButtonLink href={publicHref(c.id)} target="_blank" rel="noreferrer">
-            <ArrowOutGlyph aria-hidden />
-            Public page
-          </ButtonLink>
-        ) : null}
+        {c.published ? <PublicPage href={publicHref(c.id)} /> : null}
       </PageSheetFooter>
       <VStack spacing="md" alignment="leading" className="w-full">
         <MeetupFacts

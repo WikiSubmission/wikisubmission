@@ -107,7 +107,7 @@ export const COMMUNITY_FIELDS: ReadonlyArray<RecordField<Community>> = [
     shown: (c) => c.description || "None yet",
     edit: { field: { kind: "paragraph", maxLength: 1000 }, check: atMost(1000) },
   },
-  { key: "id", label: "ID", value: (c) => c.id },
+  { key: "id", label: "ID", value: (c) => c.id, scrolls: true },
 ];
 
 const time = (t: string | null) => (t ? t.slice(0, 5) : "");

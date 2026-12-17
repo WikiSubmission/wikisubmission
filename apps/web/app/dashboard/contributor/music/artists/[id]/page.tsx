@@ -1,17 +1,6 @@
 import { isUuid } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
-import {
-  ArrowOutGlyph,
-  ButtonLink,
-  clock,
-  Fact,
-  Facts,
-  HStack,
-  Pill,
-  Table,
-  TableRow,
-  VStack,
-} from "@ws/ui";
+import { clock, Fact, Facts, HStack, Pill, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { supabaseEnv } from "../../../../../../lib/auth/env";
 import { toolById } from "../../../../../../lib/dashboard/tools";
@@ -19,6 +8,7 @@ import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { artistHref, musicUrl } from "../../../../../../lib/music";
 import { requireTool } from "../../../../_frame/access";
 import { EditableFact } from "../../../../_frame/editable-fact";
+import { PublicPage } from "../../../../_frame/public-page";
 import { RemoveRecord } from "../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../_frame/sheet-frame";
 import { Group } from "../../../../_frame/tab-page";
@@ -65,12 +55,7 @@ export default async function ArtistSheet({ params }: Params) {
             />
           </div>
         )}
-        {tracks.some((s) => s.published) ? (
-          <ButtonLink href={artistHref(a.slug)} target="_blank" rel="noreferrer">
-            <ArrowOutGlyph aria-hidden />
-            Public page
-          </ButtonLink>
-        ) : null}
+        {tracks.some((s) => s.published) ? <PublicPage href={artistHref(a.slug)} /> : null}
       </PageSheetFooter>
       <VStack spacing="lg">
         <Facts label="Artist">

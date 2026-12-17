@@ -1,11 +1,12 @@
 import { atLeast, COMMUNITY_ID } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
-import { ArrowOutGlyph, ButtonLink, Table, TableRow, VStack } from "@ws/ui";
+import { Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { communityChoices } from "../../../../../../lib/dashboard/communities";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { AddOrLink } from "../../../../_frame/add-or-link";
+import { PublicPage } from "../../../../_frame/public-page";
 import { RemoveRecord } from "../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../_frame/sheet-frame";
 import { Group } from "../../../../_frame/tab-page";
@@ -72,12 +73,7 @@ export default async function OnlineSheet({ params }: Params) {
             />
           </div>
         ) : null}
-        {o.published ? (
-          <ButtonLink href={publicOnlineHref(o.id)} target="_blank" rel="noreferrer">
-            <ArrowOutGlyph aria-hidden />
-            Public page
-          </ButtonLink>
-        ) : null}
+        {o.published ? <PublicPage href={publicOnlineHref(o.id)} /> : null}
       </PageSheetFooter>
       <VStack spacing="lg">
         <OnlineFacts

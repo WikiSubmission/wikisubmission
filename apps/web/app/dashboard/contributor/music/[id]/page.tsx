@@ -1,7 +1,7 @@
 import { isUuid } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { site } from "@ws/site";
-import { ArrowOutGlyph, ButtonLink, clock, Fact, Facts, VStack } from "@ws/ui";
+import { clock, Fact, Facts, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { CopyAddress } from "../../../../../components/copy-address";
 import { Failure } from "../../../../../components/failure";
@@ -21,6 +21,7 @@ import { requireTool } from "../../../_frame/access";
 import { DataText } from "../../../_frame/data-text";
 import { EditableFact } from "../../../_frame/editable-fact";
 import { LiveSwitch } from "../../../_frame/live-switch";
+import { PublicPage } from "../../../_frame/public-page";
 import { RemoveRecord } from "../../../_frame/remove-record";
 import { SheetTitle } from "../../../_frame/sheet-frame";
 import { Group } from "../../../_frame/tab-page";
@@ -96,10 +97,7 @@ export default async function TrackSheet({ params, searchParams }: Params & Sear
         {s.published ? (
           <>
             <CopyAddress address={`${site.url}${trackHref(s.slug)}`} />
-            <ButtonLink href={trackHref(s.slug)} target="_blank" rel="noreferrer">
-              <ArrowOutGlyph aria-hidden />
-              Public page
-            </ButtonLink>
+            <PublicPage href={trackHref(s.slug)} />
           </>
         ) : null}
       </PageSheetFooter>

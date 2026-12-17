@@ -1,12 +1,13 @@
 import { atLeast, COMMUNITY_ID } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
-import { ArrowOutGlyph, ButtonLink, VStack } from "@ws/ui";
+import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { communityAreas } from "../../../../../../lib/communities";
 import { countryName } from "../../../../../../lib/communities/time";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { ChangesAction } from "../../../../_frame/changes-action";
+import { PublicPage } from "../../../../_frame/public-page";
 import { RemoveRecord } from "../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../_frame/sheet-frame";
 import { Group } from "../../../../_frame/tab-page";
@@ -97,12 +98,7 @@ export default async function CommunitySheet({ params }: Params) {
             />
           </div>
         ) : null}
-        {c.published ? (
-          <ButtonLink href={publicHref(c.id)} target="_blank" rel="noreferrer">
-            <ArrowOutGlyph aria-hidden />
-            Public page
-          </ButtonLink>
-        ) : null}
+        {c.published ? <PublicPage href={publicHref(c.id)} /> : null}
       </PageSheetFooter>
       <VStack spacing="lg">
         <CommunityFacts

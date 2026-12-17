@@ -1,15 +1,6 @@
 import { atLeast, isUuid, libraryShelves, libraryText, libraryWork } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
-import {
-  ArrowOutGlyph,
-  ButtonLink,
-  EmptyState,
-  Facts,
-  HStack,
-  Option,
-  OptionList,
-  VStack,
-} from "@ws/ui";
+import { ButtonLink, EmptyState, Facts, HStack, Option, OptionList, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../lib/auth/server";
 import { toolById } from "../../../../../lib/dashboard/tools";
@@ -18,6 +9,7 @@ import { linkHostable, linkKindFor } from "../../../../../lib/library/files";
 import { libraryLocation, libraryReader } from "../../../../../lib/library/labels";
 import { requireTool } from "../../../_frame/access";
 import { NeedList } from "../../../_frame/need-list";
+import { PublicPage } from "../../../_frame/public-page";
 import { RemoveRecord } from "../../../_frame/remove-record";
 import { SheetTitle } from "../../../_frame/sheet-frame";
 import { SheetViews } from "../../../_frame/sheet-views";
@@ -97,12 +89,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
             />
           </div>
         ) : null}
-        {seen ? (
-          <ButtonLink href={`/library/work/${work.slug}`} target="_blank" rel="noreferrer">
-            <ArrowOutGlyph aria-hidden />
-            Public page
-          </ButtonLink>
-        ) : null}
+        {seen ? <PublicPage href={`/library/work/${work.slug}`} /> : null}
       </PageSheetFooter>
       <VStack spacing="lg">
         <NeedList label="What it still needs" needs={lacking} />

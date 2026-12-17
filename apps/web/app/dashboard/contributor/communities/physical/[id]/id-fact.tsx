@@ -1,17 +1,7 @@
 "use client";
 
 import { COMMUNITY_ID } from "@ws/db";
-import {
-  Button,
-  Chip,
-  EditGlyph,
-  FieldDialog,
-  GlyphButton,
-  Input,
-  PlusGlyph,
-  Rail,
-  UI_COPY,
-} from "@ws/ui";
+import { Chip, EditGlyph, FieldDialog, GlyphButton, Input, PlusGlyph, Rail, UI_COPY } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { tried } from "../../../../../../lib/dashboard/refusals";
@@ -29,8 +19,11 @@ type Open =
   | { kind: "replace"; by: string };
 
 /**
- * A community's ids as a fact: its id, which is its address, then the other ids that open it too
- * (`aliases`) as a row of pills, and for a developer Add and the pencil. A changed id keeps the
+ * A community's ids as a fact, one row that scrolls sideways where the ids outrun it, so none
+ * breaks: for a developer Add, first so it is in sight before the row scrolls (as `Ways` has it),
+ * and a plus alone, since its word left a phone no room for the id;
+ * the id, which is its address, in plain text; then the other ids that open it too (`aliases`) as
+ * pills; and the pencil, which stays at the row's end. A changed id keeps the
  * old one among the others, so a link made to the old address goes on working and nothing has to
  * be added by hand; Add gives it one more. A pill opens its id, which can be made the community's
  * id, the two changing places, or removed, which asks first since its address then opens nothing.
@@ -90,27 +83,30 @@ export function IdFact({
   const [heir] = aliases;
   return (
     <>
-      <span className="min-w-0 break-words">{id}</span>
-      {aliases.length || canChange ? (
-        <Rail className="ms-sm min-w-0 gap-xs">
-          {aliases.map((alias) => (
-            <Chip
-              key={alias}
-              aria-label={`Other ID, ${alias}`}
-              disabled={pending}
-              {...(canChange ? { onClick: () => begin({ kind: "other", alias }) } : {})}
-            >
-              {alias}
-            </Chip>
-          ))}
-          {canChange ? (
-            <Button disabled={pending} onClick={() => begin({ kind: "add" })}>
-              <PlusGlyph aria-hidden />
-              Add
-            </Button>
-          ) : null}
-        </Rail>
-      ) : null}
+      <Rail className="gap-xs">
+        {canChange ? (
+          <GlyphButton
+            variant="glass"
+            aria-label="Add an ID"
+            title="Add an ID"
+            disabled={pending}
+            onClick={() => begin({ kind: "add" })}
+          >
+            <PlusGlyph />
+          </GlyphButton>
+        ) : null}
+        <span className="shrink-0 whitespace-nowrap px-xs">{id}</span>
+        {aliases.map((alias) => (
+          <Chip
+            key={alias}
+            aria-label={`Other ID, ${alias}`}
+            disabled={pending}
+            {...(canChange ? { onClick: () => begin({ kind: "other", alias }) } : {})}
+          >
+            {alias}
+          </Chip>
+        ))}
+      </Rail>
       {canChange ? (
         <GlyphButton
           aria-label={`${UI_COPY.edit} id`}

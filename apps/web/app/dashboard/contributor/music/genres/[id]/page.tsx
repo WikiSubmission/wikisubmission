@@ -1,22 +1,13 @@
 import { isUuid } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
-import {
-  ArrowOutGlyph,
-  ButtonLink,
-  Fact,
-  Facts,
-  HStack,
-  Pill,
-  Table,
-  TableRow,
-  VStack,
-} from "@ws/ui";
+import { Fact, Facts, HStack, Pill, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { toolById } from "../../../../../../lib/dashboard/tools";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { creditLine, genreHref } from "../../../../../../lib/music";
 import { requireTool } from "../../../../_frame/access";
 import { EditableFact } from "../../../../_frame/editable-fact";
+import { PublicPage } from "../../../../_frame/public-page";
 import { RemoveRecord } from "../../../../_frame/remove-record";
 import { SheetTitle } from "../../../../_frame/sheet-frame";
 import { Group } from "../../../../_frame/tab-page";
@@ -59,12 +50,7 @@ export default async function GenreSheet({ params }: Params) {
             back={toolById("music-genres").href}
           />
         </div>
-        {tracks.some((s) => s.published) ? (
-          <ButtonLink href={genreHref(g.slug)} target="_blank" rel="noreferrer">
-            <ArrowOutGlyph aria-hidden />
-            Public page
-          </ButtonLink>
-        ) : null}
+        {tracks.some((s) => s.published) ? <PublicPage href={genreHref(g.slug)} /> : null}
       </PageSheetFooter>
       <VStack spacing="lg">
         <Facts label="Genre">

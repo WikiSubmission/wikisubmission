@@ -349,7 +349,7 @@ end, which finds a topic by name, and that row pins beneath the navbar as the pa
 on a topic's page as one link with the way back, the tabs moving to the center. It is one row
 throughout, never a second bar in its place. On a phone the name and the counts give way; on a
 topic's page the search waits behind its glyph, and in the directory, whose work is finding, it
-keeps a row of its own beneath the orders and the views (`stacked`), and both pin. A choice made while it is pinned opens at the head of what it
+stands open at the head of the row (`finds`), the orders a menu and the views one button after it. A choice made while it is pinned opens at the head of what it
 changed. Words that name no topic are offered to SubmissionAI as a question (`askTopic` in
 `lib/search/questions.ts`), set in the chat for the reader to send.
 

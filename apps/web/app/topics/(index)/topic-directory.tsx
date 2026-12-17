@@ -4,13 +4,18 @@ import {
   Button,
   CoverLink,
   EmptyState,
+  GlyphButton,
   Grid,
   GridGlyph,
   HStack,
   ListGlyph,
+  Menu,
+  Option,
+  OptionList,
   SearchField,
   Segmented,
   SegmentedItem,
+  SortGlyph,
   SparkleGlyph,
   Table,
   TableRow,
@@ -60,7 +65,9 @@ export function TopicDirectory({
   const [sort, setSort] = useState(firstSort);
   const [view, setView] = useState(firstView);
   const [drawn, setDrawn] = useState(drawnBefore);
+  const [ordering, setOrdering] = useState(false);
   const field = useRef<HTMLDivElement>(null);
+  const orderButton = useRef<HTMLSpanElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   useFindOnArrival(field);
@@ -74,6 +81,11 @@ export function TopicDirectory({
     drawnBefore = STEP;
     setDrawn(STEP);
     toHead(results.current);
+  };
+  const arrange = (next: TopicSort) => {
+    setSort(next);
+    keep("sort", next === "statements" ? null : next);
+    start();
   };
   const show = (next: SheetView) => {
     setView(next);
@@ -118,26 +130,16 @@ export function TopicDirectory({
     </Button>
   ) : null;
   const order = (
-    <Segmented role="radiogroup" aria-label="Order of the topics" className="max-md:flex-1">
+    <Segmented role="radiogroup" aria-label="Order of the topics">
       {(Object.keys(TOPIC_SORTS) as TopicSort[]).map((s) => (
-        <SegmentedItem
-          key={s}
-          as="button"
-          selected={sort === s}
-          className="max-md:flex-1 max-md:px-xs"
-          onClick={() => {
-            setSort(s);
-            keep("sort", s === "statements" ? null : s);
-            start();
-          }}
-        >
+        <SegmentedItem key={s} as="button" selected={sort === s} onClick={() => arrange(s)}>
           {TOPIC_SORTS[s]}
         </SegmentedItem>
       ))}
     </Segmented>
   );
   const views = (
-    <Segmented role="radiogroup" aria-label="How the topics are shown" className="shrink-0">
+    <Segmented role="radiogroup" aria-label="How the topics are shown">
       {(["grid", "list"] as const).map((v) => (
         <SegmentedItem
           key={v}
@@ -152,17 +154,67 @@ export function TopicDirectory({
     </Segmented>
   );
 
+  // On a phone the two are a glyph each, as the Chapters heading's are, so the row is the search's.
+  const other = view === "grid" ? "list" : "grid";
+  const glyphs = (
+    <>
+      <span ref={orderButton} className="inline-flex shrink-0">
+        <GlyphButton
+          variant="glass"
+          aria-label={`Order: ${TOPIC_SORTS[sort]}`}
+          aria-haspopup="menu"
+          aria-expanded={ordering}
+          onClick={() => setOrdering((o) => !o)}
+        >
+          <SortGlyph aria-hidden />
+        </GlyphButton>
+      </span>
+      <Menu
+        anchor={orderButton}
+        open={ordering}
+        onClose={() => setOrdering(false)}
+        trailing
+        aria-label="Order of the topics"
+      >
+        <OptionList>
+          {(Object.keys(TOPIC_SORTS) as TopicSort[]).map((s) => (
+            <Option
+              key={s}
+              title={TOPIC_SORTS[s]}
+              selected={sort === s}
+              onClick={() => {
+                arrange(s);
+                setOrdering(false);
+              }}
+            />
+          ))}
+        </OptionList>
+      </Menu>
+      <GlyphButton
+        variant="glass"
+        aria-label={other === "grid" ? "Show as a grid" : "Show as a list"}
+        onClick={() => show(other)}
+      >
+        {other === "grid" ? <GridGlyph aria-hidden /> : <ListGlyph aria-hidden />}
+      </GlyphButton>
+    </>
+  );
+
   return (
     <PinnedBar
       label="Topics"
       title="Topics"
-      stacked
+      finds
       controls={
-        // On a phone the two fill the row, the orders sharing what the views leave.
-        <HStack spacing="sm" className="max-md:w-full">
-          {order}
-          {views}
-        </HStack>
+        <>
+          <HStack spacing="sm" className="max-md:hidden">
+            {order}
+            {views}
+          </HStack>
+          <HStack spacing="xs" className="md:hidden">
+            {glyphs}
+          </HStack>
+        </>
       }
       search={
         <div ref={field}>

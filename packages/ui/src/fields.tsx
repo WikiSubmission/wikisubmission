@@ -199,7 +199,7 @@ export function SearchField({
         "group/field",
         BOX,
         REST,
-        size === "small" && "h-hit-sm w-full max-w-status",
+        size === "small" && "h-hit-sm w-full md:max-w-status",
         disabled && "opacity-disabled",
         className,
       )}

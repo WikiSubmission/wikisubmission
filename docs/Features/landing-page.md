@@ -75,7 +75,7 @@ scriptures' own words, and the app.
   sit side by side, stacked on phones. Quran references open the verse in the reader.
 - **The app** pairs the iPad and iPhone picture with the App Store badge, the Android button and
   under them an Apps link to the Apps page, where the Discord bot stands.
-  Both here and at the top, Android opens a coming soon dialog with the web reader link.
+  Both here and at the top, Android says "Coming soon" and opens the app's Google Play page.
   The pictures stay light in both appearances. The first hero image is preloaded and the
   closing images load as they approach the screen.
 

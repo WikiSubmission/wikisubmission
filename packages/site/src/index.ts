@@ -137,6 +137,8 @@ export const site = {
   donate: "/donate",
   appAvailability: "Available on iPhone and iPad. Coming soon to Android.",
   appStore: "https://apps.apple.com/app/id6444260632",
+  /** The Android app's listing, linked ahead of its release. */
+  playStore: "https://play.google.com/store/apps/details?id=org.wikisubmission.app",
   /** What we make to install: the app, and the bot a server adds. */
   apps: "/apps",
   /** Adds the bot to a Discord server the person manages, with the permissions it asks for. */

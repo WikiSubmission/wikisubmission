@@ -28,6 +28,7 @@ const hrefs = [
   site.discord,
   site.donate,
   site.appStore,
+  site.playStore,
 ];
 
 describe("isLive", () => {

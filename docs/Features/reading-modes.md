@@ -173,7 +173,7 @@ tab, so it can be found once lowered. The dock is the chat's composer while the 
   call `holdShownPlace` before they navigate, and `KeepPlace` keys on the whole layout. It looks in the sheet on top alone (`topSheetBody` from
   `@ws/reader`), since a sura's sheet over a results page shares its verses' ids with them.
   `verse-in-view.ts`, beside it, says which verse is being read, finding each verse by the work's
-  anchor. Its hook changes its state only when the verse does, so a scroll re-renders nothing
+  anchor. On a scroll it checks the current verse and the next first, then searches by halves if the reader moved on. Its hook changes its state only when the verse does, so a scroll re-renders nothing
   until a verse is passed.
 - Reading's scroll is `BookFlow` in `packages/reader/src/flow.tsx`; the blocks it is set from are
   in `book.ts`, with the texts set beside it (`BookPair`) and the marks a verse shares with them

@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useState } from "react";
 import { quranWork } from "../../lib/reader/work";
 import { localStore } from "../../lib/storage";
+import { versePosition } from "./verse-position";
 
 /** A verse of a sura by its id, inside `root` only: the page and a sheet may share ids. */
 export const verseAt = (root: ParentNode, chapter: number, verse: number) => {
@@ -37,7 +38,7 @@ export function verseInView(
   return inViewAmong(versesOf(chapter, count, root));
 }
 
-function inViewAmong(verses: Placed): { verse: number; el: HTMLElement } | null {
+function inViewAmong(verses: Placed, previous = -1) {
   const head = verses[0];
   if (!head) return null;
   const scroller = head.el.closest<HTMLElement>("[data-sheet-body]");
@@ -45,21 +46,16 @@ function inViewAmong(verses: Placed): { verse: number; el: HTMLElement } | null 
     ? scroller.scrollTop > 0 &&
       scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
     : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-  const last = verses.at(-1) ?? head;
-  if (atFoot) return { verse: last.n, el: last.el };
   const line = window.innerHeight / 3;
-  let lo = 0;
-  let hi = verses.length - 1;
-  let found = head;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const v = verses[mid];
-    if (v && v.el.getBoundingClientRect().top <= line) {
-      found = v;
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
-  return { verse: found.n, el: found.el };
+  const index = atFoot
+    ? verses.length - 1
+    : versePosition(
+        verses.length,
+        (i) => (verses[i]?.el.getBoundingClientRect().top ?? Infinity) <= line,
+        previous,
+      );
+  const found = verses[index] ?? head;
+  return { verse: found.n, el: found.el, index };
 }
 
 /**
@@ -129,12 +125,14 @@ export function useVerseInView(
     let frame = 0;
     let kept = "";
     let verses: Placed = [];
+    let previous = -1;
     const measure = () => {
       frame = 0;
       if (!verses[0]?.el.isConnected || !verses.at(-1)?.el.isConnected)
         verses = versesOf(chapter, count, within?.current ?? document);
-      const at = inViewAmong(verses);
+      const at = inViewAmong(verses, previous);
       if (!at) return;
+      previous = at.index;
       const place = `${chapter}:${at.verse}`;
       if (place === kept) return;
       kept = place;

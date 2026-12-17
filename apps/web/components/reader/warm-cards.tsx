@@ -64,6 +64,7 @@ export function WarmCards({ children }: { children: ReactNode }) {
     if (!root) return;
     let stopped = false;
     let handle = 0;
+    let resume = 0;
     let unlisten = () => {};
     const start = window.setTimeout(() => {
       const scroller = scrollerOf(root);
@@ -113,8 +114,11 @@ export function WarmCards({ children }: { children: ReactNode }) {
       let owed = 0;
       const pass = (deadline: { timeRemaining: () => number }) => {
         if (stopped) return;
-        if (performance.now() - scrolled < STILL_MS) {
-          handle = whenIdle(pass);
+        const wait = STILL_MS - (performance.now() - scrolled);
+        if (wait > 0) {
+          resume = window.setTimeout(() => {
+            handle = whenIdle(pass);
+          }, wait);
           return;
         }
         const drawn: HTMLElement[] = [];
@@ -153,16 +157,18 @@ export function WarmCards({ children }: { children: ReactNode }) {
             Math.min(32, Math.round((cards.length * (PASS_MS / 2)) / Math.max(took, 0.5))),
           );
         }
-        release(drawn);
+        if (drawn.length) release(drawn);
         if (queue.length) handle = whenIdle(pass);
+        else unlisten();
       };
       handle = whenIdle(pass);
     }, SETTLE_MS);
     return () => {
       stopped = true;
       window.clearTimeout(start);
-      if ("cancelIdleCallback" in window) window.cancelIdleCallback(handle);
-      window.clearTimeout(handle);
+      if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
+      window.clearTimeout(resume);
       unlisten();
     };
   }, []);

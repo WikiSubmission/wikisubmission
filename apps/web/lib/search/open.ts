@@ -8,6 +8,7 @@ import type { SearchSuggestion } from "./types";
  */
 /** The key that opens search with Cmd or Ctrl held. Prompts that show the shortcut read it here. */
 export const SEARCH_KEY = "K";
+export const SEARCH_OPENED = "ws:open-search";
 
 /**
  * How search is asked for. `everywhere` is the navbar's glyph and the keyboard: the site search
@@ -39,6 +40,7 @@ export function provideSiteSearch(open: (how: OpenSearch) => void) {
 
 /** Opens the claimed field, or the site search. */
 export function openSearch(how: OpenSearch = {}) {
+  window.dispatchEvent(new Event(SEARCH_OPENED));
   if (claimed) claimed();
   else site?.(how);
 }

@@ -616,3 +616,17 @@ export const hasWork = (access: Access): boolean =>
 /** Where someone lands: the Overview where they have work, else Profile. */
 export const homeFor = (access: Access): string =>
   hasWork(access) ? OVERVIEW.href : tabById("profile").href;
+
+/** Search only the pages the viewer can open, including pages inside a section. */
+export function findDashboardPages(access: Access, query: string) {
+  const words = query.trim().toLowerCase().split(/\s+/);
+  if (!words[0]) return [];
+  return dashboardGroupsFor(access).flatMap((group) =>
+    group.tabs.flatMap((tab) =>
+      toolsFor(access, tab.id).flatMap((page) => {
+        const name = [group.title, tab.title, page.title].join(" ").toLowerCase();
+        return words.every((word) => name.includes(word)) ? [{ tab, page }] : [];
+      }),
+    ),
+  );
+}

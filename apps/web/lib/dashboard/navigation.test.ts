@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { longestMatch } from "./navigation.ts";
-import { hasWork, homeFor, isOverview, OVERVIEW, panelHref, toolById } from "./tools.ts";
+import {
+  findDashboardPages,
+  hasWork,
+  homeFor,
+  isOverview,
+  OVERVIEW,
+  panelHref,
+  toolById,
+} from "./tools.ts";
 
 test("the longest address wins, and a prefix of a word is not a match", () => {
   const all = [{ href: "/dashboard" }, { href: "/dashboard/ai" }, { href: "/dashboard/ai/runs" }];
@@ -33,4 +41,26 @@ test("a role with work lands on the Overview, which is a panel of its own; a mem
   assert.ok(isOverview(`${OVERVIEW.href}/`));
   assert.ok(!isOverview(toolById("profile-overview").href));
   assert.notEqual(panelHref(`${OVERVIEW.href}/`), panelHref(toolById("profile-overview").href));
+});
+
+test("the dashboard finder matches section and page names in either order", () => {
+  const access = { role: "developer" } as const;
+  const found = findDashboardPages(access, "  SHELVES   library ");
+  assert.deepEqual(
+    found.map(({ page }) => page.href),
+    [toolById("library-shelves").href],
+  );
+  assert.deepEqual(findDashboardPages(access, "  "), []);
+  assert.deepEqual(findDashboardPages(access, "missing section"), []);
+});
+
+test("a community grant only shows the pages the member can open", () => {
+  const role = "member";
+  assert.deepEqual(findDashboardPages({ role }, "communities"), []);
+  const found = findDashboardPages({ role, concerns: ["communities"] }, "communities");
+  assert.deepEqual(
+    found.map(({ page }) => page.id),
+    ["physical"],
+  );
+  assert.deepEqual(findDashboardPages({ role: null }, "profile"), []);
 });

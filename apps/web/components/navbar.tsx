@@ -34,7 +34,8 @@ import { ASK_ACTION } from "../content/assistant";
 import { aiConfigured } from "../lib/ai";
 import { useViewer } from "../lib/auth/viewer";
 import { openChatPage } from "../lib/reader/overlay";
-import { AccountMenu, GuestMenu } from "./account-menu";
+import { SEARCH_OPENED } from "../lib/search/open";
+import { AccountMenu } from "./account-menu";
 import { Mark } from "./mark";
 import { SearchButton } from "./site-search";
 import { ThemeToggle } from "./theme-toggle";
@@ -69,6 +70,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
   const path = usePathname();
   const router = useRouter();
   const [active, setActive] = useState<string | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const all = active === MENU;
   const open = active !== null;
   const bar = useRef<HTMLElement>(null);
@@ -83,11 +85,12 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
   const closeAll = useCallback(() => {
     clearTimeout(hoverTimer.current);
     hovered.current = false;
+    setAccountOpen(false);
     setActive(null);
   }, []);
   const hoverOpen = (id: string, li: HTMLElement) => {
     clearTimeout(hoverTimer.current);
-    if (active !== null && !hovered.current) return;
+    if (accountOpen || (active !== null && !hovered.current)) return;
     hoverTimer.current = setTimeout(() => {
       trigger.current = li.querySelector("a");
       hovered.current = true;
@@ -108,6 +111,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
   };
   const toggle = (id: string, button: HTMLElement) => {
     clearTimeout(hoverTimer.current);
+    setAccountOpen(false);
     trigger.current = button;
     // A press on a panel the pointer opened keeps it open, now as if pressed.
     if (hovered.current && active === id) {
@@ -126,6 +130,11 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
     if (active && !hovered.current)
       panel.current?.querySelector<HTMLAnchorElement>("a[href]")?.focus();
   }, [active]);
+
+  useEffect(() => {
+    window.addEventListener(SEARCH_OPENED, closeAll);
+    return () => window.removeEventListener(SEARCH_OPENED, closeAll);
+  }, [closeAll]);
 
   useEffect(() => {
     if (!open) return;
@@ -203,7 +212,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
               onClick={pick}
             >
               <Mark size={24} priority />
-              <span className="hidden lg:inline">{site.name}</span>
+              <span className="hidden sm:inline">{site.name}</span>
             </Text>
             <ul className="hidden flex-1 items-center justify-center gap-md lg:flex xl:gap-lg">
               {barItems.map((entry) => {
@@ -228,12 +237,28 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                       onClick={pick}
                       // Its panel opens under the pointer, and from the keyboard on the down arrow.
                       onKeyDown={(event) => {
-                        if (event.key !== "ArrowDown") return;
+                        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+                          return;
+                        const link = event.currentTarget;
+                        if (event.key === "ArrowDown") {
+                          event.preventDefault();
+                          if (active === entry.id) {
+                            hovered.current = false;
+                            clearTimeout(hoverTimer.current);
+                            panel.current?.querySelector("a")?.focus();
+                          } else toggle(entry.id, link);
+                          return;
+                        }
+                        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
                         event.preventDefault();
-                        if (active === entry.id) panel.current?.querySelector("a")?.focus();
-                        else toggle(entry.id, event.currentTarget);
+                        const links = [...(link.closest("ul")?.querySelectorAll("a") ?? [])];
+                        const step = event.key === "ArrowRight" ? 1 : -1;
+                        closeAll();
+                        links[(links.indexOf(link) + step + links.length) % links.length]?.focus();
                       }}
                       aria-controls={MENU}
+                      aria-expanded={active === entry.id}
+                      aria-keyshortcuts="ArrowDown"
                       className={item}
                     >
                       {entry.label}
@@ -245,7 +270,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
             <span className="flex-1 lg:hidden" />
             {/* Pulled in by the glyphs' own inset so the last glyph, not its hit box, sits on the margin as the wordmark does. */}
             <HStack spacing="xs" className="-me-xs">
-              <Tooltip label="Search">
+              <Tooltip label="Search (/)">
                 <SearchButton className={glyph} onOpen={closeAll} />
               </Tooltip>
               {aiConfigured ? (
@@ -276,11 +301,15 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                   className={glyph}
                 />
               </Tooltip>
-              {viewer ? (
-                <AccountMenu viewer={viewer} className={glyph} onOpen={closeAll} />
-              ) : (
-                <GuestMenu className={glyph} onOpen={closeAll} />
-              )}
+              <AccountMenu
+                viewer={viewer}
+                className={glyph}
+                open={accountOpen}
+                onOpenChange={(next) => {
+                  if (next) closeAll();
+                  setAccountOpen(next);
+                }}
+              />
               <NavLink
                 color="primary"
                 as="button"
@@ -371,12 +400,11 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
               </nav>
             ) : (
               <nav aria-label="Site map">
-                <ul className="grid gap-x-md sm:grid-cols-2">
+                <ul className="grid grid-cols-2 gap-sm">
                   {quickLinks.map((link) => (
-                    <li key={link.href} className="border-b border-hairline-1">
+                    <li key={link.href}>
                       <PanelLink
-                        variant="row"
-                        size="large"
+                        variant="quick"
                         link={link}
                         selected={quickCurrent === link.href}
                         onPick={pick}
@@ -479,8 +507,8 @@ function CommunityAreaLinks({
 }
 
 interface PanelLinkProps {
-  /** A `tile` is a card with the link's description beneath its name; a `row` is one line. */
-  variant: "tile" | "row";
+  /** A tile includes the description. A quick link is one of the four phone shortcuts. */
+  variant: "tile" | "row" | "quick";
   /** A row's height: `regular` for a dense list on a desk, `large` a full touch target on a phone. */
   size?: "regular" | "large";
   link: Pick<SiteLink, "label" | "href" | "description" | "external">;
@@ -490,8 +518,7 @@ interface PanelLinkProps {
 }
 
 /**
- * A link in the bar's panel, in one of two shapes. Both end in a chevron, or an arrow when the
- * link leaves the site, and both mark the page the reader is on.
+ * The phone shortcuts show the name alone. Rows and tiles also show where the link goes.
  */
 function PanelLink({ variant, size = "regular", link, selected, onPick }: PanelLinkProps) {
   const [intent, setIntent] = useState(false);
@@ -517,6 +544,19 @@ function PanelLink({ variant, size = "regular", link, selected, onPick }: PanelL
   ) : (
     <ChevronGlyph color="tertiary" />
   );
+  if (variant === "quick")
+    return (
+      <NavLink
+        as={LinkElement}
+        {...shared}
+        font="label-sm"
+        color="primary"
+        selected={selected}
+        className="flex h-full min-h-hit w-full gap-xs bg-fill px-sm py-xs hover:bg-hover"
+      >
+        {link.label}
+      </NavLink>
+    );
   if (variant === "tile")
     return (
       <CardLink as={LinkElement} {...shared} selected={selected} className="block h-full">

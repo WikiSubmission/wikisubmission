@@ -3,6 +3,7 @@ import "server-only";
 import {
   Breadcrumbs,
   CardLink,
+  ChevronGlyph,
   EmptyState,
   Grid,
   HStack,
@@ -22,7 +23,9 @@ import {
   dashboardGroupsFor,
   OVERVIEW,
   type Tab,
+  toolsFor,
 } from "../../../lib/dashboard/tools";
+import { plural } from "../../../lib/format";
 import { NeedList } from "./need-list";
 import { type Insight, type OverviewState, overviewState } from "./overview-reads";
 import { OverviewSwitcher } from "./overview-switcher";
@@ -62,37 +65,25 @@ export async function OverviewPage({
         />
         {only ? (
           <>
-            {needs.length ? (
-              <Group id="overview-needs" title="Needs someone">
-                <NeedList label="Needs someone" needs={needs} />
-              </Group>
-            ) : null}
+            <Attention needs={needs} />
             {shown.map((group) => (
-              <GroupBody key={group.id} group={group} state={state} />
+              <GroupBody key={group.id} group={group} state={state} viewer={viewer} />
             ))}
           </>
         ) : (
           <OverviewSwitcher
-            allNeeds={
-              needs.length ? (
-                <Group id="overview-needs" title="Needs someone">
-                  <NeedList label="Needs someone" needs={needs} />
-                </Group>
-              ) : null
-            }
+            allNeeds={needs.length ? <Attention needs={needs} /> : null}
             groups={shown.map((group) => {
               const groupNeeds = needs.filter((need) => need.group === group.id);
               return {
                 id: group.id,
                 title: group.title,
                 needs: groupNeeds.length ? (
-                  <Group id={`overview-needs-${group.id}`} title="Needs someone">
-                    <NeedList label="Needs someone" needs={groupNeeds} />
-                  </Group>
+                  <Attention id={`overview-needs-${group.id}`} needs={groupNeeds} />
                 ) : null,
                 content: (
                   <Group key={group.id} id={`overview-${group.id}`} title={group.title}>
-                    <GroupBody group={group} state={state} />
+                    <GroupBody group={group} state={state} viewer={viewer} />
                   </Group>
                 ),
               };
@@ -104,10 +95,42 @@ export async function OverviewPage({
   );
 }
 
+function Attention({
+  needs,
+  id = "overview-needs",
+}: {
+  needs: OverviewState["needs"];
+  id?: string;
+}) {
+  if (!needs.length) return null;
+  const title = "Needs attention";
+  return (
+    <Group
+      id={id}
+      title={title}
+      mark={
+        <Text as="span" font="caption">
+          {plural(needs.length, "item", "items")}
+        </Text>
+      }
+    >
+      <NeedList label={title} needs={needs} />
+    </Group>
+  );
+}
+
 /**
  * One group: sections with figures first, then the remaining sections, each opening from its card.
  */
-function GroupBody({ group, state }: { group: DashboardGroup; state: OverviewState }) {
+function GroupBody({
+  group,
+  state,
+  viewer,
+}: {
+  group: DashboardGroup;
+  state: OverviewState;
+  viewer: Viewer;
+}) {
   const charted = group.tabs.filter((tab) => state.insights[tab.id]);
   const plain = group.tabs.filter((tab) => !state.insights[tab.id]);
   return (
@@ -123,12 +146,21 @@ function GroupBody({ group, state }: { group: DashboardGroup; state: OverviewSta
         <Grid cols={2} base={1}>
           {plain.map((tab) => {
             const Glyph = GLYPH[tab.glyph];
+            const pages = toolsFor(viewer, tab.id);
             return (
               <CardLink key={tab.id} href={tab.href} className="flex min-w-0 items-center gap-sm">
                 <Glyph aria-hidden />
-                <Text as="span" font="label">
-                  {tab.title}
-                </Text>
+                <span className="flex min-w-0 flex-1 flex-col gap-xs">
+                  <Text as="span" font="label">
+                    {tab.title}
+                  </Text>
+                  {pages.length > 1 ? (
+                    <Text as="span" font="caption" color="secondary">
+                      {pages.map((page) => page.title).join(" · ")}
+                    </Text>
+                  ) : null}
+                </span>
+                <ChevronGlyph color="tertiary" aria-hidden className="shrink-0" />
               </CardLink>
             );
           })}

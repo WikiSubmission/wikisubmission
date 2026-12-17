@@ -32,8 +32,12 @@ Each section has a glyph no other section has.
   place while the panel scrolls (the site's footer is left off dashboard addresses), never opens
   or shifts under the pointer, and scrolls when it outgrows the window. A section's pages are
   chosen in the panel, not the sidebar.
-- On a phone there is no sidebar: the same groups fold into the glass bar's picker, which is the
-  bar's whole content.
+- On a phone, the bar names the dashboard and the current section. The picker opens a
+  sheet with the same groups, each overview named for its group.
+- People with work sections can use Find a page in the sidebar or phone sheet. It matches
+  words in group, section and page names in any order. Only pages the person can open
+  appear. Enter opens the first result, Down focuses it, and Escape clears the field.
+  The field stays in place while the list scrolls (`_frame/dashboard-navigation.tsx`).
 - The Overview (`/dashboard`) is where a role with work lands; a member, with only an account,
   lands on Profile (`homeFor`). A section's own address opens on the first of its pages the
   viewer's role opens.
@@ -44,13 +48,13 @@ The Overview says where things stand before anything is opened (`_frame/overview
 segmented control switches between all groups and one group, using the figures already loaded;
 a group's own address opens the page narrowed to it.
 
-- Needs someone, only when something does: one panel, a row a thing, each opening where it is
+- Needs attention counts the issues shown and appears only when there are any. Each row opens where it is
   seen to (`_frame/need-list.tsx`). It is derived on every load from the sections' own reads
   (`_frame/overview-reads.ts`), so nothing is dismissed and a thing leaves the list when it is
   seen to: permission requests and suggestions waiting, every line of Push & Mails' Needs
   attention (`developer/notifications/issues.ts`), an indexer that failed, went quiet or never
   ran, and works it could not index.
-- Then each group's sections as cards, two abreast. The whole card opens its section. A card
+- Then each group's sections as cards, two abreast. The whole card opens its section. Cards without a chart list the available pages when there is more than one. A card
   with something to show carries one figure with what it counts (`Metric`) and a view suited to
   it: Members, AI and Push & Mails use line charts with daily and running-total views;
   App activity shows today's active installs and the daily line without a running total.

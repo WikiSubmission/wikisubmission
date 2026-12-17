@@ -51,7 +51,8 @@ ordered set. The dashboard at `/dashboard` shows each person the tools their rol
 - The viewer is read from cookies. A server component that reads it becomes dynamic, so the root
   layout does not: the navbar and hooks fetch `/auth/me` after mount, and the Quran pages stay
   static. Dashboard pages read it directly.
-- The navbar's account glyph leads to sign-in for a stranger and to the dashboard for a member.
+- The navbar's account menu offers Sign in to guests and personal pages to members.
+  It also links to the dashboard overview for members with work sections.
   Once the account has a picture the glyph becomes it. Its label names the viewer by
   `profileName` (`apps/web/lib/dashboard/profiles.ts`), which `getViewer` applies.
 - Profiles: the trigger copies the provider's name, picture and the email into `profiles` at

@@ -5,7 +5,7 @@ The one bar at the top of every page. Update this file in the same change that m
 ## What it is
 
 The mark and wordmark, the site map's groups, then the
-chat, search, the theme toggle, and the account. Its second row, on the Quran, is the scripture bar,
+search, chat, the theme toggle, and the account. Its second row, on the Quran, is the scripture bar,
 on the front page and above every page pushed under it, where the open work's name leads back to
 the front page; the open page's own bar stands beneath it (`page-sheet.md`, Pushed as a page).
 
@@ -32,15 +32,16 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   floating glass beneath it after the pointer rests, or at once on keyboard focus). The sparkle
   opens the chat's own page (`openChatPage`, `site.chat`), carrying on the conversation in this
   tab; it shows only where the site has an AI service.
-- The account is the person glyph for a stranger, which opens a short menu (`GuestMenu`):
-  Sign in, under it the ways in as the sign-in page names them (`site.signInWays`), then what the
-  browser keeps for a guest, Bookmarks, History and Favorite tracks. Signed in, it is their
-  picture (their first letter on a tile tone where they have none), and a press opens their
-  menu (`Menu`): their name, email and role, then Dashboard; their own account's pages (Profile,
-  Notifications, Settings and, once they have held or asked for any, Permissions, read from the
-  dashboard's registry through `accountTabsFor`); Bookmarks, History and Favorite tracks; and
-  Sign out, which ends the menu. It is the one account menu on every page; the dashboard's
-  sidebar lists the same account pages as its last group.
+- The account menu opens under the avatar or person glyph, aligned to its trailing edge.
+  Guests see Sign in and what they keep on this device. Signed in, the menu shows the
+  person's picture, name, email and role. Dashboard appears for people with work sections.
+  For everyone else Profile already opens their dashboard home. Personal pages come from
+  `accountTabsFor`. The current destination has a check. Bookmarks, History and Favorite
+  tracks stay together, with Sign out in a separate group for signed-in readers.
+- A group cannot open on hover while Account is open. Opening search, including by keyboard,
+  dismisses either menu. Left and Right move between desktop groups, Down opens a group,
+  and Escape returns to the link that opened it. The wordmark fits from the small tablet
+  breakpoint and the group links appear at desktop width.
 - The root layout carries the skip link to `#content`, which the `Page` primitive's `main` owns.
 - A notice of high priority stands above the bar as a thin strip in the accent and scrolls away
   with the page while the bar keeps the top (`docs/Features/notices.md`). The menu panel and its
@@ -60,7 +61,7 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   returns focus to the trigger. Tab past the last link continues to the next control, and
   leaving the navbar closes the panel. The scrim, choosing a link, and the chat, search, theme,
   and account controls also close it.
-- On a phone or small tablet, the menu starts with Read the Quran, Browse the Library,
+- On a phone or small tablet, the menu starts with four shortcuts in two columns, Read the Quran, Browse the Library,
   Prayer times, and Find a community (`quickLinks` in the site map). Other links sit under
   their group headings. The short list is eligible for full prefetch on mouse or keyboard
   intent; other links use the router's defaults. Each group marks the deepest matching link

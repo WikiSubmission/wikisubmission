@@ -626,8 +626,7 @@ underline, a button. **NavLink** is the
   `UI_COPY` (`copy.ts`) holds the words the primitives say on their own (Close, Clear, Footnote
   3), so the reader's twins of them say the same; the reader's and the player's labels (Play,
   Pause, Send, Verse 2:255, Now playing) live there too (2026-10-17).
-- The reader also exports the dock's tabs (**DockTabs**, **DockTab**, **DockTabsButton**,
-  **DockNewTab**), **DockProgress**, **PageSheetFooter** (a page's actions at the trailing end of the
+- The reader also exports the dock's tabs (**DockTabs**, **DockTab**, **DockTabsButton**), **DockProgress**, **PageSheetFooter** (a page's actions at the trailing end of the
   sheet's foot, as a dialog's Save stands), **NoteText** with `NoteLinksContext`,
   `useInPageSheet`, `topSheetBody` (the scroller of the sheet on top, where a lookup by id
   belongs, since a sheet's verses share their ids with the page beneath), `splitInitial` (the

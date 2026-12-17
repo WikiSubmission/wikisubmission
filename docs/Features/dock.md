@@ -10,7 +10,7 @@ page and over a sheet. Closed, the capsule is a status: a glyph, the place over 
 mono readout where there is a count. In a sura, reading progress is a small ring
 (`DockProgress`) that leads the sura's selector above the capsule. Search opens in a centered glass panel over the page
 and navbar. The field stays above the scrolling suggestions as the keyboard comes up.
-The chat composer and kept pages tray stay at the foot.
+Tabs open in a centered sheet. The chat composer stays at the foot.
 It is the chrome of the Quran reader and is built to be the chrome of any reader that needs one.
 
 ## Where it lives
@@ -24,9 +24,8 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   the page's, the sura's selector, in one capsule).
 - `packages/reader/src/dock-field.tsx`: `DockField`, the open capsule; its clear control is
   `ClearButton` from `@ws/ui`.
-- `packages/reader/src/dock-tabs.tsx`: `DockTabsButton` with `DockTabs`, `DockTab` and
-  `DockNewTab`, the tray of kept pages, its New tab line, and the button beside the capsule that
-  opens it. An example query offered before anything is typed is a `ChipLink` from `@ws/ui` on
+- `packages/reader/src/dock-tabs.tsx`: `DockTabsButton` opens `DockTabs`, a centered `Sheet` with a
+  `DockTab` for each page. An example query offered before anything is typed is a `ChipLink` from `@ws/ui` on
   the dock's glass (`variant="glass"`).
 - `Dock` takes `compact`: closed, the capsule is a round button at the trailing end, its status
   reduced to the glyph (`DockStatus` `iconOnly`), and opening widens it into the field. The site
@@ -67,20 +66,13 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
 - A press in the panel keeps the caret in the field, so a phone keeps its keyboard up while an
   option is chosen. Options stay out of the tab order; the field points at the marked one with
   `aria-activedescendant` and the arrow keys move the mark.
-- `tray` is a second panel that rises from a button beside the capsule rather than from the field:
-  the capsule keeps its status and the buttons stay, the dock widens to the column, and the scrim
-  veils the page. Escape, the scrim, or focus leaving hands the close to `onCloseTray`. The leading
-  slot folds in from nothing when its content arrives and out when it goes, so the tabs button
-  grows in with the first kept page.
-- The reader's tray holds a line with the count and Clear all over the kept pages: New tab
-  first, which keeps the page in the sheet, lowers it and opens the search field on the front
-  page; then the page open now, bordered in the accent and named as the sheet names it, which
-  does nothing when pressed; then the kept pages, the latest kept first. A `DockTab` is the place
-  and an x. A tab opens its page, keeping the one in the sheet first, and puts its scroll back
-  once it arrives; its x lets it go. The chat is a tab too: opening it keeps it, and from the tray it
-  rises over whatever is in the sheet. Its sheet has one x, as the app's chat has, with no
-  minimize: the x, Escape, the scrim and a pull let it go wherever it is in the stack. Clear all lets every page and sheet go. The tabs button
-  names the tray it opens (`aria-controls`) while the tray is up.
+- The tabs button beside the capsule shows the number of open pages. It opens a centered
+  sheet with the current page checked at the top, followed by the most recently kept pages.
+  Each row shows the page title and caption. Its x closes that page. Choosing a page keeps
+  the current one and restores the chosen page's scroll position. A chat opens over the page.
+- New tab keeps the current page and opens search on the Quran front page. With two or more
+  tabs, Clear all asks before closing them. Escape, the backdrop and the heading's close
+  button dismiss the picker without closing any pages and return focus to the tabs button.
 - Kept pages are a wider screen's: under the `md` breakpoint (`useWide`) the button and its tray
   are not shown, as a phone reads one page.
 - In the chat the field is the composer: a plain text field whose Enter sends, with none of the
@@ -124,7 +116,7 @@ which is this dock called up anywhere, and which gives way to a page that claims
 ## Decisions
 
 - 2026-12-16: Search opens near the center with a lighter blur behind it. The glass panel
-  keeps the field and suggestions together over busy pages. The tray keeps its deeper blur.
+  keeps the field and suggestions together over busy pages.
 - 2026-12-10: Playing, the dock draws in beside the mini player rather than standing full under
   it: the player takes the capsule's row and the capsule a round search button at the trailing
   end, which widens into the field on a press. Two full bars stacked at the foot left little of

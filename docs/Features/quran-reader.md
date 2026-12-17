@@ -137,11 +137,11 @@ Reading mode, words, search or SubmissionAI yet (`docs/Features/android-app.md`)
   whole Quran as a PDF in the edition that matches the reader's translation and its Arabic,
   which the row names (`quran-data.md`, The PDF editions).
 - Leaving a page for the front page with the bar's Back keeps it as a tab (`lib/reader/tabs.ts`);
-  the browser's back button does not, and the tray's x lets a tab go. Raised as a sheet instead,
+  the browser's back button does not, and each row's x closes that tab. Raised as a sheet instead,
   the chevron (Minimize), Escape, the scrim and a pull keep it, and the x (Close) lets it go. A tab is the page's address, without the `verse` or `block` that
   landed on it or a chat's first message, and its scroll. Two tabs never hold one page
   (languages aside), a tab followed elsewhere in the sheet is the same tab, and past twelve the
-  oldest goes. The tray that lists them is the dock's (`dock.md`), on wider screens only.
+  oldest goes. The dock's tabs button opens a centered list (`dock.md`) on wider screens only.
 - The frame reads a work, not the Quran. `Work` in `lib/reader/work.ts` holds what the shell, the
   dock, the link rule and the sheets' names ask of a scripture: its name and front page (`base`),
   how a path reads as a route and a state as an address (`routeOf`, `readerHref`, `verseHref`),

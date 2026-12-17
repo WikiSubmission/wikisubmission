@@ -77,12 +77,12 @@ export function DockTabs({
         </Button>
       }
       footer={
-        confirm ? (
+        count < 2 ? null : confirm ? (
           <>
-            <Button onClick={() => setConfirm(false)}>{UI_COPY.cancel}</Button>
             <Button destructive onClick={onClear}>
               Close all tabs
             </Button>
+            <Button onClick={() => setConfirm(false)}>{UI_COPY.cancel}</Button>
           </>
         ) : (
           <Button destructive onClick={() => setConfirm(true)}>
@@ -118,9 +118,9 @@ export function DockTab({
   label,
 }: DockTabProps) {
   return (
-    <div className="flex items-center gap-xs pe-sm">
+    <div className="relative flex items-center">
       <Option
-        className="min-w-0 flex-1"
+        className="min-w-0 pe-hit-lg"
         leading={glyph}
         title={title}
         subtitle={caption}
@@ -128,7 +128,11 @@ export function DockTab({
         aria-label={label}
         onClick={onOpen}
       />
-      <SheetButton aria-label={UI_COPY.closeOne(label)} onClick={onDismiss}>
+      <SheetButton
+        className="absolute end-sm"
+        aria-label={UI_COPY.closeOne(label)}
+        onClick={onDismiss}
+      >
         <CloseGlyph />
       </SheetButton>
     </div>

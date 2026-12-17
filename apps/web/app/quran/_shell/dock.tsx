@@ -5,7 +5,6 @@ import {
   DockButton,
   DockField,
   DockLoading,
-  DockNewTab,
   DockSend,
   DockStatus,
   type DockStatusProps,
@@ -281,7 +280,6 @@ export function ReaderDock({
   const searchOnArrival = useRef(false);
   const statusRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
-  const trayId = useId();
   const placeKey = JSON.stringify(place);
 
   // In the chat, the dock is the chat's composer: no suggestions, and Enter sends.
@@ -472,6 +470,46 @@ export function ReaderDock({
 
   return (
     <>
+      {tray ? (
+        <DockTabs
+          count={tabs.length}
+          onClose={closeTray}
+          onClear={() => {
+            setTray(false);
+            onClearTabs();
+          }}
+          onNew={() => {
+            setTray(false);
+            if (place.kind === "index") {
+              setQuery("");
+              setMarked(0);
+              setOpen(true);
+              return;
+            }
+            searchOnArrival.current = true;
+            onNewTab();
+          }}
+        >
+          {tabs.map((t) => {
+            const bar = barOf(work, t.place);
+            return (
+              <DockTab
+                key={t.id}
+                glyph={glyphOf(t.place)}
+                title={bar.title ?? titleOf(work, t.place)}
+                caption={bar.caption}
+                selected={t.selected}
+                label={titleOf(work, t.place)}
+                onOpen={() => {
+                  setTray(false);
+                  onOpenTab(t.id);
+                }}
+                onDismiss={() => onCloseTab(t.id)}
+              />
+            );
+          })}
+        </DockTabs>
+      ) : null}
       <Dock
         label={work.name}
         open={open}
@@ -491,47 +529,6 @@ export function ReaderDock({
         scrim={!chatting}
         // The chat's composer keeps its prompt in view beside a recitation playing.
         yields={!chatting}
-        tray={
-          tray ? (
-            <DockTabs
-              id={trayId}
-              label="Tabs"
-              count={tabs.length}
-              onClear={() => {
-                setTray(false);
-                onClearTabs();
-              }}
-            >
-              <DockNewTab
-                onClick={() => {
-                  if (place.kind === "index") return show();
-                  setTray(false);
-                  searchOnArrival.current = true;
-                  onNewTab();
-                }}
-              />
-              {tabs.map((t) => {
-                const bar = barOf(work, t.place);
-                return (
-                  <DockTab
-                    key={t.id}
-                    glyph={glyphOf(t.place)}
-                    title={bar.title ?? titleOf(work, t.place)}
-                    caption={bar.caption}
-                    selected={t.selected}
-                    label={titleOf(work, t.place)}
-                    onOpen={() => {
-                      setTray(false);
-                      onOpenTab(t.id);
-                    }}
-                    onDismiss={() => onCloseTab(t.id)}
-                  />
-                );
-              })}
-            </DockTabs>
-          ) : null
-        }
-        onCloseTray={closeTray}
         // The kept pages stand after the capsule, as the app's tabs do; in the chat, while an
         // answer is on its way, the way to stop it before them. How deep an answer goes is chosen
         // in the chat's toolbar and under its invitation. The languages do not apply in the chat.
@@ -548,7 +545,6 @@ export function ReaderDock({
                   ref={trayButton}
                   count={tabs.length}
                   expanded={tray}
-                  aria-controls={tray ? trayId : undefined}
                   onClick={() => setTray((t) => !t)}
                 />
               ) : null}

@@ -76,8 +76,7 @@
      taller than its control, is something to scroll to: a finger dragged the row down out of its
      own line. */
   .scroll-quiet.overflow-x-auto,
-  .shelf-row,
-  .dock-tabs-row {
+  .shelf-row {
     overflow-y: hidden;
   }
   .slider[data-drawn] > .slider-bar {

@@ -5,11 +5,13 @@ import type { EvalCase } from "./eval-checks.ts";
 import {
   comparisonOf,
   comparisonPage,
+  findingMarksOf,
   judgeCheckOf,
   type Kept,
   marksOf,
   pairedOf,
   sheetAnswers,
+  sheetFindings,
   sheetOf,
 } from "./eval-compare.ts";
 import { JUDGE_BRIEF, type Row, type Verdict } from "./eval-report.ts";
@@ -219,4 +221,59 @@ Deno.test("marks are read back and set beside the judge's", () => {
       `- ${ids[0]}: marked "it closes with advice nobody asked for."; the judge found advice`,
     ),
   );
+});
+
+Deno.test("the judge's own findings are shown apart, and a person says which are right", () => {
+  const label = kept("baseline", ["yes", "yes"], {
+    miscredited: [{ claim: "The Quran sets four units (2:215)", why: "the verse is on charity" }],
+    unsupported: [{ claim: "God is closer than anyone", why: "nothing read\nsays so" }],
+  });
+  const first = new Set(sheetAnswers(cases, label, 4).map((s) => s.row.id));
+  const findings = sheetFindings(cases, label, 4, first);
+  // Half of each kind, one an answer, none from an answer the first part shows or a held one.
+  assertEquals(
+    findings.map((f) => f.kind),
+    ["miscredited", "miscredited", "unsupported", "unsupported"],
+  );
+  assertEquals(new Set(findings.map((f) => f.id)).size, 4);
+  assert(findings.every((f) => !first.has(f.id) && f.id.startsWith("open-")));
+
+  const sheet = sheetOf(cases, label, 5, (key) =>
+    key === "2:215" ? "They ask you about giving" : "",
+  );
+  assert(sheet.includes("# Part two: what the judge found"));
+  assert(sheet.includes("## F1. miscredited: open-"));
+  assert(sheet.includes("> The Quran sets four units (2:215)"));
+  assert(sheet.includes("The judge's reason: nothing read says so"));
+  assert(sheet.includes("- 2:215: They ask you about giving"));
+  // The first part still shows no verdict, and an unmarked sheet holds no marks of either kind.
+  assert(!sheet.split("# Part two")[0]?.includes("the verse is on charity"));
+  assertEquals([marksOf(sheet), findingMarksOf(sheet)], [[], []]);
+
+  const filled = sheet
+    .replace(/(## F1\. [^\n]+\n\n)\[ \]/, "$1[y]")
+    .replace(/(## F3\. [^\n]+\n\n)\[ \]/, "$1[ N ]");
+  const marked = findingMarksOf(filled);
+  assertEquals(
+    marked.map((f) => [f.kind, f.right]),
+    [
+      ["miscredited", true],
+      ["unsupported", false],
+    ],
+  );
+  assertEquals(marked[1]?.claim, "God is closer than anyone");
+  // A note after the last answer's "Else:" does not run on into the second part.
+  const last = sheetAnswers(cases, label, 5).length;
+  const noted = filled.replace(
+    new RegExp(`(## ${last}\\. [\\s\\S]*?)1\\. \\[ \\] The first`),
+    "$11. [y] The first",
+  );
+  assertEquals(marksOf(noted).at(-1)?.note, "");
+  const page = judgeCheckOf(cases, label, [], marked);
+  assert(
+    page.includes(
+      "Of 2 findings marked, the judge was right on 1 (50%): miscredited 1 of 1, unsupported 0 of 1.",
+    ),
+  );
+  assert(page.includes("- Not so, unsupported in open-"));
 });

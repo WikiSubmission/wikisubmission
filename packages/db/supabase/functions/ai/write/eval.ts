@@ -50,6 +50,7 @@ import {
 import {
   comparisonOf,
   comparisonPage,
+  findingMarksOf,
   judgeCheckOf,
   type Kept,
   marksOf,
@@ -430,7 +431,7 @@ async function keptOf(label: string): Promise<Kept> {
 }
 
 /** What is read from kept answers alone: a comparison, the sheet to mark, the marks read back. */
-async function readKept(cases: EvalCase[], options: EvalOptions) {
+async function readKept(db: Db, cases: EvalCase[], options: EvalOptions) {
   const kept = await keptOf(options.label);
   const dir = await folder(`eval/${options.label}`);
   const write = async (name: string, page: string) => {
@@ -450,16 +451,18 @@ async function readKept(cases: EvalCase[], options: EvalOptions) {
       throw new Error(
         `${file.pathname} holds marks for ${marked} answers: move it aside before writing another.`,
       );
-    console.log(
-      `sheet to mark in ${await write("marking.md", sheetOf(cases, kept, options.sheet))}`,
-    );
+    // The words of the verses a finding names are printed with it, for the person to judge by.
+    const { review } = await readTexts(db);
+    const sheet = sheetOf(cases, kept, options.sheet, review.verse);
+    console.log(`sheet to mark in ${await write("marking.md", sheet)}`);
   }
   if (options.marks) {
     const sheet = await Deno.readTextFile(new URL("marking.md", dir)).catch(() => "");
     const marks = marksOf(sheet);
-    if (!marks.length)
+    const findings = findingMarksOf(sheet);
+    if (!marks.length && !findings.length)
       throw new Error(`No marks in ${new URL("marking.md", dir).pathname}: --sheet writes it.`);
-    const page = judgeCheckOf(cases, kept, marks);
+    const page = judgeCheckOf(cases, kept, marks, findings);
     console.log(page);
     console.log(`the judge's check in ${await write("judge-check.md", page)}`);
   }
@@ -469,7 +472,8 @@ async function readKept(cases: EvalCase[], options: EvalOptions) {
 export async function writeEval(db: Db, options: EvalOptions) {
   const { tally, label } = options;
   const file = await readCases();
-  if (options.against || options.sheet || options.marks) return await readKept(file.cases, options);
+  if (options.against || options.sheet || options.marks)
+    return await readKept(db, file.cases, options);
   const texts = await readTexts(db);
   const problems = problemsIn(
     file.cases,

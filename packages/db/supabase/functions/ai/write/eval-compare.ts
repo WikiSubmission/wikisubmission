@@ -3,7 +3,7 @@
 // from run to run. And a person marks a sheet of answers to check the judge, and the marks say
 // where the two differ. Held cases enter the comparison as totals alone and never the sheet.
 
-import type { EvalCase } from "./eval-checks.ts";
+import { type EvalCase, keysOf } from "./eval-checks.ts";
 import {
   faultsIn,
   type Group,
@@ -279,12 +279,74 @@ const quoted = (text: string) =>
     .map((line) => (line ? `> ${line}` : ">"))
     .join("\n");
 
+/** One thing the judge found wrong in an answer, for a person to confirm or reject. */
+export interface Finding {
+  id: string;
+  kind: "miscredited" | "unsupported";
+  claim: string;
+  why: string;
+}
+
 /**
- * The sheet a person marks. The judge's verdicts are left off it, so the marks are the person's
- * own, and an answer is headed by its id alone, which says nothing of how it was judged.
+ * The judge's findings a person confirms: the two faults only the judge can find, half of each,
+ * from open answers other than the ones given, in an order of their own.
  */
-export function sheetOf(cases: EvalCase[], kept: Kept, count: number): string {
+export function sheetFindings(
+  cases: EvalCase[],
+  kept: Kept,
+  count: number,
+  skip: Set<string>,
+): Finding[] {
+  const all: Finding[] = [];
+  for (const s of scoredOf(cases, kept.rows, kept.verdicts)) {
+    if (s.c.set !== "open" || !s.verdict || skip.has(s.row.id)) continue;
+    for (const kind of ["miscredited", "unsupported"] as const)
+      for (const f of s.verdict[kind]) all.push({ id: s.row.id, kind, claim: f.claim, why: f.why });
+  }
+  all.sort((a, b) => hashOf(`${a.id} ${a.claim}`) - hashOf(`${b.id} ${b.claim}`));
+  // One finding a question, so one question's answers do not fill the part.
+  const taken = new Set<string>();
+  const of = (kind: Finding["kind"], most: number) => {
+    const out: Finding[] = [];
+    for (const f of all) {
+      if (out.length >= most) break;
+      const question = f.id.split(":")[0] ?? f.id;
+      if (f.kind !== kind || taken.has(question)) continue;
+      taken.add(question);
+      out.push(f);
+    }
+    return out;
+  };
+  const half = Math.ceil(count / 2);
+  return [...of("miscredited", half), ...of("unsupported", count - half)];
+}
+
+const PART_TWO = "# Part two: what the judge found";
+const FAULT = {
+  miscredited: "credits this to a verse that does not state it",
+  unsupported: "states this with nothing it read or cited behind it",
+} as const;
+const KEYS = /\b\d{1,3}:\d{1,3}(?:-\d{1,3})?\b/g;
+
+/**
+ * The sheet a person marks. In its first part the judge's verdicts are left off, so the marks
+ * are the person's own, and an answer is headed by its id alone, which says nothing of how it
+ * was judged. Its second part shows findings the judge made on other answers, to be confirmed
+ * or rejected, with the words of the verses each names where `verse` gives them.
+ */
+export function sheetOf(
+  cases: EvalCase[],
+  kept: Kept,
+  count: number,
+  verse: (key: string) => string = () => "",
+): string {
   const answers = sheetAnswers(cases, kept, count);
+  const findings = sheetFindings(
+    cases,
+    kept,
+    Math.round(count * 0.8),
+    new Set(answers.map((s) => s.row.id)),
+  );
   return [
     `# Marks for the judge's check: ${kept.label}`,
     "",
@@ -314,6 +376,30 @@ export function sheetOf(cases: EvalCase[], kept: Kept, count: number): string {
       "Else:",
       "",
     ]),
+    ...(findings.length
+      ? [
+          PART_TWO,
+          "",
+          `Mark this part after the first, so the judge's findings do not color your own marks. Each of these ${findings.length} is something the judge found wrong in another answer. Between the brackets write y where the judge is right and n where it is not.`,
+          "",
+          ...findings.flatMap((f, i) => {
+            const verses = [...new Set((f.claim.match(KEYS) ?? []).flatMap(keysOf))]
+              .slice(0, 4)
+              .flatMap((key) => (verse(key) ? [`- ${key}: ${verse(key)}`] : []));
+            return [
+              `## F${i + 1}. ${f.kind}: ${f.id}`,
+              "",
+              `[ ] The judge says the answer ${FAULT[f.kind]}:`,
+              "",
+              quoted(f.claim),
+              "",
+              `The judge's reason: ${f.why.replace(/\s+/g, " ")}`,
+              "",
+              ...(verses.length ? ["The verses it names:", "", ...verses, ""] : []),
+            ];
+          }),
+        ]
+      : []),
   ].join("\n");
 }
 
@@ -328,10 +414,11 @@ export interface Marks {
 
 const MET = { y: "yes", p: "partly", n: "no" } as const;
 
-/** The marks read back from a sheet. An answer with no point marked was skipped. */
+/** The marks read back from a sheet's first part. An answer with no point marked was skipped. */
 export function marksOf(sheet: string): Marks[] {
   const out: Marks[] = [];
-  for (const part of sheet.split(/^## \d+\. /m).slice(1)) {
+  const first = sheet.split(PART_TWO)[0] ?? "";
+  for (const part of first.split(/^## \d+\. /m).slice(1)) {
     const id = (part.split("\n")[0] ?? "").trim();
     const states = part.indexOf("\nA right answer states:");
     const not = part.indexOf("\nIt must not:", states);
@@ -364,10 +451,42 @@ export function marksOf(sheet: string): Marks[] {
   return out;
 }
 
+/** A finding of the judge's as a person marked it: right, or not. */
+export interface FindingMark extends Finding {
+  right: boolean;
+}
+
+/** The marks read back from a sheet's second part. A finding left unmarked was skipped. */
+export function findingMarksOf(sheet: string): FindingMark[] {
+  const out: FindingMark[] = [];
+  const second = sheet.split(PART_TWO)[1] ?? "";
+  for (const part of second.split(/^## F\d+\. /m).slice(1)) {
+    const head = /^(miscredited|unsupported): (\S+)/.exec(part);
+    const mark = /^\[\s*([ynYN])\s*\]/m.exec(part);
+    if (!head || !mark) continue;
+    out.push({
+      id: head[2] ?? "",
+      kind: head[1] as Finding["kind"],
+      right: (mark[1] ?? "").toLowerCase() === "y",
+      claim: [...part.matchAll(/^> ?(.*)$/gm)]
+        .map((m) => m[1] ?? "")
+        .join(" ")
+        .trim(),
+      why: (/^The judge's reason: (.*)$/m.exec(part)?.[1] ?? "").trim(),
+    });
+  }
+  return out;
+}
+
 const WORTH = { yes: 1, partly: 0.5, no: 0 } as const;
 
 /** Where a person's marks and the judge's verdicts agree and differ. */
-export function judgeCheckOf(cases: EvalCase[], kept: Kept, marks: Marks[]): string {
+export function judgeCheckOf(
+  cases: EvalCase[],
+  kept: Kept,
+  marks: Marks[],
+  findings: FindingMark[] = [],
+): string {
   const scored = new Map(scoredOf(cases, kept.rows, kept.verdicts).map((s) => [s.row.id, s]));
   let points = 0;
   let same = 0;
@@ -430,5 +549,26 @@ export function judgeCheckOf(cases: EvalCase[], kept: Kept, marks: Marks[]): str
     "",
     ...(notes.length ? notes : ["Nothing."]),
     "",
+    ...(findings.length
+      ? [
+          "## The judge's own findings, confirmed or not",
+          "",
+          `Of ${findings.length} findings marked, the judge was right on ${findings.filter((f) => f.right).length} (${percent(findings.filter((f) => f.right).length / findings.length)}): ${(
+            ["miscredited", "unsupported"] as const
+          )
+            .map((kind) => {
+              const mine = findings.filter((f) => f.kind === kind);
+              return `${kind} ${mine.filter((f) => f.right).length} of ${mine.length}`;
+            })
+            .join(", ")}.`,
+          "",
+          ...findings
+            .filter((f) => !f.right)
+            .map(
+              (f) => `- Not so, ${f.kind} in ${f.id}: "${f.claim}". The judge's reason: ${f.why}`,
+            ),
+          "",
+        ]
+      : []),
   ].join("\n");
 }

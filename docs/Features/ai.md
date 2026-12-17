@@ -340,8 +340,11 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     question, and a difference is called a change only where it is larger than twice its
     standard error and at least eight questions carry it; held cases enter as totals alone.
     `--sheet` writes about twenty open answers for a person to mark, one a question, without the
-    judge's verdicts, and `--marks` reads the marked sheet and lists where the person and the
-    judge differ, so the judge's brief is corrected before its verdicts are leaned on.
+    judge's verdicts, and after them findings the judge made on other answers (a point credited
+    to a verse that does not state it, a claim nothing supports) with the words of the verses
+    each names, for the person to confirm or reject. `--marks` reads the marked sheet and lists
+    where the person and the judge differ, so the judge's brief is corrected before its
+    verdicts are leaned on.
 - **Who may ask, and how much.** Every call carries the site's public anon key or a verified
   session. By default guests have 5 messages a day and a burst of 2 a minute; members have 30
   messages, including up to 5 deeper answers, and a burst of 5 a minute. One answer may be in

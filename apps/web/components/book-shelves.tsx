@@ -159,7 +159,7 @@ export function TopicShelf({
 
 /**
  * The subjects in up to three rows that scroll as one, as the Chapters stand, each row holding six
- * at least. The tiles are the app's: wide by default, smaller on Home under Explore and Topics, at the tile's shape,
+ * at least. The tiles are the app's: wide by default, smaller from the medium width on Home under Explore and Topics, at the tile's shape,
  * the name at the heading's size. Tones run by place in the rows (`placedTone`), so no two
  * neighbors match.
  */
@@ -174,7 +174,12 @@ export function SubjectWall({
   const rows = Math.max(1, Math.min(SUBJECT_ROWS, Math.floor(subjects.length / LEAST_A_ROW)));
   const cols = Math.ceil(subjects.length / rows);
   return (
-    <Shelf label="Subjects" size={compact ? "regular" : "large"} rows={rows}>
+    <Shelf
+      label="Subjects"
+      size={compact ? "regular" : "large"}
+      rows={rows}
+      {...(compact ? { className: "tile-shelf" } : {})}
+    >
       {subjects.map((t, i) => (
         <CoverLink
           key={t.slug}

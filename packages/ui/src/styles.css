@@ -884,6 +884,10 @@
     .book-shelf .shelf-lg {
       --shelf-n: 1.65;
     }
+    /* Small tiles take the same share there: at the row's own density a name broke mid-word. */
+    .tile-shelf .shelf-row {
+      --shelf-n: 1.65;
+    }
   }
   /*
    * A shelf just chosen (a chip that changes what a row holds): its cards rise in, each a beat

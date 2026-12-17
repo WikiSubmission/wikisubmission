@@ -113,6 +113,9 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, the small subject tiles take a tile's own share of a
+  phone (one and two thirds across) on the site and in both apps, where at a little over two
+  across a name broke mid-word. From the medium width they are as they were.
 - 2026-12-16: At the owner's request, Topics and the book's Explore stand in three rows on the
   site and in both apps, and a tile keeps its shape under a name on three lines, where a long
   name had stood its tile taller than its neighbors on a phone.

@@ -2202,7 +2202,8 @@
    * `pb-*` is a utility, which outranks this layer. */
   .dashboard-shell {
     @variant md {
-      overflow: hidden;
+      /* Its height alone: a card swelling under the pointer runs a little past the column. */
+      overflow-y: clip;
     }
   }
   .under-bars .dashboard-shell {
@@ -2220,6 +2221,10 @@
    * the content runs up to the bar and softens under its blur. */
   .dashboard-shell > .dashboard-scroll {
     @variant md {
+      /* A scroller clips both ways, so it reaches into the gap beside the sidebar and as far at its
+       * other side, the content held where it was: a card swells there uncut. */
+      margin-inline: calc(-1 * var(--spacing-md));
+      padding-inline: var(--spacing-md);
       align-self: stretch;
       overflow-y: auto;
       overscroll-behavior: contain;

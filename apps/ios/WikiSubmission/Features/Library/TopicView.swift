@@ -185,7 +185,9 @@ struct TopicView: View {
         // Held to the statement's last word by a no-break space, so the marks never stand alone
         // on a line of their own, where they read as an empty note.
         + Text("\u{00A0}\(marks)").font(.caption2).baselineOffset(6).foregroundStyle(WSTokens.Color.ink3))
-        .role(WSTokens.Role.lead)
+        // The regular weight, as the Android app sets it: the lead's own medium read as bold
+        // down a card of statements.
+        .role(WSTokens.Role.lead, weight: .regular)
         .foregroundStyle(WSTokens.Color.ink1)
       ForEach(Array(position.quotes.enumerated()), id: \.offset) { i, quote in
         HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {

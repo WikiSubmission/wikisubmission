@@ -395,6 +395,12 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: Answers still named footnotes and appendices in their sentences ("Appendix 37 works
+  this out further", "The translation's footnote to 2:178 holds"). The line beside the question
+  forbade it of works, issues and authors and named neither, while the defaults offered "as
+  Appendix 1 sets out" as the way to mention one. The line now names both, with a test, and holds
+  whatever a dashboard row says; the defaults no longer offer it. An edited `system` or `paradigm`
+  row may still, until it is edited or set to default.
 - 2026-12-17: At the owner's request, a chat's answer is built along its verses: each point said,
   the verse that establishes it shown as its card with the words that make the point marked, and
   the reasoning carried on to the next, two to five cards for most questions. The `cards` prompt

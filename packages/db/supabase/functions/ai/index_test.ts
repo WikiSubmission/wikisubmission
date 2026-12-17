@@ -630,6 +630,26 @@ Deno.test("a chat is told of verse cards only where its client draws them", asyn
   }
 });
 
+Deno.test("the line beside the question keeps a footnote and an appendix out of the sentences", async () => {
+  // Said by the service, so it holds whatever the dashboard's rows say.
+  aiPrompts = [{ id: "system", body: "An edited prompt." }];
+  const s = services();
+  try {
+    await ask("task=chat", {
+      method: "POST",
+      body: JSON.stringify({ message: "What is justice?" }),
+    });
+    const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+    const sent = claude ? await claude.json() : {};
+    const told = JSON.stringify(sent.messages);
+    assertEquals(told.includes("an author, a footnote or an appendix"), true);
+    assertEquals(told.includes("Appendix 37 works this out further"), true);
+  } finally {
+    aiPrompts = [];
+    s.restore();
+  }
+});
+
 Deno.test("a verse is given in the reader's own translation where their cards show it", async () => {
   const line = "In Turkish, as the reader's card shows it: Merhameti Kendisine yazd\u0131.";
   for (const [body, given] of [

@@ -11,6 +11,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.wikisubmission.tokens.WSTokens
 
 /**
  * How light a picture is where words stand on it, and the shade that keeps white words legible
@@ -31,9 +32,16 @@ object PictureLight {
   /** The shade before a picture is measured, or where it cannot be. */
   val unmeasured = Shade(0.45f, 0.35f)
 
-  private val measured = ConcurrentHashMap<String, Shade>()
+  /** A picture as a card crops it: its address, and the card's width over its height. */
+  private data class Crop(val url: String, val aspect: Float)
 
-  fun known(url: String): Shade? = measured[url]
+  private val measured = ConcurrentHashMap<Crop, Shade>()
+
+  fun known(url: String, aspect: Float): Shade? = measured[Crop(url, aspect)]
+
+  /** A card's width over its height, to the nearest quarter, so a window drawn wider measures its pictures again at a few shapes rather than at every point. */
+  fun aspect(width: Int, height: Int): Float =
+    if (width <= 0 || height <= 0) WSTokens.Aspect.gallery else max(0.25f, (width.toFloat() / height * 4).roundToInt() / 4f)
 
   /** How dark the shade over a band of this light is: a night sky takes the floor, a noon sky the most. */
   fun shade(light: Double): Double {
@@ -43,9 +51,10 @@ object PictureLight {
 
   /** The shade for the picture at `url`, measured off the main thread as a card of `aspect` (width over height) crops it about its middle. */
   suspend fun measure(image: ImageBitmap, url: String, aspect: Float): Shade? {
-    measured[url]?.let { return it }
+    val crop = Crop(url, aspect)
+    measured[crop]?.let { return it }
     val lights = withContext(Dispatchers.Default) { runCatching { bands(image.asAndroidBitmap(), aspect) }.getOrNull() } ?: return null
-    return Shade(shade(lights.first).toFloat(), shade(lights.second).toFloat()).also { measured[url] = it }
+    return Shade(shade(lights.first).toFloat(), shade(lights.second).toFloat()).also { measured[crop] = it }
   }
 
   /** The light of the head and foot bands of a picture as a card of `aspect` crops it. */

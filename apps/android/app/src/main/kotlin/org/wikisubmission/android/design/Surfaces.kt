@@ -25,10 +25,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.min
+import kotlin.math.roundToInt
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -143,3 +147,17 @@ fun Modifier.dockSurface(): Modifier {
     drawLine(line, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = stroke.toPx())
   }
 }
+
+/**
+ * Sizes a picture that runs the width of its column, as the iOS app's `pictureFrame`: the
+ * gallery's 3:2 until it stands a hero's height, then no taller however wide the window, so on a
+ * tablet it heads the page rather than filling the screen. A phone held upright never reaches the
+ * limit.
+ */
+fun Modifier.pictureFrame(): Modifier =
+  fillMaxWidth().layout { measurable, constraints ->
+    val width = constraints.maxWidth
+    val height = min(width / WSTokens.Aspect.gallery, WSTokens.Figure.hero.toPx()).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { placeable.place(0, 0) }
+  }

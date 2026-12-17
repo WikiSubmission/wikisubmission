@@ -50,7 +50,7 @@ struct ArtistView: View {
   private func head(_ artist: Artist, list: [Track]) -> some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       Color.clear
-        .aspectRatio(WSTokens.Aspect.gallery, contentMode: .fit)
+        .pictureFrame()
         .background(ChapterTile.tone(seed: artist.id))
         .overlay {
           RemoteImage(url: artist.picture, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in

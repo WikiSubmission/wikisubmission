@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WSTokens
 
 /// How light a picture is where words stand on it, and the shade that keeps white words legible
 /// there, as the site measures it (`picture-light.ts`): the mean relative luminance of a band,
@@ -27,15 +28,29 @@ enum PictureLight {
     return min(ceiling, max(floor, 1 - (1.05 / 4.5 - 0.05) / light))
   }
 
-  /// Each picture's shade by address, so a card drawn again does not measure again.
-  @MainActor private static var measured: [URL: Shade] = [:]
+  /// A picture as a card crops it: its address, and the card's width over its height.
+  struct Crop: Hashable, Sendable {
+    let url: URL
+    let aspect: CGFloat
+  }
 
-  @MainActor static func known(_ url: URL) -> Shade? { measured[url] }
+  /// A card's width over its height, to the nearest quarter, so a window drawn wider measures its
+  /// pictures again at a few shapes rather than at every point.
+  nonisolated static func aspect(_ size: CGSize) -> CGFloat {
+    guard size.width > 0, size.height > 0 else { return WSTokens.Aspect.gallery }
+    return max(0.25, (size.width / size.height * 4).rounded() / 4)
+  }
 
-  /// The shade for the picture at `url`, measured off the main thread as a card of `aspect` (width
-  /// over height) crops it, as `scaledToFill` does about its middle.
-  @MainActor static func measure(_ image: UIImage, at url: URL, aspect: CGFloat) async -> Shade? {
-    if let known = measured[url] { return known }
+  /// Each picture's shade by its crop, so a card drawn again does not measure again.
+  @MainActor private static var measured: [Crop: Shade] = [:]
+
+  @MainActor static func known(_ crop: Crop) -> Shade? { measured[crop] }
+
+  /// The shade for a picture, measured off the main thread as its card crops it, as `scaledToFill`
+  /// does about its middle.
+  @MainActor static func measure(_ image: UIImage, as crop: Crop) async -> Shade? {
+    if let known = measured[crop] { return known }
+    let aspect = crop.aspect
     let lights = await Task.detached(priority: .utility) { () -> (head: Double, foot: Double)? in
       // Drawn small first, filling a card's shape as `scaledToFill` does: a picture prepared for
       // display may hold no bitmap of its own to read, and then nothing was measured at all.
@@ -55,7 +70,7 @@ enum PictureLight {
     }.value
     guard let lights else { return nil }
     let made = Shade(head: shade(lights.head), foot: shade(lights.foot))
-    measured[url] = made
+    measured[crop] = made
     return made
   }
 

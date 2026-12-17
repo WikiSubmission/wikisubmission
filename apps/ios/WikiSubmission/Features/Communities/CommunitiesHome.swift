@@ -1597,6 +1597,8 @@ struct CommunityCard: View {
   @State private var failed = false
   /// The shade at the head and the foot, from how light the picture is there (`PictureLight`).
   @State private var shade = PictureLight.unmeasured
+  /// Its width over its height as drawn, wider than the gallery's once it stands its full height.
+  @State private var aspect = WSTokens.Aspect.gallery
 
   /// `named`, in a region of many countries, says its country where it would say its state.
   @MainActor init(community: Community, near: Bool = false, yours: Bool = false, heading: Bool = false, named: Bool = false) {
@@ -1642,10 +1644,8 @@ struct CommunityCard: View {
     let waiting = picture != nil && !shown && !failed
     let pictured = picture != nil && !failed
     Color.clear
-      .aspectRatio(WSTokens.Aspect.gallery, contentMode: .fit)
-      // Its height from its width alone: a shelf that offered a shorter height drew the card
-      // narrower than its place, centered with a gap on either side (Explore's first region).
-      .fixedSize(horizontal: false, vertical: true)
+      .pictureFrame()
+      .onGeometryChange(for: CGFloat.self) { PictureLight.aspect($0.size) } action: { aspect = $0 }
       .background(WSTokens.Color.fill)
       .overlay {
         if let picture {
@@ -1659,6 +1659,10 @@ struct CommunityCard: View {
               ZStack {
                 image.resizable().scaledToFill()
                 image.resizable().scaledToFill()
+                  // The card's own size, not the picture's where it runs past the card, so the
+                  // band below is measured from the card's head.
+                  .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                  .clipped()
                   .blur(radius: WSTokens.Space.xs, opaque: true)
                   .mask {
                     // Eased over many steps, so the blur ends with no edge.
@@ -1676,7 +1680,7 @@ struct CommunityCard: View {
               }
               .transition(.opacity)
               .onAppear { shown = true }
-              .task(id: picture) { await measure() }
+              .task(id: PictureLight.Crop(url: picture, aspect: aspect)) { await measure() }
             case .failure:
               Color.clear.onAppear { failed = true }
             default:
@@ -1794,15 +1798,18 @@ struct CommunityCard: View {
       )
   }
 
-  /// Reads how light the picture is under the name and the pills, once, kept by address.
+  /// Reads how light the picture is under the name and the pills, once for each shape it is
+  /// drawn at.
   private func measure() async {
     guard let picture else { return }
-    if let known = PictureLight.known(picture) {
+    let crop = PictureLight.Crop(url: picture, aspect: aspect)
+    if let known = PictureLight.known(crop) {
       shade = known
       return
     }
     guard let image = RemoteImages.held(picture),
-          let measured = await PictureLight.measure(image, at: picture, aspect: WSTokens.Aspect.gallery)
+          let measured = await PictureLight.measure(image, as: crop),
+          !Task.isCancelled
     else { return }
     shade = measured
   }

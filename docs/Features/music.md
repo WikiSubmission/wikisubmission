@@ -233,6 +233,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-16: An artist's picture in the apps stops growing at 320 points tall on a wide window,
+  as a community's does (`pictureFrame`).
 - 2026-12-16: At the owner's request, the site's Music has a bar, and its search opens the site's
   search panel in place of a field on the page. The apps keep the field under the title, which
   narrows the page where it stands, as a phone's own search does.

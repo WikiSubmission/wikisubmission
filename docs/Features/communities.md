@@ -414,6 +414,10 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, a community's picture in the apps stops growing at 320
+  points tall (`pictureFrame`), keeping the column's width. At 3:2 of a Mac's or an iPad's width it
+  filled the window before anything about the community showed. Its shade is measured for the
+  shape it is drawn at.
 - 2026-12-16: At the owner's request, a community's id is its name in full with hyphens
   (upstate-new-york), where it was the initials (uny), and an id typed by hand may hold hyphens.
   They had been refused because the hyphen told a vicinity from a community at their one address;

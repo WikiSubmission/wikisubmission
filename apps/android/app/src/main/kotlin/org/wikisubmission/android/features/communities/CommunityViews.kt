@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -82,6 +83,7 @@ import org.wikisubmission.android.design.Remote
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.TagPill
 import org.wikisubmission.android.design.floatingGlass
+import org.wikisubmission.android.design.pictureFrame
 import org.wikisubmission.android.design.rememberRemoteImage
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.quran.VerseKey
@@ -159,17 +161,19 @@ fun CommunityCard(face: CardFace, modifier: Modifier = Modifier) {
   val image = (remote as? Remote.Loaded)?.image
   val waiting = face.picture != null && remote is Remote.Loading
   val pictured = face.picture != null && remote !is Remote.Failed
-  var shade by remember(face.picture) { mutableStateOf(face.picture?.let(PictureLight::known) ?: PictureLight.unmeasured) }
-  LaunchedEffect(image) {
+  // Its width over its height as drawn, wider than the gallery's once it stands its full height.
+  var aspect by remember { mutableFloatStateOf(WSTokens.Aspect.gallery) }
+  var shade by remember(face.picture) { mutableStateOf(face.picture?.let { PictureLight.known(it, aspect) } ?: PictureLight.unmeasured) }
+  LaunchedEffect(image, aspect) {
     val url = face.picture ?: return@LaunchedEffect
-    if (image != null && PictureLight.known(url) == null) PictureLight.measure(image, url, WSTokens.Aspect.gallery)?.let { shade = it }
+    if (image != null) PictureLight.measure(image, url, aspect)?.let { shade = it }
   }
   val head by animateFloatAsState(shade.head, tween(WSTokens.Motion.Duration.settle), label = "head")
   val foot by animateFloatAsState(shade.foot, tween(WSTokens.Motion.Duration.settle), label = "foot")
   val shown by animateFloatAsState(if (waiting) 0f else 1f, tween(WSTokens.Motion.Duration.settle), label = "words")
   val label = cardLabel(face)
   Box(
-    modifier.fillMaxWidth().aspectRatio(WSTokens.Aspect.gallery).clip(shape).background(WSTokens.Color.fill.color).clearAndSetSemantics {
+    modifier.pictureFrame().onSizeChanged { aspect = PictureLight.aspect(it.width, it.height) }.clip(shape).background(WSTokens.Color.fill.color).clearAndSetSemantics {
       contentDescription = label
     },
   ) {

@@ -1,6 +1,7 @@
 package org.wikisubmission.android.features.music
 
 import org.wikisubmission.android.design.DRAWN_GONE
+import org.wikisubmission.android.design.pictureFrame
 import org.wikisubmission.android.design.risenOf
 import org.wikisubmission.android.design.drawnHead
 import org.wikisubmission.android.design.Drawing
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -272,7 +272,7 @@ private fun ArtistHead(artist: Artist, list: List<Track>) {
   val shape = RoundedCornerShape(WSTokens.Radius.card)
   Column(Modifier.padding(horizontal = WSTokens.Space.pageMargin).padding(top = WSTokens.Space.sm), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     CompositionLocalProvider(LocalDarkAppearance provides true) {
-      Box(Modifier.fillMaxWidth().aspectRatio(WSTokens.Aspect.gallery).clip(shape)) {
+      Box(Modifier.pictureFrame().clip(shape)) {
         MediaArt(artist.picture, artist.id, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to WSTokens.Color.scrim.color)))
         RoleText(artist.name, WSTokens.Role.title, Modifier.align(Alignment.BottomStart).padding(WSTokens.Space.md), tone = WSTokens.Color.accentInk)

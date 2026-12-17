@@ -1,5 +1,6 @@
 import { NamedCell, Pill, Table, TableRow, Text, VStack } from "@ws/ui";
 import { PERMISSIONS } from "../../../../content/access";
+import { plural } from "../../../../lib/format";
 import { When } from "../../_frame/local-time";
 import { Group } from "../../_frame/tab-page";
 import { memberHref } from "../members/links";
@@ -38,7 +39,7 @@ export async function RequestsBase() {
     suggestionsRead.filter((r) => r.status !== "open").length === DECIDED_PAGE;
   return (
     <VStack spacing="lg">
-      <Group id="open-requests" title="Open" mark={<Pill size="small">{open.length}</Pill>}>
+      <Group id="open-requests" title="Open" subtitle={plural(open.length, "item", "items")}>
         <Table
           label="Open requests and suggestions"
           columns={[
@@ -77,12 +78,7 @@ export async function RequestsBase() {
         <Group
           id="request-history"
           title="History"
-          mark={
-            <Pill size="small">
-              {history.length}
-              {limited ? "+" : ""}
-            </Pill>
-          }
+          subtitle={limited ? `${history.length}+ items` : plural(history.length, "item", "items")}
         >
           <Table
             label="Request history"

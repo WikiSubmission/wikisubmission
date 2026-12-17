@@ -110,15 +110,7 @@ function Attention({
   if (!needs.length) return null;
   const title = "Needs attention";
   return (
-    <Group
-      id={id}
-      title={title}
-      mark={
-        <Text as="span" font="caption">
-          {plural(needs.length, "item", "items")}
-        </Text>
-      }
-    >
+    <Group id={id} title={title} subtitle={plural(needs.length, "item", "items")}>
       <NeedList label={title} needs={needs} />
     </Group>
   );

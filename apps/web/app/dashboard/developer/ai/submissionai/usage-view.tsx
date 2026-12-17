@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Card, EmptyState, Text, VStack } from "@ws/ui";
+import { Card, EmptyState, VStack } from "@ws/ui";
 import { dollars } from "../../../../../lib/ai/spend";
 import { authClient } from "../../../../../lib/auth/server";
 import { answerHeadline, answerSplit } from "../../../../../lib/dashboard/ai-usage";
@@ -59,11 +59,7 @@ export async function UsageView() {
       <Group
         id="accounts"
         title="Signed-in accounts"
-        mark={
-          <Text as="span" font="caption">
-            {askers} in the last {DAYS} days
-          </Text>
-        }
+        subtitle={`${askers} ${people.length === 1 ? "account" : "accounts"} asked questions in the last ${DAYS} days`}
       >
         {people.length ? (
           <UsageAccounts

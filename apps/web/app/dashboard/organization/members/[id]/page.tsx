@@ -116,13 +116,7 @@ export default async function MemberSheet({ params }: Params) {
           <Group
             id="member-permissions"
             title="Permissions"
-            mark={
-              access.grants.length ? (
-                <Text as="span" font="caption">
-                  {access.grants.length} granted
-                </Text>
-              ) : null
-            }
+            subtitle={access.grants.length ? `${access.grants.length} granted` : null}
           >
             {atLeast(m.role, "developer") ? (
               <HStack spacing="xs" wrap>
@@ -160,7 +154,7 @@ export default async function MemberSheet({ params }: Params) {
             id="role-changes"
             defaultOpen={false}
             title="Role changes"
-            mark={history[0] ? <When iso={history[0].at} /> : null}
+            subtitle={history[0] ? <When iso={history[0].at} /> : null}
           >
             <ol>
               {history.map((c) => (

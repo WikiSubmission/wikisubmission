@@ -24,6 +24,8 @@ export interface DisclosureProps {
   heading?: "h2" | "h3";
   /** A smaller heading for sections within a sheet. */
   headingFont?: "title" | "heading";
+  /** Supporting text below a folding heading, visible even while folded. */
+  subtitle?: ReactNode;
   className?: string;
 }
 
@@ -41,6 +43,7 @@ export function Disclosure({
   summaryClassName,
   heading,
   headingFont = "title",
+  subtitle,
   className,
 }: DisclosureProps) {
   const marker = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
@@ -60,6 +63,11 @@ export function Disclosure({
                 className="heading-chevron disclosure-fold shrink-0 transition-transform duration-fast motion-reduce:transition-none"
               />
             </span>
+            {subtitle ? (
+              <Text as="span" font="subhead" weight="light" className="mt-xs block text-pretty">
+                {subtitle}
+              </Text>
+            ) : null}
           </Text>
         </summary>
       ) : (

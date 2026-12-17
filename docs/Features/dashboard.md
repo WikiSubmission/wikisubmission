@@ -50,7 +50,7 @@ The Overview says where things stand before anything is opened (`_frame/overview
 segmented control switches between all groups and one group, using the figures already loaded;
 a group's own address reads only that group's sections. A fine divider fades at both ends
 between sections. Only the header has a contrasting background. Dashboard sections built with `Group` open by
-default. The accent chevron beside each title folds the section, including its actions.
+default. The accent chevron beside each title folds the section, including its actions. Counts and dates sit below the title in a light subtitle that stays visible when folded.
 
 - Needs attention counts the issues shown and appears only when there are any. Each row opens where it is
   seen to (`_frame/need-list.tsx`). It is derived on every load from the sections' own reads

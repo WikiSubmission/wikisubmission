@@ -19,15 +19,14 @@ export function Group({
   id,
   title,
   defaultOpen = true,
-  mark,
+  subtitle,
   action,
   children,
 }: {
   id: string;
   title: string;
   defaultOpen?: boolean;
-  /** Right after the title: a seal or a badge that holds for the whole group. */
-  mark?: ReactNode;
+  subtitle?: ReactNode;
   /** Beneath what the group holds: its Add, a small button with the plus leading its label. */
   action?: ReactNode;
   children: ReactNode;
@@ -38,12 +37,8 @@ export function Group({
         defaultOpen={defaultOpen}
         heading="h2"
         headingFont="heading"
-        summary={
-          <>
-            <span id={id}>{title}</span>
-            {mark}
-          </>
-        }
+        summary={<span id={id}>{title}</span>}
+        subtitle={subtitle}
       >
         <VStack spacing="md" className="min-w-0 pt-md">
           {children}

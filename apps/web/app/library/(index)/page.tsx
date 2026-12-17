@@ -10,7 +10,7 @@ import {
 } from "@ws/db";
 import { Band, Bands, Grid, Page, PageHeader, Pagination, Text, TileLink, VStack } from "@ws/ui";
 import { redirect } from "next/navigation";
-import { drawSubjects, SubjectWall } from "../../../components/book-shelves";
+import { drawSubjects, TopicShelf } from "../../../components/book-shelves";
 import { WorkCard } from "../../../components/library/work-card";
 import { ShelfName } from "../../../components/shelf-name";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
@@ -21,7 +21,6 @@ import { librarySectionTone, shelfLook } from "../../../lib/library/labels";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
 import { getTopicsOrNone } from "../../../lib/quran/topics";
-import { plainState, topicsHref } from "../../../lib/reader/href";
 import { WORK_GRID } from "../shelf-grid";
 import { ShelfRow } from "../shelf-row";
 import { ShelfSearch } from "../shelf-search";
@@ -179,15 +178,7 @@ export default async function LibraryPage({
         {/* The subjects the Library's works are read under, as the Quran's front page sets them. */}
         {subjects.length ? (
           <Band index={lead + Math.max(held.length, 1)}>
-            <VStack as="section" spacing="md" aria-labelledby="library-explore">
-              <ShelfName
-                id="library-explore"
-                href={topicsHref(plainState)}
-                title="Explore"
-                font="title"
-              />
-              <SubjectWall subjects={subjects} />
-            </VStack>
+            <TopicShelf id="library-explore" title="Explore" subjects={subjects} />
           </Band>
         ) : null}
       </Bands>

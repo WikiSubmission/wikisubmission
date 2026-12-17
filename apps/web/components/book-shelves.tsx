@@ -139,6 +139,24 @@ export function drawSubjects(topics: readonly TopicSummary[]): TopicSummary[] {
     .flatMap((i) => (topics[i] === undefined ? [] : [topics[i] as TopicSummary]));
 }
 
+/** The heading opens the full directory even when the shelf shows only a selection. */
+export function TopicShelf({
+  id,
+  title,
+  subjects,
+}: {
+  id: string;
+  title: string;
+  subjects: readonly TopicSummary[];
+}) {
+  return (
+    <VStack as="section" spacing="md" aria-labelledby={id}>
+      <ShelfName id={id} href={topicsHref(plainState)} title={title} font="title" level="h2" />
+      <SubjectWall subjects={subjects} />
+    </VStack>
+  );
+}
+
 /**
  * The subjects in up to three rows that scroll as one, as the Chapters stand, each row holding six
  * at least. The tiles are the app's: wide (`large`, as its `tiles` shelf), at the tile's shape,

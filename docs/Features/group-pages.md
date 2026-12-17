@@ -4,7 +4,8 @@ The website has a page for each group in the navigation. Update this file when t
 
 ## What it is
 
-Scripture and Media are directories. Scripture opens the Quran and Media opens Music.
+Scripture and Media are directories. Scripture opens the Quran and offers passages by topic.
+Media opens Music.
 Nonprofit at `/nonprofit` shows everything in the group as large cards, each with a name and
 description, and adds when each document last changed and the organization's
 particulars. Donate and Contact are also listed in Nonprofit, after Bylaws, and then the policies
@@ -24,6 +25,9 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 ## How it works
 
+- Below the Quran, Scripture shares the Library's topic shelf (`apps/web/components/book-shelves.tsx`).
+  It draws from topics with published passages. The Topics heading opens the full directory.
+  If no passages are available, the shelf stays hidden and the Quran remains available.
 - Each live destination gets one card with its name and description from the site map.
   Reading shortcuts stay on the Quran page. Tracks and artists stay on Music.
 - Each card uses a `TileLink` door on its tone with the pixels drifting behind its words

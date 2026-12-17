@@ -2056,8 +2056,8 @@
 }
 
 /*
- * A verse's tints over its card: live is the wash; recited, or chosen while verses are being chosen,
- * the highlight. In the utilities layer, where the card's glass is, so they stand over it.
+ * A verse's tints over its card: landed on from a link is the wash, for a moment; recited, or
+ * chosen while verses are being chosen, the highlight. In the utilities layer, where the card's glass is, so they stand over it.
  */
 @layer utilities {
   /* A tint comes in and goes as slowly as the swell, so the recitation moves down the page. */
@@ -2067,8 +2067,19 @@
       --press-light var(--duration-spring-release) var(--ease-spring-release),
       background-color var(--duration-settle) var(--ease-settle);
   }
-  .verse-card[data-live] > .verse-glass {
-    background-color: var(--color-accent-wash);
+  /*
+   * The verse a link landed on, washed until the eye has found it and then let go, as the app
+   * does: held while the page comes to rest and a moment after, then a slow fade. Only the color
+   * moves, so Reduce Motion keeps it.
+   */
+  .verse-landed {
+    animation: verse-landed calc(var(--duration-turn) * 2) ease-out
+      calc(var(--duration-turn) + var(--duration-pause)) backwards;
+  }
+  @keyframes verse-landed {
+    from {
+      background-color: var(--color-accent-wash);
+    }
   }
   /* One chosen or recited stands out as one under the pointer does. */
   [data-recited] .verse-card > .verse-glass,
@@ -2079,6 +2090,7 @@
   .verse-card:has([data-select-toggle][aria-pressed="true"]) > .verse-glass,
   article[data-kind="verse"]:has([data-select-toggle][aria-pressed="true"]),
   [data-choosable]:has([data-select-toggle][aria-pressed="true"]) {
+    animation: none;
     background-color: var(--color-accent-highlight);
   }
 }

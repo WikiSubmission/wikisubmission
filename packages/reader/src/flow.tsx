@@ -194,7 +194,7 @@ export function BookFlow({ blocks, footnoteMark, label, arabic, pairs, className
             <Fragment key={v.id}>
               <span
                 id={v.id}
-                className={cn("book-verse verse-anchor", v.live && "bg-accent-wash")}
+                className={cn("book-verse verse-anchor", v.live && "verse-landed")}
                 aria-current={v.live ? "true" : undefined}
               >
                 {v.href ? (

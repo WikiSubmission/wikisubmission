@@ -48,7 +48,7 @@ interface VerseProps {
   footnoteMark?: string | undefined;
   /** A caption beneath the verse, such as the sura it is from when shown out of context. */
   meta?: ReactNode | undefined;
-  /** The verse the reader is on, or that is playing. Only one at a time. */
+  /** The verse a link landed on, washed for a moment. Only one at a time. */
   live?: boolean | undefined;
   /**
    * False where the verse is quoted rather than read in place, as in a sheet over the sura: it
@@ -120,11 +120,11 @@ function NoteBody({
  * The signature object, in the book order the apps share: a centered subtitle in the accent when
  * a section begins, the verse number in the margin beside the translation with its footnote
  * marks, the Arabic beneath, then the footnotes in italic as one run of text led by the asterisk
- * and key. Plain, it sits on the page: live is one accent hairline on the start edge plus the
- * wash, and rest keeps a transparent hairline so nothing shifts. On a card, the subtitle sits
+ * and key. Landed on from a link (`live`), it is washed for a moment and let go
+ * (`.verse-landed`), plain or on a card. Plain, it sits on the page. On a card, the subtitle sits
  * above a soft borderless shape and the footnotes beneath it, on the page in line with its text;
  * the verse's full key heads it on a row with its actions, which are the card's only controls (an
- * info glyph among them opens the verse's sheet), and live is the wash. The rest of the card is
+ * info glyph among them opens the verse's sheet). The rest of the card is
  * text, to read and to select.
  */
 export function Verse({
@@ -308,7 +308,6 @@ export function Verse({
         <div className="flex flex-col gap-sm">
           <div
             className="verse-card swell-within flex flex-col gap-sm"
-            data-live={live || undefined}
             data-words={wordCount ? "" : undefined}
             style={
               wordCount
@@ -320,7 +319,13 @@ export function Verse({
             }
           >
             {/* The glass on a layer of its own, so it swells and lights and the words hold still. */}
-            <span aria-hidden className="verse-glass swell-glass card-surface card-flat" />
+            <span
+              aria-hidden
+              className={cn(
+                "verse-glass swell-glass card-surface card-flat",
+                live && "verse-landed",
+              )}
+            />
             <div className="verse-card-head" dir="ltr">
               <span className="text-subhead text-ink-2 tabular-nums">{verseKey}</span>
               {actions ? <div className="verse-card-actions">{actions}</div> : null}
@@ -337,8 +342,8 @@ export function Verse({
       id={anchor ? verseKey : undefined}
       className={cn(
         anchor && "verse-anchor",
-        "grid grid-cols-[auto_1fr] gap-x-sm gap-y-sm border-s py-md ps-md transition-colors duration-settle ease-settle motion-reduce:transition-none",
-        live ? "border-accent bg-accent-wash" : "border-transparent",
+        "grid grid-cols-[auto_1fr] gap-x-sm gap-y-sm border-s border-transparent py-md ps-md",
+        live && "verse-landed",
         className,
       )}
       aria-current={live ? "true" : undefined}

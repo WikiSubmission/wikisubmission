@@ -457,6 +457,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, the verse a link lands on is washed for a moment and let go,
+  in Verses and in Reading, as the iOS app does; the wash had stayed for as long as the address
+  named the verse. The address keeps the verse, so a reload lands on it again.
 - 2026-12-16: At the owner's request, a verse card moves as the site's other cards do, its words
   holding still: the glass is a layer behind them (`.verse-glass`) that swells and is lit under the
   pointer, gives under a press, and stays swelled while the verse is chosen or recited. The

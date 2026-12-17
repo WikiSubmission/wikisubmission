@@ -14,7 +14,7 @@ import {
 } from "@ws/ui";
 import { type ReactNode, useState } from "react";
 import { completedDayChange, trendPeriods, trendSeries } from "../../../lib/dashboard/trend";
-import { count } from "../../../lib/format";
+import { count, plural } from "../../../lib/format";
 import { ChartFrame, ChartRange } from "./chart-frame";
 
 /** All charts end today. Only an account balance carries earlier days into the selected period. */
@@ -26,8 +26,10 @@ export function DashboardTrend({
   headline,
   rows,
   columns,
-  caption,
-  renderCard,
+  footnote,
+  periodNotes,
+  measure,
+  unit = "count",
 }: {
   label: string;
   bars: Bar[];
@@ -36,8 +38,10 @@ export function DashboardTrend({
   headline?: { heading?: ReactNode; note: string };
   rows?: Record<string, Record<string, string>>;
   columns?: "runs" | "days";
-  caption?: ReactNode;
-  renderCard?: (chart: ReactNode, days: number) => ReactNode;
+  footnote?: ReactNode;
+  periodNotes?: Record<number, string>;
+  measure?: "answers" | "notifications" | "accounts";
+  unit?: "count" | "cents";
 }) {
   const [total, setTotal] = useState(mode === "accounts");
   const [period, setPeriod] = useState("30d");
@@ -53,9 +57,29 @@ export function DashboardTrend({
   const today = bars.at(-1)?.value ?? 0;
   const value = mode === "accounts" ? bars.reduce((sum, bar) => sum + bar.value, 0) : today;
   const change = headline ? completedDayChange(bars, mode === "accounts") : null;
-  const chart = (
+  const sum = measure ? bars.slice(-series.length).reduce((n, bar) => n + bar.value, 0) : 0;
+  const span = series.length === 1 ? "today" : `in the last ${series.length} days`;
+  const summaryText = !series.length
+    ? null
+    : measure === "answers"
+      ? `${plural(sum, "answer", "answers")} ${span}.`
+      : measure === "notifications"
+        ? `${plural(sum, "message", "messages")} sent ${span} across push and email, including test pings.`
+        : measure === "accounts"
+          ? `${plural(sum, "new account", "new accounts")} ${span}.`
+          : null;
+  return (
     <ChartFrame
       heading={headline?.heading}
+      footnote={
+        summaryText ? (
+          <>
+            {summaryText} {periodNotes?.[series.length]} {footnote}
+          </>
+        ) : (
+          (periodNotes?.[series.length] ?? footnote)
+        )
+      }
       title={title}
       table={
         series.length ? (
@@ -93,8 +117,6 @@ export function DashboardTrend({
               </SegmentedItem>
             </Segmented>
           </HStack>
-        ) : caption ? (
-          <Text font="caption">{caption}</Text>
         ) : null
       }
     >
@@ -121,7 +143,7 @@ export function DashboardTrend({
       ) : null}
       <div className="pointer-events-auto mt-auto min-w-0">
         {columns ? (
-          <Bars key={selected?.label} label={label} bars={series} />
+          <Bars unit={unit} key={selected?.label} label={label} bars={series} />
         ) : (
           <TrendLine
             live
@@ -135,7 +157,6 @@ export function DashboardTrend({
       </div>
     </ChartFrame>
   );
-  return renderCard ? renderCard(chart, series.length) : chart;
 }
 
 function TrendTable({

@@ -5,6 +5,7 @@ import type { Bar } from "./bars.tsx";
 import { cn, focusRing } from "./cn.ts";
 import { Text } from "./text.tsx";
 import { trendTicks } from "./trend-ticks.ts";
+import { ValueAxis } from "./value-axis.tsx";
 
 /** A quiet trend with its scale and dates, readable without relying on the line. */
 export function TrendLine({
@@ -81,170 +82,168 @@ export function TrendLine({
           <Text as="span" font="caption">
             {last ? `${last.label} · ${last.text}` : "No data"}
           </Text>
-          <Text as="span" font="caption" className="tabular-nums">
-            {bars.length ? (scale === "range" ? `${lowest} to ${highest}` : `Peak ${highest}`) : ""}
-          </Text>
         </div>
       ) : null}
-      {/* A graph is a single slider so the arrow keys can inspect each day. */}
-      <div
-        className={cn("relative rounded-control", bars.length > 0 && focusRing)}
-        role="slider"
-        tabIndex={bars.length ? 0 : -1}
-        aria-disabled={!bars.length}
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={Math.max(0, bars.length - 1)}
-        aria-valuenow={pointed ?? 0}
-        aria-valuetext={
-          current
-            ? `${current === last ? lastLabel : current.label}: ${current.text}${current.detail ? `, ${current.detail}` : ""}`
-            : bars.length
-              ? `${bars.length === 1 ? lastLabel : bars[0]?.label}: ${bars[0]?.text}`
-              : "No data"
-        }
-        onPointerMove={point}
-        onPointerDown={point}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== "touch" && event.currentTarget !== document.activeElement)
-            setPointed(null);
-        }}
-        onFocus={() => setPointed((previous) => previous ?? 0)}
-        onBlur={() => setPointed(null)}
-        onKeyDown={keys}
-      >
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="block h-figure-card w-full overflow-visible"
-          aria-hidden="true"
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm">
+        <ValueAxis low={lowest} high={highest} unit="count" inset={10} />
+        {/* A graph is a single slider so the arrow keys can inspect each day. */}
+        <div
+          className={cn(
+            "relative col-start-2 row-start-1 rounded-control",
+            bars.length > 0 && focusRing,
+          )}
+          role="slider"
+          tabIndex={bars.length ? 0 : -1}
+          aria-disabled={!bars.length}
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={Math.max(0, bars.length - 1)}
+          aria-valuenow={pointed ?? 0}
+          aria-valuetext={
+            current
+              ? `${current === last ? lastLabel : current.label}: ${current.text}${current.detail ? `, ${current.detail}` : ""}`
+              : bars.length
+                ? `${bars.length === 1 ? lastLabel : bars[0]?.label}: ${bars[0]?.text}`
+                : "No data"
+          }
+          onPointerMove={point}
+          onPointerDown={point}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "touch" && event.currentTarget !== document.activeElement)
+              setPointed(null);
+          }}
+          onFocus={() => setPointed((previous) => previous ?? 0)}
+          onBlur={() => setPointed(null)}
+          onKeyDown={keys}
         >
-          {ticks.map((i) => (
-            <path
-              key={i}
-              d={`M ${x(i)} 5 V 96`}
-              stroke="currentColor"
-              vectorEffect="non-scaling-stroke"
-              className={
-                live && i === bars.length - 1 ? "text-accent opacity-40" : "text-hairline-1"
-              }
-            />
-          ))}
-          {pointed !== null && current ? (
-            <path
-              d={`M ${x(pointed)} 5 V 96`}
-              stroke="currentColor"
-              vectorEffect="non-scaling-stroke"
-              className="text-accent"
-            />
-          ) : null}
-          <path
-            d="M 0 90 H 100"
-            fill="none"
-            stroke="currentColor"
-            vectorEffect="non-scaling-stroke"
-            className="text-hairline-2"
-          />
-          {complete.length > 1 ? (
-            <polyline
-              points={complete.join(" ")}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-              className="trend-trace text-accent"
-            />
-          ) : null}
-          {live && points.length > 1 ? (
-            <polyline
-              points={points.slice(-2).join(" ")}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeDasharray="3 5"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-              className="trend-trace text-accent"
-            />
-          ) : null}
-        </svg>
-        {last && (live || (bars.length === 1 && pointed === null)) ? (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute size-xs -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent"
-            style={{ left: `${x(bars.length - 1)}%`, top: `${y(last)}%` }}
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="block h-figure-card w-full overflow-visible"
+            aria-hidden="true"
           >
-            {live ? <span className="trend-live absolute inset-0 rounded-pill bg-accent" /> : null}
-          </span>
-        ) : null}
-        {current && pointed !== null ? (
-          <>
+            {ticks.map((i) => (
+              <path
+                key={i}
+                d={`M ${x(i)} 5 V 96`}
+                stroke="currentColor"
+                vectorEffect="non-scaling-stroke"
+                className={
+                  live && i === bars.length - 1 ? "text-accent opacity-40" : "text-hairline-1"
+                }
+              />
+            ))}
+            {pointed !== null && current ? (
+              <path
+                d={`M ${x(pointed)} 5 V 96`}
+                stroke="currentColor"
+                vectorEffect="non-scaling-stroke"
+                className="text-accent"
+              />
+            ) : null}
+            {complete.length > 1 ? (
+              <polyline
+                points={complete.join(" ")}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+                className="trend-trace text-accent"
+              />
+            ) : null}
+            {live && points.length > 1 ? (
+              <polyline
+                points={points.slice(-2).join(" ")}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeDasharray="3 5"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                className="trend-trace text-accent"
+              />
+            ) : null}
+          </svg>
+          {last && (live || (bars.length === 1 && pointed === null)) ? (
             <span
               aria-hidden
               className="pointer-events-none absolute size-xs -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent"
-              style={{
-                left: `${x(pointed)}%`,
-                top: `${y(current)}%`,
-              }}
-            />
-            <div
-              className="pointer-events-none absolute top-0 z-raised w-1/2 -translate-x-1/2"
-              style={{
-                left: `${Math.max(25, Math.min(75, x(pointed)))}%`,
-              }}
+              style={{ left: `${x(bars.length - 1)}%`, top: `${y(last)}%` }}
             >
-              <div className="card-surface rounded-control px-sm py-xs">
-                <Text as="span" font="caption" className="block">
-                  {current === last ? lastLabel : current.label}
-                </Text>
-                <Text as="span" font="label-sm" className="block tabular-nums">
-                  {current.text}
-                </Text>
-                {current.detail ? (
+              {live ? (
+                <span className="trend-live absolute inset-0 rounded-pill bg-accent" />
+              ) : null}
+            </span>
+          ) : null}
+          {current && pointed !== null ? (
+            <>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute size-xs -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent"
+                style={{
+                  left: `${x(pointed)}%`,
+                  top: `${y(current)}%`,
+                }}
+              />
+              <div
+                className="pointer-events-none absolute top-0 z-raised w-1/2 -translate-x-1/2"
+                style={{
+                  left: `${Math.max(25, Math.min(75, x(pointed)))}%`,
+                }}
+              >
+                <div className="card-surface rounded-control px-sm py-xs">
                   <Text as="span" font="caption" className="block">
-                    {current.detail}
+                    {current === last ? lastLabel : current.label}
                   </Text>
-                ) : null}
+                  <Text as="span" font="label-sm" className="block tabular-nums">
+                    {current.text}
+                  </Text>
+                  {current.detail ? (
+                    <Text as="span" font="caption" className="block">
+                      {current.detail}
+                    </Text>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          </>
-        ) : null}
-      </div>
-      <div
-        ref={axis}
-        className="relative min-w-0 whitespace-nowrap text-caption tabular-nums"
-        aria-hidden
-      >
-        <span ref={sample} className="invisible inline-block pe-md">
-          {longest}
-        </span>
-        <span ref={finalSample} className="invisible absolute start-0 top-0 pe-xs">
-          {end}
-        </span>
-        {ticks.map((i) => {
-          const latest = i === bars.length - 1;
-          return (
-            <Text
-              key={i}
-              as="span"
-              font="caption"
-              color={live && latest ? "accent" : "tertiary"}
-              className={cn(
-                "absolute top-0",
-                bars.length === 1
-                  ? "-translate-x-1/2"
-                  : latest
-                    ? "-translate-x-full"
-                    : i > 0 && "-translate-x-1/2",
-              )}
-              style={{ left: `${x(i)}%` }}
-            >
-              {latest ? end : bars[i]?.label}
-            </Text>
-          );
-        })}
+            </>
+          ) : null}
+        </div>
+        <div
+          ref={axis}
+          className="relative col-start-2 min-w-0 whitespace-nowrap text-caption tabular-nums"
+          aria-hidden
+        >
+          <span ref={sample} className="invisible inline-block pe-md">
+            {longest}
+          </span>
+          <span ref={finalSample} className="invisible absolute start-0 top-0 pe-xs">
+            {end}
+          </span>
+          {ticks.map((i) => {
+            const latest = i === bars.length - 1;
+            return (
+              <Text
+                key={i}
+                as="span"
+                font="caption"
+                color={live && latest ? "accent" : "tertiary"}
+                className={cn(
+                  "absolute top-0",
+                  bars.length === 1
+                    ? "-translate-x-1/2"
+                    : latest
+                      ? "-translate-x-full"
+                      : i > 0 && "-translate-x-1/2",
+                )}
+                style={{ left: `${x(i)}%` }}
+              >
+                {latest ? end : bars[i]?.label}
+              </Text>
+            );
+          })}
+        </div>
       </div>
     </figure>
   );

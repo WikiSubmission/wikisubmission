@@ -4,7 +4,7 @@ import { count } from "../format.ts";
 type Day = Returns<"ai_usage_days">[number];
 type Answers = Pick<Day, "answers"> & Partial<Pick<Day, "guest_answers" | "member_answers">>;
 
-export function unclassified(row: Answers) {
+function unclassified(row: Answers) {
   return row.answers - (row.member_answers ?? 0) - (row.guest_answers ?? 0);
 }
 
@@ -18,12 +18,17 @@ export function answerSplit(rows: Answers[]) {
     guests += row.guest_answers ?? 0;
     unknown += unclassified(row);
   }
-  if (unknown && !signed && !guests) return `Unclassified ${count(unknown)}`;
+  if (unknown && !signed && !guests) return "Sign-in status unavailable";
   return [
-    `Signed in ${count(signed)}`,
-    `Guest ${count(guests)}`,
-    unknown > 0 ? `Unclassified ${count(unknown)}` : "",
+    `${count(signed)} from members`,
+    `${count(guests)} from guests`,
+    unknown > 0 ? `${count(unknown)} with no sign-in record` : "",
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+export function answerHeadline(day: Answers | undefined) {
+  if (!day?.answers || unclassified(day) === day.answers) return "Answers today";
+  return `Answers today · ${answerSplit([day])}`;
 }

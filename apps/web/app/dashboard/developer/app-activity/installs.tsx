@@ -17,6 +17,13 @@ import {
 import { DashboardTrend } from "../../_frame/dashboard-trend";
 import { Periods } from "./periods";
 
+const activityNotes = {
+  reading:
+    "Each install counts once per UTC day when someone reads, regardless of how much they read.",
+  search: "Each install counts once per UTC day, even if someone searches several times.",
+  listening: "Each install counts once per UTC day when music or a recitation starts playing.",
+};
+
 export function Installs({
   rows,
   actions,
@@ -66,6 +73,7 @@ export function Installs({
           <Card>
             <DashboardTrend
               label="App opens"
+              footnote="Each install counts once per UTC day, at its first online open. One person can use several devices."
               {...opens}
               headline={{ note: opens.bars.at(-1)?.detail ?? "" }}
               summary={
@@ -98,6 +106,7 @@ export function Installs({
             <Card key={kind}>
               <DashboardTrend
                 label={ACTIVITIES[kind]}
+                footnote={activityNotes[kind]}
                 bars={bars}
                 rows={rows}
                 headline={{ note: bars.at(-1)?.detail ?? "" }}
@@ -111,9 +120,8 @@ export function Installs({
         ) : null}
       </Grid>
       <Text font="caption">
-        Each app installation counts once per activity per UTC day, using its sign-in status at the
-        first report. Paused history and offline activity are excluded. Listening counts playback
-        starts, including music and recitations.
+        Sign-in status comes from the first report for each activity that day. Offline activity and
+        activity while history is paused are excluded.
       </Text>
     </VStack>
   );

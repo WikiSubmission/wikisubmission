@@ -65,7 +65,7 @@ default. The accent chevron beside each title folds the section, including its a
   before the selected range. App activity shows daily active installs without a running total.
   Charts start at 30 days or the available history. The segmented picker offers 7, 14 and 30 days
   where available. Short histories offer two or three days alongside the full range.
-  Overview cards end with a light ± footnote below the controls. Totals count the selected days once, even in Total view. Push and email
+  ChartFrame places a light ± footnote below the controls inside each card. App activity explains what each chart counts. Totals count the selected days once, even in Total view. Push and email
   include test pings. The failure rate always covers the last 24 hours. Members also offers 90 days, year to date and all time. The indexer uses
   runs instead of days. The last segment is dashed, with a dot for today so far. Reduced motion keeps the line
   and dot still. Overview and daily activity cards show the latest count once. The percentage
@@ -75,7 +75,7 @@ default. The accent chevron beside each title folds the section, including its a
   The date axis shows as many labels as the card accommodates, each aligned to a guide
   through the actual day. Today includes the date. Pointing or using the arrow keys
   highlights the exact observation and shows its date and count.
-  Each trend has a title and a table icon at the end of its bottom row. Its sheet lists the selected range
+  The table button sits beside Daily and Total, or beside the timeframe picker when there is no bottom row. Its sheet lists the selected range
   newest first. Switching to Total changes the table along with the chart.
   Communities uses area measures; the Quran summarizes its collection; the Library counts
   missing information; Music lists the latest tracks.
@@ -228,8 +228,9 @@ reader's zone, so a page arrives in UTC and the reader's follows once the browse
     (`set_library_shelf_ai`).
   - Usage (`usage-view.tsx`): answers and spend over 30 days (`ai_usage_days`) and the accounts
     that asked, each opening its member sheet (`ai_usage_accounts`). Guest and signed-in
-    answers are counted separately. Answers before the split remain unclassified. Spend
-    includes both groups. The account table counts saved messages from signed-in readers.
+    answers are counted separately. Earlier answers have no sign-in record and never count as guests.
+    The chart footnote follows the selected range for answers, spend and sign-in status.
+    The account count stays with the 30-day table. Spend includes both groups. The account table counts saved messages from signed-in readers.
   - Indexing (`indexing-view.tsx`): the hourly runs; the readers, each with its switch (a reader
     off reads nothing new, and what it read leaves answers until it is on again); and the
     documents that could not be read.

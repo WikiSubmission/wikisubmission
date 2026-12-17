@@ -18,6 +18,7 @@ export function ChartFrame({
   table,
   controls,
   footer,
+  footnote,
   children,
 }: {
   title: string;
@@ -25,42 +26,58 @@ export function ChartFrame({
   table?: ReactNode;
   controls?: ReactNode;
   footer?: ReactNode;
+  footnote?: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const label = `View table for ${title}`;
+  const tableAction = table ? (
+    <>
+      <GlyphButton
+        variant="glass"
+        aria-label={label}
+        title={label}
+        aria-haspopup="dialog"
+        className="ms-auto shrink-0"
+        onClick={() => setOpen(true)}
+      >
+        <TableGlyph aria-hidden />
+      </GlyphButton>
+      <Sheet open={open} title={title} dismiss="lower" onClose={() => setOpen(false)}>
+        {open ? <VStack spacing="md">{table}</VStack> : null}
+      </Sheet>
+    </>
+  ) : null;
   return (
     <VStack spacing="sm" className="h-full">
       <HStack spacing="sm" wrap>
         <Text as="h3" font="label" className="me-auto">
           {heading ?? title}
         </Text>
-        {controls ? (
-          <div className="pointer-events-auto flex min-w-0 max-w-full">{controls}</div>
+        {controls || (!footer && tableAction) ? (
+          <div className="pointer-events-auto ms-auto flex min-w-0 max-w-full items-center gap-sm">
+            {controls}
+            {!footer ? tableAction : null}
+          </div>
         ) : null}
       </HStack>
       {children}
-      {footer || table ? (
+      {footer ? (
         <HStack spacing="sm" className="pointer-events-auto mt-auto">
           {footer}
-          {table ? (
-            <>
-              <GlyphButton
-                variant="glass"
-                aria-label={label}
-                title={label}
-                aria-haspopup="dialog"
-                className="ms-auto"
-                onClick={() => setOpen(true)}
-              >
-                <TableGlyph aria-hidden />
-              </GlyphButton>
-              <Sheet open={open} title={title} dismiss="lower" onClose={() => setOpen(false)}>
-                {open ? <VStack spacing="md">{table}</VStack> : null}
-              </Sheet>
-            </>
-          ) : null}
+          {tableAction}
         </HStack>
+      ) : null}
+      {footnote ? (
+        <Text
+          font="caption"
+          weight="light"
+          color="secondary"
+          className="flex items-baseline gap-xs text-pretty"
+        >
+          <span aria-hidden>±</span>
+          <span>{footnote}</span>
+        </Text>
       ) : null}
     </VStack>
   );

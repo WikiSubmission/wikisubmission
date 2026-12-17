@@ -1,12 +1,12 @@
 import "server-only";
 
-import { Card, EmptyState, Grid, Text, VStack } from "@ws/ui";
+import { Card, EmptyState, Text, VStack } from "@ws/ui";
 import { dollars } from "../../../../../lib/ai/spend";
 import { authClient } from "../../../../../lib/auth/server";
-import { answerSplit, unclassified } from "../../../../../lib/dashboard/ai-usage";
+import { answerHeadline, answerSplit } from "../../../../../lib/dashboard/ai-usage";
+import { trendPeriods } from "../../../../../lib/dashboard/trend";
 import { count, dayOf } from "../../../../../lib/format";
 import { DashboardTrend } from "../../../_frame/dashboard-trend";
-import { Peak } from "../../../_frame/peak";
 import { Group } from "../../../_frame/tab-page";
 import { ReadFailed } from "../read-failed";
 import { UsageAccounts } from "./usage-accounts";
@@ -19,13 +19,7 @@ const ACCOUNTS = 200;
 /** A day's spend in cents, from the service's millionths of a dollar. */
 const cents = (microdollars: number) => microdollars / 10_000;
 
-/**
- * How SubmissionAI is used: four peaks (answers today, answers and spend over the month, the
- * accounts that asked in it), a bar a day of answers with each day's overviews, searches, askers
- * and spend beneath it, then the accounts that asked most, all the read returned, each opening its
- * member sheet. Guests count in the service's totals and nowhere by name, since only an account's
- * chats are kept.
- */
+/** Saved questions identify accounts. Answer counters also include guests. */
 export async function UsageView() {
   const db = await authClient();
   const [days, accounts] = await Promise.all([
@@ -35,39 +29,42 @@ export async function UsageView() {
   if (days.error || accounts.error) return <ReadFailed>Usage could not be loaded.</ReadFailed>;
   const series = days.data ?? [];
   const people = accounts.data ?? [];
-  const today = series.at(-1);
-  const answers = series.reduce((sum, d) => sum + d.answers, 0);
-  const spent = series.reduce((sum, d) => sum + d.microdollars, 0);
   const askers = people.length >= ACCOUNTS ? `${count(ACCOUNTS)}+` : count(people.length);
+  const bars = series.map((d) => ({
+    key: d.day,
+    value: d.answers,
+    text: `${count(d.answers)} ${d.answers === 1 ? "answer" : "answers"}`,
+    label: dayOf(d.day),
+    detail: `${answerSplit([d])}, ${count(d.overviews)} overviews, ${count(d.searches)} searches, ${count(d.accounts)} accounts, ${dollars(cents(d.microdollars))}`,
+  }));
+  const periodNotes = Object.fromEntries(
+    trendPeriods(bars, false).map(({ days }) => {
+      const range = series.slice(-days);
+      const spend = range.reduce((sum, d) => sum + d.microdollars, 0);
+      return [days, `${dollars(cents(spend))} spent. ${answerSplit(range)}.`];
+    }),
+  );
   return (
     <VStack spacing="lg">
       <Card>
         <DashboardTrend
           mode="activity"
+          measure="answers"
           label="Answers by day"
-          bars={series.map((d) => ({
-            key: d.day,
-            value: d.answers,
-            text: `${count(d.answers)} ${d.answers === 1 ? "answer" : "answers"}`,
-            label: dayOf(d.day),
-            detail: `${answerSplit([d])}, ${count(d.overviews)} overviews, ${count(d.searches)} searches, ${count(d.accounts)} accounts, ${dollars(cents(d.microdollars))}`,
-            tone: d.answers > 0 ? "accent" : "quiet",
-          }))}
+          headline={{ heading: "SubmissionAI", note: answerHeadline(series.at(-1)) }}
+          periodNotes={periodNotes}
+          bars={bars}
         />
       </Card>
-      <Grid cols={4} base={2}>
-        <Peak value={count(today?.answers ?? 0)} note="Answers today" />
-        <Peak value={count(answers)} note={`Answers in ${DAYS} days`} />
-        <Peak value={askers} note={`Accounts in ${DAYS} days`} />
-        <Peak value={dollars(cents(spent))} note={`Spent in ${DAYS} days`} />
-      </Grid>
-      <Text font="subhead">
-        Answers in {DAYS} days · {answerSplit(series)}
-      </Text>
-      {series.some((d) => unclassified(d) > 0) ? (
-        <Text font="caption">Unclassified answers have no sign-in information.</Text>
-      ) : null}
-      <Group id="accounts" title="Signed-in accounts">
+      <Group
+        id="accounts"
+        title="Signed-in accounts"
+        mark={
+          <Text as="span" font="caption">
+            {askers} in the last {DAYS} days
+          </Text>
+        }
+      >
         {people.length ? (
           <UsageAccounts
             accounts={people.map((p) => ({

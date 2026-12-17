@@ -23,3 +23,10 @@ export function trendTicks(
   }
   return [...ticks, last];
 }
+
+/** Keep counts integral and place the middle guide at the value it names. */
+export function valueTicks(low: number, high: number) {
+  if (high === low) return [low];
+  if (high - low <= 1) return [low, high];
+  return [low, Math.round((low + high) / 2), high];
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answerSplit } from "./ai-usage.ts";
+import { answerHeadline, answerSplit } from "./ai-usage.ts";
 import { completedDayChange, runningTrend, trendPeriods, trendSeries } from "./trend.ts";
 
 test("a running trend includes its earlier balance and preserves empty days", () => {
@@ -45,11 +45,16 @@ test("only complete history offers YTD and all time", () => {
   );
   assert.deepEqual(trendPeriods([], false), []);
 });
-test("a missing sign-in breakdown keeps the answer total", () => {
-  assert.equal(answerSplit([{ answers: 12 }]), "Unclassified 12");
+test("missing sign-in records never become guests", () => {
+  assert.equal(answerSplit([{ answers: 12 }]), "Sign-in status unavailable");
+  assert.equal(answerHeadline({ answers: 12 }), "Answers today");
+  assert.equal(
+    answerHeadline({ answers: 12, guest_answers: 12 }),
+    "Answers today · 0 from members · 12 from guests",
+  );
   assert.equal(
     answerSplit([{ answers: 3 }, { answers: 2, guest_answers: 1, member_answers: 1 }]),
-    "Signed in 1 · Guest 1 · Unclassified 3",
+    "1 from members · 1 from guests · 3 with no sign-in record",
   );
 });
 test("answers predating the counters remain unclassified", () => {
@@ -58,7 +63,7 @@ test("answers predating the counters remain unclassified", () => {
       { answers: 5, member_answers: 0, guest_answers: 0 },
       { answers: 3, member_answers: 1, guest_answers: 2 },
     ]),
-    "Signed in 1 · Guest 2 · Unclassified 5",
+    "1 from members · 2 from guests · 5 with no sign-in record",
   );
 });
 

@@ -1974,9 +1974,8 @@
  * is two and a half tall controls high; each bar is a slim column, rounded at its head, growing
  * from the baseline to its share of the tallest; the pointed one is the full tone and the rest
  * step back a little while one is pointed. The readout floats at the plot's head over the bar's
- * column, kept inside the plot's edges at either end, and only while someone points. Three
- * rules in the quiet hairline mark the whole, the half and the baseline, and the whole's value
- * sits at the plot's head, at the trailing end, where the system writes a chart's scale.
+ * column, kept inside the plot's edges at either end, and only while someone points. The
+ * numbered guides share the same scale as the bars.
  */
   .bars {
     display: flex;
@@ -1986,29 +1985,10 @@
   }
   .bars-plot {
     position: relative;
-    height: calc(var(--spacing-hit-lg) * 2.5);
-    padding-top: var(--spacing-md);
+    height: calc(var(--spacing-hit-lg) * 2.5 - var(--spacing-md));
   }
   .bars-col {
     cursor: default;
-  }
-  .bars-grid {
-    position: absolute;
-    inset-inline: 0;
-    border-top: var(--spacing-hairline) solid var(--color-hairline-2);
-    pointer-events: none;
-  }
-  .bars-grid-full {
-    top: var(--spacing-md);
-  }
-  .bars-grid-half {
-    top: calc(var(--spacing-md) + (100% - var(--spacing-md)) / 2);
-  }
-  .bars-max {
-    position: absolute;
-    top: 0;
-    inset-inline-end: 0;
-    line-height: 1;
   }
   .bars-row {
     display: flex;
@@ -2039,18 +2019,10 @@
     width: 100%;
     max-width: var(--spacing-md);
     height: max(var(--bar, 0%), calc(var(--spacing-xs) / 2));
-    border-radius: var(--spacing-xs) var(--spacing-xs) 0 0;
-    background-color: var(--color-accent);
     transition:
       height var(--duration-settle) var(--ease-settle),
       opacity var(--duration-fast) var(--ease-standard);
     cursor: default;
-  }
-  .bars-bar[data-tone="quiet"] {
-    background-color: var(--color-fill);
-  }
-  .bars-bar[data-tone="danger"] {
-    background-color: var(--color-danger);
   }
   .bars-row:has(.bars-bar[data-shown="true"]) .bars-bar:not([data-shown="true"]) {
     opacity: 0.55;

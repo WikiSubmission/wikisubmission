@@ -48,7 +48,7 @@ export function History({ periods }: { periods: Returns<"app_history_activity"> 
             onChange={setDays}
           />
         }
-        footer={<Text font="caption">Guest history stays on the device until sign-in.</Text>}
+        footnote="A reader who uses both apps counts once. Guest history stays on the device until sign-in."
       >
         <Grid cols={4} base={2}>
           <Metric value={count(row.readers)} note="Readers" />

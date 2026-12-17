@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { cn } from "./cn.ts";
+import { ValueAxis } from "./value-axis.tsx";
 
 /** One bar: what it stands for, its value, and the words a reader gets when they ask. */
 export interface Bar {
@@ -23,14 +24,14 @@ export interface BarsProps {
   bars: Bar[];
   /** Beneath the axis, at the trailing end: what the bars measure. */
   caption?: ReactNode;
+  unit?: "count" | "cents";
 }
 
 /**
  * One series of bars, oldest first, read by pointing: the bar whose column the pointer is in, or
  * the one with the keyboard's focus, stands out and its readout floats at the plot's head, the
  * bar's name over its value and any detail; a press holds it, and nothing shows until someone
- * points. Quiet hairlines mark the full and the half of the tallest
- * bar, with the full value written at the plot's head, at its trailing end, and the axis beneath names each bar where
+ * points. Numbered guides mark the scale. The axis beneath names each bar where
  * there are a dozen or fewer, else the first, the middle one and the last. Every bar has an equal
  * share of the plot's width, so its readout and its name stand where it does, and the readout
  * keeps inside the plot at either end. Bars are the accent; a bar with nothing is a stub in the fill; a
@@ -40,13 +41,13 @@ export interface BarsProps {
 /** How many bars are still each named on the axis. */
 const EACH_NAMED = 12;
 
-export function Bars({ label, bars, caption }: BarsProps) {
+export function Bars({ label, bars, caption, unit = "count" }: BarsProps) {
   const id = useId();
   const [pointed, setPointed] = useState<number | null>(null);
   const [held, setHeld] = useState<number | null>(null);
   const shown = pointed ?? held;
-  const most = Math.max(1, ...bars.map((b) => b.value));
-  const tallest = bars.find((b) => b.value === most);
+  const peak = Math.ceil(Math.max(0, ...bars.map((b) => b.value)));
+
   const bar = shown !== null ? bars[shown] : undefined;
   const n = bars.length;
   const first = bars[0];
@@ -75,67 +76,73 @@ export function Bars({ label, bars, caption }: BarsProps) {
   };
   return (
     <figure className="bars" aria-label={label} onMouseLeave={() => setPointed(null)}>
-      <div className="bars-plot">
-        <span className="bars-grid bars-grid-full" aria-hidden />
-        <span className="bars-grid bars-grid-half" aria-hidden />
-        <span className="bars-max text-caption text-ink-3 tabular-nums" aria-hidden>
-          {tallest?.text ?? ""}
-        </span>
-        <ol className="bars-row">
-          {bars.map((b, i) => (
-            <li key={b.key} className="bars-col" onMouseEnter={() => setPointed(i)}>
-              <button
-                type="button"
-                aria-label={`${b.label}: ${b.text}${b.detail ? `, ${b.detail}` : ""}`}
-                aria-pressed={held === i}
-                aria-describedby={shown === i ? `${id}-tip` : undefined}
-                data-tone={b.tone ?? (b.value > 0 ? "accent" : "quiet")}
-                data-shown={shown === i}
-                className="bars-bar"
-                style={{ "--bar": `${Math.round((b.value / most) * 100)}%` } as React.CSSProperties}
-                onFocus={() => setPointed(i)}
-                onBlur={() => setPointed(null)}
-                onClick={() => setHeld((h) => (h === i ? null : i))}
-                onKeyDown={(e) => keys(e, i)}
-              />
-            </li>
-          ))}
-        </ol>
-        {bar && shown !== null ? (
-          <div
-            id={`${id}-tip`}
-            role="status"
-            className={cn(
-              "bars-tip card-surface rounded-control",
-              at < 0.25 && "bars-tip-start",
-              at > 0.75 && "bars-tip-end",
-            )}
-            style={
-              {
-                "--at": `${(at < 0.25 ? shown / n : at > 0.75 ? (shown + 1) / n : at) * 100}%`,
-              } as React.CSSProperties
-            }
-          >
-            <span className="text-caption text-ink-3">{bar.label}</span>
-            <span className="text-label-sm text-ink-1 tabular-nums">{bar.text}</span>
-            {bar.detail ? <span className="text-caption text-ink-2">{bar.detail}</span> : null}
-          </div>
-        ) : null}
-      </div>
-      <div className="bars-axis text-caption text-ink-3" data-each={each} aria-hidden>
-        {each ? (
-          bars.map((b) => (
-            <span key={b.key} title={b.label}>
-              {b.label}
-            </span>
-          ))
-        ) : (
-          <>
-            <span>{first?.label ?? ""}</span>
-            <span>{n > 2 ? middle?.label : ""}</span>
-            <span>{n > 1 ? lastBar?.label : ""}</span>
-          </>
-        )}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm gap-y-sm pt-sm">
+        <ValueAxis low={0} high={peak} unit={unit} />
+        <div className="bars-plot col-start-2 row-start-1">
+          <ol className="bars-row">
+            {bars.map((b, i) => (
+              <li key={b.key} className="bars-col" onMouseEnter={() => setPointed(i)}>
+                <button
+                  type="button"
+                  aria-label={`${b.label}: ${b.text}${b.detail ? `, ${b.detail}` : ""}`}
+                  aria-pressed={held === i}
+                  aria-describedby={shown === i ? `${id}-tip` : undefined}
+                  data-shown={shown === i}
+                  className={cn(
+                    "bars-bar rounded-t-control",
+                    {
+                      accent: "bg-accent",
+                      quiet: "bg-fill",
+                      danger: "bg-danger",
+                    }[b.tone ?? (b.value > 0 ? "accent" : "quiet")],
+                  )}
+                  style={
+                    { "--bar": `${(b.value / Math.max(1, peak)) * 100}%` } as React.CSSProperties
+                  }
+                  onFocus={() => setPointed(i)}
+                  onBlur={() => setPointed(null)}
+                  onClick={() => setHeld((h) => (h === i ? null : i))}
+                  onKeyDown={(e) => keys(e, i)}
+                />
+              </li>
+            ))}
+          </ol>
+          {bar && shown !== null ? (
+            <div
+              id={`${id}-tip`}
+              role="status"
+              className={cn(
+                "bars-tip card-surface rounded-control",
+                at < 0.25 && "bars-tip-start",
+                at > 0.75 && "bars-tip-end",
+              )}
+              style={
+                {
+                  "--at": `${(at < 0.25 ? shown / n : at > 0.75 ? (shown + 1) / n : at) * 100}%`,
+                } as React.CSSProperties
+              }
+            >
+              <span className="text-caption text-ink-3">{bar.label}</span>
+              <span className="text-label-sm text-ink-1 tabular-nums">{bar.text}</span>
+              {bar.detail ? <span className="text-caption text-ink-2">{bar.detail}</span> : null}
+            </div>
+          ) : null}
+        </div>
+        <div className="bars-axis col-start-2 text-caption text-ink-3" data-each={each} aria-hidden>
+          {each ? (
+            bars.map((b) => (
+              <span key={b.key} title={b.label}>
+                {b.label}
+              </span>
+            ))
+          ) : (
+            <>
+              <span>{first?.label ?? ""}</span>
+              <span>{n > 2 ? middle?.label : ""}</span>
+              <span>{n > 1 ? lastBar?.label : ""}</span>
+            </>
+          )}
+        </div>
       </div>
       {caption ? (
         <figcaption className="bars-caption text-caption text-ink-3">{caption}</figcaption>

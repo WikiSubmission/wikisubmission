@@ -75,6 +75,7 @@ export async function DeliveryHealth() {
       <Card>
         <DashboardTrend
           mode="activity"
+          measure="notifications"
           label="Notifications sent by day"
           bars={daily.map((d) => ({
             key: d.date,

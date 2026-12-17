@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { trendTicks } from "./trend-ticks.ts";
+import { trendTicks, valueTicks } from "./trend-ticks.ts";
 
 test("the axis keeps today, including a single report or a very narrow card", () => {
   assert.deepEqual(trendTicks(0, 300, 50, 90), []);
@@ -25,4 +25,12 @@ test("guides land on actual days and leave room for the full final date", () => 
       if (n >= 7 && width >= 320) assert.ok(ticks.length >= 3);
     }
   }
+});
+
+test("value guides keep small counts, balances and flat series distinct", () => {
+  assert.deepEqual(valueTicks(0, 0), [0]);
+  assert.deepEqual(valueTicks(0, 1), [0, 1]);
+  assert.deepEqual(valueTicks(0, 127), [0, 64, 127]);
+  assert.deepEqual(valueTicks(3010, 3016), [3010, 3013, 3016]);
+  assert.deepEqual(valueTicks(42, 42), [42]);
 });

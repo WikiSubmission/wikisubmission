@@ -89,6 +89,7 @@ export function ActivityBars({ runs }: { runs: IndexRun[] }) {
     <Card>
       <DashboardTrend
         columns="runs"
+        footnote="Each bar shows how many passages the indexer processed in one run. Red marks a run that stopped with an error."
         label="Passages embedded by run"
         bars={runs.map((r) => {
           const stop = stopped(r);
@@ -148,7 +149,8 @@ export function CostBars({ days, maker }: { days: DaySpend[]; maker: string }) {
               : `${count(d.input + d.cached)} tokens in, ${count(d.output)} out`,
           tone: d.cents > 0 ? "accent" : "quiet",
         }))}
-        caption="The day's bill, in UTC. Today is still being counted."
+        unit="cents"
+        footnote="The day's bill, in UTC. Today is still being counted."
       />
     </Card>
   );

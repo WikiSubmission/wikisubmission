@@ -665,6 +665,10 @@ heading's weight; other button variants retain medium labels.
 
 ## Bars
 
+**TrendLine** and **Bars** share a numbered value axis. The labels sit beside
+horizontal guides, with whole counts or dollars for amounts supplied in cents.
+A flat range needs only one label.
+
 **TrendLine** sizes its date axis to the available width and the rendered labels.
 Vertical guides align with observations. A live line ends with a dashed segment and
 a dot at today's date. The dot stays still with reduced motion.

@@ -6,7 +6,7 @@ import { PERMISSIONS } from "../../../content/access";
 import { authClient, type Viewer } from "../../../lib/auth/server";
 import { communityAreas } from "../../../lib/communities";
 import { areaOrder, areaTitle } from "../../../lib/communities/areas";
-import { answerSplit } from "../../../lib/dashboard/ai-usage";
+import { answerHeadline, answerSplit } from "../../../lib/dashboard/ai-usage";
 import { APP_ACTIVITY_LABEL, appActivity, signInSplit } from "../../../lib/dashboard/app-activity";
 import { deliveryOutcomes } from "../../../lib/dashboard/delivery-outcomes";
 import { quiet, running, stopped } from "../../../lib/dashboard/index-runs";
@@ -368,7 +368,7 @@ export async function overviewState(
         insights.ai = {
           label: "Answers by day",
           value: count(today),
-          note: `Answers today · ${answerSplit(series.slice(-1))}`,
+          note: answerHeadline(series.at(-1)),
           context: ended ? `Last indexing run ${agoWords(ended)}.` : undefined,
           bars: series.map((d) => ({
             ...dayBar(d.day, d.answers, "answer", "answers"),

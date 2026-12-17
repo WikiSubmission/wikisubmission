@@ -6,13 +6,10 @@ export function Metric({
   value,
   note,
   danger = false,
-  fitLength = value.length,
 }: {
   value: string;
   note: string;
   danger?: boolean;
-  /** Use the longest value in a row to keep neighboring figures the same size. */
-  fitLength?: number;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-xs">
@@ -22,7 +19,7 @@ export function Metric({
           font="numeral"
           {...(danger ? { color: "danger" as const } : {})}
           className="fit-numeral block whitespace-nowrap tabular-nums"
-          style={{ "--fit-chars": Math.max(value.length, fitLength) } as CSSProperties}
+          style={{ "--fit-chars": value.length } as CSSProperties}
         >
           {value}
         </Text>

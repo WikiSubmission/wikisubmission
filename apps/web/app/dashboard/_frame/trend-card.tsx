@@ -1,22 +1,13 @@
 "use client";
 
 import type { Bar } from "@ws/ui";
-import {
-  Card,
-  cn,
-  focusRing,
-  HStack,
-  Metric,
-  Segmented,
-  SegmentedItem,
-  Text,
-  TrendLine,
-} from "@ws/ui";
+import { Card, cn, focusRing, Segmented, SegmentedItem, TrendLine } from "@ws/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { GLYPH } from "../../../lib/dashboard/glyphs";
 import type { Tab } from "../../../lib/dashboard/tools";
 import { runningTrend } from "../../../lib/dashboard/trend";
+import { OverviewFigure } from "./overview-figure";
 
 /** A card with a choice between daily activity and its running total. */
 export function TrendCard({
@@ -48,13 +39,7 @@ export function TrendCard({
         className={cn("absolute inset-0 rounded-card", focusRing)}
       />
       <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col gap-md p-md">
-        <HStack spacing="sm">
-          <Glyph aria-hidden />
-          <Text as="span" font="label">
-            {tab.title}
-          </Text>
-        </HStack>
-        <Metric value={value} note={note} />
+        <OverviewFigure icon={<Glyph aria-hidden />} title={tab.title} value={value} note={note} />
         <div className="pointer-events-auto relative z-raised mt-auto">
           <TrendLine
             label={title}

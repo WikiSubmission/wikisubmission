@@ -9,7 +9,6 @@ import {
   HStack,
   MeasurePreview,
   MeasureTiles,
-  Metric,
   Spacer,
   Text,
   TrendLine,
@@ -27,6 +26,7 @@ import {
 } from "../../../lib/dashboard/tools";
 import { plural } from "../../../lib/format";
 import { NeedList } from "./need-list";
+import { OverviewFigure } from "./overview-figure";
 import { type Insight, type OverviewState, overviewState } from "./overview-reads";
 import { OverviewSwitcher } from "./overview-switcher";
 import { Group, TabMain } from "./tab-page";
@@ -199,13 +199,12 @@ function SectionChart({ tab, insight }: { tab: Tab; insight: Insight | undefined
       aria-label={`${tab.title}: ${insight.value}, ${insight.note}`}
       className="flex min-w-0 flex-col gap-md"
     >
-      <HStack spacing="sm">
-        <Glyph aria-hidden />
-        <Text as="span" font="label">
-          {tab.title}
-        </Text>
-      </HStack>
-      <Metric value={insight.value} note={insight.note} />
+      <OverviewFigure
+        icon={<Glyph aria-hidden />}
+        title={tab.title}
+        value={insight.value}
+        note={insight.note}
+      />
       <div className="mt-auto min-w-0">
         {tab.id === "music" ? (
           insight.recent?.length ? (

@@ -1,6 +1,5 @@
 import { atLeast, religionLabel } from "@ws/db";
 import {
-  DisclosureGroup,
   Grid,
   HistoryGlyph,
   HStack,
@@ -29,6 +28,7 @@ import { When } from "../../../_frame/local-time";
 import { MemberFacts } from "../../../_frame/member-facts";
 import { PermissionPills } from "../../../_frame/permission-pills";
 import { SheetTitle } from "../../../_frame/sheet-frame";
+import { Group } from "../../../_frame/tab-page";
 import { accessOf } from "../../../member/access/reads";
 import { memberHref } from "../links";
 import { MemberActivity } from "../member-activity";
@@ -73,124 +73,126 @@ export default async function MemberSheet({ params }: Params) {
       {/* The card names the person and their role, so the bar carries the name alone. */}
       <SheetTitle title={name} />
       <VStack spacing="lg">
-        <VStack spacing="md">
-          <MemberCard
-            seed={m.id}
-            name={name}
-            avatar={avatarSrc(m, supabaseEnv().url)}
-            email={m.email}
-            backdrop={home?.data?.image_url}
-            roleLabel={roleLabel(m.role)}
-            details={
-              <Grid base={2} cols={2} className="border-t border-hairline-1 pt-sm">
-                <VStack spacing="xs">
-                  <Text font="caption" color="secondary">
-                    Religion
-                  </Text>
-                  <Text font="label">{religionLabel(m.religion) ?? "Not given"}</Text>
-                </VStack>
-                <VStack spacing="xs">
-                  <Text font="caption" color="secondary">
-                    Community
-                  </Text>
-                  <Text font="label" className="break-words">
-                    {m.community_id ? namedChoice(choices, m.community_id) : "None selected"}
-                  </Text>
-                </VStack>
-                {atLeast(viewer.role, "developer") ? <MemberApps id={id} /> : null}
-              </Grid>
-            }
-            since={<JoinedWith since={m.created_at} providers={m.providers} prefix="Since" />}
-          />
-          {atLeast(viewer.role, "developer") ? <MemberSnapshot id={id} /> : null}
-        </VStack>
+        <MemberCard
+          seed={m.id}
+          name={name}
+          avatar={avatarSrc(m, supabaseEnv().url)}
+          email={m.email}
+          backdrop={home?.data?.image_url}
+          roleLabel={roleLabel(m.role)}
+          details={
+            <Grid base={2} cols={2} className="border-t border-hairline-1 pt-sm">
+              <VStack spacing="xs">
+                <Text font="caption" color="secondary">
+                  Religion
+                </Text>
+                <Text font="label">{religionLabel(m.religion) ?? "Not given"}</Text>
+              </VStack>
+              <VStack spacing="xs">
+                <Text font="caption" color="secondary">
+                  Community
+                </Text>
+                <Text font="label" className="break-words">
+                  {m.community_id ? namedChoice(choices, m.community_id) : "None selected"}
+                </Text>
+              </VStack>
+              {atLeast(viewer.role, "developer") ? <MemberApps id={id} /> : null}
+            </Grid>
+          }
+          since={<JoinedWith since={m.created_at} providers={m.providers} prefix="Since" />}
+        />
         {atLeast(viewer.role, "developer") ? (
-          <DisclosureGroup>
-            <MemberPresence id={id} />
-            <MemberActivity id={id} />
-          </DisclosureGroup>
+          <Group id="member-activity" title="Activity">
+            <Grid cols={2} base={1} className="has-open:items-start">
+              <MemberSnapshot id={id} />
+              <MemberActivity id={id} />
+              <MemberPresence id={id} />
+            </Grid>
+          </Group>
         ) : null}
-        <DisclosureGroup>
-          <MemberSection icon={<PersonGlyph />} title="Account details">
-            <MemberFacts member={m} viewer={viewer} communities={choices} />
-          </MemberSection>
-          {atLeast(m.role, "contributor") ||
-          access.grants.length > 0 ||
-          atLeast(viewer.role, "admin") ? (
-            <MemberSection
-              icon={<KeyGlyph />}
-              title="Permissions"
-              note={
-                atLeast(m.role, "developer")
-                  ? "Full access"
-                  : access.grants.length
-                    ? `${access.grants.length} granted`
-                    : "No extra permissions"
-              }
-            >
-              <div>
-                {/* Permissions beyond the role: what a contributor or a member holds, removed by a
+        <Group id="member-account" title="Account">
+          <Grid cols={2} base={1} className="has-open:items-start">
+            <MemberSection icon={<PersonGlyph />} title="Profile" note="Details and settings">
+              <MemberFacts member={m} viewer={viewer} communities={choices} />
+            </MemberSection>
+            {atLeast(m.role, "contributor") ||
+            access.grants.length > 0 ||
+            atLeast(viewer.role, "admin") ? (
+              <MemberSection
+                icon={<KeyGlyph />}
+                title="Permissions"
+                note={
+                  atLeast(m.role, "developer")
+                    ? "Full access"
+                    : access.grants.length
+                      ? `${access.grants.length} granted`
+                      : "No extra permissions"
+                }
+              >
+                <div>
+                  {/* Permissions beyond the role: what a contributor or a member holds, removed by a
             developer and given by an admin, a member one community. A developer and above hold
             none and edit everything, which their sheet says in the same place. */}
-                {atLeast(m.role, "developer") ? (
-                  <HStack spacing="xs" wrap>
-                    <PermissionPills everything />
-                  </HStack>
+                  {atLeast(m.role, "developer") ? (
+                    <HStack spacing="xs" wrap>
+                      <PermissionPills everything />
+                    </HStack>
+                  ) : null}
+                  {!atLeast(m.role, "developer") &&
+                  (atLeast(m.role, "contributor") ||
+                    access.grants.length > 0 ||
+                    atLeast(viewer.role, "admin")) ? (
+                    <MemberGrants
+                      profile={m.id}
+                      name={name}
+                      grants={access.grants}
+                      admin={atLeast(viewer.role, "admin")}
+                      contributor={atLeast(m.role, "contributor")}
+                      areas={await communityAreas()}
+                      communities={choices
+                        .filter((c) => c.value)
+                        .map((c) => ({ id: c.value, title: c.label, area: c.areaTitle }))}
+                    />
+                  ) : null}
+                </div>
+              </MemberSection>
+            ) : null}
+            {access.steps.length ? (
+              <MemberSection icon={<HistoryGlyph />} title={PERMISSIONS.history}>
+                <ol className="pt-sm">
+                  {access.steps.map((s) => (
+                    <MemberEvent key={s.id} title={s.title} at={s.created_at}>
+                      {stepWords(s.kind, s.actor)}
+                      {s.note ? `. ${s.note}` : null}
+                    </MemberEvent>
+                  ))}
+                </ol>
+              </MemberSection>
+            ) : null}
+            {history.length ? (
+              <MemberSection
+                icon={<UsageGlyph />}
+                title="Role changes"
+                note={history[0] ? <When iso={history[0].at} /> : null}
+              >
+                <ol className="pt-sm">
+                  {history.map((c) => (
+                    <MemberEvent
+                      key={c.id}
+                      title={`${roleLabel(c.from)} to ${roleLabel(c.to)}`}
+                      at={c.at}
+                    >
+                      {c.by}
+                    </MemberEvent>
+                  ))}
+                </ol>
+                {history.length === ROLE_HISTORY ? (
+                  <Text font="caption">The latest {ROLE_HISTORY} changes</Text>
                 ) : null}
-                {!atLeast(m.role, "developer") &&
-                (atLeast(m.role, "contributor") ||
-                  access.grants.length > 0 ||
-                  atLeast(viewer.role, "admin")) ? (
-                  <MemberGrants
-                    profile={m.id}
-                    name={name}
-                    grants={access.grants}
-                    admin={atLeast(viewer.role, "admin")}
-                    contributor={atLeast(m.role, "contributor")}
-                    areas={await communityAreas()}
-                    communities={choices
-                      .filter((c) => c.value)
-                      .map((c) => ({ id: c.value, title: c.label, area: c.areaTitle }))}
-                  />
-                ) : null}
-              </div>
-            </MemberSection>
-          ) : null}
-          {access.steps.length ? (
-            <MemberSection icon={<HistoryGlyph />} title={PERMISSIONS.history}>
-              <ol className="pt-sm">
-                {access.steps.map((s) => (
-                  <MemberEvent key={s.id} title={s.title} at={s.created_at}>
-                    {stepWords(s.kind, s.actor)}
-                    {s.note ? `. ${s.note}` : null}
-                  </MemberEvent>
-                ))}
-              </ol>
-            </MemberSection>
-          ) : null}
-          {history.length ? (
-            <MemberSection
-              icon={<UsageGlyph />}
-              title="Role changes"
-              note={history[0] ? <When iso={history[0].at} /> : null}
-            >
-              <ol className="pt-sm">
-                {history.map((c) => (
-                  <MemberEvent
-                    key={c.id}
-                    title={`${roleLabel(c.from)} to ${roleLabel(c.to)}`}
-                    at={c.at}
-                  >
-                    {c.by}
-                  </MemberEvent>
-                ))}
-              </ol>
-              {history.length === ROLE_HISTORY ? (
-                <Text font="caption">The latest {ROLE_HISTORY} changes</Text>
-              ) : null}
-            </MemberSection>
-          ) : null}
-        </DisclosureGroup>
+              </MemberSection>
+            ) : null}
+          </Grid>
+        </Group>
       </VStack>
     </>
   );

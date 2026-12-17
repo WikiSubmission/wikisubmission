@@ -12,15 +12,15 @@ import {
   BellGlyph,
   Disclosure,
   EmptyState,
-  Grid,
   HStack,
+  MeasurePreview,
   Meter,
   SparkleGlyph,
   Text,
   VStack,
 } from "@ws/ui";
 import { authClient } from "../../../../lib/auth/server";
-import { plural } from "../../../../lib/format";
+import { count, plural } from "../../../../lib/format";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
 import { DeliveryDetail, DeliveryStatusPill } from "../../developer/notifications/delivery-status";
@@ -31,7 +31,7 @@ import {
   streamLabel,
 } from "../../developer/notifications/reads";
 
-import { MemberSection } from "./member-section";
+import { MemberInsight } from "./member-section";
 import { snapshotOf } from "./member-snapshot";
 
 /** Names in a sentence: "Prayer times", "Prayer times and fasting", "Prayer times, fasting and announcements". */
@@ -46,7 +46,7 @@ export async function MemberActivity({ id }: { id: string }) {
   await requireTool("members");
   const db = await authClient();
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
-  const [{ list }, preferences, emails, usage, emailTotal] = await Promise.all([
+  const [{ list, s }, preferences, emails, usage, emailTotal] = await Promise.all([
     snapshotOf(id),
     db.rpc("member_notification_preferences", { p_member: id }),
     db
@@ -156,62 +156,122 @@ export async function MemberActivity({ id }: { id: string }) {
       : !push.length && !email.length
         ? "Off"
         : null;
-  const totals = `${plural(pushTotal.count ?? 0, "push", "pushes")} and ${plural(emailTotal.count ?? 0, "email", "emails")} in 30 days`;
+  const pushes = pushTotal.count ?? 0;
+  const mails = emailTotal.count ?? 0;
   return (
     <>
-      <MemberSection
-        icon={<BellGlyph />}
+      {s ? (
+        <MemberInsight
+          title="SubmissionAI"
+          icon={<SparkleGlyph aria-hidden />}
+          value={count(s.ai_messages)}
+          note={`Questions in 30 days · ${plural(s.ai_conversations, "chat", "chats")}`}
+          preview={
+            <VStack spacing="xs">
+              <Text font="label-sm">Daily allowance</Text>
+              {ai ? (
+                <>
+                  <Text font="caption" color="secondary">
+                    {ai.messages_used} of {ai.messages_limit} messages used
+                  </Text>
+                  <Meter
+                    surface="page"
+                    value={ai.messages_used}
+                    max={ai.messages_limit}
+                    label="Messages today"
+                    spoken={`${ai.messages_used} of ${ai.messages_limit} used`}
+                  />
+                </>
+              ) : (
+                <Text font="caption">No usage recorded</Text>
+              )}
+            </VStack>
+          }
+          details="Usage details"
+        >
+          <Text font="subhead">
+            Last question · <When iso={s.ai_last_at} />
+          </Text>
+          {ai ? (
+            <VStack spacing="md" className="pt-sm">
+              <Text font="subhead">
+                {ai.deeper_used} of {ai.deeper_limit} deeper answers used today
+              </Text>
+              <Meter
+                surface="page"
+                label="Deeper answers"
+                value={ai.deeper_used}
+                max={ai.deeper_limit}
+                spoken={`${ai.deeper_used} of ${ai.deeper_limit} used`}
+              />
+              <Text font="caption" color="secondary">
+                Resets <When iso={ai.resets_at} />
+              </Text>
+            </VStack>
+          ) : (
+            <EmptyState>No usage on record.</EmptyState>
+          )}
+        </MemberInsight>
+      ) : null}
+      <MemberInsight
         title="Notifications"
-        note={
-          <>
-            {status ? `${status} · ` : null}
-            {totals}
+        icon={<BellGlyph aria-hidden />}
+        value={count(pushes + mails)}
+        note={status ? `Sent in 30 days · ${status}` : "Sent in 30 days"}
+        preview={
+          <VStack spacing="xs">
+            <MeasurePreview
+              label="Sent in 30 days"
+              bars={[
+                { key: "push", label: "Push", value: pushes, text: count(pushes) },
+                { key: "email", label: "Email", value: mails, text: count(mails) },
+              ]}
+            />
             {failures ? (
-              <Text as="span" font="caption" color="danger">
-                {" "}
-                · {plural(failures, "recent failure", "recent failures")}
+              <Text font="caption" color="danger">
+                {plural(failures, "recent failure", "recent failures")}
               </Text>
             ) : null}
-          </>
+          </VStack>
         }
+        details="Delivery details"
       >
-        <Grid cols={2} spacing="md">
-          {[
-            {
-              label: "Push",
-              channels: push,
-              sampled: deliveries.length,
-              failures: failed,
-              recent: last ? streamLabel(last.stream, last.test) : null,
-              at: last?.sent_at ?? last?.due_at,
-            },
-            {
-              label: "Email",
-              channels: email,
-              sampled: emails.data?.length,
-              failures: emailsFailed,
-              recent: lastEmail ? emailName(lastEmail) : null,
-              at: lastEmail?.sent_at,
-            },
-          ].map((channel) => (
-            <VStack key={channel.label} spacing="xs" className="min-w-0 break-words">
-              <Text font="label">{channel.label}</Text>
-              {!paused ? <Text font="subhead">{said(channel.channels)}</Text> : null}
-              {channel.failures ? (
-                <Text font="caption" color="danger">
-                  {channel.failures} of the last {channel.sampled} failed
-                </Text>
-              ) : null}
-              {channel.at ? (
-                <Text font="caption" color="secondary">
-                  Last sent · {channel.recent}
-                  <br />
-                  <When iso={channel.at} />
-                </Text>
-              ) : null}
-            </VStack>
-          ))}
-        </Grid>
+        {[
+          {
+            label: "Push",
+            channels: push,
+            sampled: deliveries.length,
+            failures: failed,
+            recent: last ? streamLabel(last.stream, last.test) : null,
+            at: last?.sent_at ?? last?.due_at,
+          },
+          {
+            label: "Email",
+            channels: email,
+            sampled: emails.data?.length,
+            failures: emailsFailed,
+            recent: lastEmail ? emailName(lastEmail) : null,
+            at: lastEmail?.sent_at,
+          },
+        ].map((channel) => (
+          <VStack key={channel.label} spacing="xs" className="min-w-0 break-words">
+            <Text font="label">{channel.label}</Text>
+            {!paused ? <Text font="subhead">{said(channel.channels)}</Text> : null}
+            {channel.failures ? (
+              <Text font="caption" color="danger">
+                {channel.failures} of the last {channel.sampled} failed
+              </Text>
+            ) : null}
+            {channel.at ? (
+              <Text font="caption" color="secondary">
+                Last sent · {channel.recent}
+                <br />
+                <When iso={channel.at} />
+              </Text>
+            ) : null}
+          </VStack>
+        ))}
+
         <div>
           <Disclosure
             summary={
@@ -251,46 +311,7 @@ export async function MemberActivity({ id }: { id: string }) {
             </VStack>
           </Disclosure>
         </div>
-      </MemberSection>
-      <MemberSection
-        icon={<SparkleGlyph />}
-        title="Daily AI allowance"
-        note={
-          ai
-            ? `${ai.messages_used} of ${ai.messages_limit} messages used today`
-            : "No usage recorded"
-        }
-      >
-        {ai ? (
-          <VStack spacing="md" className="pt-sm">
-            {[
-              { label: "Messages", used: ai.messages_used, limit: ai.messages_limit },
-              { label: "Deeper answers", used: ai.deeper_used, limit: ai.deeper_limit },
-            ].map(({ label, used, limit }) => (
-              <VStack key={label} spacing="xs">
-                <HStack wrap>
-                  <Text font="label">{label}</Text>
-                  <Text font="subhead" color="secondary">
-                    {used} of {limit} used
-                  </Text>
-                </HStack>
-                <Meter
-                  surface="page"
-                  label={label}
-                  value={used}
-                  max={limit}
-                  spoken={`${used} of ${limit} used`}
-                />
-              </VStack>
-            ))}
-            <Text font="caption" color="secondary">
-              Resets <When iso={ai.resets_at} />
-            </Text>
-          </VStack>
-        ) : (
-          <EmptyState>No usage on record.</EmptyState>
-        )}
-      </MemberSection>
+      </MemberInsight>
     </>
   );
 }

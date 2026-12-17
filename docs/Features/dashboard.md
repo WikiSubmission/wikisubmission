@@ -126,17 +126,16 @@ filters as they were (`docs/Features/page-sheet.md`).
     Notifications off), ordered from its headings. The database finds, narrows, orders and
     counts (`member_directory`), and the role, the narrowing and the order are kept in the
     address. Nothing is edited in a row. A row opens the member's card with their religion and
-    community. Developers also see reported app versions and how many devices have push
-    enabled. The latest event and its local time sit above 30 days of reading, searches and
-    AI questions (`member-snapshot.tsx`, `member_snapshot`). Each figure shows the last date of that
-    activity. Activity details give the exact times, never what someone read, searched or
-    asked. Up to three devices appear as direct links. Longer lists open together. The
-    notification summary shows 30-day push and email totals and recent failures. Open it
-    for channel settings and delivery history. The daily AI allowance shows usage before
-    opening. Account details use the field registry
+    community. Developers see app versions and the last recorded event beside those
+    choices. The member overview uses the dashboard's figures and cards. Reading and
+    search, SubmissionAI and notifications show the last 30 days. Devices shows the most
+    recent device and how many have push enabled. Open a card's details to see the latest
+    times for each activity, daily AI limits, notification settings and delivery history,
+    or links to individual devices. The snapshot (`member-snapshot.tsx`, `member_snapshot`)
+    never shows what someone read, searched or asked. Account details use the field registry
     (`_frame/member-fields.tsx`). Permissions show a summary, with timelines for changes to
-    permissions and roles below. An admin
-    edits a fact through `set_member`, which refuses the last admin's demotion, an admin's own
+    permissions and roles below. An admin edits a fact through `set_member`, which refuses the
+    last admin's demotion, an admin's own
     role and a person ranked above the caller (`mayEdit`). Religion is a fact no one but the
     person changes (`set_religion`). A new piece of metadata is one registry entry, a column, and
     a key the function allows.

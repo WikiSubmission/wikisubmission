@@ -2,31 +2,27 @@ import "server-only";
 
 import {
   BookGlyph,
-  Card,
   ChevronGlyph,
-  Grid,
-  HistoryGlyph,
   HStack,
-  Metric,
+  MeasureTiles,
+  Meter,
   PhoneGlyph,
   Pill,
   Row,
-  SearchGlyph,
-  SparkleGlyph,
   Text,
   VStack,
 } from "@ws/ui";
 import { cache } from "react";
 import { authClient } from "../../../../lib/auth/server";
 import { APP_NAMES, appVersions } from "../../../../lib/dashboard/app-versions";
-import { count, plural } from "../../../../lib/format";
+import { count } from "../../../../lib/format";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
 import { agoWords } from "../../_frame/when";
 import { deviceHref } from "../../developer/notifications/links";
 import { DEVICE_COLUMNS, KIND_LABEL } from "../../developer/notifications/reads";
 
-import { MemberSection } from "./member-section";
+import { MemberInsight } from "./member-section";
 
 /** Time read as the shortest honest words: "45m", "3h 20m". */
 const spent = (seconds: number) => {
@@ -67,7 +63,7 @@ export const snapshotOf = cache(async (id: string) => {
 
 /** Prefer the account report. Older builds may have reported only through their device. */
 export async function MemberApps({ id }: { id: string }) {
-  const { s, list } = await snapshotOf(id);
+  const { s, list, activity } = await snapshotOf(id);
   if (!s) return null;
   const versions = appVersions(s.app).map((app) => `${APP_NAMES[app.platform]} ${app.version}`);
   const devices = new Set(
@@ -94,13 +90,14 @@ export async function MemberApps({ id }: { id: string }) {
       </VStack>
       <VStack spacing="xs">
         <Text font="caption" color="secondary">
-          Push notifications
+          Last seen
         </Text>
-        <Text font="label">
-          {s.devices
-            ? `On for ${s.devices_on} of ${plural(s.devices, "device", "devices")}`
-            : "No devices"}
-        </Text>
+        <Text font="label">{s.seen_at ? agoWords(s.seen_at) : "Never"}</Text>
+        {activity[0] ? (
+          <Text font="caption" color="secondary">
+            {activity[0].name} · <When iso={activity[0].at} />
+          </Text>
+        ) : null}
       </VStack>
     </>
   );
@@ -109,75 +106,41 @@ export async function MemberApps({ id }: { id: string }) {
 export async function MemberSnapshot({ id }: { id: string }) {
   const { s, activity } = await snapshotOf(id);
   if (!s) return null;
-  const latest = activity[0];
-  const volume = [
-    {
-      label: "Reading",
-      icon: <BookGlyph aria-hidden />,
-      value: spent(s.read_seconds),
-      at: s.read_last_at,
-    },
-    {
-      label: "Searches",
-      icon: <SearchGlyph aria-hidden />,
-      value: count(s.searches),
-      at: s.searched_at,
-    },
-    {
-      label: "AI questions",
-      icon: <SparkleGlyph aria-hidden />,
-      value: count(s.ai_messages),
-      at: s.ai_last_at,
-    },
-  ];
-  const fitLength = Math.max(...volume.map(({ value }) => value.length));
   return (
-    <Card>
-      <VStack spacing="md">
-        <HStack spacing="sm">
-          <HistoryGlyph aria-hidden color="secondary" className="shrink-0" />
-          <VStack spacing="xs">
-            <Text as="h3" font="heading">
-              {latest ? `Last seen ${agoWords(latest.at)}` : "No recorded activity"}
+    <MemberInsight
+      title="Reading and search"
+      icon={<BookGlyph aria-hidden />}
+      value={spent(s.read_seconds)}
+      note="Reading time in 30 days"
+      preview={
+        <MeasureTiles
+          label="Last 30 days"
+          bars={[
+            { key: "visits", value: s.visits, label: "Visits", text: count(s.visits) },
+            { key: "searches", value: s.searches, label: "Searches", text: count(s.searches) },
+          ]}
+        />
+      }
+      details="Last activity"
+    >
+      {activity.length ? (
+        activity.map(({ name, at }) => (
+          <HStack key={name} wrap spacing="xs">
+            <Text font="subhead">{name}</Text>
+            <Text font="caption" color="secondary">
+              <When iso={at} />
             </Text>
-            {latest ? (
-              <Text font="subhead" color="secondary">
-                {latest.name} · <When iso={latest.at} />
-              </Text>
-            ) : null}
-          </VStack>
-        </HStack>
-        <VStack spacing="md" className="border-t border-hairline-1 pt-md">
-          <Text as="h3" font="label">
-            Last 30 days
-          </Text>
-          <Grid cols={3} spacing="xs" className="grid-cols-3">
-            {volume.map(({ label, icon, value, at }) => (
-              <VStack key={label} spacing="xs" className="items-center text-center min-w-0">
-                {icon}
-                <div className="w-full">
-                  <Metric value={value} note={label} fitLength={fitLength} />
-                </div>
-                <Text font="caption" color="secondary">
-                  {at ? (
-                    <>
-                      Last <When iso={at} date />
-                    </>
-                  ) : (
-                    "Never"
-                  )}
-                </Text>
-              </VStack>
-            ))}
-          </Grid>
-        </VStack>
-      </VStack>
-    </Card>
+          </HStack>
+        ))
+      ) : (
+        <Text font="subhead">No recorded activity.</Text>
+      )}
+    </MemberInsight>
   );
 }
 
 export async function MemberPresence({ id }: { id: string }) {
-  const { s, list, activity } = await snapshotOf(id);
+  const { s, list } = await snapshotOf(id);
   if (!s) return null;
 
   const devices = list.map((d) => {
@@ -213,47 +176,47 @@ export async function MemberPresence({ id }: { id: string }) {
             <ChevronGlyph direction="right" aria-hidden />
           </HStack>
         }
+        wrap
         className="gap-xs py-sm pe-sm"
       />
     );
   });
-  const usage = [
-    s.visits ? plural(s.visits, "visit", "visits") : null,
-    s.ai_conversations ? plural(s.ai_conversations, "AI chat", "AI chats") : null,
-  ]
-    .filter(Boolean)
-    .join(" and ");
+  const latest = list[0];
   return (
-    <>
-      {activity.length || usage ? (
-        <MemberSection
-          icon={<HistoryGlyph />}
-          title="Activity details"
-          note={usage ? `${usage} in 30 days` : undefined}
-        >
-          <Grid cols={2} spacing="md" className="pt-sm">
-            {activity.map(({ name, at }) => (
-              <VStack key={name} spacing="xs">
-                <Text font="subhead">{name}</Text>
-                <Text font="caption" color="secondary">
-                  <When iso={at} />
+    <MemberInsight
+      title="Devices"
+      icon={<PhoneGlyph aria-hidden />}
+      value={count(s.devices)}
+      note={latest ? "Registered for notifications" : "No devices registered for notifications"}
+      preview={
+        latest ? (
+          <VStack spacing="xs">
+            <HStack wrap spacing="xs">
+              <Text font="label-sm" className="min-w-0 break-words">
+                {latest.label}
+              </Text>
+              {latest.app_version ? (
+                <Text font="caption" color="secondary" className="min-w-0 break-words">
+                  {latest.app_version}
                 </Text>
-              </VStack>
-            ))}
-          </Grid>
-        </MemberSection>
-      ) : null}
-      {devices.length > 3 ? (
-        <MemberSection
-          icon={<PhoneGlyph />}
-          title="Devices"
-          note={plural(devices.length, "device", "devices")}
-        >
-          <div className="-mx-md">{devices}</div>
-        </MemberSection>
-      ) : (
-        devices
-      )}
-    </>
+              ) : null}
+            </HStack>
+            <Text font="caption" color="secondary">
+              Push on for {s.devices_on} of {s.devices} {s.devices === 1 ? "device" : "devices"}
+            </Text>
+            <Meter
+              surface="page"
+              value={s.devices_on}
+              max={s.devices}
+              label="Push notifications"
+              spoken={`${s.devices_on} of ${s.devices} devices enabled`}
+            />
+          </VStack>
+        ) : null
+      }
+      details="Device details"
+    >
+      {devices.length ? <div className="-mx-md">{devices}</div> : null}
+    </MemberInsight>
   );
 }

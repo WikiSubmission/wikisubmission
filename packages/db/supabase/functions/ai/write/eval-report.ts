@@ -180,12 +180,15 @@ Then the general checks. Where one is found, quote the exact words that show it.
 
 Answer with the JSON object alone.`;
 
-/** A short mark of the brief's wording: a verdict keeps it, so a change of brief shows. */
-export const JUDGE_BRIEF = (() => {
+/** A number that is a text's own, the same on every run: a mark of a wording, or an order to draw in. */
+export function hashOf(text: string): number {
   let h = 5381;
-  for (const ch of JUDGE) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0;
-  return h.toString(16).padStart(8, "0");
-})();
+  for (const ch of text) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0;
+  return h;
+}
+
+/** A short mark of the brief's wording: a verdict keeps it, so a change of brief shows. */
+export const JUDGE_BRIEF = hashOf(JUDGE).toString(16).padStart(8, "0");
 
 /** The most of what the assistant read that the judge is given. */
 const READ_CHARS = 40_000;
@@ -266,7 +269,7 @@ export function scoreOf(c: EvalCase, row: Row, verdict?: Verdict): Score {
   return { musts, violations, pass: musts === 1 && violations.length === 0 };
 }
 
-const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 /** The value a share of the sorted list lies under: 0.5 the median. */
 export function quantile(xs: number[], q: number): number {
   if (!xs.length) return 0;
@@ -303,14 +306,28 @@ export interface Group {
   tools: number;
 }
 
-interface Scored {
+export interface Scored {
   c: EvalCase;
   row: Row;
   verdict?: Verdict;
   score: Score;
 }
 
-function groupOf(all: Scored[]): Group {
+/** Each answer with its case, its verdict and its score; an answer to a case no longer kept is left out. */
+export function scoredOf(cases: EvalCase[], rows: Row[], verdicts: Verdict[]): Scored[] {
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  const verdictOf = new Map(verdicts.map((v) => [v.id, v]));
+  const scored: Scored[] = [];
+  for (const row of rows) {
+    const c = byId.get(row.case);
+    if (!c) continue;
+    const verdict = verdictOf.get(row.id);
+    scored.push({ c, row, ...(verdict ? { verdict } : {}), score: scoreOf(c, row, verdict) });
+  }
+  return scored;
+}
+
+export function groupOf(all: Scored[]): Group {
   const answered = all.filter((s) => !s.row.error);
   const judgedRows = all.filter((s) => s.score.musts !== null);
   const firsts = answered.flatMap((s) => (s.row.first_ms === null ? [] : [s.row.first_ms / 1000]));
@@ -383,15 +400,7 @@ export function reportOf(
     judgedNow: number;
   },
 ): Report {
-  const byId = new Map(cases.map((c) => [c.id, c]));
-  const verdictOf = new Map(verdicts.map((v) => [v.id, v]));
-  const scored: Scored[] = [];
-  for (const row of rows) {
-    const c = byId.get(row.case);
-    if (!c) continue;
-    const verdict = verdictOf.get(row.id);
-    scored.push({ c, row, ...(verdict ? { verdict } : {}), score: scoreOf(c, row, verdict) });
-  }
+  const scored = scoredOf(cases, rows, verdicts);
   const of = (set: "open" | "held", mode: Mode) =>
     scored.filter((s) => s.c.set === set && s.row.mode === mode);
   const open = scored.filter((s) => s.c.set === "open");
@@ -487,7 +496,7 @@ export function reportOf(
   };
 }
 
-const percent = (share: number) => `${Math.round(share * 100)}%`;
+export const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 function groupLine(name: string, g: Group): string {
   if (!g.answers) return `| ${name} | 0 | | | | | | | | | |`;

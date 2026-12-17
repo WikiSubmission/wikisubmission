@@ -10,7 +10,10 @@
 // Quran, writes the document an editor reviews them in, and says what a run would cost. Two more
 // work over the answers a label already holds and write no new one: `--recheck` makes the code
 // checks again from the kept traces, asking no model, and `--rejudge` gives again each verdict
-// given under another brief or by another judge.
+// given under another brief or by another judge. Three more read kept answers and ask nothing
+// (eval-compare.ts): `--against=<label>` sets this label beside an earlier one, question by
+// question; `--sheet` writes the answers a person marks to check the judge; `--marks` reads the
+// marked sheet and says where the two differ.
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { VERSE_LANGUAGES, verseLanguageOf } from "../../_shared/contract/index.ts";
@@ -42,6 +45,14 @@ import {
   problemsIn,
   readTrace,
 } from "./eval-checks.ts";
+import {
+  comparisonOf,
+  comparisonPage,
+  judgeCheckOf,
+  type Kept,
+  marksOf,
+  sheetOf,
+} from "./eval-compare.ts";
 import {
   JUDGE,
   JUDGE_BRIEF,
@@ -79,6 +90,12 @@ export interface EvalOptions {
   recheck?: boolean;
   /** Judge again the answers the label holds whose verdict another brief or judge gave. */
   rejudge?: boolean;
+  /** An earlier label this one is set against, question by question. */
+  against?: string;
+  /** Write the sheet a person marks to check the judge, of this many open answers. */
+  sheet?: number;
+  /** Read the marked sheet, and say where the judge and the person differ. */
+  marks?: boolean;
 }
 
 const WIDTH = 4;
@@ -380,10 +397,60 @@ async function readReport(label: string): Promise<Report | null> {
   }
 }
 
+/** Every answer and verdict a label holds, the last verdict given for an answer standing. */
+async function keptOf(label: string): Promise<Kept> {
+  const dir = new URL(`${label}/`, await folder("eval"));
+  const rows = new Map<string, Row>();
+  const verdicts = new Map<string, Verdict>();
+  for (const name of ["results.jsonl", "held/results.jsonl"])
+    for (const row of await readLines<Row>(new URL(name, dir))) rows.set(row.id, row);
+  for (const name of ["judged.jsonl", "held/judged.jsonl"])
+    for (const v of await readLines<Verdict>(new URL(name, dir))) verdicts.set(v.id, v);
+  if (!rows.size) throw new Error(`${label} holds no answers.`);
+  return { label, rows: [...rows.values()], verdicts: [...verdicts.values()] };
+}
+
+/** What is read from kept answers alone: a comparison, the sheet to mark, the marks read back. */
+async function readKept(cases: EvalCase[], options: EvalOptions) {
+  const kept = await keptOf(options.label);
+  const dir = await folder(`eval/${options.label}`);
+  const write = async (name: string, page: string) => {
+    await Deno.writeTextFile(new URL(name, dir), page);
+    return new URL(name, dir).pathname;
+  };
+  if (options.against) {
+    const page = comparisonPage(comparisonOf(cases, await keptOf(options.against), kept));
+    console.log(page);
+    console.log(`comparison in ${await write(`against-${options.against}.md`, page)}`);
+  }
+  if (options.sheet) {
+    const file = new URL("marking.md", dir);
+    // A sheet already marked is a person's work: it is never written over.
+    const marked = marksOf(await Deno.readTextFile(file).catch(() => "")).length;
+    if (marked)
+      throw new Error(
+        `${file.pathname} holds marks for ${marked} answers: move it aside before writing another.`,
+      );
+    console.log(
+      `sheet to mark in ${await write("marking.md", sheetOf(cases, kept, options.sheet))}`,
+    );
+  }
+  if (options.marks) {
+    const sheet = await Deno.readTextFile(new URL("marking.md", dir)).catch(() => "");
+    const marks = marksOf(sheet);
+    if (!marks.length)
+      throw new Error(`No marks in ${new URL("marking.md", dir).pathname}: --sheet writes it.`);
+    const page = judgeCheckOf(cases, kept, marks);
+    console.log(page);
+    console.log(`the judge's check in ${await write("judge-check.md", page)}`);
+  }
+}
+
 /** Asks the test questions, checks and judges the answers, and writes the report. */
 export async function writeEval(db: Db, options: EvalOptions) {
   const { tally, label } = options;
   const file = await readCases();
+  if (options.against || options.sheet || options.marks) return await readKept(file.cases, options);
   const texts = await readTexts(db);
   const problems = problemsIn(
     file.cases,

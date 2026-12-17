@@ -42,7 +42,9 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   - `library/`: the AI library (`ai-library.md`). `writers/`: the writers (`writers.md`).
   - `write/`: `pnpm db ai:write`, one file a kind, sharing `common.ts`, with `run.ts` its entry;
     `packages/db/scripts/ai-write.sh` runs it. `eval.ts` asks the test questions, with what code
-    checks in `eval-checks.ts` and the judge, the scoring and the report in `eval-report.ts`.
+    checks in `eval-checks.ts`, the judge, the scoring and the report in `eval-report.ts`, and
+    two runs set side by side and the judge's check against a person's marks in
+    `eval-compare.ts`.
 - `packages/db/supabase/functions/_shared/contract/`: what the service and the web app say to
   each other, read by both (the web app as `@ws/db/contract`): the answer and its sources, the
   parts of a streamed answer, the error kinds, a library hit, the chat's bounds (`MAX_TURNS`,
@@ -324,7 +326,13 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     again from the kept traces and asks no model, so a check that is corrected costs nothing to
     apply. `--rejudge` gives again each verdict given under another wording of the judge's brief
     or by another judge; a verdict keeps a mark of its brief, and a report that mixes two says
-    so.
+    so. Three more read kept answers and ask no model. `--against=<label>` sets a run beside an
+    earlier one: a question counts once, as the mean of its runs, the two are paired question by
+    question, and a difference is called a change only where it is larger than twice its
+    standard error and at least eight questions carry it; held cases enter as totals alone.
+    `--sheet` writes about twenty open answers for a person to mark, one a question, without the
+    judge's verdicts, and `--marks` reads the marked sheet and lists where the person and the
+    judge differ, so the judge's brief is corrected before its verdicts are leaned on.
 - **Who may ask, and how much.** Every call carries the site's public anon key or a verified
   session. By default guests have 5 messages a day and a burst of 2 a minute; members have 30
   messages, including up to 5 deeper answers, and a burst of 5 a minute. One answer may be in

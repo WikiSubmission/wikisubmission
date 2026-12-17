@@ -8,8 +8,9 @@
 # kind leaves packages/db/.written/<kind>/*.sql for pnpm db prod:run.
 #
 # `--local` reads the local stack instead, with no production credential. `--plan` (today and
-# eval) and eval's `--recheck` without `--rejudge` ask no model, so they need no Anthropic or
-# OpenAI key, and with `--local` no key at all. `eval` asks the test questions of the chat and writes no SQL; `--questions=<file>` copies
+# eval), eval's `--recheck` without `--rejudge` and what only reads its kept answers
+# (`--against`, `--sheet`, `--marks`) ask no model, so they need no Anthropic or OpenAI key, and
+# with `--local` no key at all. `eval` asks the test questions of the chat and writes no SQL; `--questions=<file>` copies
 # its cases in from wherever they are kept, a path read from where pnpm was called.
 called_from=${INIT_CWD:-$PWD}
 . "$(dirname "$0")/lib.sh"
@@ -25,6 +26,7 @@ for arg in "$@"; do
     --plan) asks_model=false ;;
     --recheck) recheck=true ;;
     --rejudge) rejudge=true ;;
+    --against=* | --sheet | --sheet=* | --marks) asks_model=false ;;
     --questions=*) questions=${arg#--questions=} ;;
   esac
 done

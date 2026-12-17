@@ -50,6 +50,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -116,8 +117,8 @@ data class Study(
   /** Whether the work itself is played or drawn on the page, rather than only led to from it. */
   val shown: Boolean get() = hosted != null || pdf != null
 
-  /** Where the article's parts begin in the page's list: after the head, and the lead, the issue and the topics it has. */
-  val articleStart: Int get() = 1 + listOf(shown, !details?.articles.isNullOrEmpty(), topics.isNotEmpty()).count { it }
+  /** Where the article's parts begin in the page's list: after the head, and the lead and the issue it has. */
+  val articleStart: Int get() = 1 + listOf(shown, !details?.articles.isNullOrEmpty()).count { it }
 
   /** The files offered to download: every one kept, but the PDF read in place where nothing plays. */
   val downloads: List<WorkResource> get() = if (hosted == null) kept.filter { it.id != pdf?.id } else kept
@@ -148,9 +149,9 @@ data class Study(
 
 /**
  * A work of the Library, by its slug, as the iOS app's `WorkView` and the site's work page lead: the
- * title, its credit and year, its about; then the work itself, a recording played in the app's one
+ * title, its credit and year, its about, and its topics closing the head; then the work itself, a recording played in the app's one
  * player from the moment a citation names, a PDF read in place at the page a citation names and
- * whole from Open the PDF; then the actions; what an issue holds; its topics; the text where it was
+ * whole from Open the PDF; then the actions; what an issue holds; the text where it was
  * read from a page of prose, or a long work's contents; then what the Library knows of it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -341,6 +342,18 @@ fun WorkScreen(
               WorkHead(work, margin)
               // Where nothing is played or drawn here, its ways in stand under the title, as on the site.
               if (!found.shown) lead()
+              // Its topics close the head, each opening its own page: chips say what they are, so
+              // they carry no title.
+              if (found.topics.isNotEmpty()) {
+                val named = stringResource(R.string.lib_topics)
+                FlowRow(
+                  margin.semantics { contentDescription = named },
+                  horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+                  verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+                ) {
+                  for (topic in found.topics) GlassAction(topic.title, null, { open?.invoke(Route.Topic(topic.slug)) })
+                }
+              }
             }
           }
           if (found.shown) item(key = "lead") { lead() }
@@ -354,16 +367,6 @@ fun WorkScreen(
                       if (pdfFile != null) showsPdf = true
                     }
                   }
-                }
-              }
-            } }
-          }
-          if (found.topics.isNotEmpty()) {
-            item(key = "topics") { Section {
-              Column(margin, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-                RoleText(stringResource(R.string.lib_topics), WSTokens.Role.label, Modifier.semantics { heading() })
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-                  for (topic in found.topics) GlassAction(topic.title, null, { open?.invoke(Route.Topic(topic.slug)) })
                 }
               }
             } }

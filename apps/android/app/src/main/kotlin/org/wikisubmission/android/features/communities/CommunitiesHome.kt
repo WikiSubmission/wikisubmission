@@ -44,15 +44,17 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.Normalizer
 import java.util.Locale
 import org.wikisubmission.android.R
+import org.wikisubmission.android.app.TileLayout
+import org.wikisubmission.android.app.TileLayouts
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.BarSearchField
 import org.wikisubmission.android.design.BarSearchGlyph
-import org.wikisubmission.android.design.rememberBarSearch
-import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.CardShelf
 import org.wikisubmission.android.design.Chip
 import org.wikisubmission.android.design.Detents
@@ -66,6 +68,7 @@ import org.wikisubmission.android.design.Segmented
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.StackBar
+import org.wikisubmission.android.design.rememberBarSearch
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.account.LocalAccount
 import org.wikisubmission.android.features.practices.LocalCity
@@ -228,7 +231,7 @@ fun rememberGroups(reads: CommunityReads): List<OnlineCommunity> =
  * footnote closes it.
  */
 @Composable
-fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) -> Unit, onGroup: (String) -> Unit, onVerse: (VerseKey) -> Unit) {
+fun CommunitiesHome(reads: CommunityReads, layouts: TileLayouts, onBack: () -> Unit, onOpen: (String) -> Unit, onGroup: (String) -> Unit, onVerse: (VerseKey) -> Unit) {
   var tries by remember { mutableIntStateOf(0) }
   val load = rememberCommunities(reads, tries)
   val online = rememberGroups(reads)
@@ -239,6 +242,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
   var turned by rememberSaveable { mutableStateOf(setOf<String>()) }
   var directory by remember { mutableStateOf<String?>(null) }
   var listing by remember { mutableStateOf(false) }
+  val layout by layouts.layout.collectAsStateWithLifecycle()
   val list = rememberLazyListState()
   val search = rememberBarSearch { list.requestScrollToItem(0) }
   val folded by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
@@ -249,13 +253,17 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
       StackBar(
         onBack,
         title = { if (folded) RoleText(title, WSTokens.Role.label, maxLines = 1) },
-        actions = {
-          BarGlyph(R.drawable.list_glyph, stringResource(R.string.cm_all), enabled = load is Load.Ready) {
-            directory = null
-            listing = true
-          }
-          if (!search.open) BarSearchGlyph(search, stringResource(R.string.cm_search))
+        // The places as cards or as rows, as the site's Communities bar and the iOS app's toolbar
+        // offer them.
+        views = {
+          Segmented(
+            listOf(TileLayout.Grid to stringResource(R.string.grid), TileLayout.List to stringResource(R.string.list)),
+            layout,
+            layouts::set,
+            glyph = { if (it == TileLayout.Grid) R.drawable.grid_glyph else R.drawable.list_glyph },
+          )
         },
+        actions = if (search.open) null else ({ BarSearchGlyph(search, stringResource(R.string.cm_search)) }),
         below = if (!search.open) null else ({ BarSearchField(search, stringResource(R.string.cm_search_prompt)) }),
       )
     },
@@ -317,7 +325,7 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
               }
               item(key = "s$region") {
                 AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
-                  RegionShelves(items, ref, near, nearIds, own, onOpen)
+                  RegionShelves(items, ref, near, nearIds, own, rows = layout == TileLayout.List, onOpen)
                 }
               }
             }
@@ -342,7 +350,9 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
 /**
  * One region's places: within a country's own area a shelf of cards a country, named over its shelf
  * only where the region holds another; a region of many one shelf, each card saying its country.
- * Those within a drive lead. The way to every place in the region is the link in its sentence.
+ * Those within a drive lead. The way to every place in the region is the link in its sentence. As
+ * rows (`rows`), each shelf is its places' rows under the same name, as the sheet of every community
+ * sets them.
  */
 @Composable
 private fun RegionShelves(
@@ -351,6 +361,7 @@ private fun RegionShelves(
   near: List<Community>,
   nearIds: Set<String>,
   own: String?,
+  rows: Boolean,
   onOpen: (String) -> Unit,
 ) {
   val close = near.filter { c -> items.any { it.id == c.id } }
@@ -363,7 +374,13 @@ private fun RegionShelves(
     for ((name, row) in shelves) {
       Column(Modifier.padding(bottom = WSTokens.Space.xs), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         if (ownArea && shelves.size > 1) RoleText(name, WSTokens.Role.label, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2)
-        PlaceShelf(row, ref, nearIds, own, named = !ownArea, onOpen)
+        if (rows) {
+          Column {
+            for (listed in Community.listed(row, ref.vicinities)) PlaceLine(listed, nearIds, own, named = !ownArea, onOpen)
+          }
+        } else {
+          PlaceShelf(row, ref, nearIds, own, named = !ownArea, onOpen)
+        }
       }
     }
   }
@@ -437,31 +454,40 @@ fun CommunitySearch(
             ) { turned = if (open) turned + id else turned - id }
           }
         }
-        if (open) items(Community.listed(items, ref.vicinities), key = { "l$id" + it.id }) { listed ->
-          when (listed) {
-            is Community.Listed.One -> {
-              val c = listed.community
-              SearchLine(c.picture, c.city, if (named) c.countryName else c.state, c.id in near, c.id == own) { pick(c.id) }
-            }
-            is Community.Listed.Several -> {
-              val m = listed.members
-              SearchLine(
-                listed.vicinity.picture ?: m.firstNotNullOfOrNull { it.picture },
-                listed.vicinity.title,
-                Community.vicinityWhere(m),
-                m.any { it.id in near },
-                m.any { it.id == own },
-              ) { pick(if (m.size == 1) m[0].id else listed.vicinity.id) }
-            }
-          }
-        }
+        if (open) items(Community.listed(items, ref.vicinities), key = { "l$id" + it.id }) { listed -> PlaceLine(listed, near, own, named, pick) }
       }
     }
   }
 }
 
+/**
+ * A place as a row, in the sheet of every community and on Communities as rows: its picture, its
+ * city or its vicinity's name with where it is beneath, and the seal for the reader's own or Nearby.
+ * `named`, in a region of many countries, says its country where it would say its state. A vicinity
+ * of one place opens that place itself.
+ */
 @Composable
-private fun SearchLine(picture: String?, title: String, place: String, near: Boolean, yours: Boolean, open: () -> Unit) {
+private fun PlaceLine(listed: Community.Listed, near: Set<String>, own: String?, named: Boolean, open: (String) -> Unit) {
+  when (listed) {
+    is Community.Listed.One -> {
+      val c = listed.community
+      PlaceLine(c.picture, c.city, if (named) c.countryName else c.state, c.id in near, c.id == own) { open(c.id) }
+    }
+    is Community.Listed.Several -> {
+      val m = listed.members
+      PlaceLine(
+        listed.vicinity.picture ?: m.firstNotNullOfOrNull { it.picture },
+        listed.vicinity.title,
+        Community.vicinityWhere(m),
+        m.any { it.id in near },
+        m.any { it.id == own },
+      ) { open(if (m.size == 1) m[0].id else listed.vicinity.id) }
+    }
+  }
+}
+
+@Composable
+private fun PlaceLine(picture: String?, title: String, place: String, near: Boolean, yours: Boolean, open: () -> Unit) {
   Row(
     Modifier.fillMaxWidth().rowPress(onClick = open).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),

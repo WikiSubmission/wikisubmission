@@ -744,7 +744,7 @@ private fun NavGraphBuilder.communities(app: WikiSubmissionApp, nav: NavControll
   val onOpen: (String) -> Unit = { nav.show(Route.Community(it)) }
   val onGroup: (String) -> Unit = { nav.navigate(OnlineGroupPage(it)) }
   composable<CommunityList> {
-    VerseHost(app, nav) { onVerse -> CommunitiesHome(app.communities, onBack = { nav.popBackStack() }, onOpen, onGroup, onVerse) }
+    VerseHost(app, nav) { onVerse -> CommunitiesHome(app.communities, app.communityLayouts, onBack = { nav.popBackStack() }, onOpen, onGroup, onVerse) }
   }
   composable<CommunityOne> { entry ->
     val id = entry.toRoute<CommunityOne>().id

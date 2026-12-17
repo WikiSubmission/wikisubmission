@@ -1,7 +1,6 @@
 package org.wikisubmission.android.app
 
 import kotlinx.coroutines.flow.drop
-import org.wikisubmission.android.features.topics.TopicLayouts
 import org.wikisubmission.android.features.topics.TopicReads
 import android.app.Activity
 import android.app.Application
@@ -75,7 +74,11 @@ class WikiSubmissionApp : Application() {
   lateinit var days: DayVerses
   lateinit var daily: DailyReads
   lateinit var topics: TopicReads
-  lateinit var topicLayouts: TopicLayouts
+  lateinit var topicLayouts: TileLayouts
+    private set
+
+  /** How Communities shows its places: cards, or rows. */
+  lateinit var communityLayouts: TileLayouts
     private set
 
   /** The Library's reads. */
@@ -191,6 +194,7 @@ class WikiSubmissionApp : Application() {
     recent.reset()
     ordering.reset()
     topicLayouts.reset()
+    communityLayouts.reset()
     history.signedOut()
     city.reset()
     notifications.reset()
@@ -226,7 +230,8 @@ class WikiSubmissionApp : Application() {
     favorites = Favorites(store, scope)
     recent = RecentReads(store)
     ordering = SuraOrdering(store)
-    topicLayouts = TopicLayouts(store)
+    topicLayouts = TileLayouts(store, "topics_view")
+    communityLayouts = TileLayouts(store, "communities_view")
     settings = ReaderSettings(store)
     // History in a file of its own, written as a visit grows, which would otherwise rewrite the
     // rest of what the phone keeps each time. The searches Search kept before it are taken in once.

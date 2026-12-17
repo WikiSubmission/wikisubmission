@@ -44,10 +44,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
+import org.wikisubmission.android.app.TileLayout
+import org.wikisubmission.android.app.TileLayouts
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.BarSearchField
 import org.wikisubmission.android.design.BarSearchGlyph
-import org.wikisubmission.android.design.rememberBarSearch
 import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
@@ -60,6 +61,7 @@ import org.wikisubmission.android.design.Segmented
 import org.wikisubmission.android.design.StackBar
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.android.design.ToneTile
+import org.wikisubmission.android.design.rememberBarSearch
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.search.SearchQuery
 import org.wikisubmission.tokens.WSTokens
@@ -184,7 +186,7 @@ fun TopicRow(subject: Subject, line: String?, onClick: () -> Unit) {
  * field for the reader to send. A tap opens a subject's page.
  */
 @Composable
-fun TopicsScreen(topics: TopicReads, layouts: TopicLayouts, onBack: () -> Unit, onTopic: (String) -> Unit, onAsk: (String) -> Unit) {
+fun TopicsScreen(topics: TopicReads, layouts: TileLayouts, onBack: () -> Unit, onTopic: (String) -> Unit, onAsk: (String) -> Unit) {
   var tries by remember { mutableIntStateOf(0) }
   val load by produceState<Load<List<Subject>>>(Load.Waiting, tries) { value = Load.of { topics.subjects() } }
   // Read beside the list, never holding it up.
@@ -202,12 +204,12 @@ fun TopicsScreen(topics: TopicReads, layouts: TopicLayouts, onBack: () -> Unit, 
         onBack,
         title = { RoleText(stringResource(R.string.topics), WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1) },
         views = {
-          val names = mapOf(TopicLayout.Grid to stringResource(R.string.grid), TopicLayout.List to stringResource(R.string.list))
+          val names = mapOf(TileLayout.Grid to stringResource(R.string.grid), TileLayout.List to stringResource(R.string.list))
           Segmented(
-            TopicLayout.entries.map { it to names.getValue(it) },
+            TileLayout.entries.map { it to names.getValue(it) },
             layout,
             layouts::set,
-            glyph = { if (it == TopicLayout.Grid) R.drawable.grid_glyph else R.drawable.list_glyph },
+            glyph = { if (it == TileLayout.Grid) R.drawable.grid_glyph else R.drawable.list_glyph },
           )
         },
         actions = if (search.open) null else ({ BarSearchGlyph(search, stringResource(R.string.find_a_topic)) }),
@@ -223,7 +225,7 @@ fun TopicsScreen(topics: TopicReads, layouts: TopicLayouts, onBack: () -> Unit, 
         EmptyState(stringResource(R.string.no_topic_matches), Modifier.padding(bars).padding(horizontal = margin, vertical = WSTokens.Space.md)) {
           PrimaryAction(stringResource(R.string.ask_submission_ai), { onAsk(SearchQuery.askTopic(typed)) }, glyph = R.drawable.sparkle_glyph, small = true)
         }
-      } else if (layout == TopicLayout.Grid) {
+      } else if (layout == TileLayout.Grid) {
         val gap = WSTokens.Space.sm
         LazyVerticalGrid(
           GridCells.Fixed(2),

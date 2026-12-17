@@ -8,11 +8,12 @@ struct FrontSubjectsTests {
     (0..<count).map { LibraryAPI.Topic(slug: "t\($0)", title: "T\($0)", positions: 1, works: 0) }
   }
 
-  @Test func aFullShelfStandsInTwoRowsInOrder() {
+  @Test func aFullShelfStandsInThreeRowsInOrder() {
     let columns = SubjectWall.columns(FrontSubjects.count)
-    #expect(columns.count == 24)
-    #expect(columns.map { $0[0] } == Array(0..<24))
-    #expect(columns.map { $0[1] } == Array(24..<48))
+    #expect(columns.count == 16)
+    #expect(columns.map { $0[0] } == Array(0..<16))
+    #expect(columns.map { $0[1] } == Array(16..<32))
+    #expect(columns.map { $0[2] } == Array(32..<48))
   }
 
   @Test func everySubjectHasOnePlace() {
@@ -21,9 +22,10 @@ struct FrontSubjectsTests {
     }
   }
 
-  @Test func tooFewForTwoRowsStandInOne() {
+  @Test func tooFewForARowStandInFewer() {
     #expect(SubjectWall.columns(11).allSatisfy { $0.count == 1 })
     #expect(SubjectWall.columns(12).allSatisfy { $0.count == 2 })
+    #expect(SubjectWall.columns(18).allSatisfy { $0.count == 3 })
   }
 
   @Test func onlyAWordWiderThanTheTileBreaks() {

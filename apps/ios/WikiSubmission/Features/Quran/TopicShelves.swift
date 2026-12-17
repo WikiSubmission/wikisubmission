@@ -64,16 +64,16 @@ final class FrontSubjects {
   }
 }
 
-/// Subjects as small tiles in two rows that swipe as one, as the site's `SubjectWall` with
-/// `compact`: in order along the first row and then the second, one row where there are too few
-/// for two. Each tile is its tone alone, the tone by its place in the rows, and opens its topic's
+/// Subjects as small tiles in three rows that swipe as one, as the site's `SubjectWall` with
+/// `compact`: in order along the first row, then the second and the third, fewer rows where there
+/// are too few to fill them. Each tile is its tone alone, the tone by its place in the rows, and opens its topic's
 /// page (`TopicView`). With no subjects it stands as blank tiles in the quiet fill.
 struct SubjectWall: View {
   let subjects: [LibraryAPI.Topic]
   @Environment(Router.self) private var router
 
-  private nonisolated static let rows = 2
-  /// The fewest a row holds before the tiles stand in two.
+  private nonisolated static let rows = 3
+  /// The fewest a row holds before the tiles stand in another.
   private nonisolated static let leastARow = 6
 
   /// Where each subject stands: the columns in order, each the places in it from the top.

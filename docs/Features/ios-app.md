@@ -39,7 +39,7 @@ routes and differences:
   (`TodayRow`): the Quran tab's own cards, a little lower, and last the Recent row from History
   (`RecentShelf`), as Search holds it. While Chapters shows, the chips end on the
   suras' order. Communities shows the person's own
-  area first (`Community.byNearness`). Topics is the directory's first 48 subjects in two rows of
+  area first (`Community.byNearness`). Topics is the directory's first 48 subjects in three rows of
   small tiles (`SubjectWall`), its heading the way to the directory, its shuffle a new 48 from all
   of it; the book's Explore chip sets its random 48 the same way. Both stand on one read
   (`FrontSubjects`). The foot (`AboutSection`) is the work's card, which opens the
@@ -514,7 +514,7 @@ Not tried on a device:
 ## Decisions
 
 - 2026-12-16: At the owner's request, Explore holds Topics between Communities and the Library, as
-  the site's home does, and the book's Explore chip takes its smaller tiles in two rows, where it
+  the site's home does, and the book's Explore chip takes its smaller tiles in three rows, where it
   had three rows of larger ones. View all stays under the chip's tiles. A word wider than a tile
   breaks at a syllable (`hyphenated(within:font:)`), as on the site: the smaller tile cut it at
   any letter. The Quran tab's and Search's grids are as they were.

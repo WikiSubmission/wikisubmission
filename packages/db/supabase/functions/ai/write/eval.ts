@@ -479,12 +479,18 @@ export async function writeEval(db: Db, options: EvalOptions) {
       return row && !row.error && !verdicts.has(item.id) ? [{ item, row }] : [];
     });
     console.log(`${toJudge.length} answers to judge`);
+    let refused = 0;
     judgeFailed = await pool(
       toJudge,
       WIDTH,
       async ({ item, row }) => {
         const c = byId.get(row.case);
         if (!c) return;
+        if (refused >= LOST_IN_A_ROW) {
+          const why = `${refused} verdicts in a row failed, so the judging stopped rather than press on the organization's limit`;
+          console.error(why);
+          throw new CeilingReached(tally, why);
+        }
         // An answer written by an earlier run is judged from its kept trace.
         const evidence =
           evidenceOf.get(item.id) ??
@@ -497,7 +503,14 @@ export async function writeEval(db: Db, options: EvalOptions) {
               ) as { request?: unknown }
             ).request,
           ).evidence;
-        const verdict = await judge(c, row, evidence, texts, judgeModel, tally);
+        let verdict: Verdict;
+        try {
+          verdict = await judge(c, row, evidence, texts, judgeModel, tally);
+          refused = 0;
+        } catch (error) {
+          refused++;
+          throw error;
+        }
         verdicts.set(item.id, verdict);
         await appendLine(fileIn(dir, c, "judged.jsonl"), verdict);
       },

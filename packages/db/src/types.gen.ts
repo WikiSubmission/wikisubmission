@@ -359,6 +359,20 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"app_action_counts": {
+                  Row: {
+                    "activity": string,"day": string,"platform": string,"signed_in": number,"signed_out": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activity": string,"day": string,"platform": string,"signed_in"?: number,"signed_out"?: number
+                  }
+                  Update: {
+                    "activity"?: string,"day"?: string,"platform"?: string,"signed_in"?: number,"signed_out"?: number
+                  }
+                  Relationships: [
+
+                  ]
                 },"app_activity_counts": {
                   Row: {
                     "day": string,"gap": number,"platform": string,"signed_in": number,"signed_out": number
@@ -2000,6 +2014,11 @@ isOneToOne: false
 "apns_addresses_known":
 { Args: { "p_addresses": (string)[] }; Returns: string[]
                            },
+"app_action_days":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "activity": string,"day": string,"platform": string,"signed_in": number,"signed_out": number
+            }[]
+                           },
 "app_activity":
 { Args: Record<PropertyKey, never>; Returns: {
               "day": string,"days": number,"platform": string,"returning_installs": number,"signed_in": number,"signed_out": number
@@ -2158,6 +2177,9 @@ isOneToOne: false
                            },
 "contribution_within":
 { Args: { "p_concern": string,"p_scope": string }; Returns: (string)[]
+                           },
+"count_app_action":
+{ Args: { "p_activity": string,"p_platform": string,"p_signed_in": boolean }; Returns: number
                            },
 "count_app_open":
 { Args: { "p_gap": number,"p_platform": string,"p_signed_in": boolean }; Returns: number

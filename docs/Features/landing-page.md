@@ -32,9 +32,8 @@ scriptures' own words, and the app.
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
   is chosen, on the suras' order (`SuraOrderButton`, a row's `control`), choosing what the row
   beneath holds: every sura, each a row with its number over its painting (four rows), or the introduction and the appendices as quiet cards of their title and opening words beside a small painting (`DocumentShelf`);
-  or the subjects, every kind mixed in one wall of three rows under View all, a
-  shelf's name with its chevron leading to every subject as cards (`SubjectWall`), as the app's
-  Explore sets it, each tile its tone alone (`plain`), with no geometry. The rows are drawn on the server, so every link is in the
+  or Explore, with 48 random subjects in the same two rows of compact tiles as Topics.
+  The grid button opens the full directory. The rows are drawn on the server, so every link is in the
   page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: the languages (`LanguagesButton`, "EN · FA", raising the languages sheet), first as on the Quran front and in the app; Bookmarks; Random (`RandomVerseButton`); then Recently read. The section closes, under SubmissionAI, on the Quran front's day row
   (`QuranHead`), the same height as on the Quran front page. Last, Recent
   (`QuranRecent`), a shelf of low cards as the app's Explore and the Quran front hold it, nothing while History is empty.

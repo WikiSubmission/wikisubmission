@@ -179,7 +179,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
                     id: "explore",
                     label: "Explore",
                     icon: <GridGlyph />,
-                    row: withActions(<SubjectWall subjects={drawn} />),
+                    row: withActions(<SubjectWall subjects={drawn} compact />),
                     control: (
                       <GlyphLink
                         href={topicsHref(plainState)}

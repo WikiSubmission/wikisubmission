@@ -8,7 +8,7 @@ import {
   recentLibrary,
   type WsClient,
 } from "@ws/db";
-import { Band, Bands, Grid, Page, PageHeader, Pagination, Text, TileLink, VStack } from "@ws/ui";
+import { Band, Bands, Grid, Page, PageHeader, Pagination, Text, VStack } from "@ws/ui";
 import { redirect } from "next/navigation";
 import { drawSubjects, TopicShelf } from "../../../components/book-shelves";
 import { WorkCard } from "../../../components/library/work-card";
@@ -17,7 +17,7 @@ import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { LIBRARY_LEDE } from "../../../content/library";
 import { RECENTLY_ADDED } from "../../../content/shelves";
 import { publicLibrary } from "../../../lib/library";
-import { librarySectionTone, shelfLook } from "../../../lib/library/labels";
+import { shelfLook } from "../../../lib/library/labels";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
 import { getTopicsOrNone } from "../../../lib/quran/topics";
@@ -87,58 +87,26 @@ export default async function LibraryPage({
             })),
           })),
         );
-        // How many works the section holds, for its door.
-        const count = leaves.reduce((n, l) => n + (counts[l.id] ?? 0), 0);
-        return { section, rows, count };
+        return { section, rows };
       }),
     ),
   ]);
   const held = shown.filter((s) => s.rows.length);
-  // How many stripes stand before the sections: the doors, and what is new where anything is.
-  const lead = recent.length ? 2 : 1;
+  // How many stripes stand before the sections: what is new, where anything is.
+  const lead = recent.length ? 1 : 0;
   return (
     <Page header={<PageHeader title="Library" lede={LIBRARY_LEDE} />} backdrop="shelves">
       <JsonLd page={meta} />
-      {/* The page in alternating stripes: the doors, what is new, then a stripe a section. */}
+      {/* The page in alternating stripes: what is new, then a stripe a section. */}
       <Bands>
-        <Band index={0}>
-          {/* The sections as doors in their tones, each with how many works it holds, as the
-            app's Library opens. */}
-          {/* A grid across the measure, two to a row on a phone, rather than a shelf: four doors fit
-            the page, and a shelf's narrower tiles broke a long name ("International") mid-word. */}
-          {held.length ? (
-            <Grid as="nav" aria-label="Sections" cols={4} base={2} spacing="sm">
-              {held.map(({ section, count }) => (
-                <TileLink
-                  key={section.id}
-                  seed={section.slug}
-                  tone={librarySectionTone(section.slug)}
-                  intensity="fill"
-                  // The tone alone: the shelves drawn above are the page's picture.
-                  plain
-                  href={`/library/${section.slug}`}
-                  aria-label={`${section.title}, ${count} ${count === 1 ? "work" : "works"}`}
-                  className="flex-col gap-sm justify-between"
-                >
-                  <Text as="span" font="heading">
-                    {section.title}
-                  </Text>
-                  <Text as="span" font="numeral" className="self-end tabular-nums">
-                    {count}
-                  </Text>
-                </TileLink>
-              ))}
-            </Grid>
-          ) : null}
-        </Band>
         {recent.length ? (
-          <Band index={1}>
+          <Band index={0}>
             <ShelfRow level="section" title={RECENTLY_ADDED} works={recent} />
           </Band>
         ) : null}
         {held.length ? (
           held.map(({ section, rows }, index) => (
-            // Each section a stripe after the doors and what is new, alternating.
+            // Each section a stripe after what is new, alternating.
             <Band key={section.id} index={index + lead}>
               {section.series.length ? (
                 <VStack as="section" spacing="lg" aria-labelledby={`library-${section.slug}`}>

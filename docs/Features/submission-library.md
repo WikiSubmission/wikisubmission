@@ -162,9 +162,10 @@ choice. A work's address names no section, so its page tells the bar (`work-plac
 Bookmarks, is a page search (`search.md`): it opens the site's search panel with the section in
 view as its scope ("Search Books").
 
-The Library opens on the shelves drawing on the site and in the app. Below it are the sections
-as tiles in their tones, with no lines (the shelves above are the page's picture), each with how
-many works it holds. On the website the tiles fit their contents. Recently Added shows the last
+The Library opens on the shelves drawing on the site and in the app. In the apps the sections
+stand below it as tiles in their tones, with no lines (the shelves above are the page's picture),
+each with how many works it holds; the site has no such tiles, its bar choosing among the
+sections. Recently Added shows the last
 twelve works added to listed shelves. Each section heading opens its section. A
 series' name opens the whole series. `?q=` on the site finds across every shelf (`libraryFound`).
 
@@ -302,5 +303,7 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the site's Library front lost the section tiles with their
+  counts and opens on Recently Added. The apps keep theirs for now.
 - 2026-12-16: At the owner's request, a recording's card swells under the pointer and its picture
   is lit there, as the Library's other cards are.

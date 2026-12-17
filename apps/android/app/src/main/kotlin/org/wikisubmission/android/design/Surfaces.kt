@@ -1,5 +1,7 @@
 package org.wikisubmission.android.design
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
@@ -37,7 +40,8 @@ import org.wikisubmission.tokens.color
  * A card, the shape every content surface takes: the site's `card-surface` and the iOS app's
  * glass card, drawn as the site draws it, since Android has no Liquid Glass. The frost over the
  * page, a sheen falling from the top edge, a rim of light along it, a hairline round it, and the
- * card's small lift. `tint` lays a live state over it, as the wash on a verse picked.
+ * card's small lift. `tint` lays a live state over it, as the wash on a verse picked,
+ * coming in quickly and letting go slowly.
  *
  * The card sits on the page, so the page is laid under its frost: the frost alone would let the
  * lift show through it, where the site's shadow stays outside the box.
@@ -50,7 +54,12 @@ fun Modifier.glassSurface(radius: Dp = WSTokens.Radius.card, tint: Tone? = null)
   val frost = c.cardFrost.color
   val sheen = c.cardSheen.color
   val rim = c.cardRim.color
-  val wash = tint?.color
+  val wash by
+    animateColorAsState(
+      tint?.color ?: c.accentWash.color.copy(alpha = 0f),
+      tween(if (tint == null) WSTokens.Motion.Duration.turn else WSTokens.Motion.Duration.settle),
+      label = "tint",
+    )
   return dropShadow(
       shape,
       Shadow(
@@ -66,7 +75,7 @@ fun Modifier.glassSurface(radius: Dp = WSTokens.Radius.card, tint: Tone? = null)
         drawRect(frost)
         // The sheen reaches 45% of the way down, as the site's gradient does.
         drawRect(Brush.verticalGradient(0f to sheen, SHEEN_REACH to Color.Transparent))
-        if (wash != null) drawRect(wash)
+        if (wash.alpha > 0f) drawRect(wash)
         // The rim: the shape's top edge, a hairline deep, where the shape moved down by it does
         // not reach.
         val below = Path().apply { addPath(outline, Offset(0f, WSTokens.hairline.toPx())) }

@@ -99,6 +99,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -370,6 +371,8 @@ private fun SuraPage(
   // Landed once: a turn of the screen keeps the reader's own place, not the link's.
   val visits = LocalVisits.current
   var landed by rememberSaveable(land) { mutableStateOf(false) }
+  // The verse just landed on, washed for a moment so the eye finds it, as on iOS.
+  var arrived by remember(land) { mutableStateOf<Int?>(null) }
   val top = with(LocalDensity.current) { (bars.calculateTopPadding() + WSTokens.Space.sm).roundToPx() }
   LaunchedEffect(land) {
     if (landed || land == null) return@LaunchedEffect
@@ -382,6 +385,9 @@ private fun SuraPage(
     list.scrollToItem(index + 1, -top)
     visits?.noteVerse(VerseKey(verses.first().chapter, land))
     landed = true
+    arrived = land
+    delay(WSTokens.Motion.Duration.pause.toLong())
+    arrived = null
   }
 
   // The verse recited, where it is this sura's (its Basmalah verse 0): washed as it is reached and
@@ -482,7 +488,7 @@ private fun SuraPage(
       // alone is, one's Arabic met the next one's translation.
       val block = if (beside.isEmpty()) inset else inset.padding(bottom = WSTokens.Space.lg)
       itemsIndexed(paragraphs, key = { _, p -> "p${p.first}-${p.verses.last().number}" }) { index, paragraph ->
-        val marked = (chosen ?: setOfNotNull(picked)) + setOfNotNull(live)
+        val marked = (chosen ?: setOfNotNull(picked, arrived)) + setOfNotNull(live)
         val opens = index == 0 || paragraph.subtitle != null
         val own = @Composable {
           BookParagraph(
@@ -533,7 +539,7 @@ private fun SuraPage(
           VerseBody(
             verse,
             Modifier.fillMaxWidth()
-              .glassSurface(tint = if ((chosen?.contains(verse.number) ?: (picked == verse.number)) || live == verse.number) WSTokens.Color.accentWash else null)
+              .glassSurface(tint = if ((chosen?.contains(verse.number) ?: (picked == verse.number || arrived == verse.number)) || live == verse.number) WSTokens.Color.accentWash else null)
               .combinedClickable(onLongClick = { if (chosen == null) held = verse.number }) { tap(verse.number) }
               .padding(WSTokens.Space.md),
             words = words[verse.number].orEmpty(),

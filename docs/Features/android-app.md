@@ -324,6 +324,8 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-16: As on iOS, a verse a link lands on is washed for a moment, in Verses and in Reading;
+  it had no mark. A card's tint eases in and lets go (`glassSurface`) where it had switched.
 - 2026-12-16: As on iOS: first launch asks for the city unless the one kept follows this phone and
   still may (`City.asked`), what Android allows is read again as the app comes to the front, a
   permission given in the system's settings registers the phone then, and Ready lists the

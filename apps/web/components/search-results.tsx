@@ -74,10 +74,9 @@ interface DirectHits {
 
 /**
  * Every match of the words in the whole book, a set per kind: suras by name, verses, subtitles,
- * footnotes, and the introduction and appendices, each set as it is in the book (a verse under its
- * key, a subtitle in the accent, a footnote small and italic opening on its key, a document in the
- * book's voice, its matches collated under its title), a verse whole, a long note or passage as
- * the sentences around what matched, and beneath each its place and its one link. One set shows at a time, chosen by a row
+ * footnotes, and the introduction and appendices, each in the one card every result takes (a
+ * verse, a subtitle or a footnote under its key and sura, a document's matches collated under its
+ * title), a verse whole, a long note or passage as the sentences around what matched. One set shows at a time, chosen by a row
  * of filters above them, beneath the overview where there is one, with their counts and the order,
  * which names the set, so no title over it repeats the name; under a staged search that row is the
  * search's own, and the choice comes from ResultFilterContext. Each set says when it holds only the closest of more, and offers
@@ -282,6 +281,7 @@ export function SearchResults({
                 key={h.key}
                 kind="verse"
                 head={h.key}
+                detail={suraOf(h)}
                 actions={
                   selecting ? (
                     <SelectToggle verseKey={h.key} text={plainWords(h.text)} />
@@ -300,7 +300,7 @@ export function SearchResults({
                 href={at(h)}
                 label={`${RESULT_ACTIONS.sura}: verse ${h.key}`}
               >
-                <ResultExcerpt reference={suraOf(h)} {...fromTranslation}>
+                <ResultExcerpt {...fromTranslation}>
                   <MarkedText text={h.text} highlight={words} footnoteMark={FOOTNOTE_MARK} />
                 </ResultExcerpt>
               </ResultItem>
@@ -324,6 +324,7 @@ export function SearchResults({
                 key={`${h.key} ${h.text}`}
                 kind="subtitle"
                 head={h.key}
+                detail={`Subtitle · ${suraOf(h)}`}
                 actions={
                   selecting ? null : (
                     <ResultMenu
@@ -336,7 +337,7 @@ export function SearchResults({
                 href={at(h)}
                 label={`${RESULT_ACTIONS.sura}: the subtitle at ${h.key}`}
               >
-                <ResultExcerpt reference={`Subtitle · ${suraOf(h)}`} {...fromTranslation}>
+                <ResultExcerpt {...fromTranslation}>
                   <Highlight text={h.text} words={words} />
                 </ResultExcerpt>
               </ResultItem>
@@ -354,12 +355,13 @@ export function SearchResults({
           count={counts.footnotes}
         >
           <ResultList {...fromTranslation}>
-            {/* One verse may carry several footnotes that all match, so the key alone collides. A
-                footnote names its verse in its own first words, as the book prints it. */}
+            {/* One verse may carry several footnotes that all match, so the key alone collides. */}
             {ordered(result.footnotes.items).map((h) => (
               <ResultItem
                 key={`${h.key} ${h.text}`}
                 kind="footnote"
+                head={h.key}
+                detail={`Footnote · ${suraOf(h)}`}
                 actions={
                   selecting ? null : (
                     <ResultMenu
@@ -372,8 +374,8 @@ export function SearchResults({
                 href={at(h)}
                 label={`${RESULT_ACTIONS.sura}: the footnote to ${h.key}`}
               >
-                <ResultExcerpt reference={`Footnote · ${suraOf(h)}`} {...fromTranslation}>
-                  *{h.key} <Highlight text={excerpt(h.text, words, 6, 32)} words={words} />
+                <ResultExcerpt {...fromTranslation}>
+                  <Highlight text={excerpt(h.text, words, 6, 32)} words={words} />
                 </ResultExcerpt>
               </ResultItem>
             ))}

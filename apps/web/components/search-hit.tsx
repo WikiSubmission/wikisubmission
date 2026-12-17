@@ -128,13 +128,12 @@ function cardLink(place: SearchPlace, state: ReaderState, title: string, action:
 }
 
 /**
- * One source found, as one result, set as that source is where it lives (ResultKind), each of its
- * places beneath its title with its own place and its own link: a verse under its key, or its
- * footnote, when that is what matched, as the book prints a footnote, since the two have different
- * authors though the index keeps them together; the introduction or an appendix under its title,
- * each passage with its page; a recording under its name and glyph, each passage played from its
- * minute; a newsletter under its masthead and issue, a book under its title and author, each with
- * its page; a blog post under its headline and blog. The kind is read from what was found, so
+ * One source found, as one result in the one card every kind takes (`ResultItem`), each of its
+ * places beneath its title with its own link: a verse under its key and sura, or its footnote,
+ * when that is what matched, which says so, since the two have different authors though the index
+ * keeps them together; the introduction or an appendix under its title; a recording under its
+ * name, each passage played from its minute; a newsletter under its masthead and issue, a book
+ * under its title and author, each with its page; a blog post under its headline and blog. The kind is read from what was found, so
  * another blog or book needs nothing here.
  */
 function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
@@ -150,6 +149,8 @@ function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
     return at.note || shown.note ? (
       <ResultItem
         kind="footnote"
+        head={first.locator}
+        detail={`Footnote · ${hit.title}`}
         actions={menu}
         {...cardLink(first, state, `Footnote, ${hit.title}`, RESULT_ACTIONS.sura)}
       >
@@ -158,15 +159,15 @@ function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
           state={state}
           title={`Footnote, ${hit.title}`}
           action={RESULT_ACTIONS.sura}
-          reference={`Footnote · ${hit.title}`}
         >
-          *{first.locator} {marked(matchWindow(shown.text.replace(OPENING_KEY, "")))}
+          {marked(matchWindow(shown.text.replace(OPENING_KEY, "")))}
         </Excerpt>
       </ResultItem>
     ) : (
       <ResultItem
         kind="verse"
         head={first.locator}
+        detail={hit.title}
         actions={
           selecting ? (
             <SelectToggle verseKey={key} text={plainWords(shown.text)} />
@@ -184,13 +185,7 @@ function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
         }
         {...cardLink(first, state, hit.title, RESULT_ACTIONS.sura)}
       >
-        <Excerpt
-          place={first}
-          state={state}
-          title={hit.title}
-          action={RESULT_ACTIONS.sura}
-          reference={hit.title}
-        >
+        <Excerpt place={first} state={state} title={hit.title} action={RESULT_ACTIONS.sura}>
           {marked(shown.text)}
         </Excerpt>
       </ResultItem>
@@ -261,12 +256,11 @@ function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
       </ResultItem>
     );
   if (at.from === "newsletter")
-    // "Submitters Perspective, May 1986": the masthead and its issue on one line, as a dateline.
     return (
       <ResultItem
         kind="issue"
         actions={menu}
-        head={hit.title.replace(", ", " · ")}
+        head={hit.title}
         {...cardLink(first, state, hit.title, RESULT_ACTIONS.newsletter)}
       >
         {places(RESULT_ACTIONS.newsletter)}
@@ -278,7 +272,7 @@ function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
         kind="book"
         actions={menu}
         head={hit.title}
-        credit={hit.credit ? `By ${hit.credit}` : undefined}
+        detail={hit.credit ? `By ${hit.credit}` : undefined}
         {...cardLink(first, state, hit.title, RESULT_ACTIONS.book)}
       >
         {places(RESULT_ACTIONS.book)}
@@ -289,7 +283,7 @@ function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
       kind="post"
       actions={menu}
       head={hit.title}
-      credit={hit.credit}
+      detail={hit.credit}
       {...cardLink(first, state, hit.title, RESULT_ACTIONS.article)}
     >
       {places(RESULT_ACTIONS.article)}

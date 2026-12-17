@@ -69,11 +69,10 @@ export function useOverview(query: string, scope: ScopeId, enabled = true): Over
 }
 
 /**
- * The overview above a search's results, as a card: a few lines with Show more beneath them for
- * the rest, its sources, Ask a follow-up, which raises the chat over this page on the search and
- * its answer, in the same scope. The search shows it immediately when ready with results; a late
- * answer waits behind Show AI overview. One the service judges not
- * useful, or one that never came, shows nothing at all.
+ * The overview of a search's results, as a card: a few lines with Show more beneath them for the
+ * rest, its sources, Ask a follow-up, which raises the chat over this page on the search and its
+ * answer, in the same scope. One the service judges not useful, or one that never came, shows
+ * nothing at all.
  */
 export function OverviewCard({
   answer,
@@ -143,18 +142,22 @@ export function OverviewCard({
   );
 }
 
-/** The overview on its own, over a page with no staged search (a search in one sura). */
-export function AiOverview({
-  query,
-  scope,
-  state,
-}: {
-  query: string;
-  scope: ScopeId;
-  state: ReaderState;
-}) {
-  const { answer } = useOverview(query, scope);
-  return answer ? (
-    <OverviewCard answer={answer} query={query} scope={scope} state={state} unfold />
-  ) : null;
+/** The overview's card while it is being written beside the results: its name over its lines. */
+export function OverviewWriting() {
+  return (
+    <VStack className="card-surface rounded-card p-md">
+      <HStack spacing="xs">
+        <SparkleGlyph color="tertiary" />
+        <Text as="span" font="label-sm" color="secondary">
+          AI overview
+        </Text>
+      </HStack>
+      <VStack spacing="xs">
+        {["w-full", "w-11/12", "w-full", "w-2/3"].map((width, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: four fixed lines
+          <span key={i} className={`skeleton block h-icon-sm rounded-control ${width}`} />
+        ))}
+      </VStack>
+    </VStack>
+  );
 }

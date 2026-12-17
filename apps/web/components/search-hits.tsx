@@ -46,7 +46,7 @@ import {
 import { useScopes } from "../lib/search/scopes-context";
 import type { NamedTopic } from "../lib/search/topics-named";
 import type { OwnSet } from "../lib/search/types";
-import { OverviewCard, useOverview } from "./ai-overview";
+import { OverviewCard, OverviewWriting, useOverview } from "./ai-overview";
 import { WorkCard } from "./library/work-card";
 import {
   type FilterOption,
@@ -351,10 +351,10 @@ function Status({
  * A search done in front of the reader, the same on the site's results page and in the Quran's
  * sheet. Beneath the query, its status: how the query was read and the search under way, each
  * ticked as it is done. The results wait until the search is in and, for a moment more, for the
- * overview (OVERVIEW_GRACE_MS), then show whole, the steps giving way to them; an
- * overview that comes later unfolds into place, and one with nothing to say never shows. The
- * results are shown one set at a time, chosen by a row of filters beneath the overview, which stands
- * over every set: Best matches first, with the suras the query names and the closest results
+ * overview (OVERVIEW_GRACE_MS), then show whole, the steps giving way to them, from the page's
+ * leading edge with the overview beside them (over them on a phone); one that comes later keeps its
+ * place there while it is written, and one with nothing to say gives it back. The results are
+ * shown one set at a time, chosen by a row of filters over both: Best matches first, with the suras the query names and the closest results
  * (under Everything, the closest of every body together); then,
  * under Everything, each body of material that answered, with the way to all of it; then whatever
  * the page has of its own (the Quran's complete word search, `own`), which reads the choice from
@@ -477,6 +477,9 @@ export function StagedSearch({
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts its sections afresh
   useEffect(() => setWhole({}), [query, scope]);
 
+  // The overview stands beside the results, or is being written there.
+  const beside = overview.answer !== null || !overview.settled;
+
   const retry = () => {
     setFailed(false);
     setHits(null);
@@ -570,6 +573,21 @@ export function StagedSearch({
         ...own.map((t) => ({ id: t.id, label: t.label, opens: true })),
       ];
 
+  // The works the query names lead a Library section; under Everything the closest results do, and
+  // the works follow them under their title.
+  const after = scope === EVERYTHING && Boolean(hits?.length);
+  const named = works.length ? (
+    <div className={after ? "pt-lg" : "pb-lg"}>
+      <ResultSection id="results-works" title="Works" surface={surface} bare={!after}>
+        <Grid cols={2} base={1} lg={beside ? 2 : 3} spacing="md" className="auto-rows-fr">
+          {works.map((w) => (
+            <WorkCard key={w.id} work={w} look={shelfLook(works)} />
+          ))}
+        </Grid>
+      </ResultSection>
+    </div>
+  ) : null;
+
   return (
     <>
       <Status
@@ -588,16 +606,6 @@ export function StagedSearch({
       {revealed ? null : <SearchingPlaces places={places} landed={done} />}
       {revealed ? (
         <>
-          {overview.answer ? (
-            // It heads every set, over the filters, so choosing one never moves the row.
-            <OverviewCard
-              answer={overview.answer}
-              query={query}
-              scope={scope}
-              state={state}
-              unfold={!withResults.current}
-            />
-          ) : null}
           {filters ? (
             <>
               <div ref={anchor} className="results-anchor" />
@@ -605,171 +613,181 @@ export function StagedSearch({
               <nav
                 ref={row}
                 aria-label="Show"
-                // Even within, as the word search's own row is, and its gap to the results outside
-                // it the same as the overview's above: room under the chips sat inside the bar and
-                // none beneath it, and a larger step either side stranded the row between them.
-                className={`results-bar mb-md flex items-center gap-xs py-sm${overview.answer ? "" : " sheet-lead"}`}
+                className="results-bar sheet-lead mb-md flex items-center gap-xs py-sm"
               >
                 {filters}
               </nav>
             </>
           ) : null}
-          {/* The filter names what is shown, so no set has a title in sight. */}
-          <div className="enter" data-in-context hidden={!showBest}>
-            {works.length ? (
-              <div className="pb-lg">
-                <ResultSection id="results-works" title="Works" surface={surface} bare>
-                  <Grid cols={2} base={1} lg={3} spacing="md" className="auto-rows-fr">
-                    {works.map((w) => (
-                      <WorkCard key={w.id} work={w} look={shelfLook(works)} />
-                    ))}
-                  </Grid>
-                </ResultSection>
-              </div>
-            ) : null}
-            {topics.length ? (
-              <div className="pb-lg">
-                <ResultSection id="results-topics" title="Topics" surface={surface} bare>
-                  <List>
-                    {topics.map((t) => (
-                      <Row
-                        key={t.slug}
-                        title={t.title}
-                        meta={TOPIC_KINDS[t.kind]}
-                        href={topicHref(state, t.slug)}
-                      />
-                    ))}
-                  </List>
-                </ResultSection>
-              </div>
-            ) : null}
-            {suras.length ? (
-              <div className="pb-lg">
-                <ResultSection id="results-suras" title="Suras" surface={surface} bare>
-                  <List>
-                    {suras.map((c) => (
-                      <Row
-                        key={c.number}
-                        leading={c.number}
-                        title={c.title}
-                        meta={c.transliterated}
-                        trailing={c.verses}
-                        href={suraHref(state, c.number)}
-                      />
-                    ))}
-                  </List>
-                </ResultSection>
-              </div>
-            ) : null}
-            {failed ? (
-              <div className="pb-lg">
-                <EmptyState action={<Button onClick={retry}>{TRY_AGAIN}</Button>}>
-                  {searchFailed(found.length > 0)}
-                  {found.length ? (
-                    <>
-                      <br />
-                      The matches of the words are in their own filters.
-                    </>
-                  ) : null}
-                </EmptyState>
-              </div>
-            ) : null}
-            {hits?.length && surface === "sheet" && state.primary !== "english" ? (
-              <Text font="caption" className="pb-sm">
-                The closest matches are from the English library.
-              </Text>
-            ) : null}
-            {hits?.length && scope === EVERYTHING && bodies.length > 1 ? (
-              // Under Everything, the closest result leads alone, then each body of material with
-              // its best few and the way to the rest of its set, so a search reads by kind.
-              <VStack spacing="lg">
-                {top ? (
-                  <ResultSection id="results-top" title="Top match" surface={surface}>
-                    <Hits hits={[top]} state={state} />
-                  </ResultSection>
-                ) : null}
-                {bodies.map(([id, items]) => {
-                  const rest = items.filter((h) => h !== top).slice(0, BODY_PREVIEW);
-                  if (!rest.length) return null;
-                  return (
-                    <ResultSection
-                      key={id}
-                      id={`results-preview-${id}`}
-                      title={titleOf(scopes, id)}
-                      surface={surface}
-                    >
-                      <VStack spacing="sm">
-                        <Hits hits={rest} state={state} />
-                        {items.length > rest.length + (items.includes(top as SearchHit) ? 1 : 0) ||
-                        holdsMore(items) ? (
-                          <MoreLink
-                            as="button"
-                            type="button"
-                            onClick={() => {
-                              choose(id);
-                              land();
-                            }}
-                          >
-                            All of {titleOf(scopes, id)}
-                          </MoreLink>
-                        ) : null}
-                      </VStack>
-                    </ResultSection>
-                  );
-                })}
-              </VStack>
-            ) : hits?.length ? (
-              <ResultSection
-                id={`results-${scope}`}
-                title={title ?? scopeIn(scopes, scope).label}
-                surface={surface}
-                bare
-              >
-                <Hits
-                  hits={scope === EVERYTHING ? ranked.slice(0, BEST_COUNT) : scopeOrder(hits)}
+          <div className="results-layout">
+            {/* Beside every set on a wide page. On a phone it stands over the best matches alone, so
+              a set chosen opens on its own first result. */}
+            {overview.answer ? (
+              <aside className={showBest ? "results-aside" : "results-aside max-md:hidden"}>
+                <OverviewCard
+                  answer={overview.answer}
+                  query={query}
+                  scope={scope}
                   state={state}
+                  unfold={!withResults.current}
                 />
-                {scope !== EVERYTHING && !count && hits.length >= SEARCH_LIMIT ? (
-                  <Text font="caption" className="pt-sm">
-                    {closestOf(SEARCH_LIMIT)}
+              </aside>
+            ) : !overview.settled && !nothing ? (
+              <aside aria-hidden className="results-aside max-md:hidden">
+                <OverviewWriting />
+              </aside>
+            ) : null}
+            <div className="min-w-0">
+              {/* The filter names what is shown, so no set has a title in sight. */}
+              <div className="enter" data-in-context hidden={!showBest}>
+                {after ? null : named}
+                {topics.length ? (
+                  <div className="pb-lg">
+                    <ResultSection id="results-topics" title="Topics" surface={surface} bare>
+                      <List>
+                        {topics.map((t) => (
+                          <Row
+                            key={t.slug}
+                            title={t.title}
+                            meta={TOPIC_KINDS[t.kind]}
+                            href={topicHref(state, t.slug)}
+                          />
+                        ))}
+                      </List>
+                    </ResultSection>
+                  </div>
+                ) : null}
+                {suras.length ? (
+                  <div className="pb-lg">
+                    <ResultSection id="results-suras" title="Suras" surface={surface} bare>
+                      <List>
+                        {suras.map((c) => (
+                          <Row
+                            key={c.number}
+                            leading={c.number}
+                            title={c.title}
+                            meta={c.transliterated}
+                            trailing={c.verses}
+                            href={suraHref(state, c.number)}
+                          />
+                        ))}
+                      </List>
+                    </ResultSection>
+                  </div>
+                ) : null}
+                {failed ? (
+                  <div className="pb-lg">
+                    <EmptyState action={<Button onClick={retry}>{TRY_AGAIN}</Button>}>
+                      {searchFailed(found.length > 0)}
+                      {found.length ? (
+                        <>
+                          <br />
+                          The matches of the words are in their own filters.
+                        </>
+                      ) : null}
+                    </EmptyState>
+                  </div>
+                ) : null}
+                {hits?.length && surface === "sheet" && state.primary !== "english" ? (
+                  <Text font="caption" className="pb-sm">
+                    The closest matches are from the English library.
                   </Text>
                 ) : null}
-              </ResultSection>
-            ) : null}
-          </div>
-          {bodies.map(([id, items]) => {
-            const all = whole[id];
-            const shown = Array.isArray(all) ? all : items;
-            return (
-              <div key={id} className="enter" data-in-context hidden={chosen !== id}>
-                <ResultSection
-                  id={`results-${id}`}
-                  title={titleOf(scopes, id)}
-                  surface={surface}
-                  bare
-                >
-                  <VStack spacing="sm">
-                    <Hits hits={shown} state={state} />
-                    {Array.isArray(all) && all.length >= SEARCH_LIMIT ? (
+                {hits?.length && scope === EVERYTHING && bodies.length > 1 ? (
+                  // Under Everything, the closest result leads alone, then each body of material with
+                  // its best few and the way to the rest of its set, so a search reads by kind.
+                  <VStack spacing="lg">
+                    {top ? (
+                      <ResultSection id="results-top" title="Top match" surface={surface}>
+                        <Hits hits={[top]} state={state} />
+                      </ResultSection>
+                    ) : null}
+                    {bodies.map(([id, items]) => {
+                      const rest = items.filter((h) => h !== top).slice(0, BODY_PREVIEW);
+                      if (!rest.length) return null;
+                      return (
+                        <ResultSection
+                          key={id}
+                          id={`results-preview-${id}`}
+                          title={titleOf(scopes, id)}
+                          surface={surface}
+                        >
+                          <VStack spacing="sm">
+                            <Hits hits={rest} state={state} />
+                            {items.length >
+                              rest.length + (items.includes(top as SearchHit) ? 1 : 0) ||
+                            holdsMore(items) ? (
+                              <MoreLink
+                                as="button"
+                                type="button"
+                                onClick={() => {
+                                  choose(id);
+                                  land();
+                                }}
+                              >
+                                All of {titleOf(scopes, id)}
+                              </MoreLink>
+                            ) : null}
+                          </VStack>
+                        </ResultSection>
+                      );
+                    })}
+                  </VStack>
+                ) : hits?.length ? (
+                  <ResultSection
+                    id={`results-${scope}`}
+                    title={title ?? scopeIn(scopes, scope).label}
+                    surface={surface}
+                    bare
+                  >
+                    <Hits
+                      hits={scope === EVERYTHING ? ranked.slice(0, BEST_COUNT) : scopeOrder(hits)}
+                      state={state}
+                    />
+                    {scope !== EVERYTHING && !count && hits.length >= SEARCH_LIMIT ? (
                       <Text font="caption" className="pt-sm">
                         {closestOf(SEARCH_LIMIT)}
                       </Text>
                     ) : null}
-                    <BodyMore id={id} all={all} query={query} state={state} surface={surface} />
-                  </VStack>
-                </ResultSection>
+                  </ResultSection>
+                ) : null}
+                {after ? named : null}
               </div>
-            );
-          })}
-          {/* The page's own sets read the filter from here; with none of them chosen they show
+              {bodies.map(([id, items]) => {
+                const all = whole[id];
+                const shown = Array.isArray(all) ? all : items;
+                return (
+                  <div key={id} className="enter" data-in-context hidden={chosen !== id}>
+                    <ResultSection
+                      id={`results-${id}`}
+                      title={titleOf(scopes, id)}
+                      surface={surface}
+                      bare
+                    >
+                      <VStack spacing="sm">
+                        <Hits hits={shown} state={state} />
+                        {Array.isArray(all) && all.length >= SEARCH_LIMIT ? (
+                          <Text font="caption" className="pt-sm">
+                            {closestOf(SEARCH_LIMIT)}
+                          </Text>
+                        ) : null}
+                        <BodyMore id={id} all={all} query={query} state={state} surface={surface} />
+                      </VStack>
+                    </ResultSection>
+                  </div>
+                );
+              })}
+              {/* The page's own sets read the filter from here; with none of them chosen they show
               nothing, and with none found there is nothing of theirs to show. */}
-          {children && filtering ? (
-            <div className="enter" hidden={showBest || bodies.some(([id]) => id === chosen)}>
-              <ResultFilterContext.Provider value={{ filter: chosen, order }}>
-                {children}
-              </ResultFilterContext.Provider>
+              {children && filtering ? (
+                <div className="enter" hidden={showBest || bodies.some(([id]) => id === chosen)}>
+                  <ResultFilterContext.Provider value={{ filter: chosen, order }}>
+                    {children}
+                  </ResultFilterContext.Provider>
+                </div>
+              ) : null}
             </div>
-          ) : null}
+          </div>
         </>
       ) : null}
     </>

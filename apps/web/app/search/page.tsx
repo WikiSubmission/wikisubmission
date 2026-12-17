@@ -135,7 +135,6 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
   if (query)
     return (
       <Page
-        width="narrow"
         backdrop="meridians"
         // At least the screen's height, so the footer stays below while the search runs.
         className="min-h-svh pb-section-lg"

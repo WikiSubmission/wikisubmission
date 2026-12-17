@@ -1866,11 +1866,6 @@
     padding-top: var(--spacing-md);
     border-top: var(--spacing-hairline) solid var(--color-hairline-1);
   }
-  /* A printed source's head (an appendix, an issue's masthead), in small capitals as the book sets its heads. */
-  .result-head-caps {
-    font-variant-caps: all-small-caps;
-    letter-spacing: 0.08em;
-  }
 }
 
 /*
@@ -1985,6 +1980,25 @@
  */
   .page-sheet-content .shell-gutter {
     padding-inline: var(--spacing-md);
+  }
+  /*
+   * A page that is found through rather than read (`data-sheet-wide`, a search's results) takes the
+   * bar's own width and margins in place of the reading column's, so it starts at the leading edge
+   * the bar does.
+   */
+  .page-sheet[data-presentation="page"] .page-sheet-content:has([data-sheet-wide]) {
+    max-width: calc(var(--container-max-width) + var(--spacing-page-margin) * 2);
+  }
+  .page-sheet[data-presentation="page"] .shell-gutter:has(> [data-sheet-wide]) {
+    padding-inline: var(--spacing-page-margin);
+  }
+  @variant md {
+    .page-sheet[data-presentation="page"] .page-sheet-content:has([data-sheet-wide]) {
+      max-width: calc(var(--container-max-width) + var(--spacing-desk-margin) * 2);
+    }
+    .page-sheet[data-presentation="page"] .shell-gutter:has(> [data-sheet-wide]) {
+      padding-inline: var(--spacing-desk-margin);
+    }
   }
   /* A shelf in a sheet runs to the sheet's edges by that same inset, never past them. */
   .page-sheet-content .shelf-row {

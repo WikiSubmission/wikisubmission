@@ -1,5 +1,6 @@
 import { Chip, Rail, SearchGlyph, VStack } from "@ws/ui";
 import type { CSSProperties } from "react";
+import { OverviewWriting } from "./ai-overview";
 
 /** A place the search looks in, as its chip will name it once the search is in. */
 export interface SearchingPlace {
@@ -13,9 +14,9 @@ export interface SearchingPlace {
 
 /** The lines a placeholder result is drawn with: its name, then its words, each a share shorter. */
 const LINES = [
-  ["w-1/2", "w-full", "w-5/6"],
-  ["w-2/5", "w-full", "w-3/4"],
-  ["w-3/5", "w-11/12", "w-2/3"],
+  ["w-1/4", "w-full", "w-5/6"],
+  ["w-1/3", "w-full", "w-3/4"],
+  ["w-2/5", "w-11/12", "w-2/3"],
 ] as const;
 
 /**
@@ -23,7 +24,8 @@ const LINES = [
  * searched a chip pulsing in turn, a wave across the row; once the search is in, each settles to
  * what its filter will say (Best matches its count, a body its magnifier) and a place that found
  * nothing leaves, so the row the results bring is the one already standing. Beneath it, three
- * results' shapes with a light passing over them, which the results take the place of. Said to a
+ * results' cards with a light passing over their lines, and the overview's beside them on a wide
+ * page, which the results and the overview take the place of. Said to a
  * screen reader by the status beside it, not by these.
  */
 export function SearchingPlaces({ places, landed }: { places: SearchingPlace[]; landed: boolean }) {
@@ -45,18 +47,23 @@ export function SearchingPlaces({ places, landed }: { places: SearchingPlace[]; 
           ))}
         </Rail>
       </div>
-      <VStack spacing="lg">
-        {LINES.map((widths) => (
-          <VStack key={widths.join(" ")} spacing="xs">
-            {widths.map((w, i) => (
-              <span
-                key={w}
-                className={`skeleton block rounded-control ${i === 0 ? "h-icon-md" : "h-icon-sm"} ${w}`}
-              />
-            ))}
-          </VStack>
-        ))}
-      </VStack>
+      <div className="results-layout">
+        <div className="results-aside max-md:hidden">
+          <OverviewWriting />
+        </div>
+        <VStack spacing="sm">
+          {LINES.map((widths) => (
+            <VStack key={widths.join(" ")} spacing="sm" className="card-surface rounded-card p-md">
+              {widths.map((w, i) => (
+                <span
+                  key={w}
+                  className={`skeleton block rounded-control ${i === 0 ? "h-icon-md" : "h-icon-sm"} ${w}`}
+                />
+              ))}
+            </VStack>
+          ))}
+        </VStack>
+      </div>
     </div>
   );
 }

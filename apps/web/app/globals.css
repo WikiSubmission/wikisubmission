@@ -35,6 +35,40 @@
   .results-anchor {
     scroll-margin-top: var(--spacing-hit);
   }
+  /* A search's results from the page's leading edge, with the overview, where there is one, beside
+     them: on a phone it stands over them, and wider it holds still at the trailing side as they
+     scroll, so it never pushes the first result down the page. Taller than the window it scrolls
+     on its own, with room around it for its card's lift. */
+  .results-layout {
+    --results-top: var(--spacing-hit);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--spacing-md);
+  }
+  [data-sheet-body] .results-layout {
+    --results-top: 0rem;
+  }
+  .results-bar ~ .results-layout {
+    --results-bar: var(--spacing-hit-lg);
+  }
+  @variant md {
+    .results-layout:has(> .results-aside) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    }
+    .results-aside {
+      order: 1;
+      position: sticky;
+      top: calc(var(--results-top) + var(--results-bar, 0rem));
+      max-height: calc(100dvh - var(--spacing-hit) * 4 - var(--spacing-hit-lg) * 2);
+      margin: calc(-1 * var(--spacing-md));
+      padding: var(--spacing-md);
+      overflow-y: auto;
+      scrollbar-width: none;
+      /* Its foot fades within the room around it, so a long overview is not cut straight across. */
+      mask-image: linear-gradient(to top, transparent, black var(--spacing-lg));
+    }
+  }
   /* A set's mark after its name in the filters: a magnifier that turns to a filled check once the
      set is chosen, the one giving way to the other in place. */
   .filter-mark {

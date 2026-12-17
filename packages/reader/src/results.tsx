@@ -13,28 +13,14 @@ import {
 import { createContext, type ReactNode, useContext } from "react";
 
 /**
- * What a result is, which decides how its words are set: as its source is where it lives. A verse
- * as the reader shows it; a subtitle in the accent, as the reader heads a section; a footnote small
- * and italic; the introduction or an appendix in the book's voice under a head in small capitals; a
- * minute of a recording as a transcript; a page of a newsletter under its masthead; a page of a
- * book under its title and author; a blog post under its headline.
+ * What a result is, which decides its glyph and the face of its words: a verse in the reader's own
+ * face, a footnote slanted as the reader slants one, and everything else as plain text. The card
+ * around them is one card for every kind.
  */
 export type ResultKind =
   "verse" | "subtitle" | "footnote" | "document" | "recording" | "issue" | "book" | "post";
 
 const KindContext = createContext<ResultKind>("verse");
-
-/** The face an excerpt of each kind is set in. */
-const FACE: Record<ResultKind, "verse" | "reading" | "body" | "subhead"> = {
-  verse: "verse",
-  subtitle: "subhead",
-  footnote: "subhead",
-  document: "reading",
-  recording: "body",
-  issue: "body",
-  book: "body",
-  post: "body",
-};
 
 /** The glyph a result's head leads with, so a run of mixed results reads by kind at a glance. */
 const GLYPH: Record<ResultKind, ReactNode> = {
@@ -69,19 +55,18 @@ export function ResultList({
 }
 
 /**
- * One search result, a card of glass read top down: what it is (a verse's key, a document's
- * title, a recording's name) after the glyph of its kind, who wrote it when that matters (a book's
- * author, an article's blog) in the second ink beneath, and then what it found, one passage or
- * several from the same source parted by hairlines, each with where it is. With `href` the whole
- * card opens its first place, a chevron at the head's trailing end saying so (an arrow out for
- * another site), as the app's cards do; a later place opens with a press on its own words
- * (`ResultExcerpt`'s `href`). Each kind is set as its source is (ResultKind); the passages take
- * the item's kind.
+ * One search result, a card of glass read top down, the same for every kind: what it is (a verse's
+ * key, a document's title, a recording's name) after the glyph of its kind, and on the same line
+ * in the second ink where it belongs or who wrote it (its sura, "Footnote", a book's author, an
+ * article's blog); then what it found, one passage or several from the same source parted by
+ * hairlines. With `href` the whole card opens its first place, a chevron at the head's trailing
+ * end saying so (an arrow out for another site), as the app's cards do; a later place opens with a
+ * press on its own words (`ResultExcerpt`'s `href`).
  */
 export function ResultItem({
   kind = "verse",
   head,
-  credit,
+  detail,
   glyph,
   actions,
   href,
@@ -91,15 +76,12 @@ export function ResultItem({
 }: {
   kind?: ResultKind;
   /** What it is: "2:255", "Appendix 17, Death", "Audio #41". It wraps; it is never cut short. */
-  head?: ReactNode;
-  /** Who wrote it, beneath the head: a book's author, an article's blog. */
-  credit?: ReactNode;
+  head: ReactNode;
+  /** Beside the head: a verse's sura, a book's author, an article's blog. */
+  detail?: ReactNode;
   /** Before the head, a gap apart, centered on its first line; the kind's own by default. */
   glyph?: ReactNode;
-  /**
-   * At the head's trailing end, or beside the first words where there is no head (a footnote):
-   * a verse's check while verses are being chosen, else the result's menu.
-   */
+  /** At the head's trailing end: a verse's check while verses are chosen, else its menu. */
   actions?: ReactNode;
   /** Where the card opens: its first place. */
   href?: string | undefined;
@@ -110,7 +92,6 @@ export function ResultItem({
   /** One ResultExcerpt or more. */
   children: ReactNode;
 }) {
-  const caps = kind === "document" || kind === "issue";
   // The card's link, stretched over it, the controls inside standing above it.
   const opens = href ? (
     <LinkElement
@@ -137,55 +118,44 @@ export function ResultItem({
         data-kind={kind}
       >
         {opens}
-        {head ? (
-          <div className="flex items-start gap-xs">
-            <div className="flex min-w-0 flex-1 flex-col">
-              <Text
-                as="h3"
-                font={kind === "document" ? "reading" : kind === "post" ? "heading" : "label"}
-                color="primary"
-                {...(caps ? {} : { weight: "semibold" as const })}
-                className={cn(
-                  "flex items-start gap-xs",
-                  caps ? "result-head-caps" : "tabular-nums",
-                )}
-              >
-                {/* A line of the head's own height, empty but for a zero-width space, so the glyph
-                  centers on the first line however many the head wraps to. */}
-                <span aria-hidden className="flex shrink-0 items-center text-ink-3">
-                  {"\u200b"}
-                  {glyph ?? GLYPH[kind]}
-                </span>
-                <span className="min-w-0">{head}</span>
-              </Text>
-              {credit ? (
-                <Text font="caption" color="secondary">
-                  {credit}
-                </Text>
+        <div className="flex items-start gap-xs">
+          <Text
+            as="h3"
+            font="label"
+            weight="semibold"
+            color="primary"
+            className="flex min-w-0 flex-1 items-start gap-xs"
+          >
+            {/* A line of the head's own height, empty but for a zero-width space, so the glyph
+              centers on the first line however many the head wraps to. */}
+            <span aria-hidden className="flex shrink-0 items-center text-ink-3">
+              {"\u200b"}
+              {glyph ?? GLYPH[kind]}
+            </span>
+            <span className="min-w-0 tabular-nums">
+              {head}
+              {detail ? (
+                <>
+                  {" "}
+                  <Text as="span" font="subhead" color="secondary" className="ms-xs">
+                    {detail}
+                  </Text>
+                </>
               ) : null}
-            </div>
-            {actions ? <div className="-my-xs flex shrink-0 items-center">{actions}</div> : null}
-            {mark}
-          </div>
-        ) : null}
-        {/* With no head (a footnote), the actions and the chevron stand beside the first words. */}
-        {head || (!mark && !actions) ? (
-          <div className="result-passages flex flex-col">{children}</div>
-        ) : (
-          <div className="flex items-start gap-sm">
-            <div className="result-passages flex min-w-0 flex-1 flex-col">{children}</div>
-            {actions ? <div className="-my-xs flex shrink-0 items-center">{actions}</div> : null}
-            {mark}
-          </div>
-        )}
+            </span>
+          </Text>
+          {actions ? <div className="-my-xs flex shrink-0 items-center">{actions}</div> : null}
+          {mark}
+        </div>
+        <div className="result-passages flex max-w-narrow flex-col">{children}</div>
       </article>
     </KindContext.Provider>
   );
 }
 
 /**
- * A passage a result found: its words, with what matched marked, in its item's face and the first
- * ink, then where it is beneath, written as it is, in the caption role and the second ink. The card's own link opens its
+ * A passage a result found: its words, with what matched marked, in the first ink, then its
+ * place in the source beneath where it has one (a page), in the caption role and the second ink. The card's own link opens its
  * first place; a later place with an `href` of its own opens with a press on its words, as the
  * app's do. A footnote is italic, except in a right-to-left script, which has no italic. The line
  * beneath is the interface's, left to right.
@@ -205,7 +175,7 @@ export function ResultExcerpt({
   external?: boolean;
   /** What a screen reader hears for the link: where it opens, the source and the place. */
   label?: string | undefined;
-  /** Where it is, at the line's trailing end: "Sura 2, The Heifer", "Footnote · Sura 6", "Page 435". */
+  /** Its place in the source, where the head does not say it: "Page 435". */
   reference?: ReactNode;
   dir?: "ltr" | "rtl" | undefined;
   lang?: string | undefined;
@@ -226,7 +196,7 @@ export function ResultExcerpt({
       ) : null}
       <Text
         as="div"
-        font={FACE[kind]}
+        font={kind === "verse" ? "verse" : "body"}
         // A verse at the weight it reads at in the reader.
         {...(kind === "verse" ? { weight: "book" as const } : {})}
         color="primary"

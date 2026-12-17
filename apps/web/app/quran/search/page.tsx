@@ -19,7 +19,6 @@ import {
   VStack,
 } from "@ws/ui";
 import type { Metadata } from "next";
-import { AiOverview } from "../../../components/ai-overview";
 import { KeepSearch } from "../../../components/history/keep-search";
 import { Invitation } from "../../../components/reader/invitation";
 import { Passages } from "../../../components/reader/passages";
@@ -64,7 +63,7 @@ export async function generateMetadata({
   });
 }
 
-/** The results page: the matches in the reading column, and the dock holding the query and its count. */
+/** The results page: the matches from the leading edge, and the dock holding the query and its count. */
 export default async function Search({ searchParams }: { searchParams: Promise<RawQuery> }) {
   const query = quranQuery(await searchParams);
   const q = query.q?.trim() ?? "";
@@ -164,7 +163,9 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
       {/* Kept in the reader's history as the Quran's search, with the result opened from it. */}
       {q && !passages ? <KeepSearch query={q} scope="scripture" /> : null}
       <div dir="ltr">
-        <Shell width="narrow">
+        {/* Results open from the leading edge, under their name in the bar; what is read stays in
+            the reading column. */}
+        <Shell {...(q && !passages ? { "data-sheet-wide": "" } : { width: "narrow" as const })}>
           {/* A query and a set of passages are named by the sheet's bar; only the empty page names itself. */}
           {q ? (
             <Text as="h1" font="title" className="sr-only">
@@ -237,12 +238,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
               {words}
             </StagedSearch>
           ) : (
-            <>
-              {aiConfigured && result && !key && !suraN ? (
-                <AiOverview key={q} query={q} scope="scripture" state={state} />
-              ) : null}
-              {words}
-            </>
+            words
           )}
         </Shell>
       </div>

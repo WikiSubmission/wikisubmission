@@ -122,11 +122,17 @@ the conversation that follows draw on the same material.
   seconds counts as failed and stops, on every platform, so a connection that trickles ends in
   Try again rather than placeholders that never leave. The results wait up
   to 1.2 seconds from the start for the overview, so one written ahead arrives with them; one
-  being written unfolds into place above them later, and one with nothing useful to say never
-  shows. A search that found nothing is a state of its own (`WaysOn`): what was searched and
+  still being written keeps its place beside them until it comes (on a phone it unfolds over
+  them), and one with nothing useful to say gives the place back. A search that found nothing is a state of its own (`WaysOn`): what was searched and
   where, then Ask SubmissionAI and, when narrowed, Search everything, and beneath them each word
   on its own, or for one word a search the scope is known to answer, never a verse key.
 - **Results.** The site's results page is `/search?q=`, with `in=` for a scope past Everything.
+  On both pages the results start at the page's leading edge, under the filters, and the overview
+  stands beside them at the trailing side, holding still as they scroll (`.results-layout`), so
+  the first result is at the top of the page. On a phone the overview stands over the best matches
+  alone, so a set chosen opens on its first result. In the Quran's sheet the page takes the bar's
+  width for it (`data-sheet-wide`). Works the query names lead a Library section; under
+  Everything they follow the results, under their title, and in the apps they are a shelf first.
   Best matches under Everything is organized: the closest result under Top match, then each body
   that answered under its own title, the one with the closest result first but Scripture first
   where its best comes within `SCRIPTURE_LEADS_WITHIN` of the closest, each with its best two
@@ -142,20 +148,21 @@ the conversation that follows draw on the same material.
   found something (Verses, Subtitles, Footnotes, Introduction and appendices), with the order at
   the trailing end. No count stands beside a filter and there is no All. Choosing a section
   searches it whole in place, its few from Best matches shown until the rest arrive; Scripture
-  opens the Quran's own search. The row sits beneath the overview, which stands over every set,
+  opens the Quran's own search. The row stands over the results and the overview
   and is pinned under the navbar on the page (`.results-bar`). A search with one set has no row.
   A search narrowed to one sura, or with no AI service, shows the word search's own row without
   Best matches.
-- **Each as its source.** Every result is a card (`ResultItem`), read top down: what it is after
-  the glyph of its kind, who wrote it where that matters, then each passage it found. A verse is
+- **One card.** Every result is the same card (`ResultItem`), read top down: what it is after
+  the glyph of its kind, and beside it where it belongs or who wrote it (a verse's sura, Footnote
+  and its sura, a book's author), then each passage it found. A verse is
   its whole text. Any other passage is the sentences around its first match (`contextSpan` in
-  `@ws/quran`, through `matchWindow`), then where it is ("Sura 15, The Hijr Valley"), as
-  written rather than in capitals. A source is one result however many of
+  `@ws/quran`, through `matchWindow`), then its page where it has one. Nothing is set in capitals
+  or in the book's voice. A source is one result however many of
   its places matched. The card opens its first place, its link named for a screen reader
-  (`RESULT_ACTIONS`), and a later place that goes elsewhere opens from its own words. Each kind
-  is set as its source is where it lives (`ResultKind`: verse, subtitle, footnote, the
-  introduction or an appendix, recording, newsletter, book, blog post), read from what was
-  found, so another blog or book needs no change. The More menu (`ResultMenu`) holds a verse's
+  (`RESULT_ACTIONS`), and a later place that goes elsewhere opens from its own words. The
+  kind (`ResultKind`: verse, subtitle, footnote, the introduction or an appendix, recording,
+  newsletter, book, blog post) gives the glyph, the verse its face and the footnote its slant; it
+  is read from what was found, so another blog or book needs no change. The More menu (`ResultMenu`) holds a verse's
   own actions, or for any other result Open, Copy and Share.
 - **Where a result opens.** In place, as a sheet over the results: a verse as its sura at the
   verse, the introduction or an appendix at the block that holds what matched (`resultSheetHref`
@@ -205,6 +212,11 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, results start at the page's leading edge with the overview
+  beside them, where it had stood over them and left the first result at the foot of the window;
+  and every result is one card. The introduction's and the appendices' results had kept the serif
+  and the small capitals their pages gave up. On iOS and Android the cards changed the same way,
+  a footnote taking a head of its own; their overview stays over the results, as on a phone.
 - 2026-12-14: Search folds text one way everywhere, held to shared cases
   (`packages/reader/src/search-fold.json`): the database's `search_fold`, the site's highlighting
   (`foldForSearch` in `@ws/reader`, which now marks a word whatever its quotes or a Turkish İ or ı),

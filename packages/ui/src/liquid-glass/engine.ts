@@ -592,6 +592,21 @@ export const PULL = {
 const GROUND = '.rail, [data-dock], .popover, .page-sheet, dialog, header'
 
 /**
+ * LOCAL: how far a press may brighten dark glass, whose words are light. GLOW raises what is there
+ * by a power, which takes dark gray (0.17) to a pale one (0.68) under white words and leaves them
+ * faint until the light has gone. Glass darker than `from` is lit by `step` at most; from `full`
+ * up, where words are dark, GLOW is as published.
+ */
+const DARK_GLASS = { step: 0.06, from: 0.5, full: 0.8 }
+const lumaOf = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+/** LOCAL: the most of GLOW one press brings to glass of this color. */
+const glowLimit = (color: Rgb) => {
+  const l = clamp(lumaOf(color), 0.02, 0.98)
+  const lit = Math.min(l + lerp(DARK_GLASS.step, 1, smooth(DARK_GLASS.from, DARK_GLASS.full, l)), 0.995)
+  return Math.log(l) / Math.log(lit) - 1
+}
+
+/**
  * Cohesion: the glass of two buttons that come near each other melts into one body, as two drops
  * of liquid do. Within reach the sides that face each other lean out, nearer still a bridge forms
  * between them, and it thins and lets go as they part, whatever brings them together: a pull, a
@@ -2267,7 +2282,7 @@ function createEngine(): GlassEngine | null {
     return holding || a || (b && f.glow.x > 0.004)
   }
   /** The flash as a lens's `glow`, for a lens that brings none of its own. (The canvas is scaled with the host: the light is measured on the page, so it is divided by that scale.) */
-  const flashOf = (v: GlassView): GlassLens['glow'] => {
+  const flashOf = (v: GlassView, m: GlassLens): GlassLens['glow'] => {
     const f = flashes.get(v)
     if (!f || f.glow.x <= 0.004) return undefined
     const tune = flashTune(f.small, f.brief)
@@ -2275,7 +2290,11 @@ function createEngine(): GlassEngine | null {
     const far = clamp(f.spread.x)
     const reach = f.choice ? tune.selectReach + tune.selectSpread * far : tune.reach + tune.spread * far
     // (A thumb's light spills past its edge, as an open surface's does: white glass has nothing left to brighten in itself.)
-    return { x: f.x / k, y: f.y / k, r: f.height * reach, amount: Math.max(0, f.glow.x) * tune.amount, blob: 1, halo: f.halo ? { around: 'body', amount: tune.halo } : undefined }
+    // LOCAL: dark glass takes a step of light, and presses that add up take no more.
+    const limit = glowLimit(m.color)
+    const lit = Math.max(0, f.glow.x)
+    const amount = limit < tune.amount ? Math.min(lit, 1) * limit : lit * tune.amount
+    return { x: f.x / k, y: f.y / k, r: f.height * reach, amount, blob: 1, halo: f.halo ? { around: 'body', amount: tune.halo } : undefined }
   }
 
   // Pull (PULL): glass a held pointer drags after itself, where the view asks for it (buttons).
@@ -2397,7 +2416,8 @@ function createEngine(): GlassEngine | null {
   const shineOf = (lit: Lit, m: GlassLens): [number, number, number, number] | null => {
     const shine = LIGHT.on && m.pointerLight !== false ? clamp(lit.glow.x) : 0
     if (shine <= 0) return null
-    const pageL = 0.2126 * m.surface[0] + 0.7152 * m.surface[1] + 0.0722 * m.surface[2]
+    // LOCAL: by the glass where it is darker than the page: a dark fill on a light page has light words too.
+    const pageL = Math.min(lumaOf(m.surface), lumaOf(m.color))
     // (A press on a surface beside the control takes the surface's size, not the control's.)
     const side = lit.onBlob && lit.blob ? Math.max(lit.blob.hx, lit.blob.hy) : Math.max(m.hx, m.hy)
     const span = clamp(LIGHT.size * 2 * side, LIGHT.sizeMin, Math.max(LIGHT.sizeMin, LIGHT.sizeMax))
@@ -2491,7 +2511,7 @@ function createEngine(): GlassEngine | null {
     const mine = mirrorOf(a.m)
     out.push(shapeB.deep * b.g * to, shapeB.reach * b.g * to, shapeB.soft * b.g * to, mine > 0 ? mirrorOf(m) / mine : 0)
     // Its light of a press, where it is on screen.
-    const glow = m.glow ?? flashOf(b.v)
+    const glow = m.glow ?? flashOf(b.v, m)
     if (glow) out.push((b.sx + glow.x * b.g - a.sx) * to, (b.sy + glow.y * b.g - a.sy) * to, glow.r * b.g * to, Math.max(0, glow.amount))
     else out.push(0, 0, 1, 0)
     const lit = lights.get(b.v)
@@ -2956,7 +2976,7 @@ function createEngine(): GlassEngine | null {
     const { aim, mix: lightMix } = aimOf(m)
     set('uLightDir', Math.cos(aim), Math.sin(aim))
     set('uLightMix', lightMix)
-    const glow = m.glow ?? flashOf(v)
+    const glow = m.glow ?? flashOf(v, m)
     set('uGlow', (glow?.x ?? 0) / unit, (glow?.y ?? 0) / unit, (glow?.r ?? 0) / unit, Math.max(0, glow?.amount ?? 0))
     set('uGlowHalo', glow?.halo ? (glow.halo.around === 'blob' && blob ? 2 : 1) : 0, clamp(glow?.halo?.amount ?? 0))
     set('uGlowBlob', clamp(glow?.blob ?? 1))

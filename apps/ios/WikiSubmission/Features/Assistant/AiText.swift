@@ -366,7 +366,7 @@ enum AiBlockText: Hashable {
 
   /// The verses the blocks show as cards, in order.
   static func cards(in blocks: [AiBlockText]) -> [VerseKey] {
-    blocks.flatMap { if case .verses(let shown) = $0 { shown.keys } else { [] } }
+    blocks.flatMap { block -> [VerseKey] in if case .verses(let shown) = block { shown.keys } else { [] } }
   }
 
   /// The blocks as far as the first card whose verse is not ready, so a card arrives with its words

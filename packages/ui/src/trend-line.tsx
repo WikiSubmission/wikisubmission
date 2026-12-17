@@ -10,9 +10,14 @@ export function TrendLine({
   label,
   bars,
   scale = "zero",
+  compact = false,
+  live = false,
 }: {
   label: string;
   bars: Bar[];
+  compact?: boolean;
+  /** The final point is today, still accumulating. */
+  live?: boolean;
   scale?: "zero" | "range";
 }) {
   const [pointed, setPointed] = useState<number | null>(null);
@@ -44,21 +49,24 @@ export function TrendLine({
   const lowest =
     scale === "range" && bars.length ? Math.min(...bars.map((bar) => Math.max(0, bar.value))) : 0;
   const span = Math.max(1, highest - lowest);
-  const points = bars.map((bar, index) => {
-    const x = bars.length > 1 ? (index / (bars.length - 1)) * 100 : 50;
-    const y = 90 - ((Math.max(0, bar.value) - lowest) / span) * 80;
-    return `${x},${y}`;
-  });
+  const x = (index: number) => (bars.length > 1 ? (index / (bars.length - 1)) * 100 : 50);
+  const y = (bar: Bar) => 90 - ((Math.max(0, bar.value) - lowest) / span) * 80;
+  const points = bars.map((bar, index) => `${x(index)},${y(bar)}`);
+  const complete = live ? points.slice(0, -1) : points;
+  const last = bars.at(-1);
+  const lastLabel = live ? "Today so far" : last?.label;
   return (
     <figure aria-label={label} className="min-w-0">
-      <div className="flex justify-between gap-sm">
-        <Text as="span" font="caption">
-          {bars.at(-1) ? `${bars.at(-1)?.label} · ${bars.at(-1)?.text}` : "No data"}
-        </Text>
-        <Text as="span" font="caption" className="tabular-nums">
-          {bars.length ? (scale === "range" ? `${lowest} to ${highest}` : `Peak ${highest}`) : ""}
-        </Text>
-      </div>
+      {!compact ? (
+        <div className="flex justify-between gap-sm">
+          <Text as="span" font="caption">
+            {last ? `${last.label} · ${last.text}` : "No data"}
+          </Text>
+          <Text as="span" font="caption" className="tabular-nums">
+            {bars.length ? (scale === "range" ? `${lowest} to ${highest}` : `Peak ${highest}`) : ""}
+          </Text>
+        </div>
+      ) : null}
       {/* A graph is a single slider so the arrow keys can inspect each day. */}
       <div
         className={cn("relative rounded-control", bars.length > 0 && focusRing)}
@@ -71,9 +79,9 @@ export function TrendLine({
         aria-valuenow={pointed ?? 0}
         aria-valuetext={
           current
-            ? `${current.label}: ${current.text}${current.detail ? `, ${current.detail}` : ""}`
+            ? `${current === last ? lastLabel : current.label}: ${current.text}${current.detail ? `, ${current.detail}` : ""}`
             : bars.length
-              ? `${bars[0]?.label}: ${bars[0]?.text}`
+              ? `${bars.length > 1 ? bars[0]?.label : null}: ${bars[0]?.text}`
               : "No data"
         }
         onPointerMove={point}
@@ -99,9 +107,9 @@ export function TrendLine({
             vectorEffect="non-scaling-stroke"
             className="text-hairline-2"
           />
-          {points.length > 1 ? (
+          {complete.length > 1 ? (
             <polyline
-              points={points.join(" ")}
+              points={complete.join(" ")}
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -111,16 +119,27 @@ export function TrendLine({
               className="trend-trace text-accent"
             />
           ) : null}
+          {live && points.length > 1 ? (
+            <polyline
+              points={points.slice(-2).join(" ")}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeDasharray="3 5"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              className="trend-trace text-accent"
+            />
+          ) : null}
         </svg>
-        {bars.length === 1 && pointed === null ? (
+        {last && (live || (bars.length === 1 && pointed === null)) ? (
           <span
             aria-hidden
             className="pointer-events-none absolute size-xs -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent"
-            style={{
-              left: "50%",
-              top: `${90 - ((Math.max(0, bars[0]?.value ?? 0) - lowest) / span) * 80}%`,
-            }}
-          />
+            style={{ left: `${x(bars.length - 1)}%`, top: `${y(last)}%` }}
+          >
+            {live ? <span className="trend-live absolute inset-0 rounded-pill bg-accent" /> : null}
+          </span>
         ) : null}
         {current && pointed !== null ? (
           <>
@@ -128,19 +147,19 @@ export function TrendLine({
               aria-hidden
               className="pointer-events-none absolute size-xs -translate-x-1/2 -translate-y-1/2 rounded-pill bg-accent"
               style={{
-                left: `${bars.length > 1 ? (pointed / (bars.length - 1)) * 100 : 50}%`,
-                top: `${90 - ((Math.max(0, current.value) - lowest) / span) * 80}%`,
+                left: `${x(pointed)}%`,
+                top: `${y(current)}%`,
               }}
             />
             <div
               className="pointer-events-none absolute top-0 z-raised w-1/2 -translate-x-1/2"
               style={{
-                left: `${Math.max(25, Math.min(75, bars.length > 1 ? (pointed / (bars.length - 1)) * 100 : 50))}%`,
+                left: `${Math.max(25, Math.min(75, x(pointed)))}%`,
               }}
             >
               <div className="card-surface rounded-control px-sm py-xs">
                 <Text as="span" font="caption" className="block">
-                  {current.label}
+                  {current === last ? lastLabel : current.label}
                 </Text>
                 <Text as="span" font="label-sm" className="block tabular-nums">
                   {current.text}
@@ -157,10 +176,10 @@ export function TrendLine({
       </div>
       <div className="flex justify-between gap-sm">
         <Text as="span" font="caption">
-          {bars[0]?.label}
+          {bars.length > 1 ? bars[0]?.label : null}
         </Text>
         <Text as="span" font="caption">
-          {bars.at(-1)?.label}
+          {lastLabel}
         </Text>
       </div>
     </figure>

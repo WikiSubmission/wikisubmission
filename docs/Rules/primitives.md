@@ -284,7 +284,7 @@ The words are SwiftUI's wherever SwiftUI has one.
   rather than cut short, may be a control (a switch), and with `href` makes the row one link.
   With `detail` a fact is a setting: the name in
   the first ink with what it means beneath in a caption, taking the row's width and wrapping, and
-  the control fitted at the trailing edge, as Settings lists a switch (2026-10-08). A Table without a head, with its value at the far
+  the control fitted at the trailing edge. A setting spans both columns, so its label never squeezes values in other rows. A Table without a head, with its value at the far
   edge, is not the way to show facts.
 - **MemberCard** is a person as a pass, as one sits in Wallet: a band across the top in a tile
   tone with its star across it, and beneath it on the card surface the picture stepping down over

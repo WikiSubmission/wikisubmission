@@ -524,7 +524,7 @@ class Account(
   }
 
   /** Read the current account setting even when the initial history sync is still running. */
-  suspend fun pausedForAppOpen(userId: String?): Boolean? {
+  suspend fun pausedForActivity(userId: String?): Boolean? {
     val kept = history ?: return null
     if (auth.session.value?.user?.id != userId) return null
     if (userId == null) return if (kept.isGuest) kept.paused.value else null

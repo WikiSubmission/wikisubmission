@@ -179,8 +179,11 @@ final class Player {
   private func watch(_ player: AVPlayer, from before: AVPlayer? = nil) {
     if let timeObserver, let before { before.removeTimeObserver(timeObserver) }
     waitObserver = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] observed, _ in
-      let waiting = observed.timeControlStatus == .waitingToPlayAtSpecifiedRate
-      Task { @MainActor in self?.waits(waiting) }
+      let status = observed.timeControlStatus
+      Task { @MainActor in
+        self?.waits(status == .waitingToPlayAtSpecifiedRate)
+        if status == .playing { AppActivity.shared.report(.listening) }
+      }
     }
     timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] time in
       MainActor.assumeIsolated { self?.tick(time) }

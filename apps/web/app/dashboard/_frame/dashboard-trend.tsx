@@ -4,17 +4,19 @@ import {
   type Bar,
   Bars,
   HStack,
+  Metric,
   Segmented,
   SegmentedItem,
   Select,
   Table,
   TableRow,
+  Text,
   TrendLine,
-  VStack,
 } from "@ws/ui";
 import { type ReactNode, useState } from "react";
-import { trendPeriods, trendSeries } from "../../../lib/dashboard/trend";
-import { ChartHeader } from "./chart-header";
+import { completedDayChange, trendPeriods, trendSeries } from "../../../lib/dashboard/trend";
+import { count } from "../../../lib/format";
+import { ChartFrame } from "./chart-frame";
 
 /** All charts end today. Only an account balance carries earlier days into the selected period. */
 export function DashboardTrend({
@@ -22,6 +24,7 @@ export function DashboardTrend({
   bars,
   mode = "daily",
   summary,
+  headline,
   rows,
   columns,
   caption,
@@ -30,6 +33,7 @@ export function DashboardTrend({
   bars: Bar[];
   mode?: "daily" | "accounts" | "activity";
   summary?: ReactNode;
+  headline?: { heading?: ReactNode; note: string };
   rows?: Record<string, Record<string, string>>;
   columns?: "runs" | "days";
   caption?: ReactNode;
@@ -45,26 +49,29 @@ export function DashboardTrend({
       ? "Registered accounts"
       : label.replace(" by day", "") + " · Running total"
     : label;
+  const today = bars.at(-1)?.value ?? 0;
+  const value = mode === "accounts" ? bars.reduce((sum, bar) => sum + bar.value, 0) : today;
+  const change = headline ? completedDayChange(bars, mode === "accounts") : null;
   return (
-    <VStack spacing="sm">
-      <ChartHeader
-        title={title}
-        table={
-          series.length ? (
-            <>
-              {summary}
-              <TrendTable
-                series={series}
-                rows={rows}
-                title={title}
-                total={total}
-                runs={columns === "runs"}
-              />
-            </>
-          ) : null
-        }
-      >
-        {periods.length > 1 ? (
+    <ChartFrame
+      heading={headline?.heading}
+      title={title}
+      table={
+        series.length ? (
+          <>
+            {summary}
+            <TrendTable
+              series={series}
+              rows={rows}
+              title={title}
+              total={total}
+              runs={columns === "runs"}
+            />
+          </>
+        ) : null
+      }
+      controls={
+        periods.length > 1 ? (
           <Select
             aria-label={`${label} time range`}
             value={selected?.label}
@@ -76,31 +83,61 @@ export function DashboardTrend({
               </option>
             ))}
           </Select>
-        ) : null}
-      </ChartHeader>
-      {columns ? (
-        <Bars key={selected?.label} label={label} bars={series} caption={caption} />
-      ) : (
-        <TrendLine
-          key={`${selected?.label}-${total}`}
-          label={title}
-          bars={series}
-          scale={total ? "range" : "zero"}
+        ) : null
+      }
+      footer={
+        mode !== "daily" ? (
+          <HStack spacing="sm" wrap className="justify-between">
+            <Segmented aria-label={`${label} chart view`}>
+              <SegmentedItem as="button" selected={!total} onClick={() => setTotal(false)}>
+                Daily
+              </SegmentedItem>
+              <SegmentedItem as="button" selected={total} onClick={() => setTotal(true)}>
+                Total
+              </SegmentedItem>
+            </Segmented>
+          </HStack>
+        ) : caption ? (
+          <Text font="caption">{caption}</Text>
+        ) : null
+      }
+    >
+      {headline ? (
+        <Metric
+          value={count(value)}
+          note={headline.note}
+          aside={
+            change ? (
+              <Text
+                as="span"
+                font="label-sm"
+                color={change.up ? "success" : "danger"}
+                className="tabular-nums"
+              >
+                {change.text}{" "}
+                <Text as="span" font="caption" color="secondary">
+                  {change.dates}
+                </Text>
+              </Text>
+            ) : null
+          }
         />
-      )}
-      {mode !== "daily" ? (
-        <HStack spacing="sm" wrap className="justify-between">
-          <Segmented aria-label={`${label} chart view`}>
-            <SegmentedItem as="button" selected={!total} onClick={() => setTotal(false)}>
-              Daily
-            </SegmentedItem>
-            <SegmentedItem as="button" selected={total} onClick={() => setTotal(true)}>
-              Total
-            </SegmentedItem>
-          </Segmented>
-        </HStack>
       ) : null}
-    </VStack>
+      <div className="pointer-events-auto mt-auto min-w-0">
+        {columns ? (
+          <Bars key={selected?.label} label={label} bars={series} />
+        ) : (
+          <TrendLine
+            live
+            key={`${selected?.label}-${total}`}
+            label={title}
+            bars={series}
+            compact={!!headline}
+            scale={total ? "range" : "zero"}
+          />
+        )}
+      </div>
+    </ChartFrame>
   );
 }
 

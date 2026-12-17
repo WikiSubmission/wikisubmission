@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type AppActivity, appActivity } from "./app-activity.ts";
+import { type AppActivity, actionDays, appActivity, dailyInstalls } from "./app-activity.ts";
 import { dashboardGroupsFor, opens, toolById } from "./tools.ts";
 
 const rows: AppActivity = [
@@ -70,4 +70,25 @@ test("app activity appears under People only for developers and above", () => {
     assert.equal(visible ?? false, opens({ role }, tool));
     assert.equal(opens({ role }, tool), ["developer", "admin", "board"].includes(role));
   }
+});
+
+test("daily actions stay separate by activity, platform and status", () => {
+  const rows = [
+    { day: "2026-12-16", platform: "ios", activity: "reading", signed_in: 2, signed_out: 1 },
+    { day: "2026-12-16", platform: "android", activity: "reading", signed_in: 3, signed_out: 4 },
+    { day: "2026-12-16", platform: "android", activity: "search", signed_in: 1, signed_out: 7 },
+    { day: "2026-12-17", platform: "android", activity: "reading", signed_in: 0, signed_out: 0 },
+  ];
+  const days = actionDays(rows, "reading", "all");
+  assert.deepEqual(
+    dailyInstalls(days, "all").bars.map((b) => b.value),
+    [10, 0],
+  );
+  assert.equal(dailyInstalls(days, "signed_in").bars[0]?.value, 5);
+  assert.equal(
+    dailyInstalls(actionDays(rows, "reading", "android"), "signed_out").bars[0]?.value,
+    4,
+  );
+  assert.equal(dailyInstalls(actionDays(rows, "search", "all"), "signed_out").bars[0]?.value, 7);
+  assert.deepEqual(actionDays(rows, "listening", "all"), []);
 });

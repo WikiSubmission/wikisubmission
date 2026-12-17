@@ -1795,13 +1795,6 @@
     .records-facts .records-fact > td > span {
       overflow-x: auto;
     }
-    .records-facts .records-setting > th {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    .records-facts .records-setting > td {
-      flex: none;
-    }
     /*
      * Words meet their name on the first line here too (`records-words`, above). The cells no
      * longer stretch to the row, so the hairline between rows is the row's own: on the cells it
@@ -2196,39 +2189,60 @@
     }
   }
 }
-/* The header spans both columns and bleeds to the page edges. Short windows scroll
- * as a page so the controls cannot crowd out the work below them. */
+/* The page scrolls under its controls. The sidebar follows until the last row. */
 @layer components {
   .dashboard-frame {
     container-type: inline-size;
   }
-  .dashboard-head {
+  .dashboard-head,
+  .dashboard-tools {
     grid-column: 1 / -1;
     margin-inline: calc(50% - 50cqw);
+  }
+  .dashboard-head {
+    padding-bottom: var(--spacing-lg);
+    grid-row: 1;
+  }
+  .dashboard-head:has(+ .dashboard-tools) {
+    padding-bottom: calc(var(--spacing-hit) + var(--spacing-lg));
+    margin-bottom: calc(-1 * (var(--spacing-hit) + var(--spacing-md)));
+  }
+  .dashboard-tools {
+    grid-row: 2;
+  }
+  .dashboard-tools.sticky {
+    margin-bottom: var(--spacing-md);
+    top: calc(2 * var(--spacing-hit));
+    @variant md {
+      top: var(--spacing-hit);
+    }
   }
   .dashboard-shell {
     @variant md {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
-      grid-template-rows: auto minmax(calc(6 * var(--spacing-hit)), 1fr);
-      height: calc(100dvh - var(--spacing-hit) - var(--notice-offset, 0rem));
       column-gap: var(--spacing-md);
     }
   }
   .dashboard-sidebar {
-    grid-area: 2 / 1;
-    min-height: 0;
+    grid-area: 3 / 1;
+    --bar-height: var(--spacing-hit);
+    top: calc(var(--bar-height) + var(--notice-offset, 0rem));
+    max-height: calc(100dvh - var(--bar-height) - var(--notice-offset, 0rem));
   }
-  .dashboard-scroll {
-    grid-area: 2 / 2;
-    padding-block: var(--spacing-lg) var(--spacing-section-md);
+  .dashboard-shell:has(.dashboard-tools) .dashboard-sidebar {
+    --bar-height: calc(2 * var(--spacing-hit));
+  }
+  .dashboard-loading {
+    grid-area: 3 / 2;
+    min-height: calc(100dvh - 2 * var(--spacing-hit) - var(--notice-offset, 0rem));
     @variant md {
-      margin-inline: calc(-1 * var(--spacing-md));
-      padding-inline: var(--spacing-md);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      min-height: 0;
+      min-height: calc(100dvh - var(--spacing-hit) - var(--notice-offset, 0rem));
     }
+  }
+  .dashboard-body {
+    grid-area: 3 / 2;
+    padding-block: var(--spacing-lg) var(--spacing-section-md);
   }
 }
 @layer utilities {
@@ -2544,6 +2558,17 @@
   }
 }
 
+@keyframes trend-breathe {
+  0%,
+  100% {
+    scale: 1.5;
+    opacity: 0.24;
+  }
+  50% {
+    scale: 2.6;
+    opacity: 0.08;
+  }
+}
 @keyframes trend-trace {
   from {
     clip-path: inset(-10% 100% -10% -10%);
@@ -2553,6 +2578,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .trend-live {
+    animation: trend-breathe var(--duration-breathe) ease-in-out infinite;
+  }
   .trend-trace {
     animation: trend-trace var(--duration-turn) var(--ease-standard);
   }

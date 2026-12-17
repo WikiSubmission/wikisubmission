@@ -65,8 +65,12 @@ default. The accent chevron beside each title folds the section, including its a
   before the selected range. App activity shows daily active installs without a running total.
   Charts start at 30 days or the available history. The selector offers 7, 14 and 30 days
   where available. Members also offers 90 days, year to date and all time. The indexer uses
-  runs instead of days. The line draws in unless reduced motion is on.
-  Each trend has a title and a View table action. Its sheet lists the selected range
+  runs instead of days. The last segment is dashed, with a dot for today so far. Reduced motion keeps the line
+  and dot still. Overview and daily activity cards show the latest count once. The percentage
+  compares the two most recent completed UTC days and names both dates. It is absent
+  when unchanged or without a positive baseline. Members compares account balances. Push & Mails uses today's UTC sends, matching
+  the line. The separate delivery checks keep their rolling 24-hour window.
+  Each trend has a title and a table icon at the end of its bottom row. Its sheet lists the selected range
   newest first. Switching to Total changes the table along with the chart.
   Communities uses area measures; the Quran summarizes its collection; the Library counts
   missing information; Music lists the latest tracks.
@@ -77,14 +81,18 @@ default. The accent chevron beside each title folds the section, including its a
 
 Developers and above open App activity under People at `/dashboard/developer/app-activity`.
 The Overview shows today's split by sign-in once an app has reported. Both apps, iOS and
-Android switch the install counts and their daily chart. Today, 7 days and 30 days each end
+Android filter the four daily charts. Everyone, Guests and Signed in switch the lines between
+all installations and each sign-in group. The tables compare both groups. Reading, search and
+listening show up to 90 days from the first report on each platform. An installation counts
+once for each activity on a UTC day, under the sign-in status of its first successful report.
+These estimates count installations, so they cannot be summed to find unique people. Today, 7 days and 30 days each end
 today, by UTC. The daily chart leads, with period comparisons in its sheet. Signed-in
 reading and searches show seven days by default. The sheet compares all three periods.
 These totals are separate windows, so they cannot supply a daily series. A chart begins with the first report. There is no browser counter.
 
 The apps check the account setting or the guest's local choice before reporting. A paused
 history or an unavailable setting skips the report. Earlier totals stay in place.
-Each app reports once a day when it comes to the front online, or reconnects in front. It remembers
+Each app reports an open once a day when it comes to the front online, or reconnects in front. It remembers
 its last counted UTC day and sends only the platform, whether someone is signed in and a gap
 in days. A gap of 31 covers a first report or more than 30 days away. The server adds one
 to the day's counters and returns the UTC day. A report counts toward a period only if the
@@ -107,8 +115,9 @@ aligned to the site margins. The sidebar and content begin at the same height be
 Its trail (`Breadcrumbs` with `heading`) fits in
 one small row (the work group and the section), the section's name in the title role, wrapping
 rather than cut short, and, where the section has several pages, a segmented capsule that names
-and chooses among them, so the title never repeats the segment chosen. The page's own action (+ Work, Request to edit) stands at the end of the
-title's line. While a record's sheet is up, the head names the record. On a phone the trail folds
+and chooses among them, so the title never repeats the segment chosen. The globe and title scroll away. The page controls and actions stay in one
+glass row below the navigation, with a compact title on a desk. The sidebar follows below
+the controls. Loading centers the star in the available panel. While a record's sheet is up, the head names the record. On a phone the trail folds
 away.
 
 Beside the title an eye says what the viewer may do on the tool, from the registry's `minimum`
@@ -377,8 +386,7 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 ### Behavior
 
 - The phone bar and the sidebar read the registry on the client from the address. The phone
-  picker is the house `Menu` of `Option` links. On a desk the dashboard grid keeps the sidebar and panel
-  below the header. Short windows use page scrolling.
+  picker is the house `Menu` of `Option` links. The dashboard scrolls with the page at every width.
 - A panel is keyed by the tool, so changing tools resets it. The route's `loading.tsx` replaces
   the old panel at once; the global `PageTransition` skips dashboard routes. A record opening
   inside a tool leaves the panel in place and raises the sheet; while the sheet is up the panel
@@ -418,6 +426,9 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 
 ## What it stores
 
+The public client adds to `app_action_counts` through `count_app_action`. The only fields
+are platform, activity, UTC day and the two counts. Developers and above read the daily
+series through `app_action_days`. No account, device, content or query identifies a report.
 The apps add to `app_activity_counts` through `count_app_open` using the public client.
 The table has one pair of counters per day, platform and gap. Only developers and above can
 read the totals through `app_activity` and `app_history_activity`. There are no individual

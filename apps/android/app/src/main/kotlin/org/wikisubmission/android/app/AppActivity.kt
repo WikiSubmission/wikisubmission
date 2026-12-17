@@ -13,32 +13,36 @@ import org.wikisubmission.android.backend.Tables
 
 /** The last counted UTC day stays on this phone. Even signed in, use the public client. */
 class AppActivity(private val store: LocalStore) {
-  private val sending = Mutex()
+  enum class Kind(val wire: String) {
+    OPEN("open"), READING("reading"), SEARCH("search"), LISTENING("listening");
 
-  suspend fun opened(rest: Tables, signedIn: Boolean, paused: suspend () -> Boolean?) {
-    count(LocalDate.now(ZoneOffset.UTC).toEpochDay().toInt(), paused) { gap ->
-      rest.value("count_app_open", buildJsonObject {
+    val key get() = if (this == OPEN) "app_activity_day" else "app_activity_day_$wire"
+  }
+
+  private val sending = Kind.entries.associateWith { Mutex() }
+
+  suspend fun report(rest: Tables, kind: Kind, signedIn: Boolean, paused: suspend () -> Boolean?) {
+    count(LocalDate.now(ZoneOffset.UTC).toEpochDay().toInt(), paused, kind) { gap ->
+      val function = if (kind == Kind.OPEN) "count_app_open" else "count_app_action"
+      rest.value(function, buildJsonObject {
         put("p_platform", "android")
-        put("p_gap", gap)
+        if (kind == Kind.OPEN) put("p_gap", gap) else put("p_activity", kind.wire)
         put("p_signed_in", signedIn)
       }).jsonPrimitive.int
     }
   }
 
-  internal suspend fun count(day: Int, paused: suspend () -> Boolean?, send: suspend (Int) -> Int) {
-    if (!sending.tryLock()) return
+  internal suspend fun count(day: Int, paused: suspend () -> Boolean?, kind: Kind = Kind.OPEN, send: suspend (Int) -> Int) {
+    val lock = sending.getValue(kind)
+    if (!lock.tryLock()) return
     try {
-      val last = (store.record(KEY) as? JsonPrimitive)?.intOrNull ?: 0
+      val last = (store.record(kind.key) as? JsonPrimitive)?.intOrNull ?: 0
       if (day <= last || paused() != false) return
       val gap = if (last > 0) minOf(day - last, 31) else 31
       val counted = runCatching { send(gap) }.getOrNull() ?: return
-      store.keep(KEY, JsonPrimitive(maxOf(day, counted)))
+      store.keep(kind.key, JsonPrimitive(maxOf(day, counted)))
     } finally {
-      sending.unlock()
+      lock.unlock()
     }
-  }
-
-  private companion object {
-    const val KEY = "app_activity_day"
   }
 }

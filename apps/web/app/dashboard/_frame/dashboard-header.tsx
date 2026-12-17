@@ -1,6 +1,7 @@
 import { BACKDROP_HOST, Backdrop, cn, Lede, Shell, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import type { DashboardGroupId, TabId } from "../../../lib/dashboard/tools";
+import { DashboardTools } from "./dashboard-tools";
 
 export const sectionIntro: Record<TabId, string> = {
   profile: "Your account details, permissions and daily AI allowance.",
@@ -29,34 +30,42 @@ export const groupIntro: Record<DashboardGroupId, string> = {
 
 export function DashboardHeader({
   heading,
+  title,
+  actions,
   lede,
   children,
 }: {
   heading: ReactNode;
+  title: string;
+  actions?: ReactNode;
   lede: string;
   children?: ReactNode;
 }) {
   return (
-    <header className={cn("dashboard-head page-head py-lg", BACKDROP_HOST)}>
-      <Backdrop kind="meridians" place="band" />
-      <Shell>
-        <VStack spacing="md">
+    <>
+      <header className={cn("dashboard-head page-head pt-lg", BACKDROP_HOST)}>
+        <Backdrop kind="meridians" place="band" />
+        <Shell>
           <VStack spacing="xs">
             {heading}
             <Lede color="secondary" width="reading">
               {lede}
             </Lede>
           </VStack>
+        </Shell>
+      </header>
+      {children || actions ? (
+        <DashboardTools title={title} actions={actions}>
           {children}
-        </VStack>
-      </Shell>
-    </header>
+        </DashboardTools>
+      ) : null}
+    </>
   );
 }
 
 export function DashboardBody({ children }: { children: ReactNode }) {
   return (
-    <VStack spacing="lg" className="dashboard-scroll scroll-quiet min-w-0">
+    <VStack spacing="lg" className="dashboard-body min-w-0">
       {children}
     </VStack>
   );

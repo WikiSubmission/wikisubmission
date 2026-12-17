@@ -11,7 +11,7 @@ export default function Loading() {
   const inSheet = useInPageSheet();
   if (inSheet) return <PageSheetProgress />;
   return (
-    <div className="dashboard-scroll">
+    <div className="dashboard-loading flex">
       <PageLoading screen={false} />
     </div>
   );

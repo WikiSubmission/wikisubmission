@@ -125,6 +125,7 @@ class Player(private val context: Context) {
 
   /** Whether the app is in front, so a verse not recorded yet is said rather than passed over. */
   var inFront: () -> Boolean = { true }
+  var onListening: () -> Unit = {}
 
   private var items: List<PlayItem> = emptyList()
   /** The list in its own order, which shuffle off brings back. */
@@ -145,6 +146,10 @@ class Player(private val context: Context) {
     engine.addListener(
       object : Engine.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = moved()
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+          if (isPlaying) onListening()
+        }
 
         override fun onEvents(player: Engine, events: Engine.Events) = publish()
 

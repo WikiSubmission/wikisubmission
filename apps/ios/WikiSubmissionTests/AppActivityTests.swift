@@ -17,7 +17,24 @@ struct AppActivityTests {
       }
     }
     #expect(reports == [31])
-    #expect(defaults.integer(forKey: Preferences.Key.appActivityDay) == 102)
+    #expect(defaults.integer(forKey: Preferences.Key.appActivityDay(for: .open)) == 102)
+  }
+
+  @Test func independentDaysAcrossLaunches() async {
+    let suite = UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    var sent: [AppActivity.Kind] = []
+    for day in [100, 100, 101, 102] {
+      let activity = AppActivity()
+      for kind in AppActivity.Kind.allCases {
+        await activity.count(day: day, defaults: defaults, kind: kind, paused: { kind == .search ? nil : kind == .reading }) { _ in
+          sent.append(kind)
+          return day + 1
+        }
+      }
+    }
+    #expect(sent == [.open, .listening, .open, .listening])
   }
 
   @Test func countsOnlyOnceAfterSuccess() async {

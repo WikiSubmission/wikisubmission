@@ -39,3 +39,25 @@ export function trendSeries(bars: Bar[], days: number, total: boolean, accounts:
     : 0;
   return runningTrend(visible, balance, accounts);
 }
+
+/** The last point is still changing. Compare the two completed UTC days before it. */
+export function completedDayChange(bars: Bar[], accounts = false) {
+  const yesterday = bars.at(-2);
+  const before = bars.at(-3);
+  if (!yesterday || !before) return null;
+  const previous = accounts
+    ? bars.slice(0, -2).reduce((sum, day) => sum + day.value, 0)
+    : before.value;
+  const current = accounts ? previous + yesterday.value : yesterday.value;
+  if (previous <= 0 || !Number.isFinite(previous) || !Number.isFinite(current)) return null;
+  const change = (current - previous) / previous;
+  if (!change) return null;
+  const percent = Math.abs(change) * 100;
+  const amount =
+    percent < 0.1 ? "<0.1" : percent.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return {
+    up: change > 0,
+    text: `${change > 0 ? "+" : "−"}${amount}%`,
+    dates: `${yesterday.label} vs ${before.label}`,
+  };
+}

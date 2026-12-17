@@ -26,6 +26,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.wikisubmission.android.app.AppActivity
 import org.wikisubmission.android.app.LocalStore
 import org.wikisubmission.android.backend.RestException
 import org.wikisubmission.android.features.quran.Bookmark
@@ -325,6 +326,7 @@ class History(
 
   /** What a forgetting or a pause asks of the reading open now: to start over (`VisitTracker`). */
   var onRestart: () -> Unit = {}
+  var onActivity: (AppActivity.Kind) -> Unit = {}
 
   /** What the phone keeps: a guest's history, or what the account has not taken yet. */
   private var logVisits: List<Visit> = emptyList()
@@ -432,6 +434,7 @@ class History(
   /** Keeps a visit as it stands now: on the phone for a guest, at the account when signed in. */
   fun record(visit: Visit) {
     if (pausedState.value || !visit.kind.isValid(visit.ref)) return
+    onActivity(AppActivity.Kind.READING)
     recent = HistoryRules.upsert(visit, recent, HistoryRules.RECENT_VISITS)
     visitState.value = HistoryRules.upsert(visit, visitState.value, if (account == null) HistoryRules.GUEST_VISITS else Int.MAX_VALUE)
     logVisits = HistoryRules.upsert(visit, logVisits, HistoryRules.GUEST_VISITS)
@@ -443,6 +446,7 @@ class History(
   fun recordSearch(text: String, scope: String = "") {
     val query = text.trim()
     if (pausedState.value || query.length < 2) return
+    onActivity(AppActivity.Kind.SEARCH)
     HistoryRules.continuing(searchState.value, query, now())?.let {
       current = it.id
       return

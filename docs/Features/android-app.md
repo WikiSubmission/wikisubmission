@@ -269,10 +269,12 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
 
 ## What it stores
 
-`AppActivity.kt` keeps the last counted UTC day in the local store. The first activity coming
+`AppActivity.kt` keeps the last counted UTC day for each activity in the local store. The first activity coming
 to the front or a connection returning in front sends the daily count through the public client,
 even for a guest. The app checks the guest's local History setting or reads the signed-in account's setting
 before sending. It skips the count if History is paused or the setting is unavailable.
+Reading visits, searches and playback starts each have their own daily count. Only the
+activity, platform and sign-in status go to the public counter. Offline events are not queued.
 A widget or push alone sends nothing. The web dashboard shows estimates for
 both apps (`docs/Features/dashboard.md`, App activity).
 

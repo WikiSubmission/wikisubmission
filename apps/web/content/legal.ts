@@ -75,9 +75,10 @@ export const PRIVACY: Document = {
     {
       title: "App use",
       paragraphs: [
-        "To keep your app opens out of our daily totals, go to History and choose Pause History. If you’re signed in, this choice follows your account. If you’re signed out, it applies to this device.",
+        "To keep your app activity out of our daily totals, go to History and choose Pause History. If you’re signed in, this choice follows your account. If you’re signed out, it applies to this device.",
         "With history on, we estimate how many devices use the app by counting the first time you open or return to it online each day. Your device remembers the last day it counted. It sends only whether you use iOS or Android, whether you’re signed in, and the number of days since the last count. A gap of more than 30 days counts the same as a first visit.",
-        "The count includes no account or device ID and nothing you read or search for. We keep only totals, so pausing or clearing history leaves earlier app open totals in place.",
+        "We also count how many devices are used to read, search or play audio. Each activity counts once a day per app installation. The app sends the type of activity, whether you use iOS or Android and whether you’re signed in. It remembers the last day it counted each activity.",
+        "These reports include no account or device ID, page titles, search words or recording details. We keep only totals. Pausing or clearing history leaves earlier totals in place.",
         "Separately, we use saved account history to count readers, reading visits, visits with audio, and searches in the apps. The dashboard shows totals without names, pages, or search terms.",
       ],
     },

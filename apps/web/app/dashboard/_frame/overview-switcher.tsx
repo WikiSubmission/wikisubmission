@@ -19,6 +19,7 @@ export function OverviewSwitcher({
   return (
     <>
       <DashboardHeader
+        title={OVERVIEW.title}
         heading={<Breadcrumbs heading="hero" items={[{ label: OVERVIEW.title }]} />}
         lede={OVERVIEW.description}
       >

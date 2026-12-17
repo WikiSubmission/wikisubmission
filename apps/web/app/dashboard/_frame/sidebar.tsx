@@ -45,7 +45,7 @@ export function DashboardSidebar() {
   return (
     <nav
       aria-label="Dashboard"
-      className="dashboard-sidebar hidden w-sidebar flex-col py-lg md:flex"
+      className="dashboard-sidebar sticky self-start hidden w-sidebar flex-col py-lg md:flex"
     >
       <div className="card-surface flex min-h-0 flex-1 flex-col gap-md rounded-card p-sm">
         <DashboardNavigation>

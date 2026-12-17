@@ -36,7 +36,14 @@ export function DashboardNavigation({
     const container = list.current;
     if (!container || !path) return;
     if (searching) container.scrollTop = 0;
-    else container.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    else {
+      // Keep the selection in the list without scrolling the page past its header.
+      const active = container.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+      if (!active) return;
+      const bounds = container.getBoundingClientRect();
+      if (active.top < bounds.top) container.scrollTop += active.top - bounds.top;
+      else if (active.bottom > bounds.bottom) container.scrollTop += active.bottom - bounds.bottom;
+    }
   }, [path, searching]);
 
   return (

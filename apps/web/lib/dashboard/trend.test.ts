@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answerSplit } from "./ai-usage.ts";
-import { runningTrend, trendPeriods, trendSeries } from "./trend.ts";
+import { completedDayChange, runningTrend, trendPeriods, trendSeries } from "./trend.ts";
 
 test("a running trend includes its earlier balance and preserves empty days", () => {
   const daily = [2, 0, 3].map((value, i) => ({
@@ -45,6 +45,13 @@ test("only complete history offers YTD and all time", () => {
   );
   assert.deepEqual(trendPeriods([], false), []);
 });
+test("a missing sign-in breakdown keeps the answer total", () => {
+  assert.equal(answerSplit([{ answers: 12 }]), "Unclassified 12");
+  assert.equal(
+    answerSplit([{ answers: 3 }, { answers: 2, guest_answers: 1, member_answers: 1 }]),
+    "Signed in 1 · Guest 1 · Unclassified 3",
+  );
+});
 test("answers predating the counters remain unclassified", () => {
   assert.equal(
     answerSplit([
@@ -53,4 +60,21 @@ test("answers predating the counters remain unclassified", () => {
     ]),
     "Signed in 1 · Guest 2 · Unclassified 5",
   );
+});
+
+test("only completed days enter the comparison, even when today has no reports", () => {
+  const days = (...values: number[]) =>
+    values.map((value, i) => ({
+      value,
+      key: String(i),
+      text: String(value),
+      label: `Dec ${i + 15}`,
+    }));
+  const rise = { up: true, text: "+50%", dates: "Dec 16 vs Dec 15" };
+  assert.deepEqual(completedDayChange(days(32, 48, 0)), rise);
+  assert.deepEqual(completedDayChange(days(32, 48, 900)), rise);
+  assert.deepEqual(completedDayChange(days(10, 5, 20), true), rise);
+  assert.deepEqual(completedDayChange(days(12, 0, 7)), { ...rise, up: false, text: "−100%" });
+  assert.equal(completedDayChange(days(3, 4)), null);
+  for (const base of [0, NaN, 48]) assert.equal(completedDayChange(days(base, 48, 1)), null);
 });

@@ -1,41 +1,73 @@
 "use client";
 
-import { Card, EmptyState, Segmented, SegmentedItem, Text, VStack } from "@ws/ui";
+import { Card, EmptyState, Grid, HStack, Segmented, SegmentedItem, Text, VStack } from "@ws/ui";
 import { useState } from "react";
 import {
-  APP_ACTIVITY_LABEL,
+  ACTIVITIES,
   APP_VIEWS,
+  type AppActions,
   type AppActivity,
+  AUDIENCES,
+  type Audience,
+  actionDays,
   appActivity,
+  dailyInstalls,
   PLATFORMS,
 } from "../../../../lib/dashboard/app-activity";
 import { DashboardTrend } from "../../_frame/dashboard-trend";
 import { Periods } from "./periods";
 
-export function Installs({ rows }: { rows: AppActivity }) {
+export function Installs({
+  rows,
+  actions,
+}: {
+  rows: AppActivity | null;
+  actions: AppActions | null;
+}) {
   const [platform, setPlatform] = useState<keyof typeof PLATFORMS>("all");
-  const { bars, today, week, month } = appActivity(rows, platform);
+  const [audience, setAudience] = useState<Audience>("all");
+  const { daily, today, week, month } = appActivity(rows ?? [], platform);
+  const opens = dailyInstalls(daily, audience);
+  const charts = (Object.keys(ACTIVITIES) as Array<keyof typeof ACTIVITIES>).map((kind) => ({
+    kind,
+    ...dailyInstalls(actionDays(actions ?? [], kind, platform), audience),
+  }));
+  const reported = charts.some((chart) => chart.bars.length);
   return (
     <VStack spacing="md">
-      <Segmented aria-label="App platform" className="self-start">
-        {APP_VIEWS.map((key) => (
-          <SegmentedItem
-            key={key}
-            as="button"
-            selected={platform === key}
-            onClick={() => setPlatform(key)}
-          >
-            {PLATFORMS[key]}
-          </SegmentedItem>
-        ))}
-      </Segmented>
-      {today && week && month ? (
-        <>
+      <HStack wrap spacing="sm" className="justify-between">
+        <Segmented aria-label="App platform">
+          {APP_VIEWS.map((key) => (
+            <SegmentedItem
+              key={key}
+              as="button"
+              selected={platform === key}
+              onClick={() => setPlatform(key)}
+            >
+              {PLATFORMS[key]}
+            </SegmentedItem>
+          ))}
+        </Segmented>
+        <Segmented aria-label="Sign-in status">
+          {(Object.keys(AUDIENCES) as Audience[]).map((key) => (
+            <SegmentedItem
+              key={key}
+              as="button"
+              selected={audience === key}
+              onClick={() => setAudience(key)}
+            >
+              {AUDIENCES[key]}
+            </SegmentedItem>
+          ))}
+        </Segmented>
+      </HStack>
+      <Grid cols={2} base={1}>
+        {today && week && month ? (
           <Card>
             <DashboardTrend
-              key={platform}
-              label={APP_ACTIVITY_LABEL}
-              bars={bars}
+              label="App opens"
+              {...opens}
+              headline={{ note: opens.bars.at(-1)?.detail ?? "" }}
               summary={
                 <>
                   <Periods
@@ -58,19 +90,31 @@ export function Installs({ rows }: { rows: AppActivity }) {
               }
             />
           </Card>
-          <Text font="caption">
-            Today · {today.signed_out} guest · {today.signed_in} signed in ·{" "}
-            {today.returning_installs} returning
-          </Text>
-          {bars.length < 30 ? (
-            <Text font="caption">
-              Counts start {bars[0]?.label}. Longer periods include only the days shown.
-            </Text>
-          ) : null}
-        </>
-      ) : (
-        <EmptyState>No opens reported yet. Counts begin when people use an updated app.</EmptyState>
-      )}
+        ) : rows ? (
+          <EmptyState>No opens reported yet.</EmptyState>
+        ) : null}
+        {reported ? (
+          charts.map(({ kind, bars, rows }) => (
+            <Card key={kind}>
+              <DashboardTrend
+                label={ACTIVITIES[kind]}
+                bars={bars}
+                rows={rows}
+                headline={{ note: bars.at(-1)?.detail ?? "" }}
+              />
+            </Card>
+          ))
+        ) : actions ? (
+          <EmptyState>
+            Reading, search and listening counts start when updated apps report activity.
+          </EmptyState>
+        ) : null}
+      </Grid>
+      <Text font="caption">
+        Each app installation counts once per activity per UTC day, using its sign-in status at the
+        first report. Paused history and offline activity are excluded. Listening counts playback
+        starts, including music and recitations.
+      </Text>
     </VStack>
   );
 }

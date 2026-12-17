@@ -480,6 +480,18 @@ export function Fact<T extends ElementType = "a">({
   // A value that is words alone: its name stands on its first line (`records-words`).
   const words = !setting && (typeof children === "string" || typeof children === "number");
   const Tag = (as ?? LinkElement) as ElementType;
+  const value = (
+    <span className="scroll-quiet flex min-w-0 items-center wrap-anywhere">
+      {href ? (
+        <Tag href={href} className="records-link" {...rest}>
+          {children}
+        </Tag>
+      ) : (
+        children
+      )}
+      {accessory}
+    </span>
+  );
   return (
     <tr
       data-row=""
@@ -493,37 +505,32 @@ export function Fact<T extends ElementType = "a">({
       )}
       onClick={href ? follow : undefined}
     >
-      <th
-        scope="row"
-        className={cn(
-          "text-subhead text-start font-normal",
-          setting ? "w-full py-xs text-ink-1" : "records-fit text-ink-3",
-        )}
-      >
-        <span className="flex items-center gap-sm">{name}</span>
-        {setting && detail !== null ? (
-          <span className="text-caption block text-pretty text-ink-3">{detail}</span>
-        ) : null}
-      </th>
-      <td
-        data-cell=""
-        className={cn(
-          "text-subhead text-ink-1 tabular-nums",
-          setting && "records-fit",
-          scrolls && "records-scrolls",
-        )}
-      >
-        <span className="scroll-quiet flex min-w-0 items-center wrap-anywhere">
-          {href ? (
-            <Tag href={href} className="records-link" {...rest}>
-              {children}
-            </Tag>
-          ) : (
-            children
-          )}
-          {accessory}
-        </span>
-      </td>
+      {setting ? (
+        // A switch belongs at the end of this row. It must not size every other value.
+        <td colSpan={2} data-cell="" className="text-subhead text-ink-1 tabular-nums">
+          <div className="flex items-center gap-sm">
+            <div className="min-w-0 flex-1 wrap-anywhere">
+              <span className="flex items-center gap-sm">{name}</span>
+              {detail !== null ? (
+                <span className="text-caption block text-pretty text-ink-3">{detail}</span>
+              ) : null}
+            </div>
+            {value}
+          </div>
+        </td>
+      ) : (
+        <>
+          <th scope="row" className="text-subhead text-start font-normal records-fit text-ink-3">
+            <span className="flex items-center gap-sm">{name}</span>
+          </th>
+          <td
+            data-cell=""
+            className={cn("text-subhead text-ink-1 tabular-nums", scrolls && "records-scrolls")}
+          >
+            {value}
+          </td>
+        </>
+      )}
     </tr>
   );
 }

@@ -6,7 +6,9 @@ import Foundation
 enum Preferences {
   enum Key {
     static let onboarded = "ws.onboarded"
-    static let appActivityDay = "ws.app.activityDay"
+    static func appActivityDay(for kind: AppActivity.Kind) -> String {
+      kind == .open ? "ws.app.activityDay" : "ws.app.activityDay.\(kind.rawValue)"
+    }
     static let room = "ws.room"
     /// The schema of what this app keeps on the device; the legacy migration sets it once.
     static let storeVersion = "ws.storeVersion"

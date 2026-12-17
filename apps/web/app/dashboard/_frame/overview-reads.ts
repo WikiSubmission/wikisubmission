@@ -7,7 +7,7 @@ import { authClient, type Viewer } from "../../../lib/auth/server";
 import { communityAreas } from "../../../lib/communities";
 import { areaOrder, areaTitle } from "../../../lib/communities/areas";
 import { answerSplit } from "../../../lib/dashboard/ai-usage";
-import { APP_ACTIVITY_LABEL, appActivity } from "../../../lib/dashboard/app-activity";
+import { APP_ACTIVITY_LABEL, appActivity, signInSplit } from "../../../lib/dashboard/app-activity";
 import { deliveryOutcomes } from "../../../lib/dashboard/delivery-outcomes";
 import { quiet, running, stopped } from "../../../lib/dashboard/index-runs";
 import {
@@ -195,7 +195,7 @@ export async function overviewState(
         insights["app-activity"] = {
           label: APP_ACTIVITY_LABEL,
           value: count(today.signed_in + today.signed_out),
-          note: `Active installs today (UTC) · Signed in ${count(today.signed_in)} · Guest ${count(today.signed_out)}`,
+          note: signInSplit(today),
           bars,
         };
       }),
@@ -370,7 +370,7 @@ export async function overviewState(
           label: "Answers by day",
           value: count(today),
           note: [
-            `Answers today (UTC) · ${answerSplit(series.slice(-1))}`,
+            `Answers today · ${answerSplit(series.slice(-1))}`,
             `${count(answers)} in ${DAYS} days`,
             ended ? `indexed ${agoWords(ended)}` : "",
           ]
@@ -423,13 +423,10 @@ export async function overviewState(
         const { failedShare } = deliveryOutcomes(totals);
         insights.notifications = {
           label: "Notifications sent by day",
-          value: count(totals.sent),
+          value: count(daily.at(-1)?.sent),
           note: [
-            `Sent, due in the last day`,
-            failedShare
-              ? `${failedShare} failed of sent, failed and missed`
-              : "No completed outcomes",
-            `${count(total)} sent in ${DAYS} days`,
+            `Sent today · ${count(total)} in ${DAYS} days`,
+            failedShare ? `${failedShare} failed in the last 24 hours` : "No completed outcomes",
           ].join(", "),
           bars: daily.map((d) => ({
             ...dayBar(d.date, d.sent, "sent", "sent"),

@@ -3,7 +3,7 @@ import "server-only";
 import { Card, EmptyState, Grid, Text, VStack } from "@ws/ui";
 import { dollars } from "../../../../../lib/ai/spend";
 import { authClient } from "../../../../../lib/auth/server";
-import { answerSplit } from "../../../../../lib/dashboard/ai-usage";
+import { answerSplit, unclassified } from "../../../../../lib/dashboard/ai-usage";
 import { count, dayOf } from "../../../../../lib/format";
 import { DashboardTrend } from "../../../_frame/dashboard-trend";
 import { Peak } from "../../../_frame/peak";
@@ -64,8 +64,8 @@ export async function UsageView() {
       <Text font="subhead">
         Answers in {DAYS} days · {answerSplit(series)}
       </Text>
-      {series.some((d) => d.answers > d.guest_answers + d.member_answers) ? (
-        <Text font="caption">Unclassified answers predate sign-in tracking.</Text>
+      {series.some((d) => unclassified(d) > 0) ? (
+        <Text font="caption">Unclassified answers have no sign-in information.</Text>
       ) : null}
       <Group id="accounts" title="Signed-in accounts">
         {people.length ? (

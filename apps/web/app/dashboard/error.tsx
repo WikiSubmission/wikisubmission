@@ -12,7 +12,7 @@ export default function DashboardError({ error }: { error: Error & { digest?: st
   const tryAgain = usePageRetry(error);
   return (
     <TabMain>
-      <VStack alignment="center" spacing="md" className="dashboard-scroll text-center">
+      <VStack alignment="center" spacing="md" className="dashboard-body text-center">
         <VStack alignment="center" spacing="xs">
           <Text as="h1" font="heading">
             {FAILED_TITLE}

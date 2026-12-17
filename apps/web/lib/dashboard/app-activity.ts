@@ -34,5 +34,53 @@ export function appActivity(rows: AppActivity, platform: keyof typeof PLATFORMS 
       tone: value ? "accent" : "quiet",
     };
   });
-  return { bars, today: daily.at(-1), week: totals.get("7"), month: totals.get("30") };
+  return { bars, daily, today: daily.at(-1), week: totals.get("7"), month: totals.get("30") };
+}
+
+export type AppActions = Returns<"app_action_days">;
+export const AUDIENCES = { all: "Everyone", signed_out: "Guests", signed_in: "Signed in" } as const;
+export type Audience = keyof typeof AUDIENCES;
+export const ACTIVITIES = { reading: "Reading", search: "Search", listening: "Listening" } as const;
+type DailyCount = Pick<AppActions[number], "day" | "signed_in" | "signed_out">;
+
+export function signInSplit(day: DailyCount) {
+  return `${plural(day.signed_in, "member", "members")}, ${plural(day.signed_out, "guest", "guests")}`;
+}
+
+export function dailyInstalls(daily: DailyCount[], audience: Audience) {
+  const rows: Record<string, Record<string, string>> = {};
+  const bars = daily.map((day): Bar => {
+    const total = day.signed_out + day.signed_in;
+    const value = audience === "all" ? total : day[audience];
+    rows[day.day] = {
+      Guests: count(day.signed_out),
+      "Signed in": count(day.signed_in),
+      Total: count(total),
+    };
+    return {
+      key: day.day,
+      label: dayOf(day.day),
+      value,
+      text: plural(value, "install", "installs"),
+      detail: signInSplit(day),
+      tone: value ? "accent" : "quiet",
+    };
+  });
+  return { bars, rows };
+}
+
+export function actionDays(
+  rows: AppActions,
+  activity: keyof typeof ACTIVITIES,
+  platform: keyof typeof PLATFORMS,
+) {
+  const days = new Map<string, DailyCount>();
+  for (const row of rows) {
+    if (row.activity !== activity || (platform !== "all" && row.platform !== platform)) continue;
+    const day = days.get(row.day) ?? { day: row.day, signed_out: 0, signed_in: 0 };
+    day.signed_out += row.signed_out;
+    day.signed_in += row.signed_in;
+    days.set(row.day, day);
+  }
+  return Array.from(days.values());
 }

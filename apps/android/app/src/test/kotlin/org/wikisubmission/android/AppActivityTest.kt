@@ -25,6 +25,21 @@ class AppActivityTest {
     assertEquals(listOf(102 to 31), reports)
   }
 
+  @Test fun independentDaysAcrossLaunches() = runBlocking {
+    val file = File(folder.root, "local.json")
+    val sent = mutableListOf<String>()
+    for (day in listOf(100, 100, 101, 102)) {
+      val activity = AppActivity(LocalStore(file))
+      for (kind in AppActivity.Kind.entries) {
+        activity.count(day, { if (kind == AppActivity.Kind.SEARCH) null else kind == AppActivity.Kind.READING }, kind) {
+          sent.add(kind.wire)
+          day + 1
+        }
+      }
+    }
+    assertEquals(listOf("open", "listening", "open", "listening"), sent)
+  }
+
   @Test fun countsOnlyOnceAfterSuccess() = runBlocking {
     val file = File(folder.root, "local.json")
     val activity = AppActivity(LocalStore(file))

@@ -13,6 +13,40 @@ const SHUT = {
   leading: OPEN.leading,
 } as const;
 
+/** Track the start of the row independently of its sticky position. */
+export function usePinnedBar() {
+  const [pinned, setPinned] = useState(false);
+  const mark = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = mark.current;
+    const own = row.current;
+    if (!node || !own) return;
+    // Where the row pins, read from it: it is pinned once the place it started from is above that.
+    let observer: IntersectionObserver;
+    const watch = () => {
+      observer?.disconnect();
+      const top = Math.round(Number.parseFloat(getComputedStyle(own).top)) + 1;
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry) setPinned(!entry.isIntersecting && entry.boundingClientRect.top < top);
+        },
+        { rootMargin: `${-top}px 0% 0% 0%` },
+      );
+      observer.observe(node);
+    };
+    watch();
+    window.addEventListener("resize", watch);
+    return () => {
+      window.removeEventListener("resize", watch);
+      observer.disconnect();
+    };
+  }, []);
+
+  return { pinned, mark, row };
+}
+
 /**
  * A page's row of controls and what they choose among, where the row is also the page's bar: it
  * stands at the head of its content, its controls at the leading edge and its search at the
@@ -48,26 +82,7 @@ export function PinnedBar({
   content: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) {
-  const [pinned, setPinned] = useState(false);
-  const mark = useRef<HTMLDivElement>(null);
-  const row = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const node = mark.current;
-    const own = row.current;
-    if (!node || !own) return;
-    // Where the row pins, read from it: it is pinned once the place it started from is above that.
-    const top = Math.round(Number.parseFloat(getComputedStyle(own).top)) + 1;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry) setPinned(!entry.isIntersecting && entry.boundingClientRect.top < top);
-      },
-      { rootMargin: `${-top}px 0% 0% 0%` },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
+  const { pinned, mark, row } = usePinnedBar();
   const turn = "transition-[grid-template-columns,opacity] duration-settle ease-settle";
   return (
     <VStack spacing="sm" className="relative">

@@ -22,8 +22,9 @@ export default async function AppActivityPage() {
       .in("kind", ["apns", "fcm"])
       .eq("enabled", true)
       .is("disabled_at", null);
-  const [activity, history, guests, members] = await Promise.all([
+  const [activity, actions, history, guests, members] = await Promise.all([
     db.rpc("app_activity"),
+    db.rpc("app_action_days"),
     db.rpc("app_history_activity"),
     devices().is("user_id", null),
     devices().not("user_id", "is", null),
@@ -32,14 +33,14 @@ export default async function AppActivityPage() {
     <TabMain>
       <ToolPanel>
         <TrailAside gate={{ readOnly: true, depth: 0 }}>{null}</TrailAside>
-        <Group id="installs" title="App opens">
-          {activity.error ? (
-            <ReadFailed>App opens could not be loaded.</ReadFailed>
-          ) : (
-            <Installs rows={activity.data} />
-          )}
+        <Group id="installs" title="Daily activity">
+          {activity.error ? <ReadFailed>App opens could not be loaded.</ReadFailed> : null}
+          {actions.error ? (
+            <ReadFailed>Reading, search and listening counts could not be loaded.</ReadFailed>
+          ) : null}
+          <Installs rows={activity.data} actions={actions.data} />
         </Group>
-        <Group id="history" title="Reading and searches">
+        <Group id="history" title="Saved account history">
           {history.error ? (
             <ReadFailed>Account totals could not be loaded.</ReadFailed>
           ) : (

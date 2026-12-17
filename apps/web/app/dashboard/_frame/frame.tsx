@@ -30,10 +30,6 @@ export function DashboardFrame({ access, children }: { access: Access; children:
   const previous = useRef(destination);
   useLayoutEffect(() => {
     if (previous.current !== destination) {
-      // A desk scrolls the content column, a phone the window: each goes back to the top.
-      document
-        .querySelector(".dashboard-scroll")
-        ?.scrollTo({ top: 0, left: 0, behavior: "instant" });
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       previous.current = destination;
     }

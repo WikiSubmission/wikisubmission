@@ -58,6 +58,7 @@ export async function OverviewPage({
       {only ? (
         <>
           <DashboardHeader
+            title={title}
             heading={
               <Breadcrumbs
                 heading="hero"

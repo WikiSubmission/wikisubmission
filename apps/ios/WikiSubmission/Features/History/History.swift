@@ -384,6 +384,7 @@ final class History {
   /// Keeps a visit as it stands now: on the device for a guest, at the account when signed in.
   func record(_ visit: Visit) {
     guard !paused, visit.kind.isValid(visit.ref) else { return }
+    AppActivity.shared.report(.reading)
     log.recent = HistoryRules.upsert(visit, into: log.recent, cap: HistoryRules.recentVisits)
     visits = HistoryRules.upsert(visit, into: visits, cap: account == nil ? HistoryRules.guestVisits : .max)
     guard let account else {
@@ -401,6 +402,7 @@ final class History {
   func recordSearch(_ text: String, scope: String) {
     let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !paused, query.count >= 2 else { return }
+    AppActivity.shared.report(.search)
     if let same = HistoryRules.continuing(searches, query: query) {
       current = same.id
       return
@@ -688,12 +690,12 @@ final class History {
 
   /// A foreground event can precede session restoration. Check the account directly
   /// so a pause made on another device applies before the first count.
-  func pausedForAppOpen(user: UUID?) async -> Bool? {
+  func pausedForActivity(user: UUID?) async -> Bool? {
     guard !unread else { return nil }
     guard let user else { return isGuest && log.owner == nil ? paused : nil }
     let revision = changes
     let setting = await Self.accountPaused(user)
-    guard changes == revision, Backend.client.auth.currentUser?.id == user else { return nil }
+    guard account == nil || !paused, changes == revision, Backend.client.auth.currentUser?.id == user else { return nil }
     return setting
   }
 

@@ -11,16 +11,8 @@ import { waiting } from "./organization/requests/reads";
 
 export const metadata: Metadata = { robots: NOINDEX };
 
-/**
- * The frame for every dashboard page. On a desk, the sidebar at the leading edge holds the work
- * groups and their sections, while the panel takes the rest of
- * the column and scrolls within it (`dashboard-shell`, `dashboard-scroll`). On a phone the same
- * navigation folds into one bar and the page scrolls as any does. The frame is the one page column, so a section's main draws no
- * column of its own, and the site's footer stays off it (`SiteFooter`), since a footer beneath
- * the desk would pull the sidebar up with it. A stranger loading any dashboard address is sent to
- * sign in from here, before any page's own gate runs, so the address they return to is
- * `requireViewer`'s default rather than one written here.
- */
+/** A shared sidebar on desktop and a page picker on mobile. Each route supplies
+ * the full-width header, its controls and the content beside the sidebar. */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const viewer = await requireViewer("member");
   // Only what navigation reads goes to the client.

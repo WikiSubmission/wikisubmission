@@ -241,20 +241,21 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
     <RecordContext.Provider value={setRecord}>
       <AsideContext.Provider value={setAside}>
         <DashboardHeader
+          title={tab.title}
+          actions={
+            shown.length ? (
+              <HStack spacing="sm" className="items-center">
+                {shown.map(([id, a]) => (
+                  <Fragment key={id}>{a.node}</Fragment>
+                ))}
+              </HStack>
+            ) : null
+          }
           lede={sectionIntro[tab.id]}
           heading={
             <Breadcrumbs
               heading="hero"
               items={items}
-              trailing={
-                shown.length ? (
-                  <HStack spacing="sm" className="items-center">
-                    {shown.map(([id, a]) => (
-                      <Fragment key={id}>{a.node}</Fragment>
-                    ))}
-                  </HStack>
-                ) : null
-              }
               current={tool ? <Access tool={tool} gate={gate} /> : null}
             />
           }

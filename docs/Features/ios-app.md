@@ -433,10 +433,12 @@ sura's painting, small and medium on the Home Screen and rectangular on the Lock
 
 ## What it stores
 
-`AppActivity.swift` keeps the last counted UTC day in UserDefaults. On coming to the front
+`AppActivity.swift` keeps the last counted UTC day for each activity in UserDefaults. On coming to the front
 or reconnecting in front it reports once a day with the public client, even for a guest.
 The app checks the guest's local History setting or reads the signed-in account's setting
 before sending. It skips the count if History is paused or the setting is unavailable.
+Reading visits, searches and playback starts each have their own daily count. Only the
+activity, platform and sign-in status go to the public counter. Offline events are not queued.
 The web dashboard shows estimates for both apps (`docs/Features/dashboard.md`, App activity).
 
 On the device, each record in the shape the backend keeps for an account, so signing in carries it

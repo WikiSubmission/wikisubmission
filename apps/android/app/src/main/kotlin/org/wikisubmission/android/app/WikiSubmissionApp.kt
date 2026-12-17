@@ -253,16 +253,19 @@ class WikiSubmissionApp : Application() {
     // Not at launch: a process started for the widget or a push alone has no screen to bring
     // them to, and the first screen's coming to the front checks them.
     val activityCount = AppActivity(store)
-    fun countOpen() {
-      if (connection.online.value) scope.launch {
-        val userId = auth.session.value?.user?.id
-        activityCount.opened(rest, userId != null) { account.pausedForAppOpen(userId) }
+    fun countActivity(kind: AppActivity.Kind) {
+      if (!connection.online.value || (kind != AppActivity.Kind.OPEN && history.paused.value)) return
+      val userId = auth.session.value?.user?.id
+      scope.launch {
+        activityCount.report(rest, kind, userId != null) { account.pausedForActivity(userId) }
       }
     }
+    history.onActivity = ::countActivity
+    player.onListening = { countActivity(AppActivity.Kind.LISTENING) }
     scope.launch {
       connection.returned.collect {
         if (started > 0) {
-          countOpen()
+          countActivity(AppActivity.Kind.OPEN)
           packs.refresh(now = true)
         }
       }
@@ -324,7 +327,7 @@ class WikiSubmissionApp : Application() {
       object : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {
           if (started++ == 0) {
-            countOpen()
+            countActivity(AppActivity.Kind.OPEN)
             visits.scene(active = true)
             scope.launch { packs.refresh() }
             if (noticesWaiting) {

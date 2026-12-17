@@ -145,6 +145,8 @@ sealed interface Route {
         // A region's page and the groups online open the list, which holds them, as the iOS app's router has it.
         return if (parts.size >= 2 && parts[1] !in setOf("online", "areas")) Community(parts[1]) else Communities
       }
+      // The site's own address for a topic; `/quran/topics/x` is where it was, which links keep.
+      if (parts.firstOrNull() == "topics") return parts.getOrNull(1)?.let(::Topic)
       if (parts.firstOrNull() != "quran") return null
 
       // The site's sheets over the reader: the chat, with the question it was asked to hold, and

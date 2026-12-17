@@ -74,7 +74,7 @@ import org.wikisubmission.tokens.color
 import org.wikisubmission.tokens.style
 
 /**
- * A topic's page, as the site's (`/quran/topics/<slug>`) and the iOS app's `TopicView` set it, one
+ * A topic's page, as the site's (`/topics/<slug>`) and the iOS app's `TopicView` set it, one
  * page for a Library topic, a theme and a figure: its title large, its parts as chips under it,
  * each only where it holds something, each with its glyph and how much it holds ("Library 332"),
  * a switch opening the part at its top. The bar's list button opens every topic (`onTopics`). Overview: a theme's or a figure's account, or what the Library teaches where

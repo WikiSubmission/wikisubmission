@@ -159,6 +159,8 @@ class RouteTest {
 
   @Test fun opensATopic() {
     assertEquals(Route.Topic("mercy"), Route.of("/quran/topics/mercy"))
+    assertEquals(Route.Topic("mercy"), Route.of("/topics/mercy"))
+    assertNull(Route.of("/topics"))
     assertEquals(Route.Topic("moses"), Route.of("https://wikisubmission.org/quran/topics/moses".removePrefix("https://wikisubmission.org")))
     assertTrue(claims("/quran/topics/mercy"))
   }

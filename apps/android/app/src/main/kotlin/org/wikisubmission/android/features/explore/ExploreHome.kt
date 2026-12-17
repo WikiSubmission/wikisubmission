@@ -73,6 +73,7 @@ import org.wikisubmission.android.design.RoomBar
 import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.RowShelf
 import org.wikisubmission.android.design.SectionHeader
+import org.wikisubmission.android.design.SectionLede
 import org.wikisubmission.android.design.drawnHead
 import org.wikisubmission.android.design.motionReduced
 import org.wikisubmission.android.design.risenOf
@@ -243,7 +244,7 @@ fun ExploreHome(
             CommunitiesSection(communities, world, ways.onCommunities, ways.onCommunity, ways.onGroup) {
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
                 SectionHeader(stringResource(R.string.communities), more = ways.onCommunities)
-                RoleText(stringResource(R.string.cm_lede), WSTokens.Role.lead, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2)
+                SectionLede(stringResource(R.string.cm_lede))
               }
             }
           }
@@ -387,7 +388,7 @@ private fun LibrarySection(library: LibraryReads, ways: ExploreWays, band: Boole
         SectionHeader(stringResource(R.string.library), more = ways.onLibrary, trailing = {
           GlassAction(null, R.drawable.search, { searching = true }, description = stringResource(R.string.lib_search))
         })
-        RoleText(stringResource(R.string.library_lede), WSTokens.Role.lead, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2)
+        SectionLede(stringResource(R.string.library_lede))
       }
       for ((section, shelf, works) in rows) {
         Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {

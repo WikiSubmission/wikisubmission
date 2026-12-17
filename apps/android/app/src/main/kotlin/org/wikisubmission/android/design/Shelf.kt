@@ -63,6 +63,14 @@ fun PageSection(band: Boolean, content: @Composable () -> Unit) {
 }
 
 /**
+ * The line under a section's heading, saying what the section is: the heading role at the light
+ * weight in the second ink, as the site's `Lede` and the iOS app's sections set it.
+ */
+@Composable
+fun SectionLede(text: String) =
+  RoleText(text, WSTokens.Role.heading, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2, weight = FontWeight.Light)
+
+/**
  * A section's heading over its row, in the title role at the page's margin, as the iOS app's
  * `SectionHeader`: where the whole of the section is elsewhere (`more`), the heading leads there,
  * a chevron after it; at the trailing end, what else the section offers (`trailing`), such as its

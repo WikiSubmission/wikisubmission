@@ -2,7 +2,7 @@
 
 The drawing half of Liquid Glass UI (https://liquidglass.onemorethink.dev, registry item
 `liquid-glass`, v3.4), copied as published. Do not format or restyle these files: the look is in
-their exact constants. Four things differ from the published copy, to be made again when it is
+their exact constants. Five things differ from the published copy, to be made again when it is
 updated:
 
 - A first line in each file that keeps our stricter type check off it.
@@ -14,6 +14,10 @@ updated:
   body, and the page's filters melted into the search open over them.
 - In `engine.ts`, the light of a press marked `LOCAL` (`DARK_GLASS`, `glowLimit`): dark glass is lit
   by a small step. As published, a press took dark gray to a pale one under white words.
+- In `dom-snapshot.ts` and `glass-lens.tsx`, the icons marked `LOCAL` (`inlineUses`, `iconOf`): our
+  glyphs are `<use>` of the page's sprite, which an icon copied into an image cannot reach, so every
+  icon under the segmented lens or behind floating glass was blank. The drawing is copied in, loaded
+  as the control mounts, and keeps its last picture while the next loads.
 
 Nothing imports this folder but `packages/ui/src/liquid-glass.tsx`, `packages/ui/src/liquid-glass-kit.ts`,
 `packages/ui/src/switch-glass.tsx` and `packages/ui/src/slider-glass.tsx`. The kit's own buttons,

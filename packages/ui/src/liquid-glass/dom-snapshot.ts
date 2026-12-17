@@ -188,9 +188,30 @@ function drawFitted(ctx: CanvasRenderingContext2D, source: Drawable, sw: number,
   if (clips) ctx.restore()
 }
 
-const svgCache = new WeakMap<Element, { key: string; image: HTMLImageElement }>()
+const svgCache = new WeakMap<Element, { key: string; image: HTMLImageElement; last?: HTMLImageElement }>()
 /** Set when this browser treats an SVG image as unreadable: icons are then left out. */
 let svgTaints = false
+
+/**
+ * LOCAL: puts the drawing a `<use href="#...">` names into the copy of an icon. An icon made an
+ * image is a document of its own and cannot reach the page's sprite, so it came out blank.
+ */
+export function inlineUses(copy: SVGSVGElement) {
+  for (const use of copy.querySelectorAll('use')) {
+    const id = (use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '').replace(/^#/, '')
+    const source = id ? document.getElementById(id) : null
+    if (!source) continue
+    const symbol = source.localName === 'symbol'
+    const drawing = document.createElementNS('http://www.w3.org/2000/svg', symbol ? 'svg' : 'g')
+    if (symbol) for (const { name, value } of source.attributes) if (name !== 'id' && name !== 'class') drawing.setAttribute(name, value)
+    for (const name of ['x', 'y', 'width', 'height', 'style']) {
+      const value = use.getAttribute(name)
+      if (value !== null) drawing.setAttribute(name, value)
+    }
+    for (const child of (symbol ? source.childNodes : [source])) drawing.append(child.cloneNode(true))
+    use.replaceWith(drawing)
+  }
+}
 
 /**
  * Draws an inline SVG as an image. Colours that come from classes are inlined first.
@@ -214,16 +235,20 @@ function drawSvg(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, color: strin
       target.style.animation = 'none'
     })
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    inlineUses(clone)
     clone.setAttribute('width', String(box.w))
     clone.setAttribute('height', String(box.h))
     clone.style.color = color
     const image = new Image()
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`
-    entry = { key, image }
+    // LOCAL: the picture before stands in until this one has loaded, so an icon changing color never blanks.
+    const last = entry?.image.complete ? entry.image : entry?.last
+    entry = last ? { key, image, last } : { key, image }
     svgCache.set(svg, entry)
   }
-  if (!isLoaded(entry.image, onStale)) return
-  if (isClean(entry.image)) ctx.drawImage(entry.image, box.x, box.y, box.w, box.h)
+  const ready = isLoaded(entry.image, onStale) ? entry.image : entry.last
+  if (!ready) return
+  if (isClean(ready)) ctx.drawImage(ready, box.x, box.y, box.w, box.h)
   else svgTaints = true
 }
 

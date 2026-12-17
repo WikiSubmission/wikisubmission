@@ -33,7 +33,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { drawAround } from './dom-snapshot'
+import { drawAround, inlineUses } from './dom-snapshot'
 import { GlassStyles } from './glass-layer'
 import { SPRINGS, clamp, getGlassEngine, lerp, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
 
@@ -57,25 +57,52 @@ function cornerOf(el: Element, w: number, h: number) {
   return v.endsWith('%') ? (Math.min(w, h) * parseFloat(v)) / 100 : parseFloat(v) || 0
 }
 
-const svgCache = new WeakMap<Element, Map<string, HTMLImageElement>>()
+/*
+ * LOCAL: an icon is one image, kept by what it draws and loaded as the control mounts (`warmIcons`),
+ * then inked in the color asked for. As published it was an image for each element and color, made
+ * when the lens first needed it: it loads a moment later, and until then the icon was blank.
+ */
+const icons = new Map<string, HTMLImageElement>()
+const ink = typeof document === 'undefined' ? null : document.createElement('canvas')
 
-function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string, x: number, y: number, w: number, h: number, redraw: () => void) {
-  let byColor = svgCache.get(el)
-  if (!byColor) svgCache.set(el, (byColor = new Map()))
-  let img = byColor.get(color)
+function iconOf(el: SVGSVGElement, w: number, h: number, redraw?: () => void) {
+  const key = `${Math.round(w)}x${Math.round(h)}|${el.innerHTML}|${el.getAttribute('viewBox')}`
+  let img = icons.get(key)
   if (!img) {
     const clone = el.cloneNode(true) as SVGSVGElement
     clone.removeAttribute('class')
+    inlineUses(clone)
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
     clone.setAttribute('width', String(w))
     clone.setAttribute('height', String(h))
-    clone.style.color = color
+    clone.style.color = 'black'
     img = new Image()
-    img.onload = redraw
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`
-    byColor.set(color, img)
+    icons.set(key, img)
   }
-  if (img.complete && img.naturalWidth) ctx.drawImage(img, x, y, w, h)
+  if (redraw && !img.complete) img.addEventListener('load', redraw, { once: true })
+  return img
+}
+
+const warmIcons = (root: HTMLElement) => {
+  for (const el of root.querySelectorAll('svg')) {
+    const { width, height } = el.getBoundingClientRect()
+    if (width >= 1 && height >= 1) iconOf(el, width, height)
+  }
+}
+
+function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string, x: number, y: number, w: number, h: number, redraw: () => void) {
+  const img = iconOf(el, w, h, redraw)
+  const pen = ink?.getContext('2d')
+  if (!ink || !pen || !img.complete || !img.naturalWidth) return
+  const scale = Math.max(1, Math.abs(ctx.getTransform().a))
+  ink.width = Math.ceil(w * scale)
+  ink.height = Math.ceil(h * scale)
+  pen.drawImage(img, 0, 0, ink.width, ink.height)
+  pen.globalCompositeOperation = 'source-in'
+  pen.fillStyle = color
+  pen.fillRect(0, 0, ink.width, ink.height)
+  ctx.drawImage(ink, x, y, w, h)
 }
 
 const visible = (c: string) => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c)
@@ -619,6 +646,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     io.observe(root)
     const ro = new ResizeObserver(() => {
       syncOrientation()
+      warmIcons(root) // LOCAL
       if (!active) sync(false)
     })
     ro.observe(root)

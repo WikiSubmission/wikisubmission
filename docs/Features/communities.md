@@ -381,7 +381,7 @@ or the link, so it shows a daily gathering as weekly on the weekday the row keep
 the sun at the time kept in `starts_at`, and no way to join online. An older editor that saves
 `starts_at` or `ends_at` alone leaves a start by the sun as it was (`save_meetup`).
 
-A build up to 4.20 takes any id with a hyphen for a vicinity's. It lists a community whose own id
+A build up to 4.19 takes any id with a hyphen for a vicinity's. It lists a community whose own id
 holds one as any other, but opening it, from the list or a link, says "There is no such
 community." until the app is updated. A hyphenated id among a community's other ids costs such a
 build nothing but the link made with it.

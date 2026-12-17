@@ -416,6 +416,19 @@ begin
     raise exception 'a quoted question was not read as a line: %', keys;
   end if;
 
+  -- A document gives two passages at most across the library, and all it has when it is the one
+  -- work asked of.
+  insert into public.ai_passages(document_id, position, body, locator, content_hash)
+    select id, n, 'God has charged me, part ' || n, 'Page ' || n, 'check-exact-' || n
+    from public.ai_documents cross join generate_series(2, 4) n where source_id = 'check-exact-issue';
+  if (select count(*) from public.search_ai_library('God charged me', null, 8, array['check-exact-issue'])) <> 2 then
+    raise exception 'one document gives more than two passages to a search of the library';
+  end if;
+  if (select count(*) from public.search_ai_library('God charged me', null, 8, p_only_work => (
+      select library_work_id from public.ai_documents where source_id = 'check-exact-issue'))) < 4 then
+    raise exception 'a search of one work is held to two of its passages';
+  end if;
+
   raise notice 'a line held word for word leads both searches; two words or a question do not make one';
 end
 $$;

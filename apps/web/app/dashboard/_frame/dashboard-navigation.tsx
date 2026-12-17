@@ -2,8 +2,8 @@
 
 import { SidebarLink, Text, VStack } from "@ws/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { GLYPH } from "../../../lib/dashboard/glyphs";
-import { findDashboardPages, hasWork, toolAt } from "../../../lib/dashboard/tools";
+import { GLYPH, OverviewGlyph } from "../../../lib/dashboard/glyphs";
+import { findDashboardPages, hasWork, OVERVIEW, toolAt } from "../../../lib/dashboard/tools";
 import { plural } from "../../../lib/format";
 import { DashboardSearch } from "./dashboard-search";
 import { useDashboardAccess, useDashboardPath } from "./frame";
@@ -24,6 +24,7 @@ export function DashboardNavigation({
     setPrevious(path);
     setQuery("");
   }
+  const search = useRef<HTMLInputElement | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const pages = findDashboardPages(access, query);
   const searching = Boolean(query.trim());
@@ -59,6 +60,7 @@ export function DashboardNavigation({
             setQuery(value);
             if (list.current) list.current.scrollTop = 0;
           }}
+          ref={search}
           onKeyDown={(event) => {
             if (!searching) return;
             const first = list.current?.querySelector<HTMLAnchorElement>("a[href]");
@@ -79,21 +81,37 @@ export function DashboardNavigation({
             <Text font="caption" className="px-sm" role="status">
               {pages.length ? plural(pages.length, "page", "pages") : "No pages found"}
             </Text>
-            {pages.map(({ tab, page }) => {
-              const Glyph = GLYPH[tab.glyph];
+            {pages.map(({ tab, page }, index) => {
+              const Glyph = tab ? GLYPH[tab.glyph] : OverviewGlyph;
+              const section = tab?.title ?? OVERVIEW.title;
               return (
                 <SidebarLink
                   key={page.id}
                   href={page.href}
-                  current={page.id === current?.id}
+                  current={tab ? page.id === current?.id : page.href === path.replace(/\/$/, "")}
+                  onKeyDown={(event) => {
+                    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setQuery("");
+                      search.current?.focus();
+                      return;
+                    }
+                    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                    event.preventDefault();
+                    const links = list.current?.querySelectorAll<HTMLAnchorElement>("a[href]");
+                    if (event.key === "ArrowUp" && index === 0) search.current?.focus();
+                    else links?.[index + (event.key === "ArrowDown" ? 1 : -1)]?.focus();
+                  }}
                   className="min-h-hit"
                   leading={<Glyph aria-hidden />}
                   onClick={reset}
                 >
                   {page.title}
-                  {page.title !== tab.title ? (
+                  {page.title !== section ? (
                     <Text as="span" font="caption" color="secondary" className="block truncate">
-                      {tab.title}
+                      {section}
                     </Text>
                   ) : null}
                 </SidebarLink>

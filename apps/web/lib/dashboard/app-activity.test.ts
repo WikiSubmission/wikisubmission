@@ -92,3 +92,13 @@ test("daily actions stay separate by activity, platform and status", () => {
   assert.equal(dailyInstalls(actionDays(rows, "search", "all"), "signed_out").bars[0]?.value, 7);
   assert.deepEqual(actionDays(rows, "listening", "all"), []);
 });
+
+test("the chart describes its selected audience while the table retains the split", () => {
+  const days = [{ day: "2026-12-17", signed_in: 4, signed_out: 0 }];
+  const guests = dailyInstalls(days, "signed_out");
+  assert.equal(guests.bars[0]?.value, 0);
+  assert.equal(guests.bars[0]?.detail, "Guest installs");
+  assert.equal(guests.rows["2026-12-17"]?.Total, "4");
+  assert.equal(dailyInstalls(days, "signed_in").bars[0]?.detail, "Signed-in installs");
+  assert.equal(dailyInstalls([], "all").bars.length, 0);
+});

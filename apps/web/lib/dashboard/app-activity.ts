@@ -62,7 +62,12 @@ export function dailyInstalls(daily: DailyCount[], audience: Audience) {
       label: dayOf(day.day),
       value,
       text: plural(value, "install", "installs"),
-      detail: signInSplit(day),
+      detail:
+        audience === "all"
+          ? signInSplit(day)
+          : audience === "signed_in"
+            ? "Signed-in installs"
+            : "Guest installs",
       tone: value ? "accent" : "quiet",
     };
   });

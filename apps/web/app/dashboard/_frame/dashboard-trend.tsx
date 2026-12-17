@@ -52,7 +52,7 @@ export function DashboardTrend({
   const title = total
     ? mode === "accounts"
       ? "Registered accounts"
-      : label.replace(" by day", "") + " · Running total"
+      : `${label.replace(" by day", "")} · Running total`
     : label;
   const today = bars.at(-1)?.value ?? 0;
   const value = mode === "accounts" ? bars.reduce((sum, bar) => sum + bar.value, 0) : today;
@@ -68,6 +68,13 @@ export function DashboardTrend({
         : measure === "accounts"
           ? `${plural(sum, "new account", "new accounts")} ${span}.`
           : null;
+  if (!bars.length) {
+    return (
+      <ChartFrame title={label} heading={headline?.heading}>
+        <Text font="subhead">No reports yet.</Text>
+      </ChartFrame>
+    );
+  }
   return (
     <ChartFrame
       heading={headline?.heading}
@@ -82,18 +89,16 @@ export function DashboardTrend({
       }
       title={title}
       table={
-        series.length ? (
-          <>
-            {summary}
-            <TrendTable
-              series={series}
-              rows={rows}
-              title={title}
-              total={total}
-              runs={columns === "runs"}
-            />
-          </>
-        ) : null
+        <>
+          {summary}
+          <TrendTable
+            series={series}
+            rows={rows}
+            title={title}
+            total={total}
+            runs={columns === "runs"}
+          />
+        </>
       }
       controls={
         periods.length > 1 ? (

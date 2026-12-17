@@ -36,8 +36,9 @@ Each section has a glyph no other section has.
 - On a phone, the bar names the dashboard and the current section. The picker opens a
   sheet with the same groups, each overview named for its group.
 - People with work sections can use Find a page in the sidebar or phone sheet. It matches
-  words in group, section and page names in any order. Only pages the person can open
-  appear. Enter opens the first result, Down focuses it, and Escape clears the field.
+  words in group, section and page names in any order, including accessible overviews.
+  Exact names come first. Enter opens the first result. The arrow keys move between
+  results, and Escape clears the field and returns focus to it.
   The field stays in place while the list scrolls (`_frame/dashboard-navigation.tsx`).
 - The Overview (`/dashboard`) is where a role with work lands; a member, with only an account,
   lands on Profile (`homeFor`). A section's own address opens on the first of its pages the
@@ -87,7 +88,7 @@ default. The accent chevron beside each title folds the section, including its a
 Developers and above open App activity under People at `/dashboard/developer/app-activity`.
 The Overview shows today's split by sign-in once an app has reported. Both apps, iOS and
 Android filter the four daily charts. Everyone, Guests and Signed in switch the lines between
-all installations and each sign-in group. The tables compare both groups. Reading, search and
+all installations and each sign-in group. The caption follows the selected group. The tables compare both groups. Missing reports stay distinct from recorded zeros. Reading, search and
 listening show up to 90 days from the first report on each platform. An installation counts
 once for each activity on a UTC day, under the sign-in status of its first successful report.
 These estimates count installations, so they cannot be summed to find unique people. Today, 7 days and 30 days each end

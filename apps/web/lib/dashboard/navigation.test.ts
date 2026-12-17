@@ -64,3 +64,15 @@ test("a community grant only shows the pages the member can open", () => {
   );
   assert.deepEqual(findDashboardPages({ role: null }, "profile"), []);
 });
+
+test("the finder includes permitted overviews and puts exact names first", () => {
+  const access = { role: "developer" } as const;
+  assert.equal(findDashboardPages(access, "overview")[0]?.page.href, OVERVIEW.href);
+  const people = findDashboardPages(access, "people")[0]?.page;
+  assert.equal(people?.title, "People");
+  assert.equal(findDashboardPages(access, "overview people")[0]?.page.href, people?.href);
+  assert.deepEqual(
+    findDashboardPages({ role: "member" }, "overview").filter((result) => !result.tab),
+    [],
+  );
+});

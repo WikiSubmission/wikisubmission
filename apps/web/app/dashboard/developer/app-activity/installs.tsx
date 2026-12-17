@@ -39,22 +39,35 @@ export function Installs({
     kind,
     ...dailyInstalls(actionDays(actions ?? [], kind, platform), audience),
   }));
-  const reported = charts.some((chart) => chart.bars.length);
+  const reported = charts.filter((chart) => chart.bars.length);
+  if (!rows && !actions) return null;
+  const platformName = platform === "all" ? "either app" : PLATFORMS[platform];
+  const platformPicker = (
+    <Segmented aria-label="App platform">
+      {APP_VIEWS.map((key) => (
+        <SegmentedItem
+          key={key}
+          as="button"
+          selected={platform === key}
+          onClick={() => setPlatform(key)}
+        >
+          {PLATFORMS[key]}
+        </SegmentedItem>
+      ))}
+    </Segmented>
+  );
+  if (!today && !reported.length && rows && actions) {
+    return (
+      <VStack spacing="md">
+        <HStack>{platformPicker}</HStack>
+        <EmptyState>No activity reported for {platformName} yet.</EmptyState>
+      </VStack>
+    );
+  }
   return (
     <VStack spacing="md">
       <HStack wrap spacing="sm" className="justify-between">
-        <Segmented aria-label="App platform">
-          {APP_VIEWS.map((key) => (
-            <SegmentedItem
-              key={key}
-              as="button"
-              selected={platform === key}
-              onClick={() => setPlatform(key)}
-            >
-              {PLATFORMS[key]}
-            </SegmentedItem>
-          ))}
-        </Segmented>
+        {platformPicker}
         <Segmented aria-label="Sign-in status">
           {(Object.keys(AUDIENCES) as Audience[]).map((key) => (
             <SegmentedItem
@@ -99,10 +112,10 @@ export function Installs({
             />
           </Card>
         ) : rows ? (
-          <EmptyState>No opens reported yet.</EmptyState>
+          <EmptyState>No opens reported for {platformName} yet.</EmptyState>
         ) : null}
-        {reported ? (
-          charts.map(({ kind, bars, rows }) => (
+        {reported.length ? (
+          reported.map(({ kind, bars, rows }) => (
             <Card key={kind}>
               <DashboardTrend
                 label={ACTIVITIES[kind]}
@@ -114,9 +127,7 @@ export function Installs({
             </Card>
           ))
         ) : actions ? (
-          <EmptyState>
-            Reading, search and listening counts start when updated apps report activity.
-          </EmptyState>
+          <EmptyState>No reading, search or listening reports yet for {platformName}.</EmptyState>
         ) : null}
       </Grid>
       <Text font="caption">

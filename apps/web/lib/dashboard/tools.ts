@@ -620,12 +620,31 @@ export const homeFor = (access: Access): string =>
 export function findDashboardPages(access: Access, query: string) {
   const words = query.trim().toLowerCase().split(/\s+/);
   if (!words[0]) return [];
-  return dashboardGroupsFor(access).flatMap((group) =>
-    group.tabs.flatMap((tab) =>
-      toolsFor(access, tab.id).flatMap((page) => {
-        const name = [group.title, tab.title, page.title].join(" ").toLowerCase();
-        return words.every((word) => name.includes(word)) ? [{ tab, page }] : [];
-      }),
-    ),
-  );
+  const matches = (name: string) => words.every((word) => name.toLowerCase().includes(word));
+  const groups = dashboardGroupsFor(access);
+  const results: { tab: Tab | null; page: Pick<Tool, "id" | "href" | "title"> }[] = [];
+  if (groups.some((group) => group.id !== "account")) {
+    if (matches(OVERVIEW.title)) results.push({ tab: null, page: { ...OVERVIEW, id: "overview" } });
+    for (const group of groups) {
+      if (matches(`${group.title} ${OVERVIEW.title}`)) {
+        results.push({
+          tab: null,
+          page: { id: `overview-${group.id}`, href: group.href, title: group.title },
+        });
+      }
+    }
+  }
+  for (const group of groups) {
+    for (const tab of group.tabs) {
+      for (const page of toolsFor(access, tab.id)) {
+        if (matches(`${group.title} ${tab.title} ${page.title}`)) results.push({ tab, page });
+      }
+    }
+  }
+  // Enter opens the first match. Prefer a page's own name to a match in its section.
+  const rank = ({ page }: (typeof results)[number]) => {
+    const title = page.title.toLowerCase();
+    return title === words.join(" ") ? 0 : matches(title) ? 1 : 2;
+  };
+  return results.sort((a, b) => rank(a) - rank(b));
 }

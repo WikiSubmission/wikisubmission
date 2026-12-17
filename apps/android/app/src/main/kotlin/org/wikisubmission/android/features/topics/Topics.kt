@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.topics
 
+import kotlin.random.Random
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -182,10 +183,76 @@ object SubjectTones {
 object ExploreDraw {
   const val COUNT = 24
 
-  fun drawn(all: List<Subject>, random: kotlin.random.Random = kotlin.random.Random): List<Subject> = all.shuffled(random).take(COUNT)
+  fun drawn(all: List<Subject>, random: Random = Random): List<Subject> = all.shuffled(random).take(COUNT)
 
   /** The grid as drawn this launch, kept until the shuffle draws again. */
   var kept: List<Subject> = emptyList()
+}
+
+/**
+ * The subjects Explore's front shows, from one read of the directory, as the iOS app's
+ * `FrontSubjects`: under the book's Explore chip a draw at random, kept for the launch so coming
+ * back from a topic finds it as it was; under Topics the first of the directory in its own order,
+ * until the shuffle draws from the whole.
+ */
+data class FrontSubjects(
+  /** Every subject, the most discussed first. */
+  val directory: List<Subject> = emptyList(),
+  /** What the book's Explore chip holds. */
+  val explore: List<Subject> = emptyList(),
+  /** What Topics holds. */
+  val topics: List<Subject> = emptyList(),
+  /** How many times Topics has been shuffled, so each draw stands as a new row at its start. */
+  val draws: Int = 0,
+) {
+  /** With the directory as read again, the shelves keeping what was drawn at random. */
+  fun read(all: List<Subject>, random: Random = Random): FrontSubjects =
+    copy(
+      directory = all,
+      explore = explore.ifEmpty { all.shuffled(random).take(COUNT) },
+      topics = if (draws == 0) all.take(COUNT) else topics,
+    )
+
+  /**
+   * A new draw for Topics, from every subject, turned round where it would open on the subject the
+   * row opens on now, so a shuffle never looks as if nothing changed.
+   */
+  fun shuffled(random: Random = Random): FrontSubjects {
+    if (directory.size < 2) return this
+    val order = directory.shuffled(random)
+    val turned = if (order.first().slug == topics.firstOrNull()?.slug) order.reversed() else order
+    return copy(topics = turned.take(COUNT), draws = draws + 1)
+  }
+
+  companion object {
+    /** How many each shelf holds; the rest are in the directory. */
+    const val COUNT = 48
+
+    /** The front as it stands this launch. */
+    var kept = FrontSubjects()
+  }
+}
+
+/** A subject's place in the rows of a wall, from the leading end and from the top. */
+data class PlacedSubject(val subject: Subject, val column: Int, val row: Int)
+
+/** The rows subjects stand in as small tiles, as the iOS app's `SubjectWall`. */
+object SubjectRows {
+  private const val ROWS = 2
+
+  /** The fewest a row holds before the tiles stand in two. */
+  private const val LEAST_A_ROW = 6
+
+  fun rows(count: Int): Int = (count / LEAST_A_ROW).coerceIn(1, ROWS)
+
+  /** The subjects in order along the first row and then the second, listed a column at a time. */
+  fun placed(subjects: List<Subject>): List<PlacedSubject> {
+    val rows = rows(subjects.size)
+    val across = (subjects.size + rows - 1) / rows
+    return (0 until across).flatMap { column ->
+      (0 until rows).mapNotNull { row -> subjects.getOrNull(row * across + column)?.let { PlacedSubject(it, column, row) } }
+    }
+  }
 }
 
 private fun JsonObject.text(name: String): String? = (this[name]?.takeIf { it !is JsonNull })?.jsonPrimitive?.contentOrNull

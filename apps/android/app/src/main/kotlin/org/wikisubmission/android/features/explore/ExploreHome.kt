@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,10 +108,10 @@ import org.wikisubmission.android.features.settings.shareApp
 import org.wikisubmission.android.features.settings.supportLetter
 import org.wikisubmission.android.features.settings.version
 import org.wikisubmission.android.features.settings.writeReview
+import org.wikisubmission.android.features.topics.FrontSubjects
 import org.wikisubmission.android.features.topics.Subject
-import org.wikisubmission.android.features.topics.SubjectTones
+import org.wikisubmission.android.features.topics.SubjectWall
 import org.wikisubmission.android.features.topics.TopicReads
-import org.wikisubmission.android.features.topics.TopicTile
 import org.wikisubmission.tokens.LocalDarkAppearance
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -152,7 +153,7 @@ private enum class BookChoice(val title: Int, val glyph: Int) {
  * letter, then its sections, which come in together as the typing begins. It plays once a launch;
  * coming back, the page is simply there. The Final Testament holds the suras, the introduction and
  * the appendices, or the subjects, then the book's row, the day's row and Recent; the foot is the
- * work's own card. Communities and then the Library follow the book; SubmissionAI, which Explore
+ * work's own card. Communities, Topics and then the Library follow the book; SubmissionAI, which Explore
  * holds on iOS, waits for its room on Android.
  */
 @Composable
@@ -197,6 +198,14 @@ fun ExploreHome(
     typing = false
     ExploreEntrance.entered = true
   }
+  // One read for the book's Explore chip and Topics, made again as a newer Library pack lands.
+  var front by remember { mutableStateOf(FrontSubjects.kept) }
+  fun keep(next: FrontSubjects) {
+    FrontSubjects.kept = next
+    front = next
+  }
+  val revision by library.revision.collectAsStateWithLifecycle()
+  LaunchedEffect(revision) { runCatching { topics.subjects() }.getOrNull()?.let { keep(front.read(it)) } }
   RoomScaffold(
     bar = {
       // No title: the greeting is the page's heading.
@@ -231,7 +240,7 @@ fun ExploreHome(
       item(key = "book") {
         LoadView(chapters, retry = { scope.launch { catalog.load() } }) { all ->
           PageSection(band = false) {
-            BookSection(all, catalog, quran, days, daily, bookmarks, places, history, topics, ordering, ways)
+            BookSection(all, catalog, quran, days, daily, bookmarks, places, history, front.explore, ordering, ways)
           }
         }
       }
@@ -250,8 +259,15 @@ fun ExploreHome(
           }
         }
       }
-      item(key = "library") { LibrarySection(library, ways, band = world.isEmpty()) }
-      item(key = "about") { PageSection(band = world.isNotEmpty()) { AboutSection() } }
+      val subjects = front.topics.isNotEmpty()
+      if (subjects) {
+        item(key = "topics") {
+          PageSection(band = world.isEmpty()) { TopicsSection(front, ways, onShuffle = { keep(front.shuffled()) }) }
+        }
+      }
+      val shelved = world.isEmpty() != subjects
+      item(key = "library") { LibrarySection(library, ways, band = shelved) }
+      item(key = "about") { PageSection(band = !shelved) { AboutSection() } }
     }
   }
 }
@@ -297,7 +313,7 @@ private fun BookSection(
   bookmarks: Bookmarks,
   places: List<VerseKey>,
   history: History,
-  topics: TopicReads,
+  subjects: List<Subject>,
   ordering: SuraOrdering,
   ways: ExploreWays,
 ) {
@@ -326,7 +342,7 @@ private fun BookSection(
           LoadView(documents, retry = { scope.launch { catalog.loadDocuments() } }) { found ->
             CardShelf(found, wide = true, rows = 2) { document, mod -> DocumentCard(document, onClick = { ways.onDocument(document.key) }, mod) }
           }
-        BookChoice.Subjects -> SubjectWall(topics, ways)
+        BookChoice.Subjects -> DrawnSubjects(subjects, ways)
       }
       BookRow(all, quran, ways.onBookmarks, ways.onVerse)
       // SubmissionAI within the book's section rather than a section of its own, its card saying what it is.
@@ -340,26 +356,32 @@ private fun BookSection(
 }
 
 /**
- * The subjects under the book's Explore chip, as the iOS app's `TopicShelves` there: four dozen
- * tiles of every kind in an order of chance kept for the launch, in three rows that swipe as one,
- * their tones by place in the topics' turn; then View all, every subject.
+ * The subjects under the book's Explore chip, as the iOS app's `TopicShelves` there: four dozen of
+ * every kind in an order of chance kept for the launch, set as Topics sets its own; then View all,
+ * every subject.
  */
 @Composable
-private fun SubjectWall(topics: TopicReads, ways: ExploreWays) {
-  var shown by remember { mutableStateOf(SubjectsDrawn.kept) }
-  LaunchedEffect(Unit) {
-    if (SubjectsDrawn.kept.isEmpty()) SubjectsDrawn.kept = runCatching { topics.subjects() }.getOrDefault(emptyList()).shuffled().take(WALL)
-    shown = SubjectsDrawn.kept
-  }
-  if (shown.isEmpty()) return
+private fun DrawnSubjects(subjects: List<Subject>, ways: ExploreWays) {
+  if (subjects.isEmpty()) return
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-    RowShelf(shown.withIndex().toList(), key = { it.value.slug }, rows = 3) { (place, subject: Subject) ->
-      // A tile's own room in its column, since the shelf sets its rows flush.
-      TopicTile(subject.title, SubjectTones.tone(place), Modifier.fillMaxWidth().padding(vertical = WSTokens.Space.xs)) { ways.onTopic(subject.slug) }
-    }
+    SubjectWall(subjects, ways.onTopic)
     Box(Modifier.padding(horizontal = WSTokens.Space.pageMargin)) {
       GlassAction(stringResource(R.string.view_all), R.drawable.chevron_forward, ways.onTopics)
     }
+  }
+}
+
+/**
+ * Topics, as the iOS app's Explore sets it: the heading opens the directory, its first four dozen
+ * stand beneath, and the shuffle draws from all of it, the new row standing at its start.
+ */
+@Composable
+private fun TopicsSection(front: FrontSubjects, ways: ExploreWays, onShuffle: () -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+    SectionHeader(stringResource(R.string.topics), more = ways.onTopics) {
+      if (front.directory.size > 1) GlassAction(null, R.drawable.shuffle_glyph, onShuffle, description = stringResource(R.string.shuffle))
+    }
+    key(front.draws) { SubjectWall(front.topics, ways.onTopic) }
   }
 }
 
@@ -404,11 +426,6 @@ private fun LibrarySection(library: LibraryReads, ways: ExploreWays, band: Boole
 /** The Library's rows once read, so coming back to Explore finds them as they were. */
 private object LibraryShelves {
   var kept: LibraryCatalog? = null
-}
-
-/** The subjects drawn for the wall once a launch, so coming back from a topic finds it as it was. */
-private object SubjectsDrawn {
-  var kept: List<Subject> = emptyList()
 }
 
 /**
@@ -501,9 +518,6 @@ private const val WORDS_CUE_MS = 300L
 
 /** The globe's pace while the greeting is typed, a multiple of its calm turn: quicker, never a spin. */
 private const val TYPING_PACE = 2.5f
-
-/** How many subjects the wall holds, three rows of sixteen. */
-private const val WALL = 48
 
 /** The foot card's width to its height, as the iOS app's. */
 private const val ABOUT_ASPECT = 2.2f

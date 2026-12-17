@@ -44,6 +44,7 @@ import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.RoomScaffold
+import org.wikisubmission.android.design.RowShelf
 import org.wikisubmission.android.design.SearchField
 import org.wikisubmission.android.design.SectionHeader
 import org.wikisubmission.android.design.StackBar
@@ -110,6 +111,19 @@ fun ExploreGrid(topics: TopicReads, onTopic: (String) -> Unit, onAll: () -> Unit
   }
 }
 
+/**
+ * Subjects as small tiles in two rows that swipe as one, as the iOS app's `SubjectWall`: in order
+ * along the first row and then the second, each opening its topic's page. The tone is the tile's
+ * place, one step along a row and two down a column, so no two neighbors share one.
+ */
+@Composable
+fun SubjectWall(subjects: List<Subject>, onTopic: (String) -> Unit) {
+  val placed = remember(subjects) { SubjectRows.placed(subjects) }
+  RowShelf(placed, key = { it.subject.slug }, rows = SubjectRows.rows(subjects.size), tiles = true) { (subject, column, row) ->
+    TopicTile(subject.title, SubjectTones.tone(column + 2 * row)) { onTopic(subject.slug) }
+  }
+}
+
 /** A subject as a tile, as the iOS app's `TopicTile`: its name on its tone, a tap opening its page. */
 @Composable
 fun TopicTile(title: String, tone: org.wikisubmission.tokens.Tone, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -120,8 +134,10 @@ fun TopicTile(title: String, tone: org.wikisubmission.tokens.Tone, modifier: Mod
       role = Role.Button
       onClick { onClick(); true }
     },
+    // Three lines stand a hair taller than a small tile's padding leaves, so the foot gives a little.
+    foot = WSTokens.Space.xs,
   ) {
-    RoleText(title, WSTokens.Role.heading, tone = WSTokens.Color.accentInk, maxLines = 3)
+    RoleText(title, WSTokens.Role.heading, tone = WSTokens.Color.accentInk, maxLines = 3, hyphenate = true)
   }
 }
 

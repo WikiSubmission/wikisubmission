@@ -17,6 +17,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -49,6 +50,8 @@ fun RoleText(
   minLines: Int = 1,
   /** Lines at the face's own spacing rather than the role's, as lines of one address stand close under each other. */
   tight: Boolean = false,
+  /** A word too long for its line broken at a syllable, as the site's cover titles are. */
+  hyphenate: Boolean = false,
 ) {
   val style = role.style().let { if (tight) it.copy(lineHeight = TextUnit.Unspecified) else it }
   Text(
@@ -61,6 +64,7 @@ fun RoleText(
         fontWeight = weight ?: style.fontWeight,
         fontStyle = italic?.let { if (it) FontStyle.Italic else FontStyle.Normal } ?: style.fontStyle,
         fontFeatureSettings = features,
+        hyphens = if (hyphenate) Hyphens.Auto else style.hyphens,
         letterSpacing = if (tracking.isSpecified) tracking else style.letterSpacing,
       ),
     textAlign = align,
@@ -84,7 +88,8 @@ fun RoleText(
   tracking: TextUnit = TextUnit.Unspecified,
   minLines: Int = 1,
   tight: Boolean = false,
-) = RoleText(AnnotatedString(text), role, modifier, tone, weight, italic, align, maxLines, features, tracking, minLines = minLines, tight = tight)
+  hyphenate: Boolean = false,
+) = RoleText(AnnotatedString(text), role, modifier, tone, weight, italic, align, maxLines, features, tracking, minLines = minLines, tight = tight, hyphenate = hyphenate)
 
 /**
  * Words held as the system's placeholder while the real ones are read: each line a bar of the

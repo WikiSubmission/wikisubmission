@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -23,10 +24,10 @@ import org.wikisubmission.tokens.color
  * A tile as the site fills one and the iOS app's `GeometryTile` with its `plain` pattern: its tone
  * with a sheen falling from the top leading corner, its words (set in the accent's ink by the
  * caller) at its top leading corner, at the tile's proportion whatever its words, so a row of
- * tiles stands one height.
+ * tiles stands one height. `foot` is the room kept under the words.
  */
 @Composable
-fun ToneTile(tone: Tone, modifier: Modifier = Modifier, aspect: Float = WSTokens.Aspect.tile, content: @Composable BoxScope.() -> Unit) {
+fun ToneTile(tone: Tone, modifier: Modifier = Modifier, aspect: Float = WSTokens.Aspect.tile, foot: Dp = WSTokens.Space.md, content: @Composable BoxScope.() -> Unit) {
   val sheen = WSTokens.Color.accentInk.color.copy(alpha = SHEEN)
   Box(
     modifier.fillMaxWidth().aspectRatio(aspect).clip(RoundedCornerShape(WSTokens.Radius.card))
@@ -34,7 +35,7 @@ fun ToneTile(tone: Tone, modifier: Modifier = Modifier, aspect: Float = WSTokens
       // To six tenths across and seven down, as the iOS app's sheen ends.
       .drawBehind { drawRect(Brush.linearGradient(listOf(sheen, Color.Transparent), start = Offset.Zero, end = Offset(size.width * SHEEN_X, size.height * SHEEN_Y))) },
   ) {
-    Box(Modifier.fillMaxSize().padding(WSTokens.Space.md), content = content)
+    Box(Modifier.fillMaxSize().padding(start = WSTokens.Space.md, top = WSTokens.Space.md, end = WSTokens.Space.md, bottom = foot), content = content)
   }
 }
 

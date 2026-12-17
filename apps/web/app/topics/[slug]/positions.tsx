@@ -1,5 +1,5 @@
 import type { ResultKind } from "@ws/reader";
-import { Card, NavLink, Text, TextLink, VStack } from "@ws/ui";
+import { Card, Lede, NavLink, Text, TextLink, VStack } from "@ws/ui";
 import { spansOf } from "../../../components/reader-sheets/ai-markup";
 import { inline } from "../../../components/reader-sheets/ai-text";
 import { playAt, RESULT_ACTIONS } from "../../../content/search";
@@ -71,7 +71,8 @@ function byWork(positions: TopicPosition[]) {
 /**
  * A topic's statements, a card for each work they come from: its title (the way to it), with who
  * wrote a book beneath, then close under it each statement it makes on the topic, set apart
- * by hairlines. A statement is the line that matters, in the lead at the regular weight, its
+ * by hairlines. A statement is the line that matters, set as a page's lede is (`Lede`) in the
+ * first ink, its
  * quotes marked after it by number and given beneath as notes, as an encyclopedia cites: each the
  * words that establish it, small, the verses and appendices it names linked as anywhere on the
  * site (`spansOf`, `inline`), and where they are in the work as the way there (a page, a minute,
@@ -109,7 +110,8 @@ export function Positions({
                 {made.map((p) => (
                   <li key={p.id} className="px-md py-md">
                     <VStack spacing="sm">
-                      <Text font="lead" color="primary">
+                      {/* The card's width, as its notes run beneath it, not a header's measure. */}
+                      <Lede color="primary" width="wide">
                         {p.statement}
                         <Text
                           as="sup"
@@ -120,7 +122,7 @@ export function Positions({
                         >
                           {p.quotes.map((_, i) => i + 1).join(", ")}
                         </Text>
-                      </Text>
+                      </Lede>
                       <ol aria-label="Where it says so" className="flex flex-col gap-xs">
                         {p.quotes.map((q, i) => (
                           <li key={`${q.part} ${q.quote}`} className="flex gap-xs">

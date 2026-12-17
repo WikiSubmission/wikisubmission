@@ -144,4 +144,6 @@ a topic takes its positions or filings. `pnpm db check library` runs the whole p
 
 ## Decisions
 
-None yet.
+- 2026-12-17: At the owner's request, a statement on a topic's Library tab is set on the site as a
+  page's lede is, the heading's size at the light weight, in the first ink; the lead's medium read
+  as bold. The apps keep the lead at the regular weight, which a phone's column reads better at.

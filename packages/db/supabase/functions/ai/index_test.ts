@@ -101,6 +101,15 @@ const ROWS = [
 let found: unknown[] = ROWS;
 /** What the positions search answers: none, unless a test sets some. */
 let positions: unknown[] = [];
+/** The work a chat was begun on, as the Library and the index hold it; none unless a test sets one. */
+interface Opened {
+  work: Record<string, unknown> | null;
+  document: Record<string, unknown> | null;
+  passages: Array<{ position: number } & Record<string, unknown>>;
+  parts: unknown[];
+}
+const CLOSED: Opened = { work: null, document: null, passages: [], parts: [] };
+let opened: Opened = CLOSED;
 /** The ai_prompts rows a test sets; none means the code's defaults. */
 let aiPrompts: unknown[] = [];
 /** The overviews written ahead, as search_overviews holds them for the test's words. */
@@ -312,7 +321,22 @@ function services(
           { slug: "community", title: "Community", description: "", position: 3 },
         ]),
       );
-    if (url.includes("/library_works")) return Promise.resolve(Response.json([]));
+    // A chat about a work reads its row one at a time, then its text: from the index, or its parts.
+    if (url.includes("/library_works"))
+      return Promise.resolve(
+        req.headers.get("accept")?.includes("vnd.pgrst.object")
+          ? Response.json(opened.work, { status: opened.work ? 200 : 406 })
+          : Response.json(opened.work ? [opened.work] : []),
+      );
+    if (url.includes("/ai_documents"))
+      return Promise.resolve(Response.json(opened.document ? [opened.document] : []));
+    if (url.includes("/ai_passages")) {
+      const after = Number(/position=gt\.(-?\d+)/.exec(url)?.[1] ?? -1);
+      return Promise.resolve(
+        Response.json(opened.passages.filter((p) => p.position > after).slice(0, 100)),
+      );
+    }
+    if (url.includes("/library_text_parts")) return Promise.resolve(Response.json(opened.parts));
     if (url.includes("/library_topics")) {
       const kinds = /kind=in\.\(([^)]*)\)/.exec(decodeURIComponent(url))?.[1].split(",") ?? [];
       return Promise.resolve(Response.json(SUBJECTS.filter((t) => kinds.includes(t.kind))));
@@ -657,6 +681,100 @@ Deno.test("how a sentence names its source is a prompt row's to say, beside the 
   const edited = await asked([{ id: "sources", body: "Name a source as the editors say." }]);
   assertEquals(edited.includes("Name a source as the editors say."), true);
   assertEquals(edited.includes("let the number after it be the only sign"), false);
+});
+
+Deno.test("a chat about a work is given the work, whole where it fits, indexed or not", async () => {
+  const id = "0190f0c1-0000-7000-8000-0000000000f1";
+  const work = {
+    id,
+    slug: "an-article",
+    title: "An <article>",
+    source_id: "qurantalk",
+    source_key: "a1",
+    description: "",
+    authority: "secondary",
+    meta: { blog: "Quran Talk" },
+    status: "published",
+    access: "public",
+    ai_allowed: true,
+    ai_preface: "A note from the editors.",
+    domain_ref: null,
+    library_work_authors: [],
+    ai_sources: { kind: "post", enabled: true },
+    library_shelves: { slug: "blog", ai_enabled: true, parent: null },
+  };
+  const part = (position: number, body: string) => ({
+    position,
+    body,
+    location_kind: "paragraph",
+    page: null,
+    block: null,
+    start_seconds: null,
+  });
+  const document = { id: "d1", key: "a1", title: work.title, url: null, meta: {}, enabled: true };
+  const passage = (position: number, body: string) => ({
+    id: `p${position}`,
+    position,
+    locator: `Part ${position + 1}`,
+    body,
+    meta: { position },
+  });
+  const asked = async (over: Partial<Opened>) => {
+    opened = { ...CLOSED, work, ...over };
+    const s = services(() =>
+      Response.json({ content: [{ type: "text", text: `${LONG} It weighs the coins [1].` }] }),
+    );
+    try {
+      const res = await ask("task=chat", {
+        method: "POST",
+        body: JSON.stringify({ message: "Explain it simply", work: id }),
+      });
+      const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+      return {
+        sources: (await res.json()).sources,
+        told: String((claude ? await claude.json() : {}).messages?.at(-1)?.content),
+        searched: s.seen.some((r) => r.url.includes("/rpc/search_ai_library")),
+      };
+    } finally {
+      opened = CLOSED;
+      s.restore();
+    }
+  };
+
+  // Not in the index yet: read from the Library itself, under its title, and nothing searched for.
+  const fresh = await asked({ parts: [part(0, "The coins of the time name no caliph.")] });
+  assertEquals(fresh.told.includes("The coins of the time name no caliph."), true);
+  assertEquals(fresh.told.includes('Passages 1 to 1 are the whole of "An &lt;article&gt;"'), true);
+  assertEquals(fresh.told.includes("<preface>A note from the editors.</preface>"), true);
+  assertEquals(fresh.searched, false);
+  assertEquals(fresh.sources.map((s: { url?: string }) => s.url).filter(Boolean), [
+    "/library/work/an-article?part=0#part-0",
+  ]);
+
+  const indexed = await asked({
+    document: { ...document, content_hash: "h" },
+    passages: [passage(0, "The first passage."), passage(1, "The second passage.")],
+  });
+  assertEquals(indexed.told.includes("Passages 1 to 2 are the whole of"), true);
+  assertEquals(indexed.searched, false);
+
+  // Longer than an answer is given: its opening, and the rest searched.
+  const long = await asked({
+    document: { ...document, content_hash: "h" },
+    passages: Array.from({ length: 150 }, (_, i) => passage(i, `${i} `.padEnd(1000, "word "))),
+  });
+  assertEquals(long.told.includes("Passages 1 to 12 are the opening of"), true);
+  assertEquals(long.searched, true);
+
+  // Turned off for answers by an editor: never given, whatever the Library holds.
+  for (const off of [
+    { work: { ...work, ai_sources: { kind: "post", enabled: false } } },
+    { work: { ...work, library_shelves: { ...work.library_shelves, ai_enabled: false } } },
+    { document: { ...document, content_hash: "h", enabled: false } },
+  ]) {
+    const { told } = await asked({ parts: [part(0, "The coins of the time.")], ...off });
+    assertEquals(told.includes("The coins of the time."), false);
+  }
 });
 
 Deno.test("held prompts are answered under, whatever the rows say meanwhile", async () => {

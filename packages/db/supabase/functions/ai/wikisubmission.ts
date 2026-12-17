@@ -19,6 +19,7 @@ import { type Block, claude, Spending, USAGE_KEYS, type Usage } from "./claude.t
 import { AiError } from "./errors.ts";
 import { positionPassage, searchPositions } from "./library/positions.ts";
 import { type LibraryPassage, searchLibrary, vectorFor } from "./library/search.ts";
+import { workText } from "./library/work-text.ts";
 import { chatModel, deepModel, fastModel } from "./models.ts";
 import { counts, loadPrompts, promptsNow } from "./prompts.ts";
 import { ReaderTranslation } from "./reader-translation.ts";
@@ -330,9 +331,21 @@ export async function answerFromLibrary(
             return [];
           })
       : Promise.resolve([]);
-    const [primary, secondary, verses, positions] = await Promise.all([
-      search(question, words, asked),
-      lastAsked ? search(`${lastAsked}\n${question}`) : Promise.resolve([]),
+    // The work a chat was begun on is given in its own words, ahead of any search: whole where it
+    // fits, and then nothing in it is left to search for. One that cannot be read is searched.
+    const about = work
+      ? workText(work, within).catch((error) => {
+          if (within.aborted) throw error;
+          warn("work text", error);
+          return null;
+        })
+      : Promise.resolve(null);
+    const unlessWhole = async (find: () => Promise<LibraryPassage[]>) =>
+      (await about)?.whole ? [] : await find();
+    const [subject, primary, secondary, verses, positions] = await Promise.all([
+      about,
+      unlessWhole(() => search(question, words, asked)),
+      lastAsked ? unlessWhole(() => search(`${lastAsked}\n${question}`)) : Promise.resolve([]),
       counts(within),
       reviewed,
       loadPrompts(within),
@@ -344,7 +357,12 @@ export async function answerFromLibrary(
       lastAsked && leansOnBefore(question)
         ? mergePassages(secondary, primary, passageCount)
         : mergePassages(primary, secondary, passageCount);
-    const passages = [...positions.map(positionPassage), ...found];
+    const opened = subject?.passages ?? [];
+    const passages = [
+      ...positions.map(positionPassage),
+      ...opened,
+      ...found.filter((p) => !opened.some((o) => o.id === p.id)),
+    ];
     // The verses in the reader's own translation too, where a card may show and mark them.
     const reader =
       cards && translation !== "english" ? new ReaderTranslation(translation, within) : undefined;
@@ -383,7 +401,11 @@ export async function answerFromLibrary(
         reader
           ? `The reader reads the Quran in ${reader.language}, so a verse's card shows it in ${reader.language}. A verse given here in English alone is shown with no words marked.`
           : "",
-        scope ? `The reader narrowed this to ${scope}: draw on it alone.` : "",
+        subject
+          ? `Passages ${positions.length + 1} to ${positions.length + opened.length} are ${subject.whole ? "the whole" : "the opening"} of "${inert(subject.title)}", in its own order: the work the reader has open and is asking about. ${told.work}`
+          : scope
+            ? `The reader narrowed this to ${scope}: draw on it alone.`
+            : "",
         messages.length
           ? "This question follows the conversation above: read it as part of that conversation, and answer about what it refers to there."
           : "",

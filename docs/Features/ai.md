@@ -186,6 +186,13 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   from Everything, and one begun from a search or an overview takes the search's
   (`handScopeToChat`, `takeHandedScope`). Each message sends it: the first search and every
   search Claude makes stay within its sources, and Claude is told the reader narrowed it.
+- **A chat about a work.** Ask on a work's page sends the work's id (`work`), on the site and in
+  both apps, and the answer is given the work's own text rather than what a search of it finds
+  (`library/work-text.ts`): whole up to 60,000 characters, which holds every newsletter issue,
+  nearly every article and most recordings, and the first 12,000 of a longer one, whose rest is
+  searched. The text is read from the index, or from the Library where the work is not indexed
+  yet. The `work` prompt says how to answer about it. A source, shelf or document an editor
+  turned off for answers is never given.
 - **Context.** A guest's message goes with the last eight finished turns before it
   (`finishedPairs`), each cut at 1500 characters (`MAX_TURNS`, `MAX_TURN_CHARS`), so a long chat
   never passes the 64 KB body cap. The library is searched for the new question on its own, and
@@ -413,7 +420,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   protected, imported, model): an account's saved chats, runtime data never copied down. An
   account reads its own alone; only the service writes them; removing a chat or closing the
   account removes its messages. `pnpm db check ai-chats` proves it.
-- `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`,
+- `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`, `work`,
   `positions`, `voice`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
   writer's `today-passage`, `today-topic`, `today-rules`). A row missing or empty leaves the code's
   default in force, and an admin's first save of a prompt with no row adds it (`add_ai_prompt`),
@@ -443,6 +450,12 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: A chat begun on a work is given the work. It was only searched, by the question's own
+  words and for two passages a document at most, so "Explain it simply" on an article found little
+  or nothing of it. The standing instructions also leave community writing out of answers, and an
+  article given to them was declined. That rule stands: it is about what a teaching rests on. The
+  `work` prompt sets explaining what the reader has open apart from it, with the work's claims kept
+  as its own. A search of one work is no longer held to two passages.
 - 2026-12-17: Answers are measured before they are changed. `pnpm db ai:write eval` asks a set
   of questions several times each, since one question was answered differently from run to run,
   checks by code what code can check and leaves a judge only the rest, one verdict a stated

@@ -1,5 +1,5 @@
 import { creditLine as lineOf } from "../../_shared/contract/library.ts";
-import type { Row } from "../../_shared/db.ts";
+import type { Db, Row } from "../../_shared/db.ts";
 import { catalogCandidate } from "./catalog-import.ts";
 import type { Kind } from "./kinds.ts";
 import { type MaterialPart, type PassageInput, READERS, type Reader } from "./sources.ts";
@@ -70,6 +70,51 @@ export function materialPassages(parts: MaterialPart[], title: string): PassageI
   );
 }
 
+/** What a work's document says of it, for a citation and the block Claude reads. */
+export const documentMeta = (work: Row<"library_works">, author: string) => ({
+  ...(work.meta as Record<string, unknown>),
+  author,
+  description: work.description,
+  library_work: work.id,
+  slug: work.slug,
+  authority: work.authority,
+});
+
+/** A work's text as it stands in the Library, cut into passages. */
+export async function textPassages(
+  db: Db,
+  work: Row<"library_works">,
+  author: string,
+  signal?: AbortSignal,
+): Promise<PassageInput[]> {
+  const parts: Row<"library_text_parts">[] = [];
+  for (let position = -1; ; ) {
+    const query = db
+      .from("library_text_parts")
+      .select("*")
+      .eq("work_id", work.id)
+      .gt("position", position)
+      .order("position")
+      .limit(1000);
+    const { data: page, error } = await (signal ? query.abortSignal(signal) : query);
+    if (error) throw new Error(error.message);
+    parts.push(...(page ?? []));
+    if ((page ?? []).length < 1000) break;
+    position = page?.at(-1)?.position ?? position;
+  }
+  return materialPassages(
+    parts.map((p) => ({
+      body: p.body,
+      location_kind: p.location_kind as MaterialPart["location_kind"],
+      ...(p.page ? { page: p.page } : {}),
+      ...(p.block !== null ? { block: p.block } : {}),
+      ...(p.start_seconds !== null ? { start_seconds: p.start_seconds } : {}),
+      authority: work.authority as MaterialPart["authority"],
+    })),
+    author ? `${work.title}, by ${author}` : work.title,
+  ).map((p) => ({ ...p, meta: { ...p.meta, library_work: work.id } }));
+}
+
 /** Connectors import works; the index reads the works listed for AI use, as they stand. */
 export const catalogReader: Reader = async function* (db, source, signal) {
   let after: string | null = null;
@@ -110,19 +155,13 @@ export const catalogReader: Reader = async function* (db, source, signal) {
         .order("id")
         .limit(100);
       if (re) throw new Error(re.message);
-      const meta = work.meta as Record<string, unknown>;
       const author = creditLine(work.library_work_authors);
       yield {
         key,
         title: work.title,
         url: `/library/work/${work.slug}`,
         meta: {
-          ...meta,
-          author,
-          description: work.description,
-          library_work: work.id,
-          slug: work.slug,
-          authority: work.authority,
+          ...documentMeta(work, author),
           original_url: resources?.find((r) => r.url)?.url ?? null,
         },
         // The work as it stands: a change to its text or credits is a new fingerprint.
@@ -135,31 +174,7 @@ export const catalogReader: Reader = async function* (db, source, signal) {
             if (!original) throw new Error("The Quran material this work names is gone.");
             return original.passages();
           }
-          const parts: Row<"library_text_parts">[] = [];
-          for (let position = -1; ; ) {
-            const { data: page, error } = await db
-              .from("library_text_parts")
-              .select("*")
-              .eq("work_id", work.id)
-              .gt("position", position)
-              .order("position")
-              .limit(1000);
-            if (error) throw new Error(error.message);
-            parts.push(...(page ?? []));
-            if ((page ?? []).length < 1000) break;
-            position = page?.at(-1)?.position ?? position;
-          }
-          return materialPassages(
-            parts.map((p) => ({
-              body: p.body,
-              location_kind: p.location_kind as MaterialPart["location_kind"],
-              ...(p.page ? { page: p.page } : {}),
-              ...(p.block !== null ? { block: p.block } : {}),
-              ...(p.start_seconds !== null ? { start_seconds: p.start_seconds } : {}),
-              authority: work.authority as MaterialPart["authority"],
-            })),
-            author ? `${work.title}, by ${author}` : work.title,
-          ).map((p) => ({ ...p, meta: { ...p.meta, library_work: work.id } }));
+          return await textPassages(db, work, author);
         },
       };
     }

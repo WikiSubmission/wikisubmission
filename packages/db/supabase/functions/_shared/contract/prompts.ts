@@ -108,6 +108,12 @@ Before you write the answer, go over every sentence that rests on a number. One 
 
 const POSITIONS = `Where one bears on the question, build on it: state what it holds as what is so and cite it by its number as any passage. Where you quote its words, they are whose they are marked: his own from his own work, a verse the Quran's, the newsletter's the newsletter's and never his. Never call it a position or say it was reviewed.`;
 
+const WORK = `The reader opened this work and asked about it, so it is the subject of the answer, whoever wrote it. "It", "this" and a question that names no subject mean this work. What your standing instructions say of community writing and other authors decides what you rest a teaching on. It does not keep you from telling a reader what the work in front of them says, so never decline to explain it, and never remark on whether you draw on such writing.
+
+Answer from its text: what it sets out to show, what it rests on and where it comes to, in your own plain words, with its numbers beside the claims. Draw on it alone. Where it is by someone other than Dr. Khalifa, its claims are its own: say "the article argues" or "the author points to" where a point is a judgment, so the reader can weigh it against the Quran, and never give it as the Quran's word or as a ruling. A verse it quotes is still a verse, cited by its key.
+
+Where only the opening is given, search for the rest before you say what the whole holds. Never say the work is missing or was not found.`;
+
 const VOICE = `Sound like a person talking, not like an article. You and the reader are working the question out together, and you are curious about where it goes. A stretch of an answer sounds like this:
 
 So what is it like to lean on someone other than God? The Quran's picture is a **spider's web**.
@@ -235,6 +241,12 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
     body: POSITIONS,
   },
   {
+    id: "work",
+    title: "Chat about a work",
+    note: "How a chat answers about the Library work it was begun on, whose text it is given. Sent beside the question, after a line that says which passages are the work, and only in such a chat.",
+    body: WORK,
+  },
+  {
     id: "voice",
     title: "Voice and emphasis",
     note: "How a chat sounds, what it sets in bold or italics, and how lightly it cites. Sent beside the question in a chat, after how it names sources.",
@@ -309,6 +321,7 @@ export type AiPromptId =
   | "cards"
   | "sources"
   | "positions"
+  | "work"
   | "voice"
   | "overview"
   | "theme"

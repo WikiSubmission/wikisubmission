@@ -215,13 +215,23 @@ struct HitRow: View {
   /// The language searched, whose face and direction the words are set in.
   private let primary = ReaderSettings.shared.primary
 
+  /// What was found, where it is not the verse itself.
+  private var kindName: String? {
+    switch segment {
+    case .footnotes: String(localized: "Footnote")
+    case .subtitles: String(localized: "Subtitle")
+    default: nil
+    }
+  }
+
+  private var sura: String? {
+    Catalog.shared.chapter(hit.chapterNumber).map { String(localized: "Sura \($0.chapterNumber), \($0.title)") }
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      HStack(spacing: WSTokens.Space.xs) {
-        Text(hit.key.description).role(WSTokens.Role.label).monospacedDigit().foregroundStyle(WSTokens.Color.ink1)
-        if segment != .verses {
-          Text(segment == .footnotes ? "Footnote" : "Subtitle").role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
-        }
+      HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
+        VerseHead(key: hit.key.description, kind: kindName, sura: sura)
         Spacer(minLength: 0)
         if let chosen { SelectionMark(chosen: chosen) } else { OpensChevron() }
       }
@@ -229,7 +239,7 @@ struct HitRow: View {
       VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
         Group {
           if segment == .footnotes {
-            Text(footnoteText(hit.key, "") + highlighted(SearchQuery.excerpt(hit.body, words: words), words: words))
+            Text(highlighted(SearchQuery.excerpt(hit.body, words: words), words: words))
               .translationFace(primary, role: WSTokens.Role.body)
               .italic(!primary.rightToLeft)
           } else {
@@ -265,8 +275,7 @@ struct DocumentRow: View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
       HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
         Text(hit.appendixNumber.map { "Appendix \($0), \(hit.title)" } ?? "Introduction")
-          .font(Font(Book.small(caps: true)))
-          .tracking(WSTokens.Role.subhead.size * 0.06)
+          .role(WSTokens.Role.label)
           .foregroundStyle(WSTokens.Color.ink1)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 0)
@@ -281,6 +290,23 @@ struct DocumentRow: View {
     .fixedSize(horizontal: false, vertical: true)
     .cardSurface()
     .opensOnTap(hit.appendixNumber == nil ? String(localized: "Open in Introduction") : String(localized: "Open in Appendix"), open)
+  }
+}
+
+/// A verse's head on its card: its key, then in the second ink what was found where that is not
+/// the verse itself ("Footnote") and its sura, as the site's result cards have them.
+struct VerseHead: View {
+  let key: String
+  var kind: String?
+  var sura: String?
+
+  var body: some View {
+    Text(key).role(WSTokens.Role.label).monospacedDigit().foregroundStyle(WSTokens.Color.ink1)
+      .layoutPriority(1)
+    let detail = [kind, sura].compactMap { $0 }.joined(separator: " · ")
+    if !detail.isEmpty {
+      Text(detail).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2).lineLimit(1)
+    }
   }
 }
 
@@ -322,9 +348,9 @@ extension View {
   }
 }
 
-/// One source the ranked search found, as one result, a card set as that source is where it
-/// lives (the site's `ResultItem`), read top down: what it is after the glyph of its kind (a
-/// verse's key, a document's title, a recording's name), who wrote it beneath when that matters,
+/// One source the ranked search found, as one result, the one card every kind takes (the site's
+/// `ResultItem`), read top down: what it is (a verse's key and sura, a document's title, a
+/// recording's name after its glyph), who wrote it beneath when that matters,
 /// then each place it found: its words, a window around the first match with the words marked,
 /// so a source found in several places reads as a list of them. A chevron at the head's trailing
 /// end says the card opens: a tap anywhere opens its first place, and a tap on a later place's
@@ -345,7 +371,7 @@ struct ResultCard: View {
           Spacer(minLength: 0)
           SelectionMark(chosen: chosen)
         }
-      } else if hit.kind != .footnote {
+      } else {
         HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
           head
           Spacer(minLength: 0)
@@ -353,16 +379,7 @@ struct ResultCard: View {
         }
       }
       ForEach(Array(hit.places.enumerated()), id: \.element.id) { index, place in
-        // A footnote has no head of its own: its chevron stands beside its first words.
-        if chosen == nil, hit.kind == .footnote, index == 0, first != nil {
-          HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
-            excerpt(place, index: index)
-            Spacer(minLength: 0)
-            OpensChevron()
-          }
-        } else {
-          excerpt(place, index: index)
-        }
+        excerpt(place, index: index)
       }
     }
     .padding(WSTokens.Space.md)
@@ -386,31 +403,18 @@ struct ResultCard: View {
 
   @ViewBuilder private var head: some View {
     switch hit.kind {
-    case .verse:
+    case .verse, .footnote:
       if let locator = hit.places.first?.locator {
-        // The key alone: the card is a verse already, so no glyph says so.
-        Text(locator)
-          .role(WSTokens.Role.label)
-          .monospacedDigit()
-          .foregroundStyle(WSTokens.Color.ink1)
-          .accessibilityAddTraits(.isHeader)
-      }
-    case .footnote:
-      EmptyView()
-    case .document:
-      Text(hit.title)
-        .font(Font(Book.small(caps: true)))
-        .tracking(WSTokens.Role.subhead.size * 0.06)
-        .foregroundStyle(WSTokens.Color.ink1)
+        HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
+          VerseHead(key: locator, kind: hit.kind == .footnote ? String(localized: "Footnote") : nil, sura: hit.title)
+        }
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+      }
+    case .document, .issue:
+      Text(hit.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1).accessibilityAddTraits(.isHeader)
     case .recording:
       headline(hit.title, symbol: "waveform")
-    case .issue:
-      Text(hit.title.replacingOccurrences(of: ", ", with: " · "))
-        .role(WSTokens.Role.caption, weight: .semibold)
-        .textCase(.uppercase)
-        .foregroundStyle(WSTokens.Color.ink1)
-        .accessibilityAddTraits(.isHeader)
     case .book:
       VStack(alignment: .leading, spacing: 2) {
         headline(hit.title, symbol: "book.closed")
@@ -418,7 +422,7 @@ struct ResultCard: View {
       }
     case .post:
       VStack(alignment: .leading, spacing: 2) {
-        Text(hit.title).role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1).accessibilityAddTraits(.isHeader)
+        Text(hit.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1).accessibilityAddTraits(.isHeader)
         if let credit = hit.credit { Text(credit).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3) }
       }
     }
@@ -461,14 +465,10 @@ struct ResultCard: View {
         .role(WSTokens.Role.verse)
         .foregroundStyle(WSTokens.Color.ink1)
     case .footnote:
-      // As the book prints a note: small and italic, in the second ink, its verse's key first.
-      (Text("*\(place.locator) ") + Text(marked(SearchQuery.window(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).text)))))
-        .role(WSTokens.Role.subhead)
+      // Slanted as the reader slants a note; the head has its key.
+      Text(marked(SearchQuery.window(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).text))))
+        .role(WSTokens.Role.body)
         .italic()
-        .foregroundStyle(WSTokens.Color.ink2)
-    case .document:
-      Text(marked(SearchQuery.window(place.text)))
-        .font(Font(Book.text()))
         .foregroundStyle(WSTokens.Color.ink1)
     default:
       Text(marked(SearchQuery.window(place.text)))

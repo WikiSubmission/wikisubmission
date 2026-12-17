@@ -8,10 +8,9 @@ A capsule of floating bar glass, `hit-lg` tall, beside round glyph buttons of th
 height (`bar-float`, the material `docs/Rules/design-system.md` describes), so it reads over the
 page and over a sheet. Closed, the capsule is a status: a glyph, the place over a caption, and a
 mono readout where there is a count. In a sura, reading progress is a small ring
-(`DockProgress`) that leads the sura's selector above the capsule. Open, it is the search field,
-its glyph in the accent while it has focus; the glyph buttons fold away so the field takes the
-width, its options float above it, each a capsule of the same glass, and a scrim
-veils the page in its own color over a deep blur, so nothing behind can be read through them.
+(`DockProgress`) that leads the sura's selector above the capsule. Search opens in a centered glass panel over the page
+and navbar. The field stays above the scrolling suggestions as the keyboard comes up.
+The chat composer and kept pages tray stay at the foot.
 It is the chrome of the Quran reader and is built to be the chrome of any reader that needs one.
 
 ## Where it lives
@@ -48,7 +47,7 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
 
 ## How it works
 
-- Placement `fixed` sits at the foot of the viewport, above the safe area, centered at the reading
+- At rest, placement `fixed` sits at the foot of the viewport, above the safe area, centered at the reading
   measure inside the page margins. Placement `inline` draws it in place, for the gallery.
 - The caller owns the state: `open`, the query, the active option. The primitive draws, closes on
   Escape, a press on the scrim, or focus moving outside it, and hands every close to `onClose`.
@@ -103,7 +102,7 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   dock counts no player row while the player is in the capsule's (`data-inline-player`).
 - A fixed dock inside a box with a transform rides with the box, so a dock under an entrance
   animation is portaled to the body by its caller, as the reader's is.
-- It sits above a page sheet and below the navbar, so it keeps reporting the page in the sheet
+- At rest it sits above a page sheet and below the navbar, so it keeps reporting the page in the sheet
   and the site menu still covers it.
 - The dock holds one status region for the whole time it is on the page, and says the reader's
   waits from it: `waiting` (the Quran passes "Writing an answer" while the chat answers, and
@@ -124,8 +123,8 @@ which is this dock called up anywhere, and which gives way to a page that claims
 
 ## Decisions
 
-- 2026-12-16: The scrim veils the page (its own color over a deep blur) rather than tinting it
-  gray. The options have no container, and the page's titles and filters read through them.
+- 2026-12-16: Search opens near the center with a lighter blur behind it. The glass panel
+  keeps the field and suggestions together over busy pages. The tray keeps its deeper blur.
 - 2026-12-10: Playing, the dock draws in beside the mini player rather than standing full under
   it: the player takes the capsule's row and the capsule a round search button at the trailing
   end, which widens into the field on a press. Two full bars stacked at the foot left little of

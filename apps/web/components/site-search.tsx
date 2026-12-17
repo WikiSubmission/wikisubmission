@@ -66,8 +66,8 @@ const typing = (t: EventTarget | null) =>
 /**
  * Site search: the Quran reader's dock, called up anywhere. Mounted once for the whole site and
  * hidden until the navbar's search glyph, Cmd or Ctrl K, or `/` opens it, unless the page has
- * claimed search for a field of its own (the reader's dock, inside the Quran). It rises at the
- * foot of the page with the field, the scope it searches (Everything, or one body of material) in
+ * claimed search for a field of its own (the reader's dock, inside the Quran). It opens near the
+ * center of the page with the field, the scope it searches (Everything, or one body of material) in
  * the field's trailing slot, and as a query is typed the options: what the query names outright,
  * the search in the scope, SubmissionAI for a question, and what the words name by title. On a
  * results page it rests as that search, its query and scope, and opens on them. While the chat is

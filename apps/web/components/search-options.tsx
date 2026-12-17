@@ -63,13 +63,13 @@ const glyphFor = ({ kind, place }: SearchSuggestion) =>
   );
 
 /**
- * The options above an open search dock, one row of chips: the search with the magnifier leading
+ * The options below the search field, one per row: the search with the magnifier leading
  * and where it looks ("Everything", "In Media"), SubmissionAI with the sparkle (leading when the
  * words read as a question), the same search over everything with the magnifier where a scope
  * narrows it, the word alone in quotes, then what the words name, each with a glyph for its kind
  * and where it is in the quieter ink, and last the same search in each other scope, its name with
  * an arrow after it. The Quran dock and the site
- * search show the same row.
+ * search show the same list.
  */
 export function SearchOptions({
   id,
@@ -86,7 +86,7 @@ export function SearchOptions({
   onChoose: (href: string) => void;
 }) {
   return (
-    <DockOptions id={id} aria-label="Suggestions">
+    <DockOptions stack id={id} aria-label="Suggestions">
       {suggestions.map((s, i) => (
         <DockChipOption
           key={s.id}
@@ -127,7 +127,7 @@ export function SearchOptions({
           ) : (
             <>
               {glyphFor(s)}
-              {s.label}
+              <span className="truncate">{s.label}</span>
             </>
           )}
         </DockChipOption>
@@ -137,7 +137,7 @@ export function SearchOptions({
 }
 
 /**
- * Queries to try, above a search dock opened with nothing typed yet. They sit outside the field's
+ * Queries to try, below a search dock opened with nothing typed yet. They sit outside the field's
  * listbox, so they take their turn in the tab order like any other link.
  */
 export function SearchExamples({
@@ -271,7 +271,7 @@ export function ScopeMenu({
         anchor={anchor}
         open={open}
         onClose={() => setOpen(false)}
-        side={glyph ? "below" : "above"}
+        side="below"
         aria-label={label}
       >
         <OptionList>

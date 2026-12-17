@@ -171,7 +171,7 @@ interface DockProps {
   /** Open, the capsule holds a field, the glyph buttons fold away, and the panel rises. */
   open: boolean;
   onClose: () => void;
-  /** Rises above the capsule while open: suggestions, examples. */
+  /** Below the search field: suggestions, examples. */
   panel?: ReactNode;
   /**
    * Rises above the capsule from a button beside it rather than from the field: the kept pages.
@@ -234,7 +234,7 @@ interface DockProps {
  * search. A capsule of floating bar glass, a hit and a half tall, sits between round glyph
  * buttons of the same glass. Closed, the capsule is a status: the place, a caption, and a readout
  * led by a progress ring. Open, it holds the field, the glyph buttons fold away so the field takes
- * the width, a panel of suggestions rises above it, and a scrim dims the page. Escape, the scrim,
+ * the width, suggestions follow it, and a scrim dims the page. Escape, the scrim,
  * or focus leaving the dock closes it. On a phone it rides above the keyboard. While a player is
  * all its accessory holds, the closed capsule draws in to a round search button and the player
  * takes the rest of its row (`yields`). No shadow; the glass and its hairline carry the lift.
@@ -262,6 +262,7 @@ export function Dock({
   const fixed = placement === "fixed";
   const viewport = useVisualViewport(fixed && open);
   const host = useContext(DockHostContext);
+  const searching = fixed && open && scrim;
   const trayUp = !open && Boolean(tray);
   const up = open || trayUp;
   // The player shares the capsule's row rather than standing over it: open or closed, so the room
@@ -293,6 +294,7 @@ export function Dock({
         <div
           aria-hidden
           className="dock-scrim"
+          data-search={!trayUp || undefined}
           data-open={(open && scrim) || trayUp}
           onClick={() => close.current()}
         />
@@ -300,6 +302,7 @@ export function Dock({
       <section
         aria-label={label}
         data-dock=""
+        data-search={searching || undefined}
         data-open={up}
         data-summoned={summoned ? "" : undefined}
         data-bare={bare && !open ? "" : undefined}
@@ -323,17 +326,10 @@ export function Dock({
             "dock-body flex w-full gap-sm",
             collapsed ? "flex-row items-center" : "flex-col",
             !compact && "mx-auto",
+            searching && "glass-float rounded-sheet p-sm",
           )}
         >
-          {open && panel ? (
-            // A press inside the panel keeps the caret in the field, so a phone keeps its keyboard.
-            // biome-ignore lint/a11y/noStaticElementInteractions: the options inside are the controls; this only holds focus
-            <div className="dock-panel" onMouseDown={(e) => e.preventDefault()}>
-              {panel}
-            </div>
-          ) : trayUp ? (
-            <div className="dock-panel">{tray}</div>
-          ) : null}
+          {trayUp ? <div className="dock-panel">{tray}</div> : null}
           {/* What the page on screen puts above the capsule (its steps), while nothing else is up. */}
           <div ref={host?.setSlot} className="dock-accessory" hidden={up} />
           <div className={cn("flex items-center", collapsed && "shrink-0")} hidden={bare && !open}>
@@ -350,7 +346,7 @@ export function Dock({
             >
               <LiquidGlass floating kind="surface" />
               <DockRoundContext.Provider value={collapsed}>
-                <CrossFade contentKey={contentKey}>{children}</CrossFade>
+                {searching ? children : <CrossFade contentKey={contentKey}>{children}</CrossFade>}
               </DockRoundContext.Provider>
             </div>
             {trailing ? (
@@ -359,6 +355,13 @@ export function Dock({
               </div>
             ) : null}
           </div>
+          {open && panel ? (
+            // A press inside the panel keeps the caret in the field, so a phone keeps its keyboard.
+            // biome-ignore lint/a11y/noStaticElementInteractions: the options inside are the controls; this only holds focus
+            <div className="dock-panel" onMouseDown={(e) => e.preventDefault()}>
+              {panel}
+            </div>
+          ) : null}
         </div>
       </section>
     </>
@@ -767,7 +770,7 @@ export function DockToggle({ pressed, glyph, label, title, className, ...rest }:
 }
 
 /**
- * The options above the open dock, as one listbox the field points into. Chips keep to a single
+ * The options below the field, as one listbox the field points into. Chips keep to a single
  * row that scrolls sideways, so a long list never stacks up over the page; `stack` puts result
  * rows one to a line instead.
  */
@@ -829,7 +832,7 @@ export function DockChipOption({
       {...rest}
     >
       {children}
-      {meta ? <span className="text-ink-3">{meta}</span> : null}
+      {meta ? <span className="truncate text-ink-3">{meta}</span> : null}
     </ChipLink>
   );
 }

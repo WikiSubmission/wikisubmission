@@ -729,8 +729,7 @@
       transform: translateY(calc(100% + var(--spacing-page-margin)));
     }
   }
-  /* What the open dock offers floats with no container of its own, so the page gives way to it: a
-     veil of the page's own color over a deep blur, through which no title or control can be read. */
+  /* The kept pages tray floats directly over the page. */
   .dock-scrim {
     position: fixed;
     inset: 0;
@@ -745,6 +744,56 @@
   .dock-scrim[data-open="true"] {
     opacity: 1;
     pointer-events: auto;
+  }
+  /* Give suggestions room to grow without moving the field as the reader types. */
+  .dock[data-search] {
+    --room: var(--dock-room, 100dvh);
+    --offset: max(var(--spacing-md), (var(--room) - 16rem) / 2);
+    bottom: var(--dock-lift);
+    height: var(--room);
+    padding-top: var(--offset);
+    z-index: calc(var(--z-index-bar) + 2);
+  }
+  :root:has(.dock[data-search]) {
+    overflow: hidden;
+  }
+  .dock-scrim[data-search][data-open="true"] {
+    z-index: calc(var(--z-index-bar) + 1);
+  }
+  .dock-scrim[data-search] {
+    background: color-mix(in srgb, var(--color-page) 42%, transparent);
+    -webkit-backdrop-filter: blur(var(--spacing-xs));
+    backdrop-filter: blur(var(--spacing-xs));
+    touch-action: none;
+  }
+  .dock[data-search] .dock-body {
+    margin-inline: auto;
+    max-height: calc(var(--room) - var(--offset) - var(--spacing-md));
+    transition: none;
+    animation: ws-search-in var(--duration-settle) var(--ease-settle) both;
+  }
+  @keyframes ws-search-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--spacing-sm)) scale(0.98);
+    }
+  }
+  .dock[data-search] .dock-panel {
+    padding: var(--spacing-xs);
+    animation: none;
+  }
+  .dock[data-search] .dock-panel:empty {
+    display: none;
+  }
+  .dock[data-search] .dock-option {
+    width: 100%;
+    justify-content: start;
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock[data-search] .dock-body {
+      animation: none;
+    }
   }
   /*
  * The capsule has no edge, at rest or open. Only a keyboard reaching the closed status draws the

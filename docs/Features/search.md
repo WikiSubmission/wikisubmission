@@ -5,9 +5,9 @@ One search for the whole site, the Quran reader's dock called up anywhere, over 
 ## What it is
 
 The navbar's magnifier, Cmd or Ctrl K, and `/` open search on every page. Inside the Quran the
-reader's own dock answers, over the whole Quran: a search is never narrowed to one sura. Everywhere else the
-site search rises at the foot of the page: the same dock, field and row of options. There is no
-other search surface.
+reader's own dock answers, over the whole Quran: a search is never narrowed to one sura. Across the site,
+search opens in a centered glass panel over the page. The field stays put as suggestions
+appear below it. On iOS and Android, Search keeps its own tab.
 
 One field reaches everything. Its trailing slot is the scope: Everything (the default), or one
 of the Library's sections. The scopes are the sections themselves, read from the shelves
@@ -41,7 +41,7 @@ the conversation that follows draw on the same material.
   `claimSearch`, `provideSiteSearch`, `openSearch`, `restSearch`), `order.ts` (a scope's Best
   matches), `topics-named.ts` (the subjects a query names) and `results.ts` (`matchWindow`).
 - `apps/web/components/`: `site-search.tsx` (the site search and the navbar's `SearchButton`),
-  `search-options.tsx` (the row of options, the scope menu `ScopeMenu` and the combobox keys,
+  `search-options.tsx` (the list of options, the scope menu `ScopeMenu` and the combobox keys,
   shared with the Quran dock), `search-before.tsx`, `search-hits.tsx` (`StagedSearch`),
   `search-searching.tsx` (`SearchingPlaces`), `search-hit.tsx` (a hit as its card),
   `search-result-menu.tsx` (`ResultMenu`), `result-filters.tsx` and `ai-overview.tsx` (`ai.md`).
@@ -65,7 +65,7 @@ the conversation that follows draw on the same material.
   rank the library with, so the menu is not shown and every search is the Quran's.
 - **Options.** Each target turns a query into what it names outright (a verse key, a sura
   number, "appendix 8") and what its words name by title (suras, the introduction, appendices).
-  The row reads: the outright ones first; the search in the scope and Ask SubmissionAI, the
+  The list starts with the outright ones first; the search in the scope and Ask SubmissionAI, the
   search leading unless the words read as a question (`asksQuestion`: they end in a question
   mark, or begin with what, why, how and the like and run to three words); the same search in
   Scripture (`scriptureOption`); the search in the open sura inside the reader; the word alone

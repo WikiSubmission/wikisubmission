@@ -433,9 +433,9 @@ in one vocabulary for every document, set in one column of the reading measure:
 
 The reader catches errors inside the sheet and reports them to Sentry. Like the rest of the
 site, it reloads the current address once if a code file fails to load, or if the tab has mixed
-the code of two releases, as can happen in a tab left open across one. If that happens again within 30 seconds or the browser blocks
-session storage, Try again lets the reader reload by hand. For other errors, Try again asks
-the server for the page again (`retry`) and leaves the sheet in place.
+the code of two releases, as can happen in a tab left open across one. A client error during a move to
+a new public page can also reload once. The tab allows one automatic reload in 30 seconds
+and skips it if session storage is blocked. Try again always reloads the full address.
 
 ## What it stores
 

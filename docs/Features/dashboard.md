@@ -376,10 +376,10 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   save that changes a public page's cached read expires its tag at once
   (`revalidateTag(tag, { expire: 0 })`), so the next visitor reads the change.
 - If a page's code fails to load, the dashboard reloads the current address once, like the rest
-  of the site (`apps/web/lib/use-page-retry.ts`). Try again reloads the page by hand in that
-  case. For other failures it asks the server for the section again and keeps the sidebar.
-- Records are `Table` everywhere: declared columns and rows that link. What one record is, is
-  `Facts`, each value beside its name; a record's sheet opens on its facts.
+  of the site (`apps/web/lib/use-page-retry.ts`). Try again always reloads the full address.
+  A dashboard error without signs of missing or mixed code waits for that choice.
+- Records are `Table` everywhere: declared columns and rows that link. A record usually opens on
+  `Facts`. Members open on an overview, with profile edits under Account.
 - Switches and choices apply at once, hold their new state while the save is on its way, and go
   back if it fails. A failure is a toast (`Failure` in `apps/web/components/failure.tsx`); a
   reason inside a dialog stays in the dialog.

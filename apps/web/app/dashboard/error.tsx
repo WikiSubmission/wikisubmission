@@ -1,22 +1,15 @@
 "use client";
 
 import { Button, ButtonLink, HStack, Text, VStack } from "@ws/ui";
-import { FAILED_TITLE, RETRY_LINE, TRY_AGAIN } from "../../content/errors";
+import { FAILED_TITLE, PAGE_RETRY_LINE, TRY_AGAIN } from "../../content/errors";
 import { usePageRetry } from "../../lib/use-page-retry";
 import { TabMain } from "./_frame/tab-page";
 
 /**
  * Keep the sidebar in place so another section can still be opened.
  */
-export default function DashboardError({
-  error,
-  retry,
-}: {
-  error: Error & { digest?: string };
-  retry: () => void;
-}) {
-  const tryAgain = usePageRetry(error, retry);
-  if (!tryAgain) return null;
+export default function DashboardError({ error }: { error: Error & { digest?: string } }) {
+  const tryAgain = usePageRetry(error);
   return (
     <TabMain>
       <VStack alignment="center" spacing="md" className="py-section-md text-center">
@@ -24,7 +17,7 @@ export default function DashboardError({
           <Text as="h1" font="heading">
             {FAILED_TITLE}
           </Text>
-          <Text>{RETRY_LINE}</Text>
+          <Text>{PAGE_RETRY_LINE}</Text>
         </VStack>
         <HStack wrap className="justify-center">
           <Button onClick={tryAgain}>{TRY_AGAIN}</Button>

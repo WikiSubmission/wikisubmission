@@ -1,7 +1,9 @@
 /** The title of a failure: a page, the reader's sheet, a dashboard section. */
 export const FAILED_TITLE = "This page did not load";
 
-/** The line under a failure that a retry usually clears: a page, a dashboard tab, an AI overview. */
+export const PAGE_RETRY_LINE = "Try again to reload this page.";
+
+/** A read that can be repeated in place. */
 export const RETRY_LINE = "Trying again usually works.";
 
 /** The control that asks for what failed once more: a page, a read, a search, a save. */

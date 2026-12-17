@@ -55,8 +55,8 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   is current on the policies under Legal.
 - A group that is one page (Music, Library) goes straight to it: no panel opens, and the phone's menu and the
   footer show it once.
-- The panel shows the group's live links as tiles, and beneath them its rows, one line each with
-  an accent chevron: the site map's `rows` on the group (Scripture's Topics and SubmissionAI, the
+- The panel shows the group's live links as tiles, and beneath them its rows, set as one run that
+  wraps, each as wide as its name with an accent chevron beside it: the site map's `rows` on the group (Scripture's Topics and SubmissionAI, the
   chat's only where the AI is configured), its links marked `row` (Apps), then the live links of a group that is part of it
   (Nonprofit's policies). The phone's menu leaves the rows out. Communities also lists its areas
   as rows (`listedAreas` in `apps/web/lib/communities`). The root layout starts that read without waiting
@@ -89,6 +89,8 @@ Every page. Accounts, through the account menu and the dashboard's registry
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a panel's rows are one run that wraps, the chevron beside
+  the name; in the tiles' three columns a short name stood far from its chevron.
 - 2026-12-17: At the owner's request, every panel can list rows beneath its tiles as Communities
   lists its areas, Scripture's being Topics, SubmissionAI and Apps, and the rows' chevrons are accent. Library,
   left with one page, opens no panel.

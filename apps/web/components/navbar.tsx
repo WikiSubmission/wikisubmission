@@ -516,7 +516,9 @@ function PanelRows({
 }) {
   if (!rows.length) return null;
   return (
-    <ul className="grid gap-x-sm lg:grid-cols-3">
+    // One run that wraps, each line as wide as its name: set to the tiles' columns, a short name
+    // stood a column's width from its chevron.
+    <ul className="flex flex-wrap gap-x-lg">
       {rows.map((link) => (
         <li key={link.href}>
           <PanelLink variant="row" link={link} selected={link.href === path} onPick={onPick} />
@@ -598,9 +600,11 @@ function PanelLink({ variant, size = "regular", link, selected, onPick }: PanelL
       {...shared}
       font={size === "large" ? "label" : "caption"}
       selected={selected}
+      // A phone's row runs the sheet's width, its chevron at the far edge as a list's is; a
+      // panel's line keeps its chevron beside its name.
       className={cn(
-        "flex w-full justify-between gap-xs",
-        size === "large" ? "min-h-hit" : "min-h-hit-sm",
+        "gap-xs",
+        size === "large" ? "flex min-h-hit w-full justify-between" : "inline-flex min-h-hit-sm",
       )}
     >
       {link.label}

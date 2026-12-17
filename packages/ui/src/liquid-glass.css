@@ -58,6 +58,13 @@
     /* biome-ignore lint/complexity/noImportantStyles: the engine clears the host's own with one */
     border-color: var(--color-accent) !important;
   }
+  /*
+   * The track lets its lens past its edge while every segment fits. It sits here, over the track's
+   * own `overflow-x-auto`: left a scroll container, the track would scroll to the lens's canvas.
+   */
+  .segmented[data-lens] {
+    overflow: visible;
+  }
 }
 
 @layer components {
@@ -106,7 +113,6 @@
   .segmented[data-lens] {
     position: relative;
     isolation: isolate;
-    overflow: visible;
   }
   .segmented > [role="radio"] {
     position: relative;

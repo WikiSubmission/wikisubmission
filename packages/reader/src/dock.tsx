@@ -325,13 +325,17 @@ export function Dock({
                 {leading}
               </div>
             ) : null}
+            {/* Over the page the capsule is floating glass; in the search panel, glass already, it is
+                a plain field in the fill. Glass within glass drew the blurred page along its top. */}
             <div
+              key={searching ? "field" : "capsule"}
               className={cn(
-                "dock-capsule bar-float relative flex h-hit-lg items-center rounded-pill",
+                "dock-capsule relative flex h-hit-lg items-center rounded-pill",
+                searching ? "bg-fill" : "bar-float",
                 collapsed ? "w-hit-lg shrink-0" : "min-w-0 flex-1",
               )}
             >
-              <LiquidGlass floating kind="surface" />
+              {searching ? null : <LiquidGlass floating kind="surface" />}
               <DockRoundContext.Provider value={collapsed}>
                 {searching ? children : <CrossFade contentKey={contentKey}>{children}</CrossFade>}
               </DockRoundContext.Provider>
@@ -814,12 +818,13 @@ export function DockChipOption({
       role="option"
       aria-selected={selected}
       tabIndex={-1}
-      className={cn("dock-option dock-option-in", className)}
+      className={cn("dock-option dock-option-in [&>svg]:shrink-0", className)}
       style={{ "--dock-order": order, ...style } as CSSProperties}
       {...rest}
     >
       {children}
-      {meta ? <span className="truncate text-ink-3">{meta}</span> : null}
+      {/* Where the two do not fit, where it is gives way before its name. */}
+      {meta ? <span className="min-w-0 shrink-999 truncate text-ink-3">{meta}</span> : null}
     </ChipLink>
   );
 }

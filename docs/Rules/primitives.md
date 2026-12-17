@@ -461,8 +461,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   round glyph buttons of the same glass, all without an edge. Closed, `DockStatus` says where the reader is (a glyph,
   the place over a caption, a mono readout led by an accent progress ring, a
   magnifier); open, `DockField` is the
-  search field, the glyph buttons fold away, and a centered glass panel holds the field
-  above a scrolling `DockOptions` list. The marked `DockChipOption` has an accent border. `DockLoading` is the capsule while a place is on its way: a
+  search field, the glyph buttons fold away, and a centered glass panel holds the field,
+  a plain fill there since the panel is the glass, above a scrolling `DockOptions` list. The marked `DockChipOption` has an accent border. `DockLoading` is the capsule while a place is on its way: a
   sheen and a centered magnifier, still a tap into search. `DockField` takes a leading `glyph` when it
   does something other than search, an `action` (a scope menu) after the words and before
   Clear, which takes room only once there are words to clear (the dock's field holds no empty slot

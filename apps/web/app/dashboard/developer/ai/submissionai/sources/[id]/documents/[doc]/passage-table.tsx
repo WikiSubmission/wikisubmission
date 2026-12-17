@@ -3,7 +3,7 @@
 import { Table, TableRow, Text } from "@ws/ui";
 import { useState } from "react";
 import { count } from "../../../../../../../../../lib/format";
-import { TableSearch } from "../../../../../../../_frame/table-search";
+import { DashboardSearch } from "../../../../../../../_frame/dashboard-search";
 
 interface Passage {
   id: string;
@@ -32,7 +32,7 @@ export function PassageTable({ passages }: { passages: Passage[] }) {
       ]}
       toolbar={
         passages.length > 8 ? (
-          <TableSearch
+          <DashboardSearch
             value={query}
             onChange={setQuery}
             placeholder="Find words in a passage"

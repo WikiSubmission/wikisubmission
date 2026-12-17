@@ -1,6 +1,12 @@
 "use client";
 
-import { type ComponentProps, type InputHTMLAttributes, type ReactNode, useState } from "react";
+import {
+  type ComponentProps,
+  type InputHTMLAttributes,
+  type ReactNode,
+  useRef,
+  useState,
+} from "react";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { CheckGlyph, CloseGlyph, SearchGlyph, UpDownGlyph } from "./icons.tsx";
@@ -193,8 +199,10 @@ export function SearchField({
   disabled,
   ...props
 }: SearchFieldProps) {
+  const field = useRef<HTMLDivElement>(null);
   return (
     <div
+      ref={field}
       className={cn(
         "group/field",
         BOX,
@@ -214,7 +222,13 @@ export function SearchField({
         className={cn(searchInputClasses, size === "small" && "text-subhead")}
         {...props}
       />
-      <ClearButton shown={value !== ""} onClick={() => onChange("")} />
+      <ClearButton
+        shown={value !== ""}
+        onClick={() => {
+          field.current?.querySelector("input")?.focus();
+          onChange("");
+        }}
+      />
     </div>
   );
 }

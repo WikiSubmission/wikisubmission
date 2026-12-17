@@ -1,10 +1,11 @@
 "use client";
 
-import { SearchField, SidebarLink, Text, VStack } from "@ws/ui";
+import { SidebarLink, Text, VStack } from "@ws/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { GLYPH } from "../../../lib/dashboard/glyphs";
 import { findDashboardPages, hasWork, toolAt } from "../../../lib/dashboard/tools";
 import { plural } from "../../../lib/format";
+import { DashboardSearch } from "./dashboard-search";
 import { useDashboardAccess, useDashboardPath } from "./frame";
 
 /** Keep the field in reach while the navigation scrolls on either side of the breakpoint. */
@@ -41,7 +42,7 @@ export function DashboardNavigation({
   return (
     <>
       {hasWork(access) ? (
-        <SearchField
+        <DashboardSearch
           size={onPick ? "regular" : "small"}
           className="shrink-0"
           placeholder="Find a page"
@@ -52,12 +53,6 @@ export function DashboardNavigation({
             if (list.current) list.current.scrollTop = 0;
           }}
           onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (event.key === "Escape" && query) {
-              event.preventDefault();
-              event.stopPropagation();
-              setQuery("");
-            }
             if (!searching) return;
             const first = list.current?.querySelector<HTMLAnchorElement>("a[href]");
             if (event.key === "Enter") first?.click();

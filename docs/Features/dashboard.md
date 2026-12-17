@@ -104,8 +104,9 @@ and `changes`: "Can view and edit" or "Can view only", then the roles that open 
 The eye also names the permission that can open a page or allow changes and shows which
 areas or records the viewer can edit. Account pages open to everyone omit it.
 
-Table searches share `_frame/table-search.tsx`, with a common width and a label specific to
-each list. In Members, Clear filters resets both menus and keeps the search and sort order.
+Dashboard searches share `_frame/dashboard-search.tsx`. Escape clears a query before closing
+a sheet. The clear button puts focus back in the field. Music shows track filters only when
+there are unpublished or incomplete tracks. In Members, Clear filters resets both menus and keeps the search and sort order.
 When adding a track, work, announcement or alert, the Next button names the following step.
 
 Changing sections or tools starts the page at the top and replaces the panel with its loading
@@ -134,8 +135,8 @@ filters as they were (`docs/Features/page-sheet.md`).
     counts (`member_directory`), and the role, the narrowing and the order are kept in the
     address. Nothing is edited in a row. A row opens the member's card with their religion and
     community. Developers see app versions and the last recorded event beside those
-    choices. Activity cards fit one, two or four across as the sheet widens. Account
-    controls stay full width so opening a section never moves it to another column. Reading and
+    choices. Activity cards fit one, two or four across as the sheet widens. Profile and
+    Permissions open directly below Activity. Permission history and Role changes start folded. Reading and
     search, SubmissionAI and notifications show the last 30 days. Devices shows the most
     recent device and how many have push enabled. Open a card's details to see the latest
     times for each activity, daily AI limits, notification settings and delivery history,
@@ -386,7 +387,7 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   of the site (`apps/web/lib/use-page-retry.ts`). Try again always reloads the full address.
   A dashboard error without signs of missing or mixed code waits for that choice.
 - Records are `Table` everywhere: declared columns and rows that link. A record usually opens on
-  `Facts`. Members open on an overview, with profile edits under Account.
+  `Facts`. Members open on an overview, with profile edits under Profile.
 - Switches and choices apply at once, hold their new state while the save is on its way, and go
   back if it fails. A failure is a toast (`Failure` in `apps/web/components/failure.tsx`); a
   reason inside a dialog stays in the dialog.

@@ -5,7 +5,6 @@ import {
   EmptyState,
   Option,
   OptionList,
-  SearchField,
   Sheet,
   ThinkingStar,
   useToast,
@@ -13,6 +12,7 @@ import {
 } from "@ws/ui";
 import { useEffect, useRef, useState } from "react";
 import { TRY_AGAIN } from "../../../../../../content/errors";
+import { DashboardSearch } from "../../../../_frame/dashboard-search";
 import { findResetAccounts } from "./actions";
 import { MAX_RESET_ACCOUNTS, type ResetAccount, type ResetAccountPage } from "./fields";
 
@@ -108,9 +108,9 @@ export function AccountPicker({
       }
     >
       <VStack spacing="md">
-        <SearchField
+        <DashboardSearch
           aria-label="Search accounts"
-          placeholder="Search names or emails"
+          placeholder="Find by name or email"
           value={query}
           onChange={setQuery}
         />

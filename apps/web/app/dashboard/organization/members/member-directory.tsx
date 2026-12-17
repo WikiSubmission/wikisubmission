@@ -31,10 +31,10 @@ import {
 } from "../../../../lib/dashboard/profiles";
 import { roleLabel as label } from "../../../../lib/dashboard/roles";
 import { count as n } from "../../../../lib/format";
+import { DashboardSearch } from "../../_frame/dashboard-search";
 import { JoinedWith } from "../../_frame/joined-with";
 import { When } from "../../_frame/local-time";
 import { PermissionPills } from "../../_frame/permission-pills";
-import { TableSearch } from "../../_frame/table-search";
 import { findMembers } from "./actions";
 import { memberHref } from "./links";
 import type { MemberPage } from "./reads";
@@ -268,7 +268,7 @@ export function MemberDirectory({
       toolbar={
         <VStack className="w-full">
           <HStack className="w-full">
-            <TableSearch
+            <DashboardSearch
               value={query}
               onChange={setQuery}
               placeholder="Find by name or email"

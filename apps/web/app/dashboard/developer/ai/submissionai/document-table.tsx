@@ -18,9 +18,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Failure } from "../../../../../components/failure";
 import { TRY_AGAIN } from "../../../../../content/errors";
 import { count } from "../../../../../lib/format";
+import { DashboardSearch } from "../../../_frame/dashboard-search";
 import { LiveSwitch } from "../../../_frame/live-switch";
 import { When } from "../../../_frame/local-time";
-import { TableSearch } from "../../../_frame/table-search";
 import { findDocuments, setDocumentEnabled } from "../actions";
 import { documentHref } from "../links";
 import type { DocumentPage } from "../reads";
@@ -179,10 +179,10 @@ export function DocumentTable({
           total > 8 || narrowable.length ? (
             <VStack className="w-full">
               {total > 8 ? (
-                <TableSearch
+                <DashboardSearch
                   value={query}
                   onChange={setQuery}
-                  placeholder="Find a document"
+                  placeholder="Find by title or key"
                   aria-label="Find a document by title or key"
                 />
               ) : null}

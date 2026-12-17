@@ -979,7 +979,8 @@ export function GlassLayer({
           shadowFlush: o?.shadowFlush,
           strength,
           tune: o && {
-            rim: o.rim,
+            // LOCAL: on pale controls the white highlight clips to a second outline.
+            rim: !clear && Math.min(...surface, ...color[1]) > 0.7 ? 0 : o.rim,
             rimWidth: o.rimWidth,
             fresnel: o.fresnel,
             inner: o.inner,

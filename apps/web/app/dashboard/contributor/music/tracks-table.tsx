@@ -15,8 +15,8 @@ import {
 } from "@ws/ui";
 import { useState } from "react";
 import { dayOf } from "../../../../lib/format";
+import { DashboardSearch } from "../../_frame/dashboard-search";
 import { EditOnly } from "../../_frame/edit-access";
-import { TableSearch } from "../../_frame/table-search";
 import { TrailAside } from "../../_frame/tool-panel";
 import { ranked, useOrder } from "../../_frame/use-order";
 
@@ -76,6 +76,10 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
   const { order, sort } = useOrder(LEADS);
   const words = query.trim().toLowerCase();
   const chosen = NARROWINGS.find((n) => n.id === narrowed);
+  const filters = NARROWINGS.map((filter) => ({
+    ...filter,
+    count: tracks.filter(filter.holds).length,
+  })).filter((filter) => filter.count || filter.id === narrowed);
   const found = tracks.filter(
     (t) =>
       (!chosen || chosen.holds(t)) &&
@@ -110,28 +114,27 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
         toolbar={
           tracks.length ? (
             <VStack className="w-full" spacing="sm">
-              <TableSearch
+              <DashboardSearch
                 value={query}
                 onChange={setQuery}
-                placeholder="Title or artist"
+                placeholder="Find by title or artist"
                 aria-label="Find a track by its title or its artist"
               />
-              <ChipGroup label="State" visibleLabel>
-                {NARROWINGS.map((n) => {
-                  const held = tracks.filter(n.holds).length;
-                  return held || narrowed === n.id ? (
+              {filters.length ? (
+                <ChipGroup label="Track status">
+                  {filters.map(({ id, label, count }) => (
                     <Chip
-                      key={n.id}
-                      selected={narrowed === n.id}
-                      aria-pressed={narrowed === n.id}
-                      count={held}
-                      onClick={() => setNarrowed(narrowed === n.id ? null : n.id)}
+                      key={id}
+                      selected={narrowed === id}
+                      aria-pressed={narrowed === id}
+                      count={count}
+                      onClick={() => setNarrowed(narrowed === id ? null : id)}
                     >
-                      {n.label}
+                      {label}
                     </Chip>
-                  ) : null;
-                })}
-              </ChipGroup>
+                  ))}
+                </ChipGroup>
+              ) : null}
             </VStack>
           ) : undefined
         }

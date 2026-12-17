@@ -16,7 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { plural } from "../../../../lib/format";
-import { TableSearch } from "../../_frame/table-search";
+import { DashboardSearch } from "../../_frame/dashboard-search";
 import { type ChapterChoice, chapterHref, dataHref, type VerseLine, verseHref } from "./reads";
 
 /**
@@ -93,7 +93,7 @@ export function VerseTable({
               go(typed);
             }}
           >
-            <TableSearch
+            <DashboardSearch
               value={typed}
               onChange={setTyped}
               placeholder="Go to 2:255, or find words"

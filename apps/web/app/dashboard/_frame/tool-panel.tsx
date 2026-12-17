@@ -117,7 +117,7 @@ function accessWords(
   if (tool.changes && !atLeast(viewer.role, tool.changes)) return `Your role is ${role}.`;
   const concern = gate?.concern;
   if (!concern || atLeast(viewer.role, "developer"))
-    return gate?.readOnly ? `You view this as ${role}.` : `You edit all of this as ${role}.`;
+    return gate?.readOnly ? `You view this as ${role}.` : "";
   const title = isConcern(concern) ? CONCERNS[concern].title : concern;
   const held = viewer.grants.filter((g) => g.concern === concern);
   const ask = gate?.asks ? " Request to edit beside the title." : "";
@@ -157,7 +157,7 @@ function Access({ tool, gate }: { tool: Tool; gate: Gate | undefined }) {
   return (
     <Hint
       glyph={<EyeGlyph aria-hidden color="tertiary" />}
-      label={`${state}. View: ${view}. Edit: ${edit}. ${words}`}
+      label={[`${state}. View: ${view}. Edit: ${edit}.`, words].filter(Boolean).join(" ")}
     >
       <VStack spacing="xs" alignment="leading">
         <Pill tone={edits ? "success" : "quiet"}>
@@ -170,9 +170,11 @@ function Access({ tool, gate }: { tool: Tool; gate: Gate | undefined }) {
         <Text font="subhead">
           <strong>Edit</strong> · {edit}
         </Text>
-        <Text font="caption" color="secondary">
-          {words}
-        </Text>
+        {words ? (
+          <Text font="caption" color="secondary">
+            {words}
+          </Text>
+        ) : null}
       </VStack>
     </Hint>
   );

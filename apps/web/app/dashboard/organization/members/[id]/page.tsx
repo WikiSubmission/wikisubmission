@@ -1,16 +1,5 @@
 import { atLeast, religionLabel } from "@ws/db";
-import {
-  Card,
-  Grid,
-  HistoryGlyph,
-  HStack,
-  KeyGlyph,
-  MemberCard,
-  PersonGlyph,
-  Text,
-  UsageGlyph,
-  VStack,
-} from "@ws/ui";
+import { Grid, HStack, MemberCard, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { PERMISSIONS } from "../../../../../content/access";
 import { supabaseEnv } from "../../../../../lib/auth/env";
@@ -34,7 +23,7 @@ import { accessOf } from "../../../member/access/reads";
 import { memberHref } from "../links";
 import { MemberActivity } from "../member-activity";
 import { MemberGrants } from "../member-grants";
-import { MemberEvent, MemberSection } from "../member-section";
+import { MemberEvent } from "../member-section";
 import { MemberApps, MemberPresence, MemberSnapshot } from "../member-snapshot";
 import { ROLE_HISTORY, roleHistory } from "../reads";
 
@@ -118,93 +107,77 @@ export default async function MemberSheet({ params }: Params) {
             </Grid>
           </Group>
         ) : null}
-        <Group id="member-account" title="Account">
-          <Card padding="none" className="divide-y divide-hairline-1">
-            <MemberSection
-              icon={<PersonGlyph />}
-              title="Profile"
-              note="Name, bio and account details"
-            >
-              <MemberFacts member={m} viewer={viewer} communities={choices} />
-            </MemberSection>
-            {atLeast(m.role, "contributor") ||
-            access.grants.length > 0 ||
-            atLeast(viewer.role, "admin") ? (
-              <MemberSection
-                icon={<KeyGlyph />}
-                title="Permissions"
-                note={
-                  atLeast(m.role, "developer")
-                    ? "Full access"
-                    : access.grants.length
-                      ? `${access.grants.length} granted`
-                      : "No extra permissions"
-                }
-              >
-                <div>
-                  {/* Permissions beyond the role: what a contributor or a member holds, removed by a
-            developer and given by an admin, a member one community. A developer and above hold
-            none and edit everything, which their sheet says in the same place. */}
-                  {atLeast(m.role, "developer") ? (
-                    <HStack spacing="xs" wrap>
-                      <PermissionPills everything />
-                    </HStack>
-                  ) : null}
-                  {!atLeast(m.role, "developer") &&
-                  (atLeast(m.role, "contributor") ||
-                    access.grants.length > 0 ||
-                    atLeast(viewer.role, "admin")) ? (
-                    <MemberGrants
-                      profile={m.id}
-                      name={name}
-                      grants={access.grants}
-                      admin={atLeast(viewer.role, "admin")}
-                      contributor={atLeast(m.role, "contributor")}
-                      areas={await communityAreas()}
-                      communities={choices
-                        .filter((c) => c.value)
-                        .map((c) => ({ id: c.value, title: c.label, area: c.areaTitle }))}
-                    />
-                  ) : null}
-                </div>
-              </MemberSection>
-            ) : null}
-            {access.steps.length ? (
-              <MemberSection icon={<HistoryGlyph />} title={PERMISSIONS.history}>
-                <ol className="pt-sm">
-                  {access.steps.map((s) => (
-                    <MemberEvent key={s.id} title={s.title} at={s.created_at}>
-                      {stepWords(s.kind, s.actor)}
-                      {s.note ? `. ${s.note}` : null}
-                    </MemberEvent>
-                  ))}
-                </ol>
-              </MemberSection>
-            ) : null}
-            {history.length ? (
-              <MemberSection
-                icon={<UsageGlyph />}
-                title="Role changes"
-                note={history[0] ? <When iso={history[0].at} /> : null}
-              >
-                <ol className="pt-sm">
-                  {history.map((c) => (
-                    <MemberEvent
-                      key={c.id}
-                      title={`${roleLabel(c.from)} to ${roleLabel(c.to)}`}
-                      at={c.at}
-                    >
-                      {c.by}
-                    </MemberEvent>
-                  ))}
-                </ol>
-                {history.length === ROLE_HISTORY ? (
-                  <Text font="caption">The latest {ROLE_HISTORY} changes</Text>
-                ) : null}
-              </MemberSection>
-            ) : null}
-          </Card>
+        <Group id="member-account" title="Profile">
+          <MemberFacts member={m} viewer={viewer} communities={choices} />
         </Group>
+        {atLeast(m.role, "contributor") ||
+        access.grants.length > 0 ||
+        atLeast(viewer.role, "admin") ? (
+          <Group
+            id="member-permissions"
+            title="Permissions"
+            mark={
+              access.grants.length ? (
+                <Text as="span" font="caption">
+                  {access.grants.length} granted
+                </Text>
+              ) : null
+            }
+          >
+            {atLeast(m.role, "developer") ? (
+              <HStack spacing="xs" wrap>
+                <PermissionPills everything />
+              </HStack>
+            ) : (
+              <MemberGrants
+                profile={m.id}
+                name={name}
+                grants={access.grants}
+                admin={atLeast(viewer.role, "admin")}
+                contributor={atLeast(m.role, "contributor")}
+                areas={await communityAreas()}
+                communities={choices
+                  .filter((c) => c.value)
+                  .map((c) => ({ id: c.value, title: c.label, area: c.areaTitle }))}
+              />
+            )}
+          </Group>
+        ) : null}
+        {access.steps.length ? (
+          <Group id="permission-history" title={PERMISSIONS.history} defaultOpen={false}>
+            <ol>
+              {access.steps.map((s) => (
+                <MemberEvent key={s.id} title={s.title} at={s.created_at}>
+                  {stepWords(s.kind, s.actor)}
+                  {s.note ? `. ${s.note}` : null}
+                </MemberEvent>
+              ))}
+            </ol>
+          </Group>
+        ) : null}
+        {history.length ? (
+          <Group
+            id="role-changes"
+            defaultOpen={false}
+            title="Role changes"
+            mark={history[0] ? <When iso={history[0].at} /> : null}
+          >
+            <ol>
+              {history.map((c) => (
+                <MemberEvent
+                  key={c.id}
+                  title={`${roleLabel(c.from)} to ${roleLabel(c.to)}`}
+                  at={c.at}
+                >
+                  {c.by}
+                </MemberEvent>
+              ))}
+            </ol>
+            {history.length === ROLE_HISTORY ? (
+              <Text font="caption">The latest {ROLE_HISTORY} changes</Text>
+            ) : null}
+          </Group>
+        ) : null}
       </VStack>
     </>
   );

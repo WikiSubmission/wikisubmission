@@ -10,7 +10,6 @@ import {
   Option,
   OptionHeading,
   OptionList,
-  SearchField,
   TextLink,
   VStack,
 } from "@ws/ui";
@@ -30,6 +29,7 @@ import {
 import { countryName } from "../../../../../lib/communities/time";
 import type { CommunityChoice } from "../../../../../lib/dashboard/communities";
 import { tried } from "../../../../../lib/dashboard/refusals";
+import { DashboardSearch } from "../../../_frame/dashboard-search";
 import { setMember } from "../../../_frame/member-actions";
 
 /** A community choice as nearness reads it: its id and where it stands. */
@@ -154,7 +154,7 @@ export function ChooseCommunity({
         }
       >
         <VStack spacing="md">
-          <SearchField
+          <DashboardSearch
             value={query}
             onChange={setQuery}
             placeholder={YOUR_COMMUNITY.search}

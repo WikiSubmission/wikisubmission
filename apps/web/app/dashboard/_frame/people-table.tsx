@@ -9,7 +9,6 @@ import {
   ChipGroup,
   HStack,
   NamedCell,
-  SearchField,
   Spacer,
   Table,
   TableRow,
@@ -21,6 +20,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { TRY_AGAIN } from "../../../content/errors";
 import { roleLabel } from "../../../lib/dashboard/roles";
 import { count } from "../../../lib/format";
+import { DashboardSearch } from "./dashboard-search";
 
 /** A person an audience may name: who they are, and the role they hold. */
 export interface Person {
@@ -135,7 +135,7 @@ export function PeopleTable<P extends Person>({
 
   return (
     <VStack spacing="sm">
-      <SearchField
+      <DashboardSearch
         aria-label="Find people by name or email"
         placeholder="Find by name or email"
         value={query}

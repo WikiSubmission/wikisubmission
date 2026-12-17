@@ -18,12 +18,14 @@ export function TabMain({ className, children }: { className?: string; children:
 export function Group({
   id,
   title,
+  defaultOpen = true,
   mark,
   action,
   children,
 }: {
   id: string;
   title: string;
+  defaultOpen?: boolean;
   /** Right after the title: a seal or a badge that holds for the whole group. */
   mark?: ReactNode;
   /** Beneath what the group holds: its Add, a small button with the plus leading its label. */
@@ -33,7 +35,7 @@ export function Group({
   return (
     <section aria-labelledby={id} className="min-w-0">
       <Disclosure
-        defaultOpen
+        defaultOpen={defaultOpen}
         heading="h2"
         headingFont="heading"
         summary={

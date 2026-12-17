@@ -3,8 +3,8 @@
 import { Chip, ChipGroup, HStack, Pill, Table, TableRow, TextLink, VStack } from "@ws/ui";
 import { useState } from "react";
 import { count as n } from "../../../../../lib/format";
+import { DashboardSearch } from "../../../_frame/dashboard-search";
 import { When } from "../../../_frame/local-time";
-import { TableSearch } from "../../../_frame/table-search";
 import { memberHref } from "../../../organization/members/links";
 import { DeviceState } from "../device-state";
 import { deviceHref } from "../links";
@@ -88,10 +88,10 @@ export function DeviceTable({
         rows.length ? (
           <VStack className="w-full">
             <HStack className="w-full">
-              <TableSearch
+              <DashboardSearch
                 value={query}
                 onChange={setQuery}
-                placeholder="Find a device"
+                placeholder="Find by name or owner"
                 aria-label="Find a device by name or owner"
               />
             </HStack>

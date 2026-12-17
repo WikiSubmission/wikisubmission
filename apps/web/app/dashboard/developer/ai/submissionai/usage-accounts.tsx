@@ -3,8 +3,8 @@
 import { Table, TableRow } from "@ws/ui";
 import { useState } from "react";
 import { count } from "../../../../../lib/format";
+import { DashboardSearch } from "../../../_frame/dashboard-search";
 import { When } from "../../../_frame/local-time";
-import { TableSearch } from "../../../_frame/table-search";
 import { type Order, ranked, useOrder } from "../../../_frame/use-order";
 import { memberHref } from "../../../organization/members/links";
 
@@ -94,10 +94,10 @@ export function UsageAccounts({
       ]}
       toolbar={
         accounts.length > 8 ? (
-          <TableSearch
+          <DashboardSearch
             value={query}
             onChange={setQuery}
-            placeholder="Find an account"
+            placeholder="Find by name or email"
             aria-label="Find an account by name or email"
           />
         ) : null

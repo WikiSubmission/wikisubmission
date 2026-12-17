@@ -2,12 +2,14 @@
 
 The drawing half of Liquid Glass UI (https://liquidglass.onemorethink.dev, registry item
 `liquid-glass`, v3.4), copied as published. Do not format or restyle these files: the look is in
-their exact constants. Six things differ from the published copy, to be made again when it is
+their exact constants. Seven things differ from the published copy, to be made again when it is
 updated:
 
 - In `glass-lens.tsx`, the handoff marked `LOCAL` keeps the fill at its old position until the
   canvas draws, blends the card over the track and changes the label state only at travel boundaries.
 - A first line in each file that keeps our stricter type check off it.
+- In `glass-layer.tsx`, the local rim setting skips the white line on pale controls on light
+  surfaces. Dark and floating glass keep their rim.
 - In `glass-layer.tsx`, one condition marked `LOCAL`: a host with the class `choice` takes its new
   color at once rather than fading to it, so a filter's fill and its words change together.
 - In `engine.ts`, a constant and a condition marked `LOCAL`: glass melts only into glass on the same

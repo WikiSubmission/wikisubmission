@@ -1,4 +1,4 @@
-import { Card, Disclosure, HStack, Text, VStack } from "@ws/ui";
+import { Card, Disclosure, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { When } from "../../_frame/local-time";
 import { OverviewFigure } from "../../_frame/overview-figure";
@@ -39,47 +39,6 @@ export function MemberInsight({
         </Disclosure>
       ) : null}
     </Card>
-  );
-}
-
-export function MemberSection({
-  title,
-  icon,
-  note,
-  children,
-}: {
-  title: string;
-  icon: ReactNode;
-  note?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Disclosure
-      summaryClassName="p-md rounded-control hover-wash"
-      summary={
-        <HStack as="span" spacing="sm">
-          <span aria-hidden className="shrink-0">
-            {icon}
-          </span>
-          <VStack
-            as="span"
-            spacing="xs"
-            className="min-w-0 break-words @sheet:flex-row @sheet:items-baseline @sheet:gap-sm"
-          >
-            <Text as="span" font="label">
-              {title}
-            </Text>
-            {note ? (
-              <Text as="span" font="caption" color="secondary">
-                {note}
-              </Text>
-            ) : null}
-          </VStack>
-        </HStack>
-      }
-    >
-      <div className="px-md pb-md">{children}</div>
-    </Disclosure>
   );
 }
 

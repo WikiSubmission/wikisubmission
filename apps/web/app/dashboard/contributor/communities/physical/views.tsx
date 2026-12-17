@@ -1,8 +1,9 @@
 "use client";
 
-import { SearchField, Segmented, SegmentedItem, VStack } from "@ws/ui";
+import { Segmented, SegmentedItem, VStack } from "@ws/ui";
 import { type ReactNode, useState } from "react";
 import { toolById } from "../../../../../lib/dashboard/tools";
+import { DashboardSearch } from "../../../_frame/dashboard-search";
 import { useBaseView } from "../../../_frame/record-sheet";
 import { everyContactHref, everyLocationHref, everyVicinityHref, physicalViews } from "../links";
 import { PhysicalSearch } from "./search";
@@ -62,7 +63,7 @@ export function PhysicalViews({
           </SegmentedItem>
         ))}
       </Segmented>
-      <SearchField
+      <DashboardSearch
         value={query}
         onChange={(value) => setQueries((prior) => ({ ...prior, [view]: value }))}
         placeholder={placeholder}

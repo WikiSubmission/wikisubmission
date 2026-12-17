@@ -3,7 +3,7 @@
 import { Table, TableRow } from "@ws/ui";
 import { useState } from "react";
 import { count } from "../../../lib/format";
-import { TableSearch } from "./table-search";
+import { DashboardSearch } from "./dashboard-search";
 import { type Order, ranked, useOrder } from "./use-order";
 
 /** A named thing with one figure, as a found table lists it. */
@@ -69,10 +69,10 @@ export function FoundTable({
       ]}
       toolbar={
         rows.length > WORTH_FINDING ? (
-          <TableSearch
+          <DashboardSearch
             value={query}
             onChange={setQuery}
-            placeholder={`Find among ${count(rows.length)}`}
+            placeholder={`Find in ${label}`}
             aria-label={`Find in ${label}`}
           />
         ) : undefined

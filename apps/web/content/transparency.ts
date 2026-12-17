@@ -13,7 +13,9 @@ export const TRANSPARENCY: Document = {
   title: "Transparency",
   description:
     "WikiSubmission's bank statements, founding documents, and filings, with the organization's particulars.",
-  updated: "2026-12-08",
+  updated: "2026-12-16",
+  summary:
+    "WikiSubmission is a nonprofit, and its records are open. This page holds who directs it, its financial statements, and its founding documents and filings.",
   sections: [
     {
       title: "Organization",

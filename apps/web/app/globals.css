@@ -114,11 +114,27 @@
   }
   /* A PDF read on a work's page (library/work/[slug]/pdf-pages.tsx): the pages scroll inside a
      frame as tall as the screen leaves beneath the bars and the reader's toolbar, so the toolbar
-     stays in reach as the pages go by; the scroll stays in the frame at its ends. */
+     stays in reach as the pages go by; the scroll stays in the frame at its ends. A PDF's pages
+     are white paper in both appearances, so the frame's scroll indicator is the light scheme's
+     dark one: the dark scheme's pale one was lost on the paper. */
   .pdf-pages {
+    color-scheme: light;
     height: calc(100dvh - var(--spacing-hit) * 3 - var(--spacing-lg) * 2);
     overflow: auto;
     overscroll-behavior: contain;
+  }
+  /* The reader on the whole screen (its toolbar's control): the pages take all the toolbar
+     leaves, and the card loses the edge and corners it has on the page. */
+  .pdf-card:fullscreen {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+  }
+  .pdf-card:fullscreen > .pdf-pages {
+    flex: 1;
+    height: auto;
+    min-height: 0;
   }
   /* A way to reach someone's mark (communities): every way's glyph drawn in one square, so every
      way's words start at one edge. */

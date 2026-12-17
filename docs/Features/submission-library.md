@@ -204,7 +204,10 @@ The page leads with the work itself, under a back button to where it came from.
   The full player gives a recording its credit, Share, fifteen-second skips, Open in Library and
   the transcript lit line by line (`apps/web/lib/library/transcript.ts`).
 - A PDF kept here reads in a reader drawn with pdf.js (`pdf-pages.tsx`): a toolbar with the
-  page, the pages before and after and the zoom, over a frame the pages scroll in, each drawn
+  page, the pages before and after, the zoom and Full screen (the reader alone on the whole
+  screen, where the browser can show one element so; an iPhone cannot and has no control), over a
+  frame the pages scroll in, whose scroll indicator is the light scheme's in both appearances,
+  the pages being white paper, each drawn
   as it nears view; Left and Right turn the page while the pages fit the frame, and the zoom
   figure returns them to the frame's width. It reads the file a byte range at a time (`rangesOf`, since the route's
   answers carry no `Content-Length`), and serves the decoders for scanned pages from its own
@@ -303,6 +306,8 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the PDF reader has Full screen in its toolbar, and its
+  scroll indicator is dark over the pages in the dark appearance, where it was lost.
 - 2026-12-17: At the owner's request, the site's Library front lost the section tiles with their
   counts and opens on Recently Added. The apps keep theirs for now.
 - 2026-12-16: At the owner's request, a recording's card swells under the pointer and its picture

@@ -3,6 +3,7 @@
 import {
   ChevronGlyph,
   cn,
+  ExpandGlyph,
   focusRing,
   GlyphButton,
   HStack,
@@ -167,7 +168,7 @@ function rangesOf(
 /**
  * A PDF kept here, read on the work's page as a reader reads one, on a phone as on a desk: a
  * toolbar with the page (type one to go to it), the way to the page before and after, and the
- * zoom, over a frame the pages scroll in. pdf.js reads the file from the site's file route a byte
+ * zoom, and the way to the whole screen, over a frame the pages scroll in. pdf.js reads the file from the site's file route a byte
  * range at a time, so a citation's page opens without the whole file. It is told the file's
  * `size` and asks for each range itself (`rangesOf`): left to find the length, pdf.js wants a
  * Content-Length the route's answers no longer carry, and would fetch the whole file instead; a browser's own viewer in a
@@ -197,6 +198,8 @@ export function PdfPages({
   const [current, setCurrent] = useState(start ?? 1);
   const [field, setField] = useState(String(start ?? 1));
   const [failed, setFailed] = useState(false);
+  const [full, setFull] = useState(false);
+  const [canFill, setCanFill] = useState(false);
   const pages = doc?.numPages ?? 0;
   const numbers = Array.from({ length: pages }, (_, i) => i + 1);
   const width = Math.round(fit * (ZOOMS[zoom] ?? 1));
@@ -266,6 +269,20 @@ export function PdfPages({
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
+
+  // The reader on the whole screen, toolbar and pages, where the browser can show one element so
+  // (an iPhone cannot, and is offered no control). Leaving by the browser's own way is followed.
+  useEffect(() => {
+    setCanFill(document.fullscreenEnabled);
+    const follow = () => setFull(document.fullscreenElement === card.current);
+    document.addEventListener("fullscreenchange", follow);
+    return () => document.removeEventListener("fullscreenchange", follow);
+  }, []);
+  const fill = () => {
+    // The call needs the gesture it is made in; a refusal leaves the reader as it is.
+    if (full) document.exitFullscreen().catch(() => {});
+    else card.current?.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+  };
 
   /** Bring a page to the top of the frame, without moving the page the frame is on. */
   const show = useCallback((n: number) => {
@@ -341,7 +358,7 @@ export function PdfPages({
     <VStack width="reading" className="under-bars">
       <div
         ref={card}
-        className="w-full scroll-mt-bars overflow-hidden rounded-card border border-hairline-1"
+        className="pdf-card w-full scroll-mt-bars overflow-hidden rounded-card border border-hairline-1"
       >
         <HStack spacing="xs" className="border-hairline-1 border-b bg-panel px-xs py-xs">
           <GlyphButton
@@ -409,6 +426,11 @@ export function PdfPages({
           >
             <PlusGlyph />
           </GlyphButton>
+          {canFill ? (
+            <GlyphButton aria-label={full ? "Exit full screen" : "Full screen"} onClick={fill}>
+              <ExpandGlyph collapse={full} />
+            </GlyphButton>
+          ) : null}
         </HStack>
         <section
           ref={frame}

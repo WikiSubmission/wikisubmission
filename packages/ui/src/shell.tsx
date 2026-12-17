@@ -183,9 +183,9 @@ export function PageHeader({
 }
 
 /**
- * The one page frame. The header opens the page on the page ground, the deepest tone, where the
- * area's backdrop reads at its full strength, with no fade and no edge at its foot; the content
- * follows on the same ground a small section below, and a section further down may take the band. A picture covers the
+ * The one page frame. The header opens the page on the page ground, where the area's backdrop reads
+ * at its full strength, and leans part of the way to the band by its foot (`.page-head`), so its
+ * end is seen without a line or a block of color; the content follows on the page ground close below, and a section further down may take the band. A picture covers the
  * header where a page has one, at the same depth, and until it has loaded the header is the plain
  * band with no shade. Pages never set their own vertical padding or band. The main is `content`,
  * where the layout's skip link lands; a route that draws its own main gives it the same id. A
@@ -217,8 +217,8 @@ export function Page({
         <div
           className={cn(
             // One depth with a picture or without, so a title does not move between sibling pages.
-            // No edge at its foot: it runs into the content, which opens on the same ground.
-            "py-section-sm md:pt-section-md",
+            // It deepens a shade to its foot, where the content opens on the page ground.
+            "page-head py-section-sm md:pt-section-md",
             (backdrop || picture) && BACKDROP_HOST,
             // A picture is media: floating glass over it turns clear, with white ink. Until it
             // has loaded the header is the plain band, its words in the page's inks.
@@ -239,7 +239,7 @@ export function Page({
       <div
         className={
           // Under a header the content starts close, since nothing parts the two.
-          header ? "pt-lg pb-section-md" : "py-section-md"
+          header ? "pt-md pb-section-md" : "py-section-md"
         }
       >
         <Shell width={width}>{children}</Shell>

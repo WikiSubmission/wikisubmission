@@ -72,9 +72,9 @@ The words are SwiftUI's wherever SwiftUI has one.
 
 ## Skeleton
 
-- **Page** is the one page frame: the header on the page ground, running into the content on the same ground, with a backdrop
+- **Page** is the one page frame: the header on the page ground, a shade toward the band by its foot, with a backdrop
   drawn on it where the area warrants one and no fade, or a picture over it; then content on the page with the same rhythm on every route. Pages never set their own band or padding.
-  Beneath a header the content starts close, with no edge between them.
+  Beneath a header the content starts close; the shade's end is the only edge between them.
   A page whose content is sections of one kind sets them as `Bands`, each a `Band` given its
   place in the run: the first on the page ground, every second on the band, as the Quran's front
   page alternates its sections. A band's ground reaches both edges of the window while its

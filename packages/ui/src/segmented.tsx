@@ -150,8 +150,8 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
         : {})}
       {...(!button && selected ? { "aria-current": "page" } : {})}
       className={cn(
-        "text-label-sm inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-pill border border-transparent px-control-x-sm",
-        selected ? cn(!button && "card-surface", "text-ink-1") : "text-ink-2 hover:text-ink-1",
+        "text-label-sm inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-pill border border-transparent min-w-hit px-control-x-sm [[data-size=large]>&]:px-control-x",
+        selected ? cn(!button && "card-surface", "text-ink-1") : "text-ink-2/80 hover:text-ink-1",
         (icon !== undefined || count !== undefined) && "gap-xs",
         focusRing,
         className,

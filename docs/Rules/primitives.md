@@ -540,8 +540,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 ## Chosen and offered
 
 - **Segmented** is a choice among a few views of one thing, as the system's segmented control:
-  a 32 capsule track of the floating glass (`bar-float`, its rim and depth; it was the fill until
-  2026-10-08), the chosen **SegmentedItem** a lens of the card surface with its hairline; `size="large"`
+  a 32 capsule of floating glass (`bar-float`) tinted with the system fill. The chosen
+  **SegmentedItem** rests on a brighter glass lens. Each segment is at least 44 wide. `size="large"`
   is 44 with wider segments, for a page's own choice between views (Physical and Online on
   Communities); the 32 sits in the dashboard's bar for a section's tools. The segments not chosen are
   in the second ink, darkening on hover. No accent, since a view is not an

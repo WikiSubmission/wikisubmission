@@ -69,6 +69,16 @@
  * beats a primitive's own rule; unlayered, these rules would win over every Tailwind utility.
  */
 @layer utilities {
+  /* Keep the track distinct on white and let the chosen lens catch more light than a card. */
+  .segmented.bar-float {
+    background-color: color-mix(in srgb, var(--color-bar-float) 42%, var(--color-fill-2));
+  }
+  .segmented .segment-chosen,
+  .segmented > [aria-current="page"] {
+    background-color: var(--color-glass-rim);
+    --card-lift: 20%;
+  }
+
   @variant max-md {
     /* A long title with its chevron keeps to one line: as large as the phone's page title, and no
        larger than the width holds. */
@@ -1486,12 +1496,8 @@
   .switch {
     padding: calc(var(--spacing-hairline) * 2);
   }
-  /* A page's own segmented choice (md): the track a little further in, the segments wider. */
-  .segmented[data-size="md"] {
+  .segmented[data-size="large"] {
     padding: calc(var(--spacing-hairline) * 3);
-  }
-  .segmented[data-size="md"] > * {
-    padding-inline: var(--spacing-control-x);
   }
 
   /*

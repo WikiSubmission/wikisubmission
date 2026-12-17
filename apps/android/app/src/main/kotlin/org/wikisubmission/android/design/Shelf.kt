@@ -123,7 +123,8 @@ fun SectionHeader(
     }
     if (trailing != null) {
       Spacer(Modifier.weight(1f))
-      trailing()
+      // The glyphs keep closer to each other than to the title, as the iOS app's head sets them.
+      Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) { trailing() }
     }
   }
 }

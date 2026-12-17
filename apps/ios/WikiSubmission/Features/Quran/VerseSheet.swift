@@ -3,10 +3,11 @@ import SwiftUI
 import WSTokens
 
 /// A verse studied, in a sheet as Dictionary holds one entry (docs/Rules/ios.md): the bar names
-/// it, and it opens straight on what to do with it (the actions as a wrapping row, since the
-/// verse itself stands on the page beneath, its subtitle above it and its footnotes under its card
-/// as the reader shows them), then its words, the verses SubmissionAI found bear on it (each the
-/// reader's verse card, opening a sheet of its own over this one) and its topics, each a fold. The site's verse sheet (`VerseStudy`), set for a phone.
+/// it, and it opens straight on what to do with it (the actions as a wrapping row), then the verse
+/// as it reads or word by word, whichever was last chosen on this phone, its subtitle above it and
+/// its footnotes under its card as the reader shows them; then the verses SubmissionAI found bear on
+/// it (each the reader's verse card, opening a sheet of its own over this one) and its topics, each
+/// a fold. The site's verse sheet (`VerseStudy`), set for a phone.
 struct VerseSheet: View {
   /// The verse studied, which the steps in the bar move along its sura in place.
   @State private var key: VerseKey
@@ -26,8 +27,6 @@ struct VerseSheet: View {
   @State private var bookmarking = false
   /// The verse as plain text, in a sheet over this one.
   @State private var shown: ShownText?
-  /// The gloss of the word whose glance is open beneath, marked in the verse's English above.
-  @State private var glanced: String?
   private let settings = ReaderSettings.shared
   private let catalog = Catalog.shared
 
@@ -48,13 +47,12 @@ struct VerseSheet: View {
     let footnotes: [String]
     let words: [WordRow.Word]
     let note: VerseNote?
-    let related: [VerseNote]
     /// The related verses' own words, by key.
     let relatedTexts: [String: String]
 
     /// The verse alone, before its subtitle, footnotes, words and notes are read.
     static func only(_ verse: Verse) -> Study {
-      Study(verse: verse, subtitle: nil, footnotes: [], words: [], note: nil, related: [], relatedTexts: [:])
+      Study(verse: verse, subtitle: nil, footnotes: [], words: [], note: nil, relatedTexts: [:])
     }
   }
 
@@ -64,24 +62,14 @@ struct VerseSheet: View {
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
           actions(study)
           text(study)
-          if !study.words.isEmpty {
-            // Folded until asked for: the verse stands above it, and the words are a long read.
-            Fold("Word by word", opensFolded: true) { WordsRow(words: study.words, key: key) { glanced = $0 } }
-          }
           if let related = study.note?.related, !related.isEmpty {
             Fold("Related verses") {
               // Each a compact verse card, the translation alone to compare with the verse above,
-              // opening its own sheet over this one for the rest, as the site's. Beneath it, its
-              // gist set as every AI text is (`AiBlocks`), on the page rather than on the card.
-              VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+              // opening its own sheet over this one for the rest, as the site's.
+              VStack(alignment: .leading, spacing: WSTokens.Space.md) {
                 ForEach(related, id: \.self) { ref in
                   if let other = VerseKey(ref) {
-                    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-                      StudyVerse(key: other, quoted: study.relatedTexts[ref] ?? "", compact: true) { nested = $0 }
-                      if settings.primary == .english, let gist = study.related.first(where: { $0.verseId == ref })?.gist {
-                        AiBlocks(blocks: AiBlockText.set(gist))
-                      }
-                    }
+                    StudyVerse(key: other, quoted: study.relatedTexts[ref] ?? "", compact: true) { nested = $0 }
                   }
                 }
               }
@@ -124,9 +112,9 @@ struct VerseSheet: View {
       // The verses either side, within the sura as the site's sheet steps, so a step never
       // leaves the sura the bar names.
       ToolbarItemGroup(placement: .topBarTrailing) {
-        Button("Previous verse", systemImage: "chevron.up") { step(-1) }
+        Button("Previous verse", systemImage: "chevron.left") { step(-1) }
           .disabled(key.verse <= 1)
-        Button("Next verse", systemImage: "chevron.down") { step(1) }
+        Button("Next verse", systemImage: "chevron.right") { step(1) }
           .disabled(key.verse >= verseCount)
       }
     }
@@ -141,15 +129,26 @@ struct VerseSheet: View {
     .task(id: key) { await load() }
   }
 
-  /// The verse as the reader's own card sets it (`VerseRow`), beneath its actions and above its
-  /// words, as it stands in Verses: the subtitle before it and its footnotes under the card, each as
-  /// the reader's settings show them; the words have their own place further down the sheet.
+  /// The verse as the reader's own card sets it (`VerseRow`), beneath its actions: as it stands in
+  /// Verses, or its words over its translation, by the switch above it, which keeps the choice. The
+  /// subtitle stands before it and its footnotes under the card, each as the reader's settings show
+  /// them.
   private func text(_ study: Study) -> some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+      Segmented(
+        choices: [
+          RowChoice(id: false, title: String(localized: "Verse")),
+          RowChoice(id: true, title: String(localized: "Word by word")),
+        ],
+        chosen: settings.sheetWords
+      ) { settings.sheetWords = $0 }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("How the verse is set")
       if settings.subtitles, let subtitle = study.subtitle { SubtitleLine(text: subtitle) }
       VerseRow(
-        verse: study.verse, footnotes: settings.footnotes ? study.footnotes : [],
-        live: false, picked: false, about: {}, highlight: glossTerms(glanced),
+        verse: study.verse, words: settings.sheetWords ? study.words : [],
+        footnotes: settings.footnotes ? study.footnotes : [],
+        live: false, picked: false, about: {}, byWord: settings.sheetWords,
         // The bar names the verse, so its text takes the card's whole width.
         keyed: false
       )
@@ -216,12 +215,11 @@ struct VerseSheet: View {
   private var verseCount: Int { catalog.chapter(key.chapter)?.verseCount ?? key.verse }
 
   /// Turns the sheet to the verse `by` away in the same sura, leaving what was done with the one
-  /// before (a copy, a word glanced) behind.
+  /// before (a copy) behind.
   private func step(_ by: Int) {
     let next = key.verse + by
     guard next >= 1, next <= verseCount else { return }
     copied = false
-    glanced = nil
     key = VerseKey(chapter: key.chapter, verse: next)
   }
 
@@ -258,14 +256,13 @@ struct VerseSheet: View {
       if study.value?.verse.key != key { study = .loaded(Study.only(verse)) }
       let note = try? await own.first
       let refs = note?.related ?? []
-      async let gists = primary == .english ? ((try? await QuranAPI.notes(refs)) ?? []) : []
       async let texts = QuranAPI.texts(refs, in: primary)
       let whole = Study(
         verse: verse,
         subtitle: (try? await heading) ?? nil,
         footnotes: try await notes,
         words: (try? await words.first?.words) ?? [],
-        note: note, related: await gists, relatedTexts: await texts
+        note: note, relatedTexts: await texts
       )
       // Settled into place beneath what already stands.
       withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { study = .loaded(whole) }
@@ -278,7 +275,7 @@ struct VerseSheet: View {
   }
 }
 
-/// A section that folds, open by default, set as a community page's sections are: apart under a
+/// A section that folds, open until folded, set as a community page's sections are: apart under a
 /// hairline, its title folding it (`FoldTitle`), its contents settling in and out. Never clipped,
 /// as a community page's sections are not: its contents fade, so nothing spills to cut, and a
 /// clip to its bounds cut the rim and lift of the verse cards inside (Related verses) at the
@@ -286,12 +283,11 @@ struct VerseSheet: View {
 private struct Fold<Content: View>: View {
   let title: String
   @ViewBuilder let content: Content
-  @State private var open: Bool
+  @State private var open = true
 
-  init(_ title: String.LocalizationValue, opensFolded: Bool = false, @ViewBuilder content: () -> Content) {
+  init(_ title: String.LocalizationValue, @ViewBuilder content: () -> Content) {
     self.title = String(localized: title)
     self.content = content()
-    _open = State(initialValue: !opensFolded)
   }
 
   var body: some View {

@@ -147,6 +147,9 @@ struct VerseRow: View {
   /// The key and the primary translation alone, whatever else the settings turn on: no other
   /// languages, Arabic, transliteration or footnotes, for verses set side by side to compare.
   var compact = false
+  /// The verse's words over its translation whatever the reader's settings, in the Arabic line's
+  /// place, as a verse's sheet sets them; the verse as it reads until the words come.
+  var byWord = false
   /// One phrase of the translation to mark, where an answer points at part of the verse.
   var phrase: String?
   /// False leaves the key out where something else names the verse, as a verse's sheet's bar
@@ -283,6 +286,7 @@ struct VerseRow: View {
   /// under the card.
   private func reading(selectable: Bool) -> some View {
     VStack(alignment: .leading, spacing: Self.gap) {
+      if byWord, !words.isEmpty { WordsRow(words: words, key: verse.key) { glanced = $0 } }
       // Every line its full height, never cut short with an ellipsis, whatever width the card was
       // first measured at.
       Text(VersePhrase.marking(phrase, in: highlighted(markedText(verse.text(settings.primary)), highlight + glossTerms(glanced))))
@@ -299,7 +303,9 @@ struct VerseRow: View {
         case .arabic:
           // With word by word, the Arabic scaled up to its words, each over its meaning; else
           // the Arabic as a line, and so too until the words come.
-          if settings.showsWords, !words.isEmpty {
+          if byWord, !words.isEmpty {
+            EmptyView()
+          } else if settings.showsWords, !words.isEmpty {
             WordsRow(words: words, key: verse.key) { glanced = $0 }.allowsHitTesting(chosen == nil)
           } else {
             ArabicText(verse.arabic, selectable: selectable)

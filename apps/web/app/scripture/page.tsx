@@ -26,28 +26,25 @@ export const metadata = pageMeta(meta);
 export default async function Scripture() {
   const topics = await getTopicsOrNone();
   const subjects = drawSubjects(topics.filter((topic) => topic.passages > 0));
-  // SubmissionAI's band stands only where there is a chat, and the bands after it keep their turn.
-  const ask = aiConfigured ? 1 : 0;
   return (
     <Page header={<PageHeader title={group.label} />} backdrop="meridians">
       <JsonLd page={meta} />
       <Bands>
         <Band index={0}>
-          <GroupDirectory group={group} />
+          {/* SubmissionAI stands with the Quran in the one section, where there is a chat. */}
+          <VStack spacing="lg">
+            <GroupDirectory group={group} />
+            {aiConfigured ? <AskSection /> : null}
+          </VStack>
         </Band>
-        {aiConfigured ? (
-          <Band index={1}>
-            <AskSection />
-          </Band>
-        ) : null}
-        <Band index={ask + 1}>
+        <Band index={1}>
           <VStack as="section" spacing="md" aria-labelledby="scripture-apps">
             <ShelfName id="scripture-apps" href={site.apps} title="Apps" font="title" level="h2" />
             <AppButtons />
           </VStack>
         </Band>
         {subjects.length ? (
-          <Band index={ask + 2}>
+          <Band index={2}>
             <TopicShelf id="scripture-topics" title="Topics" subjects={subjects} />
           </Band>
         ) : null}

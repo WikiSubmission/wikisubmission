@@ -25,9 +25,9 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 ## How it works
 
-- Below the Quran, Scripture has SubmissionAI as the home page has it (`AskSection` in
-  `apps/web/components/ask-section.tsx`): the way into the chat and the day's questions, shown
-  only where the AI is configured.
+- Under the Quran's card, in the same section, Scripture has SubmissionAI as the home page has it
+  (`AskSection` in `apps/web/components/ask-section.tsx`): the way into the chat and the day's
+  questions, shown only where the AI is configured.
 - Then Apps, the site map's `row` link of the group: its name opens `/apps`, with the store
   buttons beneath (`AppButtons`). A `row` link has no card in the directory.
 - Below that, Scripture shares the Library's topic shelf (`apps/web/components/book-shelves.tsx`).
@@ -58,8 +58,9 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 
 ## Decisions
 
-- 2026-12-17: At the owner's request, SubmissionAI is Scripture's second section, Apps its third and
-  Topics its fourth.
+- 2026-12-17: At the owner's request, SubmissionAI on Scripture stands in the first section with
+  the Quran, where it had been a section of its own; Apps is the second section and Topics the
+  third.
 - 2026-12-16: At the owner's request, the navbar's Media is Music, straight to its page, and
   `/media` redirects there until the catalogue grows. The redirect is temporary, so no browser or
   search engine keeps it.

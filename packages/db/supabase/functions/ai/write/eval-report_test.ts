@@ -5,6 +5,8 @@ import { assert, assertEquals } from "@std/assert";
 import type { EvalCase } from "./eval-checks.ts";
 import {
   faultsIn,
+  JUDGE,
+  JUDGE_BRIEF,
   judgeMessage,
   quantile,
   type Row,
@@ -166,6 +168,7 @@ Deno.test("the report totals the answers, and says of a held case only its total
     spent: "$1.00",
     failed: [],
     judgeDollars: 0.4,
+    judgedNow: 4,
   });
   const fast = report.groups["open:fast"];
   assertEquals([fast.cases, fast.answers, fast.errors, fast.scored], [1, 3, 0, 3]);
@@ -197,6 +200,33 @@ Deno.test("the report totals the answers, and says of a held case only its total
   // A held case is never named: only its totals are read while a change is tuned.
   assert(!page.includes("fasting"));
   assert(!JSON.stringify({ ...report, groups: undefined }).includes("fasting"));
+
+  // A check held against one answer and only counted for another is reported as each.
+  const both = reportOf(
+    [open],
+    [
+      row(open, 1, { checks: [{ check: "quotes", level: "rule", ok: true, detail: "" }] }),
+      row(open, 2, { checks: [{ check: "quotes", level: "note", ok: false, detail: "x" }] }),
+    ],
+    [],
+    { ...report, judgeDollars: 0, judgedNow: 0 },
+  );
+  assertEquals(both.checks.quotes, { level: "rule", applies: 1, failed: 0 });
+  assertEquals(both.checks["quotes, noted"], { level: "note", applies: 1, failed: 1 });
+
+  // A run that gave no verdict measured no cost of one, and verdicts under two briefs are named.
+  const about = { ...report, judgeDollars: 0, judgedNow: 0 };
+  assertEquals(reportOf([open, held], rows, verdicts, about).perAnswer.judge, 0);
+  assertEquals(report.briefs, [""]);
+  assert(!page.includes("wordings of the judge's brief"));
+  const mixed = reportOf(
+    [open, held],
+    rows,
+    verdicts.map((v, i) => (i === 0 ? { ...v, brief: JUDGE_BRIEF } : v)),
+    about,
+  );
+  assertEquals(mixed.briefs, ["", JUDGE_BRIEF]);
+  assert(summaryOf(mixed).includes("under 2 wordings of the judge's brief"));
 });
 
 Deno.test("the judge is given the case, the answer, the verses and what was read", () => {
@@ -212,6 +242,7 @@ Deno.test("the judge is given the case, the answer, the verses and what was read
     row(open, 1),
     "2:215 They ask you about giving",
     "[1] Quran 2:215",
+    "Rulings to copy exactly.\n1. Zakat: 2.5% of net income. (6:141; Appendix 15)",
   );
   for (const part of [
     "Reader: What is zakat?",
@@ -222,9 +253,17 @@ Deno.test("the judge is given the case, the answer, the verses and what was read
     "<answer>",
     "Sources the reader is shown under it: 2:215",
     "<cited_verses>\n2:215 They ask you about giving",
+    "<told_as_already_shown>\nRulings to copy exactly.\n1. Zakat: 2.5% of net income.",
     "<read_by_the_assistant>\n[1] Quran 2:215",
   ])
     assert(message.includes(part), part);
+  // An answer whose prompt handed it nothing has no such block.
+  assert(
+    !judgeMessage(followUp, row(open, 1), "", "[1] Quran 2:215").includes("told_as_already_shown"),
+  );
+  // The brief's mark is short, and the brief says what the block is.
+  assert(/^[0-9a-f]{8}$/.test(JUDGE_BRIEF));
+  assert(JUDGE.includes("a list of rulings that count as already shown"));
   // Every field the judge returns is required, so a verdict is whole or it is refused.
   assertEquals(VERDICT_SCHEMA.required.length, Object.keys(VERDICT_SCHEMA.properties).length);
 });

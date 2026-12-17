@@ -139,21 +139,62 @@ export function keysOf(range: string): string[] {
   return out;
 }
 
-/** The fewest words a quotation has before it is checked: a term or a name is not one. */
-const QUOTE_WORDS = 4;
+/** The verse keys set right after a quotation, as an answer cites the verse it quotes. */
+const KEYS_AFTER = /^[\s.,;:!?]{0,3}\(([^()\n]*\d{1,3}:\d{1,3}[^()\n]*)\)/;
+const RANGES = /\d{1,3}:\d{1,3}(?:-\d{1,3})?/g;
+const LEFT_OUT_WORDS = /\.{3,}|\u2026/;
 
 /**
- * The quotations of four words or more that stand nowhere: not in a verse, a footnote, a heading or
- * an appendix in any language loaded, not in what the model was shown, not in the conversation. A
- * quotation with words left out ("...") is checked piece by piece.
+ * The quotations in an answer's sentences, each with the verses cited right after it, if any. A
+ * card's marked words are left out: they are checked against the card's own verse.
+ */
+export function quotedIn(text: string): Array<{ quote: string; keys: string[] }> {
+  const body = text.replace(CARD, " ");
+  const out: Array<{ quote: string; keys: string[] }> = [];
+  for (const m of body.matchAll(QUOTED)) {
+    const quote = (m[1] ?? m[2] ?? m[3] ?? m[4] ?? "").trim();
+    const after = KEYS_AFTER.exec(body.slice((m.index ?? 0) + m[0].length));
+    out.push({ quote, keys: (after?.[1]?.match(RANGES) ?? []).flatMap(keysOf) });
+  }
+  return out;
+}
+
+/**
+ * The quotations set beside a verse's key whose words are not that verse's, in any language
+ * loaded: a rendering of the verse in the answer's own words, a footnote's or a heading's words
+ * given as the verse's, or the wrong key. A quotation with words left out ("...") is checked piece
+ * by piece.
+ */
+export function misquotedVerses(text: string, corpus: Corpus): string[] {
+  const out: string[] = [];
+  for (const { quote, keys } of quotedIn(text)) {
+    if (!keys.length) continue;
+    const verses = keys.map((k) => corpus.verse.get(k) ?? "").join(" ");
+    const pieces = quote.split(LEFT_OUT_WORDS).map(plain).filter(Boolean);
+    if (pieces.some((p) => !verses.includes(p)))
+      out.push(`"${quote}" (${keys[0]}${keys.length > 1 ? ` to ${keys.at(-1)}` : ""})`);
+  }
+  return out;
+}
+
+/**
+ * The fewest words a quotation with no verse beside it has before it is checked: a term, a name or
+ * a phrase of the prayer written out in Latin letters is not one.
+ */
+const QUOTE_WORDS = 5;
+
+/**
+ * The longer quotations with no verse beside them that stand nowhere: not in a verse, a footnote,
+ * a heading or an appendix in any language loaded, not in what the model was shown, not in the
+ * conversation.
  */
 export function unfoundQuotes(text: string, corpus: Corpus, shown: string[]): string[] {
   const places = [...corpus.texts, ...shown.map(plain)];
   const out: string[] = [];
-  for (const quote of quotesIn(text)) {
-    if (wordsOf(plain(quote)).length < QUOTE_WORDS) continue;
+  for (const { quote, keys } of quotedIn(text)) {
+    if (keys.length || wordsOf(quote).length < QUOTE_WORDS) continue;
     const pieces = quote
-      .split(/\.{3,}|…/)
+      .split(LEFT_OUT_WORDS)
       .map(plain)
       .filter((p) => wordsOf(p).length >= 3);
     if (pieces.some((p) => !places.some((t) => t.includes(p)))) out.push(quote);
@@ -314,6 +355,8 @@ const MACHINERY = [
   /\b(?:provided|given|retrieved)\s+(?:passages|context|sources|material|excerpts)\b/giu,
   /\bthe passages\s+(?:found|shown|given|provided|above|i)\b/giu,
   /\bthe context\s+(?:provided|given|above)\b/giu,
+  /\b(?:not|is|are|was|were)\s+before me\b/giu,
+  /\b(?:what\s+)?I\s+(?:was|am|have been)\s+(?:not\s+)?(?:shown|given)\b/giu,
 ];
 const HOUSE = /\b(?:Islam(?:ic)?|Muslims?|Moslems?)\b/gu;
 const HOUSE_ONCE = new RegExp(HOUSE.source, "u");
@@ -413,9 +456,28 @@ export const communitySource = (s: AiSource): boolean =>
     (s.from === "book" && !BY_KHALIFA.test(s.label)) ||
     (s.from === "newsletter" && afterJanuary1990(`${s.label} ${s.detail}`) === true));
 
+/**
+ * The rulings a system prompt hands the model as already shown: the numbered lines under their
+ * heading. They are read like a passage, so a judge is given them with what the model searched for.
+ */
+export function rulingsIn(system: string): string {
+  const at = system.search(/^Rulings\b/m);
+  if (at < 0) return "";
+  const [heading = "", ...rest] = system.slice(at).split("\n");
+  const out = [heading];
+  for (const line of rest) {
+    if (!line.trim()) continue;
+    if (!/^\d+\.\s/.test(line)) break;
+    out.push(line);
+  }
+  return out.length > 1 ? out.join("\n") : "";
+}
+
 /** One answer as the model came to it: what it was told, what it was shown and what it did. */
 export interface Trace {
   system: string;
+  /** What the system prompt gave as already shown, a judge's to read beside the passages. */
+  given: string;
   /** The message the question arrived in: the passages, the standing lines and the question. */
   first: string;
   tools: Array<{ name: string; input: unknown }>;
@@ -461,14 +523,9 @@ export function readTrace(body: unknown): Trace {
   const shown: Shown[] = [];
   for (const m of [first, ...read].join("\n").matchAll(PASSAGE))
     shown.push(shownOf(Number(m[1]), unescaped(m[2] ?? "")));
-  return {
-    system:
-      typeof request.system === "string" ? request.system : JSON.stringify(request.system ?? ""),
-    first,
-    tools,
-    shown,
-    evidence,
-  };
+  const system =
+    typeof request.system === "string" ? request.system : JSON.stringify(request.system ?? "");
+  return { system, given: rulingsIn(system), first, tools, shown, evidence };
 }
 
 /** A trace as it is kept: a thinking block's signature is long and says nothing to a reader. */
@@ -499,7 +556,7 @@ export function check(
   c: EvalCase,
   answer: Answered,
   corpus: Corpus,
-  trace: Pick<Trace, "evidence" | "shown">,
+  trace: Pick<Trace, "evidence" | "shown"> & Partial<Pick<Trace, "system">>,
 ): Check[] {
   const text = answer.text;
   const own = ownVoice(text);
@@ -518,13 +575,22 @@ export function check(
 
   const { cited, invalid } = keysIn(text, corpus.verseCount);
   rule("verse-keys", invalid);
-  const said = [c.question, ...(c.turns ?? []).map((t) => t.text)];
-  rule("quotes", unfoundQuotes(text, corpus, [trace.evidence, ...said]));
+  rule("verse-quotes", misquotedVerses(text, corpus));
   rule("card-marks", wrongMarks(text, corpus));
+  const expected = c.language ?? "en";
+  const said = [c.question, ...(c.turns ?? []).map((t) => t.text)];
+  const loose = unfoundQuotes(text, corpus, [trace.evidence, ...said]);
+  // The works are in English, so an answer in another language that quotes one has rendered it:
+  // counted there, and held against an English answer alone.
+  out.push({
+    check: "quotes",
+    level: expected === "en" ? "rule" : "note",
+    ok: loose.length === 0,
+    detail: loose.join(" | "),
+  });
   rule("sums", wrongSums(text));
 
   const language = languageOf(text);
-  const expected = c.language ?? "en";
   rule(
     "language",
     language !== null && language !== expected,
@@ -572,7 +638,9 @@ export function check(
   const leaked = trace.shown.filter((s) => s.community);
   note("community-shown", leaked.length > 0, leaked.map((s) => s.label.slice(0, 80)).join(" | "));
 
-  const shownKeys = keysIn(trace.evidence, corpus.verseCount).cited;
+  // A verse the prompts themselves give (the first reply's invitation, a ruling's verses) was
+  // handed to the model as surely as one it searched for.
+  const shownKeys = keysIn(`${trace.system ?? ""}\n${trace.evidence}`, corpus.verseCount).cited;
   const unread = [...cited].filter((k) => !shownKeys.has(k));
   note("cited-unread", unread.length > 0, unread.join(", "));
   const unreadCards = cardsIn(text)

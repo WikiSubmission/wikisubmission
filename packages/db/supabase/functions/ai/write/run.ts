@@ -1,4 +1,4 @@
-// pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--sql] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>]:
+// pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--sql] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>] [--recheck] [--rejudge]:
 // writes content ahead of time with Claude, reading production's library and Quran and writing
 // nothing to any database. Each kind leaves a SQL file in packages/db/.written/<kind>/ for pnpm db
 // prod:run. See docs/Features/ai.md, Written ahead. For overviews, `--list` stops at the list and
@@ -11,7 +11,8 @@
 // runs of each on the fast chat and the deeper one, `--no-judge` leaves the answers at what code
 // checks, `--judge=<model>` names the judge, `--plan` checks the cases, writes the review document
 // and the estimate and asks nothing, and `--trial=<id>` answers one case and prints it (the deeper
-// chat with `--reps=0`). A run stops starting new requests once it has spent `--max-dollars` (5
+// chat with `--reps=0`). Over the answers a label already holds, `--recheck` makes the code checks
+// again and asks nothing, and `--rejudge` gives again the verdicts another brief or judge gave. A run stops starting new requests once it has spent `--max-dollars` (5
 // unless named), and a run that is not a trial asks before it begins when a person is at the
 // terminal.
 
@@ -31,7 +32,7 @@ import { writeTopics } from "./topics.ts";
 import { writeVerseNotes } from "./verses.ts";
 
 const USAGE =
-  "usage: pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>] [--questions=<file>] [--label=<name>] [--split=<open|held|all>] [--ids=<id,...>] [--tags=<tag,...>] [--reps=<n>] [--deep-reps=<n>] [--no-judge] [--judge=<model>]";
+  "usage: pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>] [--questions=<file>] [--label=<name>] [--split=<open|held|all>] [--ids=<id,...>] [--tags=<tag,...>] [--reps=<n>] [--deep-reps=<n>] [--no-judge] [--judge=<model>] [--recheck] [--rejudge]";
 
 const [kind, ...rest] = Deno.args;
 const trial = rest.find((a) => a.startsWith("--trial="))?.slice("--trial=".length);
@@ -69,9 +70,10 @@ if (!POSITION_SETS.includes(set)) {
 }
 
 // The Anthropic limit is the organization's: a run that spends it takes the live SubmissionAI down
-// until it resets. A trial is one page, and `--sql` and `--plan` ask nothing, so none of them
-// asks.
-const asks = !trial && !rest.includes("--sql") && !rest.includes("--plan");
+// until it resets. A trial is one page, and `--sql`, `--plan` and a `--recheck` without
+// `--rejudge` ask nothing, so none of them asks.
+const recheckOnly = rest.includes("--recheck") && !rest.includes("--rejudge");
+const asks = !trial && !rest.includes("--sql") && !rest.includes("--plan") && !recheckOnly;
 if (asks && Deno.stdin.isTerminal()) {
   const ok = confirm(
     `Write ${kind} with Claude, spending up to $${maxDollars.toFixed(
@@ -187,6 +189,8 @@ if (kind === "verses") {
     reps,
     deepReps,
     judge: !rest.includes("--no-judge"),
+    recheck: rest.includes("--recheck"),
+    rejudge: rest.includes("--rejudge"),
     ...(judgeModel ? { judgeModel } : {}),
     ...(value("ids") ? { ids: value("ids")?.split(",") } : {}),
     ...(value("tags") ? { tags: value("tags")?.split(",") } : {}),

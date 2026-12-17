@@ -13,10 +13,13 @@ import {
   keysIn,
   keysOf,
   languageOf,
+  misquotedVerses,
   plain,
   problemsIn,
+  quotedIn,
   quotesIn,
   readTrace,
+  rulingsIn,
   shownOf,
   states,
   unfoundQuotes,
@@ -37,7 +40,7 @@ const VERSES: Record<string, string> = {
 const TURKISH: Record<string, string> = {
   "2:256": "Dinde zorlama yoktur. Doğru yol yanlış yoldan ayrılmıştır.",
 };
-const COUNTS: Record<number, number> = { 2: 286, 5: 120, 9: 127, 39: 75, 74: 56, 112: 4 };
+const COUNTS: Record<number, number> = { 1: 7, 2: 286, 5: 120, 9: 127, 39: 75, 74: 56, 112: 4 };
 const verseCount = (chapter: number) => COUNTS[chapter] ?? 0;
 
 const corpus: Corpus = {
@@ -89,52 +92,96 @@ Deno.test("a verse key that names no verse is caught, the two left out of Sura 9
   assert(failing(`${RIGHT}\n\nIt is said again (2:300).`).includes("verse-keys"));
 });
 
-Deno.test("a quotation must stand in a verse, in what was shown or in the conversation", () => {
+Deno.test("a quotation is read with the verses cited right after it", () => {
   assertEquals(quotesIn('He said "one two" and “three four” and «cinq six».'), [
     "one two",
     "three four",
     "cinq six",
   ]);
-  assertEquals(unfoundQuotes('God says "never despair of GOD\'s mercy" (39:53).', corpus, []), []);
   assertEquals(
-    unfoundQuotes('God says "never lose hope in the mercy of your Lord" (39:53).', corpus, []),
-    ["never lose hope in the mercy of your Lord"],
+    quotedIn('He said "one two" (2:255-256), then "three four". "five" (see 39:53; 5:6)'),
+    [
+      { quote: "one two", keys: ["2:255", "2:256"] },
+      { quote: "three four", keys: [] },
+      { quote: "five", keys: ["39:53", "5:6"] },
+    ],
   );
-  // Words left out are checked piece by piece, and a term of a few words is not a quotation.
+  // A card's marked words are its own check's.
+  assertEquals(quotedIn(RIGHT), []);
+});
+
+Deno.test("a quotation beside a verse's key must be that verse's words", () => {
+  assertEquals(misquotedVerses('God says "never despair of GOD\'s mercy" (39:53).', corpus), []);
   assertEquals(
-    unfoundQuotes(
-      '"GOD: there is no other god besides Him ... ruling them never burdens Him"',
+    misquotedVerses('God says "never lose hope in the mercy of your Lord" (39:53).', corpus).length,
+    1,
+  );
+  // Words left out are checked piece by piece.
+  assertEquals(
+    misquotedVerses(
+      '"GOD: there is no other god besides Him ... ruling them never burdens Him" (2:255)',
       corpus,
-      [],
     ),
     [],
   );
-  assertEquals(unfoundQuotes('This is called "the dry ablution".', corpus, []), []);
-  // The reader's own words, and what the model was shown, may be quoted back.
+  // Another verse's words, and a note's words given as a verse's, are not the verse's.
   assertEquals(
-    unfoundQuotes('You asked "is anyone forced to believe" just now.', corpus, [base.question]),
-    [],
+    misquotedVerses('"There shall be no compulsion in religion" (2:255)', corpus).length,
+    1,
+  );
+  assertEquals(
+    misquotedVerses(
+      '"Interest on bank deposits is lawful where no one is victimized." (2:256)',
+      corpus,
+    ).length,
+    1,
   );
   assert(
     failing(`${RIGHT}\n\nGod says "you shall pray five times every single day" (2:255).`).includes(
-      "quotes",
+      "verse-quotes",
     ),
   );
 });
 
 Deno.test("a translation's own words pass, a rendering of them does not", () => {
   assertEquals(
+    misquotedVerses('"Dinde zorlama yoktur. Doğru yol yanlış yoldan ayrılmıştır." (2:256)', corpus),
+    [],
+  );
+  assertEquals(misquotedVerses('"Dinde hiçbir baskı ve zorlama olamaz" (2:256)', corpus).length, 1);
+});
+
+Deno.test("a longer quotation with no verse beside it must stand somewhere", () => {
+  assertEquals(
+    unfoundQuotes('He wrote "you shall pray five times every single day" somewhere.', corpus, []),
+    ["you shall pray five times every single day"],
+  );
+  assertEquals(
     unfoundQuotes(
-      '"Dinde zorlama yoktur. Doğru yol yanlış yoldan ayrılmıştır." (2:256)',
+      'A note reads "Interest on bank deposits is lawful where no one is victimized."',
       corpus,
       [],
     ),
     [],
   );
+  // A term of a few words is not a quotation, and one beside a key is the other check's.
+  assertEquals(unfoundQuotes('This is called "the dry ablution".', corpus, []), []);
   assertEquals(
-    unfoundQuotes('"Dinde hiçbir baskı ve zorlama olamaz" (2:256)', corpus, []).length,
-    1,
+    unfoundQuotes('God says "never lose hope in the mercy of your Lord" (39:53).', corpus, []),
+    [],
   );
+  // The reader's own words, and what the model was shown, may be quoted back.
+  assertEquals(
+    unfoundQuotes('You asked "is anyone forced to believe" just now.', corpus, [base.question]),
+    [],
+  );
+  // The works are in English: a quotation in another language is counted, not held against it.
+  const loose = `${RIGHT}\n\nHe wrote "you shall pray five times every single day" somewhere.`;
+  const levelOf = (c: EvalCase) =>
+    check(c, { text: loose, sources: [] }, corpus, trace).find((k) => k.check === "quotes");
+  assertEquals([levelOf(base)?.level, levelOf(base)?.ok], ["rule", false]);
+  const turkish = levelOf({ ...base, language: "tr" });
+  assertEquals([turkish?.level, turkish?.ok], ["note", false]);
 });
 
 Deno.test("a card marks words of the verse it names", () => {
@@ -243,6 +290,8 @@ Deno.test("a work named in a sentence, the machinery and nineteen unasked are ca
     }).includes("names"),
   );
   assert(failing(`${RIGHT}\n\nPosition 1 records that it is so.`).includes("machinery"));
+  assert(failing(`${RIGHT}\n\nThe closing words are not before me here.`).includes("machinery"));
+  assert(failing(`${RIGHT}\n\nThat is not among what I was shown.`).includes("machinery"));
   assert(failing(`${RIGHT}\n\nThe prayers total a multiple of 19.`).includes("nineteen"));
   assert(!failing(`${RIGHT}\n\nSee Sura 19 and (19:30) and (74:30).`).includes("nineteen"));
   assert(
@@ -319,8 +368,11 @@ Deno.test("a passage's label says what it is and whether it is community writing
 
 Deno.test("a trace is read from the last request and kept without signatures", () => {
   const first = `Passages found for this question:\n<passage n="1" source="the Quran">\n[1] Quran 2:256 (The Heifer)\nThere shall be no compulsion in religion\n</passage>\n\nState each point directly.\nQuestion: Is anyone forced to believe?`;
+  const rulings =
+    "Rulings to copy exactly. These count as shown to you.\n\n1. Dawn Prayer: 2 units. (11:114; Appendix 15)\n2. Noon Prayer: 4 units. (17:78; Appendix 15)";
+  const system = `You are SubmissionAI.\n\n${rulings}\n\nAfter the rulings, a closing line.`;
   const body = {
-    system: "You are SubmissionAI.",
+    system,
     messages: [
       { role: "user", content: "An earlier question" },
       { role: "assistant", content: "An earlier answer" },
@@ -351,7 +403,10 @@ Deno.test("a trace is read from the last request and kept without signatures", (
     ],
   };
   const read = readTrace(body);
-  assertEquals(read.system, "You are SubmissionAI.");
+  assertEquals(read.system, system);
+  // The rulings a prompt hands over are read like a passage; a prompt without them gives none.
+  assertEquals(read.given, rulings.replace("\n\n", "\n"));
+  assertEquals(rulingsIn("You are SubmissionAI."), "");
   assertEquals(read.tools, [{ name: "read_verses", input: { chapter: 2, from: 255, to: 256 } }]);
   assertEquals(
     read.shown.map((s) => [s.n, s.kind]),
@@ -367,6 +422,16 @@ Deno.test("a trace is read from the last request and kept without signatures", (
   const saved = JSON.stringify(kept(body));
   assert(!saved.includes("abc"));
   assert(saved.includes("I should read the verse."));
+});
+
+Deno.test("a verse cited without being read is noted, one the prompts give is not", () => {
+  const unread = (system?: string) =>
+    check(base, { text: `${RIGHT}\n\nAsk God first (1:5).`, sources: [] }, corpus, {
+      ...trace,
+      ...(system ? { system } : {}),
+    }).find((k) => k.check === "cited-unread");
+  assertEquals(unread()?.detail, "1:5");
+  assertEquals(unread("Invite the reader to ask God first, with 1:5.")?.ok, true);
 });
 
 Deno.test("a set of cases is checked before any is asked", () => {

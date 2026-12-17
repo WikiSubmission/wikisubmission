@@ -298,22 +298,33 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     case is a question, what a right answer contains and must not, each point with the verse or
     work it comes from, and what code checks of it. Each question is asked several times, on the
     fast chat and, where marked, the deeper one. Code checks what code can: every verse key
-    names a verse; every quotation of four words or more stands in a verse, a footnote, an
-    appendix or what the model was shown, in the reader's translation, English or Arabic; a
-    card's marked words are in its verse; sums and claims of divisibility are right; the answer
-    is in the reader's language; no work or author is named in a sentence and nineteen is not
-    mentioned, unless the case allows it; no community source is cited; the verses and figures
+    names a verse; a quotation with a verse's key right after it is that verse's words, in any
+    of the site's translations or in Arabic, so a verse rendered in the answer's own words is
+    caught; a longer quotation with no key beside it stands in a verse, a footnote, an appendix
+    or what the model was shown (held against an English answer, and only counted in another
+    language, where the works have no text); a card's marked words are in its verse; sums and
+    claims of divisibility are right; the answer is in the reader's language; no work or author
+    is named in a sentence and nineteen is not mentioned, unless the case allows it; the answer
+    does not speak of what it was shown; no community source is cited; the verses and figures
     the case names are there. A judge on the writer's model then gives one verdict for each
     stated point and each must-not, and looks for a claim nothing supports, a point credited to
     a verse that only a footnote or an appendix states, advice nobody asked for, an argument
     against a view nobody raised, the answer speaking as God, a report on its own sources, a
-    hedge, and a manner that does not fit the reader. Each answer's trace is kept: the last
-    request its path sent to Claude, read off the wire, so the service is not changed to be
-    tested. The cases are kept out of this repository, since a question a prompt was tuned on
-    tests nothing: `--questions=<file>` copies them in. Held cases are scored and reported as
-    totals alone. `--plan` checks every reference against the Quran, writes the document an
-    editor reviews the cases in and the estimate, and asks no model. One `--label` is one state
-    of the prompts: a run under changed prompts is refused the old label.
+    hedge, and a manner that does not fit the reader. The judge reads the cited verses in
+    English and in the reader's translation, what the model searched for, and the rulings its
+    prompt handed it as already shown; the opening the prompts ask of a first reply is set aside
+    and counted by code. Each answer's trace is kept: the last request its path sent to Claude,
+    read off the wire, so the service is not changed to be tested. The cases are kept out of
+    this repository, since a question a prompt was tuned on tests nothing: `--questions=<file>`
+    copies them in. Held cases are scored and reported as totals alone. `--plan` checks every
+    reference against the Quran, writes the document an editor reviews the cases in and the
+    estimate, and asks no model. One `--label` is one state of the prompts: a run under changed
+    prompts is refused the old label. Two flags work over
+    the answers a label already holds and write no new one. `--recheck` makes the code checks
+    again from the kept traces and asks no model, so a check that is corrected costs nothing to
+    apply. `--rejudge` gives again each verdict given under another wording of the judge's brief
+    or by another judge; a verdict keeps a mark of its brief, and a report that mixes two says
+    so.
 - **Who may ask, and how much.** Every call carries the site's public anon key or a verified
   session. By default guests have 5 messages a day and a burst of 2 a minute; members have 30
   messages, including up to 5 deeper answers, and a burst of 5 a minute. One answer may be in

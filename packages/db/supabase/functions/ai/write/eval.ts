@@ -7,7 +7,10 @@
 // (traces/), the verdicts (judged.jsonl), what gave no answer (errors.jsonl), the prompts in force
 // (prompts.json) and the report (report.json, summary.md); held cases are kept apart under held/
 // and enter the report as totals alone. `--plan` asks no model: it checks the cases against the
-// Quran, writes the document an editor reviews them in, and says what a run would cost.
+// Quran, writes the document an editor reviews them in, and says what a run would cost. Two more
+// work over the answers a label already holds and write no new one: `--recheck` makes the code
+// checks again from the kept traces, asking no model, and `--rejudge` gives again each verdict
+// given under another brief or by another judge.
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { VERSE_LANGUAGES, verseLanguageOf } from "../../_shared/contract/index.ts";
@@ -41,6 +44,7 @@ import {
 } from "./eval-checks.ts";
 import {
   JUDGE,
+  JUDGE_BRIEF,
   judgeMessage,
   type Mode,
   type Report,
@@ -71,9 +75,15 @@ export interface EvalOptions {
   judgeModel?: string;
   /** One case by its id: answered once, checked, judged and printed, with nothing kept. */
   trial?: string;
+  /** Check again the answers the label holds, from their kept traces: no model is asked. */
+  recheck?: boolean;
+  /** Judge again the answers the label holds whose verdict another brief or judge gave. */
+  rejudge?: boolean;
 }
 
 const WIDTH = 4;
+/** Verdicts asked for at once: the judge is not the chat's model, so it waits on none of its limits. */
+const JUDGE_WIDTH = 6;
 /** What an answer and its judging are taken to cost before a run has measured them. */
 const GUESS = { fast: 0.01, deep: 0.25, judge: 0.15 };
 /** Requests lost to the provider in a row before a run stops: the limit is the live service's too. */
@@ -83,6 +93,8 @@ interface Texts {
   corpus: Corpus;
   review: ReviewTexts;
   appendices: Set<number>;
+  /** A verse in one of the site's translations, empty where the translation lacks it. */
+  translated: (key: string, language: string) => string;
 }
 
 interface CasesFile {
@@ -94,7 +106,7 @@ const unmarked = (text: string | null | undefined) =>
   (text ?? "").replace(/±/g, "").replace(/\s+/g, " ").trim();
 
 /** The Quran, its notes and its appendices: what a quotation is checked against and a review prints. */
-async function readTexts(db: Db, cases: EvalCase[]): Promise<Texts> {
+async function readTexts(db: Db): Promise<Texts> {
   const [chapters, verses, footnotes, headings, documents] = await Promise.all([
     everyRow((a, b) => db.from("quran_chapters").select("chapter_number, verse_count").range(a, b)),
     everyRow((a, b) => db.from("quran_verses").select("*").order("verse_index").range(a, b)),
@@ -103,12 +115,8 @@ async function readTexts(db: Db, cases: EvalCase[]): Promise<Texts> {
     readDocuments(db),
   ]);
   const counts = new Map(chapters.map((c) => [c.chapter_number, c.verse_count]));
-  const languages = [
-    "english",
-    ...new Set(
-      cases.flatMap((c) => (c.translation && c.translation !== "english" ? [c.translation] : [])),
-    ),
-  ];
+  // Every translation the site has: a verse quoted in any of them is the site's own words.
+  const languages = Object.keys(VERSE_LANGUAGES);
   const column = (row: Record<string, unknown>, name: string) =>
     typeof row[name] === "string" ? (row[name] as string) : "";
   const texts: string[] = [];
@@ -122,9 +130,11 @@ async function readTexts(db: Db, cases: EvalCase[]): Promise<Texts> {
   texts.push(plain(documents.map((d) => `${d.title} ${d.text}`).join(" ")));
   const verse = new Map<string, string>();
   const english = new Map<string, string>();
+  const rowOf = new Map<string, Record<string, unknown>>();
   for (const v of verses) {
     if (v.verse_number < 1) continue;
     english.set(v.verse_id, unmarked(v.english));
+    rowOf.set(v.verse_id, v);
     verse.set(v.verse_id, plain([...languages, "arabic"].map((l) => column(v, l)).join(" ")));
   }
   const footnote = new Map(footnotes.map((f) => [f.verse_id, unmarked(f.english)]));
@@ -139,6 +149,7 @@ async function readTexts(db: Db, cases: EvalCase[]): Promise<Texts> {
       appendix: (number) => titles.get(number) ?? "",
     },
     appendices: new Set(documents.map((d) => d.number).filter((n) => n > 0)),
+    translated: (key, language) => unmarked(column(rowOf.get(key) ?? {}, language)),
   };
 }
 
@@ -195,12 +206,22 @@ const NO_USAGE = {
   cache_creation_input_tokens: 0,
 };
 
+/** What the model read before an answer: what it searched for, and what its prompt handed it. */
+interface Read {
+  evidence: string;
+  given: string;
+}
+const readOf = (trace: { evidence: string; given: string }): Read => ({
+  evidence: trace.evidence,
+  given: trace.given,
+});
+
 /** One answer through the chat's own path, as a signed-out reader's client asks for it. */
 async function answer(
   item: Item,
   texts: Texts,
   tally: Tally,
-): Promise<{ row: Row; request: unknown; evidence: string }> {
+): Promise<{ row: Row; request: unknown; read: Read }> {
   const { c, mode, rep } = item;
   const own = new Tally(Number.POSITIVE_INFINITY);
   const seen: { spent: Spent | null } = { spent: null };
@@ -262,11 +283,20 @@ async function answer(
     shown,
     checks: error ? [] : check(c, { text, sources, truncated }, texts.corpus, trace),
   };
-  return { row, request: kept(held.body), evidence: trace.evidence };
+  return { row, request: kept(held.body), read: readOf(trace) };
 }
 
-/** The words of every verse an answer cites, with its heading and footnote, for the judge. */
-function citedVerses(text: string, texts: Texts): string {
+/** The request an answer's path last sent, as the run that wrote the answer kept it. */
+async function keptRequest(dir: URL, c: EvalCase, id: string): Promise<unknown> {
+  const file = fileIn(dir, c, `traces/${id.replaceAll(":", "_")}.json`);
+  return (JSON.parse(await Deno.readTextFile(file)) as { request?: unknown }).request;
+}
+
+/**
+ * The words of every verse an answer cites, with its heading and footnote, for the judge: in
+ * English, and in the reader's translation where that is another.
+ */
+function citedVerses(text: string, texts: Texts, translation: string): string {
   const { cited } = keysIn(text, texts.corpus.verseCount);
   return [...cited]
     .slice(0, 80)
@@ -275,9 +305,11 @@ function citedVerses(text: string, texts: Texts): string {
       if (!verse) return [];
       const heading = texts.review.heading(key);
       const note = texts.review.footnote(key);
+      const theirs = translation === "english" ? "" : texts.translated(key, translation);
       return [
         ...(heading ? [`[Heading before ${key}, not the verse's words: ${heading}]`] : []),
         `${key} ${verse}`,
+        ...(theirs ? [`[${key} in the reader's translation, ${translation}: ${theirs}]`] : []),
         ...(note ? [`[Footnote to ${key}, not the verse's words: ${note}]`] : []),
       ];
     })
@@ -287,7 +319,7 @@ function citedVerses(text: string, texts: Texts): string {
 async function judge(
   c: EvalCase,
   row: Row,
-  evidence: string,
+  read: Read,
   texts: Texts,
   model: string,
   tally: Tally,
@@ -301,12 +333,26 @@ async function judge(
       output_config: { effort: "medium", format: { type: "json_schema", schema: VERDICT_SCHEMA } },
       system: JUDGE,
       messages: [
-        { role: "user", content: judgeMessage(c, row, citedVerses(row.text, texts), evidence) },
+        {
+          role: "user",
+          content: judgeMessage(
+            c,
+            row,
+            citedVerses(row.text, texts, verseLanguageOf(c.translation)),
+            read.evidence,
+            read.given,
+          ),
+        },
       ],
     },
     tally,
   );
-  return { ...readJson<Omit<Verdict, "id" | "model">>(text), id: row.id, model };
+  return {
+    ...readJson<Omit<Verdict, "id" | "model" | "brief">>(text),
+    id: row.id,
+    model,
+    brief: JUDGE_BRIEF,
+  };
 }
 
 const fileIn = (dir: URL, c: EvalCase, name: string) =>
@@ -338,7 +384,7 @@ async function readReport(label: string): Promise<Report | null> {
 export async function writeEval(db: Db, options: EvalOptions) {
   const { tally, label } = options;
   const file = await readCases();
-  const texts = await readTexts(db, file.cases);
+  const texts = await readTexts(db);
   const problems = problemsIn(
     file.cases,
     texts.corpus.verseCount,
@@ -380,9 +426,12 @@ export async function writeEval(db: Db, options: EvalOptions) {
     return;
   }
 
-  watchRequests();
-  await loadPrompts(new AbortController().signal);
-  const models = { fast: chatModel(), deep: deepModel(), judge: judgeModel };
+  // A run over kept answers writes none, so it reads no prompt and watches no request.
+  const overKept = options.recheck === true || options.rejudge === true;
+  if (!overKept || options.trial) {
+    watchRequests();
+    await loadPrompts(new AbortController().signal);
+  }
 
   if (options.trial) {
     const c = file.cases.find((x) => x.id === options.trial);
@@ -391,7 +440,7 @@ export async function writeEval(db: Db, options: EvalOptions) {
     const got = await answer({ c, mode, rep: 1, id: `${c.id}:trial:1` }, texts, tally);
     const verdict =
       options.judge && !got.row.error
-        ? await judge(c, got.row, got.evidence, texts, judgeModel, tally)
+        ? await judge(c, got.row, got.read, texts, judgeModel, tally)
         : undefined;
     console.log(got.row.text || got.row.error);
     console.log(
@@ -408,26 +457,77 @@ export async function writeEval(db: Db, options: EvalOptions) {
   const dir = await folder(`eval/${label}`);
   await folder(`eval/${label}/traces`);
   await folder(`eval/${label}/held/traces`);
-  // One label is one state of the prompts: answers under two would average two systems.
-  const inForce = JSON.stringify({
-    models: { fast: models.fast, deep: models.deep },
-    prompts: promptsNow(),
-  });
-  const promptsFile = new URL("prompts.json", dir);
-  const before = await Deno.readTextFile(promptsFile).catch(() => null);
-  if (before !== null && before !== inForce)
-    throw new Error(
-      `The prompts or the models changed since ${label} began: its answers were written under others. Give this run another --label.`,
-    );
-  await Deno.writeTextFile(promptsFile, inForce);
+  const earlier = await readReport(label);
+  // Kept answers were written under the models and from the database their own run names.
+  const models =
+    overKept && earlier
+      ? { ...earlier.models, judge: options.rejudge ? judgeModel : earlier.models.judge }
+      : { fast: chatModel(), deep: deepModel(), judge: judgeModel };
+  const database =
+    overKept && earlier
+      ? earlier.database
+      : new URL(Deno.env.get("SUPABASE_URL") ?? "http://unknown").hostname;
+  if (!overKept) {
+    // One label is one state of the prompts: answers under two would average two systems.
+    const inForce = JSON.stringify({
+      models: { fast: models.fast, deep: models.deep },
+      prompts: promptsNow(),
+    });
+    const promptsFile = new URL("prompts.json", dir);
+    const before = await Deno.readTextFile(promptsFile).catch(() => null);
+    if (before !== null && before !== inForce)
+      throw new Error(
+        `The prompts or the models changed since ${label} began: its answers were written under others. Give this run another --label.`,
+      );
+    await Deno.writeTextFile(promptsFile, inForce);
+  }
 
+  const byId = new Map(file.cases.map((c) => [c.id, c]));
+  const chosenIds = new Set(chosen.map((c) => c.id));
   const rows = new Map<string, Row>();
-  for (const name of ["results.jsonl", "held/results.jsonl"])
-    for (const row of await readLines<Row>(new URL(name, dir))) rows.set(row.id, row);
-  const items = itemsOf(chosen, options.reps, options.deepReps);
-  const todo = items.filter((i) => !rows.has(i.id));
-  console.log(`${items.length} answers in all, ${todo.length} still to write`);
-  const evidenceOf = new Map<string, string>();
+  for (const name of ["results.jsonl", "held/results.jsonl"]) {
+    const lines = await readLines<Row>(new URL(name, dir));
+    if (!options.recheck) {
+      for (const row of lines) rows.set(row.id, row);
+      continue;
+    }
+    // The checks again, as the code now makes them, from what each answer's run kept of it.
+    const again: Row[] = [];
+    for (const row of lines) {
+      const c = byId.get(row.case);
+      const request =
+        c && chosenIds.has(c.id) && !row.error
+          ? await keptRequest(dir, c, row.id).catch(() => null)
+          : null;
+      again.push(
+        c && request ? { ...row, checks: check(c, row, texts.corpus, readTrace(request)) } : row,
+      );
+    }
+    if (again.length)
+      await Deno.writeTextFile(
+        new URL(name, dir),
+        again.map((row) => `${JSON.stringify(row)}\n`).join(""),
+      );
+    for (const row of again) rows.set(row.id, row);
+  }
+  // Kept answers are taken as they stand, however many runs of each their own run asked for.
+  const items = overKept
+    ? [...rows.values()].flatMap((row): Item[] => {
+        const c = byId.get(row.case);
+        return c && chosenIds.has(c.id) ? [{ c, mode: row.mode, rep: row.rep, id: row.id }] : [];
+      })
+    : itemsOf(chosen, options.reps, options.deepReps);
+  if (overKept && !items.length)
+    throw new Error(
+      `${label} holds no answer to the cases named: a run without the flag writes them.`,
+    );
+  const todo = overKept ? [] : items.filter((i) => !rows.has(i.id));
+  console.log(
+    overKept
+      ? `${items.length} kept answers${options.recheck ? ", checked again" : ""}`
+      : `${items.length} answers in all, ${todo.length} still to write`,
+  );
+  const readBy = new Map<string, Read>();
   let lost = 0;
   const failed = await pool(
     todo,
@@ -447,7 +547,7 @@ export async function writeEval(db: Db, options: EvalOptions) {
         throw error;
       }
       rows.set(item.id, got.row);
-      evidenceOf.set(item.id, got.evidence);
+      readBy.set(item.id, got.read);
       await appendLine(fileIn(dir, item.c, "results.jsonl"), got.row);
       if (got.row.error)
         await appendLine(fileIn(dir, item.c, "errors.jsonl"), {
@@ -472,17 +572,21 @@ export async function writeEval(db: Db, options: EvalOptions) {
     for (const v of await readLines<Verdict>(new URL(name, dir))) verdicts.set(v.id, v);
   const beforeJudging = tally.dollars();
   let judgeFailed: string[] = [];
-  if (options.judge) {
-    const byId = new Map(file.cases.map((c) => [c.id, c]));
+  let judgedNow = 0;
+  // A check made again asks no model, unless the verdicts are asked for again with it.
+  if (options.judge && (!options.recheck || options.rejudge)) {
+    const due = (verdict: Verdict | undefined) =>
+      !verdict ||
+      (options.rejudge === true && (verdict.brief !== JUDGE_BRIEF || verdict.model !== judgeModel));
     const toJudge = items.flatMap((item) => {
       const row = rows.get(item.id);
-      return row && !row.error && !verdicts.has(item.id) ? [{ item, row }] : [];
+      return row && !row.error && due(verdicts.get(item.id)) ? [{ item, row }] : [];
     });
     console.log(`${toJudge.length} answers to judge`);
     let refused = 0;
     judgeFailed = await pool(
       toJudge,
-      WIDTH,
+      JUDGE_WIDTH,
       async ({ item, row }) => {
         const c = byId.get(row.case);
         if (!c) return;
@@ -492,25 +596,16 @@ export async function writeEval(db: Db, options: EvalOptions) {
           throw new CeilingReached(tally, why);
         }
         // An answer written by an earlier run is judged from its kept trace.
-        const evidence =
-          evidenceOf.get(item.id) ??
-          readTrace(
-            (
-              JSON.parse(
-                await Deno.readTextFile(
-                  fileIn(dir, c, `traces/${item.id.replaceAll(":", "_")}.json`),
-                ),
-              ) as { request?: unknown }
-            ).request,
-          ).evidence;
+        const read = readBy.get(item.id) ?? readOf(readTrace(await keptRequest(dir, c, item.id)));
         let verdict: Verdict;
         try {
-          verdict = await judge(c, row, evidence, texts, judgeModel, tally);
+          verdict = await judge(c, row, read, texts, judgeModel, tally);
           refused = 0;
         } catch (error) {
           refused++;
           throw error;
         }
+        judgedNow++;
         verdicts.set(item.id, verdict);
         await appendLine(fileIn(dir, c, "judged.jsonl"), verdict);
       },
@@ -527,15 +622,16 @@ export async function writeEval(db: Db, options: EvalOptions) {
     {
       label,
       written: new Date().toISOString(),
-      database: new URL(Deno.env.get("SUPABASE_URL") ?? "http://unknown").hostname,
+      database,
       models,
-      spent: tally.toString(),
+      // A run that asked no model keeps what the one before it spent.
+      spent: tally.dollars() > 0 || !earlier ? tally.toString() : earlier.spent,
       failed: [...failed, ...judgeFailed],
       judgeDollars: tally.dollars() - beforeJudging,
+      judgedNow,
     },
   );
   // A run that judged nothing new keeps the cost an earlier one measured.
-  const earlier = await readReport(label);
   if (!report.perAnswer.judge && earlier?.perAnswer.judge)
     report.perAnswer.judge = earlier.perAnswer.judge;
   await Deno.writeTextFile(new URL("report.json", dir), JSON.stringify(report, null, 2));

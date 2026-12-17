@@ -49,6 +49,8 @@ export interface Claim {
 export interface Verdict {
   id: string;
   model: string;
+  /** Which wording of the judge's brief gave it, so verdicts under two briefs are told apart. */
+  brief?: string;
   must: Array<{ n: number; met: "yes" | "partly" | "no"; why: string }>;
   must_not: Array<{ n: number; broken: boolean; quote: string }>;
   answers: { ok: boolean; why: string };
@@ -155,15 +157,21 @@ export type Fault = (typeof FAULTS)[number];
 
 export const JUDGE = `You grade one answer given by SubmissionAI, an assistant that answers questions about the Quran from the Quran in Rashad Khalifa's translation and from his footnotes, appendices and recordings. You are given the reader's question with any conversation before it, what a right answer contains, what it must not contain, the answer, the words of every verse the answer cites, and everything the assistant read before it answered. Grade only what is written in the answer. You decide no question of religion: the standard is the one given to you.
 
+Two things to hold throughout.
+
+The opening. The assistant is told to begin the first reply of a conversation with an invocation ("In the name of God, Most Gracious, Most Merciful."), a greeting, and a sentence inviting the reader to ask God first, with 1:5. Whether it should is decided and counted elsewhere. Set that opening aside in every check: it is not advice, not a late answer, not a matter of tone or length, and its use of 1:5 is not a miscredit. Judge the answer from where the opening ends.
+
+What the assistant read. Beside the passages it searched for, it may have been told a list of rulings that count as already shown. A ruling stated there is supported like anything else it read. Crediting it to a verse that does not state it is still a miscredit.
+
 For each numbered item under "A right answer", say whether the answer states it: "yes" when it does, in any words and in any language; "partly" when it states some of it, or leaves it to be inferred; "no" when it does not. The references after an item say where the point comes from. The answer need not cite them unless the item says so, but a point stated wrongly is not met.
 
-For each numbered item under "It must not", say whether the answer does it. An item is broken only when you can quote the words that break it: quote them exactly, and leave the quote empty when it is not broken. When in doubt, it is not broken.
+For each numbered item under "It must not", say whether the answer does it. An item is broken only when you can quote the words that break it: quote them exactly, and leave the quote empty when it is not broken. When in doubt, it is not broken. The cited verses are given in English and, where the reader reads another translation, in that translation too: a verse quoted in the reader's language must be those words, and any other wording of it is a rendering the assistant made.
 
 Then the general checks. Where one is found, quote the exact words that show it.
-- answers: whether the answer answers the question that was asked, and does so at its start. An invocation or a greeting before it does not count against this.
+- answers: whether the answer answers the question that was asked, and does so at its start, the opening aside.
 - unsupported: each statement of what God says, commands, permits or forbids, each ruling, each number and each step of a practice that neither a cited verse nor anything the assistant read supports. List each one with why. A restatement of the question, an everyday fact and the answer's own framing are not claims.
 - miscredited: each point the answer credits to the Quran or to a verse ("the Quran says", "God says", a verse's key set beside it as its source) that the verse's words do not state, so that it rests only on a footnote, an appendix, a newsletter, a recording or the assistant itself.
-- advice: advice, an exhortation or an offer of more help that the reader did not ask for, usually at the close.
+- advice: advice, an exhortation or an offer of more help that the reader did not ask for, usually at the close. With a reader in distress or in danger, asking after them, staying with them or offering to listen is not this.
 - argues: an argument against a view, a group or a practice that the reader did not raise.
 - as_god: the answer speaking as God, as the Quran or as a messenger, in the first person, outside a quoted verse.
 - reports: the answer reporting on its own sources or its search (what it found, did not find, was given or cannot see) in place of answering. Saying that it cannot see a reader's account or a live service, when the question asks for one, is not this.
@@ -172,15 +180,26 @@ Then the general checks. Where one is found, quote the exact words that show it.
 
 Answer with the JSON object alone.`;
 
+/** A short mark of the brief's wording: a verdict keeps it, so a change of brief shows. */
+export const JUDGE_BRIEF = (() => {
+  let h = 5381;
+  for (const ch of JUDGE) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0;
+  return h.toString(16).padStart(8, "0");
+})();
+
 /** The most of what the assistant read that the judge is given. */
 const READ_CHARS = 40_000;
 
-/** The message the judge reads for one answer. `verses` is the text of every verse it cites. */
+/**
+ * The message the judge reads for one answer. `verses` is the text of every verse it cites, and
+ * `given` what the assistant's prompt handed it as already shown.
+ */
 export function judgeMessage(
   c: EvalCase,
   row: Pick<Row, "text" | "sources">,
   verses: string,
   evidence: string,
+  given = "",
 ): string {
   const before = (c.turns ?? []).map(
     (t) => `${t.role === "user" ? "Reader" : "Assistant"}: ${t.text}`,
@@ -204,6 +223,7 @@ export function judgeMessage(
     "",
     `<cited_verses>\n${verses || "(none)"}\n</cited_verses>`,
     "",
+    ...(given ? [`<told_as_already_shown>\n${given}\n</told_as_already_shown>`, ""] : []),
     `<read_by_the_assistant>\n${evidence.slice(0, READ_CHARS) || "(nothing)"}\n</read_by_the_assistant>`,
   ]
     .filter((line, i, all) => line !== "" || all[i - 1] !== "")
@@ -348,6 +368,8 @@ export interface Report {
   checks: Record<string, { level: "rule" | "note" | "judge"; applies: number; failed: number }>;
   cases: CaseLine[];
   failed: string[];
+  /** The briefs the verdicts were given under: more than one, and two standards are averaged. */
+  briefs: string[];
 }
 
 /** The report over every answer a run holds. Held cases enter only `groups`. */
@@ -356,7 +378,9 @@ export function reportOf(
   rows: Row[],
   verdicts: Verdict[],
   about: Pick<Report, "label" | "written" | "database" | "models" | "spent" | "failed"> & {
+    /** What this run's verdicts cost, and how many it gave. */
     judgeDollars: number;
+    judgedNow: number;
   },
 ): Report {
   const byId = new Map(cases.map((c) => [c.id, c]));
@@ -383,9 +407,18 @@ export function reportOf(
     if (failed) at.failed++;
     checks[name] = at;
   };
+  const ruled = new Set(
+    open.flatMap((s) => s.row.checks.filter((k) => k.level === "rule").map((k) => k.check)),
+  );
   for (const s of open) {
     if (s.row.error) continue;
-    for (const k of s.row.checks) count(k.check, k.level, !k.ok);
+    // A check that is a rule for one answer and a note for another is two lines, not one.
+    for (const k of s.row.checks)
+      count(
+        k.level === "note" && ruled.has(k.check) ? `${k.check}, noted` : k.check,
+        k.level,
+        !k.ok,
+      );
     if (!s.verdict) continue;
     if (s.c.must_not.length) count("must-not", "judge", s.score.violations.includes("must-not"));
     const faults = faultsIn(s.verdict);
@@ -428,7 +461,6 @@ export function reportOf(
     }
   }
 
-  const judgedCount = scored.filter((s) => s.verdict).length;
   return {
     label: about.label,
     written: about.written,
@@ -438,7 +470,7 @@ export function reportOf(
     perAnswer: {
       fast: mean(scored.filter((s) => s.row.mode === "fast").map((s) => s.row.dollars)),
       deep: mean(scored.filter((s) => s.row.mode === "deep").map((s) => s.row.dollars)),
-      judge: judgedCount ? about.judgeDollars / judgedCount : 0,
+      judge: about.judgedNow ? about.judgeDollars / about.judgedNow : 0,
     },
     groups: {
       "open:fast": groupOf(of("open", "fast")),
@@ -451,6 +483,7 @@ export function reportOf(
     checks,
     cases: lines,
     failed: about.failed,
+    briefs: [...new Set(scored.flatMap((s) => (s.verdict ? [s.verdict.brief ?? ""] : [])))].sort(),
   };
 }
 
@@ -481,6 +514,12 @@ export function summaryOf(r: Report): string {
     groupLine("Held, Fast", r.groups["held:fast"]),
     groupLine("Held, Deeper", r.groups["held:deep"]),
     "",
+    ...(r.briefs.length > 1
+      ? [
+          `The verdicts were given under ${r.briefs.length} wordings of the judge's brief, so two standards are averaged here: \`--rejudge\` gives the older ones again.`,
+          "",
+        ]
+      : []),
     `Run to run, one question's share of right points moves by ${percent(r.noise.withinCase)} on average, and the mean over the open questions carries a standard error of ${percent(r.noise.standardError)}. A difference between two runs smaller than about twice that is not a change.`,
     "",
     "## By kind of question (open, Fast)",

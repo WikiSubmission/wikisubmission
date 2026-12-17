@@ -17,7 +17,8 @@ export function runningTrend(bars: Bar[], baseline = 0, accounts = false): Bar[]
 
 /** Daily series are contiguous UTC dates, including today. */
 export function trendPeriods(bars: Bar[], fullHistory: boolean) {
-  const periods = [7, 14, 30, 90]
+  const ranges = bars.length < 14 ? [bars.length <= 3 ? 2 : 3, 7] : [7, 14, 30, 90];
+  const periods = ranges
     .filter((days) => days <= bars.length)
     .map((days) => ({ label: `${days}d`, days }));
   const year = bars.at(-1)?.key.slice(0, 4);

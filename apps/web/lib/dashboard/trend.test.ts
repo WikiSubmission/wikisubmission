@@ -78,3 +78,10 @@ test("only completed days enter the comparison, even when today has no reports",
   assert.equal(completedDayChange(days(3, 4)), null);
   for (const base of [0, NaN, 48]) assert.equal(completedDayChange(days(base, 48, 1)), null);
 });
+
+test("short activity histories offer a shorter window without inventing dates", () => {
+  const labels = (days: number) => trendPeriods(series.slice(-days), false).map((p) => p.label);
+  assert.deepEqual(labels(1), ["1d"]);
+  assert.deepEqual(labels(4), ["3d", "4d"]);
+  assert.deepEqual(labels(7), ["3d", "7d"]);
+});

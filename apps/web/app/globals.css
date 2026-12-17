@@ -149,6 +149,16 @@
 }
 
 @layer components {
+  /* Reveal the whole title once the row has made room for it. Hide it before closing. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-pinned-bar="false"] .pinned-title {
+      opacity: 0;
+    }
+    [data-pinned-bar="true"] .pinned-title {
+      transition: opacity var(--duration-fast) var(--ease-standard) var(--duration-settle);
+    }
+  }
+
   .dashboard-section ~ .dashboard-section::before {
     content: "";
     display: block;

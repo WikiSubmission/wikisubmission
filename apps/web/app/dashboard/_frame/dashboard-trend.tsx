@@ -7,7 +7,6 @@ import {
   Metric,
   Segmented,
   SegmentedItem,
-  Select,
   Table,
   TableRow,
   Text,
@@ -16,7 +15,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { completedDayChange, trendPeriods, trendSeries } from "../../../lib/dashboard/trend";
 import { count } from "../../../lib/format";
-import { ChartFrame } from "./chart-frame";
+import { ChartFrame, ChartRange } from "./chart-frame";
 
 /** All charts end today. Only an account balance carries earlier days into the selected period. */
 export function DashboardTrend({
@@ -28,6 +27,7 @@ export function DashboardTrend({
   rows,
   columns,
   caption,
+  renderCard,
 }: {
   label: string;
   bars: Bar[];
@@ -37,6 +37,7 @@ export function DashboardTrend({
   rows?: Record<string, Record<string, string>>;
   columns?: "runs" | "days";
   caption?: ReactNode;
+  renderCard?: (chart: ReactNode, days: number) => ReactNode;
 }) {
   const [total, setTotal] = useState(mode === "accounts");
   const [period, setPeriod] = useState("30d");
@@ -52,7 +53,7 @@ export function DashboardTrend({
   const today = bars.at(-1)?.value ?? 0;
   const value = mode === "accounts" ? bars.reduce((sum, bar) => sum + bar.value, 0) : today;
   const change = headline ? completedDayChange(bars, mode === "accounts") : null;
-  return (
+  const chart = (
     <ChartFrame
       heading={headline?.heading}
       title={title}
@@ -72,17 +73,12 @@ export function DashboardTrend({
       }
       controls={
         periods.length > 1 ? (
-          <Select
-            aria-label={`${label} time range`}
+          <ChartRange
+            label={label}
+            options={periods.map((p) => ({ value: p.label, label: periodName(p.label) }))}
             value={selected?.label}
-            onChange={(e) => setPeriod(e.currentTarget.value)}
-          >
-            {periods.map((p) => (
-              <option key={p.label} value={p.label}>
-                {periodName(p.label)}
-              </option>
-            ))}
-          </Select>
+            onChange={setPeriod}
+          />
         ) : null
       }
       footer={
@@ -139,6 +135,7 @@ export function DashboardTrend({
       </div>
     </ChartFrame>
   );
+  return renderCard ? renderCard(chart, series.length) : chart;
 }
 
 function TrendTable({

@@ -1,9 +1,10 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import type { Bar } from "./bars.tsx";
 import { cn, focusRing } from "./cn.ts";
 import { Text } from "./text.tsx";
+import { trendTicks } from "./trend-ticks.ts";
 
 /** A quiet trend with its scale and dates, readable without relying on the line. */
 export function TrendLine({
@@ -54,7 +55,25 @@ export function TrendLine({
   const points = bars.map((bar, index) => `${x(index)},${y(bar)}`);
   const complete = live ? points.slice(0, -1) : points;
   const last = bars.at(-1);
-  const lastLabel = live ? "Today so far" : last?.label;
+  const lastLabel = live && last ? `${last.label} · Today so far` : last?.label;
+  const end = live && last ? `Today · ${last.label}` : last?.label;
+  const axis = useRef<HTMLDivElement>(null);
+  const sample = useRef<HTMLSpanElement>(null);
+  const finalSample = useRef<HTMLSpanElement>(null);
+  const [ticks, setTicks] = useState<number[]>(() => trendTicks(bars.length, 0, 0, 0));
+  const longest = bars.reduce((text, b) => (b.label.length > text.length ? b.label : text), "");
+  useEffect(() => {
+    const line = axis.current,
+      middle = sample.current,
+      right = finalSample.current;
+    if (!line || !middle || !right) return;
+    const measure = () =>
+      setTicks(trendTicks(bars.length, line.clientWidth, middle.offsetWidth, right.offsetWidth));
+    const observer = new ResizeObserver(measure);
+    for (const element of [line, middle, right]) observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [bars.length]);
   return (
     <figure aria-label={label} className="min-w-0">
       {!compact ? (
@@ -81,7 +100,7 @@ export function TrendLine({
           current
             ? `${current === last ? lastLabel : current.label}: ${current.text}${current.detail ? `, ${current.detail}` : ""}`
             : bars.length
-              ? `${bars.length > 1 ? bars[0]?.label : null}: ${bars[0]?.text}`
+              ? `${bars.length === 1 ? lastLabel : bars[0]?.label}: ${bars[0]?.text}`
               : "No data"
         }
         onPointerMove={point}
@@ -100,6 +119,25 @@ export function TrendLine({
           className="block h-figure-card w-full overflow-visible"
           aria-hidden="true"
         >
+          {ticks.map((i) => (
+            <path
+              key={i}
+              d={`M ${x(i)} 5 V 96`}
+              stroke="currentColor"
+              vectorEffect="non-scaling-stroke"
+              className={
+                live && i === bars.length - 1 ? "text-accent opacity-40" : "text-hairline-1"
+              }
+            />
+          ))}
+          {pointed !== null && current ? (
+            <path
+              d={`M ${x(pointed)} 5 V 96`}
+              stroke="currentColor"
+              vectorEffect="non-scaling-stroke"
+              className="text-accent"
+            />
+          ) : null}
           <path
             d="M 0 90 H 100"
             fill="none"
@@ -174,13 +212,39 @@ export function TrendLine({
           </>
         ) : null}
       </div>
-      <div className="flex justify-between gap-sm">
-        <Text as="span" font="caption">
-          {bars.length > 1 ? bars[0]?.label : null}
-        </Text>
-        <Text as="span" font="caption">
-          {lastLabel}
-        </Text>
+      <div
+        ref={axis}
+        className="relative min-w-0 whitespace-nowrap text-caption tabular-nums"
+        aria-hidden
+      >
+        <span ref={sample} className="invisible inline-block pe-md">
+          {longest}
+        </span>
+        <span ref={finalSample} className="invisible absolute start-0 top-0 pe-xs">
+          {end}
+        </span>
+        {ticks.map((i) => {
+          const latest = i === bars.length - 1;
+          return (
+            <Text
+              key={i}
+              as="span"
+              font="caption"
+              color={live && latest ? "accent" : "tertiary"}
+              className={cn(
+                "absolute top-0",
+                bars.length === 1
+                  ? "-translate-x-1/2"
+                  : latest
+                    ? "-translate-x-full"
+                    : i > 0 && "-translate-x-1/2",
+              )}
+              style={{ left: `${x(i)}%` }}
+            >
+              {latest ? end : bars[i]?.label}
+            </Text>
+          );
+        })}
       </div>
     </figure>
   );

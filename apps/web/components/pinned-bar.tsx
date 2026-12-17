@@ -132,10 +132,16 @@ export function PinnedBar({
                   )}
                 >
                   <ChevronGlyph direction="back" className="shrink-0" aria-hidden />
-                  <span className="truncate max-md:hidden">{title}</span>
+                  <span className="pinned-title overflow-hidden whitespace-nowrap max-md:hidden">
+                    {title}
+                  </span>
                 </NavLink>
               ) : (
-                <Text as="span" font="label-sm" className="truncate pe-md max-md:hidden">
+                <Text
+                  as="span"
+                  font="label-sm"
+                  className="pinned-title overflow-hidden whitespace-nowrap pe-md max-md:hidden"
+                >
                   {title}
                 </Text>
               )}

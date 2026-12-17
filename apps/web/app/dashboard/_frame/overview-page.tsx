@@ -210,6 +210,7 @@ function SectionChart({
         tab={tab}
         value={insight.value}
         note={insight.note}
+        context={insight.context}
         label={insight.label}
         bars={insight.bars}
       />

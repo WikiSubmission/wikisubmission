@@ -37,11 +37,15 @@ export function DashboardTools({
                 pinned ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(0,0fr)] opacity-0",
               )}
             >
-              <Text as="span" font="label-sm" className="truncate">
+              <Text
+                as="span"
+                font="label-sm"
+                className="pinned-title overflow-hidden whitespace-nowrap"
+              >
                 <span className="pe-md">{title}</span>
               </Text>
             </div>
-            <div className="scroll-quiet flex min-w-0 flex-1 items-center gap-sm overflow-x-auto">
+            <div className="-m-sm scroll-quiet flex min-w-0 flex-1 items-center gap-sm overflow-x-auto p-sm">
               {children}
               {actions ? <div className="ms-auto shrink-0">{actions}</div> : null}
             </div>

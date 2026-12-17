@@ -665,6 +665,10 @@ heading's weight; other button variants retain medium labels.
 
 ## Bars
 
+**TrendLine** sizes its date axis to the available width and the rendered labels.
+Vertical guides align with observations. A live line ends with a dashed segment and
+a dot at today's date. The dot stays still with reduced motion.
+
 One series of bars, read by pointing (`Bars` in `packages/ui/src/bars.tsx`): the pointed or
 focused bar reads out above the plot (its name, its value, a detail), a press holds the readout,
 arrow keys walk the bars, quiet hairlines mark the whole, the half and the baseline, the whole's

@@ -1,10 +1,10 @@
 "use client";
 
 import type { Returns } from "@ws/db";
-import { Card, Grid, Metric, Select, Text } from "@ws/ui";
+import { Card, Grid, Metric, Text } from "@ws/ui";
 import { useState } from "react";
 import { count } from "../../../../lib/format";
-import { ChartFrame } from "../../_frame/chart-frame";
+import { ChartFrame, ChartRange } from "../../_frame/chart-frame";
 import { Periods } from "./periods";
 
 export function History({ periods }: { periods: Returns<"app_history_activity"> }) {
@@ -38,17 +38,15 @@ export function History({ periods }: { periods: Returns<"app_history_activity"> 
           </>
         }
         controls={
-          <Select
-            aria-label="Account activity time range"
+          <ChartRange
+            label="Account activity"
+            options={periods.map((r) => ({
+              value: r.days,
+              label: r.days === 1 ? "Today" : `${r.days}d`,
+            }))}
             value={row.days}
-            onChange={(e) => setDays(Number(e.currentTarget.value))}
-          >
-            {periods.map((r) => (
-              <option key={r.days} value={r.days}>
-                {r.days === 1 ? "Today" : r.days + "d"}
-              </option>
-            ))}
-          </Select>
+            onChange={setDays}
+          />
         }
         footer={<Text font="caption">Guest history stays on the device until sign-in.</Text>}
       >

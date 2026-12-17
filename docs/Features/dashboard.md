@@ -63,13 +63,18 @@ default. The accent chevron beside each title folds the section, including its a
   it: Members, AI and Push & Mails use line charts with daily and running-total views;
   AI and Push & Mails open on Daily. Members opens on Total, including accounts registered
   before the selected range. App activity shows daily active installs without a running total.
-  Charts start at 30 days or the available history. The selector offers 7, 14 and 30 days
-  where available. Members also offers 90 days, year to date and all time. The indexer uses
+  Charts start at 30 days or the available history. The segmented picker offers 7, 14 and 30 days
+  where available. Short histories offer two or three days alongside the full range.
+  Overview footnotes count the selected days once, even in Total view. Push and email
+  include test pings. The failure rate always covers the last 24 hours. Members also offers 90 days, year to date and all time. The indexer uses
   runs instead of days. The last segment is dashed, with a dot for today so far. Reduced motion keeps the line
   and dot still. Overview and daily activity cards show the latest count once. The percentage
   compares the two most recent completed UTC days and names both dates. It is absent
   when unchanged or without a positive baseline. Members compares account balances. Push & Mails uses today's UTC sends, matching
   the line. The separate delivery checks keep their rolling 24-hour window.
+  The date axis shows as many labels as the card accommodates, each aligned to a guide
+  through the actual day. Today includes the date. Pointing or using the arrow keys
+  highlights the exact observation and shows its date and count.
   Each trend has a title and a table icon at the end of its bottom row. Its sheet lists the selected range
   newest first. Switching to Total changes the table along with the chart.
   Communities uses area measures; the Quran summarizes its collection; the Library counts
@@ -116,7 +121,8 @@ Its trail (`Breadcrumbs` with `heading`) fits in
 one small row (the work group and the section), the section's name in the title role, wrapping
 rather than cut short, and, where the section has several pages, a segmented capsule that names
 and chooses among them, so the title never repeats the segment chosen. The globe and title scroll away. The page controls and actions stay in one
-glass row below the navigation, with a compact title on a desk. The sidebar follows below
+glass row below the navigation. The compact title appears once the row makes room for it.
+The toolbar leaves space around its controls so buttons can grow on hover without clipping. The sidebar follows below
 the controls. Loading centers the star in the available panel. While a record's sheet is up, the head names the record. On a phone the trail folds
 away.
 

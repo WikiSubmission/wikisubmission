@@ -52,6 +52,7 @@ export interface Insight {
   value: string;
   /** What the figure counts, and what stands beside it: "38 joined in 30 days". */
   note: string;
+  context?: string | undefined;
   bars: Bar[];
 
   latest?: string;
@@ -156,11 +157,10 @@ export async function overviewState(
       read("members", async () => {
         const [bars, open] = await Promise.all([registrations(), waiting()]);
         const total = bars.reduce((sum, d) => sum + d.value, 0);
-        const joined = bars.slice(-DAYS).reduce((sum, d) => sum + d.value, 0);
         insights.members = {
           label: "New accounts by day",
           value: count(total),
-          note: `Registered accounts, ${count(joined)} joined in ${DAYS} days`,
+          note: "Registered accounts",
           bars,
         };
         const href = toolById("requests").href;
@@ -363,19 +363,13 @@ export async function overviewState(
         ]);
         if (usage.error) throw new Error(usage.error.message);
         const series = usage.data ?? [];
-        const answers = series.reduce((sum, d) => sum + d.answers, 0);
         const today = series.at(-1)?.answers ?? 0;
         const ended = last?.finished_at ?? last?.started_at ?? null;
         insights.ai = {
           label: "Answers by day",
           value: count(today),
-          note: [
-            `Answers today · ${answerSplit(series.slice(-1))}`,
-            `${count(answers)} in ${DAYS} days`,
-            ended ? `indexed ${agoWords(ended)}` : "",
-          ]
-            .filter(Boolean)
-            .join(", "),
+          note: `Answers today · ${answerSplit(series.slice(-1))}`,
+          context: ended ? `Last indexing run ${agoWords(ended)}.` : undefined,
           bars: series.map((d) => ({
             ...dayBar(d.day, d.answers, "answer", "answers"),
             detail: `${answerSplit([d])}, ${count(d.searches)} searches`,
@@ -419,15 +413,14 @@ export async function overviewState(
           notificationIssues(),
           sentByDay(DAYS),
         ]);
-        const total = daily.reduce((sum, d) => sum + d.sent, 0);
         const { failedShare } = deliveryOutcomes(totals);
         insights.notifications = {
           label: "Notifications sent by day",
           value: count(daily.at(-1)?.sent),
-          note: [
-            `Sent today · ${count(total)} in ${DAYS} days`,
-            failedShare ? `${failedShare} failed in the last 24 hours` : "No completed outcomes",
-          ].join(", "),
+          note: "Sent today",
+          context: failedShare
+            ? `${failedShare} of deliveries failed in the last 24 hours.`
+            : "No delivery outcomes in the last 24 hours.",
           bars: daily.map((d) => ({
             ...dayBar(d.date, d.sent, "sent", "sent"),
             detail: d.tests ? `${count(d.tests)} of them Pings` : undefined,

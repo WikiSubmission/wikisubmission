@@ -11,10 +11,8 @@ import {
   DockTab,
   DockTabs,
   DockTabsButton,
-  DockToggle,
 } from "@ws/reader";
 import {
-  BoltGlyph,
   BookGlyph,
   Button,
   DocumentGlyph,

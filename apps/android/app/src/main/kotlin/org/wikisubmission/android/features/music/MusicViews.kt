@@ -438,8 +438,7 @@ fun MusicHead(featured: List<Track>, tracks: List<Track>, favorites: Boolean = t
         LazyRow(
           state = list,
           contentPadding = PaddingValues(horizontal = WSTokens.Space.pageMargin),
-          // Closer than a row's own gap, as the iOS app's and the site's featured cards stand.
-          horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2),
+          horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
         ) {
           items(featured, key = { it.id }) { FeaturedCard(it, featured, Modifier.width(width)) }
         }

@@ -1,17 +1,6 @@
 "use client";
 
-import {
-  ChevronGlyph,
-  cn,
-  focusRing,
-  GlyphButton,
-  HStack,
-  NavLink,
-  SearchGlyph,
-  Text,
-  TextButton,
-  VStack,
-} from "@ws/ui";
+import { ChevronGlyph, cn, focusRing, HStack, NavLink, Text, VStack } from "@ws/ui";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 
 /** How a bar's leading side opens as it pins: to an equal of the other side, or to its words. */
@@ -30,9 +19,10 @@ const SHUT = {
  * trailing one, and as the page scrolls it pins beneath the navbar, where the bar's glass comes in
  * behind it and the way back and the page's name open at its leading side. It is one row
  * throughout, so nothing on it is swapped for a copy. Pinned, its controls move to the center, or
- * stay beside the name (`pinned`). On a phone the name is left out, and the search waits behind its
- * glyph and takes the row while it is in use; where finding is the page's work (`finds`) it stands open
- * at the leading edge instead, the controls after it, so what the page gives there is a glyph or two.
+ * stay beside the name (`pinned`). On a phone the name is left out. Its search is a button
+ * (`PageSearch`), or, where finding is the page's work (`finds`), a field that narrows what the page
+ * lists: on a phone it stands at the leading edge, the controls after it, so what the page gives
+ * there is a glyph or two.
  */
 export function PinnedBar({
   label,
@@ -52,17 +42,15 @@ export function PinnedBar({
   controls: ReactNode;
   search: ReactNode;
   pinned?: keyof typeof OPEN;
-  /** On a phone, the search open at the head of the row rather than behind its glyph. */
+  /** The search is a field, at the head of the row on a phone. */
   finds?: boolean;
   /** The content the bar heads, for `toHead`. */
   content: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) {
   const [pinned, setPinned] = useState(false);
-  const [finding, setFinding] = useState(false);
   const mark = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  const searching = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const node = mark.current;
@@ -79,10 +67,6 @@ export function PinnedBar({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (finding) searching.current?.querySelector("input")?.focus();
-  }, [finding]);
 
   const turn = "transition-[grid-template-columns,opacity] duration-settle ease-settle";
   return (
@@ -102,7 +86,7 @@ export function PinnedBar({
           aria-label={label}
           className={cn(
             "relative h-hit items-center",
-            finding || finds ? "flex md:grid" : "grid",
+            finds ? "flex md:grid" : "grid",
             turn,
             pinned ? OPEN[place] : SHUT[place],
           )}
@@ -116,7 +100,7 @@ export function PinnedBar({
                 ? "grid-cols-[minmax(0,1fr)]"
                 : "grid-cols-[minmax(0,0fr)]",
               !pinned && "opacity-0",
-              (finding || finds) && "max-md:hidden",
+              finds && "max-md:hidden",
             )}
           >
             <div className="flex min-w-0 overflow-hidden">
@@ -145,7 +129,6 @@ export function PinnedBar({
           <div
             className={cn(
               "flex min-w-0",
-              finding && "max-md:hidden",
               finds && "max-md:order-last max-md:shrink-0 max-md:ps-sm",
             )}
           >
@@ -153,27 +136,9 @@ export function PinnedBar({
           </div>
           <HStack
             spacing="sm"
-            className={cn("min-w-0 flex-1 justify-end ps-sm", (finding || finds) && "max-md:ps-0")}
+            className={cn("min-w-0 flex-1 justify-end ps-sm", finds && "max-md:ps-0")}
           >
-            <div
-              ref={searching}
-              className={cn("w-full min-w-0 md:w-sidebar", !finding && !finds && "max-md:hidden")}
-            >
-              {search}
-            </div>
-            {finds ? null : finding ? (
-              <TextButton font="label-sm" className="md:hidden" onClick={() => setFinding(false)}>
-                Cancel
-              </TextButton>
-            ) : (
-              <GlyphButton
-                className="shrink-0 md:hidden"
-                aria-label="Search"
-                onClick={() => setFinding(true)}
-              >
-                <SearchGlyph aria-hidden />
-              </GlyphButton>
-            )}
+            {finds ? <div className="w-full min-w-0 md:w-sidebar">{search}</div> : search}
           </HStack>
         </nav>
       </div>

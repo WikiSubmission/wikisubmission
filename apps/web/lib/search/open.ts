@@ -1,4 +1,4 @@
-import type { ScopeId } from "@ws/db/contract";
+import { EVERYTHING, type ScopeId } from "@ws/db/contract";
 import type { SearchSuggestion } from "./types";
 
 /**
@@ -12,8 +12,7 @@ export const SEARCH_OPENED = "ws:open-search";
 
 /**
  * How search is asked for. `everywhere` is the navbar's glyph and the keyboard: the site search
- * opens on everything rather than on the section a Library page rests it on, though a results
- * page still opens on its own search.
+ * opens on everything, though a results page still opens on its own search.
  */
 export interface OpenSearch {
   everywhere?: boolean;
@@ -51,12 +50,18 @@ export function openSearch(how: OpenSearch = {}) {
  * scope to choose and no results page; each option is where its match lives.
  */
 export interface OwnSearch {
-  /** What it searches, as the reader's history keeps its searches under it (`communities`). */
-  scope: string;
+  /** What the reader's history keeps its searches under (`communities`); none are kept without it. */
+  scope?: string;
   placeholder: string;
+  /** What the words match; given none, a few places to start from. */
   suggest: (query: string) => SearchSuggestion[];
   empty: string;
+  /** The question put to SubmissionAI where words match nothing, in place of the empty line. */
+  ask?: (query: string) => string;
 }
+
+/** What a page's search opens the dock on: a search of its own, or the site's in one scope. */
+export type PageSearch = { own: OwnSearch } | { scope: ScopeId };
 
 /**
  * A results page's search, which the site search shows while it is closed (the query and where it
@@ -85,6 +90,17 @@ export function restSearch(r: Resting) {
 }
 
 export const restingSearch = () => resting;
+
+/**
+ * Opens the dock on a page's search: the dock takes the search as it opens, and whatever the page
+ * rested on stands again once it has.
+ */
+export function openPageSearch(search: PageSearch) {
+  const before = resting;
+  resting = { query: "", scope: EVERYTHING, ...search };
+  openSearch();
+  resting = before;
+}
 
 export function subscribeResting(l: () => void) {
   restingListeners.add(l);

@@ -3,9 +3,7 @@
 import { site } from "@ws/site";
 import {
   type GeometryTone,
-  GlyphButton,
   HStack,
-  SearchGlyph,
   Segmented,
   SegmentedItem,
   Shelf,
@@ -15,7 +13,7 @@ import {
   VStack,
 } from "@ws/ui";
 import { type ReactNode, useState } from "react";
-import { openCommunitiesSearch } from "../../components/communities/communities-search";
+import { CommunitiesSearch } from "../../components/communities/communities-search";
 import { CommunityTile } from "../../components/communities/community-tile";
 import { AreaSentence, FoldTitle } from "../../components/communities/fold-title";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
@@ -120,13 +118,7 @@ export function CommunitiesNear({
           </Segmented>
         ) : null}
         <Spacer />
-        <GlyphButton
-          variant="glass"
-          aria-label="Search communities"
-          onClick={() => openCommunitiesSearch(entries)}
-        >
-          <SearchGlyph />
-        </GlyphButton>
+        <CommunitiesSearch entries={entries} />
       </HStack>
       {kind === "online" && online ? (
         <div key={`online-${turn}`}>{online}</div>

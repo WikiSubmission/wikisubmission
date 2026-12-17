@@ -1,14 +1,9 @@
+import type { TrailStep } from "../../components/bar-trail";
 import { communityAreas, communityVicinities, publishedCommunities } from ".";
 import { areaHref, areaIsCountry, areaTitle } from "./areas";
 import { cityOf } from "./labels";
 import { countryName } from "./time";
 import { vicinityHref, vicinityMembers } from "./vicinities";
-
-/** One step of the way down to a page: a name, and its page where it has one of its own. */
-export interface TrailStep {
-  label: string;
-  href?: string;
-}
 
 const ROOT: TrailStep = { label: "Communities", href: "/communities" };
 

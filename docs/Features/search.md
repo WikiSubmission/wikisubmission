@@ -58,8 +58,14 @@ the conversation that follows draw on the same material.
 - **Triggers.** `SiteSearch` listens for Cmd or Ctrl K and for `/` outside a field, and the
   navbar's glyph calls the same `openSearch`. A claimed field opens if a page has one; the Quran
   dock claims search while it is mounted. The glyph and the keys open on Everything
-  (`everywhere`). A Library page rests the dock on its section ("Search Books"), which only the
-  dock's own prompt opens on, and a results page opens on its own search.
+  (`everywhere`). A results page opens on its own search.
+- **A page's search** (`PageSearch` in `apps/web/components/page-search.tsx`): the button at the end
+  of a page's bar, a magnifier on a phone and with the word on a wider screen, so the bar's room is
+  its breadcrumb's. It opens this same panel on the page's own search (`openPageSearch`): its
+  prompt, a few places to start from, and its own matches, with no scopes and no results page
+  (`OwnSearch`). Communities, Music and a topic's page hold one; the Library's opens on the section
+  in view ("Search Books"), which is a scope. Words that name no topic are offered to SubmissionAI.
+  A list narrowed where it stands (the topics directory, a shelf) keeps a field of its own.
 - **Scope.** The scope menu is a capsule in the field's trailing slot, opening a `Menu` of every
   scope with a line on each, the chosen one checked. Without an AI service there is nothing to
   rank the library with, so the menu is not shown and every search is the Quran's.
@@ -212,6 +218,11 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, a bar's search is a button that opens the site's search on
+  that page, in place of a field in the bar that crowded the breadcrumb and dropped a list of its
+  own. It replaced the Library's round button at the foot, the field in Communities and on a
+  topic's page, and Music's. In the open panel the field is a plain fill: floating glass inside
+  the panel's glass drew a blurred strip along its top.
 - 2026-12-16: At the owner's request, results start at the page's leading edge with the overview
   beside them, where it had stood over them and left the first result at the foot of the window;
   and every result is one card. The introduction's and the appendices' results had kept the serif

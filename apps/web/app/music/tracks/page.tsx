@@ -1,5 +1,4 @@
-import { site } from "@ws/site";
-import { ButtonLink, ChevronGlyph, EmptyState, Page, PageHeader, VStack } from "@ws/ui";
+import { EmptyState, Page, PageHeader, VStack } from "@ws/ui";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
@@ -29,18 +28,7 @@ export const metadata = pageMeta({
 export default async function TracksPage() {
   const list = await tracks();
   return (
-    <Page
-      header={
-        <VStack spacing="md" alignment="leading">
-          <ButtonLink href={site.music} variant="glass">
-            <ChevronGlyph direction="back" aria-hidden />
-            Music
-          </ButtonLink>
-          <PageHeader title="Tracks" />
-        </VStack>
-      }
-      backdrop="echo"
-    >
+    <Page header={<PageHeader title="Tracks" />} backdrop="echo">
       <JsonLd page={{ ...META, path: TRACKS_HREF }} />
       {list.length ? (
         <VStack spacing="md">

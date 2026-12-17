@@ -23,13 +23,19 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ANSWERING_PROMPT, ASSISTANT, DEEPER_COST, HELD_PROMPT } from "../content/assistant";
+import {
+  ANSWERING_PROMPT,
+  ASK_ACTION,
+  ASSISTANT,
+  DEEPER_COST,
+  HELD_PROMPT,
+} from "../content/assistant";
 import { aiConfigured } from "../lib/ai";
 import { focusComposerField, onChatDraft, sendToChat } from "../lib/ai/chat-composer";
 import { useFast } from "../lib/ai/chat-fast";
 import { chatPrompt, useChatPhase, useChatSubject, useHeldMessage } from "../lib/ai/chat-hooks";
 import { handScopeToChat, stopAnswer } from "../lib/ai/chat-session";
-import { plainState, suraHref, verseHref } from "../lib/reader/href";
+import { chatHref, plainState, suraHref, verseHref } from "../lib/reader/href";
 import { openOverlay, showSheets, useAddressSearch } from "../lib/reader/overlay";
 import { quranQuery } from "../lib/reader/params";
 import { sheetBarOf } from "../lib/reader/places";
@@ -53,6 +59,7 @@ import {
   TARGETS,
   type TargetContexts,
 } from "../lib/search/targets";
+import type { SearchSuggestion } from "../lib/search/types";
 import { useHistory } from "./history/history";
 import { useMusic } from "./music/music";
 import { NowPlayingBar } from "./music/now-playing-bar";
@@ -139,8 +146,8 @@ function SearchDock() {
         opener.current =
           document.activeElement instanceof HTMLElement ? document.activeElement : null;
         // A results page opens on its own search; anywhere else, and in the chat's composer, the
-        // field starts empty, searching everything. A Library page rests the dock on its section,
-        // which the dock's own prompt opens on; the navbar and the keyboard open on everything.
+        // field starts empty, searching everything. A page's bar opens it on the page's search
+        // (`openPageSearch`); the navbar and the keyboard open on everything.
         // The page's own resting search is the page's; over a passage in a sheet, the sheet's is.
         const rest = composing.current || readingNow.current ? null : restingSearch();
         const r = how.everywhere && !rest?.query ? null : rest;
@@ -148,7 +155,8 @@ function SearchDock() {
         // Over a passage read in a sheet, search opens on the Quran it is in.
         setScope(r?.scope ?? (readingNow.current ? "scripture" : EVERYTHING));
         setOwn(r?.own ?? null);
-        setMarked(0);
+        // With no words, a page's own search shows where to start and marks none for Enter.
+        setMarked(r?.own ? -1 : 0);
         setOpen(true);
       }),
     [],
@@ -181,10 +189,10 @@ function SearchDock() {
   const suggestions =
     open && !chatting
       ? own
-        ? own.suggest(query)
+        ? ownSuggestions(own, query)
         : siteSuggestions(query, contexts, scope, scopes)
       : [];
-  const selected = Math.min(marked, Math.max(0, suggestions.length - 1));
+  const selected = Math.min(marked, suggestions.length ? suggestions.length - 1 : 0);
 
   const close = () => {
     setOpen(false);
@@ -195,7 +203,9 @@ function SearchDock() {
     setOpen(false);
     // Kept in the reader's history: a result opened from the words typed, or the search run.
     const pick = suggestions.find((s) => s.href === href && s.kind !== "ask");
-    if (pick) recordSearch?.(query, own?.scope ?? scope, href);
+    if (pick && own) {
+      if (own.scope && query.trim()) recordSearch?.(query, own.scope, href);
+    } else if (pick) recordSearch?.(query, scope, href);
     else if (!suggestions.some((s) => s.href === href)) recordSearch?.(query, scope);
     // A question for SubmissionAI raises the chat over this page, answered from where it was
     // searched.
@@ -367,7 +377,7 @@ function SearchDock() {
       label="Search"
       summoned={!resting && !playing && !reading}
       bare={!resting && !reading && playing}
-      // A page whose search is only a prompt (a Library section, Communities) rests it as a round
+      // A page whose search is only a prompt (the results page before a search) rests it as a round
       // button at the trailing end, which widens into the field.
       compact={Boolean(resting && !resting.query && !reading)}
       open={open}
@@ -424,7 +434,7 @@ function SearchDock() {
           value={query}
           onChange={(v) => {
             setQuery(v);
-            setMarked(0);
+            setMarked(own && !v.trim() ? -1 : 0);
           }}
           autoFocus
           placeholder={own?.placeholder ?? sitePlaceholder(scope, scopes)}
@@ -481,6 +491,14 @@ function SearchDock() {
       ) : null}
     </Dock>
   );
+}
+
+/** What a page's own search offers: its matches, or the question its unmatched words make. */
+function ownSuggestions(own: OwnSearch, query: string): SearchSuggestion[] {
+  const found = own.suggest(query);
+  if (found.length || !own.ask || !aiConfigured || !query.trim()) return found;
+  const label = own.ask(query);
+  return [{ id: "ask", label, meta: ASK_ACTION, kind: "ask", href: chatHref(plainState, label) }];
 }
 
 /** The navbar's search glyph: opens the page's own search, or the site search. */

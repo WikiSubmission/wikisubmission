@@ -5,7 +5,7 @@ import { LibraryBar } from "./library-bar";
 
 export const dynamic = "force-dynamic";
 
-/** Every Library page under one bar: the sections as a choice, and the dock's search beneath. */
+/** Every Library page under one bar: the sections as a choice, and its search. */
 export default async function LibraryLayout({ children }: { children: ReactNode }) {
   const sections = listedLibrary(await libraryShelvesKept());
   return (

@@ -2,12 +2,14 @@
 
 import { VStack } from "@ws/ui";
 import { type ReactNode, useEffect, useRef } from "react";
-import { BarSearch } from "../../../components/bar-search";
+import { PageSearch } from "../../../components/page-search";
 import { PinnedBar, toHead } from "../../../components/pinned-bar";
 import { askTopic } from "../../../lib/search/questions";
 import { type TopicTab, TopicTabs } from "./topic-tabs";
 
 const MOST = 10;
+/** How many stand before anything is typed. */
+const STARTS = 6;
 
 /** A topic as the bar's search finds it. */
 export interface TopicLink {
@@ -45,12 +47,11 @@ export function TopicParts({
 
   const suggest = (query: string) => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return [];
     const starts = (t: TopicLink) => Number(t.title.toLowerCase().startsWith(needle));
     return topics
       .filter((t) => t.title.toLowerCase().includes(needle))
       .sort((a, b) => starts(b) - starts(a))
-      .slice(0, MOST)
+      .slice(0, needle ? MOST : STARTS)
       .map((t) => ({
         id: t.href,
         label: t.title,
@@ -68,11 +69,16 @@ export function TopicParts({
       controls={<TopicTabs tabs={tabs} selected={selected} />}
       pinned="center"
       search={
-        <BarSearch
+        <PageSearch
           label="Search topics"
-          suggest={suggest}
-          empty="No topic matches."
-          ask={askTopic}
+          search={{
+            own: {
+              placeholder: "Find a topic",
+              suggest,
+              empty: "No topic matches.",
+              ask: askTopic,
+            },
+          }}
         />
       }
       content={part}

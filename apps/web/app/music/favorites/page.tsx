@@ -1,5 +1,4 @@
-import { site } from "@ws/site";
-import { ButtonLink, ChevronGlyph, Page, PageHeader, VStack } from "@ws/ui";
+import { Page, PageHeader } from "@ws/ui";
 import { authClient, getViewer } from "../../../lib/auth/server";
 import { pageMeta } from "../../../lib/meta/page-meta";
 import { FAVORITES_HREF } from "../../../lib/music";
@@ -26,15 +25,7 @@ export default async function FavoritesPage() {
   const list = viewer ? await favoriteTracks(await authClient()) : [];
   return (
     <Page
-      header={
-        <VStack spacing="md" alignment="leading">
-          <ButtonLink href={site.music} variant="glass">
-            <ChevronGlyph direction="back" aria-hidden />
-            Music
-          </ButtonLink>
-          <PageHeader title="Favorites" lede="The tracks you keep, the latest first." />
-        </VStack>
-      }
+      header={<PageHeader title="Favorites" lede="The tracks you keep, the latest first." />}
       backdrop="echo"
     >
       {viewer ? <AccountFavorites tracks={list} /> : <GuestFavorites />}

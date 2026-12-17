@@ -99,7 +99,11 @@ export function SearchOptions({
             e.preventDefault();
             onChoose(s.href);
           }}
-          meta={s.kind === "search" || s.kind === "ask" || s.label === s.meta ? undefined : s.meta}
+          meta={
+            s.kind === "search" || s.kind === "ask" || s.label === s.meta || !s.meta
+              ? undefined
+              : s.meta
+          }
           aria-label={
             s.kind === "search"
               ? `Search ${s.label}, ${s.meta}`

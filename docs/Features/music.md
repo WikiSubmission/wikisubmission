@@ -24,6 +24,10 @@ sign in.
   swipe settling a column on the margin (`TrackShelf`), its heading the way to every track;
   Genres the same way, four to a column; and Artists as a row of pictures. Every artwork and
   genre tile stands inside a hairline rim (`Artwork`, `artworkEdge`).
+- Every page stands under Music's bar (`app/music/music-bar.tsx`), as the Library's do: All, Tracks
+  and Favorites as one choice, or, on a genre or an artist, the way back to Music and the page's
+  name. It ends on Music's search (`search.md`): the first artists before anything is typed, then
+  the artists named and the tracks by title, artist or genre. The app's field stands under its title.
 - /music/tracks: every track, the newest first, as a list with Play and Shuffle; the app's
   Tracks page (`TracksView`) is the same.
 - /music/<genre>: the same for one genre, with Shuffle alone beneath its featured cards and no
@@ -229,6 +233,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-16: At the owner's request, the site's Music has a bar, and its search opens the site's
+  search panel in place of a field on the page. The apps keep the field under the title, which
+  narrows the page where it stands, as a phone's own search does.
 - 2026-12-16: At the owner's request, on every platform, the featured cards stand at a card row's
   own gap (`sm`): set closer, their corners ran together and read as square. On the site a track's
   tile and an artist's picture swell under the pointer, and the artwork is lit there.

@@ -1,21 +1,11 @@
 "use client";
 
 import { isLive, siteGroups } from "@ws/site";
-import {
-  ChevronGlyph,
-  cn,
-  focusRing,
-  HStack,
-  NavLink,
-  Segmented,
-  SegmentedItem,
-  Shell,
-  Text,
-} from "@ws/ui";
+import { HStack, Segmented, SegmentedItem, Shell, Spacer } from "@ws/ui";
 import { usePathname } from "next/navigation";
-import { CommunitiesSearchField } from "../../components/communities/communities-search";
+import { BarTrail, type TrailStep } from "../../components/bar-trail";
+import { CommunitiesSearch } from "../../components/communities/communities-search";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
-import type { TrailStep } from "../../lib/communities/trail";
 
 /**
  * The two views of the communities, as addresses, named as the site map names them: the places
@@ -30,11 +20,9 @@ export const VIEWS = (siteGroups.find((g) => g.id === "community")?.links ?? [])
  * over its pages. On the two views it is the choice between them, one segmented capsule; on a
  * page beneath them (an area, a vicinity, a place) it is the way down to it, each step back a
  * link, as a site-map group's bar shows its trail: Communities, the area, the country where the
- * area holds many, the vicinity a place shares, and the page itself last, in the first ink. A
- * phone, too narrow for the whole way beside the search, shows the page alone; the pill above
- * the page's title is its way back (`TrailBack`). The communities' search ends the bar on every
- * page (`CommunitiesSearchField`), half the bar at least so its prompt stands whole, and no page
- * beneath keeps a field of its own.
+ * area holds many, the vicinity a place shares, and the page itself last, in the first ink. The
+ * trail has the bar's room (`BarTrail`), and the communities' search ends the bar on every page as
+ * a button (`CommunitiesSearch`).
  */
 export function CommunitiesBar({
   trails,
@@ -51,55 +39,24 @@ export function CommunitiesBar({
       <Shell>
         <HStack as="nav" aria-label="Communities" className="h-hit min-w-0">
           {trail ? (
-            <HStack spacing="xs" className="min-w-0">
-              {trail.map((step, i) => {
-                const last = i === trail.length - 1;
-                return (
-                  <HStack
-                    key={step.href ?? step.label}
-                    spacing="xs"
-                    // A phone shows the page alone, beside the search; a desk the whole way.
-                    className={cn("min-w-0 shrink", !last && "hidden md:flex")}
-                  >
-                    {i > 0 ? (
-                      <ChevronGlyph color="tertiary" className="hidden md:block" aria-hidden />
-                    ) : null}
-                    {last ? (
-                      <Text as="span" font="label-sm" className="truncate" aria-current="page">
-                        {step.label}
-                      </Text>
-                    ) : step.href ? (
-                      <NavLink
-                        href={step.href}
-                        font="label-sm"
-                        color="tertiary"
-                        className={cn("truncate rounded-control", focusRing)}
-                      >
-                        {step.label}
-                      </NavLink>
-                    ) : (
-                      <Text as="span" font="label-sm" color="tertiary" className="truncate">
-                        {step.label}
-                      </Text>
-                    )}
-                  </HStack>
-                );
-              })}
-            </HStack>
+            <BarTrail steps={trail} />
           ) : (
-            <Segmented aria-label="Communities">
-              {VIEWS.map((v) => (
-                <SegmentedItem
-                  key={v.href}
-                  href={v.href}
-                  selected={v.href === (selected ?? "/communities")}
-                >
-                  {v.label}
-                </SegmentedItem>
-              ))}
-            </Segmented>
+            <>
+              <Segmented aria-label="Communities">
+                {VIEWS.map((v) => (
+                  <SegmentedItem
+                    key={v.href}
+                    href={v.href}
+                    selected={v.href === (selected ?? "/communities")}
+                  >
+                    {v.label}
+                  </SegmentedItem>
+                ))}
+              </Segmented>
+              <Spacer />
+            </>
           )}
-          <CommunitiesSearchField entries={entries} />
+          <CommunitiesSearch entries={entries} />
         </HStack>
       </Shell>
     </div>

@@ -2,17 +2,15 @@
 
 import { HStack, Segmented, SegmentedItem, Shell, Spacer } from "@ws/ui";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
 import { BookmarksBarButton } from "../../components/bookmarks/bookmark-toggle";
+import { PageSearch } from "../../components/page-search";
 import { setLibraryBarSlot, useLibraryBarTaken, useLibrarySection } from "../../lib/library/place";
-import { restSearch } from "../../lib/search/open";
 import { EVERYTHING, type ScopeId } from "../../lib/search/scopes";
 
 /**
  * The Library's bar, beneath the navbar on every Library page: the whole Library and each section
  * as one segmented choice, so moving between them is a press, never a trip back through pages.
- * While it is up the site's dock waits at the foot as the Library's search, for the section in
- * view: the search lives there, not on the page. Bookmarks, which keep works too, sits at its end,
+ * Its search opens the site's on the section in view (`PageSearch`). Bookmarks, which keep works too, sits at its end,
  * outside the segments, so it stays in reach while a phone scrolls them. Once a work's title has
  * scrolled away, the work's place in its text takes the segments' room (`WorkContents`).
  */
@@ -27,9 +25,10 @@ export function LibraryBar({
   const onWork = parts[1] === "work";
   const current = onWork ? workSection : (parts[1] ?? null);
   // A section is a scope: the search beneath the bar looks in the section in view.
-  const scope: ScopeId = sections.find((s) => s.slug === current)?.slug ?? EVERYTHING;
+  const section = sections.find((s) => s.slug === current);
+  const title = section?.title;
+  const scope: ScopeId = section?.slug ?? EVERYTHING;
   const taken = useLibraryBarTaken();
-  useEffect(() => restSearch({ query: "", scope }), [scope]);
 
   return (
     <div className="bar-glass sticky top-hit z-subbar">
@@ -47,6 +46,10 @@ export function LibraryBar({
             ))}
           </Segmented>
           {taken ? null : <Spacer />}
+          <PageSearch
+            label={scope === EVERYTHING ? "Search the Library" : `Search ${title}`}
+            search={{ scope }}
+          />
           <BookmarksBarButton />
         </HStack>
       </Shell>

@@ -48,7 +48,7 @@ preview and a production preview never share their catalog.
 | --- | --- |
 | `packages/db/src/library.ts` | Shared reads: the catalog, facets, counts, gaps, visibility |
 | `packages/db/src/library-media.ts` | `LIBRARY_MEDIA`, the file types the Library keeps |
-| `apps/web/app/library/layout.tsx`, `library-bar.tsx` | The Library's bar and the dock's resting search |
+| `apps/web/app/library/layout.tsx`, `library-bar.tsx` | The Library's bar, its search and Bookmarks |
 | `shelf-tools.tsx`, `shelf-search.tsx`, `shelf-grid.tsx` | A shelf page's order, search and grid |
 | `components/library/work-card.tsx` | The four looks a work is drawn in |
 | `app/library/work/[slug]/media.tsx`, `pdf-pages.tsx`, `work-prose.tsx`, `work-contents.tsx` | A work's page: the player, the PDF reader, prose and contents |
@@ -158,8 +158,9 @@ dated after January 31, 1990, which is the community's and is added with AI off.
 
 The bar sits beneath the navbar on every Library page: All and each section as one segmented
 choice. A work's address names no section, so its page tells the bar (`work-place.tsx`,
-`lib/library/place.ts`). Search is the site's dock, resting as the Library's prompt ("Search
-Books") and opening on the section in view as its scope.
+`lib/library/place.ts`). Its search, before
+Bookmarks, is a page search (`search.md`): it opens the site's search panel with the section in
+view as its scope ("Search Books").
 
 The Library opens on the shelves drawing on the site and in the app. Below it are the sections
 as tiles in their tones, with no lines (the shelves above are the page's picture), each with how

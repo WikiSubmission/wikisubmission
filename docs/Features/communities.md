@@ -131,18 +131,16 @@ Communities bar stands beneath the navbar on every Communities page (`Communitie
 views it is the choice between them. Beneath them it is the way down to the page
 (`lib/communities/trail.ts`): an area under Communities, a vicinity under its area, a place under
 its area, its country where the area holds many (Europe, then Sweden, which has no page), and its
-vicinity where it shares one; each step back a link, the page last. A phone shows the page alone,
-beside the search. An area, a vicinity and a place also have a back pill just above the title
+vicinity where it shares one; each step back a link, the page last. It has the bar's whole room
+(`components/bar-trail.tsx`): where the way is longer than a phone's bar it scrolls sideways,
+resting on the page's own name. An area, a vicinity and a place also have a back pill just above the title
 (`trail-back.tsx`), naming the nearest step above with a page of its own, as the app's bar names
 its back button, and on a phone it is the way back. The bar ends, on every Communities page, on
-the communities' search (`CommunitiesSearchField` in
-`components/communities/communities-search.tsx`), a field prompting "Search", never narrower than
-half the bar, so the prompt stays whole on a phone beside the segments or a page's name; the
-places, vicinities and groups that match drop beneath it as the words are typed, at a menu's full
-width, since the field is narrow on a phone, each opening where it lives,
-as the app's search stands in its navigation bar. The field keeps the focus while a match is
-pressed, so the list stays under the press in Safari, which gives a pressed link no focus. No
-page beneath keeps a field of its own. The app's tab has its own navigation, so it has no bar.
+the communities' search (`CommunitiesSearch` in
+`components/communities/communities-search.tsx`), a page search (`search.md`): a button that opens
+the site's search panel on the communities alone, the first six before anything is typed, then the
+places, vicinities and groups that match, each opening where it lives. The home page's communities
+hold the same one. No page beneath keeps a field of its own. The app's tab has its own navigation, so it has no bar.
 The iOS Communities list uses the same lit town behind both views. On iOS 18 and later it fades
 as the list scrolls.
 

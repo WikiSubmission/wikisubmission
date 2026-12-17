@@ -2,11 +2,10 @@ import { EmptyState, Page, PageHeader } from "@ws/ui";
 import type { ReactNode } from "react";
 import { NOTHING_PUBLISHED } from "../../content/errors";
 import { artistsIn, genres, type Track } from "../../lib/music/catalog";
-import { MusicSearch } from "./music-search";
 import { MusicSections } from "./music-sections";
 
 /**
- * All the music: a field that finds tracks and artists, then the featured tracks, the listener's
+ * All the music: the featured tracks, the listener's
  * favorites, the genres, the artists and every track, the newest first. Music's own page, and a track's address, which is this page
  * opened on that track.
  */
@@ -30,14 +29,12 @@ export async function MusicHome({ list, children }: { list: Track[]; children?: 
     >
       {children}
       {list.length ? (
-        <MusicSearch artists={artists} tracks={list}>
-          <MusicSections
-            featured={list.filter((s) => s.featured)}
-            genres={held}
-            artists={artists}
-            tracks={list}
-          />
-        </MusicSearch>
+        <MusicSections
+          featured={list.filter((s) => s.featured)}
+          genres={held}
+          artists={artists}
+          tracks={list}
+        />
       ) : (
         <EmptyState>{NOTHING_PUBLISHED}</EmptyState>
       )}

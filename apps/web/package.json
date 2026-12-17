@@ -13,8 +13,8 @@
     "seo:check": "node scripts/seo-check.mjs"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.1",
-    "@sentry/nextjs": "11.24.0",
+    "@fontsource/inter": "^5.3.2",
+    "@sentry/nextjs": "11.27.0",
     "@supabase/ssr": "0.12.7",
     "@ws/db": "workspace:*",
     "@ws/practices": "workspace:*",

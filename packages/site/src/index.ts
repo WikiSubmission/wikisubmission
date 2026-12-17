@@ -135,9 +135,9 @@ export const site = {
   discord: "https://discord.gg/ArTXN6cwtk",
   /** The giving page, with the organization's fundraisers and records. */
   donate: "/donate",
-  appAvailability: "Available on iPhone and iPad. Coming soon to Android.",
+  appAvailability: "Available on iPhone, iPad and Android.",
   appStore: "https://apps.apple.com/app/id6444260632",
-  /** The Android app's listing, linked ahead of its release. */
+  /** The Android app's listing. */
   playStore: "https://play.google.com/store/apps/details?id=org.wikisubmission.app",
   /** What we make to install: the app, and the bot a server adds. */
   apps: "/apps",
@@ -268,7 +268,7 @@ const groups: SiteGroup[] = [
       {
         label: "Apps",
         href: site.apps,
-        description: "iPhone, iPad, and Discord. Android is coming soon.",
+        description: "iPhone, iPad, Android, and Discord.",
         status: "live",
       },
     ],

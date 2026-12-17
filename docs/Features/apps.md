@@ -1,12 +1,12 @@
 # Apps
 
-The page at `/apps` listing what we make to install: the iOS app, the upcoming Android app and the Discord bot. Update this
+The page at `/apps` listing what we make to install: the iOS app, the Android app and the Discord bot. Update this
 file in the same change that makes it stale.
 
 ## What it is
 
-The iPhone and iPad badge opens the App Store. The Android button says "Coming soon" and
-opens the app's Google Play page, which answers once the app is listed. The Discord button (`DiscordBotButton`), drawn in the Android button's shape
+The iPhone and iPad badge opens the App Store. The Android button opens the
+app's Google Play page. The Discord button (`DiscordBotButton`), drawn in the Android button's shape
 (`components/platform-badge.tsx`), adds the bot to a server.
 
 ## Where it lives
@@ -37,7 +37,8 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 
 ## Decisions
 
-- 2026-12-16: As Sarim asked, the Android button links to Google Play ahead of the listing and
-  keeps its "Coming soon" note; the dialog is gone.
+- 2026-12-16: Android is live on Google Play, so nothing on the site says "Coming soon" for it.
+- 2026-12-16: As Sarim asked, the Android button links to Google Play; the dialog is
+  gone.
 - 2026-12-14: As Sarim asked, a platform's heading carries no mark; its badge already shows it.
 - 2026-12-13: Show Android ahead of release.

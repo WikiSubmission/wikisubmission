@@ -12,7 +12,7 @@ const meta: PageMeta = {
   kind: "page",
   title: "Apps",
   description:
-    "Get WikiSubmission for iPhone and iPad or add our bot to your Discord server. The Android app is coming soon.",
+    "Get WikiSubmission for iPhone, iPad and Android, or add our bot to your Discord server.",
   path: site.apps,
   image: { kind: "apps" },
   imageAlt: "The app on iPad and iPhone",

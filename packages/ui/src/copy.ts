@@ -37,6 +37,7 @@ export const UI_COPY = {
   closeOne: (what: string) => `Close ${what}`,
   backTo: (what: string) => `Back to ${what}`,
   verse: (key: string) => `Verse ${key}`,
+  verseInSura: (key: string) => `Verse ${key}, open in its sura in a new tab`,
   appendix: (n: number) => `Appendix ${n}`,
   introduction: "Introduction",
   send: "Send",

@@ -1253,6 +1253,32 @@
     translate: none;
   }
   /*
+   * The key of a verse shown out of its sura, a link to its place there. Its arrow shows as the
+   * actions across from it do, and holds its room while hidden.
+   */
+  .verse-card-key {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing-xs) / 2);
+    min-height: var(--spacing-hit-sm);
+    transition: color var(--duration-fast);
+  }
+  .verse-card-key > svg {
+    width: calc(var(--spacing-icon-sm) * 0.75);
+    height: calc(var(--spacing-icon-sm) * 0.75);
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .verse-card:hover .verse-card-key > svg,
+  .verse-card:focus-within .verse-card-key > svg {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .verse-card-key > svg {
+      opacity: 1;
+    }
+  }
+  /*
    * While verses are being chosen, the card is the target and its choice shows on the whole card,
    * marked as a recited verse is: a verse's card, a verse found by a search, a verse in a list. Its text is not selected by the presses that choose it.
    */
@@ -1982,9 +2008,9 @@
     padding-inline: var(--spacing-md);
   }
   /*
-   * A page that is found through rather than read (`data-sheet-wide`, a search's results) takes the
-   * bar's own width and margins in place of the reading column's, so it starts at the leading edge
-   * the bar does.
+   * A page that is found through rather than read (`data-sheet-wide`: a search's results, the Daily
+   * reading's calendar and card) takes the bar's own width and margins in place of the reading
+   * column's, so it starts at the leading edge the bar does.
    */
   .page-sheet[data-presentation="page"] .page-sheet-content:has([data-sheet-wide]) {
     max-width: calc(var(--container-max-width) + var(--spacing-page-margin) * 2);

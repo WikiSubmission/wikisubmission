@@ -458,6 +458,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a verse shown out of its sura on the site (its own sheet,
+  its related verses, a root's verses, Learn) has its key as a link to the verse in its sura, in
+  a new tab (`contextHref` on `Verse`). The apps have no tabs and keep Read in Sura.
 - 2026-12-16: At the owner's request, the verse a link lands on is washed for a moment and let go,
   in Verses and in Reading, as the iOS app does; the wash had stayed for as long as the address
   named the verse. The address keeps the verse, so a reload lands on it again.

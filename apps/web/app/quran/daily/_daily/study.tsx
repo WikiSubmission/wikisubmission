@@ -69,9 +69,13 @@ export function StudySheet({
         if (open) leave.current();
       }}
       // A press on the scrim around the sheet closes it; Escape does from the keyboard (onCancel).
-      // A verse followed closes it too, so the sheet the reader raises for it is not beneath it.
+      // A verse followed closes it too, so the sheet the reader raises for it is not beneath it; one
+      // opened in a new tab leaves the read where it was.
       onClick={(e) => {
-        if (e.target === e.currentTarget || (e.target as Element).closest("a[href]"))
+        if (
+          e.target === e.currentTarget ||
+          (e.target as Element).closest('a[href]:not([target="_blank"])')
+        )
           leave.current();
       }}
     >

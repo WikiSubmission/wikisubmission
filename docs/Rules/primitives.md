@@ -131,7 +131,10 @@ The words are SwiftUI's wherever SwiftUI has one.
   `surface="card"` is the reference register: a card's glass without the blur (`card-flat`), since a
   sura stands hundreds of them, headed by the full key on a row of its own whose trailing end holds the verse's
   `actions` (GlyphButtons, and a quiet GlyphLink to the verse's sheet), its subtitle above the
-  shape. The actions are the card's only controls; its text reads and selects as text, so it
+  shape. A card that shows its verse out of the sura (Learn, a flashcard, a verse's or a root's
+  sheet) takes `contextHref`: the key is then a link to the verse in its sura, in a new tab, its
+  arrow after it while the card is hovered and always on a touch screen. Otherwise the actions
+  are the card's only controls; its text reads and selects as text, so it
   holds still under the pointer. Live is the wash over the glass. `words` sets a WordRow above
   the translation, whose words stay their own buttons above the card's link; `anchor={false}`
   leaves the key as an id to the verse on the page when the verse is quoted in a sheet over it.

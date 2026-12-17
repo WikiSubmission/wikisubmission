@@ -46,7 +46,7 @@ export default async function DailyDayPage({ params, searchParams }: Props) {
   return (
     <QuranFrame state={state} place={{ kind: "document", title: DAILY.title }}>
       <JsonLd page={describe(day)} />
-      <Shell className="pb-lg">
+      <Shell className="pb-lg" data-sheet-wide="">
         <VStack spacing="md">
           {/* The sheet's bar names the page; the heading stays for a screen reader. */}
           <Text as="h1" font="title" className="sr-only">

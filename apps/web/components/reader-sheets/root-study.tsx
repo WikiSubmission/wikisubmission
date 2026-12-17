@@ -28,7 +28,7 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 import { ABOUT_VERSE } from "../../content/quran";
 import { count, plural } from "../../lib/format";
 import { browserQuran } from "../../lib/quran/browser";
-import { type ReaderState, raise, withStack } from "../../lib/reader/href";
+import { type ReaderState, raise, verseHref, withStack } from "../../lib/reader/href";
 import { currentStack } from "../../lib/reader/overlay";
 import type { Overlay } from "../../lib/reader/params";
 import { useAsync } from "../../lib/use-async";
@@ -70,6 +70,7 @@ function RootVerseCard({ v, state }: { v: RootVerse; state: ReaderState }) {
   return (
     <Verse
       surface="card"
+      contextHref={verseHref(state, v.chapter, v.verse)}
       verseKey={v.key}
       anchor={false}
       number={v.key}

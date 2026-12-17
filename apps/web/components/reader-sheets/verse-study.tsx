@@ -28,7 +28,7 @@ import { aiConfigured } from "../../lib/ai";
 import { beginVerseChat } from "../../lib/ai/chat-session";
 import { verseBookmark } from "../../lib/bookmarks";
 import { browserQuran } from "../../lib/quran/browser";
-import { type ReaderState, raise, searchHref, withStack } from "../../lib/reader/href";
+import { type ReaderState, raise, searchHref, verseHref, withStack } from "../../lib/reader/href";
 import { currentStack, useOverlay } from "../../lib/reader/overlay";
 import { verseCopy } from "../../lib/reader/selection";
 import { verseView } from "../../lib/reader/verse-view";
@@ -202,6 +202,7 @@ export function VerseStudy({
               {...view}
               anchor={false}
               surface="card"
+              contextHref={verseHref(state, chapter, verse)}
               number={v.verse}
               footnoteMark={FOOTNOTE_MARK}
               arabicWords={<ArabicLine chapter={chapter} verse={verse} words={words} />}

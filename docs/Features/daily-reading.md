@@ -253,6 +253,10 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the site's page takes the bar's width and margins
+  (`data-sheet-wide`), so the day starts under the navbar's mark, and a verse's key in Learn and
+  under a flashcard opens it in its sura in a new tab, leaving the sheet or deck as it was. The
+  apps have no tabs: there a tap on the verse opens its own sheet, whose Read in Sura goes there.
 - 2026-12-14: As Sarim asked, finishing the flashcards goes to the day's reading on all three
   platforms; Close still returns where the deck rose.
 - 2026-12-14: As Sarim asked, a card's back starts at its head on the site as in the app, a

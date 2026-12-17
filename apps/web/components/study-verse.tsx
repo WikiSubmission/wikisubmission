@@ -7,7 +7,7 @@ import { ABOUT_VERSE } from "../content/quran";
 import { verseBookmark } from "../lib/bookmarks";
 import { keyOf } from "../lib/daily";
 import { browserQuran } from "../lib/quran/browser";
-import { plainState, type ReaderState } from "../lib/reader/href";
+import { plainState, type ReaderState, verseHref } from "../lib/reader/href";
 import { verseCopy } from "../lib/reader/selection";
 import { verseView } from "../lib/reader/verse-view";
 import { preload, useAsync } from "../lib/use-async";
@@ -53,7 +53,8 @@ export function readVersesAhead(keys: readonly string[], state: ReaderState = pl
  * own sheet among its actions (`about`). A card's verse quotes no words, so the deck reads its
  * verses ahead (`readVersesAhead`) rather than open them as bare keys. Compact, it is the key and the translation alone, the
  * info glyph its one action, for verses set side by side to compare (a verse sheet's related
- * verses): the rest is a tap away on the verse's own sheet.
+ * verses): the rest is a tap away on the verse's own sheet. Its key opens the verse in its sura, in
+ * a new tab, since the card shows it alone.
  */
 export function StudyVerse({
   verseKey,
@@ -77,6 +78,7 @@ export function StudyVerse({
   const r = verseRead(verseKey, state);
   const read = useAsync(r?.key ?? null, async () => (r ? r.read() : null));
   const v = read.state === "done" ? read.value : null;
+  const inSura = at ? verseHref(state, at.chapter, at.verse) : undefined;
   const info = about ? (
     <GlyphLink href={about} aria-label={ABOUT_VERSE.label(verseKey)} title={ABOUT_VERSE.title}>
       <InfoGlyph />
@@ -88,6 +90,7 @@ export function StudyVerse({
         <Verse
           surface="card"
           anchor={false}
+          contextHref={inSura}
           verseKey={v.key}
           number={v.verse}
           text={v.text}
@@ -100,6 +103,7 @@ export function StudyVerse({
           {...verseView(v, state)}
           surface="card"
           anchor={false}
+          contextHref={inSura}
           number={v.verse}
           footnoteMark={FOOTNOTE_MARK}
           showArabic={state.arabic}
@@ -116,6 +120,7 @@ export function StudyVerse({
         <Verse
           surface="card"
           anchor={false}
+          contextHref={inSura}
           verseKey={verseKey}
           number={at?.verse ?? 0}
           text={quoted}

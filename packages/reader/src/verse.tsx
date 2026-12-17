@@ -1,4 +1,4 @@
-import { cn, focusRing, Text, UI_COPY } from "@ws/ui";
+import { ArrowOutGlyph, cn, focusRing, Text, UI_COPY } from "@ws/ui";
 import { type CSSProperties, Fragment, type ReactNode } from "react";
 import { chapterOf } from "./book.ts";
 import { GlossScope, GlossText } from "./gloss.tsx";
@@ -57,6 +57,12 @@ interface VerseProps {
   anchor?: boolean | undefined;
   /** Where the number in the margin links, on the plain surface. A card's links are its actions. */
   href?: string | undefined;
+  /**
+   * On a card that shows the verse out of its sura: where it stands in the sura. The key becomes a
+   * link there, opened in a new tab so what quotes the verse stays, with an arrow after it while
+   * the card is hovered. Leave it out where the sura is already around the card.
+   */
+  contextHref?: string | undefined;
   /**
    * "card" is the reference register: the verse on a soft shape of the inset tone, its full key on
    * a row of its own; "plain" sits on the page with its number in the margin.
@@ -124,8 +130,8 @@ function NoteBody({
  * (`.verse-landed`), plain or on a card. Plain, it sits on the page. On a card, the subtitle sits
  * above a soft borderless shape and the footnotes beneath it, on the page in line with its text;
  * the verse's full key heads it on a row with its actions, which are the card's only controls (an
- * info glyph among them opens the verse's sheet). The rest of the card is
- * text, to read and to select.
+ * info glyph among them opens the verse's sheet), but for the key itself where the verse stands
+ * out of its sura (`contextHref`). The rest of the card is text, to read and to select.
  */
 export function Verse({
   verseKey,
@@ -146,6 +152,7 @@ export function Verse({
   live,
   anchor = true,
   href,
+  contextHref,
   surface = "plain",
   actions,
   words,
@@ -327,7 +334,24 @@ export function Verse({
               )}
             />
             <div className="verse-card-head" dir="ltr">
-              <span className="text-subhead text-ink-2 tabular-nums">{verseKey}</span>
+              {contextHref ? (
+                <a
+                  href={contextHref}
+                  target="_blank"
+                  rel="noopener"
+                  className={cn(
+                    "verse-card-key text-subhead rounded-control text-ink-2 tabular-nums hover:text-accent",
+                    focusRing,
+                  )}
+                  aria-label={UI_COPY.verseInSura(verseKey)}
+                  title={UI_COPY.openInNewTab}
+                >
+                  {verseKey}
+                  <ArrowOutGlyph aria-hidden />
+                </a>
+              ) : (
+                <span className="text-subhead text-ink-2 tabular-nums">{verseKey}</span>
+              )}
               {actions ? <div className="verse-card-actions">{actions}</div> : null}
             </div>
             {body}

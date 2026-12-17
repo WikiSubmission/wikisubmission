@@ -42,7 +42,7 @@ export default async function External() {
       {claude ? (
         <Group id="claude" title="Anthropic">
           <VStack spacing="md">
-            <UsageSection provider="claude" detail />
+            <UsageSection provider="claude" />
             {typeof claudeKeyList === "string" ? (
               <ReadFailed>{claudeKeyList}</ReadFailed>
             ) : (
@@ -79,7 +79,7 @@ export default async function External() {
       {openai ? (
         <Group id="openai" title="OpenAI">
           <VStack spacing="md">
-            <UsageSection provider="openai" detail />
+            <UsageSection provider="openai" />
             {typeof openAiKeyList === "string" ? (
               <ReadFailed>{openAiKeyList}</ReadFailed>
             ) : (

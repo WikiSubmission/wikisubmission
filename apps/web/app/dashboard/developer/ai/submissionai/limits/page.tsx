@@ -1,6 +1,8 @@
+import { atLeast } from "@ws/db";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { limitsHref } from "../../links";
+import { LimitsView } from "../limits-view";
 
 export const metadata = pageMeta({
   kind: "page",
@@ -11,8 +13,7 @@ export const metadata = pageMeta({
   index: false,
 });
 
-/** SubmissionAI's Limits view; its layout draws the view as the base, so the page itself is empty. */
 export default async function LimitsPage() {
-  await requireTool("submissionai", limitsHref);
-  return null;
+  const { tool, viewer } = await requireTool("submissionai", limitsHref);
+  return <LimitsView editable={atLeast(viewer.role, tool.changes ?? tool.minimum)} />;
 }

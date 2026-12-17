@@ -279,6 +279,9 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   releases it by request id (`finish_ai_chat`). A request counts once Claude takes it: earlier
   failures, a busy Claude and a refused request refund it, and stopping or failing after Claude
   took it still counts. Invalid input spends nothing.
+  The service tracks guest and signed-in answers separately on the same daily row. A refund
+  applies once to the matching lease and its original UTC day. Usage shows earlier totals
+  without guessing who asked. The counters add no identifiers or chat text.
 - **Managing allowances.** Developer > AI > SubmissionAI > Limits edits `ai_limits`, every edit
   in `content_changes`. An admin edits them (`save_ai_limits`); developers read them and reset
   allowances. Without a saved row, `ai_limit_settings` returns the defaults.

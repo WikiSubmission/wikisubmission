@@ -180,7 +180,7 @@ export function Table({
         {!rows.length && empty ? (
           <EmptyState action={emptyAction}>{empty}</EmptyState>
         ) : (
-          <div className="records-panel card-surface card-flat">
+          <div className="records-panel scroll-quiet card-surface card-flat">
             <table aria-label={label} className="records">
               {head && rows.length ? (
                 <thead>
@@ -415,7 +415,10 @@ export interface FactsProps extends Omit<ComponentProps<"div">, "children"> {
 export function Facts({ label, className, children, ...rest }: FactsProps) {
   return (
     // The column's full width, as a Table's (above).
-    <div className={cn("records-panel card-surface card-flat w-full min-w-0", className)} {...rest}>
+    <div
+      className={cn("records-panel scroll-quiet card-surface card-flat w-full min-w-0", className)}
+      {...rest}
+    >
       <table aria-label={label} className="records records-facts">
         <tbody>{children}</tbody>
       </table>
@@ -510,7 +513,7 @@ export function Fact<T extends ElementType = "a">({
           scrolls && "records-scrolls",
         )}
       >
-        <span className="flex min-w-0 items-center wrap-anywhere">
+        <span className="scroll-quiet flex min-w-0 items-center wrap-anywhere">
           {href ? (
             <Tag href={href} className="records-link" {...rest}>
               {children}

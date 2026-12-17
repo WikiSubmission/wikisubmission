@@ -1,6 +1,6 @@
-import { pageMeta } from "../../../../../../lib/meta/page-meta";
-import { requireTool } from "../../../../_frame/access";
-import { indexingHref } from "../../links";
+import { pageMeta } from "../../../../../../../lib/meta/page-meta";
+import { requireTool } from "../../../../../_frame/access";
+import { indexingHref } from "../../../links";
 
 export const metadata = pageMeta({
   kind: "page",

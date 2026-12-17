@@ -10,5 +10,9 @@ import { PageLoading } from "../../components/page-loading";
 export default function Loading() {
   const inSheet = useInPageSheet();
   if (inSheet) return <PageSheetProgress />;
-  return <PageLoading screen={false} />;
+  return (
+    <div className="dashboard-scroll">
+      <PageLoading screen={false} />
+    </div>
+  );
 }

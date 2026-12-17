@@ -11,7 +11,6 @@ import {
   MeasureTiles,
   Spacer,
   Text,
-  TrendLine,
   VStack,
 } from "@ws/ui";
 import type { Viewer } from "../../../lib/auth/server";
@@ -25,10 +24,12 @@ import {
   toolsFor,
 } from "../../../lib/dashboard/tools";
 import { plural } from "../../../lib/format";
+import { DashboardBody, DashboardHeader, groupIntro } from "./dashboard-header";
+import { DashboardTrend } from "./dashboard-trend";
 import { NeedList } from "./need-list";
 import { OverviewFigure } from "./overview-figure";
 import { type Insight, type OverviewState, overviewState } from "./overview-reads";
-import { OverviewGroups, OverviewSwitcher } from "./overview-switcher";
+import { OverviewSwitcher } from "./overview-switcher";
 import { Group, TabMain } from "./tab-page";
 import { TrendCard } from "./trend-card";
 
@@ -48,51 +49,52 @@ export async function OverviewPage({
   only?: DashboardGroupId;
 }) {
   const groups = dashboardGroupsFor(viewer);
-  const state = await overviewState(viewer);
+  const state = await overviewState(viewer, only);
   const shown = only ? groups.filter((group) => group.id === only) : groups;
   const needs = only ? state.needs.filter((need) => need.group === only) : state.needs;
   const title = only ? (shown[0]?.title ?? OVERVIEW.title) : OVERVIEW.title;
   return (
     <TabMain>
-      <VStack spacing="md" className="flex-1">
-        <Breadcrumbs
-          heading
-          items={
-            only
-              ? [{ label: OVERVIEW.title, href: OVERVIEW.href }, { label: title }]
-              : [{ label: title }]
-          }
-        />
-        {only ? (
-          <OverviewGroups>
+      {only ? (
+        <>
+          <DashboardHeader
+            heading={
+              <Breadcrumbs
+                heading="hero"
+                items={[{ label: OVERVIEW.title, href: OVERVIEW.href }, { label: title }]}
+              />
+            }
+            lede={groupIntro[only]}
+          />
+          <DashboardBody>
             <Attention needs={needs} />
             {shown.map((group) => (
               <Group key={group.id} id={`overview-${group.id}`} title="Sections">
                 <GroupBody group={group} state={state} viewer={viewer} />
               </Group>
             ))}
-          </OverviewGroups>
-        ) : (
-          <OverviewSwitcher
-            allNeeds={needs.length ? <Attention needs={needs} /> : null}
-            groups={shown.map((group) => {
-              const groupNeeds = needs.filter((need) => need.group === group.id);
-              return {
-                id: group.id,
-                title: group.title,
-                needs: groupNeeds.length ? (
-                  <Attention id={`overview-needs-${group.id}`} needs={groupNeeds} />
-                ) : null,
-                content: (
-                  <Group key={group.id} id={`overview-${group.id}`} title={group.title}>
-                    <GroupBody group={group} state={state} viewer={viewer} />
-                  </Group>
-                ),
-              };
-            })}
-          />
-        )}
-      </VStack>
+          </DashboardBody>
+        </>
+      ) : (
+        <OverviewSwitcher
+          allNeeds={needs.length ? <Attention needs={needs} /> : null}
+          groups={shown.map((group) => {
+            const groupNeeds = needs.filter((need) => need.group === group.id);
+            return {
+              id: group.id,
+              title: group.title,
+              needs: groupNeeds.length ? (
+                <Attention id={`overview-needs-${group.id}`} needs={groupNeeds} />
+              ) : null,
+              content: (
+                <Group key={group.id} id={`overview-${group.id}`} title={group.title}>
+                  <GroupBody group={group} state={state} viewer={viewer} />
+                </Group>
+              ),
+            };
+          })}
+        />
+      )}
     </TabMain>
   );
 }
@@ -140,7 +142,12 @@ function GroupBody({
       {charted.length ? (
         <Grid cols={2} base={1}>
           {charted.map((tab) => (
-            <SectionChart key={tab.id} tab={tab} insight={state.insights[tab.id]} />
+            <SectionChart
+              key={tab.id}
+              tab={tab}
+              href={toolsFor(viewer, tab.id)[0]?.href ?? tab.href}
+              insight={state.insights[tab.id]}
+            />
           ))}
         </Grid>
       ) : null}
@@ -150,7 +157,11 @@ function GroupBody({
             const Glyph = GLYPH[tab.glyph];
             const pages = toolsFor(viewer, tab.id);
             return (
-              <CardLink key={tab.id} href={tab.href} className="flex min-w-0 items-center gap-sm">
+              <CardLink
+                key={tab.id}
+                href={pages[0]?.href ?? tab.href}
+                className="flex min-w-0 items-center gap-sm"
+              >
                 <Glyph aria-hidden />
                 <span className="flex min-w-0 flex-1 flex-col gap-xs">
                   <Text as="span" font="label">
@@ -175,7 +186,15 @@ function GroupBody({
 /**
  * One section with something to show: a figure and a preview of its data, linked to the section.
  */
-function SectionChart({ tab, insight }: { tab: Tab; insight: Insight | undefined }) {
+function SectionChart({
+  tab,
+  href,
+  insight,
+}: {
+  tab: Tab;
+  href: string;
+  insight: Insight | undefined;
+}) {
   const Glyph = GLYPH[tab.glyph];
   if (!insight) return null;
   if (
@@ -186,18 +205,18 @@ function SectionChart({ tab, insight }: { tab: Tab; insight: Insight | undefined
   ) {
     return (
       <TrendCard
+        href={href}
         tab={tab}
         value={insight.value}
         note={insight.note}
         label={insight.label}
         bars={insight.bars}
-        {...(insight.baseline !== undefined ? { baseline: insight.baseline } : {})}
       />
     );
   }
   return (
     <CardLink
-      href={tab.href}
+      href={href}
       aria-label={`${tab.title}: ${insight.value}, ${insight.note}`}
       className="flex min-w-0 flex-col gap-md"
     >
@@ -238,7 +257,7 @@ function SectionChart({ tab, insight }: { tab: Tab; insight: Insight | undefined
         ) : tab.id === "communities" ? (
           <MeasurePreview label={insight.label} bars={insight.bars} />
         ) : (
-          <TrendLine label={insight.label} bars={insight.bars} />
+          <DashboardTrend label={insight.label} bars={insight.bars} />
         )}
       </div>
     </CardLink>

@@ -1,39 +1,24 @@
 "use client";
 
 import { Segmented, SegmentedItem, VStack } from "@ws/ui";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { toolById } from "../../../../../lib/dashboard/tools";
-import { useBaseView } from "../../../_frame/record-sheet";
-import { indexingHref, limitsHref, promptsHref, submissionAiViews, usageHref } from "../links";
+import { indexingHref, limitsHref, promptsHref, shelvesHref, usageHref } from "../links";
 
 const VIEWS = [
-  { href: toolById("submissionai").href, label: "Shelves" },
-  { href: usageHref, label: "Usage" },
+  { href: toolById("submissionai").href, label: "Usage" },
+  { href: shelvesHref, label: "Shelves" },
   { href: indexingHref, label: "Indexing" },
   { href: promptsHref, label: "Prompts" },
   { href: limitsHref, label: "Limits" },
 ] as const;
 
-/**
- * SubmissionAI's five views in a segmented capsule at the regular size, so all five fit a phone, each view
- * an address. Shelves is what the assistant answers from and how much each shelf counts; Usage
- * how much it is asked, by day and by account; Indexing the hourly runs, the readers and what could not be read; Prompts what the assistant
- * is told; Limits the allowances, the ceilings and the resets. A record's sheet rises over the view it was opened from, which stays chosen beneath.
- */
-export function SubmissionAiViews({
-  shelves,
-  usage,
-  indexing,
-  prompts,
-  limits,
-}: {
-  shelves: ReactNode;
-  usage: ReactNode;
-  indexing: ReactNode;
-  prompts: ReactNode;
-  limits: ReactNode;
-}) {
-  const view = useBaseView(VIEWS[0].href, submissionAiViews);
+/** Each page loads its own data. Sources, documents and runs belong to Indexing. */
+export function SubmissionAiViews({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const view =
+    path === usageHref ? VIEWS[0].href : (VIEWS.find((v) => v.href === path)?.href ?? indexingHref);
   return (
     <VStack spacing="lg">
       <Segmented aria-label="SubmissionAI" className="self-start">
@@ -43,15 +28,7 @@ export function SubmissionAiViews({
           </SegmentedItem>
         ))}
       </Segmented>
-      {view === usageHref
-        ? usage
-        : view === indexingHref
-          ? indexing
-          : view === promptsHref
-            ? prompts
-            : view === limitsHref
-              ? limits
-              : shelves}
+      {children}
     </VStack>
   );
 }

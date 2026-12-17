@@ -90,12 +90,26 @@ begin
   if (select answers from public.ai_service_usage where day = (now() at time zone 'UTC')::date) <> 1 then
     raise exception 'an admitted chat did not take the service''s answer';
   end if;
+  if not exists (select 1 from public.ai_service_usage where day = (now() at time zone 'UTC')::date
+      and guest_answers = 1 and member_answers = 0) then raise exception 'guest split failed'; end if;
   perform public.finish_ai_chat('guest:check-service', request_id, true);
+  if not exists (select 1 from public.ai_service_usage where day = (now() at time zone 'UTC')::date
+      and guest_answers = 0 and member_answers = 0) then raise exception 'guest refund failed'; end if;
   if (select answers from public.ai_service_usage where day = (now() at time zone 'UTC')::date) <> 0
     or (select messages from public.ai_chat_usage where subject = 'guest:check-service') <> 0 then
     raise exception 'a refund did not give back the reader''s and the service''s answer';
   end if;
   execute 'reset role';
+  update public.ai_chat_usage set messages = 0, burst_tokens = 2 where subject = task_subject;
+  execute 'set local role service_role';
+  request_id := gen_random_uuid();
+  perform public.reserve_ai_chat(task_subject, member_id, false, request_id);
+  perform public.finish_ai_chat(task_subject, request_id, false);
+  perform public.finish_ai_chat(task_subject, request_id, true);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', developer_id, 'role', 'authenticated')::text, true);
+  if not exists (select 1 from public.ai_usage_days(1) where answers = 1 and guest_answers = 0
+      and member_answers = 1) then raise exception 'member split or repeated refund failed'; end if;
   update public.ai_limits set service_answers = 0 where id = 'default';
   execute 'set local role service_role';
   r := public.reserve_ai_chat('guest:check-service', null, false, gen_random_uuid());

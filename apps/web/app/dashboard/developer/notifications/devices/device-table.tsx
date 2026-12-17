@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip, ChipGroup, HStack, Pill, Table, TableRow, TextLink, VStack } from "@ws/ui";
+import { HStack, Pill, Select, Table, TableRow, TextLink, VStack } from "@ws/ui";
 import { useState } from "react";
 import { count as n } from "../../../../../lib/format";
 import { DashboardSearch } from "../../../_frame/dashboard-search";
@@ -23,7 +23,7 @@ const STANDINGS: ReadonlyArray<{ id: Standing; label: string }> = [
   { id: "refused", label: "Refused" },
 ];
 
-/** A device that is on has no standing: it draws no pill and is in neither State chip. */
+/** A device that is on has no standing: it draws no pill and is in neither status filter. */
 const standingOf = (d: DeviceRow): Standing | null =>
   d.disabled_at ? "refused" : d.enabled ? null : "off";
 
@@ -38,7 +38,7 @@ interface Order {
  * turned off or refused, each with how many), and ordered by a column's heading. Each device says
  * its kind and, when it is not taking notifications, its state beside its name, so neither needs a
  * column. Everything works on the rows already loaded, which the footer says are only the latest
- * when more exist. `kinds` are the kinds a device may be, in the order their chips stand; `cap` is
+ * when more exist. `kinds` are the kinds a device may be, in the order they appear; `cap` is
  * how many rows the read stops at.
  */
 export function DeviceTable({
@@ -52,6 +52,7 @@ export function DeviceTable({
 }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<string | null>(null);
+  const [owner, setOwner] = useState("");
   const [standing, setStanding] = useState<Standing | null>(null);
   const [order, setOrder] = useState<Order>({ by: "seen", up: false });
   const needle = query.trim().toLowerCase();
@@ -63,6 +64,7 @@ export function DeviceTable({
   const shown = rows
     .filter(
       (d) =>
+        (!owner || (owner === "guest" ? !d.user_id : !!d.user_id)) &&
         (!kind || d.kind === kind) &&
         (!standing || standingOf(d) === standing) &&
         (!needle ||
@@ -95,30 +97,47 @@ export function DeviceTable({
                 aria-label="Find a device by name or owner"
               />
             </HStack>
-            <ChipGroup label="Kind" visibleLabel>
-              {kinds.map((k) => (
-                <Chip
-                  key={k.id}
-                  selected={kind === k.id}
-                  count={n(rows.filter((d) => d.kind === k.id).length)}
-                  onClick={() => setKind(kind === k.id ? null : k.id)}
-                >
-                  {k.label}
-                </Chip>
-              ))}
-            </ChipGroup>
-            <ChipGroup label="State" visibleLabel>
-              {STANDINGS.map((s) => (
-                <Chip
-                  key={s.id}
-                  selected={standing === s.id}
-                  count={n(rows.filter((d) => standingOf(d) === s.id).length)}
-                  onClick={() => setStanding(standing === s.id ? null : s.id)}
-                >
-                  {s.label}
-                </Chip>
-              ))}
-            </ChipGroup>
+            <HStack wrap spacing="sm">
+              <Select
+                aria-label="Account link"
+                value={owner}
+                onChange={(e) => setOwner(e.currentTarget.value)}
+              >
+                <option value="">All devices</option>
+                <option value="guest">
+                  Guest ({n(rows.filter((d) => d.user_id === null).length)})
+                </option>
+                <option value="account">
+                  Account linked ({n(rows.filter((d) => d.user_id).length)})
+                </option>
+              </Select>
+              <Select
+                aria-label="Device type"
+                value={kind ?? ""}
+                onChange={(e) => setKind(e.currentTarget.value || null)}
+              >
+                <option value="">All types</option>
+                {kinds.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.label} ({n(rows.filter((d) => d.kind === k.id).length)})
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label="Notification status"
+                value={standing ?? ""}
+                onChange={(e) =>
+                  setStanding(STANDINGS.find((s) => s.id === e.currentTarget.value)?.id ?? null)
+                }
+              >
+                <option value="">All statuses</option>
+                {STANDINGS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label} ({n(rows.filter((d) => standingOf(d) === s.id).length)})
+                  </option>
+                ))}
+              </Select>
+            </HStack>
           </VStack>
         ) : undefined
       }

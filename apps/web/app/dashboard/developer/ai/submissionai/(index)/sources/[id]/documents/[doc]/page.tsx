@@ -1,16 +1,16 @@
 import { atLeast, isUuid } from "@ws/db";
 import { Fact, Facts, TextLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
-import { authClient } from "../../../../../../../../../lib/auth/server";
-import { pageMeta } from "../../../../../../../../../lib/meta/page-meta";
-import { everyRow } from "../../../../../../../../../lib/rows";
-import { requireTool } from "../../../../../../../_frame/access";
-import { LiveSwitch } from "../../../../../../../_frame/live-switch";
-import { When } from "../../../../../../../_frame/local-time";
-import { SheetTitle } from "../../../../../../../_frame/sheet-frame";
-import { Group } from "../../../../../../../_frame/tab-page";
-import { setDocumentEnabled } from "../../../../../actions";
-import { documentHref, sourceHref } from "../../../../../links";
+import { authClient } from "../../../../../../../../../../lib/auth/server";
+import { pageMeta } from "../../../../../../../../../../lib/meta/page-meta";
+import { everyRow } from "../../../../../../../../../../lib/rows";
+import { requireTool } from "../../../../../../../../_frame/access";
+import { LiveSwitch } from "../../../../../../../../_frame/live-switch";
+import { When } from "../../../../../../../../_frame/local-time";
+import { SheetTitle } from "../../../../../../../../_frame/sheet-frame";
+import { Group } from "../../../../../../../../_frame/tab-page";
+import { setDocumentEnabled } from "../../../../../../actions";
+import { documentHref, sourceHref } from "../../../../../../links";
 import { PassageTable } from "./passage-table";
 
 type Params = { params: Promise<{ id: string; doc: string }> };

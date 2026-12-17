@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useId } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { LinkElement, type LinkElementProps } from "./link.tsx";
+import { LiquidGlass } from "./liquid-glass.tsx";
 import { Text } from "./text.tsx";
 
 /**
@@ -46,6 +47,7 @@ export interface SidebarLinkProps extends Omit<LinkElementProps, "as" | "childre
   children: ReactNode;
   /** The glyph that names the place. */
   leading?: ReactNode;
+  accessory?: ReactNode;
   /** The exact page on screen, drawn on the fill. */
   current?: boolean;
 }
@@ -57,26 +59,40 @@ export interface SidebarLinkProps extends Omit<LinkElementProps, "as" | "childre
 export function SidebarLink({
   children,
   leading,
+  accessory,
   current = false,
   className,
   ...rest
 }: SidebarLinkProps) {
   return (
-    <Text
-      as={LinkElement}
-      {...rest}
-      font="label-sm"
-      color={current ? "primary" : "secondary"}
-      aria-current={current ? "page" : undefined}
+    <div
       className={cn(
-        "flex min-h-hit-sm w-full items-center gap-sm rounded-control px-sm hover:bg-hover",
-        current && "bg-fill",
-        focusRing,
-        className,
+        "relative flex min-w-0 items-center rounded-pill",
+        current ? "bg-fill" : "hover:bg-hover has-aria-expanded:bg-hover",
       )}
     >
-      {leading ? <span className="flex w-icon-md shrink-0 items-center">{leading}</span> : null}
-      <span className="min-w-0 truncate">{children}</span>
-    </Text>
+      {current ? <LiquidGlass kind="still" /> : null}
+      <Text
+        as={LinkElement}
+        {...rest}
+        font="label-sm"
+        color={current ? "primary" : "secondary"}
+        aria-current={current ? "page" : undefined}
+        className={cn(
+          "flex min-h-hit-sm min-w-0 flex-1 items-center gap-sm rounded-pill px-sm",
+          accessory && "pe-0",
+          focusRing,
+          className,
+        )}
+      >
+        {leading ? (
+          <span className={cn("flex w-icon-md shrink-0 items-center", current && "text-accent")}>
+            {leading}
+          </span>
+        ) : null}
+        <span className="min-w-0 truncate">{children}</span>
+      </Text>
+      {accessory}
+    </div>
   );
 }

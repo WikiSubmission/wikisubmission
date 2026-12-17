@@ -30,7 +30,7 @@ export function appActivity(rows: AppActivity, platform: keyof typeof PLATFORMS 
       label: dayOf(row.day),
       value,
       text: plural(value, "active install", "active installs"),
-      detail: `${count(row.signed_out)} signed out, ${count(row.signed_in)} signed in, ${count(row.returning_installs)} returning`,
+      detail: `${count(row.signed_out)} guest, ${count(row.signed_in)} signed in, ${count(row.returning_installs)} returning`,
       tone: value ? "accent" : "quiet",
     };
   });

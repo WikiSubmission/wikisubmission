@@ -30,8 +30,9 @@ Each section has a glyph no other section has.
 - The sidebar, on a desk, is one flat column beneath the site navbar: the Overview, then each
   group's name, which opens that group's overview, and each section a row beneath. It holds its
   place while the panel scrolls (the site's footer is left off dashboard addresses), never opens
-  or shifts under the pointer, and scrolls when it outgrows the window. A section with several pages has a menu beside its name. It links directly to
-  the pages the viewer can open. The panel keeps its page switcher.
+  or shifts under the pointer, and scrolls when it outgrows the window. A section with several pages has a menu at the trailing edge of its row. It links directly to
+  the pages the viewer can open. The panel keeps its page switcher. The sidebar scrolls
+  vertically inside a frosted card. The active row and its menu share a glass capsule.
 - On a phone, the bar names the dashboard and the current section. The picker opens a
   sheet with the same groups, each overview named for its group.
 - People with work sections can use Find a page in the sidebar or phone sheet. It matches
@@ -40,14 +41,15 @@ Each section has a glyph no other section has.
   The field stays in place while the list scrolls (`_frame/dashboard-navigation.tsx`).
 - The Overview (`/dashboard`) is where a role with work lands; a member, with only an account,
   lands on Profile (`homeFor`). A section's own address opens on the first of its pages the
-  viewer's role opens.
+  viewer's role opens. The sidebar, phone picker and overview cards link directly to that
+  page so the section redirect only runs for a visit to the section address.
 
 ### The Overview
 
 The Overview says where things stand before anything is opened (`_frame/overview-page.tsx`). A
 segmented control switches between all groups and one group, using the figures already loaded;
-a group's own address opens the page narrowed to it. Alternating bands separate the groups,
-starting with Needs attention when present. Dashboard sections built with `Group` open by
+a group's own address reads only that group's sections. A fine divider fades at both ends
+between sections. Only the header has a contrasting background. Dashboard sections built with `Group` open by
 default. The accent chevron beside each title folds the section, including its actions.
 
 - Needs attention counts the issues shown and appears only when there are any. Each row opens where it is
@@ -59,7 +61,13 @@ default. The accent chevron beside each title folds the section, including its a
 - Then each group's sections as cards, two abreast. The whole card opens its section. Cards without a chart list the available pages when there is more than one. A card
   with something to show carries one figure with what it counts (`Metric`) and a view suited to
   it: Members, AI and Push & Mails use line charts with daily and running-total views;
-  App activity shows today's active installs and the daily line without a running total.
+  AI and Push & Mails open on Daily. Members opens on Total, including accounts registered
+  before the selected range. App activity shows daily active installs without a running total.
+  Charts start at 30 days or the available history. The selector offers 7, 14 and 30 days
+  where available. Members also offers 90 days, year to date and all time. The indexer uses
+  runs instead of days. The line draws in unless reduced motion is on.
+  Each trend has a title and a View table action. Its sheet lists the selected range
+  newest first. Switching to Total changes the table along with the chart.
   Communities uses area measures; the Quran summarizes its collection; the Library counts
   missing information; Music lists the latest tracks.
 - Only the sections a role opens are read, each on its own, and one that fails draws nothing
@@ -70,7 +78,9 @@ default. The accent chevron beside each title folds the section, including its a
 Developers and above open App activity under People at `/dashboard/developer/app-activity`.
 The Overview shows today's split by sign-in once an app has reported. Both apps, iOS and
 Android switch the install counts and their daily chart. Today, 7 days and 30 days each end
-today, by UTC. A chart begins with the first report. There is no browser counter.
+today, by UTC. The daily chart leads, with period comparisons in its sheet. Signed-in
+reading and searches show seven days by default. The sheet compares all three periods.
+These totals are separate windows, so they cannot supply a daily series. A chart begins with the first report. There is no browser counter.
 
 The apps check the account setting or the guest's local choice before reporting. A paused
 history or an unavailable setting skips the report. Earlier totals stay in place.
@@ -92,7 +102,9 @@ opens nor people. The dashboard itself is on the web only.
 
 ### The panel
 
-Beside the sidebar is the tool's panel. Its head (`Breadcrumbs` with `heading`) is the trail in
+The globe header spans both columns, with the title, description, navigation and actions
+aligned to the site margins. The sidebar and content begin at the same height below it.
+Its trail (`Breadcrumbs` with `heading`) fits in
 one small row (the work group and the section), the section's name in the title role, wrapping
 rather than cut short, and, where the section has several pages, a segmented capsule that names
 and chooses among them, so the title never repeats the segment chosen. The page's own action (+ Work, Request to edit) stands at the end of the
@@ -191,7 +203,8 @@ reader's zone, so a page arrives in UTC and the reader's follows once the browse
 ### AI
 
 - SubmissionAI (`ai/submissionai`): five views chosen by a segmented capsule
-  (`submissionai/views.tsx`), a record in the one sheet over them.
+  (`submissionai/views.tsx`). Usage opens first. Each view loads its own data. Only Indexing
+  loads the runs and sources, and its list stays in place beneath the record sheet.
   - Shelves (`shelves-view.tsx`): the library's figures (`library-figures.tsx`: the passages the
     assistant reads, the readers on, the works indexed and how many could not be, how long since
     the indexer last ran, and the passages split by the Library's sections,
@@ -199,8 +212,9 @@ reader's zone, so a page arrives in UTC and the reader's follows once the browse
     admin sets: Weight, one of the named weights, and In answers, a switch
     (`set_library_shelf_ai`).
   - Usage (`usage-view.tsx`): answers and spend over 30 days (`ai_usage_days`) and the accounts
-    that asked, each opening its member sheet (`ai_usage_accounts`). A guest counts in the
-    totals and nowhere by name.
+    that asked, each opening its member sheet (`ai_usage_accounts`). Guest and signed-in
+    answers are counted separately. Answers before the split remain unclassified. Spend
+    includes both groups. The account table counts saved messages from signed-in readers.
   - Indexing (`indexing-view.tsx`): the hourly runs; the readers, each with its switch (a reader
     off reads nothing new, and what it read leaves answers until it is on again); and the
     documents that could not be read.
@@ -363,8 +377,8 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 ### Behavior
 
 - The phone bar and the sidebar read the registry on the client from the address. The phone
-  picker is the house `Menu` of `Option` links. The sidebar's sticky offset is the `under-bar`
-  rule in `packages/ui/src/styles.css`, shared with a document's aside.
+  picker is the house `Menu` of `Option` links. On a desk the dashboard grid keeps the sidebar and panel
+  below the header. Short windows use page scrolling.
 - A panel is keyed by the tool, so changing tools resets it. The route's `loading.tsx` replaces
   the old panel at once; the global `PageTransition` skips dashboard routes. A record opening
   inside a tool leaves the panel in place and raises the sheet; while the sheet is up the panel
@@ -409,7 +423,7 @@ The table has one pair of counters per day, platform and gap. Only developers an
 read the totals through `app_activity` and `app_history_activity`. There are no individual
 open records. Other sections read and write their features' tables through their functions.
 
-- Members: `profiles`, `member_directory`, `member_snapshot`, `team()`, `set_member`,
+- Members: `profiles`, `member_join_days`, `member_directory`, `member_snapshot`, `team()`, `set_member`,
   `document_signatures` through `document_signers` and `sign_document`.
 - Permissions: `contribution_grants`, `contribution_requests`, `contribution_events`,
   `suggestions`.
@@ -421,7 +435,7 @@ open records. Other sections read and write their features' tables through their
 - Writers: `writer_overview`, `save_writer_settings`, `request_writer_job`,
   `cancel_writer_job`, reading `quran_days`.
 - Push & Mails: the notification tables, writing `notification_templates`, announcements and
-  the devices through their admin functions.
+  the devices through their admin functions. The Devices list filters by account link, type and status.
 
 ## What it touches
 

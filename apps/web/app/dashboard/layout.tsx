@@ -41,10 +41,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   return (
     <DashboardFrame access={access}>
       <DashboardBar />
-      <Shell className="dashboard-shell flex flex-1 items-start gap-md pt-lg pb-section-md md:pt-0 md:pb-0">
+      <Shell className="dashboard-shell">
         <DashboardSidebar />
-        {/* On a desk the content scrolls here, without a bar, the sidebar beside it holding still. */}
-        <div className="dashboard-scroll scroll-quiet flex min-w-0 flex-1 flex-col">{children}</div>
+        {children}
       </Shell>
     </DashboardFrame>
   );

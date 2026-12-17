@@ -57,6 +57,10 @@ begin
   exception when insufficient_privilege then refused := true; end;
   if not refused then raise exception 'a member read who asked SubmissionAI'; end if;
   refused := false;
+  begin perform public.member_join_days();
+  exception when insufficient_privilege then refused := true; end;
+  if not refused then raise exception 'a member read account totals'; end if;
+  refused := false;
   begin perform public.ai_usage_days(30);
   exception when insufficient_privilege then refused := true; end;
   if not refused then raise exception 'a member read SubmissionAI''s use by day'; end if;
@@ -126,6 +130,13 @@ begin
   if usage.messages <> 2 or usage.days <> 2 then raise exception 'an account''s usage miscounted'; end if;
   select count(*) into n from public.ai_usage_accounts(30, 200) a where a.user_id = other_id;
   if n <> 0 then raise exception 'an account counted past the window'; end if;
+  select joined into strict n from public.member_join_days() where day = (now() at time zone 'UTC')::date;
+  execute 'reset role';
+  update public.profiles set created_at = now() - interval '1 day' where id = member_id;
+  execute 'set local role authenticated';
+  if (select joined from public.member_join_days() where day = (now() at time zone 'UTC')::date) <> n - 1 then
+    raise exception 'account trend misplaced a registration';
+  end if;
   select count(*) into n from public.ai_usage_days(30);
   if n <> 30 then raise exception 'usage by day is not a row a day'; end if;
   -- A guest's shared chat has no owner; its question is no account's message, so keeping one

@@ -6,11 +6,13 @@ import { PERMISSIONS } from "../../../content/access";
 import { authClient, type Viewer } from "../../../lib/auth/server";
 import { communityAreas } from "../../../lib/communities";
 import { areaOrder, areaTitle } from "../../../lib/communities/areas";
+import { answerSplit } from "../../../lib/dashboard/ai-usage";
 import { APP_ACTIVITY_LABEL, appActivity } from "../../../lib/dashboard/app-activity";
 import { deliveryOutcomes } from "../../../lib/dashboard/delivery-outcomes";
 import { quiet, running, stopped } from "../../../lib/dashboard/index-runs";
 import {
   type DashboardGroupId,
+  dashboardGroupForTab,
   opens,
   type TabId,
   tabById,
@@ -51,7 +53,7 @@ export interface Insight {
   /** What the figure counts, and what stands beside it: "38 joined in 30 days". */
   note: string;
   bars: Bar[];
-  baseline?: number;
+
   latest?: string;
   recent?: { id: string; title: string; detail: string }[];
 }
@@ -78,18 +80,19 @@ async function read<T>(what: string, from: () => Promise<T>): Promise<T | null> 
   }
 }
 
-/** The last `days` days by UTC, oldest first, each with how many of `moments` fell on it. */
-function byDay(moments: ReadonlyArray<string | null>, days: number, now = new Date()) {
-  const out = Array.from({ length: days }, (_, i) => ({
-    date: new Date(now.getTime() - (days - 1 - i) * 86400_000).toISOString().slice(0, 10),
-    n: 0,
-  }));
-  const at = new Map(out.map((d) => [d.date, d]));
-  for (const moment of moments) {
-    const day = moment ? at.get(moment.slice(0, 10)) : undefined;
-    if (day) day.n++;
+/** A long membership history may exceed a single PostgREST page. */
+async function registrations() {
+  const db = await authClient();
+  const bars: Bar[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db
+      .rpc("member_join_days")
+      .order("day")
+      .range(from, from + 999);
+    if (error) throw new Error(error.message);
+    for (const d of data) bars.push(dayBar(d.day, d.joined, "account", "accounts"));
+    if (data.length < 1000) return bars;
   }
-  return out;
 }
 
 /** A day's bar: its count in words, the accent where anything happened that day. */
@@ -102,7 +105,7 @@ const dayBar = (date: string, n: number, one: string, many: string): Bar => ({
 });
 
 /** When each row of a table was made, in the last `days` days, and how many rows it holds in all. */
-async function made(table: "profiles" | "music_tracks" | "library_works", days: number) {
+async function made(table: "music_tracks" | "library_works", days: number) {
   const db = await authClient();
   const since = new Date(Date.now() - (days - 1) * 86400_000).toISOString().slice(0, 10);
   const [all, moments] = await Promise.all([
@@ -135,27 +138,30 @@ async function made(table: "profiles" | "music_tracks" | "library_works", days: 
  * day, what was sent and asked each day, how far each language has come, what the Library's works
  * are missing, where the communities are.
  */
-export async function overviewState(viewer: Viewer): Promise<OverviewState> {
+export async function overviewState(
+  viewer: Viewer,
+  only?: DashboardGroupId,
+): Promise<OverviewState> {
   const needs: Need[] = [];
   const insights: Partial<Record<TabId, Insight>> = {};
-  const sees = (tab: TabId) => opens(viewer, tabById(tab));
+  const sees = (tab: TabId) =>
+    (!only || dashboardGroupForTab(tabById(tab)).id === only) && opens(viewer, tabById(tab));
   const title = (tab: TabId) => tabById(tab).title;
   const developer = atLeast(viewer.role, "developer");
 
   await Promise.all([
     // Members: who joined each day, and the requests and suggestions that wait on a decision.
     developer &&
+      sees("members") &&
       read("members", async () => {
-        const [{ moments, total }, open] = await Promise.all([made("profiles", DAYS), waiting()]);
-        const days = byDay(moments, DAYS);
-        const joined = days.reduce((sum, d) => sum + d.n, 0);
+        const [bars, open] = await Promise.all([registrations(), waiting()]);
+        const total = bars.reduce((sum, d) => sum + d.value, 0);
+        const joined = bars.slice(-DAYS).reduce((sum, d) => sum + d.value, 0);
         insights.members = {
-          label: `Accounts made on each of the last ${DAYS} days`,
-          // Every account there is leads; the month's joining stands beside it and in the bars.
+          label: "New accounts by day",
           value: count(total),
-          note: `${count(joined)} joined in ${DAYS} days`,
-          baseline: Math.max(0, total - joined),
-          bars: days.map((d) => dayBar(d.date, d.n, "account", "accounts")),
+          note: `Registered accounts, ${count(joined)} joined in ${DAYS} days`,
+          bars,
         };
         const href = toolById("requests").href;
         if (open.requests)
@@ -189,7 +195,7 @@ export async function overviewState(viewer: Viewer): Promise<OverviewState> {
         insights["app-activity"] = {
           label: APP_ACTIVITY_LABEL,
           value: count(today.signed_in + today.signed_out),
-          note: `Active today (UTC), ${count(today.signed_out)} signed out, ${count(today.signed_in)} signed in`,
+          note: `Active installs today (UTC) · Signed in ${count(today.signed_in)} · Guest ${count(today.signed_out)}`,
           bars,
         };
       }),
@@ -361,10 +367,10 @@ export async function overviewState(viewer: Viewer): Promise<OverviewState> {
         const today = series.at(-1)?.answers ?? 0;
         const ended = last?.finished_at ?? last?.started_at ?? null;
         insights.ai = {
-          label: `Answers on each of the last ${DAYS} days`,
+          label: "Answers by day",
           value: count(today),
           note: [
-            "Answered today",
+            `Answers today (UTC) · ${answerSplit(series.slice(-1))}`,
             `${count(answers)} in ${DAYS} days`,
             ended ? `indexed ${agoWords(ended)}` : "",
           ]
@@ -372,7 +378,7 @@ export async function overviewState(viewer: Viewer): Promise<OverviewState> {
             .join(", "),
           bars: series.map((d) => ({
             ...dayBar(d.day, d.answers, "answer", "answers"),
-            detail: `${count(d.accounts)} accounts, ${count(d.searches)} searches`,
+            detail: `${answerSplit([d])}, ${count(d.searches)} searches`,
           })),
         };
         const indexer = !last
@@ -416,7 +422,7 @@ export async function overviewState(viewer: Viewer): Promise<OverviewState> {
         const total = daily.reduce((sum, d) => sum + d.sent, 0);
         const { failedShare } = deliveryOutcomes(totals);
         insights.notifications = {
-          label: `Notifications sent on each of the last ${DAYS} days`,
+          label: "Notifications sent by day",
           value: count(totals.sent),
           note: [
             `Sent, due in the last day`,
@@ -439,7 +445,7 @@ export async function overviewState(viewer: Viewer): Promise<OverviewState> {
             rank: 2 + at / 100,
             where: `${title("notifications")}, ${issue.name.toLowerCase()}`,
             words: issue.text,
-            href: issue.href ?? tabById("notifications").href,
+            href: issue.href ?? toolById("notification-activity").href,
           });
       }),
   ]);

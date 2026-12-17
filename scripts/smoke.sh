@@ -200,6 +200,8 @@ expect 307 /dashboard/organization/members/6f1c2d3e-4b5a-4c6d-8e9f-0a1b2c3d4e5f
 expect 307 /dashboard/developer/ai
 expect 307 /dashboard/developer/ai/external
 expect 307 /dashboard/developer/ai/submissionai
+expect 307 /dashboard/developer/ai/submissionai/shelves
+expect 307 /dashboard/developer/ai/submissionai/usage
 expect 307 /dashboard/developer/ai/submissionai/indexing
 expect 307 /dashboard/developer/ai/submissionai/prompts
 expect 307 /dashboard/developer/ai/submissionai/sources/quran

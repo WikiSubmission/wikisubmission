@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { authClient } from "../../../../lib/auth/server";
 import { everyRow } from "../../../../lib/rows";
 
@@ -49,7 +50,7 @@ export async function suggestion(id: string): Promise<Suggestion | null> {
  * How many requests and how many suggestions wait on a decision, counted by the database, since a
  * count of the rows read would stop at the API's page.
  */
-export async function waiting() {
+export const waiting = cache(async function waiting() {
   const db = await authClient();
   const [requests, open] = await Promise.all([
     db
@@ -61,4 +62,4 @@ export async function waiting() {
   const error = requests.error ?? open.error;
   if (error) throw new Error(`waiting: ${error.message}`);
   return { requests: requests.count ?? 0, suggestions: open.count ?? 0 };
-}
+});

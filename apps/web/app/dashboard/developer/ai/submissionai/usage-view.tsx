@@ -1,9 +1,11 @@
 import "server-only";
 
-import { Card, EmptyState, Grid, TrendLine, VStack } from "@ws/ui";
+import { Card, EmptyState, Grid, Text, VStack } from "@ws/ui";
 import { dollars } from "../../../../../lib/ai/spend";
 import { authClient } from "../../../../../lib/auth/server";
+import { answerSplit } from "../../../../../lib/dashboard/ai-usage";
 import { count, dayOf } from "../../../../../lib/format";
+import { DashboardTrend } from "../../../_frame/dashboard-trend";
 import { Peak } from "../../../_frame/peak";
 import { Group } from "../../../_frame/tab-page";
 import { ReadFailed } from "../read-failed";
@@ -39,29 +41,33 @@ export async function UsageView() {
   const askers = people.length >= ACCOUNTS ? `${count(ACCOUNTS)}+` : count(people.length);
   return (
     <VStack spacing="lg">
+      <Card>
+        <DashboardTrend
+          mode="activity"
+          label="Answers by day"
+          bars={series.map((d) => ({
+            key: d.day,
+            value: d.answers,
+            text: `${count(d.answers)} ${d.answers === 1 ? "answer" : "answers"}`,
+            label: dayOf(d.day),
+            detail: `${answerSplit([d])}, ${count(d.overviews)} overviews, ${count(d.searches)} searches, ${count(d.accounts)} accounts, ${dollars(cents(d.microdollars))}`,
+            tone: d.answers > 0 ? "accent" : "quiet",
+          }))}
+        />
+      </Card>
       <Grid cols={4} base={2}>
         <Peak value={count(today?.answers ?? 0)} note="Answers today" />
         <Peak value={count(answers)} note={`Answers in ${DAYS} days`} />
         <Peak value={askers} note={`Accounts in ${DAYS} days`} />
         <Peak value={dollars(cents(spent))} note={`Spent in ${DAYS} days`} />
       </Grid>
-      <Group id="trend" title="By day">
-        <Card>
-          <TrendLine
-            details
-            label={`Answers on each of the last ${DAYS} days`}
-            bars={series.map((d) => ({
-              key: d.day,
-              value: d.answers,
-              text: `${count(d.answers)} ${d.answers === 1 ? "answer" : "answers"}`,
-              label: dayOf(d.day),
-              detail: `${count(d.overviews)} overviews, ${count(d.searches)} searches, ${count(d.accounts)} accounts, ${dollars(cents(d.microdollars))}`,
-              tone: d.answers > 0 ? "accent" : "quiet",
-            }))}
-          />
-        </Card>
-      </Group>
-      <Group id="accounts" title="Accounts">
+      <Text font="subhead">
+        Answers in {DAYS} days · {answerSplit(series)}
+      </Text>
+      {series.some((d) => d.answers > d.guest_answers + d.member_answers) ? (
+        <Text font="caption">Unclassified answers predate sign-in tracking.</Text>
+      ) : null}
+      <Group id="accounts" title="Signed-in accounts">
         {people.length ? (
           <UsageAccounts
             accounts={people.map((p) => ({

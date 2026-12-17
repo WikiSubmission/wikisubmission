@@ -2196,46 +2196,38 @@
     }
   }
 }
-/*
- * On a desk the dashboard is a window, not a page: the shell fills the viewport beneath the bars
- * and never scrolls itself, the sidebar holds its place at the leading edge, and only the content
- * column scrolls, inside its own area (`dashboard-scroll`). So a short page leaves no empty run
- * below it to scroll into, and the sidebar's foot stays at the viewport's foot. On a phone, where
- * there is no sidebar, the page scrolls as any page does.
- */
+/* The header spans both columns and bleeds to the page edges. Short windows scroll
+ * as a page so the controls cannot crowd out the work below them. */
 @layer components {
-  /* Its padding-bottom is dropped on a desk by `md:pb-0` in the layout, not here: the shell's
-   * `pb-*` is a utility, which outranks this layer. */
+  .dashboard-frame {
+    container-type: inline-size;
+  }
+  .dashboard-head {
+    grid-column: 1 / -1;
+    margin-inline: calc(50% - 50cqw);
+  }
   .dashboard-shell {
     @variant md {
-      /* Its height alone: a card swelling under the pointer runs a little past the column. */
-      overflow-y: clip;
-    }
-  }
-  .under-bars .dashboard-shell {
-    @variant md {
-      height: calc(100dvh - var(--spacing-hit) * 2 - var(--notice-offset, 0rem));
-    }
-  }
-  .under-bar .dashboard-shell {
-    @variant md {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto minmax(calc(6 * var(--spacing-hit)), 1fr);
       height: calc(100dvh - var(--spacing-hit) - var(--notice-offset, 0rem));
+      column-gap: var(--spacing-md);
     }
   }
-  /* The content's top padding is inside the scroll, not the shell's above it: a padding above
-   * the scroll left an empty strip under the bar that cut the content off as it scrolled. Inside,
-   * the content runs up to the bar and softens under its blur. */
-  .dashboard-shell > .dashboard-scroll {
+  .dashboard-sidebar {
+    grid-area: 2 / 1;
+    min-height: 0;
+  }
+  .dashboard-scroll {
+    grid-area: 2 / 2;
+    padding-block: var(--spacing-lg) var(--spacing-section-md);
     @variant md {
-      /* A scroller clips both ways, so it reaches into the gap beside the sidebar and as far at its
-       * other side, the content held where it was: a card swells there uncut. */
       margin-inline: calc(-1 * var(--spacing-md));
       padding-inline: var(--spacing-md);
-      align-self: stretch;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding-top: var(--spacing-lg);
-      padding-bottom: var(--spacing-section-md);
+      min-height: 0;
     }
   }
 }
@@ -2549,5 +2541,19 @@
         background-color: color-mix(in srgb, var(--color-card-frost), var(--color-glass-light));
       }
     }
+  }
+}
+
+@keyframes trend-trace {
+  from {
+    clip-path: inset(-10% 100% -10% -10%);
+  }
+  to {
+    clip-path: inset(-10%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trend-trace {
+    animation: trend-trace var(--duration-turn) var(--ease-standard);
   }
 }

@@ -35,6 +35,7 @@ import {
   toolAt,
   toolsFor,
 } from "../../../lib/dashboard/tools";
+import { DashboardBody, DashboardHeader, sectionIntro } from "./dashboard-header";
 import { CarryEditAccess, useEditAccess, useGateDepth } from "./edit-access";
 import { useDashboardAccess, useDashboardPath } from "./frame";
 import type { Named } from "./sheet-frame";
@@ -228,7 +229,7 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
   const group = dashboardGroupForTab(tab);
   const items = [
     hasWork(access) ? { label: group.title, href: group.href } : { label: group.title },
-    { label: tab.title, href: tab.href },
+    { label: tab.title, href: pages[0]?.href ?? tab.href },
     // A section goes by its own name: among several pages the capsule beneath names the page, so
     // the title never repeats the segment chosen; the page joins the trail once a record opens.
     ...(tool && (!tool.root || tabHasPages(tab.id)) && (!choosing || record)
@@ -239,21 +240,25 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
   return (
     <RecordContext.Provider value={setRecord}>
       <AsideContext.Provider value={setAside}>
-        <VStack spacing="lg" className="tool-panel flex-1">
-          <Breadcrumbs
-            heading
-            items={items}
-            trailing={
-              shown.length ? (
-                <HStack spacing="sm" className="items-center">
-                  {shown.map(([id, a]) => (
-                    <Fragment key={id}>{a.node}</Fragment>
-                  ))}
-                </HStack>
-              ) : null
-            }
-            current={tool ? <Access tool={tool} gate={gate} /> : null}
-          />
+        <DashboardHeader
+          lede={sectionIntro[tab.id]}
+          heading={
+            <Breadcrumbs
+              heading="hero"
+              items={items}
+              trailing={
+                shown.length ? (
+                  <HStack spacing="sm" className="items-center">
+                    {shown.map(([id, a]) => (
+                      <Fragment key={id}>{a.node}</Fragment>
+                    ))}
+                  </HStack>
+                ) : null
+              }
+              current={tool ? <Access tool={tool} gate={gate} /> : null}
+            />
+          }
+        >
           {choosing ? (
             <Segmented aria-label={`${tab.title} pages`} className="self-start">
               {pages.map((page) => (
@@ -268,8 +273,8 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
               ))}
             </Segmented>
           ) : null}
-          {children}
-        </VStack>
+        </DashboardHeader>
+        <DashboardBody>{children}</DashboardBody>
       </AsideContext.Provider>
     </RecordContext.Provider>
   );

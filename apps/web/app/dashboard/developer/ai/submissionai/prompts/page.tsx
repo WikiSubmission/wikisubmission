@@ -1,6 +1,8 @@
+import { atLeast } from "@ws/db";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { promptsHref } from "../../links";
+import { PromptsView } from "../prompts-view";
 
 export const metadata = pageMeta({
   kind: "page",
@@ -11,8 +13,7 @@ export const metadata = pageMeta({
   index: false,
 });
 
-/** SubmissionAI's Prompts view; its layout draws the view as the base, so the page itself is empty. */
 export default async function PromptsPage() {
-  await requireTool("submissionai", promptsHref);
-  return null;
+  const { tool, viewer } = await requireTool("submissionai", promptsHref);
+  return <PromptsView editable={atLeast(viewer.role, tool.changes ?? tool.minimum)} />;
 }

@@ -1,6 +1,7 @@
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { usageHref } from "../../links";
+import { UsageView } from "../usage-view";
 
 export const metadata = pageMeta({
   kind: "page",
@@ -11,8 +12,7 @@ export const metadata = pageMeta({
   index: false,
 });
 
-/** SubmissionAI's Usage view; its layout draws the view as the base, so the page itself is empty. */
 export default async function UsagePage() {
   await requireTool("submissionai", usageHref);
-  return null;
+  return <UsageView />;
 }

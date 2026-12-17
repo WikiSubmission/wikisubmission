@@ -2,11 +2,10 @@ import "server-only";
 
 import { EmptyState, Grid, Table, TableRow, VStack } from "@ws/ui";
 import { dollars, modelName } from "../../../../lib/ai/spend";
-import { count, dayOf } from "../../../../lib/format";
+import { count } from "../../../../lib/format";
 import { Peak } from "../../_frame/peak";
 import { refreshSpend } from "./actions";
 import { CostBars } from "./charts";
-import { DaysSheet } from "./days-sheet";
 import { ReadFailed } from "./read-failed";
 import { type Provider, refreshable, spendOrWhy, WINDOW_DAYS } from "./spend";
 import { SpendFooter } from "./spend-footer";
@@ -21,18 +20,11 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 /**
  * One provider's bill, the same for each: four peaks (this month so far, the window's days, the
  * share of input read from the cache, and the requests or the tokens written), a bar a day for
- * the window, and what each model cost with its tokens. With `detail`, By day after the bars'
- * caption opens the days as a table in a sheet, newest first. Beneath the table, when the bill was
+ * the window, and what each model cost with its tokens. View table opens the days as a table in a sheet, newest first. Beneath the table, when the bill was
  * last read and the refresh glyph, which reads it again now where the provider allows. Absent
  * without the provider's admin key; a failed first read says so with Try again.
  */
-export async function UsageSection({
-  provider,
-  detail = false,
-}: {
-  provider: Provider;
-  detail?: boolean;
-}) {
+export async function UsageSection({ provider }: { provider: Provider }) {
   const spend = await spendOrWhy(provider);
   if (spend === null) return null;
   if (typeof spend === "string") return <ReadFailed>{spend}</ReadFailed>;
@@ -57,24 +49,7 @@ export async function UsageSection({
           <Peak value={count(output)} note={`Tokens written in ${WINDOW_DAYS} days`} />
         )}
       </Grid>
-      <CostBars
-        days={spend.days}
-        after={
-          detail && spend.days.length ? (
-            <DaysSheet
-              maker={maker}
-              rows={[...spend.days].reverse().map((d) => ({
-                day: dayOf(d.date),
-                requests: d.requests === null ? null : count(d.requests),
-                input: count(d.input),
-                cached: count(d.cached),
-                output: count(d.output),
-                cost: dollars(d.cents),
-              }))}
-            />
-          ) : null
-        }
-      />
+      <CostBars days={spend.days} maker={maker} />
       {spend.models.length ? (
         <Table
           label={`What each ${maker} model cost`}

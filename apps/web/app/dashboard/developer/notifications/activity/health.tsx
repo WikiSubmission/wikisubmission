@@ -1,8 +1,9 @@
 import "server-only";
 
-import { Card, Fact, Facts, Grid, TrendLine, VStack } from "@ws/ui";
+import { Card, Fact, Facts, Grid, VStack } from "@ws/ui";
 import { deliveryOutcomes } from "../../../../../lib/dashboard/delivery-outcomes";
 import { count, dayOf } from "../../../../../lib/format";
+import { DashboardTrend } from "../../../_frame/dashboard-trend";
 import { When } from "../../../_frame/local-time";
 import { NeedList } from "../../../_frame/need-list";
 import { Peak } from "../../../_frame/peak";
@@ -35,7 +36,7 @@ export async function DeliveryHealth() {
     latestPass(),
     comingUp(3),
     attention(),
-    sentByDay(),
+    sentByDay(30),
   ]);
   const issues = issuesOf({ worker, alerts, pass });
   const outcomes = deliveryOutcomes(totals);
@@ -71,6 +72,26 @@ export async function DeliveryHealth() {
           />
         </Grid>
       </Group>
+      <Card>
+        <DashboardTrend
+          mode="activity"
+          label="Notifications sent by day"
+          bars={daily.map((d) => ({
+            key: d.date,
+            value: d.sent,
+            text: `${count(d.sent)} sent`,
+            label: dayOf(d.date),
+            detail:
+              [
+                d.emails ? `${count(d.emails)} by email` : "",
+                d.tests ? `${count(d.tests)} Pings` : "",
+              ]
+                .filter(Boolean)
+                .join(", ") || undefined,
+            tone: d.sent > 0 ? "accent" : "quiet",
+          }))}
+        />
+      </Card>
       {/* A stopped worker sends by none of them, as Needs attention already says. */}
       {running ? (
         <Group id="senders" title="Senders">
@@ -83,28 +104,6 @@ export async function DeliveryHealth() {
           </Facts>
         </Group>
       ) : null}
-      <Group id="by-day" title="Sent by day">
-        <Card>
-          <TrendLine
-            details
-            label={`Sent on each of the last ${daily.length} days`}
-            bars={daily.map((d) => ({
-              key: d.date,
-              value: d.sent,
-              text: `${count(d.sent)} sent`,
-              label: dayOf(d.date),
-              detail:
-                [
-                  d.emails ? `${count(d.emails)} by email` : "",
-                  d.tests ? `${count(d.tests)} Pings` : "",
-                ]
-                  .filter(Boolean)
-                  .join(", ") || undefined,
-              tone: d.sent > 0 ? "accent" : "quiet",
-            }))}
-          />
-        </Card>
-      </Group>
       {next.length ? (
         <Group id="next" title="Coming up">
           <Facts label="Coming up">

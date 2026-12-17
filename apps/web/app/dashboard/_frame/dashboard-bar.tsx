@@ -21,6 +21,7 @@ import {
   OVERVIEW,
   overviewGroupAt,
   tabAt,
+  toolsFor,
 } from "../../../lib/dashboard/tools";
 import { useWide } from "../../../lib/reader/wide";
 import { DashboardNavigation } from "./dashboard-navigation";
@@ -98,7 +99,7 @@ export function DashboardBar() {
                           return (
                             <Option
                               key={item.id}
-                              href={item.href}
+                              href={toolsFor(access, item.id)[0]?.href ?? item.href}
                               leading={<Glyph aria-hidden />}
                               title={
                                 <>

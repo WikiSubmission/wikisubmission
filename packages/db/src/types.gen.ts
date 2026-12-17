@@ -293,14 +293,14 @@ isOneToOne: false
                   ]
                 },"ai_service_usage": {
                   Row: {
-                    "answers": number,"day": string,"microdollars": number,"overview_microdollars": number,"overviews": number,"searches": number
+                    "answers": number,"day": string,"guest_answers": number,"member_answers": number,"microdollars": number,"overview_microdollars": number,"overviews": number,"searches": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "answers"?: number,"day": string,"microdollars"?: number,"overview_microdollars"?: number,"overviews"?: number,"searches"?: number
+                    "answers"?: number,"day": string,"guest_answers"?: number,"member_answers"?: number,"microdollars"?: number,"overview_microdollars"?: number,"overviews"?: number,"searches"?: number
                   }
                   Update: {
-                    "answers"?: number,"day"?: string,"microdollars"?: number,"overview_microdollars"?: number,"overviews"?: number,"searches"?: number
+                    "answers"?: number,"day"?: string,"guest_answers"?: number,"member_answers"?: number,"microdollars"?: number,"overview_microdollars"?: number,"overviews"?: number,"searches"?: number
                   }
                   Relationships: [
 
@@ -1979,7 +1979,7 @@ isOneToOne: false
                            },
 "ai_usage_days":
 { Args: { "p_days"?: number }; Returns: {
-              "accounts": number,"answers": number,"day": string,"messages": number,"microdollars": number,"overviews": number,"searches": number
+              "accounts": number,"answers": number,"day": string,"guest_answers": number,"member_answers": number,"messages": number,"microdollars": number,"overviews": number,"searches": number
             }[]
                            },
 "announcement_app_versions":
@@ -2307,6 +2307,11 @@ isOneToOne: false
 "member_directory":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_query"?: string,"p_role"?: string,"p_show"?: string,"p_sort"?: string }; Returns: {
               "app": Json,"community": string,"devices": number,"devices_on": number,"edits": string,"grants": Json,"id": string,"manager": boolean,"seen_at": string,"total": number
+            }[]
+                           },
+"member_join_days":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "day": string,"joined": number
             }[]
                            },
 "member_notification_preferences":

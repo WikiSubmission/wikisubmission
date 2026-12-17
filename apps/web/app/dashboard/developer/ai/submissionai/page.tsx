@@ -1,8 +1,9 @@
-import { toolMeta } from "../../../_frame/access";
+import { requireTool, toolMeta } from "../../../_frame/access";
+import { UsageView } from "./usage-view";
 
 export const metadata = toolMeta("submissionai");
 
-/** The tool itself is the base its layout draws; no record is open in the sheet. */
-export default function SubmissionAiPage() {
-  return null;
+export default async function SubmissionAiPage() {
+  await requireTool("submissionai");
+  return <UsageView />;
 }

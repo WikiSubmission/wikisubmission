@@ -199,8 +199,7 @@ const DASHBOARD_GROUPS = [
 export const OVERVIEW = {
   title: "Overview",
   href: site.dashboard,
-  description:
-    "The dashboard at a glance: what needs someone, then every section your role opens, each with a line of where it stands.",
+  description: "Review recent activity, check what needs attention and open a section to see more.",
 } as const;
 
 /**

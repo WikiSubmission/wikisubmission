@@ -9,12 +9,10 @@ import { Text } from "./text.tsx";
 export function TrendLine({
   label,
   bars,
-  details = false,
   scale = "zero",
 }: {
   label: string;
   bars: Bar[];
-  details?: boolean;
   scale?: "zero" | "range";
 }) {
   const [pointed, setPointed] = useState<number | null>(null);
@@ -55,10 +53,10 @@ export function TrendLine({
     <figure aria-label={label} className="min-w-0">
       <div className="flex justify-between gap-sm">
         <Text as="span" font="caption">
-          {label}
+          {bars.at(-1) ? `${bars.at(-1)?.label} · ${bars.at(-1)?.text}` : "No data"}
         </Text>
         <Text as="span" font="caption" className="tabular-nums">
-          {bars.length ? (scale === "range" ? `${lowest} to ${highest}` : highest) : ""}
+          {bars.length ? (scale === "range" ? `${lowest} to ${highest}` : `Peak ${highest}`) : ""}
         </Text>
       </div>
       {/* A graph is a single slider so the arrow keys can inspect each day. */}
@@ -91,7 +89,7 @@ export function TrendLine({
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          className="h-figure-card w-full overflow-visible"
+          className="block h-figure-card w-full overflow-visible"
           aria-hidden="true"
         >
           <path
@@ -110,7 +108,7 @@ export function TrendLine({
               strokeLinecap="round"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
-              className="text-accent"
+              className="trend-trace text-accent"
             />
           ) : null}
         </svg>
@@ -135,7 +133,7 @@ export function TrendLine({
               }}
             />
             <div
-              className="pointer-events-none absolute top-0 -translate-x-1/2"
+              className="pointer-events-none absolute top-0 z-raised w-1/2 -translate-x-1/2"
               style={{
                 left: `${Math.max(25, Math.min(75, bars.length > 1 ? (pointed / (bars.length - 1)) * 100 : 50))}%`,
               }}
@@ -165,26 +163,6 @@ export function TrendLine({
           {bars.at(-1)?.label}
         </Text>
       </div>
-      {details ? (
-        <details className="mt-sm">
-          <summary className={`${focusRing} cursor-pointer rounded-pill text-label-sm text-ink-2`}>
-            View daily figures
-          </summary>
-          <ul className="mt-sm flex flex-col gap-xs">
-            {bars.map((bar) => (
-              <li key={bar.key} className="flex flex-wrap justify-between gap-sm">
-                <Text as="span" font="caption">
-                  {bar.label}
-                </Text>
-                <Text
-                  as="span"
-                  font="subhead"
-                >{`${bar.text}${bar.detail ? `, ${bar.detail}` : ""}`}</Text>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
     </figure>
   );
 }

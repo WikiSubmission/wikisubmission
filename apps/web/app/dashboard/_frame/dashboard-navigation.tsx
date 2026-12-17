@@ -63,7 +63,10 @@ export function DashboardNavigation({
           }}
         />
       ) : null}
-      <div ref={list} className="scroll-quiet min-h-0 overflow-y-auto overscroll-contain">
+      <div
+        ref={list}
+        className="scroll-quiet min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain"
+      >
         {searching ? (
           <VStack spacing="xs">
             <Text font="caption" className="px-sm" role="status">

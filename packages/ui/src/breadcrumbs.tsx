@@ -23,7 +23,7 @@ export interface BreadcrumbsProps extends Omit<ComponentProps<"nav">, "children"
    * The place's own name as the page's title, in the title role beneath its parents, which show
    * from the narrow breakpoint: on a phone a bar above the panel already names the section.
    */
-  heading?: boolean;
+  heading?: boolean | "hero";
 }
 
 /**
@@ -100,7 +100,10 @@ export function Breadcrumbs({
           >
             <h1
               aria-current="page"
-              className="text-title min-w-0 text-balance break-words text-ink-1"
+              className={cn(
+                "min-w-0 text-balance break-words text-ink-1",
+                heading === "hero" ? "text-hero" : "text-title",
+              )}
             >
               {place?.label}
             </h1>

@@ -147,3 +147,19 @@
     text-align: center;
   }
 }
+
+@layer components {
+  .dashboard-section ~ .dashboard-section::before {
+    content: "";
+    display: block;
+    height: var(--spacing-hairline);
+    margin-bottom: var(--spacing-lg);
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-hairline-1) 8%,
+      var(--color-hairline-1) 92%,
+      transparent
+    );
+  }
+}

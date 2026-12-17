@@ -685,7 +685,7 @@ mark of the place's standing condition, such as a Pill, at the row's far end, an
 beside the place's own name. With `heading` (2026-11-09) the trail is a panel's head: the parents
 in one small row, shown from the narrow breakpoint since a phone's bar names the section, and the
 place's own name beneath them in the title role, `current` beside it and `trailing` at the end of
-its line. The dashboard's panels open on it in place of a heading band. Its landmark's name comes
+its line. Dashboard pages use `heading="hero"` in the globe header with the page description and actions. Its landmark's name comes
 from `UI_COPY`. Added 2026-10-08.
 
 ## What came of an act, and what stands

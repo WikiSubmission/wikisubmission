@@ -45,53 +45,58 @@ export function DashboardSidebar() {
   return (
     <nav
       aria-label="Dashboard"
-      className="aside-column sticky hidden w-sidebar shrink-0 flex-col gap-md self-start md:flex"
+      className="dashboard-sidebar hidden w-sidebar flex-col py-lg md:flex"
     >
-      <DashboardNavigation>
-        <VStack spacing="md">
-          {work ? (
-            <ul>
-              <li>
-                <SidebarLink
-                  href={OVERVIEW.href}
-                  leading={<OverviewGlyph aria-hidden />}
-                  current={front && !group}
-                >
-                  {OVERVIEW.title}
-                </SidebarLink>
-              </li>
-            </ul>
-          ) : null}
-          {dashboardGroupsFor(access).map((g) => (
-            <SidebarGroup
-              key={g.id}
-              title={g.title}
-              {...(work ? { href: g.href, current: group === g.id } : {})}
-            >
-              {g.tabs.map((item) => {
-                const Glyph = GLYPH[item.glyph];
-                const pages = toolsFor(access, item.id);
-                return (
-                  <li key={item.id} className="flex items-center">
-                    <SidebarLink
-                      href={item.href}
-                      leading={<Glyph aria-hidden />}
-                      current={item.id === tab?.id}
-                      className="min-w-0 flex-1"
-                    >
-                      {item.title}
-                      {item.id === "requests" ? <RequestCount count={access.requestCount} /> : null}
-                    </SidebarLink>
-                    {pages.length > 1 ? (
-                      <PageMenu title={item.title} pages={pages} current={tool?.id} />
-                    ) : null}
-                  </li>
-                );
-              })}
-            </SidebarGroup>
-          ))}
-        </VStack>
-      </DashboardNavigation>
+      <div className="card-surface flex min-h-0 flex-1 flex-col gap-md rounded-card p-sm">
+        <DashboardNavigation>
+          <VStack spacing="md">
+            {work ? (
+              <ul>
+                <li>
+                  <SidebarLink
+                    href={OVERVIEW.href}
+                    leading={<OverviewGlyph aria-hidden />}
+                    current={front && !group}
+                  >
+                    {OVERVIEW.title}
+                  </SidebarLink>
+                </li>
+              </ul>
+            ) : null}
+            {dashboardGroupsFor(access).map((g) => (
+              <SidebarGroup
+                key={g.id}
+                title={g.title}
+                {...(work ? { href: g.href, current: group === g.id } : {})}
+              >
+                {g.tabs.map((item) => {
+                  const Glyph = GLYPH[item.glyph];
+                  const pages = toolsFor(access, item.id);
+                  return (
+                    <li key={item.id}>
+                      <SidebarLink
+                        href={pages[0]?.href ?? item.href}
+                        leading={<Glyph aria-hidden />}
+                        current={item.id === tab?.id}
+                        accessory={
+                          pages.length > 1 ? (
+                            <PageMenu title={item.title} pages={pages} current={tool?.id} />
+                          ) : null
+                        }
+                      >
+                        {item.title}
+                        {item.id === "requests" ? (
+                          <RequestCount count={access.requestCount} />
+                        ) : null}
+                      </SidebarLink>
+                    </li>
+                  );
+                })}
+              </SidebarGroup>
+            ))}
+          </VStack>
+        </DashboardNavigation>
+      </div>
     </nav>
   );
 }

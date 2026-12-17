@@ -25,7 +25,7 @@ export function useDashboardPath() {
  */
 export function DashboardFrame({ access, children }: { access: Access; children: ReactNode }) {
   const segments = useSelectedLayoutSegments();
-  const path = `/dashboard/${segments.join("/")}`;
+  const path = `/dashboard/${segments.filter((segment) => !segment.startsWith("(")).join("/")}`;
   const destination = panelHref(path);
   const previous = useRef(destination);
   useLayoutEffect(() => {
@@ -41,7 +41,7 @@ export function DashboardFrame({ access, children }: { access: Access; children:
   return (
     <DashboardAccess.Provider value={access}>
       <DashboardPath.Provider value={path}>
-        <div className="under-bar flex flex-1 flex-col">{children}</div>
+        <div className="under-bar dashboard-frame flex flex-1 flex-col">{children}</div>
       </DashboardPath.Provider>
     </DashboardAccess.Provider>
   );

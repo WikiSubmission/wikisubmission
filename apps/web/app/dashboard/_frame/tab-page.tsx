@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
  */
 export function TabMain({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <main id="content" className={cn("flex min-w-0 flex-1 flex-col", className)}>
+    <main id="content" className={cn("contents", className)}>
       {children}
     </main>
   );
@@ -33,7 +33,7 @@ export function Group({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="min-w-0">
+    <section aria-labelledby={id} className="dashboard-section min-w-0">
       <Disclosure
         defaultOpen={defaultOpen}
         heading="h2"

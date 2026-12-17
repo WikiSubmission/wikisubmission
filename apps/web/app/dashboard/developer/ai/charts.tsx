@@ -1,8 +1,8 @@
-import { Bars, Card, cn, type GeometryTone, HStack, Text, VStack } from "@ws/ui";
-import type { ReactNode } from "react";
+import { Card, cn, type GeometryTone, HStack, Text, VStack } from "@ws/ui";
 import { type DaySpend, dollars } from "../../../../lib/ai/spend";
 import { running, stopped } from "../../../../lib/dashboard/index-runs";
 import { count, dayOf } from "../../../../lib/format";
+import { DashboardTrend } from "../../_frame/dashboard-trend";
 import { agoWords } from "../../_frame/when";
 import type { IndexRun } from "./reads";
 
@@ -87,8 +87,9 @@ export function ShareBar({
 export function ActivityBars({ runs }: { runs: IndexRun[] }) {
   return (
     <Card>
-      <Bars
-        label={`Passages embedded by each of the latest ${runs.length} runs`}
+      <DashboardTrend
+        columns="runs"
+        label="Passages embedded by run"
         bars={runs.map((r) => {
           const stop = stopped(r);
           const going = running(r);
@@ -107,7 +108,6 @@ export function ActivityBars({ runs }: { runs: IndexRun[] }) {
             tone: stop ? "danger" : r.passages_embedded > 0 ? "accent" : "quiet",
           };
         })}
-        caption="Passages embedded by each run."
       />
     </Card>
   );
@@ -116,14 +116,27 @@ export function ActivityBars({ runs }: { runs: IndexRun[] }) {
 /**
  * What a provider cost, a bar a day, oldest first, as tall as the day's bill against the dearest
  * day; a day with no bill a stub in the fill. Pointing at a bar reads the day: its date, its
- * dollars, and its requests or tokens. `after` follows the caption, on its line: the way to the
- * days in full.
+ * dollars, and its requests or tokens.
  */
-export function CostBars({ days, after }: { days: DaySpend[]; after?: ReactNode }) {
+export function CostBars({ days, maker }: { days: DaySpend[]; maker: string }) {
+  const requests = days.some((day) => day.requests !== null);
   return (
     <Card>
-      <Bars
-        label={`What it cost on each of the last ${days.length} days`}
+      <DashboardTrend
+        columns="days"
+        label={`${maker} daily cost`}
+        rows={Object.fromEntries(
+          days.map((d) => [
+            d.date,
+            {
+              ...(requests ? { Requests: d.requests === null ? "" : count(d.requests) } : {}),
+              Input: count(d.input),
+              Cached: count(d.cached),
+              Output: count(d.output),
+              Cost: dollars(d.cents),
+            },
+          ]),
+        )}
         bars={days.map((d) => ({
           key: d.date,
           value: d.cents,
@@ -135,12 +148,7 @@ export function CostBars({ days, after }: { days: DaySpend[]; after?: ReactNode 
               : `${count(d.input + d.cached)} tokens in, ${count(d.output)} out`,
           tone: d.cents > 0 ? "accent" : "quiet",
         }))}
-        caption={
-          <>
-            The day's bill, in UTC. Today is still being counted.
-            {after ? <> {after}</> : null}
-          </>
-        }
+        caption="The day's bill, in UTC. Today is still being counted."
       />
     </Card>
   );

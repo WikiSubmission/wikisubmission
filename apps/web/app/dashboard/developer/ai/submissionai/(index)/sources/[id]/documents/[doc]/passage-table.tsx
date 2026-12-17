@@ -2,8 +2,8 @@
 
 import { Table, TableRow, Text } from "@ws/ui";
 import { useState } from "react";
-import { count } from "../../../../../../../../../lib/format";
-import { DashboardSearch } from "../../../../../../../_frame/dashboard-search";
+import { count } from "../../../../../../../../../../lib/format";
+import { DashboardSearch } from "../../../../../../../../_frame/dashboard-search";
 
 interface Passage {
   id: string;

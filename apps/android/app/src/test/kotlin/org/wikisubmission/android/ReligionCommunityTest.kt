@@ -45,6 +45,21 @@ class ReligionCommunityTest {
     assertEquals(listOf("Elsewhere", "United States", "Canada"), Community.byNearness(all, areas, "Elsewhere", own = "lagos", country = "US").map { it.first })
   }
 
+  @Test fun theAreaThatStartsOpenIsTheOneNearestTheCity() {
+    val held = listOf(Community.Area("canada", "Canada", listOf("CA")), Community.Area("us", "United States", listOf("US")))
+    val all = listOf(tucson.copy(latitude = 32.22, longitude = -110.97), toronto.copy(latitude = 43.65, longitude = -79.38))
+    fun home(own: String?, country: String?, place: Pair<Double, Double>?, rows: List<Community> = all) =
+      Community.homeArea(Community.byNearness(rows, areas, "Elsewhere", own, country, place), held, own, country, place)
+    val inToronto = 43.7 to -79.4
+    // The city leads, whatever the phone's country; the person's own community leads both.
+    assertEquals("canada", home(null, "US", inToronto))
+    assertEquals("us", home("tucson", "CA", inToronto))
+    assertEquals("us", home(null, "us", null))
+    assertNull(home(null, "FR", null))
+    // Communities with no coordinates are near nothing, so the country decides.
+    assertEquals("us", home(null, "US", inToronto, listOf(tucson, toronto)))
+  }
+
   @Test fun aVicinityStaysTogetherWithinItsState() {
     // San Francisco sorts between Los Angeles and Orange County by city, but Orange County is
     // filed under Los Angeles, the first city of their vicinity.

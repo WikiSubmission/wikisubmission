@@ -158,6 +158,10 @@ as the list scrolls.
   "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)"
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
   apps, in the same words): on the communities' page of all three, on the site's home page and on the apps' Explore.
+- On the site's home page and the apps' Explore one area starts open and the rest folded
+  (`homeArea`, the same rule on all three): the one holding the reader's own community, else the
+  one nearest their city, which is the one that leads; only without a city, the one holding their
+  country. One opened or folded by hand stays as it was left when the city changes.
 - Within a country's own area, a row a country (`country-shelf.tsx`), its cards as wide as the
   app's (`extraLarge`, the app's `.cards`): a little over one to a phone, two on a desk, and the
   home's nearby rows the same. An area is one country's
@@ -400,6 +404,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-16: The area that starts open on the home page and on Explore is the one nearest the
+  chosen city. It went by the phone's or the request's country, so with a city in Australia on a
+  phone set to the United States, Australia led and the United States stood open.
 - 2026-12-16: At the owner's request, an area's title no longer says how many places it holds, on
   all three; the sentence beneath it says how many more there are.
 - 2026-12-16: See all under a long row was removed on the site (with its sheet) and in the

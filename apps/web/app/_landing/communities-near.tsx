@@ -70,14 +70,10 @@ export function CommunitiesNear({
   const [kind, setKind] = useState<"physical" | "online">("physical");
   // Each choice draws its rows anew, so their cards rise in again.
   const [turn, setTurn] = useState(0);
-  // The areas the reader has turned from where they start, as the communities' page keeps them.
-  const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
-  const fold = (area: string) =>
-    setTurned((was) => {
-      const next = new Set(was);
-      if (!next.delete(area)) next.add(area);
-      return next;
-    });
+  // The areas the reader opened or folded, each as they left it, so one opened by hand stays open
+  // when a city chosen after makes it the area that starts open.
+  const [turned, setTurned] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const fold = (area: string, open: boolean) => setTurned((was) => new Map(was).set(area, open));
   const all = areas.flatMap((a) => a.rows);
   const viewpoint = { here, own, country: countryNear(all, here, country) };
   const ordered = byNearness(areas, viewpoint);
@@ -129,8 +125,7 @@ export function CommunitiesNear({
           {...(turn ? { className: "shelf-arrive" } : {})}
         >
           {ordered.map((g) => {
-            const opens = home === null || home === g.area;
-            const open = turned.has(g.area) ? !opens : opens;
+            const open = turned.get(g.area) ?? (home === null || home === g.area);
             const id = `home-area-${g.area || "elsewhere"}`;
             const rows = listed.find((l) => l.area === g.area)?.rows ?? g.rows;
             // Those that share a vicinity stand as its one tile, as the communities' page has
@@ -143,7 +138,7 @@ export function CommunitiesNear({
                   id={`${id}-title`}
                   controls={id}
                   open={open}
-                  onToggle={() => fold(g.area)}
+                  onToggle={() => fold(g.area, !open)}
                   summary={
                     <AreaSentence
                       // Each community by its own name, never the vicinity a tile gathers it

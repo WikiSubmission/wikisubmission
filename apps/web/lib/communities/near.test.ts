@@ -130,6 +130,18 @@ test("homeArea is the community's area, else the country's, else none", () => {
   assert.equal(homeArea(groups.slice(0, 2), areas, { country: "AE" }), null);
 });
 
+test("homeArea is the area nearest the city, whatever country the request names", () => {
+  assert.equal(homeArea(groups, areas, { here: inToronto, country: "US" }), "canada");
+  assert.equal(
+    homeArea(groups, areas, { here: inToronto, own: "dubai", country: "US" }),
+    "middle_east",
+  );
+  // Communities with no coordinates are near nothing, so the country decides.
+  const unplaced = [{ area: "middle_east", rows: [nowhere] }];
+  assert.equal(homeArea(unplaced, areas, { here: inToronto, country: "SA" }), "middle_east");
+  assert.equal(homeArea(unplaced, areas, { here: inToronto }), null);
+});
+
 test("countryNear takes the request's country first, a community near the city only without one", () => {
   // A city by a border keeps the reader's own country, as the app's phone region does.
   assert.equal(countryNear(all, inTucson, "CA"), "CA");

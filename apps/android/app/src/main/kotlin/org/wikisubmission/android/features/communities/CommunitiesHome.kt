@@ -491,12 +491,14 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
   val point = keptPoint()
   val own = ownCommunity()
   var kind by rememberSaveable { mutableStateOf(Gathering.Physical) }
-  var turned by rememberSaveable { mutableStateOf(setOf<String>()) }
+  // The regions opened or folded by hand, each as it was left, so one opened stays open when a
+  // city chosen after makes it the region that starts open.
+  var turned by rememberSaveable { mutableStateOf(mapOf<String, Boolean>()) }
   var listing by remember { mutableStateOf(false) }
   var directory by remember { mutableStateOf<String?>(null) }
   val elsewhere = stringResource(R.string.elsewhere)
   val areas = regions(all, ref, elsewhere, own, point)
-  val home = homeArea(areas, ref, own) ?: areas.firstOrNull()?.let { Community.areaId(it.second, ref.areas) }
+  val home = Community.homeArea(areas, ref.areas, own, phoneCountry(), point) ?: areas.firstOrNull()?.let { Community.areaId(it.second, ref.areas) }
   val near = point?.let { p -> Community.near(all, p).map { it.id }.toSet() }.orEmpty()
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     header()
@@ -515,12 +517,11 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
       Column(Modifier.padding(top = WSTokens.Space.xs), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
         for ((title, items) in areas) {
           val id = Community.areaId(items, ref.areas)
-          val starts = home == id
-          val open = if (id in turned) !starts else starts
+          val open = turned[id] ?: (home == id)
           val named = !Community.isCountryArea(items, ref.areas)
           // The gap under the title goes with the cards, so a folded region keeps none.
           Column {
-            RegionHeader(title, open, WSTokens.Role.heading, summary = regionSummary(items, ref) { directory = id; listing = true }) { turned = if (id in turned) turned - id else turned + id }
+            RegionHeader(title, open, WSTokens.Role.heading, summary = regionSummary(items, ref) { directory = id; listing = true }) { turned = turned + (id to !open) }
             AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
               Column(Modifier.padding(top = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
                 PlaceShelf(items, ref, near, own, named, onOpen)
@@ -538,18 +539,6 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
       onOpen(it)
     }
   }
-}
-
-/**
- * The area the reader's row opens on: the one holding their own community, else the one whose
- * countries hold the phone's, else the one holding a community in the phone's country.
- */
-private fun homeArea(areas: List<Pair<String, List<Community>>>, ref: CommunityReads.Reference, own: String?): String? {
-  if (own != null) areas.firstOrNull { (_, items) -> items.any { it.id == own } }?.let { return Community.areaId(it.second, ref.areas) }
-  val region = phoneCountry()?.uppercase() ?: return null
-  val held = areas.map { Community.areaId(it.second, ref.areas) }.toSet()
-  ref.areas.firstOrNull { region in it.countries.orEmpty() && it.id in held }?.let { return it.id }
-  return areas.firstOrNull { (_, items) -> items.any { it.country.uppercase() == region } }?.let { Community.areaId(it.second, ref.areas) }
 }
 
 /** The way the list grows, under the last region, as the site's home closes it. */

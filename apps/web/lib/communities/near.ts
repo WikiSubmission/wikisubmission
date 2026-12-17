@@ -169,16 +169,19 @@ export function byNearness<G extends AreaGroup<Placed>>(
 
 /**
  * The person's own area, by id, as Explore finds it: the one holding their community, else the
- * one whose countries hold their country (where it lists a community), else the one listing a
- * community in their country; null where nothing places them.
+ * one with the community nearest their city, so the area that leads is the one that opens. Only
+ * where no city places them, the one whose countries hold their country (where it lists a
+ * community), else the one listing a community in their country; null where nothing does.
  */
 export function homeArea<T extends Placed>(
   groups: readonly AreaGroup<T>[],
   areas: ReadonlyArray<{ id: string; countries: readonly string[] }>,
-  { own, country }: Viewpoint,
+  { here, own, country }: Viewpoint,
 ): string | null {
   const mine = own ? groups.find((g) => g.rows.some((c) => c.id === own)) : undefined;
   if (mine) return mine.area;
+  const nearest = byNearness(groups, { here })[0];
+  if (nearest?.rows.some((c) => Number.isFinite(distance(c, here)))) return nearest.area;
   if (!country) return null;
   const held = new Set(groups.map((g) => g.area));
   const named = areas.find((a) => a.countries.some((c) => sameCountry(c, country)));

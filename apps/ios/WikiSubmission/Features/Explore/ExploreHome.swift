@@ -32,8 +32,9 @@ struct ExploreHome: View {
   @State private var groupsOnline: [OnlineCommunity] = []
   /// Which communities the section shows: the places by region, or the groups online.
   @State private var gathering: CommunitiesHome.Kind = .physical
-  /// The regions the reader turned from where they start, open or folded, by id.
-  @State private var turnedAreas: Set<String> = []
+  /// The regions the reader opened or folded, by id, each as they left it, so one opened by hand
+  /// stays open when a city chosen after makes it the region that starts open.
+  @State private var turnedAreas: [String: Bool] = [:]
   @State private var appeared = Self.entered
   @State private var greeting: Greeting.Line?
   /// Which of the book the row holds: the suras, the introduction and the appendices, or the topics.
@@ -387,8 +388,7 @@ struct ExploreHome: View {
                 VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
                   ForEach(nearAreas, id: \.title) { region in
                     let id = Community.areaID(of: region.items)
-                    let starts = home == id
-                    let open = turnedAreas.contains(id) ? !starts : starts
+                    let open = turnedAreas[id] ?? (home == id)
                     // In a region of many countries a card says its country where it would say
                     // its state, as Communities' own rows have it.
                     let named = !Community.isCountryArea(of: region.items)
@@ -399,7 +399,7 @@ struct ExploreHome: View {
                       Button {
                         Packs.engaged()
                         withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
-                          if turnedAreas.contains(id) { turnedAreas.remove(id) } else { turnedAreas.insert(id) }
+                          turnedAreas[id] = !open
                         }
                       } label: {
                         HStack {
@@ -523,25 +523,16 @@ struct ExploreHome: View {
     library?.shelves(leaving: ["scripture"], front: true) ?? []
   }
 
-  /// The areas with communities, the person's own first (`Community.byNearness`): the area of
-  /// their community, else nearest the kept city, else holding the phone's region.
-  /// The area that is the person's own, by id: the one holding their community, else the one
-  /// their phone's country falls in (by the area's countries, or a community there); nil where
-  /// nothing places them.
+  /// The area that starts open, by id (`Community.homeArea`).
   private var homeArea: String? {
-    let areas = nearAreas
-    if let own = session.profile?.communityID,
-      let mine = areas.first(where: { $0.items.contains { $0.id == own } }) {
-      return Community.areaID(of: mine.items)
-    }
-    guard let region = Locale.current.region?.identifier.uppercased() else { return nil }
-    let held = Set(areas.map { Community.areaID(of: $0.items) })
-    if let area = Community.areas.first(where: { ($0.countries ?? []).contains(region) }), held.contains(area.id) {
-      return area.id
-    }
-    return areas.first { $0.items.contains { $0.country.uppercased() == region } }.map { Community.areaID(of: $0.items) }
+    Community.homeArea(
+      of: nearAreas, to: LocalStore.shared.contents.place, own: session.profile?.communityID,
+      country: Locale.current.region?.identifier
+    )
   }
 
+  /// The areas with communities, the person's own first (`Community.byNearness`): the area of
+  /// their community, else nearest the kept city, else holding the phone's region.
   private var nearAreas: [(title: String, items: [Community])] {
     Community.byNearness(
       communities, to: LocalStore.shared.contents.place, own: session.profile?.communityID,

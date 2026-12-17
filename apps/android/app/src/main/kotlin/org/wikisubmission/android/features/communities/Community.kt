@@ -656,6 +656,27 @@ data class Community(
     }
 
     /**
+     * The area Explore starts open, by id, of those `byNearness` ordered, as the iOS app's
+     * `homeArea`: the one holding the person's own community, else the one nearest `place`, which
+     * leads the order. Only where no city places them, the one whose countries hold `country`, else
+     * the one with a community there; null where nothing does.
+     */
+    fun homeArea(
+      ordered: List<Pair<String, List<Community>>>,
+      areas: List<Area>,
+      own: String?,
+      country: String?,
+      place: Pair<Double, Double>? = null,
+    ): String? {
+      if (own != null) ordered.firstOrNull { (_, items) -> items.any { it.id == own } }?.let { return areaId(it.second, areas) }
+      if (place != null) ordered.firstOrNull()?.takeIf { (_, items) -> items.any { it.point != null } }?.let { return areaId(it.second, areas) }
+      val code = country?.uppercase() ?: return null
+      val held = ordered.map { areaId(it.second, areas) }.toSet()
+      areas.firstOrNull { code in it.countries.orEmpty() && it.id in held }?.let { return it.id }
+      return ordered.firstOrNull { (_, items) -> items.any { it.country.uppercase() == code } }?.let { areaId(it.second, areas) }
+    }
+
+    /**
      * By state, then city, a vicinity's places kept together under the first of their cities, so
      * Los Angeles and Orange County stand side by side, as the iOS app's chooser orders a region.
      */

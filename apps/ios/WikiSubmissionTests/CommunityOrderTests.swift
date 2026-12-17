@@ -49,6 +49,18 @@ import Testing
     #expect(areas.first?.items.map(\.id) == ["tucson", "chicago"])
   }
 
+  /// The area that starts open is the one nearest the kept city, whatever the phone's region.
+  @Test func opensTheAreaThatLeads() {
+    func home(to place: PracticePlace?, own: String? = nil, country: String?) -> String? {
+      let ordered = Community.byNearness(Self.all, areas: Self.regions, to: place, own: own, country: country)
+      return Community.homeArea(of: ordered, areas: Self.regions, to: place, own: own, country: country)
+    }
+    #expect(home(to: Self.place(43.7, -79.4), country: "US") == "canada")
+    #expect(home(to: Self.place(43.7, -79.4), own: "tucson", country: "CA") == "united_states")
+    #expect(home(to: nil, country: "us") == "united_states")
+    #expect(home(to: nil, country: "FR") == nil)
+  }
+
   /// The sheet of every community opens on its caller's region, or All, and narrows by the words
   /// typed within it, leaving out a region with nothing found.
   @Test func theDirectoryShowsTheRegionChosen() {

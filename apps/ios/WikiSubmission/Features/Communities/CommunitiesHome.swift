@@ -842,7 +842,7 @@ struct Community: Decodable, Identifiable, Hashable {
 
   /// The area a group of `byArea` or `byNearness` holds, by id, as a route names it: "" for
   /// Elsewhere, whose communities are in no area the app knows.
-  @MainActor static func areaID(of items: [Community]) -> String {
+  @MainActor static func areaID(of items: [Community], in areas: [Area] = Community.areas) -> String {
     guard let area = items.first?.area, areas.contains(where: { $0.id == area }) else { return "" }
     return area
   }
@@ -949,6 +949,24 @@ struct Community: Decodable, Identifiable, Hashable {
       return (group.title, items, rank)
     }
     return ranked.sorted { $0.rank < $1.rank }.map { (title: $0.title, items: $0.items) }
+  }
+
+  /// The area Explore starts open, by id, of those `byNearness` ordered: the one holding the
+  /// person's own community, else the one nearest `place`, which leads the order. Only where no
+  /// city places them, the one whose countries hold `country`, else the one with a community
+  /// there; nil where nothing does. As the site's `homeArea`.
+  @MainActor static func homeArea(
+    of ordered: [(title: String, items: [Community])], areas: [Area] = Community.areas,
+    to place: PracticePlace?, own: String?, country: String?
+  ) -> String? {
+    if let own, let mine = ordered.first(where: { $0.items.contains { $0.id == own } }) { return areaID(of: mine.items, in: areas) }
+    if place != nil, let nearest = ordered.first, nearest.items.contains(where: { $0.coordinate != nil }) {
+      return areaID(of: nearest.items, in: areas)
+    }
+    guard let country = country?.uppercased() else { return nil }
+    let held = Set(ordered.map { areaID(of: $0.items, in: areas) })
+    if let area = areas.first(where: { ($0.countries ?? []).contains(country) }), held.contains(area.id) { return area.id }
+    return ordered.first { $0.items.contains { $0.country.uppercased() == country } }.map { areaID(of: $0.items, in: areas) }
   }
 }
 

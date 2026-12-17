@@ -3,7 +3,7 @@ import Testing
 @testable import WikiSubmission
 
 /// Where the progress bar stands from a scroll's geometry, and the verse it jumps to.
-struct ScrollProgressTests {
+@MainActor struct ScrollProgressTests {
   /// The top under the bar's inset reads 0, the foot 1, halfway a half.
   @Test func theTopTheFootAndHalfway() {
     let top = ScrollReading(offset: -100, content: 2000, container: 800, top: 100, bottom: 0)

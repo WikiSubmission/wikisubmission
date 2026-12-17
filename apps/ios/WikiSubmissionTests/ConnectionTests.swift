@@ -23,11 +23,13 @@ struct ConnectionTests {
   /// copy is filed apart from a guest's.
   @Test func aKeptNameIsOneFile() {
     #expect(Kept.file("music-tracks").lastPathComponent == "music-tracks.json")
-    #expect(Kept.file("overview-sura-2").deletingLastPathComponent() == Kept.folder)
+    // By path: a folder's address may or may not end in a slash, which a URL's equality counts.
+    let folder = Kept.folder.path
+    #expect(Kept.file("overview-sura-2").deletingLastPathComponent().path == folder)
     let odd = Kept.file("root-../x y")
-    #expect(odd.deletingLastPathComponent() == Kept.folder)
+    #expect(odd.deletingLastPathComponent().path == folder)
     #expect(!odd.lastPathComponent.contains("/") && !odd.lastPathComponent.contains(" "))
-    #expect(Kept.file("library-topic-prayer", account: true).deletingLastPathComponent() != Kept.folder)
+    #expect(Kept.file("library-topic-prayer", account: true).deletingLastPathComponent().path != folder)
   }
 
   /// A private copy is filed under its account, and an answer that lands after the account

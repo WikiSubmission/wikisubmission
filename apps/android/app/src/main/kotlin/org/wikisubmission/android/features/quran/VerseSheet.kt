@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,7 +46,7 @@ import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.Fold
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
-import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.Segmented
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.tokens.WSTokens
@@ -63,9 +62,9 @@ data class HeldVerse(val verse: Verse, val subtitle: String?, val footnotes: Lis
 
 /**
  * A verse studied, as the iOS app's `VerseSheet`: the bar names it and the sura and steps along the
- * sura; it opens on what to do with it, then the verse as the reader's card sets it, then its
- * words (folded), the verses SubmissionAI found bear on it, each opening a sheet of its own over
- * this one, and its topics. `held` is the sura beneath, whose verses open at once; a verse of
+ * sura; it opens on what to do with it, then the verse as the reader's card sets it or word by word,
+ * whichever was last chosen on this phone, then the verses SubmissionAI found bear on it, each
+ * opening a sheet of its own over this one, and its topics. `held` is the sura beneath, whose verses open at once; a verse of
  * another sura is read. `inSura` is that sura, which needs no way back to itself.
  */
 @Composable
@@ -82,9 +81,8 @@ fun VerseSheet(
   var key by rememberSaveable(stateSaver = KeySaver) { mutableStateOf(start) }
   var tries by remember { mutableIntStateOf(0) }
   var nested by remember { mutableStateOf<VerseKey?>(null) }
-  // The gloss of the word whose glance is open beneath, marked in the verse's English above.
-  var glanced by remember { mutableStateOf<String?>(null) }
-  val choices by LocalReaderSettings.current.choices.collectAsState()
+  val settings = LocalReaderSettings.current
+  val choices by settings.choices.collectAsState()
   val translation = choices.primary
   val chapter = catalog.chapter(key.chapter)
   // A verse's own sheet is opened on purpose: a look at it at once, and a reading while it stands.
@@ -125,29 +123,31 @@ fun VerseSheet(
         ) {
           Actions(here, inSura, bookmarks, onRead = { onRead(key) }, onClose = onClose)
           Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+            Segmented(
+              listOf(false to stringResource(R.string.verse_word), true to stringResource(R.string.word_by_word)),
+              choices.sheetWords,
+              choose = { words -> settings.update { it.copy(sheetWords = words) } },
+            )
             if (choices.subtitles) here.subtitle?.let { SubtitleLine(it) }
             SelectionContainer {
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
                 // The bar names the verse, so its text takes the card's whole width.
-                VerseBody(here.verse, Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md), keyed = false, highlight = glossTerms(glanced))
+                VerseBody(
+                  here.verse,
+                  Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md),
+                  words = if (choices.sheetWords) study.words else emptyList(),
+                  keyed = false,
+                  byWord = choices.sheetWords,
+                )
                 if (choices.footnotes && here.footnotes.isNotEmpty()) Footnotes(here.verse.key, here.footnotes, Modifier.padding(horizontal = WSTokens.Space.md))
               }
             }
           }
-          if (study.words.isNotEmpty()) {
-            // Folded until asked for: the verse stands above it, and the words are a long read.
-            Fold(stringResource(R.string.word_by_word), opensFolded = true) { WordsGrid(study.words, key) { glanced = it } }
-          }
           val related = study.note?.related.orEmpty()
           if (related.isNotEmpty()) {
             Fold(stringResource(R.string.related_verses)) {
-              Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
-                for (other in related) {
-                  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-                    RelatedVerse(other, study.relatedTexts[other].orEmpty()) { nested = other }
-                    study.gists[other]?.let { RoleText(it, WSTokens.Role.body) }
-                  }
-                }
+              Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+                for (other in related) RelatedVerse(other, study.relatedTexts[other].orEmpty()) { nested = other }
               }
             }
           }
@@ -180,10 +180,7 @@ fun VerseSheet(
       onClose = { nested = null },
     )
   }
-  LaunchedEffect(key) {
-    nested = null
-    glanced = null
-  }
+  LaunchedEffect(key) { nested = null }
 }
 
 /** The sheet's verse kept across a turn of the screen as its key's text. */
@@ -201,8 +198,8 @@ private fun VerseBar(title: String, subtitle: String, onClose: () -> Unit, previ
     subtitle,
     leading = { BarGlyph(R.drawable.close, stringResource(R.string.close), onClick = onClose) },
     trailing = {
-      BarGlyph(R.drawable.chevron_up, stringResource(R.string.previous_verse), enabled = previous != null, onClick = previous ?: {})
-      BarGlyph(R.drawable.chevron_down, stringResource(R.string.next_verse), enabled = next != null, onClick = next ?: {})
+      BarGlyph(R.drawable.chevron_back, stringResource(R.string.previous_verse), enabled = previous != null, onClick = previous ?: {})
+      BarGlyph(R.drawable.chevron_forward, stringResource(R.string.next_verse), enabled = next != null, onClick = next ?: {})
     },
   )
 }

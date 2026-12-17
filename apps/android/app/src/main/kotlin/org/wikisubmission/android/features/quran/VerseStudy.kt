@@ -80,31 +80,26 @@ data class VerseNote(val key: VerseKey, val gist: String?, val related: List<Ver
   }
 }
 
-/** The verse's sheet past the verse itself: its words, its note, and the related verses' words and gists. */
+/** The verse's sheet past the verse itself: its words, its note, and the related verses' words. */
 data class VerseStudy(
   val words: List<Word>,
   val note: VerseNote?,
   val relatedTexts: Map<VerseKey, String>,
-  val gists: Map<VerseKey, String>,
 ) {
   companion object {
-    val empty = VerseStudy(emptyList(), null, emptyMap(), emptyMap())
+    val empty = VerseStudy(emptyList(), null, emptyMap())
 
     /**
      * Read as the iOS app's sheet reads it: the words and the note at once, then the related
-     * verses' own words and notes. A part that fails is left out rather than failing the rest;
+     * verses' own words. A part that fails is left out rather than failing the rest;
      * the verse already stands above it.
      */
     suspend fun read(quran: QuranSource, key: VerseKey, translation: Translation): VerseStudy = coroutineScope {
       val words = async { runCatching { quran.words(key) }.getOrDefault(emptyList()) }
       val note = runCatching { quran.notes(listOf(key))[key] }.getOrNull()
       val related = note?.related.orEmpty()
-      val texts = async { runCatching { quran.texts(related, translation) }.getOrDefault(emptyMap()) }
-      // A gist is written in English, so another translation's sheet leaves it out, as iOS does.
-      val gists =
-        if (translation != Translation.English || related.isEmpty()) emptyMap()
-        else runCatching { quran.notes(related) }.getOrDefault(emptyMap()).mapNotNull { (k, n) -> n.gist?.let { k to it } }.toMap()
-      VerseStudy(words.await(), note, texts.await().mapValues { Marks.plain(it.value) }, gists)
+      val texts = runCatching { quran.texts(related, translation) }.getOrDefault(emptyMap())
+      VerseStudy(words.await(), note, texts.mapValues { Marks.plain(it.value) })
     }
   }
 }

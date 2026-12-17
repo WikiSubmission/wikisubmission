@@ -161,6 +161,11 @@ fun VerseBody(
   /** A study of the words: the text and the verse's words beneath it whatever the reader shows, the words at `markedWords` washed. */
   study: Boolean = false,
   markedWords: Set<Int> = emptySet(),
+  /**
+   * The words over the text whatever the reader's settings, in the Arabic line's place, as a
+   * verse's sheet sets them; the verse as it reads until the words come.
+   */
+  byWord: Boolean = false,
 ) {
   val choices by LocalReaderSettings.current.choices.collectAsState()
   // The gloss of the word whose glance is open, marked in the text above it.
@@ -176,6 +181,8 @@ fun VerseBody(
         }
       }
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+        val wordsLead = byWord && words.isNotEmpty()
+        if (wordsLead) WordsGrid(words, verse.key) { glanced = it }
         Directed(choices.primary) { RoleText(highlighted(marked(text), marks, phrase), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
         if (study && words.isNotEmpty()) WordsGrid(words, verse.key, markedWords) { glanced = it }
         if (!study && !compact && choices.mode == ReadingMode.Verses) {
@@ -184,7 +191,8 @@ fun VerseBody(
               // Set in the Arabic's place.
               Additional.Words -> Unit
               Additional.Arabic ->
-                if (choices.showsWords && words.isNotEmpty()) WordsGrid(words, verse.key) { glanced = it }
+                if (wordsLead) Unit
+                else if (choices.showsWords && words.isNotEmpty()) WordsGrid(words, verse.key) { glanced = it }
                 else if (verse.arabic.isNotBlank()) ArabicText(verse.arabic)
               // A reading aid to the Arabic rather than a text of its own: light, in the second ink.
               Additional.Transliteration ->

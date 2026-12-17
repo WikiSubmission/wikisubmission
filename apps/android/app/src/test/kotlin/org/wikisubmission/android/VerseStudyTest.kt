@@ -66,7 +66,7 @@ class VerseStudyTest {
       Book(
         mapOf(
           "rpc/quran_chapter_words" to """[{"verse_number":255,"arabic":["a"],"transliterated":["x"],"glosses":["one"]}]""",
-          "quran_verse_notes" to """[{"verse_id":"2:255","gist":"G","related":["3:2"],"topics":[]},{"verse_id":"3:2","gist":"Its gist","related":[],"topics":[]}]""",
+          "quran_verse_notes" to """[{"verse_id":"2:255","gist":"G","related":["3:2"],"topics":[]},{"verse_id":"3:2","related":[],"topics":[]}]""",
           "quran_verses" to """[{"verse_id":"3:2","english":"GOD: there is no god except He"}]""",
         ),
       )
@@ -74,7 +74,6 @@ class VerseStudyTest {
     assertEquals(1, study.words.size)
     assertEquals(listOf(VerseKey(3, 2)), study.note?.related)
     assertEquals("GOD: there is no god except He", study.relatedTexts[VerseKey(3, 2)])
-    assertEquals("Its gist", study.gists[VerseKey(3, 2)])
   }
 
   @Test

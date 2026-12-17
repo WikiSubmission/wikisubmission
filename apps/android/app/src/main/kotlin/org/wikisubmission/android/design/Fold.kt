@@ -34,12 +34,12 @@ import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
 /**
- * A section that folds, open unless asked otherwise, as the iOS app's `Fold`: apart under a
+ * A section that folds, open until folded, as the iOS app's `Fold`: apart under a
  * hairline, its title folding it (`FoldTitle`), its contents fading in and out.
  */
 @Composable
-fun Fold(title: String, modifier: Modifier = Modifier, opensFolded: Boolean = false, content: @Composable () -> Unit) {
-  var open by rememberSaveable(title) { mutableStateOf(!opensFolded) }
+fun Fold(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  var open by rememberSaveable(title) { mutableStateOf(true) }
   Column(modifier.fillMaxWidth().padding(top = WSTokens.Space.sm), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
     Box(Modifier.fillMaxWidth().height(WSTokens.hairline).background(WSTokens.Color.hairline1.color))
     Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {

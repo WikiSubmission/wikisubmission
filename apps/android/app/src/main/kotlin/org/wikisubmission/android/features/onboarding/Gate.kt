@@ -12,7 +12,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.wikisubmission.android.design.motionReduced
 import org.wikisubmission.android.features.account.Account
 import org.wikisubmission.android.features.account.CommunityStep
 import org.wikisubmission.android.features.account.LocalAccount
@@ -43,12 +46,13 @@ import org.wikisubmission.tokens.color
  * guest), then for an account that has not given its religion the question; then the city, the
  * community for a Submitter who gave it (after the city, as on iOS), notifications, and Ready, a
  * summary every path ends on. A sign-in made later, from Settings, puts in the account's stages alone. Between
- * stages the words fade out and the next fade in. Back passes over the stage in view, as Not now
+ * stages the words fade out and each scene of the one backdrop gives way to the next
+ * (`OnboardingBackdrop`); the welcome takes the passage once on the way in. Back passes over the stage in view, as Not now
  * and Skip do, except on the welcome, which is the way in. `finish` is called once the last
  * stage is done.
  *
- * Left out until their features come: the earlier app's step, the arrival, SubmissionAI, and the
- * iOS app's backdrop (`docs/Features/android-app.md`).
+ * Left out until their features come: the earlier app's step, the arrival and SubmissionAI
+ * (`docs/Features/android-app.md`).
  */
 @Composable
 fun Gate(firstRun: Boolean, finish: () -> Unit) {
@@ -60,6 +64,9 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
   val scope = rememberCoroutineScope()
   var shown by rememberSaveable { mutableStateOf<Stage?>(null) }
   var moving by remember { mutableStateOf(false) }
+  val still = motionReduced()
+  // A later sign-in starts inside the passage; a gate brought back stands where it was.
+  val journey = remember { Journey(shown?.scene ?: if (firstRun && account.user.value == null) Scene.Entrance else Scene.Passage) }
   // Whether a Submitter is asked for a community: given here, and not yet chosen.
   var asksCommunity by rememberSaveable { mutableStateOf(false) }
 
@@ -71,9 +78,17 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
     if (moving) return
     moving = true
     shown = null
+    val throughDoor = journey.to == Scene.Entrance && !still
     scope.launch {
+      val words = launch { delay(WSTokens.Motion.Duration.form + if (throughDoor) PASSAGE_PAUSE else 0L) }
+      if (throughDoor) launch { journey.advance(Scene.Passage) }
       val stage = next()
-      delay(WSTokens.Motion.Duration.form.toLong())
+      if (stage != null) {
+        // The passage is seen before the next view; elsewhere the view changes as the words fade.
+        if (throughDoor) words.join() else journey.settle()
+        scope.launch { journey.advance(stage.scene) }
+      }
+      words.join()
       moving = false
       if (stage != null) shown = stage else finish()
     }
@@ -110,9 +125,11 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
 
   BackHandler(enabled = shown != null && shown != Stage.Welcome) { shown?.let { go(it) } }
 
-  Box(Modifier.fillMaxSize().background(WSTokens.Color.page.color).windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
+  Box(Modifier.fillMaxSize().background(WSTokens.Color.page.color), contentAlignment = Alignment.TopCenter) {
+    OnboardingBackdrop(journey, crossing = moving, Modifier.fillMaxWidth().fillMaxHeight(0.6f))
     AnimatedContent(
       shown,
+      Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
       transitionSpec = {
         val curve = WSTokens.Motion.Curve.settle
         fadeIn(tween(WSTokens.Motion.Duration.form, easing = curve)) togetherWith fadeOut(tween(WSTokens.Motion.Duration.form, easing = curve))
@@ -149,7 +166,18 @@ private suspend fun afterWelcome(account: Account, setup: () -> Stage?): Stage? 
   return if (profile.religion == null) Stage.Religion else setup()
 }
 
-private enum class Stage { Welcome, Religion, Community, City, Notifications, Ready }
+private enum class Stage(val scene: Scene) {
+  Welcome(Scene.Entrance),
+  Religion(Scene.Gallery),
+  Community(Scene.Town),
+  City(Scene.Horizon),
+  Notifications(Scene.Signals),
+  // Ready ends in the room of tall panes the account's steps stand in.
+  Ready(Scene.Gallery),
+}
+
+/** Time to see the passage after going through the door, in milliseconds. */
+private const val PASSAGE_PAUSE = 240L
 
 private const val PROFILE_WAIT = 4_000
 private const val STEP = 100L

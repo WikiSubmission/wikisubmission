@@ -45,7 +45,8 @@ Three hairline backdrops and a library of drawn scenes, chosen by name. A Sectio
 
 The app's onboarding has its own drawing. The welcome opens the door onto the passage. Later
 scenes ease into each other. The light stays strongest above and toward the trailing edge so the
-words stand clear, then fades out before Ready (`docs/Features/ios-app.md`).
+words stand clear (`docs/Features/ios-app.md`). Android draws the same scenes
+(`OnboardingBackdrop.kt`); change one, change both.
 
 ## How it works
 

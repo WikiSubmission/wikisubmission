@@ -92,17 +92,17 @@ half4 main(float2 position) {
 """
 
 /**
- * A room's drawing, with its light and its color: the flourish, broad folds of light, the Quran's
- * and where a screen has none of its own; a window's light on a wall crossed by the shade of
- * leaves, Explore's foot; the echo, sound moving in waves, Music's.
+ * What every drawing shares: its uniforms, the scenes more than one drawing shows, and the pass
+ * that turns a scene's light into color on either page. `look` is the time, the presence of the
+ * fade in, the gain and whether the page is light. A drawing adds its own `main`: the rooms' below,
+ * and the onboarding's (`OnboardingBackdrop`).
  */
-private const val DRAWING = """
+internal const val SCENES = """
 uniform float2 view;
 uniform float4 look;
 uniform float3 accent;
 uniform float3 amber;
 uniform float rtl;
-uniform float scene;
 
 float sq(float x) { return x * x; }
 
@@ -261,19 +261,7 @@ float4 firstLight(float t, float2 p, bool softDay) {
   return float4(glow, 0.47 * clamp(disc + reflection * 0.7, 0.0, 1.0), tint, highlight);
 }
 
-half4 main(float2 position) {
-  float t = look.x;
-  float presence = look.y;
-  float gain = look.z;
-  bool lightPage = look.w > 0.5;
-  float2 pixel = float2(position.x, view.y - position.y);
-  if (rtl > 0.5) pixel.x = view.x - pixel.x;
-  float4 lit;
-  if (scene > 2.5) lit = firstLight(t, fittedStage(view, pixel, float2(0.0), float2(0.98, 0.57)), lightPage);
-  else if (scene > 1.5) lit = soundWaves(t, fittedStage(view, pixel, float2(0.0), float2(1.18, 0.68)));
-  else if (scene > 0.5) lit = lightPage ? window(t, fittedStage(view, pixel, float2(0.60, 0.70), float2(0.86, 0.63))) : window(t, stage(view, pixel, float2(0.60, 0.68)));
-  else lit = flourish(t, view, pixel);
-
+half4 drawingColor(float4 lit, float2 position, float presence, float gain, bool lightPage) {
   const float ceiling = 0.66;
   float light = max(lit.x, 0.0);
   float dither = speck(position) / 255.0;
@@ -299,6 +287,30 @@ half4 main(float2 position) {
   glow *= ceiling * (1.0 - exp(-peak / ceiling)) / max(peak, 0.0001);
   float cover = clamp(level * 1.7, 0.0, 1.0) * presence;
   return half4(half3(max(glow + dither, float3(0.0)) * cover), half(cover));
+}
+"""
+
+/**
+ * A room's drawing, with its light and its color: the flourish, broad folds of light, the Quran's
+ * and where a screen has none of its own; a window's light on a wall crossed by the shade of
+ * leaves, Explore's foot; the echo, sound moving in waves, Music's.
+ */
+private const val DRAWING = SCENES + """
+uniform float scene;
+
+half4 main(float2 position) {
+  float t = look.x;
+  float presence = look.y;
+  float gain = look.z;
+  bool lightPage = look.w > 0.5;
+  float2 pixel = float2(position.x, view.y - position.y);
+  if (rtl > 0.5) pixel.x = view.x - pixel.x;
+  float4 lit;
+  if (scene > 2.5) lit = firstLight(t, fittedStage(view, pixel, float2(0.0), float2(0.98, 0.57)), lightPage);
+  else if (scene > 1.5) lit = soundWaves(t, fittedStage(view, pixel, float2(0.0), float2(1.18, 0.68)));
+  else if (scene > 0.5) lit = lightPage ? window(t, fittedStage(view, pixel, float2(0.60, 0.70), float2(0.86, 0.63))) : window(t, stage(view, pixel, float2(0.60, 0.68)));
+  else lit = flourish(t, view, pixel);
+  return drawingColor(lit, position, presence, gain, lightPage);
 }
 """
 
@@ -534,14 +546,17 @@ private fun picture(drawing: Drawing, width: Int, height: Int, light: Boolean, h
   }
 }
 
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun Modifier.drawing(drawing: Drawing, accent: Color, amber: Color, light: Boolean, rtl: Boolean, prominence: Float, time: State<Float>, still: Boolean, fade: Boolean): Modifier =
+/** Fades a drawing's foot into the page, as the site's title band does. */
+internal fun Modifier.fadingFoot(): Modifier =
   graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
       drawContent()
-      // Fades the foot into the page, as the site's title band does.
-      if (fade) drawRect(Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+      drawRect(Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
     }
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun Modifier.drawing(drawing: Drawing, accent: Color, amber: Color, light: Boolean, rtl: Boolean, prominence: Float, time: State<Float>, still: Boolean, fade: Boolean): Modifier =
+  (if (fade) fadingFoot() else this)
     .drawWithCache {
       val shader = RuntimeShader(DRAWING)
       val brush = ShaderBrush(shader)
@@ -579,18 +594,21 @@ fun GlobeBackdrop(modifier: Modifier = Modifier, prominence: Float = 1f, pace: F
 /**
  * A drawing's own time that runs at the pace asked and eases toward a new one, the share `ease`
  * of the gap closed each second, so a change of pace speeds or slows the motion rather than
- * skipping it ahead.
+ * skipping it ahead. `fps` holds a drawing that costs more to that many frames a second.
  */
 @Composable
-fun pacedTime(pace: Float, ease: Float, moving: Boolean): State<Float> {
+fun pacedTime(pace: Float, ease: Float, moving: Boolean, fps: Int? = null): State<Float> {
   val time = remember { mutableFloatStateOf(0f) }
   val target = rememberUpdatedState(pace)
   LaunchedEffect(moving) {
     if (!moving) return@LaunchedEffect
     var speed = target.value
     var last = -1L
+    // A little under the whole step, so a frame that comes a moment early is not passed over.
+    val wait = fps?.let { 900_000_000L / it } ?: 0L
     while (true) {
       withFrameNanos { now ->
+        if (last >= 0 && now - last < wait) return@withFrameNanos
         val step = if (last < 0) 0f else minOf(0.1f, (now - last) / 1e9f)
         last = now
         speed += (target.value - speed) * minOf(1f, step * ease)
@@ -663,13 +681,13 @@ fun Modifier.drawnHead(top: Dp, lift: Dp, risen: () -> Float): Modifier =
 const val DRAWN_GONE = 360f
 
 /** A channel in the linear light the shaders mix in. */
-private fun linear(c: Float): Float = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+internal fun linear(c: Float): Float = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
 
 /** A dot's side in points, the site's `LOOK`. */
 private const val DOT = 4f
 
 /** The moment a still drawing shows, settled, as the iOS app's Reduce Motion frame. */
-private const val SETTLED = 8f
+internal const val SETTLED = 8f
 
 /** The globe's tilt, leaning in from the corner, and how far above the equator it is seen from. */
 private val GLOBE_TILT = -24f * PI.toFloat() / 180f

@@ -5,7 +5,7 @@ import { spendOf, spendReservation } from "./allowances.ts";
 import { handle, resetLimits } from "./handler.ts";
 import { forgetQueries } from "./library/search.ts";
 import { addressKey, clientKey, fromCloudflare, fromTunnel, TokenBucket } from "./limits.ts";
-import { forgetPrompts } from "./prompts.ts";
+import { forgetPrompts, holdPrompts, promptsNow } from "./prompts.ts";
 import { sealHolds, sealOf } from "./seal.ts";
 import { idle } from "./serve.ts";
 import { asAccount, writeAccountAhead } from "./tasks.ts";
@@ -657,6 +657,26 @@ Deno.test("how a sentence names its source is a prompt row's to say, beside the 
   const edited = await asked([{ id: "sources", body: "Name a source as the editors say." }]);
   assertEquals(edited.includes("Name a source as the editors say."), true);
   assertEquals(edited.includes("let the number after it be the only sign"), false);
+});
+
+Deno.test("held prompts are answered under, whatever the rows say meanwhile", async () => {
+  aiPrompts = [{ id: "voice", body: "Speak as the editors say." }];
+  const s = services();
+  holdPrompts({ ...promptsNow(), voice: "Speak as the run holds." });
+  try {
+    await ask("task=chat", {
+      method: "POST",
+      body: JSON.stringify({ message: "What is justice?" }),
+    });
+    const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+    const standing = String((claude ? await claude.json() : {}).messages?.at(-1)?.content);
+    assertEquals(standing.includes("Speak as the run holds."), true);
+    assertEquals(standing.includes("Speak as the editors say."), false);
+  } finally {
+    aiPrompts = [];
+    forgetPrompts();
+    s.restore();
+  }
 });
 
 Deno.test("a verse is given in the reader's own translation where their cards show it", async () => {

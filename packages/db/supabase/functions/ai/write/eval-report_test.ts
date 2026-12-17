@@ -227,6 +227,10 @@ Deno.test("the report totals the answers, and says of a held case only its total
   );
   assertEquals(mixed.briefs, ["", JUDGE_BRIEF]);
   assert(summaryOf(mixed).includes("under 2 wordings of the judge's brief"));
+  // A run under a draft of the prompts says so, and a run under the database's rows does not.
+  assert(!page.includes("under a draft"));
+  const drafted = reportOf([open, held], rows, verdicts, { ...about, drafts: ["chat", "system"] });
+  assert(summaryOf(drafted).includes("Answered under a draft of `chat`, `system`"));
 });
 
 Deno.test("the judge is given the case, the answer, the verses and what was read", () => {

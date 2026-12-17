@@ -387,6 +387,8 @@ export interface Report {
   failed: string[];
   /** The briefs the verdicts were given under: more than one, and two standards are averaged. */
   briefs: string[];
+  /** The prompts answered under a draft in place of the database's rows, if any. */
+  drafts?: string[];
 }
 
 /** The report over every answer a run holds. Held cases enter only `groups`. */
@@ -394,7 +396,10 @@ export function reportOf(
   cases: EvalCase[],
   rows: Row[],
   verdicts: Verdict[],
-  about: Pick<Report, "label" | "written" | "database" | "models" | "spent" | "failed"> & {
+  about: Pick<
+    Report,
+    "label" | "written" | "database" | "models" | "spent" | "failed" | "drafts"
+  > & {
     /** What this run's verdicts cost, and how many it gave. */
     judgeDollars: number;
     judgedNow: number;
@@ -492,6 +497,7 @@ export function reportOf(
     checks,
     cases: lines,
     failed: about.failed,
+    ...(about.drafts?.length ? { drafts: about.drafts } : {}),
     briefs: [...new Set(scored.flatMap((s) => (s.verdict ? [s.verdict.brief ?? ""] : [])))].sort(),
   };
 }
@@ -523,6 +529,12 @@ export function summaryOf(r: Report): string {
     groupLine("Held, Fast", r.groups["held:fast"]),
     groupLine("Held, Deeper", r.groups["held:deep"]),
     "",
+    ...(r.drafts?.length
+      ? [
+          `Answered under a draft of ${r.drafts.map((d) => `\`${d}\``).join(", ")}, not the prompts the database holds.`,
+          "",
+        ]
+      : []),
     ...(r.briefs.length > 1
       ? [
           `The verdicts were given under ${r.briefs.length} wordings of the judge's brief, so two standards are averaged here: \`--rejudge\` gives the older ones again.`,

@@ -13,15 +13,17 @@
 // given under another brief or by another judge. Three more read kept answers and ask nothing
 // (eval-compare.ts): `--against=<label>` sets this label beside an earlier one, question by
 // question; `--sheet` writes the answers a person marks to check the judge; `--marks` reads the
-// marked sheet and says where the two differ.
+// marked sheet and says where the two differ. `--prompts=<file>` answers under a draft of one or
+// more prompts in place of the database's, so a change is measured before it is live. Either way
+// the prompts are read once and held, so a run is one state of them from first answer to last.
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { VERSE_LANGUAGES, verseLanguageOf } from "../../_shared/contract/index.ts";
+import { type AiPromptId, VERSE_LANGUAGES, verseLanguageOf } from "../../_shared/contract/index.ts";
 import type { Db } from "../../_shared/db.ts";
 import { everyRow } from "../../_shared/db.ts";
 import { AiError } from "../errors.ts";
 import { chatModel, deepModel } from "../models.ts";
-import { loadPrompts, promptsNow } from "../prompts.ts";
+import { holdPrompts, loadPrompts, promptsNow } from "../prompts.ts";
 import { answerFromLibrary, type Spent } from "../wikisubmission.ts";
 import {
   appendLine,
@@ -96,6 +98,8 @@ export interface EvalOptions {
   sheet?: number;
   /** Read the marked sheet, and say where the judge and the person differ. */
   marks?: boolean;
+  /** Answer under the draft in .written/eval/prompts-draft.json in place of the database's rows. */
+  draft?: boolean;
 }
 
 const WIDTH = 4;
@@ -397,6 +401,21 @@ async function readReport(label: string): Promise<Report | null> {
   }
 }
 
+/** Prompt bodies to answer under in place of the database's: a change tried before it is live. */
+async function readDraft(): Promise<Partial<Record<AiPromptId, string>>> {
+  const file = new URL("prompts-draft.json", await folder("eval"));
+  const draft = JSON.parse(await Deno.readTextFile(file)) as Record<string, unknown>;
+  const known = Object.keys(promptsNow());
+  const wrong = Object.entries(draft)
+    .filter(([id, body]) => !known.includes(id) || typeof body !== "string" || !body.trim())
+    .map(([id]) => id);
+  if (wrong.length || !Object.keys(draft).length)
+    throw new Error(
+      `The draft must give text for prompts of ours and nothing else${wrong.length ? `: not ${wrong.join(", ")}` : ""}. The prompts are ${known.join(", ")}.`,
+    );
+  return draft as Partial<Record<AiPromptId, string>>;
+}
+
 /** Every answer and verdict a label holds, the last verdict given for an answer standing. */
 async function keptOf(label: string): Promise<Kept> {
   const dir = new URL(`${label}/`, await folder("eval"));
@@ -495,9 +514,17 @@ export async function writeEval(db: Db, options: EvalOptions) {
 
   // A run over kept answers writes none, so it reads no prompt and watches no request.
   const overKept = options.recheck === true || options.rejudge === true;
+  let drafts: string[] = [];
   if (!overKept || options.trial) {
     watchRequests();
     await loadPrompts(new AbortController().signal);
+    // Read once and held: an edit on the dashboard while a run is under way would otherwise
+    // reach its later answers, and one label would hold two states of the prompts.
+    const draft = options.draft ? await readDraft() : {};
+    drafts = Object.keys(draft).sort();
+    holdPrompts({ ...promptsNow(), ...draft });
+    if (drafts.length)
+      console.log(`Answering under a draft of ${drafts.join(", ")}: not what production runs.`);
   }
 
   if (options.trial) {
@@ -691,6 +718,7 @@ export async function writeEval(db: Db, options: EvalOptions) {
       written: new Date().toISOString(),
       database,
       models,
+      drafts: overKept && earlier ? (earlier.drafts ?? []) : drafts,
       // A run that asked no model keeps what the one before it spent.
       spent: tally.dollars() > 0 || !earlier ? tally.toString() : earlier.spent,
       failed: [...failed, ...judgeFailed],

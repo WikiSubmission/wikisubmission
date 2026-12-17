@@ -21,6 +21,13 @@ let prompts: { at: number; bodies: Record<AiPromptId, string> } = {
 export function forgetPrompts(): void {
   prompts = { at: 0, bodies: promptBodies([]) };
 }
+/**
+ * Holds the prompts as given and reads them no more: a test run answers under one state of them
+ * from its first question to its last, whatever is edited on the dashboard meanwhile.
+ */
+export function holdPrompts(bodies: Record<AiPromptId, string>): void {
+  prompts = { at: Number.POSITIVE_INFINITY, bodies };
+}
 export async function loadPrompts(signal: AbortSignal): Promise<void> {
   if (Date.now() - prompts.at < PROMPTS_MS) return;
   try {

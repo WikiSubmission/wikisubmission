@@ -10,8 +10,10 @@
 # `--local` reads the local stack instead, with no production credential. `--plan` (today and
 # eval), eval's `--recheck` without `--rejudge` and what only reads its kept answers
 # (`--against`, `--sheet`, `--marks`) ask no model, so they need no Anthropic or OpenAI key, and
-# with `--local` no key at all. `eval` asks the test questions of the chat and writes no SQL; `--questions=<file>` copies
-# its cases in from wherever they are kept, a path read from where pnpm was called.
+# with `--local` no key at all. `eval` asks the test questions of the chat and writes no SQL;
+# `--questions=<file>` copies its cases in from wherever they are kept, and `--prompts=<file>` a
+# draft of prompts to answer under in place of the database's, each a path read from where pnpm
+# was called.
 called_from=${INIT_CWD:-$PWD}
 . "$(dirname "$0")/lib.sh"
 
@@ -20,6 +22,7 @@ asks_model=true
 recheck=false
 rejudge=false
 questions=
+draft=
 for arg in "$@"; do
   case "$arg" in
     --local) local_stack=true ;;
@@ -28,6 +31,7 @@ for arg in "$@"; do
     --rejudge) rejudge=true ;;
     --against=* | --sheet | --sheet=* | --marks) asks_model=false ;;
     --questions=*) questions=${arg#--questions=} ;;
+    --prompts=*) draft=${arg#--prompts=} ;;
   esac
 done
 if $recheck && ! $rejudge; then asks_model=false; fi
@@ -42,6 +46,18 @@ if [ -n "$questions" ]; then
   }
   mkdir -p .written/eval
   cp "$questions" .written/eval/cases.json
+fi
+if [ -n "$draft" ]; then
+  case "$draft" in
+    /*) ;;
+    *) draft="$called_from/$draft" ;;
+  esac
+  [ -f "$draft" ] || {
+    echo "No draft of the prompts at $draft." >&2
+    exit 1
+  }
+  mkdir -p .written/eval
+  cp "$draft" .written/eval/prompts-draft.json
 fi
 
 if $local_stack; then

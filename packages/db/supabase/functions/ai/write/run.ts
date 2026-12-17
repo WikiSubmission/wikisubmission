@@ -1,4 +1,4 @@
-// pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--sql] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>] [--recheck] [--rejudge] [--against=<label>] [--sheet[=<n>]] [--marks]:
+// pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--sql] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>] [--recheck] [--rejudge] [--against=<label>] [--sheet[=<n>]] [--marks] [--prompts=<file>]:
 // writes content ahead of time with Claude, reading production's library and Quran and writing
 // nothing to any database. Each kind leaves a SQL file in packages/db/.written/<kind>/ for pnpm db
 // prod:run. See docs/Features/ai.md, Written ahead. For overviews, `--list` stops at the list and
@@ -15,7 +15,9 @@
 // again and asks nothing, and `--rejudge` gives again the verdicts another brief or judge gave.
 // Three more read kept answers and ask nothing: `--against=<label>` sets the label beside an
 // earlier one, `--sheet[=<n>]` writes the answers a person marks to check the judge (20 unless
-// named), and `--marks` reads the marked sheet back. A run stops starting new requests once it has spent `--max-dollars` (5
+// named), and `--marks` reads the marked sheet back. `--prompts=<file>` (read by ai-write.sh)
+// answers under a draft of the prompts it names, a JSON object of prompt id to text, in place of
+// the database's. A run stops starting new requests once it has spent `--max-dollars` (5
 // unless named), and a run that is not a trial asks before it begins when a person is at the
 // terminal.
 
@@ -35,7 +37,7 @@ import { writeTopics } from "./topics.ts";
 import { writeVerseNotes } from "./verses.ts";
 
 const USAGE =
-  "usage: pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>] [--questions=<file>] [--label=<name>] [--split=<open|held|all>] [--ids=<id,...>] [--tags=<tag,...>] [--reps=<n>] [--deep-reps=<n>] [--no-judge] [--judge=<model>] [--recheck] [--rejudge] [--against=<label>] [--sheet[=<n>]] [--marks]";
+  "usage: pnpm db ai:write <verses|accounts|overviews|topics|descriptions|contents|entries|passages|positions|compare|today|eval> [--trial=<value>] [--max-dollars=<n>] [--set=<pilot|primary|newsletters|blog>] [--pair=<positions|effort>] [--rewrite] [--local] [--kinds=<kind,...>] [--drafts=<n>] [--fresh] [--scopes=<scope,...>] [--plan] [--from=<date>] [--days=<n>] [--questions=<file>] [--label=<name>] [--split=<open|held|all>] [--ids=<id,...>] [--tags=<tag,...>] [--reps=<n>] [--deep-reps=<n>] [--no-judge] [--judge=<model>] [--recheck] [--rejudge] [--against=<label>] [--sheet[=<n>]] [--marks] [--prompts=<file>]";
 
 const [kind, ...rest] = Deno.args;
 const trial = rest.find((a) => a.startsWith("--trial="))?.slice("--trial=".length);
@@ -207,6 +209,7 @@ if (kind === "verses") {
     recheck: rest.includes("--recheck"),
     rejudge: rest.includes("--rejudge"),
     marks: rest.includes("--marks"),
+    draft: value("prompts") !== undefined,
     ...(against ? { against } : {}),
     ...(sheet ? { sheet } : {}),
     ...(judgeModel ? { judgeModel } : {}),

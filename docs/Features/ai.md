@@ -321,7 +321,11 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     copies them in. Held cases are scored and reported as totals alone. `--plan` checks every
     reference against the Quran, writes the document an editor reviews the cases in and the
     estimate, and asks no model. One `--label` is one state of the prompts: a run under changed
-    prompts is refused the old label. Two flags work over
+    prompts is refused the old label, and a run reads the prompts once and holds them
+    (`holdPrompts`), so an edit on the dashboard does not reach its later answers.
+    `--prompts=<file>` answers under a draft of the prompts it names, a JSON object of prompt id
+    to text, in place of the database's rows: a change is measured against production's library
+    before it is live, and the report says it ran under a draft. Two flags work over
     the answers a label already holds and write no new one. `--recheck` makes the code checks
     again from the kept traces and asks no model, so a check that is corrected costs nothing to
     apply. `--rejudge` gives again each verdict given under another wording of the judge's brief
@@ -447,7 +451,8 @@ repository.
   point. A third of the questions are held back and read as totals alone, and the set stays out
   of the public repository, so a prompt is not tuned to the test. The trace is read off the
   request rather than handed out by the service, so nothing a reader's answer runs through
-  changed.
+  changed. A change to a prompt is tried as a draft file against the same questions before the
+  row is edited, never by editing production to see.
 - 2026-12-17: At the owner's request, a card never marks its whole verse: a mark draws the eye to a
   part among the rest. The `cards` prompt said so and answers did it regardless, so each platform
   leaves a phrase over three quarters of its verse unmarked, in saved chats as well.

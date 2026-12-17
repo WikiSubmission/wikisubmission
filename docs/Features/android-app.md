@@ -359,7 +359,7 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   production, the reader, the rooms, Search, Settings and a recitation then worked. Signing in and
   notifications were not tried in it. The release is signed with the upload key only when
   `pnpm android bundle` runs under `pnpm secrets run`, which writes the key for the one build and
-  removes it; the build number stays the commit count and the version 1.0.
+  removes it; the build number stays the commit count (`versionName` is in `app/build.gradle.kts`).
   It ships as its own listing, `org.wikisubmission.app`, beside the old app's
   `com.wikisubmission.app`, which stays as it is; the first build went to internal testing.
 - 2026-12-12: The Prayer times widget, as the iOS app's, in Glance (`PrayerWidget.kt`), worked out

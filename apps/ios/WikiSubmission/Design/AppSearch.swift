@@ -58,6 +58,13 @@ extension View {
     modifier(AppSearchField(text: text, presented: isPresented, placement: placement, prompt: prompt))
   }
 
+  /// A list's search behind its bar's own button: opened, the field stands under the title with the
+  /// keyboard up and stays there as the list scrolls, where the system's drawer goes away with the
+  /// scroll; closing it clears the words. The screen's bar holds the button that opens it.
+  func barSearch(text: Binding<String>, isOpen: Binding<Bool>, prompt: LocalizedStringKey) -> some View {
+    modifier(BarSearch(text: text, open: isOpen, prompt: Text(prompt)))
+  }
+
   /// Where the field is the page's own (Mac, iPad on Mac), the scroll's soft edge under it is left
   /// off: with the field set as a bar over the list, the edge blurred the results as one tall veil.
   @ViewBuilder
@@ -106,8 +113,39 @@ private struct AppSearchField: ViewModifier {
   }
 }
 
+private struct BarSearch: ViewModifier {
+  @Binding var text: String
+  @Binding var open: Bool
+  let prompt: Text
+  @FocusState private var focused: Bool
+  @Environment(\.pageMargin) private var margin
+
+  func body(content: Content) -> some View {
+    content.pinnedBar {
+      if open {
+        HStack(spacing: WSTokens.Space.sm) {
+          InlineSearchField(text: $text, prompt: prompt, focused: $focused)
+          Button("Close search", systemImage: "xmark") {
+            focused = false
+            text = ""
+            withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { open = false }
+          }
+          .labelStyle(.iconOnly)
+          .glassAction(size: .regular)
+          .buttonBorderShape(.circle)
+        }
+        .padding(.horizontal, margin)
+        .padding(.vertical, WSTokens.Space.xs)
+        .onAppear { focused = true }
+        .transition(.opacity)
+      }
+    }
+  }
+}
+
 /// The search field set in the page rather than the navigation bar: where the system's field
-/// cannot be (an iPad app on a Mac), or a screen with no bar to hold it (the onboarding's steps).
+/// cannot be (an iPad app on a Mac), a search opened from a bar's button (`barSearch`), or a screen
+/// with no bar to hold it (the onboarding's steps).
 struct InlineSearchField: View {
   @Binding var text: String
   let prompt: Text

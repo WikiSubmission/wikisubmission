@@ -42,7 +42,10 @@ routes and differences:
   area first (`Community.byNearness`). Topics is the directory's first 48 subjects in three rows of
   small tiles (`SubjectWall`), its heading the way to the directory, its shuffle a new 48 from all
   of it; the book's Explore chip sets its random 48 the same way. Both stand on one read
-  (`FrontSubjects`). The foot (`AboutSection`) is the work's card, which opens the
+  (`FrontSubjects`). The directory (`TopicsView`) is every subject as tiles, or as rows from the
+  picker in its bar (`TopicLayout`, kept on the phone); its search is a button in the bar whose field
+  stays as the list scrolls (`barSearch`), and words that name no subject are offered to SubmissionAI
+  there and in the subjects' sheet (`NoTopic`), the question waiting in the chat's field. The foot (`AboutSection`) is the work's card, which opens the
   site in Safari's sheet over the app (`SafariSheet`), then Donate, Contact, Share and Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.
 - `Quran/`: the Quran tab, the reader, a verse's sheet, a root's sheet, the introduction and
   appendices (`DocumentView`), bookmarks, topics. See `docs/Features/quran-reader.md`,
@@ -515,6 +518,10 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the topics directory opens as a grid, with the site's choice of
+  grid or list in its bar, and its search is a button there. The field had gone away with the scroll,
+  and words that named no topic left an empty page; they go on to SubmissionAI, as on the site. The
+  site's orders (statements, name, works) are not in the apps.
 - 2026-12-17: At the owner's request, a Library work's page opens as the site's does: its title, then
   one line in the light style (`Lede`), and a shade toward the band at the head's foot (`pageHead`).
   The line is the work's about, or its credit and year where it has none; the credit is under About

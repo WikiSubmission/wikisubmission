@@ -313,34 +313,93 @@ struct TopicTile: View {
   }
 }
 
-/// Every topic of the Library, as the site's `/topics` lists them: the most discussed first,
-/// each over the opening of its account and with how many statements stand on it, found by name;
-/// a tap opens its page. Themes and figures are among them, as topics of their own, with no
+/// How every topic is shown, as the site's directory offers it: tiles, or rows. Kept on the phone.
+enum TopicLayout: String, CaseIterable {
+  case grid, list
+
+  var title: String { self == .grid ? String(localized: "Grid") : String(localized: "List") }
+  var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
+}
+
+/// Every topic of the Library, as the site's `/topics` shows them: the most discussed first, as the
+/// tiles Explore draws, two to a row on a phone held upright and four on a wide screen
+/// (`screenWidth`), or from the bar's picker as rows, each over the opening of its account and with
+/// how many statements stand on it. The bar's search finds one by name in a field that stays as the
+/// list scrolls (`barSearch`); words that name none are offered to SubmissionAI (`NoTopic`). A tap
+/// opens a topic's page. Themes and figures are among them, as topics of their own, with no
 /// distinction made.
 struct TopicsView: View {
   @Environment(Router.self) private var router
-  @Environment(\.pageMargin) private var margin
+  @Environment(\.screenWidth) private var width
+  @AppStorage(Preferences.Key.topicLayout) private var layout: TopicLayout = .grid
   @State private var topics: Loadable<[LibraryAPI.Topic]> = .idle
   /// Each subject's opening, by slug, beneath its name; read beside the list, never holding it up.
   @State private var lines: [String: String] = [:]
   @State private var query = ""
+  @State private var searching = false
 
   var body: some View {
     LoadState(state: topics, retry: load) { all in
-      let q = query.trimmingCharacters(in: .whitespaces)
-      let shown = q.isEmpty ? all : all.filter { $0.title.localizedStandardContains(q) }
-      List(shown) { topic in
-        TopicRow(topic: topic, line: lines[topic.slug]) { router.show(.topic(topic.slug)) }
-          .listRowInsets(EdgeInsets())
-          .listRowBackground(WSTokens.Color.page)
+      let typed = query.trimmingCharacters(in: .whitespaces)
+      let shown = typed.isEmpty ? all : all.filter { $0.title.localizedStandardContains(typed) }
+      if shown.isEmpty, !typed.isEmpty {
+        ScrollView {
+          NoTopic(query: typed) { router.show(.chat(draft: $0)) }
+            .pageMargins()
+            .padding(.vertical, WSTokens.Space.md)
+        }
+        .pageBackground()
+      } else {
+        // A new set for each change of the words, so it opens at its head.
+        Group {
+          if layout == .grid { tiles(shown) } else { rows(shown) }
+        }
+        .id(typed)
       }
-      .listStyle(.plain)
-      .pageBackground()
     }
+    .barSearch(text: $query, isOpen: $searching, prompt: "Find a topic")
     .navigationTitle("Topics")
-    .appSearchable(text: $query, prompt: "Find a topic")
+    .toolbar {
+      TopicLayoutItem(layout: $layout)
+      if !searching {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Find a topic", systemImage: "magnifyingglass") {
+            withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { searching = true }
+          }
+        }
+      }
+    }
     .task { if topics.value == nil { await load() } }
     .task { if lines.isEmpty { lines = await LibraryAPI.topicLines() } }
+  }
+
+  private func tiles(_ shown: [LibraryAPI.Topic]) -> some View {
+    ScrollView {
+      LazyVGrid(
+        columns: Array(repeating: GridItem(.flexible(), spacing: WSTokens.Space.sm), count: width == .narrow ? 2 : 4),
+        spacing: WSTokens.Space.sm
+      ) {
+        ForEach(Array(shown.enumerated()), id: \.element.id) { place, topic in
+          Button { router.show(.topic(topic.slug)) } label: {
+            TopicTile(title: topic.title, tone: SubjectTones.tone(place))
+          }
+          .cardLink()
+        }
+      }
+      .pageMargins()
+      .padding(.vertical, WSTokens.Space.md)
+    }
+    .pageBackground()
+  }
+
+  private func rows(_ shown: [LibraryAPI.Topic]) -> some View {
+    List(shown) { topic in
+      TopicRow(topic: topic, line: lines[topic.slug]) { router.show(.topic(topic.slug)) }
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(WSTokens.Color.page)
+    }
+    .listStyle(.plain)
+    .pageBackground()
   }
 
   private func load() async {
@@ -353,14 +412,55 @@ struct TopicsView: View {
   }
 }
 
+/// Tiles or rows, in the bar: the two as glyphs in the site's track (`Segmented`), which is its own
+/// glass, so the bar lays none of its own behind it.
+private struct TopicLayoutItem: ToolbarContent {
+  @Binding var layout: TopicLayout
+
+  var body: some ToolbarContent {
+    if #available(iOS 26, *) {
+      ToolbarItem(placement: .topBarTrailing) { picker }
+        .sharedBackgroundVisibility(.hidden)
+    } else {
+      ToolbarItem(placement: .topBarTrailing) { picker }
+    }
+  }
+
+  private var picker: some View {
+    Segmented(
+      choices: TopicLayout.allCases.map { RowChoice(id: $0, title: $0.title, systemImage: $0.symbol) },
+      chosen: layout, glyphs: true
+    ) { layout = $0 }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("How the topics are shown")
+  }
+}
+
+/// No topic goes by the words typed: said so, with the words offered to SubmissionAI as a question,
+/// as the site's directory offers them, set in the chat's field for the reader to send. Wherever a
+/// topic is found by name.
+struct NoTopic: View {
+  let query: String
+  let ask: (String) -> Void
+
+  var body: some View {
+    EmptyState("No topic matches.") {
+      Button { ask(SearchQuery.askTopic(query)) } label: { Label("Ask SubmissionAI", systemImage: "sparkles") }
+        .primaryAction(size: .small)
+    }
+  }
+}
+
 /// Every subject as a card, as the suras' and the appendices' grids set
 /// theirs: two to a row on a phone held upright and four on a wide screen (`screenWidth`), at a poster's
 /// shape, each its name on a tone of its own over the tiles' geometry, the most discussed first,
-/// those `query` finds. A tap opens the topic's page (`TopicView`).
+/// those `query` finds, or the way to ask SubmissionAI where it finds none (`NoTopic`). A tap opens
+/// the topic's page (`TopicView`).
 struct TopicGrid: View {
   /// Words that narrow it to the subjects whose name holds them.
   var query = ""
   let open: (String) -> Void
+  let ask: (String) -> Void
   @Environment(\.screenWidth) private var width
   @State private var topics: Loadable<[LibraryAPI.Topic]> = .idle
 
@@ -372,7 +472,7 @@ struct TopicGrid: View {
     LoadState(state: topics, retry: load) { all in
       let found = held(all)
       if found.isEmpty, !query.isEmpty {
-        ContentUnavailableView.search(text: query)
+        NoTopic(query: query, ask: ask)
       }
       LazyVGrid(columns: columns, spacing: WSTokens.Space.sm) {
         ForEach(Array(found.enumerated()), id: \.element.id) { index, topic in

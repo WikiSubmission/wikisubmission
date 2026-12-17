@@ -26,6 +26,8 @@ enum Preferences {
     static let whatsNewEditions = "ws.whatsNew.editions"
     /// The suras' order on the Quran tab and in their sheet: the book's or as revealed (`SuraOrder`).
     static let suraOrder = "ws.quran.order"
+    /// How every topic is shown on its own page, as tiles or as rows (`TopicLayout`).
+    static let topicLayout = "ws.topics.view"
     /// The reader's mode, languages, reciter and repeat, as JSON (`ReaderSettings`).
     static let readerSettings = "ws.reader.settings"
     /// The searches made on this phone, the latest first (`RecentSearches`).

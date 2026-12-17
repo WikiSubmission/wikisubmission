@@ -66,8 +66,9 @@ struct BookDocumentRow: View {
 /// in the field under the title; the subjects as cards two to a row on a phone held upright and
 /// four on a wide screen (`screenWidth`). At the trailing end the suras' order (the book's, or as
 /// revealed) in a menu, or for a kind of subject the list of every topic (`TopicsView`), which is
-/// found by name there. A tap closes the sheet and opens what it names. `listed`, from the list
-/// button at the heading's end, sets every subject as rows instead, under the same field.
+/// found by name there; words that name no subject are offered to SubmissionAI (`NoTopic`). A tap
+/// closes the sheet and opens what it names. `listed`, from the list button at the heading's end,
+/// sets every subject as rows instead, under the same field.
 struct BookSheet: View {
   let shelf: BookShelf
   var listed = false
@@ -168,7 +169,13 @@ struct BookSheet: View {
     .listStyle(.insetGrouped)
     .groupedBackground()
     .overlay {
-      if found.isEmpty { ContentUnavailableView.search(text: query) }
+      if found.isEmpty {
+        if shelf == .subjects {
+          if !query.isEmpty { NoTopic(query: query) { go(.chat(draft: $0)) }.pageMargins() }
+        } else {
+          ContentUnavailableView.search(text: query)
+        }
+      }
     }
   }
 
@@ -181,7 +188,7 @@ struct BookSheet: View {
           // Set as rows (`shown`).
           EmptyView()
         case .subjects:
-          TopicGrid(query: query) { go(.topic($0)) }
+          TopicGrid(query: query, open: { go(.topic($0)) }, ask: { go(.chat(draft: $0)) })
         }
       }
       .pageMargins()

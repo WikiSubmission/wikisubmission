@@ -213,6 +213,13 @@ enum SearchQuery {
     "describe", "compare",
   ]
 
+  /// What SubmissionAI is asked where no topic goes by the words typed, as the site's `askTopic`:
+  /// the words as they stand where they already ask something, else a question about them.
+  static func askTopic(_ text: String) -> String {
+    let words = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    return asksQuestion(words) ? words : "What does the Quran teach about \(words)?"
+  }
+
   /// The words a text search looks for: lowercased, at most twelve, none if together they are
   /// shorter than two letters.
   static func words(_ text: String) -> [String] {

@@ -9,6 +9,8 @@ import WSTokens
 struct Segmented<ID: Hashable>: View {
   let choices: [RowChoice<ID>]
   let chosen: ID
+  /// Each choice its glyph alone, its name for VoiceOver, as the site's picks a grid or a list.
+  var glyphs = false
   let choose: (ID) -> Void
   @Namespace private var surface
 
@@ -21,8 +23,12 @@ struct Segmented<ID: Hashable>: View {
           withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { choose(choice.id) }
         } label: {
           HStack(spacing: WSTokens.Space.xs) {
-            if let glyph = choice.systemImage { Image(systemName: glyph).imageScale(.small) }
-            Text(choice.title)
+            if let glyph = choice.systemImage {
+              Image(systemName: glyph).imageScale(glyphs ? .medium : .small)
+                .accessibilityLabel(choice.title)
+                .accessibilityHidden(!glyphs)
+            }
+            if !glyphs { Text(choice.title) }
             // The count apart from the name by its ink alone, a step quieter, so the two read
             // as a name and its number.
             if let count = choice.count {

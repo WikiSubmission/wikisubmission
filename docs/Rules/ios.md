@@ -17,7 +17,9 @@ for a sheet about one thing.
 - The navigation bar names the place. A reader's bar is inline: the name as the title, where it
   stands as the subtitle ("The Heifer" over "Sura 2"). The content does not repeat it.
 - Options live behind one door: a toolbar menu (`ellipsis.circle`) holding pickers and toggles.
-  Not a strip under the bar, not a settings sheet with rows, not a bar at the foot.
+  Not a strip under the bar, not a settings sheet with rows, not a bar at the foot. The one choice
+  that stands in the bar itself is a page's grid or list, two glyphs in the site's track
+  (`Segmented` with `glyphs`), as every topic has.
 - A screen's own moves live in its title: a tap opens every sura as a short list where the name
   stands, scrolled to the one read and checked, as a menu of chapters is. What follows the content stands at its foot as quiet buttons at the ends (the sura
   before at the leading end, the sura after at the trailing end), as a book's chapters step.

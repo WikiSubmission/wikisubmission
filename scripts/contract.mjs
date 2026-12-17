@@ -23,7 +23,11 @@ const contract = {
     switchedGroups: [...notifications.SWITCHED_GROUPS],
     streams: notifications.STREAMS.map((s) => ({ key: s.key, group: s.group, default: s.default })),
   },
-  chat: { maxTurns: ai.MAX_TURNS, maxTurnChars: ai.MAX_TURN_CHARS },
+  chat: {
+    maxTurns: ai.MAX_TURNS,
+    maxTurnChars: ai.MAX_TURN_CHARS,
+    maxVerseCards: ai.MAX_VERSE_CARDS,
+  },
   // In the contract's order, which the apps' lists keep.
   prayerLabels: Object.entries(practices.PRAYER_LABELS).map(([event, label]) => ({ event, label })),
 };

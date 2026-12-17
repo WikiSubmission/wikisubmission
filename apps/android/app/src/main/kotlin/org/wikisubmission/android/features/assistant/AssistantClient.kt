@@ -153,6 +153,7 @@ class AssistantClient(
           put("deep", deep)
           put("scope", scope)
           put("followUps", true)
+          put("cards", true)
           if (work != null) put("work", work)
           if (signedIn != null && conversation != null && request != null) {
             put("conversation", conversation.toString().lowercase())

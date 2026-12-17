@@ -1,3 +1,4 @@
+import { MAX_VERSE_CARDS } from "@ws/db/contract";
 import { APPENDIX_COUNT, hasVerse } from "@ws/quran";
 
 /*
@@ -273,6 +274,43 @@ export function blocksOf(text: string): Block[] {
   close();
   return blocks;
 }
+
+/** A paragraph that is a citation and nothing else: "(20:71)", "(20:71-73)", "(2:255, 3:18)". */
+const ALONE = new RegExp(String.raw`^\((${KEY}(?:\s*[,;]\s*${KEY})*)\)\.?$`);
+
+/**
+ * The verses a paragraph shows as cards, by key, where it is a citation standing alone: how an
+ * answer asks for a verse to be shown whole (the `cards` prompt). Null for any other paragraph,
+ * for one that names a verse that does not exist, and for more verses than cards are drawn for
+ * (`MAX_VERSE_CARDS`), each of which stays the link it reads as. The apps read it the same.
+ */
+export function verseCards(paragraph: string): string[] | null {
+  const group = ALONE.exec(paragraph.trim())?.[1];
+  if (!group) return null;
+  const keys = new Set<string>();
+  for (const [range] of group.matchAll(KEYS)) {
+    const [chapter = 0, first = 0, last = first] = range.split(/[:-]/).map(Number);
+    if (last < first || last - first >= MAX_VERSE_CARDS) return null;
+    for (let verse = first; verse <= last; verse++) {
+      if (!hasVerse(chapter, verse)) return null;
+      keys.add(`${chapter}:${verse}`);
+    }
+  }
+  return keys.size <= MAX_VERSE_CARDS ? [...keys] : null;
+}
+
+/** Every verse an answer shows as a card, in order, to be read before its card is drawn. */
+export const cardsIn = (text: string): string[] =>
+  blocksOf(text).flatMap((b) => (b.kind === "paragraph" ? (verseCards(b.text) ?? []) : []));
+
+/** A last paragraph that is so far only the start of a citation, or one with nothing after it. */
+const OPEN_CARD = /(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s-]*\)?\.?\s*$/;
+
+/**
+ * An answer still being written, without a citation it may be about to show as a card: the line
+ * waits until what follows tells, so a card never begins as its key in parentheses.
+ */
+export const withoutOpenCard = (text: string): string => text.replace(OPEN_CARD, "");
 
 /** A line's runs as a reader sees them, the links as their text. */
 export const spanText = (spans: Span[]): string =>

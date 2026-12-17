@@ -15,6 +15,7 @@ import {
 } from "@ws/ui";
 import type { ReactNode } from "react";
 import type { AiSource } from "../../lib/ai";
+import { keyOf } from "../../lib/daily";
 import {
   appendixHref,
   documentBlockHref,
@@ -22,7 +23,16 @@ import {
   type ReaderState,
   verseHref,
 } from "../../lib/reader/href";
-import { type Block, blocksOf, issueSource, type Span, spansOf } from "./ai-markup";
+import { StudyVerse } from "../study-verse";
+import {
+  type Block,
+  blocksOf,
+  issueSource,
+  type Span,
+  spansOf,
+  verseCards,
+  withoutOpenCard,
+} from "./ai-markup";
 
 /**
  * A React key per item from what it says, made unique when two say the same (a verse cited twice,
@@ -183,23 +193,29 @@ const blockText = (b: Block) => (b.kind === "list" ? b.items.join(" ") : b.text)
  * are added, so words of an answer written in as it arrives (`streamed`) would jump between lines,
  * and in Safari it evens every line of a settled one, which left a wide empty edge on a phone. A
  * bold run still open is set bold as it is written, rather than showing its asterisks until it
- * closes.
+ * closes. In a chat (`cards`), a verse the answer cites on a line of its own stands there as its
+ * compact card (`StudyVerse`), the key and the translation; while the answer is still written, that
+ * line waits until it is whole.
  */
 export function AiText({
   text,
   state,
   streamed = false,
+  cards,
   sources,
 }: {
   text: string;
   state: ReaderState;
   streamed?: boolean;
+  /** Draws a verse cited alone on its line as its card: a chat's answer, whole or being written. */
+  cards?: "whole" | "writing" | undefined;
   /** What the answer drew on: each footnote opens its source. */
   sources?: readonly AiSource[] | undefined;
 }) {
   const notes = notesOf(sources);
   const open = streamed && (text.match(/\*\*/g)?.length ?? 0) % 2 === 1;
-  const blocks = blocksOf(open ? `${text.trimEnd()}**` : text);
+  const ready = cards === "writing" ? withoutOpenCard(text) : text;
+  const blocks = blocksOf(open ? `${ready.trimEnd()}**` : ready);
   // Wrapped plainly, each line as full as it can be: streamed, pretty wrapping would move words
   // already read between lines, and settled, Safari's evened every line of a long paragraph and
   // left a wide empty edge on a phone.
@@ -211,8 +227,17 @@ export function AiText({
   // answer never reads cramped. The app sets the same.
   return (
     <VStack spacing="md">
-      {keyed(blocks, blockText).map(([key, block]) =>
-        block.kind === "list" ? (
+      {keyed(blocks, blockText).map(([key, block]) => {
+        const shown = cards && block.kind === "paragraph" ? verseCards(block.text) : null;
+        if (shown)
+          return (
+            <VStack key={key} spacing="sm">
+              {shown.map((k) => (
+                <AnswerVerse key={k} verseKey={k} state={state} />
+              ))}
+            </VStack>
+          );
+        return block.kind === "list" ? (
           <VStack
             as={block.ordered ? "ol" : "ul"}
             spacing="xs"
@@ -249,9 +274,22 @@ export function AiText({
           <Text key={key} font="lead" weight="regular" color="primary" dir="auto" {...wrap}>
             {inline(spansOf(block.text), state, notes)}
           </Text>
-        ),
-      )}
+        );
+      })}
     </VStack>
+  );
+}
+
+/** A verse an answer shows whole: its compact card, whose info glyph opens the verse's sheet. */
+function AnswerVerse({ verseKey, state }: { verseKey: string; state: ReaderState }) {
+  const at = keyOf(verseKey);
+  return (
+    <StudyVerse
+      verseKey={verseKey}
+      state={state}
+      compact
+      about={at ? verseHref(state, at.chapter, at.verse) : undefined}
+    />
   );
 }
 

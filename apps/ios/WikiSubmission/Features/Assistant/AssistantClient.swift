@@ -148,7 +148,7 @@ enum AssistantClient {
           urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
           urlRequest.setValue(AppConfig.supabaseAnonKey, forHTTPHeaderField: "apikey")
           urlRequest.setValue("application/json", forHTTPHeaderField: "content-type")
-          var body: [String: Any] = ["message": message, "deep": deep, "scope": scope, "followUps": true]
+          var body: [String: Any] = ["message": message, "deep": deep, "scope": scope, "followUps": true, "cards": true]
           if let work { body["work"] = work }
           if let conversation, let request {
             body["conversation"] = conversation.uuidString.lowercased()

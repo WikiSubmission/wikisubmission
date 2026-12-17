@@ -110,6 +110,12 @@ export interface ChatTurn {
 export const MAX_TURNS = 8;
 export const MAX_TURN_CHARS = 1500;
 
+/**
+ * The most verses one citation on a line of its own shows as cards in a chat's answer. A longer
+ * run stays a link, so an answer never turns into a page of the sura.
+ */
+export const MAX_VERSE_CARDS = 5;
+
 /** The largest request body the service reads, so a sender cannot make it hold a huge one. */
 export const MAX_BODY_BYTES = 64 * 1024;
 

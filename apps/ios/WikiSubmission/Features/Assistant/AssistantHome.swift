@@ -675,7 +675,7 @@ struct AssistantHome: View {
       seeded = true
       seed = overview
       var answer = Message(role: "assistant", text: overview.text, sources: overview.sources)
-      answer.blocks = AiBlockText.set(overview.text, sources: overview.sources)
+      answer.blocks = AiBlockText.set(overview.text, sources: overview.sources, cards: .whole)
       answer.sealed = overview.sealed
       messages = [Message(role: "user", text: overview.question), answer]
       // Signed in, it is a saved conversation at once, in Chats and shareable before anything is
@@ -975,8 +975,9 @@ struct AssistantHome: View {
     if let i = messages.lastIndex(where: { $0.role == "assistant" }), messages[i].request != nil, !messages[i].failed {
       if !unshown.text.isEmpty {
         messages[i].text += unshown.text
-        messages[i].blocks = AiBlockText.set(messages[i].text, sources: messages[i].sources)
       }
+      // Set whole whether or not more had come: a last line held back as a card to be stands now.
+      messages[i].blocks = AiBlockText.set(messages[i].text, sources: messages[i].sources, cards: .whole)
       if messages[i].text.isEmpty { messages[i].text = String(localized: "Stopped.") }
       messages[i].stopped = true
     }
@@ -1019,7 +1020,7 @@ struct AssistantHome: View {
         guard !buffer.text.isEmpty, force || Date.now.timeIntervalSince(shown) > 0.08 else { return }
         if let i = messages.firstIndex(where: { $0.id == id }) {
           messages[i].text += buffer.text
-          messages[i].blocks = AiBlockText.set(messages[i].text)
+          messages[i].blocks = AiBlockText.set(messages[i].text, cards: .writing)
         }
         buffer.text = ""
         shown = .now
@@ -1038,7 +1039,7 @@ struct AssistantHome: View {
           case .done(let text, let sources, let sealed):
             buffer.text = ""
             messages[i].text = text
-            messages[i].blocks = AiBlockText.set(text, sources: sources)
+            messages[i].blocks = AiBlockText.set(text, sources: sources, cards: .whole)
             messages[i].sources = sources
             messages[i].sealed = sealed
             // The conversation is kept with its opening now; later messages carry none.
@@ -1146,8 +1147,9 @@ private struct MessageView: View {
       // Set as a topic's account is: its text, then its sources and what to do with it, a step apart.
       VStack(alignment: .leading, spacing: WSTokens.Space.md) {
         AiBlocks(
-          blocks: message.blocks.isEmpty ? AiBlockText.set(message.text, sources: message.sources) : message.blocks,
-          ink: message.failed ? WSTokens.Color.danger : message.stopped ? WSTokens.Color.ink3 : WSTokens.Color.ink1
+          blocks: message.blocks.isEmpty ? AiBlockText.set(message.text, sources: message.sources, cards: .whole) : message.blocks,
+          ink: message.failed ? WSTokens.Color.danger : message.stopped ? WSTokens.Color.ink3 : WSTokens.Color.ink1,
+          openVerse: openVerse
         )
         .textSelection(.enabled)
         .modifier(CitationLinks(openVerse: openVerse, openDocument: openDocument))

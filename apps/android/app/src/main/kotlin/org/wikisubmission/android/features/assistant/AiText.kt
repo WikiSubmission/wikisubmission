@@ -43,8 +43,11 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.TABULAR
+import org.wikisubmission.android.features.daily.StudyVerse
 import org.wikisubmission.android.features.quran.LocalCitations
+import org.wikisubmission.android.features.quran.LocalQuran
 import org.wikisubmission.android.features.quran.NoteReference
+import org.wikisubmission.android.features.quran.VerseKey
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -101,6 +104,42 @@ object AiText {
     close()
     return blocks
   }
+
+  /** The most verses one citation shows as cards, `MAX_VERSE_CARDS` in the contract. */
+  const val MAX_VERSE_CARDS = 5
+
+  private const val KEY = """\d{1,3}:\d{1,3}(?:-\d{1,3})?"""
+  private val alone = Regex("""\(($KEY(?:\s*[,;]\s*$KEY)*)\)\.?""")
+  private val cited = Regex("""(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?""")
+
+  /**
+   * The verses a paragraph shows as cards, where it is a citation standing alone, "(20:71)" or
+   * "(20:71-73)", as the site reads one (`verseCards` in `ai-markup.ts`). Null for any other
+   * paragraph, for a verse that does not exist and for more verses than cards are drawn for, each
+   * of which stays the link it reads as.
+   */
+  fun verseCards(paragraph: String): List<VerseKey>? {
+    val group = alone.matchEntire(paragraph.trim())?.groupValues?.get(1) ?: return null
+    val keys = linkedSetOf<VerseKey>()
+    for (m in cited.findAll(group)) {
+      val (chapter, first) = m.groupValues.subList(1, 3).map(String::toInt)
+      val last = m.groupValues[3].toIntOrNull() ?: first
+      if (first < 1 || last < first || last - first >= MAX_VERSE_CARDS || last > VerseKey.count(chapter)) return null
+      for (verse in first..last) keys += VerseKey(chapter, verse)
+    }
+    return keys.toList().takeIf { it.size <= MAX_VERSE_CARDS }
+  }
+
+  private val openCard = Regex("""(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s-]*\)?\.?\s*$""")
+
+  /**
+   * An answer still being written, without a last line that may be about to show as a card: it
+   * waits until what follows tells, so a card never begins as its key in parentheses.
+   */
+  fun withoutOpenCard(text: String): String = text.replace(openCard, "")
+
+  /** How a chat's answer draws the verses it cites on a line of their own: as cards, the last line waiting while it is still written. */
+  enum class Cards { Whole, Writing }
 
   /** A run of the text, whether it is bold or italic, and where it links, as a sentence naming a Library work does. */
   data class Run(val text: String, val bold: Boolean, val italic: Boolean, val link: String? = null)
@@ -200,13 +239,24 @@ fun aiText(text: String, sources: List<AssistantClient.Source> = emptyList()): A
 
 /**
  * AI text set as the iOS app's `AiBlocks`: headings in the heading role, a step above; paragraphs
- * and lists at the lead's size in the regular weight, a step apart, list markers hanging.
+ * and lists at the lead's size in the regular weight, a step apart, list markers hanging. In a
+ * chat (`cards`), a verse cited on a line of its own stands there as its compact card, which opens
+ * its sheet.
  */
 @Composable
-fun AiBlocks(text: String, modifier: Modifier = Modifier, sources: List<AssistantClient.Source> = emptyList(), ink: Tone = WSTokens.Color.ink1) {
+fun AiBlocks(text: String, modifier: Modifier = Modifier, sources: List<AssistantClient.Source> = emptyList(), ink: Tone = WSTokens.Color.ink1, cards: AiText.Cards? = null) {
+  val quran = LocalQuran.current
+  val open = LocalCitations.current
   val weight = FontWeight.Normal
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-    for (block in AiText.blocks(text)) {
+    for (block in AiText.blocks(if (cards == AiText.Cards.Writing) AiText.withoutOpenCard(text) else text)) {
+      val shown = if (cards != null && quran != null && block is AiText.Block.Paragraph) AiText.verseCards(block.text) else null
+      if (shown != null && quran != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+          for (key in shown) StudyVerse(key, "", quran, compact = true) { open?.invoke(NoteReference.Cited(key, key.toString())) }
+        }
+        continue
+      }
       when (block) {
         is AiText.Block.Heading ->
           RoleText(aiText(block.text, sources), WSTokens.Role.heading, Modifier.padding(top = WSTokens.Space.md).semantics { heading() }, tone = ink)

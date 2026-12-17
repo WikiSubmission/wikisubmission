@@ -411,6 +411,7 @@ async function answer(question: string, pendingId: string, turns: unknown[], req
           : { turns }),
         deep: !fastNow(),
         followUps: true,
+        cards: true,
         scope: c.scope ?? EVERYTHING,
         ...(c.work ? { work: c.work } : {}),
       },

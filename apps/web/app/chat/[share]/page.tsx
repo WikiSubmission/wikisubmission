@@ -105,6 +105,7 @@ export default async function SharedChat({ params }: Props) {
                     <AiText
                       text={m.text}
                       state={plainState}
+                      cards="whole"
                       sources={(m.sources ?? []) as AiSource[]}
                     />
                     <AiSources sources={(m.sources ?? []) as AiSource[]} state={plainState} />

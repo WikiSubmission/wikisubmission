@@ -193,6 +193,7 @@ export async function answerFromLibrary(
   turns: ChatTurn[] = [],
   {
     deep = false,
+    cards = false,
     includePrivate = false,
     work,
     workChapter,
@@ -209,6 +210,8 @@ export async function answerFromLibrary(
     positions: withPositions = true,
   }: {
     deep?: boolean;
+    /** Whether the reader's client draws a verse cited on a line of its own as its card. */
+    cards?: boolean;
     /** Whether the reviewed positions lead the passages and may be searched; off for a comparison. */
     positions?: boolean;
     /**
@@ -413,7 +416,7 @@ export async function answerFromLibrary(
             max_tokens: maxTokens,
             messages,
             system: chat
-              ? `${told.system}\n\n${told.paradigm}\n\n${told.chat}`
+              ? [told.system, told.paradigm, told.chat, ...(cards ? [told.cards] : [])].join("\n\n")
               : `${told.system}\n\n${told.paradigm}`,
             ...(chat
               ? {

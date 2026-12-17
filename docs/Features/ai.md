@@ -144,6 +144,17 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     question whole on a full-width row under a hairline, an arrow at its end (`FollowUps` on the
     site, `related` in the app). A follow-up pressed is asked at once, as if typed and sent; the
     composer keeps what was in it. A reload of the tab keeps them.
+  - A verse the answer turns on stands in it as its card: the reader's own compact card
+    (`StudyVerse`), the key and the translation, the rest a tap away on the verse's sheet. The
+    model asks for one by citing the verse alone on a line of its own, `(20:71)`, or a short run,
+    `(20:71-73)`, a card each; when to is the `cards` prompt row's to say. A client that draws
+    them sends `cards: true`, and only then is the model told of them, so an installed build
+    without them is answered as before. The text kept is that citation, so a saved or shared chat
+    opened where cards are unknown shows the link instead. `verseCards` in `ai-markup.ts` reads
+    it, mirrored in `AiText` in both apps: words beside it, a verse that does not exist or more
+    than `MAX_VERSE_CARDS` verses leave it a link. While an answer is written its last line waits
+    until it is whole (`withoutOpenCard`). Only a chat draws cards: an overview and a page's
+    account are not told of them. Copy takes the citation, not the verse's words.
   - Stop ends an answer where it is: the words written stand under "Stopped" with Try again,
     and a stopped answer is never context for the next question and never on a share. A failure
     offers Try again and keeps the words written. A question the model declined says
@@ -345,7 +356,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   protected, imported, model): an account's saved chats, runtime data never copied down. An
   account reads its own alone; only the service writes them; removing a chat or closing the
   account removes its messages. `pnpm db check ai-chats` proves it.
-- `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `overview`, `theme`, `figure`,
+- `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `overview`, `theme`, `figure`,
   `topic`, `sura`, `document`, and the Daily reading writer's `today-passage`, `today-topic`,
   `today-rules`). A row missing or empty leaves the code's default in force. The service reads
   the rows at most once a minute, and a failed read keeps the prompts it had. Developers read
@@ -373,6 +384,12 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a chat's answer can show a verse as its card, on the site and
+  in both apps. The form is a citation alone on its line rather than a tag of its own, so the
+  stored words stay plain and every older build still links it, and the flag is the client's
+  (`cards`), as `followUps` is. The instructions are a prompt row of their own, since the `chat`
+  row is edited in production and would not take a change to its default. The card is the compact
+  one, so an answer stays the thing being read.
 - 2026-12-16: The questions offered after an answer ask about the verses, never about a footnote
   or an appendix ("What do the footnotes say about") unless the conversation is about one: they
   support the translation and are not the message. The `follow-ups` default says so; a row edited

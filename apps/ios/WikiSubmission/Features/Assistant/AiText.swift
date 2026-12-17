@@ -176,6 +176,36 @@ enum AiText {
     return blocks
   }
 
+  /// The most verses one citation shows as cards, `MAX_VERSE_CARDS` in the contract.
+  static let maxVerseCards = 5
+
+  /// The verses a paragraph shows as cards, where it is a citation standing alone, "(20:71)" or
+  /// "(20:71-73)", as the site reads one (`verseCards` in `ai-markup.ts`). Nil for any other
+  /// paragraph, for a verse that does not exist and for more verses than cards are drawn for, each
+  /// of which stays the link it reads as.
+  static func verseCards(_ paragraph: String) -> [VerseKey]? {
+    guard let alone = paragraph.trimmingCharacters(in: .whitespaces)
+      .wholeMatch(of: /\((\d{1,3}:\d{1,3}(?:-\d{1,3})?(?:\s*[,;]\s*\d{1,3}:\d{1,3}(?:-\d{1,3})?)*)\)\.?/)
+    else { return nil }
+    var keys: [VerseKey] = []
+    for match in alone.1.matches(of: /(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?/) {
+      guard let chapter = Int(match.1), let first = Int(match.2) else { return nil }
+      let last = match.3.flatMap { Int($0) } ?? first
+      guard first >= 1, last >= first, last - first < maxVerseCards, last <= VerseKey.count(in: chapter) else { return nil }
+      for verse in first...last {
+        let key = VerseKey(chapter: chapter, verse: verse)
+        if !keys.contains(key) { keys.append(key) }
+      }
+    }
+    return keys.count <= maxVerseCards ? keys : nil
+  }
+
+  /// An answer still being written, without a last line that may be about to show as a card: it
+  /// waits until what follows tells, so a card never begins as its key in parentheses.
+  static func withoutOpenCard(_ text: String) -> String {
+    text.replacing(/(?:^|\n[^\S\n]*\n)\s*\([\d:,;\s\-]*\)?\.?\s*$/, with: "")
+  }
+
   /// The route a citation's link names, or nil for any other link.
   static func route(_ url: URL) -> Route? {
     guard url.scheme == scheme, let host = url.host() else { return nil }
@@ -223,6 +253,8 @@ enum ResultLink {
 struct AiBlocks: View {
   let blocks: [AiBlockText]
   var ink: Color = WSTokens.Color.ink1
+  /// Opens the sheet of a verse a chat's answer shows as its card.
+  var openVerse: (VerseKey) -> Void = { _ in }
   /// Every AI text reads alike, a chat's answer as a topic's account, a search's overview and the
   /// Daily study: at the lead's size in the regular weight, since the lead's own medium set a whole
   /// answer too heavy beside the verses under it.
@@ -268,6 +300,10 @@ struct AiBlocks: View {
           }
           // A list keeps one direction, its first item's, so its markers stand on one side.
           .reads(items.first ?? "")
+        case .verses(let keys):
+          VStack(spacing: WSTokens.Space.sm) {
+            ForEach(keys) { key in StudyVerse(key: key, compact: true, open: openVerse) }
+          }
         }
       }
     }
@@ -280,11 +316,19 @@ enum AiBlockText: Hashable {
   case heading(AttributedString)
   case paragraph(AttributedString)
   case list(ordered: Bool, items: [AttributedString])
+  /// Verses an answer shows whole, each as its compact card.
+  case verses([VerseKey])
 
-  /// `sources`, where the answer has them, make its footnotes open what they name.
-  static func set(_ text: String, sources: [AssistantClient.Source] = []) -> [AiBlockText] {
-    AiText.blocks(text).map { block in
-      switch block {
+  /// How a chat's answer draws the verses it cites on a line of their own: as cards, the last line
+  /// waiting while the answer is still written.
+  enum Cards { case whole, writing }
+
+  /// `sources`, where the answer has them, make its footnotes open what they name. `cards` is given
+  /// for a chat's answer alone.
+  static func set(_ text: String, sources: [AssistantClient.Source] = [], cards: Cards? = nil) -> [AiBlockText] {
+    AiText.blocks(cards == .writing ? AiText.withoutOpenCard(text) : text).map { block in
+      if cards != nil, case .paragraph(let t) = block, let keys = AiText.verseCards(t) { return .verses(keys) }
+      return switch block {
       case .heading(let t): .heading(AiText.rendered(t, sources: sources))
       case .paragraph(let t): .paragraph(AiText.rendered(t, sources: sources))
       case .list(let ordered, let items): .list(ordered: ordered, items: items.map { AiText.rendered($0, sources: sources) })

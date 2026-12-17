@@ -77,6 +77,21 @@ class AssistantTest {
     assertEquals("God is one", pieces[0].text)
   }
 
+  /** The cases of the site's `ai-markup.test.ts`. */
+  @Test fun readsACitationAloneAsItsVerses() {
+    fun cards(text: String) = AiText.verseCards(text)?.map { it.toString() }
+    assertEquals(listOf("20:71"), cards("(20:71)"))
+    assertEquals(listOf("20:71"), cards("(20:71)."))
+    assertEquals(listOf("20:71", "20:72", "20:73"), cards("(20:71-73)"))
+    assertEquals(listOf("2:255", "3:18"), cards("(2:255, 3:18; 2:255)"))
+    for (text in listOf("He said so (20:71).", "20:71", "(20:136)", "(115:1)", "(20:73-71)", "(2:1-6)", "(2:1-3, 3:1-3)")) assertEquals(text, null, cards(text))
+  }
+
+  @Test fun holdsACardStillBeingWritten() {
+    for (part in listOf("(", "(20:", "(20:71", "(20:71)", "(20:71-")) assertEquals(part, "Before.", AiText.withoutOpenCard("Before.\n\n$part"))
+    for (whole in listOf("Before.\n\n(20:71)\n\nThey", "Before (20:71)", "Before.\n\n(as")) assertEquals(whole, AiText.withoutOpenCard(whole))
+  }
+
   @Test fun readsALinkedWork() {
     val runs = AiText.runs("See [Submitters Perspective](/library/work/sp?t=30) and **this**.")
     assertEquals("Submitters Perspective", runs[1].text)

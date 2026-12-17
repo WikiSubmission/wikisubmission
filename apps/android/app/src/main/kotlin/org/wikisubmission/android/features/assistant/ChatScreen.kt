@@ -789,7 +789,12 @@ private fun Answer(message: ChatMessage, writing: Boolean, followUps: List<Strin
   val finished = !writing && !message.failed && !message.stopped && !message.cutShort && message.text.isNotEmpty()
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     SelectionContainer {
-      AiBlocks(message.text, sources = message.sources, ink = if (message.failed) WSTokens.Color.danger else if (message.stopped) WSTokens.Color.ink3 else WSTokens.Color.ink1)
+      AiBlocks(
+        message.text,
+        sources = message.sources,
+        ink = if (message.failed) WSTokens.Color.danger else if (message.stopped) WSTokens.Color.ink3 else WSTokens.Color.ink1,
+        cards = if (writing) AiText.Cards.Writing else AiText.Cards.Whole,
+      )
     }
     if (message.cutShort || message.stopped) {
       // Said plainly beneath what was written, with the way to ask again where there is one.

@@ -608,6 +608,23 @@ Deno.test("a chat sends its earlier turns to Claude as a conversation, and is ne
   }
 });
 
+Deno.test("a chat is told of verse cards only where its client draws them", async () => {
+  for (const cards of [true, false]) {
+    const s = services();
+    try {
+      await ask("task=chat", {
+        method: "POST",
+        body: JSON.stringify({ message: "Who was Joseph?", ...(cards ? { cards } : {}) }),
+      });
+      const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+      const sent = claude ? await claude.json() : {};
+      assertEquals(sent.system.includes("cited on a line of its own"), cards);
+    } finally {
+      s.restore();
+    }
+  }
+});
+
 Deno.test("a chat that changes the subject is searched on its own words", async () => {
   const s = services();
   try {

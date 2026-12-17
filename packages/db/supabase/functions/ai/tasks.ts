@@ -264,6 +264,8 @@ function readTurns(body: unknown): {
   deep: boolean;
   /** Asked for by a client that shows them; a build from before them is never kept waiting. */
   followUps: boolean;
+  /** Said by a client that draws a verse cited on its own line as a card; others are not sent one. */
+  cards: boolean;
   scope: Scope;
   work?: string;
   saved?: Saved;
@@ -292,6 +294,7 @@ function readTurns(body: unknown): {
     message,
     deep: b.deep === true,
     followUps: b.followUps === true,
+    cards: b.cards === true,
     scope: scopeOf(b.scope),
     ...(isUuid(b.work) ? { work: b.work } : {}),
     ...(saved ? { saved } : {}),
@@ -379,7 +382,9 @@ export const TASKS: Record<string, Task<unknown>> = {
    * conversation so far, `scope` what the reader narrowed it to (Everything without it), and
    * `deep: true` asking for the deeper, slower model, which only a signed-in reader gets: it
    * costs the most, and an account is what makes a caller answerable for it. `followUps: true`
-   * asks for the questions to offer next, sent on a stream after the answer (follow-ups.ts). A signed-in reader's
+   * asks for the questions to offer next, sent on a stream after the answer (follow-ups.ts), and
+   * `cards: true` says the client draws a verse cited on a line of its own as its card, which the
+   * answer is then told it may use. A signed-in reader's
    * send names its saved conversation and request instead of turns (`conversation`, `request`):
    * the service keeps the question and the answer it wrote, and reads the context from the
    * conversation itself (conversations.ts). A guest's is kept nowhere here. Never cached.
@@ -388,7 +393,7 @@ export const TASKS: Record<string, Task<unknown>> = {
     parse: ({ body }) => readTurns(body),
     prepare: (input, { caller, signal }) => chatContext(input, caller, signal),
     ask: async (input, signal, { caller, onText, onUsage, onModelStart, prepared }) => {
-      const { turns, message, deep, scope, work, saved, seed } = input as ReturnType<
+      const { turns, message, deep, cards, scope, work, saved, seed } = input as ReturnType<
         typeof readTurns
       >;
       const { staff, workChapter, workTitle } = await ((prepared as Promise<ChatContext>) ??
@@ -427,6 +432,7 @@ export const TASKS: Record<string, Task<unknown>> = {
       try {
         const answer = await answerFromLibrary(message, "chat", signal, context, {
           deep: deeper,
+          cards,
           budget: true,
           onModelStart,
           ...(work

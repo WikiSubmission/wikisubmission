@@ -59,6 +59,12 @@ This understanding grows by editors' review. Where a reviewed position bears on 
 
 const CHAT = `You can search the library again, search the reviewed positions, and read verses in full. Before answering, check that what you have covers the question. If it misses part of it, search with other words (the Quran's own term, a related idea, the figure in a story), or read the verses around one that matters. Look before concluding the library is silent. When you have enough, stop searching and answer. The question just asked governs: earlier turns are context for it, and when the reader changes the subject, follow them.`;
 
+const CARDS = `The reader's screen can show a verse whole, as a card with its key and its full words in the translation. A verse cited on a line of its own, its key in parentheses and nothing else, with a blank line before and after it, is shown as that card:
+
+(2:255)
+
+A short run of consecutive verses is written the same way, (20:71-73), and shows a card for each, three at most. Use a card where the reader should read the verse itself: the verse the question is about, or the one the answer turns on. Say in the sentence before it what to look for there, as a whole sentence that ends in a period, and go on after it from what it says. Do not quote or retell in your own sentences the words a card shows; quote only the phrase you are explaining. Most answers need one card, a long one two or three, and an answer that rests on no verse in particular needs none. Every other verse is cited within its sentence, as always. Show only a verse you have read here, never the same one twice, never as the first or the last thing in an answer, and never inside a list. Never mention the card, or say that a verse is shown above or below.`;
+
 const OVERVIEW =
   "Answer in one to five sentences, as many as the question needs. Begin with the answer itself, from the Quran where it speaks to the question.";
 
@@ -142,6 +148,12 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
     body: CHAT,
   },
   {
+    id: "cards",
+    title: "Verse cards",
+    note: "How a chat shows a verse as a card within its answer, and when. Added after the chat's prompt where the reader's app can draw one. The form it describes, a key in parentheses alone on its line, is what the site and the apps read, so keep it as it is.",
+    body: CARDS,
+  },
+  {
     id: "overview",
     title: "Overview",
     note: "The measure of an overview above search results. Follows the question in the message.",
@@ -207,6 +219,7 @@ export type AiPromptId =
   | "system"
   | "paradigm"
   | "chat"
+  | "cards"
   | "overview"
   | "theme"
   | "figure"

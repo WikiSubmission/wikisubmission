@@ -77,7 +77,8 @@ import { inWork, quranWork } from "../../lib/reader/work";
 import { AllowanceSummary, allowanceTone, useAiAllowance } from "../ai-allowance";
 import { Invitation } from "../reader/invitation";
 import { ScopeMenu } from "../search-options";
-import { plainOf } from "./ai-markup";
+import { readVersesAhead } from "../study-verse";
+import { cardsIn, plainOf } from "./ai-markup";
 import { AiSources, AiText } from "./ai-text";
 import { AnswerMode } from "./answer-mode";
 import { AskedQuestion, ChatAttachment } from "./chat-attachment";
@@ -736,12 +737,23 @@ const Answer = memo(function Answer({
       setSaid(plainOf(message.text));
     }
   }, [writing, message.text]);
+  // The verses it shows as cards are read as their keys arrive, so each card opens on its words.
+  const shows = cardsIn(message.text).join(" ");
+  useEffect(() => {
+    if (shows) readVersesAhead(shows.split(" "), state);
+  }, [shows, state]);
   return (
     <VStack className="enter">
       <span role="status" className="sr-only">
         {said}
       </span>
-      <AiText text={shown} state={state} streamed sources={message.sources} />
+      <AiText
+        text={shown}
+        state={state}
+        streamed
+        cards={writing ? "writing" : "whole"}
+        sources={message.sources}
+      />
       {!writing && message.sources ? <AiSources sources={message.sources} state={state} /> : null}
     </VStack>
   );

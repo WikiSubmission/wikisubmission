@@ -638,7 +638,7 @@ enum LibraryAPI {
     return (try? await topics()) ?? []
   }
 
-  /// Every topic with something on it, the most discussed first, as the site's /quran/topics
+  /// Every topic with something on it, the most discussed first, as the site's /topics
   /// lists them (`library_topic_counts`): a theme or a figure with passages alone counts, as it
   /// does on the site and on Android.
   static func topics() async throws -> [Topic] {

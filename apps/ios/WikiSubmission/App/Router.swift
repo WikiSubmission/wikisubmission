@@ -80,7 +80,7 @@ enum Route: Hashable {
   /// `/quran/2`, `/quran/2?verse=255` (what the worker sends for a verse and the site links),
   /// `/quran/2?open=verse:2:255` (a verse's sheet on the site), `/quran/2/255` and the verse as the
   /// fragment (a citation's shapes), `/quran?open=chat` (the site's chat), `/practices/prayer-times`,
-  /// `/library/work/x`, `/quran/topics/x`, `/music/track/x`, `/music/<genre>`, `/quran/daily`
+  /// `/library/work/x`, `/topics/x`, `/music/track/x`, `/music/<genre>`, `/quran/daily`
   /// and `/quran/daily/<yyyy-mm-dd>`. Every public page in
   /// `packages/site/src/app-links.json` is tested here and on the site, which claims for the app only the paths that list says it opens.
   /// A query or a fragment counts; a trailing slash does not. Nil for a path the app has no
@@ -139,6 +139,10 @@ enum Route: Hashable {
       } else {
         return nil
       }
+    case "topics":
+      // The site's own address for a topic; `/quran/topics/x` is where it was, which links keep.
+      guard parts.count >= 2 else { return nil }
+      self = .topic(parts[1])
     case "practices":
       // A place looked up on the site (`?q=Cairo`) has no screen here: the app would show the
       // person's own city instead, so it opens on the site, which the association leaves it to.

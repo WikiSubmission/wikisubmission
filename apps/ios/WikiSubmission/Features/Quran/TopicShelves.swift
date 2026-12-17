@@ -268,7 +268,7 @@ struct TopicTile: View {
   }
 }
 
-/// Every topic of the Library, as the site's `/quran/topics` lists them: the most discussed first,
+/// Every topic of the Library, as the site's `/topics` lists them: the most discussed first,
 /// each over the opening of its account and with how many statements stand on it, found by name;
 /// a tap opens its page. Themes and figures are among them, as topics of their own, with no
 /// distinction made.

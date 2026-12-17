@@ -1,7 +1,7 @@
 import SwiftUI
 import WSTokens
 
-/// A topic's page, as the site's (`/quran/topics/<slug>`) sets it, one page for a Library topic, a
+/// A topic's page, as the site's (`/topics/<slug>`) sets it, one page for a Library topic, a
 /// theme and a figure, its title large, as the system sets a page's: its parts as chips pinned under the bar (`RowChips`), a
 /// switch opening the part at its top, each only where it holds something, each with its glyph and how much it holds ("Library 332"). Overview: a theme's or a figure's account,
 /// as kept, and what the Library teaches where an admin approved an entry, then its passages,

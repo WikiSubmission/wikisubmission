@@ -45,7 +45,8 @@ routes and differences:
   appendices (`DocumentView`), bookmarks, topics. See `docs/Features/quran-reader.md`,
   `docs/Features/reading-modes.md` and `docs/Features/bookmarks.md`. Routes: `/quran`,
   `/quran/<sura>/<verse>`, `/quran/introduction`, `/quran/appendices`, `/quran/appendices/N`,
-  `/quran/topics/<slug>`.
+  `/quran/topics/<slug>` (and `/topics/<slug>`, the site's address since it moved, which is claimed
+  in `app-links.json` only once a build that routes it is the oldest supported).
 - `Daily/`: the Daily reading, its Learn sheet and its deck of cards
   (`docs/Features/daily-reading.md`). Routes: `/quran/daily`, `/quran/daily/<yyyy-mm-dd>`. The
   deck has no route.

@@ -24,6 +24,7 @@ struct RouteTests {
     #expect(Route(path: "/music/artist/") == .front(.music))
     #expect(Route(path: "/music/track/") == .front(.music))
     #expect(Route(path: "/quran/topics") == nil)
+    #expect(Route(path: "/topics") == nil)
   }
 
   @Test func theBookAndItsDocuments() {
@@ -63,6 +64,7 @@ struct RouteTests {
     #expect(Route.genre("nasheed").room == .music)
     #expect(!Route.genre("nasheed").isFront)
     #expect(Route(path: "/quran/topics/abraham") == .topic("abraham"))
+    #expect(Route(path: "/topics/abraham") == .topic("abraham"))
   }
 
   @Test func theRoomsFrontsAsTheSiteNamesThem() {

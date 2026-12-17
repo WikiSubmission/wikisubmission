@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -51,6 +49,9 @@ import java.util.Locale
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.design.BarSearchField
+import org.wikisubmission.android.design.BarSearchGlyph
+import org.wikisubmission.android.design.rememberBarSearch
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.CardShelf
 import org.wikisubmission.android.design.Chip
@@ -236,14 +237,13 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
   val own = ownCommunity()
   var kind by rememberSaveable { mutableStateOf(Gathering.Physical) }
   var turned by rememberSaveable { mutableStateOf(setOf<String>()) }
-  var query by rememberSaveable { mutableStateOf("") }
   var directory by remember { mutableStateOf<String?>(null) }
   var listing by remember { mutableStateOf(false) }
   val list = rememberLazyListState()
+  val search = rememberBarSearch { list.requestScrollToItem(0) }
   val folded by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
   val title = stringResource(R.string.communities)
   val elsewhere = stringResource(R.string.elsewhere)
-  val focus = LocalFocusManager.current
   RoomScaffold(
     bar = {
       StackBar(
@@ -254,21 +254,20 @@ fun CommunitiesHome(reads: CommunityReads, onBack: () -> Unit, onOpen: (String) 
             directory = null
             listing = true
           }
+          if (!search.open) BarSearchGlyph(search, stringResource(R.string.cm_search))
         },
+        below = if (!search.open) null else ({ BarSearchField(search, stringResource(R.string.cm_search_prompt)) }),
       )
     },
   ) { bars ->
     LoadView(load, retry = { tries++ }, Modifier.fillMaxSize().padding(bars)) { all ->
       val groups = regions(all, ref, elsewhere, own, point)
-      val words = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
+      val words = search.words
       val near = point?.let { Community.near(all, it) }.orEmpty()
       val nearIds = near.map { it.id }.toSet()
       LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = bars) {
         item(key = "title") {
           RoleText(title, WSTokens.Role.title, Modifier.padding(horizontal = WSTokens.Space.pageMargin).semantics { heading() })
-        }
-        item(key = "field") {
-          SearchField(query, { query = it }, stringResource(R.string.cm_search_prompt), onSubmit = { focus.clearFocus() }, Modifier.padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.sm))
         }
         if (words.isNotEmpty()) {
           val first = words.first()

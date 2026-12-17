@@ -457,6 +457,7 @@
   <string name="no_such_artist">No such artist.</string>
   <string name="no_such_genre">No such genre.</string>
   <string name="collaborators">Collaborators</string>
+  <string name="search_music">Search Music</string>
   <string name="tracks_and_artists">Tracks and artists</string>
   <string name="track_by">%1$s by %2$s</string>
   <string name="with_artists">with %1$s</string>

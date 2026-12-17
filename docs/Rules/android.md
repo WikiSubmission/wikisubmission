@@ -80,7 +80,8 @@ is rewritten as its screens are.
   glyph, so a step in a bar, a row's disclosure and a fold's title read the same size; never a
   Material expand or arrow glyph beside them.
 - A row of choices among sets takes `Chip` (`design/Chip.kt`), and a search its `SearchField`
-  (`design/SearchField.kt`); a menu's rows take `MenuSection`, `MenuChoice` and `MenuDisclosure`
+  (`design/SearchField.kt`), which on a page opens from a magnifier in the bar and stays there
+  (`design/BarSearch.kt`); a menu's rows take `MenuSection`, `MenuChoice` and `MenuDisclosure`
   (`design/Menu.kt`).
 - Both appearances follow the system. Check a screen in each.
 

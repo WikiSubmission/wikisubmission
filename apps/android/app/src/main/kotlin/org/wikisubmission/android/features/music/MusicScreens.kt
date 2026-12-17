@@ -1,5 +1,8 @@
 package org.wikisubmission.android.features.music
 
+import org.wikisubmission.android.design.BarSearchField
+import org.wikisubmission.android.design.BarSearchGlyph
+import org.wikisubmission.android.design.rememberBarSearch
 import org.wikisubmission.android.design.DRAWN_GONE
 import org.wikisubmission.android.design.pictureFrame
 import org.wikisubmission.android.design.risenOf
@@ -7,7 +10,6 @@ import org.wikisubmission.android.design.drawnHead
 import org.wikisubmission.android.design.Drawing
 import org.wikisubmission.android.design.Backdrop
 import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.background
@@ -29,9 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +50,6 @@ import org.wikisubmission.android.design.PageSection
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.RoomBar
 import org.wikisubmission.android.design.RoomScaffold
-import org.wikisubmission.android.design.SearchField
 import org.wikisubmission.android.design.StackBar
 import org.wikisubmission.tokens.LocalDarkAppearance
 import org.wikisubmission.tokens.WSTokens
@@ -99,24 +98,27 @@ private fun Quiet(text: String, tone: org.wikisubmission.tokens.Tone = WSTokens.
 /**
  * Music, as the iOS app's `MusicHome`: the featured tracks as cards with Favorites and Shuffle
  * beneath; Tracks, the newest first, eight to a column; Genres; and Artists, the sections
- * alternating between the page and the band. The field under the title finds tracks and artists
+ * alternating between the page and the band. The search in its bar finds tracks and artists
  * across the catalog, each word typed somewhere in them.
  */
 @Composable
 fun MusicHome() {
   val music = LocalMusic.current
-  var query by rememberSaveable { mutableStateOf("") }
-  val words = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
   val list = rememberLazyListState()
+  val search = rememberBarSearch { list.requestScrollToItem(0) }
+  val words = search.words
   val risen by risenOf(list)
   // Read again each time the front comes onto the screen, so a track published since shows.
   LaunchedEffect(Unit) { music.catalog.engaged() }
   val drawn = words.isEmpty()
   RoomScaffold(
     bar = {
-      RoomBar(stringResource(R.string.music), ground = !drawn || risen > 0f, below = {
-        SearchField(query, { query = it }, stringResource(R.string.tracks_and_artists), onSubmit = {}, Modifier.padding(horizontal = WSTokens.Space.pageMargin))
-      })
+      RoomBar(
+        stringResource(R.string.music),
+        actions = if (search.open) null else ({ BarSearchGlyph(search, stringResource(R.string.search_music)) }),
+        ground = !drawn || risen > 0f,
+        below = if (!search.open) null else ({ BarSearchField(search, stringResource(R.string.tracks_and_artists)) }),
+      )
     },
   ) { bars ->
     // The echo in the room's rose behind its opening, as the iOS app's `drawnHead`: reaching up
@@ -134,7 +136,7 @@ fun MusicHome() {
       val artists by music.catalog.artists.collectAsStateWithLifecycle()
       Page(bars, list) {
         when {
-          words.isNotEmpty() -> found(all, words, music, query)
+          words.isNotEmpty() -> found(all, words, music, search.query)
           all.isEmpty() -> item { Quiet(stringResource(R.string.nothing_published)) }
           else -> {
             val counts = music.catalog.genres(all).takeIf { genres.isNotEmpty() }.orEmpty()

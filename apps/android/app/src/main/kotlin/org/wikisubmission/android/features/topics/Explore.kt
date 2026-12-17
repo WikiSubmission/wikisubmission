@@ -1,6 +1,5 @@
 package org.wikisubmission.android.features.topics
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,13 +29,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,7 +45,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.Load
-import org.wikisubmission.android.design.BarGlyph
+import org.wikisubmission.android.design.BarSearchField
+import org.wikisubmission.android.design.BarSearchGlyph
+import org.wikisubmission.android.design.rememberBarSearch
 import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
@@ -57,7 +55,6 @@ import org.wikisubmission.android.design.PrimaryAction
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.RowShelf
-import org.wikisubmission.android.design.SearchField
 import org.wikisubmission.android.design.SectionHeader
 import org.wikisubmission.android.design.Segmented
 import org.wikisubmission.android.design.StackBar
@@ -193,25 +190,12 @@ fun TopicsScreen(topics: TopicReads, layouts: TopicLayouts, onBack: () -> Unit, 
   // Read beside the list, never holding it up.
   val lines by produceState(emptyMap<String, String>()) { value = topics.lines() }
   val layout by layouts.layout.collectAsStateWithLifecycle()
-  var query by rememberSaveable { mutableStateOf("") }
-  var searching by rememberSaveable { mutableStateOf(false) }
-  val keys = LocalSoftwareKeyboardController.current
   val tiles = rememberLazyGridState()
   val rows = rememberLazyListState()
-  // Each change of the words opens the set at its head. A lazy list keeps the item at its top in
-  // place, so a search closed stood wherever its last match stands among them all.
-  val find = { words: String ->
-    if (words.trim() != query.trim()) {
-      tiles.requestScrollToItem(0)
-      rows.requestScrollToItem(0)
-    }
-    query = words
+  val search = rememberBarSearch {
+    tiles.requestScrollToItem(0)
+    rows.requestScrollToItem(0)
   }
-  val close = {
-    find("")
-    searching = false
-  }
-  BackHandler(searching, close)
   RoomScaffold(
     bar = {
       StackBar(
@@ -226,13 +210,13 @@ fun TopicsScreen(topics: TopicReads, layouts: TopicLayouts, onBack: () -> Unit, 
             glyph = { if (it == TopicLayout.Grid) R.drawable.grid_glyph else R.drawable.list_glyph },
           )
         },
-        actions = if (searching) null else ({ BarGlyph(R.drawable.search, stringResource(R.string.find_a_topic)) { searching = true } }),
-        below = if (!searching) null else ({ TopicSearch(query, find, onSubmit = { keys?.hide() }, onClose = close) }),
+        actions = if (search.open) null else ({ BarSearchGlyph(search, stringResource(R.string.find_a_topic)) }),
+        below = if (!search.open) null else ({ BarSearchField(search, stringResource(R.string.find_a_topic)) }),
       )
     },
   ) { bars ->
     LoadView(load, retry = { tries++ }, Modifier.fillMaxSize().padding(bars)) { all ->
-      val typed = query.trim()
+      val typed = search.query.trim()
       val shown = if (typed.isEmpty()) all else all.filter { it.title.contains(typed, ignoreCase = true) }
       val margin = WSTokens.Space.pageMargin
       if (shown.isEmpty() && typed.isNotEmpty()) {
@@ -264,21 +248,5 @@ fun TopicsScreen(topics: TopicReads, layouts: TopicLayouts, onBack: () -> Unit, 
         }
       }
     }
-  }
-}
-
-/** The directory's field under its bar, its keyboard up as it opens, with the way to close it beside it. */
-@Composable
-private fun TopicSearch(query: String, onQuery: (String) -> Unit, onSubmit: () -> Unit, onClose: () -> Unit) {
-  val focus = remember { FocusRequester() }
-  // The keyboard comes up as the field opens, never again for words kept as a topic is come back from.
-  LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
-  Row(
-    Modifier.padding(horizontal = WSTokens.Space.pageMargin),
-    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    SearchField(query, onQuery, prompt = stringResource(R.string.find_a_topic), onSubmit = onSubmit, modifier = Modifier.weight(1f), focus = focus)
-    GlassAction(null, R.drawable.close, onClose, description = stringResource(R.string.close_search), large = true)
   }
 }

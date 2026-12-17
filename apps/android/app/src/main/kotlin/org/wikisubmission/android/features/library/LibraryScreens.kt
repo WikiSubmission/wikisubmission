@@ -39,6 +39,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.Load
+import org.wikisubmission.android.design.BarSearchField
+import org.wikisubmission.android.design.BarSearchGlyph
+import org.wikisubmission.android.design.rememberBarSearch
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.CardShelf
 import org.wikisubmission.android.design.Chip
@@ -180,8 +183,10 @@ fun LibrarySectionScreen(reads: LibraryReads, slug: String, series: String?, onB
   var sort by rememberSaveable(chosen) { mutableStateOf<String?>(null) }
   var kind by rememberSaveable(chosen) { mutableStateOf<String?>(null) }
   var year by rememberSaveable(chosen) { mutableStateOf<Int?>(null) }
-  var query by rememberSaveable { mutableStateOf("") }
-  var asked by remember { mutableStateOf("") }
+  val list = rememberLazyListState()
+  val search = rememberBarSearch {}
+  // What Return last ran, kept with the words so a section come back to shows what they found.
+  var asked by rememberSaveable { mutableStateOf("") }
   var works by remember { mutableStateOf<List<Work>>(emptyList()) }
   var page by remember { mutableIntStateOf(1) }
   var more by remember { mutableStateOf(false) }
@@ -203,11 +208,15 @@ fun LibrarySectionScreen(reads: LibraryReads, slug: String, series: String?, onB
     reading = false
   }
   LaunchedEffect(shelf?.id, sort, kind, year, asked, revision) { read(next = false) }
+  val ask = { words: String ->
+    if (words != asked) list.requestScrollToItem(0)
+    asked = words
+  }
   // An emptied field shows the shelf whole again.
-  LaunchedEffect(query) { if (query.isEmpty()) asked = "" }
+  LaunchedEffect(search.query) { if (search.query.isEmpty()) ask("") }
 
-  val list = rememberLazyListState()
   val folded by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+  val findIn = stringResource(R.string.lib_find_in, shelf?.title ?: section?.shelf?.title.orEmpty())
   RoomScaffold(
     bar = {
       StackBar(
@@ -234,8 +243,11 @@ fun LibrarySectionScreen(reads: LibraryReads, slug: String, series: String?, onB
                 }
               }
             }
+            if (!search.open) BarSearchGlyph(search, findIn)
           }
         },
+        // Found by title or credit, the catalog's own search; Search finds words inside works.
+        below = if (!search.open) null else ({ BarSearchField(search, findIn, onSubmit = { ask(search.query) }) }),
       )
     },
   ) { bars ->
@@ -246,16 +258,6 @@ fun LibrarySectionScreen(reads: LibraryReads, slug: String, series: String?, onB
       }
       LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = bars, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
         item(key = "title") { RoleText(found.shelf.title, WSTokens.Role.title, Modifier.padding(horizontal = WSTokens.Space.pageMargin).semantics { heading() }) }
-        if (!bare) {
-          item(key = "find") {
-            // Found by title or credit, the catalog's own search; Search finds words inside works.
-            SearchField(
-              query, { query = it }, stringResource(R.string.lib_find_in, shelf?.title ?: found.shelf.title), onSubmit = { asked = query },
-              Modifier.padding(horizontal = WSTokens.Space.pageMargin),
-              remember { FocusRequester() },
-            )
-          }
-        }
         if (found.series.isNotEmpty()) {
           item(key = "series") {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {

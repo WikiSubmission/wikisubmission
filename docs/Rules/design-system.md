@@ -67,8 +67,8 @@ A method, not a look. Short enough to check a screen against.
   accent backdrop, which every top-level area opens on, once per page on its opening section. A
   page header (`Page`'s `header`) opens on the page ground, where the area's hairline drawing reads at full strength, and
   leans part of the way to the band by its foot (`.page-head`), so its end is seen with no line and
-  no block of color; the content opens on the page ground close beneath it, and a section further
-  down may take the band (the owner's, 2026-12-16: the header as a band, the content as a band, a
+  no block of color; the content opens on the page ground close beneath it, its first stripe (`Bands`)
+  ending as close as it starts, and a section further down may take the band (the owner's, 2026-12-16: the header as a band, the content as a band, a
   hairline between them and no edge at all were each tried and set aside). A picture covers the band
   where a page has one, at the same depth, so a title does not move between sibling pages; until
   it has loaded the header is the plain band, with no shade and no drawn placeholder, its words in

@@ -2436,8 +2436,9 @@
 @layer components {
   /* A page's content in alternating stripes (`Bands`): each stripe keeps the page's column and
      its own air, and one on the band paints its ground out to both edges of the window. The
-     first starts where the page's content does, and the last runs to the page's foot, over the
-     air the page keeps beneath its content. */
+     first starts where the page's content does, close under the header (`Page`'s `pt-md`), and
+     ends as close, so its air is even; the last runs to the page's foot, over the air the page
+     keeps beneath its content. */
   /* A page header's ground: the page's own at its head, part of the way to the band at its foot,
      so the content's ground begins where it ends. A picture covers it. */
   .page-head:not(.header-picture) {
@@ -2455,6 +2456,9 @@
   }
   .bands > .band:first-child {
     padding-top: 0;
+  }
+  .bands > .band:first-child:not(:last-child) {
+    padding-bottom: var(--spacing-md);
   }
   /* The band's own color drawn as a border image set out to both sides: a fill past the column,
      flat, that makes no shadow and adds no width to the page. */

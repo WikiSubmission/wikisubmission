@@ -1,7 +1,7 @@
 "use client";
 
 import type { Bar } from "@ws/ui";
-import { Card, cn, focusRing, HStack, Text, VStack } from "@ws/ui";
+import { Card, cn, focusRing, HStack, Text } from "@ws/ui";
 import Link from "next/link";
 import { GLYPH } from "../../../lib/dashboard/glyphs";
 import type { Tab } from "../../../lib/dashboard/tools";
@@ -53,21 +53,25 @@ export function TrendCard({
                 ? `${plural(sum, "answer", "answers")} ${span}.`
                 : `${plural(sum, "message", "messages")} sent ${span} across push and email, including test pings.`;
         return (
-          <VStack spacing="sm" className="min-w-0">
-            <Card padding="none" className="relative flex min-w-0 flex-col">
-              <Link
-                href={href}
-                aria-label={`${tab.title}: ${value}, ${note}`}
-                className={cn("absolute inset-0 rounded-card", focusRing)}
-              />
-              <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col gap-md p-md">
-                {chart}
-              </div>
-            </Card>
-            <Text font="caption" color="secondary" className="px-md">
-              {footnote} {context}
+          <Card className="relative flex min-w-0 flex-col gap-sm">
+            <Link
+              href={href}
+              aria-label={`${tab.title}: ${value}, ${note}`}
+              className={cn("absolute inset-0 rounded-card", focusRing)}
+            />
+            <div className="pointer-events-none relative min-w-0">{chart}</div>
+            <Text
+              font="caption"
+              weight="light"
+              color="secondary"
+              className="flex items-baseline gap-xs text-pretty"
+            >
+              <span aria-hidden>±</span>
+              <span>
+                {footnote} {context}
+              </span>
             </Text>
-          </VStack>
+          </Card>
         );
       }}
     />

@@ -65,7 +65,7 @@ default. The accent chevron beside each title folds the section, including its a
   before the selected range. App activity shows daily active installs without a running total.
   Charts start at 30 days or the available history. The segmented picker offers 7, 14 and 30 days
   where available. Short histories offer two or three days alongside the full range.
-  Overview footnotes count the selected days once, even in Total view. Push and email
+  Overview cards end with a light ± footnote below the controls. Totals count the selected days once, even in Total view. Push and email
   include test pings. The failure rate always covers the last 24 hours. Members also offers 90 days, year to date and all time. The indexer uses
   runs instead of days. The last segment is dashed, with a dot for today so far. Reduced motion keeps the line
   and dot still. Overview and daily activity cards show the latest count once. The percentage

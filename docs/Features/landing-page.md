@@ -5,8 +5,7 @@ The front door at `/`. Update this file in the same change that makes it stale.
 ## What it is
 
 The way into the Quran, what WikiSubmission believes, and its apps. The app's devices lead.
-Then the sections the app's Explore holds, in its order: the Final Testament with SubmissionAI,
-Communities and the Library. Then what the site alone holds here: Music, What we believe, the
+Next come the Final Testament with SubmissionAI, Communities, Topics and the Library. Then what the site alone holds here: Music, What we believe, the
 scriptures' own words, and the app.
 
 ## Where it lives
@@ -15,7 +14,7 @@ scriptures' own words, and the app.
 | --- | --- |
 | `apps/web/app/page.tsx` | The page |
 | `apps/web/components/devices.tsx` | The app's renders (`apps/web/components/renders/`) on the grids `apps/web/lib/devices.ts` sets: `SuiteDevices` for the hero, `PairDevices` for the app section |
-| `apps/web/app/_landing/home-sections.tsx` | The Final Testament, SubmissionAI, Music and the Library's sections |
+| `apps/web/app/_landing/home-sections.tsx` | The Final Testament, SubmissionAI, Topics, Music and the Library's sections |
 | `apps/web/components/shelf-choice.tsx` | The book's chips and the row they choose |
 | `apps/web/app/_landing/recently-read.tsx`, `apps/web/app/_landing/pill-rail.tsx` | Recently read and the row of pills it sits in |
 | `apps/web/app/_landing/communities-globe.tsx`, `apps/web/app/_landing/communities-near.tsx` | The Communities section: read on the server, ordered and drawn in the browser |
@@ -60,6 +59,9 @@ scriptures' own words, and the app.
   full list with its arrow, the way to `/communities` (`COMMUNITIES_FULL_LIST`); the app's Explore
   says the same and opens Communities on its own stack.
   The town drawing sits behind the section's heading.
+- **Topics** appears on the web only. The heading opens the directory. The first twelve subjects
+  in directory order fill two rows that scroll together (`SubjectWall`). Each opens its own page.
+  The book's Explore chip keeps its random selection. Both share the same read.
 - **Music**: its name with a chevron, the way to Music, as the Library's is; then up to twelve
   featured tracks, or the newest tracks if none are featured. Each has artwork (`FeaturedShelf`) that plays in the site's player. The sound waves sit behind the
   heading. Nothing published, no section.

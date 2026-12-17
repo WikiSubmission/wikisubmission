@@ -20,7 +20,7 @@ import { JsonLd } from "../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../lib/meta/page-meta";
 import { indexHref, plainState } from "../lib/reader/href";
 import { CommunitiesGlobe } from "./_landing/communities-globe";
-import { BookSection, LibrarySection, MusicSection } from "./_landing/home-sections";
+import { BookSection, LibrarySection, MusicSection, TopicsSection } from "./_landing/home-sections";
 
 const meta: PageMeta = {
   kind: "site",
@@ -37,12 +37,17 @@ export const metadata = pageMeta(meta);
 // visitor and each crawler, and a tap on a link to it waited on that work with nothing to show.
 export const revalidate = 300;
 
-/**
- * The sections under the opening, in the order the app's Explore sets its own: the book
- * (SubmissionAI folded into it), the communities and the Library; then what the site alone
- * holds here: music, the belief, the scriptures' words and the app.
- */
-const SECTIONS = ["book", "communities", "library", "music", "beliefs", "passages", "app"] as const;
+/** Home adds Topics between Communities and the Library on the web. */
+const SECTIONS = [
+  "book",
+  "communities",
+  "topics",
+  "library",
+  "music",
+  "beliefs",
+  "passages",
+  "app",
+] as const;
 
 /** A section's ground: the band and the page in turn, the band first under the opening. */
 const turn = (section: (typeof SECTIONS)[number]) =>
@@ -95,6 +100,8 @@ export default function Landing() {
       >
         <CommunitiesGlobe />
       </Section>
+
+      <TopicsSection treatment={turn("topics")} />
 
       <LibrarySection treatment={turn("library")} />
 

@@ -251,6 +251,20 @@ export async function MusicSection({ treatment }: Placed) {
   );
 }
 
+/** The directory's most discussed subjects, in the same order as the full list. */
+export async function TopicsSection({ treatment }: Placed) {
+  const subjects = (await getTopicsOrNone()).slice(0, 12);
+  if (!subjects.length) return null;
+  return (
+    <Section padding="lg" treatment={treatment} reveal aria-labelledby="topics-title">
+      <VStack spacing="md">
+        <Heading id="topics-title" title="Topics" href={topicsHref(plainState)} />
+        <SubjectWall subjects={subjects} compact />
+      </VStack>
+    </Section>
+  );
+}
+
 /**
  * The Library, as the app's Explore sets it: every shelf a row of its own under its name, the
  * name the way to the shelf, its works as cards of their words (`WorkCard`), the first shelf as

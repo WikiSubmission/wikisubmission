@@ -1,6 +1,9 @@
 import { APPENDIX_COUNT, hasVerse, parseAppendix, parseChapter } from "@ws/quran";
 import { BASE } from "./href.ts";
 import {
+  DEFAULT_MODE,
+  keptChange,
+  keptLayout,
   type Overlay,
   type QuranQuery,
   quranQuery,
@@ -24,6 +27,10 @@ import {
  *   the display switches, a verse to land on, a verse sheet, a document's block). It renders per
  *   request from the address, as every reader page did before it was kept, and is never stored, so
  *   no address anyone makes up can add to what the cache holds.
+ *
+ * A sura's address that names no mode is sent on as though it named the mode the reader last
+ * chose (`MODE_COOKIE`), where that is not the default: the same forms, so nothing more is kept,
+ * and the response is that reader's alone, so no shared cache holds it under the bare address.
  *
  * The kept set is closed: 12 translations, times 4 layouts for a sura. Its worst case is
  * 114 x 48 + (38 appendices + the introduction + the front page) x 12 = 5,952 pages.
@@ -174,8 +181,12 @@ export function keptQuery(route: KeptRoute, key: string): QuranQuery | null {
 
 /** What the proxy does with a request for a Quran page. */
 export type KeptAction =
-  /** The page in the form its query asks for, at this internal path, the query kept. */
-  | { kind: "rewrite"; path: string }
+  /**
+   * The page in the form its query asks for, at this internal path, the query kept. `own` is the
+   * query with the reader's kept mode written in, which the live form reads: the answer is then
+   * that reader's, not the address's.
+   */
+  | { kind: "rewrite"; path: string; own?: string }
   /** A sura's address landing on a verse it lacks: the same address without it. */
   | { kind: "redirect"; href: string }
   /** A kept or live form asked for by its own path. */
@@ -183,9 +194,10 @@ export type KeptAction =
 
 /**
  * The rewrite a request for a kept page needs, or null when the address is the page as it stands
- * (a bare address, or one whose query only the browser reads) or no kept page at all.
+ * (a bare address, or one whose query only the browser reads) or no kept page at all. `keptMode`
+ * is the reader's `MODE_COOKIE`, as the request carries it.
  */
-export function keptAction(url: URL): KeptAction | null {
+export function keptAction(url: URL, keptMode?: string): KeptAction | null {
   if (namesKept(url.pathname)) return { kind: "missing" };
   const route = keptRoute(url.pathname);
   // The sura and appendix routes keep whatever they render, a 404 or a redirect included, under
@@ -205,10 +217,17 @@ export function keptAction(url: URL): KeptAction | null {
     rest.delete("verse");
     return { kind: "redirect", href: withQuery(pathOf(route), rest).replace(/%3A/gi, ":") };
   }
-  const q = pageQuery(route, query);
+  // A sura whose address names no mode opens in the one the reader last chose.
+  const settings = settingsFrom(query);
+  const own =
+    route.kind === "chapter" && query.mode === undefined
+      ? keptChange(keptLayout(keptMode), { ...settings, mode: DEFAULT_MODE })
+      : null;
+  const q = pageQuery(route, own ? { ...query, ...own } : query);
   if (!q.size) return url.pathname === pathOf(route) ? null : live;
   return {
     kind: "rewrite",
     path: inKeptSet(route, q) ? `${pathOf(route)}/${KEPT}/${toKey(q)}` : `${pathOf(route)}/${LIVE}`,
+    ...(own ? { own: `?${writeParams(own, new URLSearchParams(url.searchParams))}` } : {}),
   };
 }

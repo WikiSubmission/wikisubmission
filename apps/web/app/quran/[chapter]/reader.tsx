@@ -47,8 +47,9 @@ export async function readerMetadata(n: number | null, query: QuranQuery): Promi
 export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
   const translation = translationFrom(query.t);
   const state = readerStateFrom(query, { kind: "chapter", chapter: n });
-  // The address's mode, else the default. The mode the reader last chose is the browser's to
-  // read (`KeptMode`), so the page stays one page whoever asks for it.
+  // The query's mode, else the default. The mode the reader last chose is never read here: the
+  // proxy writes it into the query of an address that names none, so each form of the page stays
+  // one page whoever asks for it.
   const mode = state.mode ?? DEFAULT_MODE;
   // The translations read with the primary: Verses' with each verse, Reading's beside each paragraph.
   const also = translationsBeside(state, mode);
@@ -102,7 +103,7 @@ export async function Reader({ n, query }: { n: number; query: QuranQuery }) {
       {meta ? <JsonLd page={meta} /> : null}
       {/* Kept in the reader's history, and the verse a link landed on with it (docs/Features/history.md). */}
       <SuraVisit chapter={chapter.number} verses={chapter.verses} landed={focused} />
-      {/* An address that names no mode opens in the one the reader last chose, once the page is in. */}
+      {/* An address that names no mode opens in the one the reader last chose; this checks it did. */}
       <KeptMode state={state} chapter={chapter.number} verses={chapter.verses} />
       {/* The sheet's second row holds the modes and the settings; the steps to the neighboring suras stand at the sura's foot. */}
       <SuraRow state={state} mode={mode} chapter={chapter.number} verses={chapter.verses} />

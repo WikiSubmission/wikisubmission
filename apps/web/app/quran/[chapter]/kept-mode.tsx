@@ -4,13 +4,21 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { holdPlace } from "../../../components/reader/hold-place";
 import { type ReaderState, routeOf } from "../../../lib/reader/href";
-import { DEFAULT_MODE, savedLayout, writeParams } from "../../../lib/reader/params";
+import {
+  DEFAULT_MODE,
+  keptChange,
+  quranQuery,
+  savedLayout,
+  writeParams,
+} from "../../../lib/reader/params";
 
 /**
- * The mode the reader last chose (`MODE_COOKIE`), for a sura whose address names none. The page
- * is rendered once for everyone in the default mode and kept, so the choice is read here, once
- * the page is in: where it differs, the address takes it on in place and the page reads again in
- * it, the verse in view held where it was. A reader who kept the default never sees a change.
+ * The mode the reader last chose (`MODE_COOKIE`), for a sura whose address names none. The proxy
+ * serves such an address in that mode already, so this changes nothing as a rule. It corrects a
+ * page that came from somewhere the proxy's choice did not reach (a shared cache that kept the
+ * bare address, a page the router fetched before the choice changed): where the page on screen
+ * differs, the address takes the mode on in place and the page reads again in it, the verse in
+ * view held where it was.
  */
 export function KeptMode({
   state,
@@ -24,21 +32,13 @@ export function KeptMode({
   const router = useRouter();
   const { mode, arabic, words } = state;
   useEffect(() => {
-    if (mode) return;
-    const kept = savedLayout();
-    if (!kept) return;
-    // A kept choice of the old Words mode is Verses with its words on, which shows only with the
-    // Arabic.
-    const change =
-      kept.mode !== DEFAULT_MODE
-        ? { mode: kept.mode }
-        : kept.words && arabic && !words
-          ? { words: true }
-          : null;
-    if (!change) return;
     const url = new URL(window.location.href);
     const here = routeOf(url.pathname);
     if (here?.kind !== "chapter" || here.chapter !== chapter) return;
+    // An address that names its mode is read as it stands.
+    if (quranQuery(url.searchParams).mode !== undefined) return;
+    const change = keptChange(savedLayout(), { mode: mode ?? DEFAULT_MODE, arabic, words });
+    if (!change) return;
     writeParams(change, url.searchParams);
     holdPlace(chapter, verses);
     router.replace(`${url.pathname}${url.search.replace(/%3A/gi, ":")}${url.hash}`, {

@@ -4,6 +4,7 @@ import { COOKIES, supabaseEnv } from "./lib/auth/env";
 import { sessionFetch } from "./lib/db-fetch";
 import { BASE } from "./lib/reader/href";
 import { KEPT, keptAction } from "./lib/reader/page-cache";
+import { MODE_COOKIE } from "./lib/reader/params";
 
 /**
  * Keeps a signed-in person signed in: on every page request that carries a session cookie, the
@@ -19,7 +20,8 @@ import { KEPT, keptAction } from "./lib/reader/page-cache";
  * A Quran page whose address carries what its server render reads is served from another form of
  * it, and the address in the browser stays (`lib/reader/page-cache.ts`): one translation, or a
  * sura's layout, from its kept form, rendered once and read from the cache after; anything else
- * from its live form, rendered per request and never kept.
+ * from its live form, rendered per request and never kept. A sura whose address names no mode is
+ * served in the one the reader last chose (`MODE_COOKIE`), so it never paints in another first.
  */
 /**
  * Next keeps a rewrite on the server only when its origin is the one built from the host the
@@ -33,7 +35,7 @@ const LOOPBACK_REFUSAL =
   "HOSTNAME is a loopback address, where the Quran's rewrites cannot stay on the server: listen on localhost or 0.0.0.0 (apps/web/proxy.ts)";
 
 export async function proxy(request: NextRequest) {
-  const kept = keptAction(request.nextUrl);
+  const kept = keptAction(request.nextUrl, request.cookies.get(MODE_COOKIE)?.value);
   // On the request's own origin. A rewrite keeps the query, Next's own marks in it included: the
   // live form reads it, the kept one reads its key.
   if (kept && LOOPBACK_BIND) throw new Error(LOOPBACK_REFUSAL);
@@ -51,16 +53,21 @@ export async function proxy(request: NextRequest) {
   // no address makes.
   const target =
     kept?.kind === "rewrite"
-      ? at(kept.path)
+      ? at(kept.path, kept.own)
       : kept?.kind === "missing"
         ? at(`${BASE}/${KEPT}/${KEPT}`, "")
         : null;
   const forward = () => {
     const headers = new Headers(request.headers);
     headers.set("x-ws-path", `${request.nextUrl.pathname}${request.nextUrl.search}`);
-    return target
+    const response = target
       ? NextResponse.rewrite(target, { request: { headers } })
       : NextResponse.next({ request: { headers } });
+    // A page in the reader's own mode answers for that reader, not for its address: a shared
+    // cache that kept it would hand everyone that mode.
+    if (kept?.kind === "rewrite" && kept.own)
+      response.headers.set("Cache-Control", "private, no-store");
+    return response;
   };
   const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
   if (!hasSession) return forward();

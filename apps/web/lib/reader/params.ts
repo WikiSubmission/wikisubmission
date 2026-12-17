@@ -49,10 +49,11 @@ export const OLD_WORDS_MODE = "words";
 export const DEFAULT_MODE: ReaderMode = "verses";
 
 /**
- * The mode last chosen, kept for a year: a sura whose address names no mode opens in it. The
- * server never reads it, so a sura is one cached page for everyone; the browser reads it once the
- * page is in (`app/quran/[chapter]/kept-mode.tsx`). A cookie rather than local storage only
- * because it always was one: its name and values are a compatibility surface.
+ * The mode last chosen, kept for a year: a sura whose address names no mode opens in it. No page
+ * reads it, so each form of a sura is one cached page for everyone: the proxy reads it and sends
+ * the address on to the form in that mode (`keptAction`), and the browser checks the page it was
+ * given against it (`app/quran/[chapter]/kept-mode.tsx`). Its name and values are a
+ * compatibility surface.
  */
 export const MODE_COOKIE = "ws.quran.mode";
 export const saveMode = (mode: ReaderMode) => {
@@ -79,6 +80,22 @@ export const keptLayout = (
     : value === OLD_WORDS_MODE
       ? { mode: "verses", words: true }
       : undefined;
+
+/**
+ * What a kept choice adds to a sura's address that names no mode, given the layout the address
+ * alone would show (or the one on screen); null when that layout is already the choice. A kept
+ * choice of the old Words mode is Verses with its words on, which shows only with the Arabic.
+ */
+export function keptChange(
+  kept: { mode: ReaderMode; words: boolean } | undefined,
+  shown: { mode: ReaderMode; arabic: boolean; words: boolean },
+): { mode?: ReaderMode; words?: true } | null {
+  if (!kept) return null;
+  const mode = kept.mode !== shown.mode;
+  const words = kept.mode === "verses" && kept.words && shown.arabic && !shown.words;
+  if (!mode && !words) return null;
+  return { ...(mode ? { mode: kept.mode } : {}), ...(words ? { words: true as const } : {}) };
+}
 
 /** The mode last chosen, read in the browser; undefined when none was kept. */
 export const savedMode = (): ReaderMode | undefined => keptLayout(keptValue())?.mode;

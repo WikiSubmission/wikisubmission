@@ -12,7 +12,7 @@ import {
   pageQuery,
   QURAN_FOLDERS,
 } from "./page-cache.ts";
-import { keptLayout, quranQuery } from "./params.ts";
+import { keptChange, keptLayout, quranQuery } from "./params.ts";
 
 const url = (href: string) => new URL(href, "http://reader");
 const rewrite = (href: string) => {
@@ -165,6 +165,70 @@ describe("keptQuery", () => {
     assert.equal(keptQuery(route, key("verse=255")), null);
     assert.equal(keptQuery(route, key("t=french&also=german")), null);
     assert.equal(keptQuery({ kind: "index" }, key("mode=reading")), null);
+  });
+});
+
+describe("the mode last chosen", () => {
+  const action = (href: string, kept?: string) => keptAction(url(href), kept);
+
+  test("sends a sura that names no mode on to the form in the kept one", () => {
+    assert.deepEqual(action("/quran/2", "reading"), {
+      kind: "rewrite",
+      path: rewrite("/quran/2?mode=reading"),
+      own: "?mode=reading",
+    });
+    assert.deepEqual(action("/quran/2?t=french", "reading"), {
+      kind: "rewrite",
+      path: rewrite("/quran/2?t=french&mode=reading"),
+      own: "?t=french&mode=reading",
+    });
+    // A verse to land on is the live form's, which reads the mode from the query.
+    assert.deepEqual(action("/quran/2?verse=155&_rsc=1x2y", "reading"), {
+      kind: "rewrite",
+      path: `/quran/2/${LIVE}`,
+      own: "?verse=155&_rsc=1x2y&mode=reading",
+    });
+    assert.deepEqual(action("/quran/2", "words"), {
+      kind: "rewrite",
+      path: rewrite("/quran/2?words=1"),
+      own: "?words=1",
+    });
+  });
+
+  test("leaves the default, no choice, a mode the address names and every other page", () => {
+    assert.equal(action("/quran/2", "verses"), null);
+    assert.equal(action("/quran/2", undefined), null);
+    assert.equal(action("/quran/2", "pages"), null);
+    assert.equal(action("/quran", "reading"), null);
+    assert.equal(action("/quran/introduction", "reading"), null);
+    // Word by word shows only with the Arabic.
+    assert.equal(action("/quran/2?arabic=0", "words")?.kind, "rewrite");
+    assert.equal(Object.hasOwn(action("/quran/2?arabic=0", "words") ?? {}, "own"), false);
+    for (const href of ["/quran/2?mode=verses", "/quran/2?mode=reading", "/quran/2?mode=words"])
+      assert.deepEqual(action(href, "reading"), action(href), href);
+  });
+});
+
+describe("keptChange", () => {
+  const shown = { mode: "verses", arabic: true, words: false } as const;
+
+  test("names what the kept choice adds to the layout shown", () => {
+    assert.deepEqual(keptChange({ mode: "reading", words: false }, shown), { mode: "reading" });
+    assert.deepEqual(keptChange({ mode: "verses", words: true }, shown), { words: true });
+    assert.deepEqual(keptChange({ mode: "verses", words: true }, { ...shown, mode: "reading" }), {
+      mode: "verses",
+      words: true,
+    });
+    assert.deepEqual(keptChange({ mode: "verses", words: false }, { ...shown, mode: "reading" }), {
+      mode: "verses",
+    });
+  });
+
+  test("is nothing where the layout shown is the choice, or none was kept", () => {
+    assert.equal(keptChange(undefined, shown), null);
+    assert.equal(keptChange({ mode: "verses", words: false }, shown), null);
+    assert.equal(keptChange({ mode: "verses", words: true }, { ...shown, words: true }), null);
+    assert.equal(keptChange({ mode: "verses", words: true }, { ...shown, arabic: false }), null);
   });
 });
 

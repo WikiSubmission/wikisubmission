@@ -135,10 +135,12 @@ tab, so it can be found once lowered. The dock is the chat's composer while the 
 ## Where it lives
 
 - Addresses, all shareable:
-  - `/quran/2`: the mode the reader last chose, else Verses. The page arrives in Verses, kept
-    once for everyone; where the reader kept another mode, the address takes it on in place once
-    the page is in (`?mode=reading`, or `words=1` for a kept `words`) and the sura reads again in
-    it, the verse in view held (`app/quran/[chapter]/kept-mode.tsx`). `?mode=reading` and
+  - `/quran/2`: the mode the reader last chose, else Verses. The proxy reads the choice and
+    serves the address from the form in that mode, so the page arrives in it and the address
+    stays bare. Where a page arrives in another mode all the same (a shared cache's copy, one the
+    router fetched before the choice changed), the address takes the mode on in place
+    (`?mode=reading`, or `words=1` for a kept `words`) and the sura reads again in it, the verse
+    in view held (`app/quran/[chapter]/kept-mode.tsx`). `?mode=reading` and
     `?mode=verses` name one, and an address that names a mode keeps it on every link built from
     it. `words=1`
     sets Verses' Arabic word by word; the Arabic is on unless `arabic=0` turns it off;
@@ -230,8 +232,9 @@ tab, so it can be found once lowered. The dock is the chat's composer while the 
 ## What it stores
 
 One cookie: `ws.quran.mode` (`MODE_COOKIE`), holding the mode last chosen from the switch
-(`reading` or `verses`) for a year; the browser reads it once a sura whose address names no mode
-is in, and the server never does, so a sura is one kept page for everyone. A kept `words` opens
+(`reading` or `verses`) for a year. The proxy reads it for a sura whose address names no mode and
+sends the request on to the form in that mode; no page reads it, so each form of a sura is one
+kept page for everyone. A kept `words` opens
 Verses word by word. Its name and values are a compatibility surface. `mode`,
 `open` and `ask` are URL state and wire values; so are the `open` entries (`verse:`, `root:`,
 `sura:`, `document:`, `chat`, `bookmarks`, `history`) and the ids `with` lists (`arabic`,
@@ -259,6 +262,9 @@ sheet opens with "Explain verse 2:255."
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, a sura whose address names no mode arrives in the mode the
+  reader last chose: the proxy reads the cookie and serves that form, where the page had painted
+  in Verses and changed once it was in. The answer is that reader's alone (`private, no-store`).
 - 2026-12-05: A verse card's About this verse is the info glyph after Share, out of the menu.
 - 2026-12-11: Reading's typesetting after a review the owner approved: ragged on a phone, a word
   broken only with three letters each side, the paragraph under a subtitle flush, notes ragged,

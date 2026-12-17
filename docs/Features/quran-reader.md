@@ -167,9 +167,11 @@ Reading mode, words, search or SubmissionAI yet (`docs/Features/android-app.md`)
   answers that is no kept page (`/quran/god`, `/quran/002`, `/quran/115`), whose redirect or 404 the
   route would otherwise keep under its segment, so a made-up address adds nothing to the cache. A
   kept or live form asked for by its own path is a 404. A response that refreshes a signed-in
-  reader's session is `private, no-store`, whatever page it carries. The mode last chosen and the
-  reader's own day are read in the browser once the page is in (`reading-modes.md`, the front page
-  below), so a reader whose mode or day differs from the default sees the page change just after it
+  reader's session is `private, no-store`, whatever page it carries. So is a sura served in the
+  mode the reader last chose: the proxy reads that choice for an address that names no mode and
+  sends it on to the form in that mode, the same forms as the address that names it
+  (`reading-modes.md`). The reader's own day is read in the browser once the page is in (the front
+  page below), so a reader whose day differs from the server's sees the page change just after it
   paints. Search, the grids, topics, bookmarks, history and the Daily reading still render per
   request. A sheet raised over a page reads in the browser, kept for the tab (`lib/use-async.ts`).
 - The built server listens on 0.0.0.0 in the image and on `localhost` in local runs (`scripts/smoke.sh`,

@@ -1,5 +1,6 @@
 import { atLeast, religionLabel } from "@ws/db";
 import {
+  Card,
   Grid,
   HistoryGlyph,
   HStack,
@@ -72,7 +73,7 @@ export default async function MemberSheet({ params }: Params) {
     <>
       {/* The card names the person and their role, so the bar carries the name alone. */}
       <SheetTitle title={name} />
-      <VStack spacing="lg">
+      <VStack width="wide" spacing="lg" className="@container mx-auto w-full min-w-0">
         <MemberCard
           seed={m.id}
           name={name}
@@ -81,7 +82,14 @@ export default async function MemberSheet({ params }: Params) {
           backdrop={home?.data?.image_url}
           roleLabel={roleLabel(m.role)}
           details={
-            <Grid base={2} cols={2} className="border-t border-hairline-1 pt-sm">
+            <Grid
+              contained
+              base={2}
+              cols={2}
+              lg={4}
+              spacing="md"
+              className="border-t border-hairline-1 pt-md"
+            >
               <VStack spacing="xs">
                 <Text font="caption" color="secondary">
                   Religion
@@ -103,7 +111,7 @@ export default async function MemberSheet({ params }: Params) {
         />
         {atLeast(viewer.role, "developer") ? (
           <Group id="member-activity" title="Activity">
-            <Grid cols={2} base={1} className="has-open:items-start">
+            <Grid contained cols={2} lg={4} base={1} className="has-open:items-start">
               <MemberSnapshot id={id} />
               <MemberActivity id={id} />
               <MemberPresence id={id} />
@@ -111,8 +119,12 @@ export default async function MemberSheet({ params }: Params) {
           </Group>
         ) : null}
         <Group id="member-account" title="Account">
-          <Grid cols={2} base={1} className="has-open:items-start">
-            <MemberSection icon={<PersonGlyph />} title="Profile" note="Details and settings">
+          <Card padding="none" className="divide-y divide-hairline-1">
+            <MemberSection
+              icon={<PersonGlyph />}
+              title="Profile"
+              note="Name, bio and account details"
+            >
               <MemberFacts member={m} viewer={viewer} communities={choices} />
             </MemberSection>
             {atLeast(m.role, "contributor") ||
@@ -191,7 +203,7 @@ export default async function MemberSheet({ params }: Params) {
                 ) : null}
               </MemberSection>
             ) : null}
-          </Grid>
+          </Card>
         </Group>
       </VStack>
     </>

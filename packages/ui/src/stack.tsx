@@ -8,6 +8,7 @@ import { cn } from "./cn.ts";
  * lede or a form. Naming them here is what keeps `max-w-*` out of the apps.
  */
 export const WIDTH = {
+  wide: "max-w-wide",
   reading: "max-w-reading",
   narrow: "max-w-narrow",
   sheet: "max-w-sheet",
@@ -144,11 +145,28 @@ const LG_COLS = {
   5: "lg:grid-cols-5",
   6: "lg:grid-cols-6",
 } as const;
+// A sheet can be much narrower than the window that contains it.
+const CONTAINER_COLS = {
+  1: "@sheet:grid-cols-1",
+  2: "@sheet:grid-cols-2",
+  3: "@sheet:grid-cols-3",
+  4: "@sheet:grid-cols-4",
+} as const;
+const WIDE_CONTAINER_COLS = {
+  1: "@wide:grid-cols-1",
+  2: "@wide:grid-cols-2",
+  3: "@wide:grid-cols-3",
+  4: "@wide:grid-cols-4",
+  5: "@wide:grid-cols-5",
+  6: "@wide:grid-cols-6",
+} as const;
 const BASE_COLS = { 1: "grid-cols-1", 2: "grid-cols-2" } as const;
 
 export type GridProps<T extends ElementType = "div"> = Common<T> & {
   /** Columns from the narrow breakpoint. */
   cols: keyof typeof COLS;
+  /** Respond to the nearest @container at the sheet and wide widths. */
+  contained?: boolean;
   /** Columns below the narrow breakpoint: one unless the items are small enough for two. */
   base?: keyof typeof BASE_COLS;
   /** Columns from the wide breakpoint, when the desk has room for more. */
@@ -160,6 +178,7 @@ export type GridProps<T extends ElementType = "div"> = Common<T> & {
 export function Grid<T extends ElementType = "div">({
   as,
   cols,
+  contained = false,
   base,
   lg,
   spacing = "sm",
@@ -174,8 +193,8 @@ export function Grid<T extends ElementType = "div">({
       className={cn(
         "grid",
         base && BASE_COLS[base],
-        COLS[cols],
-        lg && LG_COLS[lg],
+        contained ? CONTAINER_COLS[cols] : COLS[cols],
+        lg && (contained ? WIDE_CONTAINER_COLS[lg] : LG_COLS[lg]),
         GAP[spacing],
         padding && PADDING[padding],
         alignment && VERTICAL[alignment],

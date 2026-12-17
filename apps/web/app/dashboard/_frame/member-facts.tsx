@@ -35,7 +35,7 @@ export function MemberFacts({
     key === "community_id" ? namedChoice(communities, value) : undefined;
   return (
     <div>
-      <Grid cols={2} spacing="xs" className="-mx-sm">
+      <Grid contained cols={2} base={1} spacing="xs" className="-mx-sm">
         {fields.map((f) => (
           <VStack
             key={f.key}

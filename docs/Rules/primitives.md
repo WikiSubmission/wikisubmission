@@ -21,7 +21,8 @@ The typed layer is named as SwiftUI names it, so a view reads the same in both a
   `alignment` is `top`, `bottom`, `baseline` or `stretch`, and `wrap` lets it flow onto more
   lines. **Spacer** takes the free space in a stack, as SwiftUI's does, in place of a justify.
   **Grid** stacks on a phone and opens to `cols` from the narrow breakpoint; `base={2}` keeps two
-  columns on a phone for small cards, and `lg` opens more on a wide desk.
+  columns on a phone for small cards, and `lg` opens more on a wide desk. In a resizable sheet,
+  `contained` uses the nearest `@container` at the sheet and wide widths.
 - Glyphs take `color`; **TextLink** and **TextButton** take `font`. Raw role and ink classes are
   for `packages/ui` only and fail the check under `apps/`.
 

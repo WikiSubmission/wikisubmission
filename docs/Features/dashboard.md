@@ -127,7 +127,8 @@ filters as they were (`docs/Features/page-sheet.md`).
     counts (`member_directory`), and the role, the narrowing and the order are kept in the
     address. Nothing is edited in a row. A row opens the member's card with their religion and
     community. Developers see app versions and the last recorded event beside those
-    choices. The member overview uses the dashboard's figures and cards. Reading and
+    choices. Activity cards fit one, two or four across as the sheet widens. Account
+    controls stay full width so opening a section never moves it to another column. Reading and
     search, SubmissionAI and notifications show the last 30 days. Devices shows the most
     recent device and how many have push enabled. Open a card's details to see the latest
     times for each activity, daily AI limits, notification settings and delivery history,

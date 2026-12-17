@@ -54,30 +54,32 @@ export function MemberSection({
   children: ReactNode;
 }) {
   return (
-    <Card padding="none" className="min-w-0 has-open:col-span-full">
-      <Disclosure
-        summaryClassName="p-md rounded-card hover-wash"
-        summary={
-          <HStack as="span" spacing="sm">
-            <span aria-hidden className="shrink-0">
-              {icon}
-            </span>
-            <VStack as="span" spacing="xs" className="min-w-0 break-words">
-              <Text as="span" font="label">
-                {title}
+    <Disclosure
+      summaryClassName="p-md rounded-control hover-wash"
+      summary={
+        <HStack as="span" spacing="sm">
+          <span aria-hidden className="shrink-0">
+            {icon}
+          </span>
+          <VStack
+            as="span"
+            spacing="xs"
+            className="min-w-0 break-words @sheet:flex-row @sheet:items-baseline @sheet:gap-sm"
+          >
+            <Text as="span" font="label">
+              {title}
+            </Text>
+            {note ? (
+              <Text as="span" font="caption" color="secondary">
+                {note}
               </Text>
-              {note ? (
-                <Text as="span" font="caption" color="secondary">
-                  {note}
-                </Text>
-              ) : null}
-            </VStack>
-          </HStack>
-        }
-      >
-        <div className="px-md pb-md">{children}</div>
-      </Disclosure>
-    </Card>
+            ) : null}
+          </VStack>
+        </HStack>
+      }
+    >
+      <div className="px-md pb-md">{children}</div>
+    </Disclosure>
   );
 }
 

@@ -90,10 +90,16 @@ export function MemberCard<T extends ElementType = "a">({
           {href ? <ChevronGlyph className="size-icon-md shrink-0 text-ink-3" aria-hidden /> : null}
         </div>
         <div className="flex min-w-0 flex-col">
-          <span className="text-heading truncate text-ink-1">{name}</span>
-          {email ? <span className="text-subhead truncate text-ink-2">{email}</span> : null}
+          <span className={cn("text-heading text-ink-1", details ? "break-words" : "truncate")}>
+            {name}
+          </span>
+          {email ? (
+            <span className={cn("text-subhead text-ink-2", details ? "break-words" : "truncate")}>
+              {email}
+            </span>
+          ) : null}
         </div>
-        <div className="flex items-center justify-between gap-sm">
+        <div className="flex flex-wrap items-center justify-between gap-sm">
           <Pill>{roleLabel}</Pill>
           {since ? <span className="text-caption text-ink-3">{since}</span> : null}
         </div>

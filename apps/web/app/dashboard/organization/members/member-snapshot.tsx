@@ -1,17 +1,31 @@
 import "server-only";
 
-import { Card, Fact, Facts, HStack, Table, TableRow, Text, VStack } from "@ws/ui";
+import {
+  BookGlyph,
+  Card,
+  Grid,
+  HistoryGlyph,
+  HStack,
+  Metric,
+  PhoneGlyph,
+  Pill,
+  SearchGlyph,
+  SparkleGlyph,
+  Text,
+  TextLink,
+  VStack,
+} from "@ws/ui";
 import { cache } from "react";
 import { authClient } from "../../../../lib/auth/server";
 import { APP_NAMES, appVersions } from "../../../../lib/dashboard/app-versions";
-import { count } from "../../../../lib/format";
+import { count, plural } from "../../../../lib/format";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
 import { agoWords } from "../../_frame/when";
 import { deviceHref } from "../../developer/notifications/links";
 import { DEVICE_COLUMNS, KIND_LABEL } from "../../developer/notifications/reads";
 
-import { MemberSection } from "./member-section";
+import { MemberEvent, MemberSection } from "./member-section";
 
 /** Time read as the shortest honest words: "45m", "3h 20m". */
 const spent = (seconds: number) => {
@@ -23,7 +37,7 @@ const spent = (seconds: number) => {
 };
 
 /** An account's snapshot and its devices, read once however many parts of its sheet ask. */
-const snapshotOf = cache(async (id: string) => {
+export const snapshotOf = cache(async (id: string) => {
   await requireTool("members");
   const db = await authClient();
   const [snapshot, devices] = await Promise.all([
@@ -50,6 +64,47 @@ const snapshotOf = cache(async (id: string) => {
   return { s, list: devices.data ?? [], activity };
 });
 
+/** Prefer the account report. Older builds may have reported only through their device. */
+export async function MemberApps({ id }: { id: string }) {
+  const { s, list } = await snapshotOf(id);
+  if (!s) return null;
+  const versions = appVersions(s.app).map((app) => `${APP_NAMES[app.platform]} ${app.version}`);
+  const devices = new Set(
+    list
+      .filter((d) => d.app_version)
+      .map((d) => `${KIND_LABEL[d.kind] ?? d.kind} ${d.app_version}`),
+  );
+  const reported = versions.length ? versions : [...devices];
+  return (
+    <>
+      <VStack spacing="xs" className="min-w-0 break-words">
+        <Text font="caption" color="secondary">
+          {reported.length > 1 ? "App versions" : "App version"}
+        </Text>
+        {reported.length ? (
+          reported.map((v) => (
+            <Text key={v} font="label">
+              {v}
+            </Text>
+          ))
+        ) : (
+          <Text font="label">Not reported</Text>
+        )}
+      </VStack>
+      <VStack spacing="xs">
+        <Text font="caption" color="secondary">
+          Push notifications
+        </Text>
+        <Text font="label">
+          {s.devices
+            ? `On for ${s.devices_on} of ${plural(s.devices, "device", "devices")}`
+            : "No devices"}
+        </Text>
+      </VStack>
+    </>
+  );
+}
+
 export async function MemberSnapshot({ id }: { id: string }) {
   const { s, activity } = await snapshotOf(id);
   if (!s) return null;
@@ -57,61 +112,54 @@ export async function MemberSnapshot({ id }: { id: string }) {
   const volume = [
     {
       label: "Reading",
+      icon: <BookGlyph aria-hidden />,
       value: spent(s.read_seconds),
-      detail: `${count(s.visits)} ${s.visits === 1 ? "visit" : "visits"}`,
+      detail: plural(s.visits, "visit", "visits"),
     },
-    { label: "Searches", value: count(s.searches) },
+    { label: "Searches", icon: <SearchGlyph aria-hidden />, value: count(s.searches) },
     {
-      label: "SubmissionAI questions",
+      label: "AI questions",
+      icon: <SparkleGlyph aria-hidden />,
       value: count(s.ai_messages),
-      detail: `${count(s.ai_conversations)} ${s.ai_conversations === 1 ? "chat" : "chats"}`,
+      detail: plural(s.ai_conversations, "chat", "chats"),
     },
   ];
+  const fitLength = Math.max(...volume.map(({ value }) => value.length));
   return (
     <Card>
       <VStack spacing="md">
-        <VStack spacing="xs">
-          <Text as="h3" font="label" color="secondary">
-            Last seen
-          </Text>
-          {latest ? (
-            <>
-              <Text font="heading">
-                {latest.name} {agoWords(latest.at)}
-              </Text>
+        <HStack spacing="sm">
+          <HistoryGlyph aria-hidden color="secondary" className="shrink-0" />
+          <VStack spacing="xs">
+            <Text as="h3" font="heading">
+              {latest ? `Last seen ${agoWords(latest.at)}` : "No recorded activity"}
+            </Text>
+            {latest ? (
               <Text font="subhead" color="secondary">
-                <When iso={latest.at} />
+                {latest.name} · <When iso={latest.at} />
               </Text>
-            </>
-          ) : (
-            <Text>No recorded activity</Text>
-          )}
-        </VStack>
-        <VStack spacing="sm" className="border-t border-hairline-1 pt-md">
+            ) : null}
+          </VStack>
+        </HStack>
+        <VStack spacing="md" className="border-t border-hairline-1 pt-md">
           <Text as="h3" font="label">
             Last 30 days
           </Text>
-          {s.visits || s.searches || s.ai_messages || s.read_seconds ? (
-            volume.map(({ label, value, detail }) => (
-              <HStack key={label} wrap className="justify-between">
-                <Text font="subhead" color="secondary">
-                  {label}
-                </Text>
-                <HStack spacing="xs" className="tabular-nums">
-                  {detail ? (
-                    <Text font="subhead" color="secondary">
-                      {detail} ·
-                    </Text>
-                  ) : null}
-                  <Text font="label">{value}</Text>
-                </HStack>
-              </HStack>
-            ))
-          ) : (
-            <Text font="subhead" color="secondary">
-              No reading, searches or SubmissionAI questions recorded.
-            </Text>
-          )}
+          <Grid cols={3} spacing="xs" className="grid-cols-3">
+            {volume.map(({ label, icon, value, detail }) => (
+              <VStack key={label} spacing="xs" className="items-center text-center min-w-0">
+                {icon}
+                <div className="w-full">
+                  <Metric value={value} note={label} fitLength={fitLength} />
+                </div>
+                {detail ? (
+                  <Text font="caption" color="secondary">
+                    {detail}
+                  </Text>
+                ) : null}
+              </VStack>
+            ))}
+          </Grid>
         </VStack>
       </VStack>
     </Card>
@@ -121,59 +169,49 @@ export async function MemberSnapshot({ id }: { id: string }) {
 export async function MemberPresence({ id }: { id: string }) {
   const { s, list, activity } = await snapshotOf(id);
   if (!s) return null;
-  const apps = appVersions(s.app)
-    .map((app) => `${APP_NAMES[app.platform]} ${app.version}`)
-    .join(", ");
+
   const live = (d: (typeof list)[number]) => d.enabled && !d.disabled_at;
   return (
     <>
       {activity.length > 1 ? (
-        <MemberSection title="Last activity by type" note="All time">
-          <Facts label="Last activity by type">
+        <MemberSection icon={<HistoryGlyph />} defaultOpen title="Last activity by type">
+          <ol className="pt-sm">
             {activity.map(({ name, at }) => (
-              <Fact key={name} name={name}>
-                <When iso={at} />
-              </Fact>
+              <MemberEvent key={name} title={name} at={at} />
             ))}
-          </Facts>
+          </ol>
         </MemberSection>
       ) : null}
-      {list.length || apps ? (
+      {list.length ? (
         <MemberSection
+          defaultOpen={list.length <= 3}
+          icon={<PhoneGlyph />}
           title="Devices"
-          note={list.length ? `Push on for ${s.devices_on} of ${s.devices}` : "App versions"}
+          note={list.length > 3 ? plural(list.length, "device", "devices") : undefined}
         >
-          {apps ? <Text font="subhead">App versions · {apps}</Text> : null}
-          {list.length ? (
-            <Table
-              label="Devices"
-              columns={[
-                { key: "device", header: "Device", kind: "primary", size: "grow" },
-                { key: "app", header: "App", kind: "text", wide: true },
-                { key: "seen", header: "Last seen", kind: "mono" },
-                { key: "push", header: "Notifications", kind: "text" },
-              ]}
-            >
-              {list.map((d) => (
-                <TableRow
-                  key={d.id}
-                  href={deviceHref(d.id)}
-                  cells={{
-                    device: d.label,
-                    app: [KIND_LABEL[d.kind] ?? d.kind, d.app_version].filter(Boolean).join(" "),
-                    seen: <When iso={d.seen_at} />,
-                    push: live(d) ? (
-                      "On"
-                    ) : (
-                      <Text as="span" font="subhead" color={d.disabled_at ? "danger" : "secondary"}>
-                        {d.disabled_at ? "Turned off by the service" : "Off"}
-                      </Text>
-                    ),
-                  }}
-                />
-              ))}
-            </Table>
-          ) : null}
+          <VStack spacing="md">
+            {list.map((d) => (
+              <VStack key={d.id} spacing="xs" className="break-words">
+                <HStack wrap>
+                  <TextLink font="label" href={deviceHref(d.id)}>
+                    {d.label}
+                  </TextLink>
+                  <Pill size="small" tone={d.disabled_at ? "danger" : "quiet"}>
+                    {live(d) ? "Push on" : "Push off"}
+                  </Pill>
+                </HStack>
+                <Text font="caption" color="secondary">
+                  {[KIND_LABEL[d.kind] ?? d.kind, d.app_version].filter(Boolean).join(" ")} ·{" "}
+                  <When iso={d.seen_at} />
+                </Text>
+                {d.disabled_at ? (
+                  <Text font="caption" color="danger">
+                    Turned off by the service
+                  </Text>
+                ) : null}
+              </VStack>
+            ))}
+          </VStack>
         </MemberSection>
       ) : null}
     </>

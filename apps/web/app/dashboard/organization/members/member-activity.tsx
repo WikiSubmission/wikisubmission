@@ -8,7 +8,18 @@ import {
   streamByKey,
   streamPreference,
 } from "@ws/db/contract";
-import { EmptyState, Fact, Facts, Table, TableRow, Text } from "@ws/ui";
+import {
+  BellGlyph,
+  Disclosure,
+  EmptyState,
+  Grid,
+  HStack,
+  MailGlyph,
+  Meter,
+  SparkleGlyph,
+  Text,
+  VStack,
+} from "@ws/ui";
 import { authClient } from "../../../../lib/auth/server";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
@@ -16,12 +27,12 @@ import { DeliveryDetail, DeliveryStatusPill } from "../../developer/notification
 import {
   DELIVERY_COLUMNS,
   DELIVERY_PAGE,
-  DEVICE_COLUMNS,
   KIND_LABEL,
   streamLabel,
 } from "../../developer/notifications/reads";
 
 import { MemberSection } from "./member-section";
+import { snapshotOf } from "./member-snapshot";
 
 /** Names in a sentence: "Prayer times", "Prayer times and fasting", "Prayer times, fasting and announcements". */
 function listed(names: string[]) {
@@ -34,12 +45,9 @@ function listed(names: string[]) {
 export async function MemberActivity({ id }: { id: string }) {
   await requireTool("members");
   const db = await authClient();
-  const [devices, preferences, emails, usage] = await Promise.all([
-    db
-      .from("notification_devices")
-      .select(DEVICE_COLUMNS)
-      .eq("user_id", id)
-      .order("seen_at", { ascending: false }),
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const [{ list }, preferences, emails, usage, emailTotal] = await Promise.all([
+    snapshotOf(id),
     db.rpc("member_notification_preferences", { p_member: id }),
     db
       .from("notification_emails")
@@ -50,23 +58,39 @@ export async function MemberActivity({ id }: { id: string }) {
       .order("created_at", { ascending: false })
       .limit(DELIVERY_PAGE),
     db.rpc("member_ai_usage", { p_member: id }),
+    db
+      .from("notification_emails")
+      .select("id", { head: true, count: "exact" })
+      .eq("user_id", id)
+      .gte("sent_at", since)
+      .eq("status", "sent"),
   ]);
-  for (const result of [devices, preferences, emails, usage]) {
+  for (const result of [preferences, emails, usage, emailTotal]) {
     if (result.error) throw new Error(`member activity: ${result.error.message}`);
   }
-  const list = devices.data ?? [];
-  const sent = list.length
-    ? await db
-        .from("notification_deliveries")
-        .select(DELIVERY_COLUMNS)
-        .in(
-          "device_id",
-          list.map((d) => d.id),
-        )
-        .order("due_at", { ascending: false })
-        .limit(DELIVERY_PAGE)
-    : { data: [], error: null };
-  if (sent.error) throw new Error(`member deliveries: ${sent.error.message}`);
+  const ids = list.map((d) => d.id);
+  // The delivery log stops at one page. A busy account can receive more in a month.
+  const [sent, pushTotal] = ids.length
+    ? await Promise.all([
+        db
+          .from("notification_deliveries")
+          .select(DELIVERY_COLUMNS)
+          .in("device_id", ids)
+          .order("due_at", { ascending: false })
+          .limit(DELIVERY_PAGE),
+        db
+          .from("notification_deliveries")
+          .select("id", { head: true, count: "exact" })
+          .in("device_id", ids)
+          .gte("sent_at", since)
+          .eq("status", "sent"),
+      ])
+    : ([
+        { data: [], error: null },
+        { count: 0, error: null },
+      ] as const);
+  if (sent.error || pushTotal.error)
+    throw new Error(`member deliveries: ${sent.error?.message ?? pushTotal.error?.message}`);
   const read = (key: string) => preferences.data?.find((p) => p.key === key)?.value;
   const pushOn = (key: string) => {
     const group = key === "prayer" || key === "fasting";
@@ -128,6 +152,8 @@ export async function MemberActivity({ id }: { id: string }) {
   return (
     <>
       <MemberSection
+        defaultOpen
+        icon={<BellGlyph />}
         title="Notifications"
         note={
           paused
@@ -138,49 +164,53 @@ export async function MemberActivity({ id }: { id: string }) {
                 "Off"
         }
       >
-        <Facts label="Notifications">
-          {paused ? <Fact name="Paused">Everything, push and email</Fact> : null}
-          {paused ? null : (
-            <Fact name="Push">
-              {push.length && !live.length
-                ? `${said(push)}, but no device has push enabled`
-                : said(push)}
-            </Fact>
-          )}
-          {paused ? null : <Fact name="Email">{said(email)}</Fact>}
-          {last ? (
-            <Fact name="Last push">
-              <span>
-                {`${streamLabel(last.stream, last.test)}, `}
-                <When iso={last.due_at} />
-              </span>
-            </Fact>
-          ) : null}
-          {lastEmail ? (
-            <Fact name="Last email">
-              <span>
-                {`${emailName(lastEmail)}, `}
-                <When iso={lastEmail.sent_at ?? lastEmail.created_at} />
-              </span>
-            </Fact>
-          ) : null}
-          {failed + emailsFailed ? (
-            <Fact name="Failed lately">
-              <Text as="span" font="subhead" color="danger">
-                {listed(
-                  [
-                    failed ? `${failed} ${failed === 1 ? "push" : "pushes"}` : "",
-                    emailsFailed
-                      ? `${emailsFailed} ${emailsFailed === 1 ? "email" : "emails"}`
-                      : "",
-                  ].filter(Boolean),
-                )}
-              </Text>
-            </Fact>
-          ) : null}
-        </Facts>
+        <VStack spacing="md" className="pt-sm">
+          <Grid cols={2} spacing="md">
+            {[
+              {
+                label: "Push",
+                total: pushTotal.count,
+                channels: push,
+                sampled: deliveries.length,
+                failures: failed,
+                recent: last ? streamLabel(last.stream, last.test) : null,
+                at: last?.sent_at ?? last?.due_at,
+              },
+              {
+                label: "Email",
+                total: emailTotal.count,
+                channels: email,
+                sampled: emails.data?.length,
+                failures: emailsFailed,
+                recent: lastEmail ? emailName(lastEmail) : null,
+                at: lastEmail?.sent_at,
+              },
+            ].map((channel) => (
+              <VStack key={channel.label} spacing="xs" className="min-w-0 break-words">
+                <HStack wrap>
+                  <Text font="label">{channel.label}</Text>
+                  <Text font="subhead" color="secondary">
+                    {channel.total ?? 0} sent in 30 days
+                  </Text>
+                </HStack>
+                {!paused ? <Text font="subhead">{said(channel.channels)}</Text> : null}
+                {channel.failures ? (
+                  <Text font="caption" color="danger">
+                    {channel.failures} of the last {channel.sampled} failed
+                  </Text>
+                ) : null}
+                {channel.at ? (
+                  <Text font="caption" color="secondary">
+                    Last sent · {channel.recent} · <When iso={channel.at} />
+                  </Text>
+                ) : null}
+              </VStack>
+            ))}
+          </Grid>
+        </VStack>
       </MemberSection>
       <MemberSection
+        icon={<MailGlyph />}
         title="Delivery history"
         danger={failures > 0}
         note={
@@ -197,50 +227,72 @@ export async function MemberActivity({ id }: { id: string }) {
           )
         }
       >
-        <Table
-          label="History"
-          expandable
-          columns={[
-            { key: "what", header: "Notification" },
-            { key: "how", header: "Channel" },
-            { key: "at", header: "When", kind: "mono", size: "fit", wide: true },
-            { key: "status", header: "Status", size: "fit" },
-          ]}
-          footer={history.length === DELIVERY_PAGE ? `The latest ${DELIVERY_PAGE}` : undefined}
-          empty="Nothing sent to them yet."
-        >
-          {history.map((h) => (
-            <TableRow
-              key={h.id}
-              detail={<DeliveryDetail delivery={h.detail} />}
-              cells={{
-                what: h.what,
-                how: h.how,
-                at: <When iso={h.at} />,
-                status: <DeliveryStatusPill status={h.status} />,
-              }}
-            />
-          ))}
-        </Table>
+        <VStack spacing="sm" className="pt-sm">
+          {history.length ? (
+            history.map((h) => (
+              <Disclosure
+                key={h.id}
+                summary={
+                  <VStack as="span" spacing="xs" className="min-w-0 break-words">
+                    <HStack as="span" wrap>
+                      <Text as="span" font="label">
+                        {h.what}
+                      </Text>
+                      <DeliveryStatusPill status={h.status} />
+                    </HStack>
+                    <Text as="span" font="caption" color="secondary">
+                      {h.how} · <When iso={h.at} />
+                    </Text>
+                  </VStack>
+                }
+              >
+                <DeliveryDetail delivery={h.detail} />
+              </Disclosure>
+            ))
+          ) : (
+            <EmptyState>No deliveries yet.</EmptyState>
+          )}
+          {history.length === DELIVERY_PAGE ? (
+            <Text font="caption">The latest {DELIVERY_PAGE}</Text>
+          ) : null}
+        </VStack>
       </MemberSection>
       <MemberSection
-        title="SubmissionAI"
+        defaultOpen={Boolean(ai?.messages_used || ai?.deeper_used)}
+        icon={<SparkleGlyph />}
+        title="Daily AI allowance"
         note={
-          ai ? `${ai.messages_used} of ${ai.messages_limit} messages today` : "No usage recorded"
+          ai
+            ? `${ai.messages_used} of ${ai.messages_limit} messages used today`
+            : "No usage recorded"
         }
       >
         {ai ? (
-          <Facts label="SubmissionAI usage today">
-            <Fact name="Messages today">
-              {ai.messages_used} of {ai.messages_limit}
-            </Fact>
-            <Fact name="Deeper answers today">
-              {ai.deeper_used} of {ai.deeper_limit}
-            </Fact>
-            <Fact name="Resets">
-              <When iso={ai.resets_at} />
-            </Fact>
-          </Facts>
+          <VStack spacing="md" className="pt-sm">
+            {[
+              { label: "Messages", used: ai.messages_used, limit: ai.messages_limit },
+              { label: "Deeper answers", used: ai.deeper_used, limit: ai.deeper_limit },
+            ].map(({ label, used, limit }) => (
+              <VStack key={label} spacing="xs">
+                <HStack wrap>
+                  <Text font="label">{label}</Text>
+                  <Text font="subhead" color="secondary">
+                    {used} of {limit} used
+                  </Text>
+                </HStack>
+                <Meter
+                  surface="page"
+                  label={label}
+                  value={used}
+                  max={limit}
+                  spoken={`${used} of ${limit} used`}
+                />
+              </VStack>
+            ))}
+            <Text font="caption" color="secondary">
+              Resets <When iso={ai.resets_at} />
+            </Text>
+          </VStack>
         ) : (
           <EmptyState>No usage on record.</EmptyState>
         )}

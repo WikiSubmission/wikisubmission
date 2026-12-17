@@ -1,7 +1,7 @@
 "use client";
 
 import { atLeast, isRole, type Role } from "@ws/db";
-import { Fact, Facts } from "@ws/ui";
+import { Grid, HStack, Text, VStack } from "@ws/ui";
 import { communityOptions, namedChoice } from "../../../lib/communities/choices";
 import type { CommunityChoice } from "../../../lib/dashboard/communities";
 import { EditableFact } from "./editable-fact";
@@ -34,43 +34,55 @@ export function MemberFacts({
   const label = (key: string, value: string) =>
     key === "community_id" ? namedChoice(communities, value) : undefined;
   return (
-    <Facts label="Member">
-      {fields.map((f) => (
-        <Fact key={f.key} name={f.label}>
-          {f.edit ? (
-            <EditableFact
-              label={f.label}
-              value={f.value(member)}
-              shown={
-                label(f.key, f.value(member)) ?? (f.shown ? String(f.shown(member)) : undefined)
-              }
-              editable={mayEdit(f, viewer, member)}
-              field={
-                f.key === "community_id"
-                  ? { kind: "choice", options: communityOptions(communities) }
-                  : f.edit.field.kind === "choice"
-                    ? {
-                        ...f.edit.field,
-                        options:
-                          f.key === "role"
-                            ? f.edit.field.options.filter(
-                                (o) => isRole(o.value) && atLeast(viewer.role, o.value),
-                              )
-                            : f.edit.field.options,
-                      }
-                    : {
-                        kind: f.edit.field.kind,
-                        maxLength: f.edit.field.maxLength,
-                        placeholder: f.edit.field.placeholder?.(member),
-                      }
-              }
-              save={(next) => setMember(member.id, f.key, next)}
-            />
-          ) : (
-            (f.shown ?? f.value)(member)
-          )}
-        </Fact>
-      ))}
-    </Facts>
+    <div>
+      <Grid cols={2} spacing="xs" className="-mx-sm">
+        {fields.map((f) => (
+          <VStack
+            key={f.key}
+            padding="sm"
+            spacing="xs"
+            className={`records-fact relative min-w-0 rounded-control ${["bio", "email", "id"].includes(f.key) ? "col-span-full" : ""}`}
+          >
+            <Text font="caption" color="secondary">
+              {f.label}
+            </Text>
+            <HStack className="break-words">
+              {f.edit ? (
+                <EditableFact
+                  label={f.label}
+                  value={f.value(member)}
+                  shown={
+                    label(f.key, f.value(member)) ?? (f.shown ? String(f.shown(member)) : undefined)
+                  }
+                  editable={mayEdit(f, viewer, member)}
+                  field={
+                    f.key === "community_id"
+                      ? { kind: "choice", options: communityOptions(communities) }
+                      : f.edit.field.kind === "choice"
+                        ? {
+                            ...f.edit.field,
+                            options:
+                              f.key === "role"
+                                ? f.edit.field.options.filter(
+                                    (o) => isRole(o.value) && atLeast(viewer.role, o.value),
+                                  )
+                                : f.edit.field.options,
+                          }
+                        : {
+                            kind: f.edit.field.kind,
+                            maxLength: f.edit.field.maxLength,
+                            placeholder: f.edit.field.placeholder?.(member),
+                          }
+                  }
+                  save={(next) => setMember(member.id, f.key, next)}
+                />
+              ) : (
+                (f.shown ?? f.value)(member)
+              )}
+            </HStack>
+          </VStack>
+        ))}
+      </Grid>
+    </div>
   );
 }

@@ -126,13 +126,15 @@ filters as they were (`docs/Features/page-sheet.md`).
     Notifications off), ordered from its headings. The database finds, narrows, orders and
     counts (`member_directory`), and the role, the narrowing and the order are kept in the
     address. Nothing is edited in a row. A row opens the member's card with their religion and
-    community. Developers see the latest recorded event and its local time, then 30 days of
-    reading time, visits, searches, SubmissionAI questions and chats
-    (`member-snapshot.tsx`, `member_snapshot`). The first group shows the last recorded time for each activity, devices
-    and app versions, notification settings, delivery failures and today's AI allowance.
-    Open a row for details. Activity shows counts and times only, never what someone read,
-    searched or asked. The second group holds account details including the bio
-    (`_frame/member-fields.tsx`), permissions and changes to access and role. An admin
+    community. Developers also see reported app versions and how many devices have push
+    enabled. The latest event and its local time sit above 30 days of reading, searches and
+    AI questions (`member-snapshot.tsx`, `member_snapshot`). The timeline gives the latest
+    time for each kind of activity, never what someone read, searched or asked. The timeline,
+    30-day push and email totals and device lists of three or fewer are open on arrival.
+    The daily AI allowance shows usage before opening and expands when used. Longer lists
+    and delivery logs open on demand. Account details use the field registry
+    (`_frame/member-fields.tsx`). Current grants are open, with timelines for changes to
+    permissions and roles below. An admin
     edits a fact through `set_member`, which refuses the last admin's demotion, an admin's own
     role and a person ranked above the caller (`mayEdit`). Religion is a fact no one but the
     person changes (`set_religion`). A new piece of metadata is one registry entry, a column, and

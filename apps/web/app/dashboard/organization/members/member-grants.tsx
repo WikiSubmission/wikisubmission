@@ -4,11 +4,10 @@ import {
   Button,
   Checkbox,
   EmptyState,
-  Fact,
-  Facts,
   FieldDialog,
   HStack,
   Select,
+  Text,
   TextArea,
   VStack,
 } from "@ws/ui";
@@ -96,13 +95,13 @@ export function MemberGrants({
     <VStack spacing="sm">
       {grants.length ? (
         <>
-          <Facts label={PERMISSIONS.title}>
+          <VStack spacing="md">
             {grants.map((g) => (
-              <Fact
-                key={`${g.concern}:${g.scope}`}
-                name={g.title}
-                detail={g.granted_by ? `Given by ${g.granted_by}` : null}
-              >
+              <HStack wrap key={`${g.concern}:${g.scope}`} className="justify-between">
+                <VStack spacing="xs">
+                  <Text font="label">{g.title}</Text>
+                  {g.granted_by ? <Text font="caption">Given by {g.granted_by}</Text> : null}
+                </VStack>
                 <Button
                   size="small"
                   destructive
@@ -115,9 +114,9 @@ export function MemberGrants({
                 >
                   {PERMISSIONS.remove}
                 </Button>
-              </Fact>
+              </HStack>
             ))}
-          </Facts>
+          </VStack>
           {give ? <HStack>{give}</HStack> : null}
         </>
       ) : (

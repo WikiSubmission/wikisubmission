@@ -46,6 +46,7 @@ import org.wikisubmission.android.design.SheetBar
 import org.wikisubmission.android.design.Fold
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
+import org.wikisubmission.android.design.Segmented
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.tokens.WSTokens
@@ -122,6 +123,11 @@ fun VerseSheet(
         ) {
           Actions(here, inSura, bookmarks, onRead = { onRead(key) }, onClose = onClose)
           Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+            Segmented(
+              listOf(false to stringResource(R.string.verse_word), true to stringResource(R.string.word_by_word)),
+              choices.sheetWords,
+              choose = { words -> settings.update { it.copy(sheetWords = words) } },
+            )
             if (choices.subtitles) here.subtitle?.let { SubtitleLine(it) }
             SelectionContainer {
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
@@ -129,10 +135,9 @@ fun VerseSheet(
                 VerseBody(
                   here.verse,
                   Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md),
-                  // Always word by word here, whatever the reader's own Word by word says.
-                  words = study.words,
+                  words = if (choices.sheetWords) study.words else emptyList(),
                   keyed = false,
-                  byWord = study.words.isNotEmpty(),
+                  byWord = choices.sheetWords,
                 )
                 if (choices.footnotes && here.footnotes.isNotEmpty()) Footnotes(here.verse.key, here.footnotes, Modifier.padding(horizontal = WSTokens.Space.md))
               }

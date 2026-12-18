@@ -14,8 +14,11 @@ import {
   ChevronGlyph,
   ChipLink,
   DocumentGlyph,
+  HStack,
   NavLink,
   PlayGlyph,
+  Segmented,
+  SegmentedItem,
   ShareGlyph,
   Shell,
   SparkleGlyph,
@@ -33,6 +36,7 @@ import { currentStack, useOverlay } from "../../lib/reader/overlay";
 import { verseCopy } from "../../lib/reader/selection";
 import { verseView } from "../../lib/reader/verse-view";
 import { useAsync } from "../../lib/use-async";
+import { useKeptChoice } from "../../lib/use-kept-choice";
 import { BookmarkToggle } from "../bookmarks/bookmark-toggle";
 import { useNoteVerse } from "../history/history";
 import { useVerseVisit } from "../history/visits";
@@ -48,6 +52,10 @@ interface Detail {
   words: Word[];
 }
 
+/** How the sheet sets its verse: as Verses does, or word by word over its translation. */
+const LOOKS = ["verse", "words"] as const;
+const LOOK_NAMES = { verse: "Verse", words: "Word by word" } as const;
+
 /** The address with this sheet stepped to another verse, the sheets beneath as they are. */
 const stepTo = (chapter: number, verse: number) =>
   withStack(
@@ -58,8 +66,8 @@ const stepTo = (chapter: number, verse: number) =>
 /**
  * A verse's own sheet, the reference at its fullest: the verse's card as Verses draws it, its
  * subtitle above it and its footnotes beneath it, with the Arabic and its transliteration, each as
- * the reader has them on, set word by word (each word opening its root) whatever the reader's own
- * Word by word says, and what can be done with it. The steps to the verses either
+ * the reader has them on, or the same card word by word (each word opening its root), whichever
+ * was last chosen in this browser, and what can be done with it. The steps to the verses either
  * side sit in the sheet's second row. Each part is a StudySection, so a new one (tafsir,
  * recitation, notes) is one more. Read in the browser.
  */
@@ -82,6 +90,8 @@ export function VerseStudy({
   // An address can name a verse past the sura's end (`open=verse:1:30`); that is not a failed
   // read, and asking again would never find it, so it is not asked for at all.
   const exists = hasVerse(chapter, verse);
+  // One choice for every verse's sheet, the one beneath this one included.
+  const [look, setLook] = useKeptChoice("ws.quran.verse", LOOKS);
   useVerseVisit(chapter, verse, exists);
 
   // A failed read is forgotten by the cache; asking again under a new key reads afresh.
@@ -184,14 +194,29 @@ export function VerseStudy({
   const view = verseView(v, state);
   // What Copy takes, and Share and Text the same: the verse with what the reader has on.
   const copied = verseCopy(v, state);
-  // Always word by word here, whatever the reader's own Word by word says.
-  const byWord = words.length > 0;
+  const byWord = look === "words" && words.length > 0;
 
   return (
     <Shell width="narrow">
       {steps}
       <VStack spacing="lg" dir="ltr" className="pb-lg">
         <VStack>
+          {words.length ? (
+            <HStack>
+              <Segmented role="radiogroup" aria-label="How the verse is set">
+                {LOOKS.map((l) => (
+                  <SegmentedItem
+                    key={l}
+                    as="button"
+                    selected={look === l}
+                    onClick={() => setLook(l)}
+                  >
+                    {LOOK_NAMES[l]}
+                  </SegmentedItem>
+                ))}
+              </Segmented>
+            </HStack>
+          ) : null}
           <div dir={t.dir} lang={t.lang}>
             <Verse
               {...view}

@@ -75,8 +75,8 @@ translation's subtitles and footnotes; the book in the original stands alone and
 
 These kinds of sheet rise over whatever page is open, one of each at most:
 
-- **A verse's sheet**: the verse word by word, its words over its translation, whatever the
-  reader's own Word by word says; Copy on the key's row,
+- **A verse's sheet**: a switch (Verse, Word by word) kept for every verse's sheet, over the
+  verse with the Arabic and its transliteration, or its words over its translation; Copy on the key's row,
   Read in Sura N (the main action) with Share, Recite (inside the Quran, where the player is at
   hand: it opens the sura at the verse and plays from it), Text and Ask about this verse, its
   footnotes, and steps to the verses either side.

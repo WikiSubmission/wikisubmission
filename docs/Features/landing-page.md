@@ -56,7 +56,7 @@ scriptures' own words, and the app.
   guest the page first stands in the areas' own order and then moves. A read that fails leaves
   the heading. The cards match the directory's size. Below the last area, a divider
   introduces three ± notes about the growing list, the listing standard and how to write to us,
-  and the link to the full directory. The native apps keep their wider cards and single note.
+  and the link to the full directory. Explore on both apps uses the same notes and keeps its wider cards for touch.
   The town drawing sits behind the section's heading.
 - **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
   in directory order fill three rows of large cards that scroll together (`SubjectWall`). Each opens its own page.

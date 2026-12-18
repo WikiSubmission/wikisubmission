@@ -188,7 +188,7 @@ export interface RowProps {
   selected?: boolean;
   /** What the unselected slot shows: nothing, or a plus when the row can be added. */
   mark?: "check" | "add";
-  /** Let a long title wrap onto more lines, with the leading number aligned to its first line. */
+  /** Let the title and meta wrap onto more lines, with the leading number aligned to its first line. */
   wrap?: boolean;
   href?: string | undefined;
   onClick?: (() => void) | undefined;
@@ -244,7 +244,9 @@ export function Row({
     <>
       <span className={cn("flex min-w-0 flex-col", leader ? "shrink" : "flex-1")}>
         <span className={cn("text-label text-ink-1", !wrap && "truncate")}>{title}</span>
-        {meta ? <span className="text-caption truncate text-ink-3">{meta}</span> : null}
+        {meta ? (
+          <span className={cn("text-caption text-ink-3", !wrap && "truncate")}>{meta}</span>
+        ) : null}
       </span>
       {leader ? <span className="leader" aria-hidden /> : null}
       {trailing !== undefined ? (

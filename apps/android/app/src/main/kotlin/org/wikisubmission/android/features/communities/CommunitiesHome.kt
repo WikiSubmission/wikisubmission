@@ -5,11 +5,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,7 +61,6 @@ import org.wikisubmission.android.design.CardShelf
 import org.wikisubmission.android.design.Chip
 import org.wikisubmission.android.design.Detents
 import org.wikisubmission.android.design.EmptyState
-import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.RoomScaffold
@@ -503,12 +504,7 @@ private fun PlaceLine(picture: String?, title: String, place: String, near: Bool
   }
 }
 
-/**
- * Communities on Explore, as the iOS app's `.world` section: its heading leading to every
- * community, a line beneath, Physical or Online with the search at the row's end; under Physical
- * the reader's own area open with its cards and every other folded under its name, each with See
- * all where long, and the way the list grows beneath the last.
- */
+/** The heading opens the directory and its search. Each region links to its own list. */
 @Composable
 fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () -> Unit, onOpen: (String) -> Unit, onGroup: (String) -> Unit, header: @Composable () -> Unit) {
   val online = rememberGroups(reads)
@@ -527,12 +523,10 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
   val near = point?.let { p -> Community.near(all, p).map { it.id }.toSet() }.orEmpty()
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     header()
-    Row(Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin), verticalAlignment = Alignment.CenterVertically) {
-      if (online.isNotEmpty()) {
+    if (online.isNotEmpty()) {
+      Row(Modifier.padding(horizontal = WSTokens.Space.pageMargin)) {
         Segmented(listOf(Gathering.Physical to stringResource(R.string.cm_physical), Gathering.Online to stringResource(R.string.cm_online)), kind, { kind = it })
       }
-      Spacer(Modifier.weight(1f))
-      GlassAction(null, R.drawable.search, { directory = null; listing = true }, description = stringResource(R.string.cm_search))
     }
     if (kind == Gathering.Online && online.isNotEmpty()) {
       Column(Modifier.padding(top = WSTokens.Space.xs)) {
@@ -569,17 +563,27 @@ fun CommunitiesSection(reads: CommunityReads, all: List<Community>, onAll: () ->
 /** The way the list grows, under the last region, as the site's home closes it. */
 @Composable
 private fun Growing(onAll: () -> Unit) {
-  val grows = stringResource(R.string.cm_growing)
+  val read = stringResource(R.string.cm_read)
+  val standard = stringResource(R.string.cm_notice_standard)
   val write = stringResource(R.string.cm_notice_write)
   val add = stringResource(R.string.cm_growing_add)
   val full = stringResource(R.string.cm_full_list)
   val style = linkStyle()
-  val words =
-    buildAnnotatedString {
-      append(grows)
+  Column(Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+    Box(Modifier.fillMaxWidth().height(WSTokens.hairline).background(WSTokens.Color.hairline1.color))
+    RoleText(stringResource(R.string.cm_growing), WSTokens.Role.caption, tone = WSTokens.Color.ink2)
+    val listing = buildAnnotatedString {
+      append(read)
+      withLink(LinkAnnotation.Url(AppConfig.siteUrl.trimEnd('/') + "/listing-standard", style)) { append(standard) }
+      append(". ")
       withLink(LinkAnnotation.Url("mailto:${AppConfig.contactEmail}", style)) { append(write) }
       append(add)
+    }
+    RoleText(listing, WSTokens.Role.caption, tone = WSTokens.Color.ink2)
+    val directory = buildAnnotatedString {
+      append("± ")
       withLink(LinkAnnotation.Clickable("all", style) { onAll() }) { append(full) }
     }
-  RoleText(words, WSTokens.Role.caption, Modifier.padding(horizontal = WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2)
+    RoleText(directory, WSTokens.Role.caption, tone = WSTokens.Color.ink2)
+  }
 }

@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.height
 import org.wikisubmission.android.design.rowPress
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -682,6 +683,7 @@ fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bars).padding(horizontal = WSTokens.Space.pageMargin).padding(bottom = WSTokens.Space.xl),
         verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
       ) {
+        RoleText(pluralStringResource(R.plurals.cm_vicinity_count, all.size, all.size, title), WSTokens.Role.subhead, tone = WSTokens.Color.ink2)
         for (c in all) CommunityCard(CardFace.of(c, ref, near = c.id in near, yours = c.id == own), Modifier.rowPress(bleeds = false) { onOpen(c.id) })
         Agenda(all, clocks, onOpen)
         if (people.isNotEmpty()) {
@@ -780,7 +782,6 @@ private fun Agenda(members: List<Community>, clocks: Map<String, ZoneId>, onOpen
     Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
       for ((_, name, items) in days) {
         Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-          items.first().let { first -> first.next?.let { UntilChip(it, clocks[first.place.id] ?: ZoneId.systemDefault(), repeats = false) } }
           RoleText(name, WSTokens.Role.heading, Modifier.semantics { heading() })
           val shape = androidx.compose.foundation.shape.RoundedCornerShape(WSTokens.Radius.card)
           Column(
@@ -788,7 +789,7 @@ private fun Agenda(members: List<Community>, clocks: Map<String, ZoneId>, onOpen
           ) {
             items.forEachIndexed { index, item ->
               if (index > 0) Box(Modifier.padding(start = WSTokens.Space.md).fillMaxWidth().height(WSTokens.hairline).background(WSTokens.Color.hairline1.color))
-              AgendaRow(item.place, item.group, kinds) { onOpen(item.place.id) }
+              AgendaRow(item, clocks[item.place.id] ?: ZoneId.systemDefault(), kinds) { onOpen(item.place.id) }
             }
           }
         }
@@ -797,18 +798,23 @@ private fun Agenda(members: List<Community>, clocks: Map<String, ZoneId>, onOpen
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AgendaRow(place: Community, group: List<Community.Meetup>, kinds: List<Community.Named>, onClick: () -> Unit) {
+private fun AgendaRow(item: Held, zone: ZoneId, kinds: List<Community.Named>, onClick: () -> Unit) {
+  val (place, group, next) = item
   Row(
     Modifier.fillMaxWidth().rowPress(bleeds = false, onClick = onClick).padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.sm),
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Column(Modifier.weight(1f)) {
-      RoleText(group[0].title(kinds), WSTokens.Role.label)
-      RoleText("${place.city} · ${group[0].schedule()}", WSTokens.Role.caption, tone = WSTokens.Color.ink3)
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+        RoleText(group[0].title(kinds), WSTokens.Role.label, Modifier.align(Alignment.CenterVertically))
+        if (next != null) UntilChip(next, zone, repeats = false)
+      }
+      val times = Community.Meetup.listed(group.map { it.times })
+      RoleText("${place.city} · ${group[0].schedule()} · $times", WSTokens.Role.caption, tone = WSTokens.Color.ink3)
     }
-    RoleText(Community.Meetup.listed(group.map { it.times }), WSTokens.Role.subhead, tone = WSTokens.Color.ink2, features = "tnum", weight = FontWeight.Normal)
     Chevron()
   }
 }

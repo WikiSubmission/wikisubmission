@@ -41,9 +41,7 @@ struct ExploreHome: View {
   @State private var bookShelf: BookShelf = .chapters
   /// The reader's languages raised from the book's row, as the Quran tab raises them.
   @State private var choosingLanguages = false
-  /// Whether the communities' search stands over the page, and the community chosen in it, which
-  /// opens once the sheet is down so it lands in Explore's own stack.
-  @State private var searchingCommunities = false
+  /// Open the chosen community on Explore once the area sheet closes.
   @State private var foundCommunity: String?
   /// The region whose every community stands in the See all sheet, with them.
   @State private var seeingAll: CommunitiesHome.Directory?
@@ -194,16 +192,6 @@ struct ExploreHome: View {
         searchingLibrary = false
       }
     }
-    .sheet(isPresented: $searchingCommunities, onDismiss: {
-      guard let id = foundCommunity else { return }
-      foundCommunity = nil
-      router.show(.community(id))
-    }) {
-      CommunitySearch(communities: communities) { id in
-        foundCommunity = id
-        searchingCommunities = false
-      }
-    }
     // Every community as a list, on the region asked for, the one picked opened here once it
     // has lowered.
     .sheet(item: $seeingAll, onDismiss: {
@@ -330,10 +318,7 @@ struct ExploreHome: View {
       }
     case .world:
       if !communities.isEmpty {
-        // Communities, its chevron to all of them; beneath, the places or the groups online as
-        // chips, with the search of the places at the row's end; then, for the places, every
-        // region a row of its own, the person's own first and then by nearness, each named with a
-        // chevron to the communities narrowed to it, as the Library's shelves lead to theirs.
+        // The heading opens the directory and its search. Each region links to its own list.
         row(
           "Communities", lede: "Submitters gather in cities around the world and in groups online.",
           more: { router.show(.communities) },
@@ -342,30 +327,20 @@ struct ExploreHome: View {
           gap: WSTokens.Space.md
         ) {
           VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-            HStack(spacing: WSTokens.Space.sm) {
-              if !groupsOnline.isEmpty {
-                // As the site's home chooses them (`Segmented`).
-                Segmented(
-                  choices: [
-                    RowChoice(id: CommunitiesHome.Kind.physical, title: String(localized: "Physical")),
-                    RowChoice(id: CommunitiesHome.Kind.online, title: String(localized: "Online")),
-                  ],
-                  chosen: gathering
-                ) { next in
-                  Packs.engaged()
-                  choose(.world) { gathering = next }
-                }
-              }
-              Spacer(minLength: 0)
-              Button("Search communities", systemImage: "magnifyingglass") {
+            if !groupsOnline.isEmpty {
+              // As the site's home chooses them (`Segmented`).
+              Segmented(
+                choices: [
+                  RowChoice(id: CommunitiesHome.Kind.physical, title: String(localized: "Physical")),
+                  RowChoice(id: CommunitiesHome.Kind.online, title: String(localized: "Online")),
+                ],
+                chosen: gathering
+              ) { next in
                 Packs.engaged()
-                searchingCommunities = true
+                choose(.world) { gathering = next }
               }
-                .labelStyle(.iconOnly)
-                .glassAction(size: .regular)
-                .buttonBorderShape(.circle)
+              .pageMargins()
             }
-            .pageMargins()
             switching(gathering, in: .world) {
               if gathering == .online, !groupsOnline.isEmpty {
                 VStack(spacing: 0) {
@@ -586,18 +561,21 @@ struct ExploreHome: View {
     }
   }
 
-  /// The foot of the communities, under the last region, as the site's home closes them
-  /// (`COMMUNITIES_GROWING`): the list grows, and the address to write to add one, as the link;
-  /// then View the full list, its arrow a character of the link (`COMMUNITIES_FULL_LIST`), which opens Communities
-  /// here, on Explore's stack, rather than the site.
   private var growing: some View {
+    var standard = AttributedString(localized: "listing standard")
+    standard.link = AppConfig.siteURL.appending(path: "listing-standard")
     var write = AttributedString(localized: "Write to us")
     write.link = URL(string: "mailto:\(AppConfig.contactEmail)")
     var full = AttributedString(localized: "View the full list →")
     full.link = Self.fullList
-    let words = AttributedString(localized: "The list grows as more communities join, and more for gathering together is on the way. ")
-      + write + AttributedString(localized: " to add yours. ") + full
-    return Text(words)
+    let add = AttributedString(localized: "Read the ") + standard
+      + AttributedString(". ") + write + AttributedString(localized: " to add yours.")
+    return VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+      Divider()
+      Text("± The list grows as more communities join, and more for gathering together is on the way.")
+      Text(AttributedString("± ") + add)
+      Text(AttributedString("± ") + full)
+    }
       .role(WSTokens.Role.caption)
       .foregroundStyle(WSTokens.Color.ink2)
       .linkInk()

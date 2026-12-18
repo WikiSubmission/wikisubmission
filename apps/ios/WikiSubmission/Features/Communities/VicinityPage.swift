@@ -58,6 +58,15 @@ struct VicinityPage: View {
       ScrollView {
         // The cards a step closer than sections stand, as one set of places.
         VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+          Group {
+            if members.count == 1 {
+              Text("1 community in \(title)")
+            } else {
+              Text("\(members.count) communities in \(title)")
+            }
+          }
+          .role(WSTokens.Role.subhead)
+          .foregroundStyle(WSTokens.Color.ink2)
           ForEach(members) { community in
             Button { router.show(.community(community.id)) } label: {
               CommunityCard(
@@ -112,11 +121,6 @@ struct VicinityPage: View {
         VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
           ForEach(Array(Self.days(held, clocks: clocks).enumerated()), id: \.offset) { _, day in
             VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-              // How long until the day's first gathering, once over the day rather than on each
-              // row: "In", since each row says how often.
-              if let first = day.held.first, let next = first.next {
-                UntilChip(starts: next, zone: clocks[first.place.id] ?? .current, repeats: false)
-              }
               Text(day.title)
                 .role(WSTokens.Role.heading)
                 .foregroundStyle(WSTokens.Color.ink1)
@@ -140,25 +144,24 @@ struct VicinityPage: View {
     }
   }
 
-  /// A gathering on the agenda: its name, the place that holds it and how often beneath, its times
-  /// at the trailing end; the row the way to the place's page, where the rest of it is.
   private func agendaRow(_ item: Held) -> some View {
     Button { router.show(.community(item.place.id)) } label: {
       HStack(spacing: WSTokens.Space.sm) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(item.group[0].title)
-            .role(WSTokens.Role.label)
-            .foregroundStyle(WSTokens.Color.ink1)
-          Text("\(item.place.city) · \(item.group[0].schedule())")
+          FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
+            Text(item.group[0].title)
+              .role(WSTokens.Role.label)
+              .foregroundStyle(WSTokens.Color.ink1)
+            if let next = item.next {
+              UntilChip(starts: next, zone: clocks[item.place.id] ?? .current, repeats: false)
+            }
+          }
+          Text("\(item.place.city) · \(item.group[0].schedule()) · \(Community.Meetup.listed(item.group.map(\.times)))")
             .role(WSTokens.Role.caption)
             .foregroundStyle(WSTokens.Color.ink3)
         }
+        .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        Text(Community.Meetup.listed(item.group.map(\.times)))
-          .role(WSTokens.Role.subhead)
-          .monospacedDigit()
-          .foregroundStyle(WSTokens.Color.ink2)
-          .multilineTextAlignment(.trailing)
         Image(systemName: "chevron.right")
           .imageScale(.small)
           .foregroundStyle(WSTokens.Color.ink3)

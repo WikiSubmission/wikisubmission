@@ -1,5 +1,16 @@
 import { dateAt } from "@ws/practices";
-import { Disclosure, Grid, List, Page, PageHeader, Row, Text, VStack } from "@ws/ui";
+import {
+  ChevronGlyph,
+  Disclosure,
+  Grid,
+  HStack,
+  List,
+  Page,
+  PageHeader,
+  Row,
+  Text,
+  VStack,
+} from "@ws/ui";
 import { notFound } from "next/navigation";
 import { CommunityTile } from "../../../components/communities/community-tile";
 import { UntilPill } from "../../../components/communities/until-pill";
@@ -98,13 +109,6 @@ function dayWords(day: string, today: string) {
   return day === tomorrow.toISOString().slice(0, 10) ? "Tomorrow" : dateWords(day, today);
 }
 
-/**
- * A vicinity's gatherings as an agenda: a day's name under the chip saying how long until its first
- * gathering, then a row for each gathering that next meets
- * on it, its name, the place that holds it and how often beneath, and its times at the trailing end; the
- * row the way to the place's page, where the rest of it is. Those with no meeting ahead close it
- * under Later, each saying when it falls. One under way is the live row.
- */
 function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
   const today = held[0]?.place.today ?? now.toISOString().slice(0, 10);
   return (
@@ -116,23 +120,9 @@ function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
           spacing="sm"
           aria-label={day ? dayWords(day, today) : "Later"}
         >
-          {/* How long until the day's first gathering, once over the day rather than on each
-              row: "In", since each row says how often. */}
-          <VStack spacing="xs" alignment="leading">
-            {on[0]?.next ? (
-              <UntilPill
-                starts={on[0].next.starts.toISOString()}
-                ends={on[0].next.ends?.toISOString() ?? null}
-                repeats={false}
-                zone={on[0].place.zone}
-                said={untilWords(on[0].next, now, false, on[0].place.zone)}
-                live={on[0].next.starts <= now}
-              />
-            ) : null}
-            <Text as="h3" font="heading">
-              {day ? dayWords(day, today) : "Later"}
-            </Text>
-          </VStack>
+          <Text as="h3" font="heading">
+            {day ? dayWords(day, today) : "Later"}
+          </Text>
           <List as="ul">
             {on.map(({ group, next, place }) => {
               const [first] = group;
@@ -142,9 +132,24 @@ function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
                 <li key={first.id}>
                   <Row
                     href={`/communities/${place.id}`}
-                    title={gatheringName(first, first.kindTitle)}
-                    meta={`${place.city} · ${when}`}
-                    trailing={listed(group.map(times))}
+                    title={
+                      <HStack as="span" spacing="xs" wrap>
+                        <span>{gatheringName(first, first.kindTitle)}</span>
+                        {next ? (
+                          <UntilPill
+                            starts={next.starts.toISOString()}
+                            ends={next.ends?.toISOString() ?? null}
+                            repeats={false}
+                            zone={place.zone}
+                            said={untilWords(next, now, false, place.zone)}
+                            live={next.starts <= now}
+                          />
+                        ) : null}
+                      </HStack>
+                    }
+                    meta={`${place.city} · ${when} · ${listed(group.map(times))}`}
+                    trailing={<ChevronGlyph aria-hidden />}
+                    className="items-center"
                     live={Boolean(next && next.starts <= now && (next.ends ?? next.starts) > now)}
                     wrap
                   />
@@ -211,7 +216,11 @@ export async function VicinityPage({ id }: { id: string }) {
       header={
         <VStack spacing="md" alignment="leading">
           <TrailBack path={vicinityHref(vicinity.id)} />
-          <PageHeader title={vicinity.title} onPicture={Boolean(picture)} ledeSpace />
+          <PageHeader
+            title={vicinity.title}
+            onPicture={Boolean(picture)}
+            lede={`${members.length} ${members.length === 1 ? "community" : "communities"} in ${vicinity.title}`}
+          />
         </VStack>
       }
       {...(picture ? { picture } : { backdrop: "meridians" as const })}

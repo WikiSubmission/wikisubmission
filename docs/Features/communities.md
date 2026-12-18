@@ -193,7 +193,7 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
   one sheet of every community (`CommunitySearch`): a search field, All and each area as a choice
   beneath it, opened on the area asked for, each community a row with its
   picture where a flag had stood on every row, as the suras' sheet sets each sura beside its
-  painting; Explore's search opens it on All.
+  painting. Explore links to the directory for search and keeps the area links.
 - The places show as cards or as rows, chosen by two glyphs in the bar as Topics chooses its view:
   in the Communities bar beside its search on the site (`PlaceViews` in `views.tsx`, one glyph
   turning to the other on a phone), in the bar on the apps (`TileLayoutItem`, the Segmented in
@@ -270,11 +270,12 @@ gathering is counted from now:
   organization's address (`site.contact`), the mail's subject naming the community. Nothing
   records the request but the mail itself.
 
-A vicinity's page (`[id]/vicinity.tsx`) is a summary of its places: their tiles, Upcoming
-gatherings among them as an agenda (a day's name, Today, Tomorrow or its date, under the chip
-saying how long until its first gathering, "In 2 days", once for the day; then a row for each
-gathering that next meets on it, its name, its place and how often beneath, its times at the end, the row the way to the place; those
-with none ahead under Later), Contact persons once each, Help with these listings (`VicinityHelp`), and Also nearby.
+A vicinity's page (`[id]/vicinity.tsx`) shows the number of communities in the vicinity above
+their cards. On the site and both apps, Upcoming gatherings groups rows under Today, Tomorrow
+or the date. Each row shows the countdown beside the gathering name and the city, schedule
+and times on one line that can wrap. A centered chevron leads to the community. Gatherings
+without a next date appear under Later without a countdown. The page ends with Contact persons,
+Help with these listings (`VicinityHelp`) and Also nearby.
 It has no prayer times.
 
 Also nearby (`[id]/also-nearby.tsx`, `alsoNear`) closes a community's page and a vicinity's: the
@@ -522,7 +523,7 @@ metadata, and the iOS app.
 - 2026-12-09: At the owner's request, the site's Communities pages stand under a bar of their own
   holding the Physical and Online choice, as the Library's do, and beneath them the way down to
   the page (area, country, vicinity, place) in place of each page's back button, and a vicinity's Upcoming
-  gatherings are an agenda by day of rows on one card, the chip once over each day, on both
+  gatherings are an agenda by day of rows on one card, on both
   platforms, in place of a tree of headings, pills and links that was hard to scan. A card
   for each gathering was tried and turned down.
 - 2026-12-09: The reader's own time for a gathering online stands in brackets against the line

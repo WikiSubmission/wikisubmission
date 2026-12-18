@@ -226,7 +226,7 @@ The words are SwiftUI's wherever SwiftUI has one.
   results): a leading number in a 20 column in `subhead` with tabular figures, the title in
   `label`, caption meta beneath it, a dotted leader when `leader` is set, and a trailing figure in
   `subhead`, tabular (never the instrument face). `live` is the accent wash with
-  an accent numeral. `selected` reserves a 20 checkmark slot. `wrap` lets a long title wrap.
+  an accent numeral. `selected` reserves a 20 checkmark slot. `wrap` lets the title and its caption wrap.
   `artwork` is a 44 square at the control radius inside a hairline rim (`.artwork-edge`, the
   `card-edge` ink), as every artwork is (2026-12-10): a **Thumb**, which a card takes too, upright
   at 52 wide with `shape="cover"` (an appendix's card). A Thumb is the plain fill until its picture

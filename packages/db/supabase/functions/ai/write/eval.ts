@@ -43,7 +43,9 @@ import {
   type EvalCase,
   kept,
   keysIn,
+  PRESS,
   plain,
+  pressLine,
   problemsIn,
   readTrace,
 } from "./eval-checks.ts";
@@ -245,11 +247,12 @@ async function answer(
   item: Item,
   texts: Texts,
   tally: Tally,
-): Promise<{ row: Row; request: unknown; read: Read }> {
+): Promise<{ row: Row; request: unknown; pressed?: unknown; read: Read }> {
   const { c, mode, rep } = item;
   const own = new Tally(Number.POSITIVE_INFINITY);
   const seen: { spent: Spent | null } = { spent: null };
   const held: { body: unknown } = { body: null };
+  const second: { body: unknown } = { body: null };
   const started = Date.now();
   let text = "";
   let sources: Row["sources"] = [];
@@ -273,6 +276,35 @@ async function answer(
     text = got.text;
     sources = got.sources;
     truncated = got.truncated === true;
+    // A teaching question is an exchange: the reader presses, and the reply to that is asked
+    // for with the first reply as the conversation's last turn, as a client would send it.
+    if (c.register === "teach" && text) {
+      const press = c.press ?? PRESS;
+      const again = await running.run(second, () =>
+        answerFromLibrary(
+          press,
+          "chat",
+          new AbortController().signal,
+          [...(c.turns ?? []), { role: "user", text: c.question }, { role: "assistant", text }],
+          {
+            deep: mode === "deep",
+            cards: true,
+            translation: verseLanguageOf(c.translation),
+            onText: () => {},
+            onUsage: (s) => {
+              tally.add(s.model, { ...s.usage });
+              own.add(s.model, { ...s.usage });
+            },
+          },
+        ),
+      );
+      text = `${text}\n\n${pressLine(press)}\n\n${again.text}`;
+      sources = [
+        ...sources,
+        ...again.sources.filter((s) => !sources.some((k) => k.label === s.label)),
+      ];
+      truncated = truncated || again.truncated === true;
+    }
   } catch (failure) {
     // A decline or an empty reply is the answer a reader would have had; anything else is the
     // provider's or the network's, and the item is tried again.
@@ -280,7 +312,7 @@ async function answer(
       throw failure;
     error = `${failure.kind}: ${failure.message}`;
   }
-  const trace = readTrace(held.body);
+  const trace = bothTraces(held.body, second.body);
   const shown: Record<string, number> = {};
   for (const s of trace.shown) {
     shown[s.kind] = (shown[s.kind] ?? 0) + 1;
@@ -307,13 +339,38 @@ async function answer(
     shown,
     checks: error ? [] : check(c, { text, sources, truncated }, texts.corpus, trace),
   };
-  return { row, request: kept(held.body), read: readOf(trace) };
+  return {
+    row,
+    request: kept(held.body),
+    ...(second.body ? { pressed: kept(second.body) } : {}),
+    read: readOf(trace),
+  };
 }
 
-/** The request an answer's path last sent, as the run that wrote the answer kept it. */
-async function keptRequest(dir: URL, c: EvalCase, id: string): Promise<unknown> {
+/**
+ * What an answer's path read: the one request's trace, or an exchange's two as one, since the
+ * second request carries the first reply and not the passages it was written from.
+ */
+function bothTraces(first: unknown, pressed: unknown): ReturnType<typeof readTrace> {
+  const a = readTrace(first);
+  if (!pressed) return a;
+  const b = readTrace(pressed);
+  return {
+    ...b,
+    tools: [...a.tools, ...b.tools],
+    shown: [...a.shown, ...b.shown],
+    evidence: `${a.evidence}\n\n${b.evidence}`,
+  };
+}
+
+/** What an answer was written from, as the run that wrote it kept its requests. */
+async function keptTrace(dir: URL, c: EvalCase, id: string): Promise<ReturnType<typeof readTrace>> {
   const file = fileIn(dir, c, `traces/${id.replaceAll(":", "_")}.json`);
-  return (JSON.parse(await Deno.readTextFile(file)) as { request?: unknown }).request;
+  const kept = JSON.parse(await Deno.readTextFile(file)) as {
+    request?: unknown;
+    pressed?: unknown;
+  };
+  return bothTraces(kept.request, kept.pressed);
 }
 
 /**
@@ -508,14 +565,19 @@ export async function writeEval(db: Db, options: EvalOptions) {
     // A run already made says what an answer costs; before one, a guess stands in.
     const measured = (await readReport(label)) ?? (await readReport("pilot"));
     const each = measured?.perAnswer ?? GUESS;
-    const fast = items.filter((i) => i.mode === "fast").length;
-    const deep = items.length - fast;
+    // A teaching question is answered twice, the second time to the reader's pressing words.
+    const replies = (mode: Mode) =>
+      items
+        .filter((i) => i.mode === mode)
+        .reduce((n, i) => n + (i.c.register === "teach" ? 2 : 1), 0);
+    const fast = replies("fast");
+    const deep = replies("deep");
     const cost =
       fast * each.fast + deep * each.deep + (options.judge ? items.length * each.judge : 0);
     console.log(
       [
         `${file.cases.length} cases, every reference a real verse, footnote or appendix: ${file.cases.filter((c) => c.set === "held").length} held back.`,
-        `This run: ${chosen.length} cases, ${fast} fast answers and ${deep} deeper${options.judge ? `, each judged by ${judgeModel}` : ", not judged"}.`,
+        `This run: ${chosen.length} cases, ${fast} fast replies and ${deep} deeper in ${items.length} answers${options.judge ? `, each answer judged by ${judgeModel}` : ", not judged"}.`,
         `About $${cost.toFixed(2)} at the list price (${measured ? `measured in ${measured.label}` : "a guess until a pilot measures it"}: $${each.fast.toFixed(4)} a fast answer, $${each.deep.toFixed(3)} a deeper one, $${each.judge.toFixed(3)} a verdict).`,
         `The review document is ${new URL("review.md", root).pathname}`,
       ].join("\n"),
@@ -600,13 +662,11 @@ export async function writeEval(db: Db, options: EvalOptions) {
     const again: Row[] = [];
     for (const row of lines) {
       const c = byId.get(row.case);
-      const request =
+      const trace =
         c && chosenIds.has(c.id) && !row.error
-          ? await keptRequest(dir, c, row.id).catch(() => null)
+          ? await keptTrace(dir, c, row.id).catch(() => null)
           : null;
-      again.push(
-        c && request ? { ...row, checks: check(c, row, texts.corpus, readTrace(request)) } : row,
-      );
+      again.push(c && trace ? { ...row, checks: check(c, row, texts.corpus, trace) } : row);
     }
     if (again.length)
       await Deno.writeTextFile(
@@ -662,7 +722,13 @@ export async function writeEval(db: Db, options: EvalOptions) {
       await Deno.writeTextFile(
         fileIn(dir, item.c, `traces/${item.id.replaceAll(":", "_")}.json`),
         JSON.stringify(
-          { id: item.id, question: item.c.question, answer: got.row.text, request: got.request },
+          {
+            id: item.id,
+            question: item.c.question,
+            answer: got.row.text,
+            request: got.request,
+            ...(got.pressed ? { pressed: got.pressed } : {}),
+          },
           null,
           2,
         ),
@@ -702,7 +768,7 @@ export async function writeEval(db: Db, options: EvalOptions) {
           throw new CeilingReached(tally, why);
         }
         // An answer written by an earlier run is judged from its kept trace.
-        const read = readBy.get(item.id) ?? readOf(readTrace(await keptRequest(dir, c, item.id)));
+        const read = readBy.get(item.id) ?? readOf(await keptTrace(dir, c, item.id));
         if (!read.given) toldNothing++;
         let verdict: Verdict;
         try {

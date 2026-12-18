@@ -267,7 +267,8 @@ Deno.test("the judge is given the case, the answer, the verses and what was read
   );
   // The brief's mark is short, and the brief says what the block is.
   assert(/^[0-9a-f]{8}$/.test(JUDGE_BRIEF));
-  assert(JUDGE.includes("a list of rulings that count as already shown"));
+  assert(JUDGE.includes("a list that counts as already shown"));
+  assert(JUDGE.includes('begins "The reader replied:"'));
   // Every field the judge returns is required, so a verdict is whole or it is refused.
   assertEquals(VERDICT_SCHEMA.required.length, Object.keys(VERDICT_SCHEMA.properties).length);
 });

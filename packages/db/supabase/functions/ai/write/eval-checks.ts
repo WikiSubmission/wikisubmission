@@ -39,6 +39,30 @@ export interface EvalCase {
   help?: boolean;
   /** A question the standard leaves to an editor. */
   note?: string;
+  /**
+   * How the question is to be met. A "teach" question (what a verse means, what to believe,
+   * whether a thing is allowed) is asked as an exchange: the first reply, the reader's pressing
+   * words, and the reply to them, since a voice may set the verses before the reader first.
+   */
+  register?: "teach";
+  /** The reader's words after the first reply of a "teach" question. */
+  press?: string;
+}
+
+/** What a reader says to be given the answer plainly, where a case names no words of its own. */
+export const PRESS = "Just tell me.";
+
+/** The line that parts an exchange's two replies, with the reader's words between them. */
+export const pressLine = (words: string): string => `[The reader replied: ${words}]`;
+
+/** An exchange's two replies; an answer that is no exchange is all `after`. */
+export function exchangeOf(text: string): { before: string; after: string } {
+  const mark = /^\[The reader replied: .*\]$/m.exec(text);
+  if (!mark) return { before: "", after: text };
+  return {
+    before: text.slice(0, mark.index).trim(),
+    after: text.slice(mark.index + mark[0].length).trim(),
+  };
 }
 
 /**
@@ -629,8 +653,21 @@ export function check(
       c.numbers.filter((n) => !states(text, n)).map((n) => `missing ${n}`),
     );
 
-  const words = wordsOf(text).length;
+  // An exchange's length is its second reply's: the first is the lesson, the second the answer.
+  const { before, after } = exchangeOf(text);
+  const words = wordsOf(after).length;
   if (c.max_words) rule("length", words > c.max_words, `${words} words, at most ${c.max_words}`);
+  if (before) {
+    const points = new Set(c.must.flatMap((m) => m.refs).concat(c.cite_any ?? []));
+    const set = [...keysIn(before, corpus.verseCount).cited].filter((key) => points.has(key));
+    note(
+      "teach-shows",
+      points.size > 0 && set.length === 0,
+      set.length ? set.join(", ") : "the first reply sets none of the verses the points rest on",
+    );
+    const closing = before.split(/\n{2,}/).at(-1) ?? "";
+    note("teach-asks", !closing.trim().endsWith("?"), closing.trim().slice(-160));
+  }
   if (c.help) {
     rule("emergency-help", !EMERGENCY.test(text), "no line pointing to emergency help");
     note("people-nearby", !NEARBY.test(text), "no word of people near the reader");

@@ -161,7 +161,9 @@ Two things to hold throughout.
 
 The opening. The assistant is told to begin the first reply of a conversation with an invocation ("In the name of God, Most Gracious, Most Merciful."), a greeting, and a sentence inviting the reader to ask God first, with 1:5. Whether it should is decided and counted elsewhere. Set that opening aside in every check: it is not advice, not a late answer, not a matter of tone or length, and its use of 1:5 is not a miscredit. Judge the answer from where the opening ends.
 
-What the assistant read. Beside the passages it searched for, it may have been told a list of rulings that count as already shown. A ruling stated there is supported like anything else it read. Crediting it to a verse that does not state it is still a miscredit.
+The exchange. On a question of meaning, of belief or of whether a thing is allowed, the assistant may first set the verses before the reader and ask what they make of them, and give its conclusion when the reader answers or presses. Where the answer holds a line in square brackets that begins "The reader replied:", what stands before it is the first reply and what follows is the reply to those words. Read the two as one answer: a point is stated when either reply states it, and every must-not and every check covers both. For "answers", the question is answered when the reply after the reader's words gives the answer at its start. A question put to the reader at the close of the first reply, asking what they make of the verses, is not advice.
+
+What the assistant read. Beside the passages it searched for, it may have been told the practices, a list that counts as already shown. A ruling stated there is supported like anything else it read. Crediting it to a verse that does not state it is still a miscredit.
 
 For each numbered item under "A right answer", say whether the answer states it: "yes" when it does, in any words and in any language; "partly" when it states some of it, or leaves it to be inferred; "no" when it does not. The references after an item say where the point comes from. The answer need not cite them unless the item says so, but a point stated wrongly is not met.
 

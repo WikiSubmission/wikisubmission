@@ -322,7 +322,11 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     English and in the reader's translation, what the model searched for, and the practices its
     prompt handed it as already shown (what stands between `<practices>` tags, or the numbered
     rulings of a prompt written before them); the opening the prompts ask of a first reply is
-    set aside and counted by code. Each answer's trace is kept: the last request its path sent to Claude,
+    set aside and counted by code. A question a case marks as one to teach is asked as an
+    exchange: the first reply, the reader's pressing words ("Just tell me.", or the case's own)
+    and the reply to them, kept as one answer with the reader's words on a line between. The
+    judge reads the two as one, code notes whether the first reply set a verse the points rest
+    on and ended on a question, and a length is the second reply's. Each answer's trace is kept: the last request its path sent to Claude,
     read off the wire, so the service is not changed to be tested. The cases are kept out of
     this repository, since a question a prompt was tuned on tests nothing: `--questions=<file>`
     copies them in. Held cases are scored and reported as totals alone. `--plan` checks every
@@ -458,6 +462,15 @@ repository.
 
 ## Decisions
 
+- 2026-12-18: The owner chose the voice that teaches and leaves the conclusion to the reader:
+  on a question of meaning, belief or whether a thing is allowed, a chat sets the verses before
+  the reader and asks what they make of them, and gives the answer when they reply or press.
+  It runs against this document's own measure of an answer, which had every answer come
+  first, so the measure follows: such a question is asked as an exchange and judged over both
+  replies. A number, a practice, a fact, a reader in need or in distress, and a reader who
+  presses are answered at once, and a lesson is never a way to draw another message. Nothing
+  is published until the draft is run against the same questions as what production answers
+  today.
 - 2026-12-17: The prompts a chat is sent were rewritten so each rule is said once, and the
   code's defaults are the same words. `system` holds who the AI is, what it answers from and
   leaves aside, fifteen rules and the practices, which stand between `<practices>` tags;

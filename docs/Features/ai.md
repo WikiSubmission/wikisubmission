@@ -502,7 +502,8 @@ repository.
   nothing supports in 11 of 69, against 16 and 9. With the questions the search does not
   touch, the draft states 78% of the right points on the fast chat against 80%, within the
   run-to-run error, and breaks a rule in fewer answers. The code's defaults for `system`,
-  `chat`, `cards` and `voice` are that draft's words.
+  `chat`, `cards` and `voice` are that draft's words, and production's rows have been since
+  December 18: the teaching voice is what a chat answers in.
 - 2026-12-17: The prompts a chat is sent were rewritten so each rule is said once, and the
   code's defaults are the same words. `system` holds who the AI is, what it answers from and
   leaves aside, fifteen rules and the practices, which stand between `<practices>` tags;

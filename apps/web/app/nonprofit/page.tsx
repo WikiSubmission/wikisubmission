@@ -15,15 +15,9 @@ const meta: PageMeta = {
 };
 export const metadata = pageMeta(meta);
 
-/**
- * The header's lede, who the organization is, in two paragraphs set alike: the mission, ending at
- * what we make rather than on the clause `site.mission` carries for llms.txt, then who answers for
- * the work. The lede is one block of text, so each paragraph is a block inside it.
- */
-const WHO_WE_ARE = [
-  "A nonprofit that keeps the message of God open to everyone through open-source apps, tools, and creative works.",
-  "Everything we make is free to use. No one owns the organization. A board directs it, and its records are public.",
-] as const;
+/** The header's lede: who we are, what it costs a reader, and who answers for the work. */
+const WHO_WE_ARE =
+  "We keep the message of God open to everyone through open-source apps, tools, and creative works. Everything we make is free to use. No one owns the organization. A board directs it, and its records are public.";
 
 /**
  * Nonprofit's own page: who the organization is as the header's lede, then each document as a
@@ -32,19 +26,7 @@ const WHO_WE_ARE = [
  */
 export default function Nonprofit() {
   return (
-    <Page
-      header={
-        <PageHeader
-          title={LEGAL_LABEL}
-          lede={WHO_WE_ARE.map((line, i) => (
-            <span key={line} className={i ? "block pt-sm" : "block"}>
-              {line}
-            </span>
-          ))}
-        />
-      }
-      backdrop="meridians"
-    >
+    <Page header={<PageHeader title={LEGAL_LABEL} lede={WHO_WE_ARE} />} backdrop="meridians">
       <JsonLd page={meta} />
       <GroupDirectory group={legalGroup} compact lg={4} />
     </Page>

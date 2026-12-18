@@ -34,7 +34,8 @@ every director has signed the same dated text.
 The page is a `Page` at reading width, so the title band and the column share one measure, with
 the meridians behind the header as every page header has. The column is the reading register:
 the voice face, justified and hyphenated, with a drop initial on the recital; the article's number
-in small caps centered above its name; each section's number and name a subheading, its rule one
+in small caps centered above its name; each section's number and name a plain subheading (a
+label in the primary ink, in its own case), its rule one
 paragraph beneath and its points a list lettered a, b, c, so the heads and rules alone give the
 document's shape and a point is cited as Section 2.3(b); the founding principles before a contents of the
 articles as `Row`s with a dotted leader to each article's section range; then the Adoption of
@@ -94,7 +95,10 @@ the directors.
   on legal compliance ("to the extent law permits", "as law requires"): the law binds without
   being cited.
 - 2026-12-18: at the owner's request the text is set to be read at a glance, not as terms of
-  service: a section is a subheading, its rule in a sentence, and lettered points. The run-in
+  service: a section is a subheading, its rule in a sentence, and lettered points. The
+  subheading is the plain one, since small caps at the subhead's size were too faint to read.
+  Section 1.1 says the mission is to make the message freely accessible and examinable, with
+  WikiSubmission a facilitator and not an arbiter of truth. The run-in
   section head left `DocumentParagraph`, which nothing else used. Sections were renumbered:
   the policies are in 4.2, the meaning of cause in 7.1, the publishing of records in 7.2 (the
   Transparency page's link follows), continuity in 7.3.

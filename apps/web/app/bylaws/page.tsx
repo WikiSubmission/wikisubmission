@@ -48,7 +48,8 @@ const history = historyHref(BYLAWS);
 const letter = (index: number) => String.fromCharCode(97 + index);
 
 /**
- * A section a reader can take in at a glance: its number and name as a subheading, its rule in
+ * A section a reader can take in at a glance: its number and name as a plain subheading, which
+ * small caps at the subhead's size made too faint to find a place by, its rule in
  * one paragraph, then its points lettered, so the heads and rules alone give the document's
  * shape and a point is cited by its letter.
  */
@@ -56,7 +57,7 @@ function Section({ number, title, rule, points }: BylawSection) {
   return (
     <>
       <DocumentBlock id={`section-${number}`} className="scroll-mt-bars" shape="subheading">
-        <DocumentHeading level="subheading" as="h3">
+        <DocumentHeading level="subheading" as="h3" plain>
           {number} {title}
         </DocumentHeading>
       </DocumentBlock>

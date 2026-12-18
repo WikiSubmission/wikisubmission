@@ -2,7 +2,6 @@
 
 import {
   Button,
-  Card,
   ChevronGlyph,
   cn,
   focusRing,
@@ -28,6 +27,7 @@ import {
 } from "../../content/prayer-guide";
 import { useAddressSearch } from "../../lib/reader/overlay";
 import { quranQuery } from "../../lib/reader/params";
+import { PracticeCard } from "./practice-card";
 import { STEP_PICTURE } from "./prayer-pictograms";
 
 /** The address's fragment that opens the guide, so a link can share it. */
@@ -382,20 +382,8 @@ export function PrayerGuide() {
     setOpen(true);
   };
   return (
-    <VStack width="sheet">
-      <Card>
-        <VStack spacing="sm">
-          <Text as="h2" font="heading">
-            {g.title}
-          </Text>
-          <Text>{g.cta.line}</Text>
-          <HStack>
-            <Button variant="primary" onClick={start}>
-              {g.cta.action}
-            </Button>
-          </HStack>
-        </VStack>
-      </Card>
+    <>
+      <PracticeCard title={g.title} {...g.cta} onClick={start} />
       <Sheet
         open={open && !covered}
         onClose={close}
@@ -465,6 +453,6 @@ export function PrayerGuide() {
           </div>
         )}
       </Sheet>
-    </VStack>
+    </>
   );
 }

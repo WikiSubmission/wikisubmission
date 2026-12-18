@@ -15,8 +15,8 @@ One city serves both views and the dashboard, so it is chosen once.
 The city has its own card on the prayer times and a footnote under the month's days on Fasting.
 Change and Update open the city dialog: a `FieldDialog` titled Your city whose field suggests
 cities as they are typed (`SuggestField`), Use my location, Save, and once there is a city,
-Remove, which asks first. Without a city the views show the empty state with Choose a city, the
-one primary action.
+Remove, which asks first. When no city is saved, both web views show a Your city card with a Choose a city button.
+It shares its width, left alignment and spacing with How to pray on the prayer times page.
 
 Use my location (`lib/practices/locate.ts`, `lib/practices/use-follow.ts`) takes one coarse fix
 from the browser, only ever from a tap, and asks the server for its city (`placeAt` in

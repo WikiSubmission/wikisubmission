@@ -2,20 +2,11 @@
 
 import { qiblaFor } from "@ws/practices";
 import { site } from "@ws/site";
-import {
-  Button,
-  ButtonLink,
-  ChevronGlyph,
-  EmptyState,
-  HStack,
-  Text,
-  TextButton,
-  VStack,
-} from "@ws/ui";
+import { ButtonLink, ChevronGlyph, HStack, Text, TextButton, VStack } from "@ws/ui";
 import { type ReactNode, useState } from "react";
 import { CityDialog } from "../../components/practices/city-dialog";
 import { SignInNote } from "../../components/sign-in-note";
-import { QIBLA } from "../../content/practices";
+import { NO_CITY_YET, QIBLA } from "../../content/practices";
 import type { ReaderCity } from "../../lib/practices";
 import type { PrayerNotify } from "../../lib/practices/notify";
 import { useCity } from "../../lib/practices/use-city";
@@ -27,6 +18,7 @@ import { CityCard } from "./city-card";
 import { FastingMonthView } from "./fasting-month";
 import { MidpointCard, MidpointLine, MidpointSheet } from "./midpoint";
 import { NotificationsCard } from "./notifications-card";
+import { PracticeCard } from "./practice-card";
 import { Module, PrayerTimes } from "./prayer-times";
 import { QiblaSheet } from "./qibla";
 
@@ -37,7 +29,7 @@ import { QiblaSheet } from "./qibla";
  * Change; a Submitter's community; the afternoon at the midpoint; and last Any place, which looks
  * up anywhere in a sheet); the month, with the way back to the prayer times above it and under its
  * days which city they are for with Update. A city that follows the location is looked at again
- * as the page opens (`useFollow`). Without a city, the cutout that asks for one. Signed out, a
+ * as the page opens (`useFollow`). Without a city, the card that asks for one. Signed out, a
  * line at the foot says where the city is kept and what an account adds.
  */
 export function Practices({
@@ -104,15 +96,7 @@ export function Practices({
       ) : null}
       {!ready || !now ? null : !city ? (
         <>
-          <EmptyState
-            action={
-              <Button variant="primary" onClick={() => setOpen(true)}>
-                Choose a city
-              </Button>
-            }
-          >
-            No city yet.
-          </EmptyState>
+          <PracticeCard title="Your city" {...NO_CITY_YET} onClick={() => setOpen(true)} />
           {/* A shared look-up opens for a reader with no city of their own as well. */}
           {lookup && path.endsWith("/prayer-times") ? (
             <AnyPlace

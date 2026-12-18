@@ -15,7 +15,11 @@ page's (the sheet's menu and what the page adds) and the sheet's own (on a desk 
 then the lower button, a chevron). It is the reader's way of opening anything, and is built to open any routed content.
 
 A sheet's page set as a page of its own (`PageSheetFrame`, the chat at `/chat`) keeps its bar pinned
-under the navbar, fading into the page with the bars' soft blur beneath it.
+under the navbar on the page background.
+The standalone toolbar draws one liquid glass surface for the whole group. In a sheet,
+the bar already supplies the blur. In both places the highlight follows the pointer
+inside the active button, responds to a press and stays visible for keyboard focus or
+an open menu. Reduced motion keeps the highlight still.
 
 The same sheet can present its page as a page pushed under the navbar instead
 (`presentation="page"`, the Quran's routes): the window beneath the navbar with no edge, corner or

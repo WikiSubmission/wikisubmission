@@ -1934,9 +1934,15 @@
     .glass-edge:not(.segmented, .segmented *, .popover *) {
     padding-inline: calc((var(--spacing-hit-sm) - var(--spacing-icon-sm)) / 2);
   }
+  /* The group owns the glass. Light only the action under the pointer, including
+     controls mounted through a toolbar slot or a menu trigger. */
+  :is(.page-sheet-frame-head, .page-sheet-bar)
+    .glass-group
+    :is(a, button).bar-float:not(:disabled, .glass-tinted, .segmented *, .popover *),
   .page-sheet[data-presentation="page"]
     .page-sheet-bar
-    :is(a, button):is(.bar-float, .glass-edge, .bar-bare):not(.segmented *, .popover *) {
+    :is(a, button):is(.bar-float, .glass-edge, .bar-bare):not(:disabled, .segmented *, .popover *) {
+    background-image: none;
     position: relative;
     isolation: isolate;
     &::before {

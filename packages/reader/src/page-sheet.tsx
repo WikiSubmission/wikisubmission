@@ -11,6 +11,7 @@ import {
   GlyphButton,
   type GlyphButtonProps,
   GlyphLink,
+  LiquidGlass,
   ThinkingStar,
   UI_COPY,
 } from "@ws/ui";
@@ -608,6 +609,7 @@ export function PageSheetFrame({ title, children }: { title: string; children: R
           </span>
           <span ref={setTitleSlot} className="page-sheet-title-slot" />
           <div className="glass-group bar-float">
+            <LiquidGlass floating kind="surface" />
             <span ref={setSlot} className="contents" />
           </div>
         </div>
@@ -740,7 +742,7 @@ export function PageSheetActionLink({ className, ...rest }: ComponentProps<"a">)
 
 /**
  * A round glyph button in the sheet's top corner: the bar's glass glyph button, taking presses
- * where the bar floating over the page lets them through. Color is the whole hover.
+ * where the bar floating over the page lets them through. The group shares one glass surface.
  */
 export function PageSheetButton({ className, ...rest }: GlyphButtonProps) {
   return <GlyphButton variant="glass" className={cn("pointer-events-auto", className)} {...rest} />;

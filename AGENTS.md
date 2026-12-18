@@ -142,6 +142,8 @@ Follow these steps in every session, including small fixes to layout, copy and i
    guidance for the platforms involved.
 3. Before handoff, run the applicable [Screen review](docs/Rules/design-system.md#screen-review)
    checks on the changed screen and a second caller of any shared primitive you changed.
+   Go through [Small things that get sent back](docs/Rules/design-system.md#small-things-that-get-sent-back);
+   when the owner corrects a detail that is not on it, add it there in the same change.
    Report what you verified and any checks you could not run. If the change establishes or
    retires a pattern, update the relevant guidance in the same change.
 

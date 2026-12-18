@@ -372,6 +372,76 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 | Compare no data, zero, a partial day and a failed read | Each has its own meaning. Check that labels, totals and table values still agree after a range change. Try reduced motion and read the chart without hovering. |
 | Open a view-only record and an editable one | Access explains who can act and why. A permitted action is easy to find. Returning from a sheet preserves the list and its position. |
 
+## Small things that get sent back
+
+The owner has corrected each of these more than once. Check the ones that apply before
+handoff, on every platform the change touches. When a new one is corrected, add it here in the
+same change.
+
+**Chevrons and titles**
+
+- A chevron belongs to the last word of its title: `xs` after it, on the title's line, never
+  pushed to the row's far end. Web `inline-flex items-baseline gap-xs` with `heading-chevron`,
+  iOS `HeadingChevron`, Android `SectionHeader` and `RegionLink`.
+- A title that opens another page points forward, in the second ink. A title that folds what is
+  under it points down while open and right while folded, in the accent. Never an accent
+  chevron on a link, and never a fold where the reader expects to go somewhere.
+- Decide per page whether a group folds or opens. A page made to browse every item (Communities)
+  links its titles. A summary of it elsewhere (the home page, Explore) may fold.
+- A card that opens something says so when nothing else does. On a page whose few cards are the
+  choices (a vicinity's communities), set a small chevron at the bottom trailing corner, after
+  any mark already there.
+
+**Size beside a neighbor**
+
+- A control beside a field is the field's height (`size="large"` beside an `Input`). A pill beside
+  a row's title is the small pill, never taller than the title's line.
+- Buttons that act on one section sit `xs` apart. Cards stacked in one shelf column sit `sm`
+  apart. Leave the larger steps for the space between groups.
+- A statement or a lead sentence is the lede: light or regular, at the width of what holds it.
+  Bold is for a title. Check the measured width, since `Lede` caps itself unless told its room.
+- Links in a row or a panel wrap as one compact run with each chevron against its name. Never
+  stretch them across the row.
+
+**Say a thing once**
+
+- Do not repeat what the bar, the header or the title already says: a count line under a title
+  that names the place, a date beside a pill under a dated heading, a label over chips that say
+  what they are, a sentence that restates the title.
+- A control stands in one place. If the toolbar has it, the dock and the sheet do not.
+- An empty value shows nothing. No heading for an absent list, no chip row for a work without
+  topics.
+- When one presentation is always the right one, set it and remove the switch.
+
+**Surfaces**
+
+- Look at every card, chip and glass control on the ground it will stand on. On a band they
+  must lift as they do on the page. If they read as gray on gray, the ground is wrong; change
+  the ground's token, not the components.
+- A drawing behind a list is quiet enough to read every title and field over it, in both
+  appearances.
+- Glass controls that sit together respond alike. If one swells under the pointer and gives under
+  a press, its neighbor does too.
+- A list in the apps is the system's grouped list unless the feature document records why not:
+  each group's rows in one panel, the groups set close.
+
+**Behavior that reads as a flaw**
+
+- The first paint is the final state. A kept mode, view or filter is read before rendering,
+  never corrected after it.
+- Choosing something never makes its container scroll, shift or clip.
+- Text that holds an address shows a link, on every platform that shows the text.
+- Controls for the whole page stand with the header. They do not get a strip of their own under
+  it.
+
+**Before reporting**
+
+- Compare the changed screen with a sibling that already has the pattern (another heading with a
+  chevron, another field with a button) and match its spacing and ink. Measure in the browser;
+  do not judge spacing from the code.
+- Look at your own screenshot for empty room, a clipped edge or a mismatch before sending it.
+- Make the same change on the site, iOS and Android, or say why one differs.
+
 ## Documents
 
 A document (a policy, a statement, a long page of prose) is one paragraph in plain words, then

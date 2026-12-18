@@ -114,8 +114,8 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
-- 2026-12-18: At the owner's request, a belief card is one block of text: the summary and its
-  explanation are one paragraph in the lede's style, with no second paragraph in another style beneath it.
+- 2026-12-18: At the owner's request, a belief card is one block of text, cut to the essentials:
+  a sentence or two in the lede's style, with no second paragraph in another style beneath it.
 - 2026-12-18: At the owner's request, a belief card no longer folds its explanation behind a
   footnote: the explanation shows under the summary and a bordered button goes to the verse.
 - 2026-12-17: At the owner's request, the summaries under What we believe and the footer's sentence

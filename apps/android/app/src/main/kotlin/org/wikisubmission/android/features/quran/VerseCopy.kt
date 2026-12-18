@@ -4,8 +4,8 @@ package org.wikisubmission.android.features.quran
  * What is done with verses as words, as the iOS app's `VerseCopy`: what Copy puts on the
  * clipboard, which Share sends and Text holds as it is. Each verse in the book's order whatever
  * order they were chosen in, a blank line between its parts and between verses: the subtitle that
- * stands before it (with Subtitles on), the key and the primary text, the Arabic, the other
- * translations and the transliteration as the settings turn them on, then its footnotes as the
+ * stands before it (with Subtitles on), the key and the primary text, the other translations,
+ * the Arabic and the transliteration as the settings turn them on, then its footnotes as the
  * book prints them (with Footnotes on). In `reading` a verse carries what Reading shows, the
  * primary text with the texts set beside it, its subtitle and its footnotes.
  */
@@ -15,7 +15,7 @@ object VerseCopy {
       val parts = mutableListOf<String>()
       if (choices.subtitles) sura.subtitles[verse.number]?.let(parts::add)
       parts += "[${verse.key}] ${verse.plain}"
-      for (language in if (reading) choices.beside else choices.additional) {
+      for (language in if (reading) choices.beside else choices.beneath) {
         when (language) {
           Additional.Arabic -> parts += verse.arabic
           Additional.Transliteration -> parts += verse.transliterated

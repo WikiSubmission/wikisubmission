@@ -186,7 +186,7 @@ fun VerseBody(
         Directed(choices.primary) { RoleText(highlighted(marked(text), marks, phrase), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
         if (study && words.isNotEmpty()) WordsGrid(words, verse.key, markedWords) { glanced = it }
         if (!study && !compact && choices.mode == ReadingMode.Verses) {
-          for (language in choices.additional) {
+          for (language in choices.beneath) {
             when (language) {
               // Set in the Arabic's place.
               Additional.Words -> Unit

@@ -34,4 +34,13 @@ class VerseCopyTest {
     val paired = alone.copy(pairs = listOf(Additional.Arabic, Additional.Other(Translation.French)))
     assertEquals("[2:1] The words\n\nLes mots\n\nARABIC", VerseCopy.text(listOf(verse), sura, paired, reading = true))
   }
+
+  @Test
+  fun `a language added after the Arabic is still set and copied before it`() {
+    val verse = Verse(2, 1, "ARABIC", "The words", "Translit", mapOf(Translation.French to "Les mots"))
+    val sura = SuraText(listOf(verse), emptyMap(), emptyMap())
+    val choices = ReaderChoices(additional = listOf(Additional.Arabic, Additional.Transliteration, Additional.Other(Translation.French)))
+    assertEquals(listOf(Additional.Other(Translation.French), Additional.Arabic, Additional.Transliteration), choices.beneath)
+    assertEquals("[2:1] The words\n\nLes mots\n\nARABIC\n\nTranslit", VerseCopy.text(listOf(verse), sura, choices, reading = false))
+  }
 }

@@ -87,6 +87,15 @@ data class ReaderChoices(
       return others + listOf(Additional.Arabic, Additional.Transliteration).filter { it in pairs }
     }
 
+  /**
+   * What Verses sets beneath each verse, in the order it stands, as the site's card has it: the
+   * other translations in the order chosen, then the Arabic (or its words) and its
+   * transliteration, so a language added later still reads before the Arabic.
+   */
+  val beneath: List<Additional>
+    get() = additional.filterIsInstance<Additional.Other>() +
+      listOf(Additional.Words, Additional.Arabic, Additional.Transliteration).filter { it in additional }
+
   /** The other translations shown with the one read: beneath each verse in Verses, beside each paragraph in Reading. */
   val besides: List<Translation>
     get() = (if (mode == ReadingMode.Verses) additional else beside).filterIsInstance<Additional.Other>().map { it.translation }

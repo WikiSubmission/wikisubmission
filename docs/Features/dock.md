@@ -115,6 +115,9 @@ which is this dock called up anywhere, and which gives way to a page that claims
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the capsule's glass swells under the pointer and gives
+  under a press, as the tabs button beside it does (`swell` on `LiquidGlass`). It had held still,
+  as a surface that holds words does.
 - 2026-12-16: Search opens near the center with a lighter blur behind it. The glass panel
   keeps the field and suggestions together over busy pages.
 - 2026-12-10: Playing, the dock draws in beside the mini player rather than standing full under

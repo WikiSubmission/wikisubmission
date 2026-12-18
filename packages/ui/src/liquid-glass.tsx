@@ -115,6 +115,8 @@ export interface LiquidGlassProps {
   chosen?: boolean | undefined;
   /** What it is: a `control` unless it holds still, or holds words of its own. */
   kind?: keyof typeof KIND;
+  /** A surface that is itself one press (the dock's capsule) swells as a control does. */
+  swell?: boolean;
 }
 
 /** Where the host stands and what it wears, which the glass answers to. */
@@ -134,6 +136,7 @@ export function LiquidGlass({
   floating = false,
   chosen = false,
   kind = "control",
+  swell,
 }: LiquidGlassProps) {
   const mark = useRef<HTMLSpanElement>(null);
   // Kept past the mark, which the glass replaces, for when the effect runs again.
@@ -169,7 +172,7 @@ export function LiquidGlass({
       material={floating ? "clear" : "tinted"}
       tint={look.tint}
       blur={look.blur}
-      swell={look.swell}
+      swell={swell ?? look.swell}
       optics={kind === "panel" ? PANEL_OPTICS : { ...lift, ...(colored ? {} : PALE) }}
     />
   );

@@ -335,7 +335,7 @@ export function Dock({
                 collapsed ? "w-hit-lg shrink-0" : "min-w-0 flex-1",
               )}
             >
-              {searching ? null : <LiquidGlass floating kind="surface" />}
+              {searching ? null : <LiquidGlass floating kind="surface" swell />}
               <DockRoundContext.Provider value={collapsed}>
                 {searching ? children : <CrossFade contentKey={contentKey}>{children}</CrossFade>}
               </DockRoundContext.Provider>

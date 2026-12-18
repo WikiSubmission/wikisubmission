@@ -18,16 +18,15 @@ every director has signed the same dated text.
 
 - Route: `apps/web/app/bylaws/page.tsx`, under the Nonprofit group's section bar.
 - Content: `apps/web/content/bylaws.ts`: `BYLAWS`, with the recital, the articles and their
-  sections. No status line stands beneath the title; the adoption rows at the foot say where it
+  sections, each section its `rule` in a sentence and the `points` that follow from it. No status line stands beneath the title; the adoption rows at the foot say where it
   stands.
 - Adoption: `DocumentSignatures` (`apps/web/components/document-signatures.tsx`), the rows every
   signed document closes on, read through `apps/web/lib/signatures.ts`. The Listing standard
   closes on the same rows (`docs/Features/legal-policies.md`).
 - Site map: the Nonprofit group (id `legal`) in `packages/site`, after Transparency; the group's page at `/nonprofit` lists it.
 - Setting: the document primitives from `@ws/reader` (`Document`, `DocumentBlock`,
-  `DocumentHeading`, `DocumentParagraph`, `DocumentCaption`), shared with the Quran's
-  `DocumentBody`. `DocumentParagraph`'s `runIn` sets a section's number and name into its first
-  line in bold, in their own case. The page writes no `document-*` class; their rules live in
+  `DocumentHeading`, `DocumentParagraph`, `DocumentList`, `DocumentItem`), shared with the
+  Quran's `DocumentBody`. The page writes no `document-*` class; their rules live in
   `packages/reader/src/styles.css`.
 
 ## How it works
@@ -35,8 +34,9 @@ every director has signed the same dated text.
 The page is a `Page` at reading width, so the title band and the column share one measure, with
 the meridians behind the header as every page header has. The column is the reading register:
 the voice face, justified and hyphenated, with a drop initial on the recital; the article's number
-in small caps centered above its name; each section's number and title run into its first line in
-bold, as "2.2 Size and qualifications.", the text following in paragraphs; the founding principles before a contents of the
+in small caps centered above its name; each section's number and name a subheading, its rule one
+paragraph beneath and its points a list lettered a, b, c, so the heads and rules alone give the
+document's shape and a point is cited as Section 2.3(b); the founding principles before a contents of the
 articles as `Row`s with a dotted leader to each article's section range; then the Adoption of
 bylaws area at the foot, a row per director with Pending at the trailing edge, which closes
 the page. The text's date stands in the rail, linking to the file's history (`historyHref` in
@@ -81,19 +81,23 @@ the directors.
 
 ## Decisions
 
-- 2026-12-18: the draft was cut to a working final for the directors, about a fifth shorter
-  and 38 sections from 49. Article 1 is named Foundation, names Submission, and names the
-  translation once in place of five mentions of its translator; the mission no longer carries
-  the clause on worldwide unity. Every decision still takes every director's agreement. New
-  with this text: a director does not vote on their own renewal or successor, what the board
+- 2026-12-18: the draft became the working final for the directors, about a quarter shorter.
+  Article 1 is named Foundation, names Submission, and names the translation once in place of
+  five mentions of its translator; the mission no longer carries the clause on worldwide unity.
+  Every decision still takes every director's agreement. Three rules are new: what the board
   last approved stays in force until it agrees otherwise, bad-faith use of the agreement rule
-  is cause, and the recurring duties are one annual meeting's business in place of quarterly
-  meetings and separate yearly reviews. Sections were renumbered: the policies are in 4.2, the
-  meaning of cause in 7.1, the publishing of records in 7.2 (the Transparency page's link
-  follows), continuity in 7.3. At the owner's request the text carries no hedge on legal
-  compliance ("to the extent law permits", "as law requires"): the law binds without being
-  cited, and Section 1.7 is Nonpartisanship again with precedence in 1.8. Left to the directors and to counsel: the state law the
-  corporation is formed under, and the purpose clause against the filed articles.
+  is cause, and the recurring duties are one annual meeting's business.
+- 2026-12-18: at the owner's request the text holds principles only. Directors have no terms
+  and serve until resignation or removal; the board has no upper size; notice periods and other
+  day counts are "reasonable" in place of numbers. A number or a term is easy to add later and
+  hard to take out, so one goes in when the board is confident of it. The text carries no hedge
+  on legal compliance ("to the extent law permits", "as law requires"): the law binds without
+  being cited.
+- 2026-12-18: at the owner's request the text is set to be read at a glance, not as terms of
+  service: a section is a subheading, its rule in a sentence, and lettered points. The run-in
+  section head left `DocumentParagraph`, which nothing else used. Sections were renumbered:
+  the policies are in 4.2, the meaning of cause in 7.1, the publishing of records in 7.2 (the
+  Transparency page's link follows), continuity in 7.3.
 
 - 2026-12-16: the Nonprofit group's documents left `/legal` for the site's root, as its other
   pages stand: `/transparency`, `/bylaws` and `/listing-standard`, which joined the group. The

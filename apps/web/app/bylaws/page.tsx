@@ -1,4 +1,11 @@
-import { Document, DocumentBlock, DocumentHeading, DocumentParagraph } from "@ws/reader";
+import {
+  Document,
+  DocumentBlock,
+  DocumentHeading,
+  DocumentItem,
+  DocumentList,
+  DocumentParagraph,
+} from "@ws/reader";
 import { site } from "@ws/site";
 import {
   Article as ArticleLayout,
@@ -13,7 +20,7 @@ import {
 import { DocumentContents } from "../../components/document-contents";
 import { historyHref } from "../../components/document-page";
 import { DocumentSignatures } from "../../components/document-signatures";
-import { BYLAWS, type BylawArticle } from "../../content/bylaws";
+import { BYLAWS, type BylawArticle, type BylawSection } from "../../content/bylaws";
 import { SIGNATURES_ANCHOR, signedDocument } from "../../content/signed-documents";
 import { longDay } from "../../lib/format";
 import { legalTrail } from "../../lib/legal";
@@ -37,18 +44,35 @@ const roman = (n: number) => ROMAN[n - 1] ?? String(n);
 const anchor = (article: BylawArticle) => `article-${article.number}`;
 const history = historyHref(BYLAWS);
 
-/** Keep the section number on the first paragraph and let longer provisions breathe. */
-function Section({ number, title, text }: { number: string; title: string; text: string }) {
+/** The letter a point is cited by: a, b, c. No section has more points than the alphabet. */
+const letter = (index: number) => String.fromCharCode(97 + index);
+
+/**
+ * A section a reader can take in at a glance: its number and name as a subheading, its rule in
+ * one paragraph, then its points lettered, so the heads and rules alone give the document's
+ * shape and a point is cited by its letter.
+ */
+function Section({ number, title, rule, points }: BylawSection) {
   return (
-    <DocumentBlock id={`section-${number}`} className="scroll-mt-bars" shape="section">
-      {text.split("\n\n").map((paragraph, index) => (
-        <DocumentBlock key={paragraph} shape="paragraph">
-          <DocumentParagraph runIn={index === 0 ? `${number} ${title}.` : undefined}>
-            {paragraph}
-          </DocumentParagraph>
-        </DocumentBlock>
-      ))}
-    </DocumentBlock>
+    <>
+      <DocumentBlock id={`section-${number}`} className="scroll-mt-bars" shape="subheading">
+        <DocumentHeading level="subheading" as="h3">
+          {number} {title}
+        </DocumentHeading>
+      </DocumentBlock>
+      <DocumentBlock shape="paragraph">
+        <DocumentParagraph>{rule}</DocumentParagraph>
+      </DocumentBlock>
+      <DocumentBlock shape="list">
+        <DocumentList>
+          {points.map((point, index) => (
+            <DocumentItem key={point} marker={letter(index)} font="reading">
+              {point}
+            </DocumentItem>
+          ))}
+        </DocumentList>
+      </DocumentBlock>
+    </>
   );
 }
 
@@ -71,7 +95,7 @@ function Article({ article }: { article: BylawArticle }) {
 /**
  * The bylaws set as the introduction and the appendices are: the voice face, justified and
  * hyphenated, heads centered, the article's number in small caps above its name, each section's
- * number and title run into its first line in bold, and the recital opening on a drop initial. The page
+ * number and name a subheading over its rule and lettered points, and the recital opening on a drop initial. The page
  * opens as the other documents do, full width, with the articles as contents beside the text
  * following the reader; on a phone, which has no rail, a contents follows the founding principles; the directors' signatures, each pending until that
  * director signs the text on the dashboard close the document; its date stands in the rail.

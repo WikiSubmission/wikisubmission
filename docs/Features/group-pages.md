@@ -45,7 +45,8 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
   neighbors differ: the name in `title` and its description beneath. A
   planned link is not shown until it is live. Two columns from the narrow breakpoint, one on a
   phone. `compact` sets an index of documents (Nonprofit, Donate's records): shorter tiles of the
-  tone alone, without the drifting pixels, the name in `heading`; `lg` gives a full-width page four to
+  tone alone, without the drifting pixels, the name in `heading`, and the small chevron at the
+  bottom trailing corner that a vicinity's communities carry (`TileChevron`); `lg` gives a full-width page four to
   a row on a wide desk.
 - The navbar's group with a `home` links to it. Its chevron button opens the group's panel
   and moves focus to its first link (`docs/Features/navbar.md`). The phone's menu links the

@@ -11,13 +11,15 @@ import {
 } from "@ws/ui";
 import type { Cover } from "@ws/ui/covers";
 import Link from "next/link";
+import { TileChevron } from "./communities/tile-pills";
 import { CoverImage } from "./cover-image";
 import "./group-directory.css";
 
 /**
  * A live destination with a cover takes a full row. A row link has its own section. `compact`
  * sets an index of documents: shorter tiles of the tone alone, without the pixels, the name in
- * `heading`; `lg` gives a full-width page more to a row on a wide desk.
+ * `heading`, the chevron in the bottom trailing corner; `lg` gives a full-width page more to a
+ * row on a wide desk.
  */
 export function GroupDirectory({
   group,
@@ -79,6 +81,12 @@ export function GroupDirectory({
                   </Text>
                 ) : null}
               </VStack>
+              {/* An index of documents is the page's few choices: the chevron says a card opens. */}
+              {compact && !link.external ? (
+                <div className="relative flex justify-end">
+                  <TileChevron />
+                </div>
+              ) : null}
             </TileLink>
           );
         })}

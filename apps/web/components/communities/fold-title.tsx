@@ -122,9 +122,10 @@ export function AreaTitle({
           href={href}
           font="title"
           color="primary"
-          className="inline-flex max-w-full items-center gap-sm rounded-control"
+          // As every heading that leads on: the chevron a small step after the last word, on its line.
+          className="inline-flex max-w-full items-baseline gap-xs rounded-control"
         >
-          <span className="min-w-0">{children}</span>
+          {children}
           <ChevronGlyph color="secondary" className="heading-chevron shrink-0" aria-hidden />
         </NavLink>
       ) : (

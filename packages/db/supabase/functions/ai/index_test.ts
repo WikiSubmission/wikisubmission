@@ -2787,6 +2787,40 @@ Deno.test("a follow-up of a few words leans on the question before it", () => {
   assertEquals(leansOnBefore("What does the Quran say about fasting?"), false);
 });
 
+Deno.test("a message that answers the last reply's question is searched with the question before it", async () => {
+  const s = services();
+  try {
+    await ask("task=chat", {
+      method: "POST",
+      body: JSON.stringify({
+        message: "I'm not sure. What should I be noticing?",
+        turns: [
+          { role: "user", text: "Is anyone forced to believe?" },
+          { role: "assistant", text: "Read 2:256 first. What does it leave to the person?" },
+        ],
+      }),
+    });
+    const together = "Is anyone forced to believe?\nI'm not sure. What should I be noticing?";
+    const queries = async (rpc: string) =>
+      (
+        await Promise.all(s.seen.filter((r) => r.url.includes(`/rpc/${rpc}`)).map((r) => r.json()))
+      ).map((b) => b.p_query);
+    // The passages and the reviewed positions are each sought for the message and for the two
+    // together, and each text is embedded once.
+    assertEquals((await queries("search_ai_library")).includes(together), true);
+    assertEquals((await queries("search_ai_positions")).sort(), [
+      "I'm not sure. What should I be noticing?",
+      together,
+    ]);
+    assertEquals(
+      s.seen.filter((r) => r.url.startsWith("https://api.openai.com/v1/embeddings")).length,
+      2,
+    );
+  } finally {
+    s.restore();
+  }
+});
+
 Deno.test("inherited object names and retired task names are refused before authentication", async () => {
   for (const name of ["toString", "constructor", "__proto__", "quran-overview"]) {
     const res = await handle(new Request(`https://ai.test/?task=${name}`));

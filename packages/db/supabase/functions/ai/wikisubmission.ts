@@ -43,6 +43,13 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
  * Sonnet, which reads more before it answers. A figure's account takes the chat's model.
  */
 /**
+ * Whether a reply ends on a question to the reader. Its last line of prose decides: closing
+ * marks and footnote numbers are not its end.
+ */
+export const asksReader = (text: string) =>
+  /[?؟？]$/.test(text.trim().replace(/[\s"'”’»)\]*_¹²³⁴⁵⁶⁷⁸⁹⁰]+$/u, ""));
+
+/**
  * What the reader asked that the conversation's last reply was for, so the reply to their next
  * words can be told which question it may still owe an answer to: a lesson holds its answer
  * back, and may end on a question or on a word to go and look. Where replies that ended on a
@@ -50,12 +57,9 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
  * with no reply yet.
  */
 export function askedBeforeReply(turns: ReadonlyArray<ChatTurn>): string {
-  // The last line that is prose: a reply's closing marks and footnote numbers are not its end.
-  const asks = (text: string) =>
-    /[?؟？]$/.test(text.trim().replace(/[\s"'”’»)\]*_¹²³⁴⁵⁶⁷⁸⁹⁰]+$/u, ""));
   let at = turns.length - 1;
   if (turns[at]?.role !== "assistant") return "";
-  while (at >= 3 && turns[at - 2].role === "assistant" && asks(turns[at - 2].text)) at -= 2;
+  while (at >= 3 && turns[at - 2].role === "assistant" && asksReader(turns[at - 2].text)) at -= 2;
   const before = turns[at - 1];
   return before?.role === "user" ? before.text.slice(0, MAX_TURN_CHARS) : "";
 }
@@ -204,8 +208,10 @@ export const leansOnBefore = (question: string) =>
  * brothers" still means Joseph's, and the new question is marked as following them. The first
  * search is for the new question alone, so a change of subject is found on its own words; when
  * there was a question before, a second search for the two together fills in what the follow-up
- * left unsaid. Their passages are taken in turn, the second leading for a follow-up of a few words. A chat thinks, and may search again or
- * read verses before it answers; an overview answers at once from what the first search found.
+ * left unsaid. Their passages are taken in turn, and their reviewed positions likewise, the
+ * second search leading for a follow-up of a few words and for a message that answers a question
+ * the last reply put to the reader. A chat thinks, and may search again or read verses before it
+ * answers; an overview answers at once from what the first search found.
  */
 export async function answerFromLibrary(
   question: string,
@@ -316,8 +322,17 @@ export async function answerFromLibrary(
       0,
       MAX_TURN_CHARS,
     );
-    // The question is embedded once, for its passages and its positions alike.
+    // A message that answers a question the last reply put to the reader is about what that
+    // reply was for, as a follow-up of a few words is: "I'm not sure what to look at" names no
+    // subject of its own, and searched alone it finds what is beside the point.
+    const last = turns.at(-1);
+    const answersReply = last?.role === "assistant" && asksReader(last.text);
+    const before = (answersReply ? askedBeforeReply(turns) : "") || lastAsked;
+    const leans = Boolean(before) && (answersReply || leansOnBefore(question));
+    const together = `${before}\n${question}`;
+    // Each text is embedded once, for its passages and its positions alike.
     const asked = vectorFor(question, within);
+    const askedTogether = before ? vectorFor(together, within) : undefined;
     const search = async (query: string, subject?: string, vector?: Promise<string | null>) =>
       searchLibrary(query, {
         count: passageCount,
@@ -330,18 +345,26 @@ export async function answerFromLibrary(
         ...(vector ? { vector: await vector } : {}),
       });
     // The reviewed positions that bear on the question lead the passages; a search for them that
-    // fails leaves the answer to the passages alone rather than failing it.
+    // fails leaves the answer to the passages alone rather than failing it. After an earlier
+    // question they are sought as the passages are: for the message, and for the two together.
+    const positionsFor = async (query: string, vector: Promise<string | null>) =>
+      searchPositions(query, {
+        count: positionCount,
+        includePrivate,
+        ...(work ? { work } : {}),
+        ...(sections?.length ? { sections } : {}),
+        vector: await vector,
+        signal: within,
+      });
     const reviewed = withPositions
-      ? asked
-          .then((vector) =>
-            searchPositions(question, {
-              count: positionCount,
-              includePrivate,
-              ...(work ? { work } : {}),
-              ...(sections?.length ? { sections } : {}),
-              vector,
-              signal: within,
-            }),
+      ? Promise.all([
+          positionsFor(question, asked),
+          askedTogether ? positionsFor(together, askedTogether) : [],
+        ])
+          .then(([own, followed]) =>
+            leans
+              ? mergePassages(followed, own, positionCount)
+              : mergePassages(own, followed, positionCount),
           )
           .catch((error) => {
             if (within.aborted) throw error;
@@ -363,7 +386,9 @@ export async function answerFromLibrary(
     const [subject, primary, secondary, verses, positions] = await Promise.all([
       about,
       unlessWhole(() => search(question, words, asked)),
-      lastAsked ? unlessWhole(() => search(`${lastAsked}\n${question}`)) : Promise.resolve([]),
+      askedTogether
+        ? unlessWhole(() => search(together, undefined, askedTogether))
+        : Promise.resolve([]),
       counts(within),
       reviewed,
       loadPrompts(within),
@@ -371,11 +396,10 @@ export async function answerFromLibrary(
     const foundMs = Date.now() - began;
     const told = promptsNow();
     const owed = mode === "chat" ? askedBeforeReply(turns) : "";
-    // A short follow-up's own words say little, so the search with the question before it leads.
-    const found =
-      lastAsked && leansOnBefore(question)
-        ? mergePassages(secondary, primary, passageCount)
-        : mergePassages(primary, secondary, passageCount);
+    // Such a message's own words say little, so the search with the question before it leads.
+    const found = leans
+      ? mergePassages(secondary, primary, passageCount)
+      : mergePassages(primary, secondary, passageCount);
     const opened = subject?.passages ?? [];
     const passages = [
       ...positions.map(positionPassage),

@@ -195,9 +195,12 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   turned off for answers is never given.
 - **Context.** A guest's message goes with the last eight finished turns before it
   (`finishedPairs`), each cut at 1500 characters (`MAX_TURNS`, `MAX_TURN_CHARS`), so a long chat
-  never passes the 64 KB body cap. The library is searched for the new question on its own, and
-  once more joined with the last question asked. The prompt says the question just asked
-  governs and earlier turns are context for it.
+  never passes the 64 KB body cap. The library and the reviewed positions are each searched
+  for the new message on its own, and once more joined with the question before it; the results
+  are taken in turn. The joined search leads for a message of three words or fewer and for one
+  that answers a question the last reply put to the reader, since neither names a subject of
+  its own. The prompt says the question just asked governs and earlier turns are context for
+  it.
 - **Answering.** A chat thinks first and may search the library again, search the positions or
   read verses in full before it answers. The answer mode, **Fast** or **Deeper**, is a menu for
   a signed-in reader (`AnswerMode`), as the apps set it: a pill under "Ask anything." before the
@@ -481,6 +484,12 @@ repository.
   its first sentence and then give the whole answer, and has any other reply leave it aside.
   A lesson is not told by its last mark: in the full run one lesson in ten ended on a word to
   read again and not on a question, and a line sent only after a question mark missed them.
+  The full run of that draft then showed what the reply after a lesson was written from. A
+  reader's "I'm not sure, what should I be noticing?" was searched on its own words, and the
+  reviewed positions only on them, so the reply that settles the question was handed passages
+  beside the point (a third of them shared with the lesson's) and positions on other subjects.
+  A message that answers the last reply's question is now searched with the question the
+  lesson was for leading, and positions are sought as passages are.
 - 2026-12-17: The prompts a chat is sent were rewritten so each rule is said once, and the
   code's defaults are the same words. `system` holds who the AI is, what it answers from and
   leaves aside, fifteen rules and the practices, which stand between `<practices>` tags;

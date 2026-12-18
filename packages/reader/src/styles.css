@@ -1403,6 +1403,9 @@
   .book-opening {
     margin-block: var(--spacing-sm) var(--spacing-lg);
     text-align: center;
+    /* Its tint while recited takes a verse's corner, never a square block. */
+    border-radius: var(--radius-control);
+    transition: background-color var(--duration-fast) var(--ease-standard);
   }
   .book-heading {
     margin-block: var(--spacing-md) var(--spacing-sm);

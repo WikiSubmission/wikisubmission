@@ -48,7 +48,7 @@ interface WordRowProps {
 }
 
 /** A pointer resting this long opens the first glance; moving to a neighbor then opens at once. */
-const GLANCE_DELAY = 320;
+const GLANCE_DELAY = 80;
 /** Leaving a word waits this long before closing, so crossing the gap to the next keeps it open. */
 const GLANCE_LINGER = 90;
 
@@ -184,10 +184,9 @@ export const WordRow = memo(function WordRow({
   };
   // Leaving a word for the gap, or for the next word, waits; the next word's own over cancels it.
   const onPointerOut = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse" || !wordAt(e)) return;
-    const to = e.relatedTarget as Node | null;
-    const from = (e.target as Element).closest("[data-i]");
-    if (from?.contains(to)) return;
+    if (e.pointerType !== "mouse") return;
+    const from = wordAt(e);
+    if (!from || from.el.contains(e.relatedTarget as Node | null)) return;
     hovered.current = null;
     hide();
   };
@@ -277,8 +276,6 @@ export const WordRow = memo(function WordRow({
       )}
       {glance && shown !== null ? (
         <Popover
-          // Each word's glance is its own, so moving to a neighbor springs it up afresh.
-          key={shown}
           anchor={tileAt(shown)}
           open
           id={glanceId}

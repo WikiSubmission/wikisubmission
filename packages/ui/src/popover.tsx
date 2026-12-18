@@ -59,6 +59,15 @@ export function Popover({
     const el = ref.current;
     if (!open || !el) return;
     if (!el.matches(":popover-open")) el.showPopover();
+    // Moving an open glance to the next word should keep it in the top layer.
+    return () => {
+      if (el.matches(":popover-open")) el.hidePopover();
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!open || !el) return;
     let frame = 0;
     const place = () => {
       frame = 0;
@@ -120,7 +129,6 @@ export function Popover({
       window.removeEventListener("resize", again);
       window.visualViewport?.removeEventListener("resize", again);
       window.visualViewport?.removeEventListener("scroll", again);
-      if (el.matches(":popover-open")) el.hidePopover();
     };
   }, [open, anchor, side, alignment, fit]);
 

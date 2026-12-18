@@ -3,11 +3,11 @@ import type { Tenet } from "../content/beliefs";
 import { plainState, verseHref } from "../lib/reader/href";
 
 function Belief({ tenet }: { tenet: Tenet }) {
-  const { title, body, more, graphic, chapter, verse } = tenet;
+  const { title, body, graphic, chapter, verse } = tenet;
   return (
     <Card padding="md" className="flex flex-col gap-sm md:gap-md md:p-lg">
-      {/* The title the card's whole width, so it breaks evenly; the drawing beside the summary,
-          whose lines bear a narrower measure. Beside the title, it broke a title into three. */}
+      {/* The title the card's whole width, so it breaks evenly; the drawing beside the belief,
+          one block of text, whose lines bear a narrower measure. Beside the title, it broke a title into three. */}
       <Text as="h3" font="title" className="text-balance">
         {title}
       </Text>
@@ -28,9 +28,6 @@ function Belief({ tenet }: { tenet: Tenet }) {
           />
         ) : null}
       </HStack>
-      {more.map((paragraph) => (
-        <Text key={paragraph}>{paragraph}</Text>
-      ))}
       {/* The verse the belief rests on, at the card's foot so a row's buttons line up. */}
       <ButtonLink href={verseHref(plainState, chapter, verse)} className="mt-auto self-start">
         Read verse {chapter}:{verse}

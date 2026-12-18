@@ -72,8 +72,8 @@ scriptures' own words, and the app.
   (`lib/library/front.ts`); then Open the Library. The shelves drawing sits behind the section's
   heading.
 - **What we believe** shows the eight beliefs in order, two cards across or one on a phone.
-  Each card leads with the belief, its summary in the light line under a title (`Lede`), beside a small drawing,
-  then the explanation in full and, at the card's foot, a bordered button to the verse in the reader
+  Each card leads with the belief under a title, one block of text in the light line (`Lede`)
+  beside a small drawing, and at the card's foot a bordered button to the verse in the reader
   (Read verse 3:64). Nothing on the card folds. Ink drawings invert in dark mode.
 - **The passages** open each row with the reference. The English translation and original
   sit side by side, stacked on phones. Quran references open the verse in the reader.
@@ -114,6 +114,8 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, a belief card is one block of text: the summary and its
+  explanation are one paragraph in the lede's style, with no second paragraph in another style beneath it.
 - 2026-12-18: At the owner's request, a belief card no longer folds its explanation behind a
   footnote: the explanation shows under the summary and a bordered button goes to the verse.
 - 2026-12-17: At the owner's request, the summaries under What we believe and the footer's sentence

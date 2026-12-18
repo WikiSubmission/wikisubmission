@@ -8,7 +8,7 @@ import AppKit
 public enum WSTokens {
   public enum Color {
     public static let page = SwiftUI.Color(light: (1.0000, 1.0000, 1.0000, 1), dark: (0.0000, 0.0000, 0.0000, 1))
-    public static let band = SwiftUI.Color(light: (0.9490, 0.9490, 0.9686, 1), dark: (0.1098, 0.1098, 0.1176, 1))
+    public static let band = SwiftUI.Color(light: (0.9490, 0.9490, 0.9686, 1), dark: (0.0510, 0.0510, 0.0588, 1))
     public static let panel = SwiftUI.Color(light: (1.0000, 1.0000, 1.0000, 1), dark: (0.1098, 0.1098, 0.1176, 1))
     public static let card = SwiftUI.Color(light: (1.0000, 1.0000, 1.0000, 1), dark: (0.1725, 0.1725, 0.1804, 1))
     public static let cardFrost = SwiftUI.Color(light: (0.9647, 0.9647, 0.9804, 0.6), dark: (0.1804, 0.1804, 0.1961, 0.6))

@@ -34,7 +34,7 @@ private fun rgba(r: Int, g: Int, b: Int, a: Float) =
 object WSTokens {
   object Color {
     val page = Tone(rgba(255, 255, 255, 1f), rgba(0, 0, 0, 1f))
-    val band = Tone(rgba(242, 242, 247, 1f), rgba(28, 28, 30, 1f))
+    val band = Tone(rgba(242, 242, 247, 1f), rgba(13, 13, 15, 1f))
     val panel = Tone(rgba(255, 255, 255, 1f), rgba(28, 28, 30, 1f))
     val card = Tone(rgba(255, 255, 255, 1f), rgba(44, 44, 46, 1f))
     val cardFrost = Tone(rgba(246, 246, 250, 0.6f), rgba(46, 46, 50, 0.6f))

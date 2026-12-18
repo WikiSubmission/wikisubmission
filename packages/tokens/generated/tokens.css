@@ -60,7 +60,7 @@
 @media (prefers-color-scheme: dark) {
 :root:not([data-theme]) {
   --color-page: #000000;
-  --color-band: #1c1c1e;
+  --color-band: #0d0d0f;
   --color-panel: #1c1c1e;
   --color-card: #2c2c2e;
   --color-card-frost: rgba(46, 46, 50, 0.6);
@@ -118,7 +118,7 @@
 }
 :root[data-theme='dark'] {
   --color-page: #000000;
-  --color-band: #1c1c1e;
+  --color-band: #0d0d0f;
   --color-panel: #1c1c1e;
   --color-card: #2c2c2e;
   --color-card-frost: rgba(46, 46, 50, 0.6);
@@ -175,7 +175,7 @@
 }
 .appearance-dark {
   --color-page: #000000;
-  --color-band: #1c1c1e;
+  --color-band: #0d0d0f;
   --color-panel: #1c1c1e;
   --color-card: #2c2c2e;
   --color-card-frost: rgba(46, 46, 50, 0.6);

@@ -18,9 +18,11 @@ Use the [review checklist](#screen-review) on the finished screen. The
   the floating dock keep the reader's place. Dynamic Type and Reduce Motion are honored.
 - Ground: Apple's system backgrounds, nothing custom, the page the deepest tone in both
   appearances so the bands lift from it the same way in each. Light is a white page with `#f2f2f7`
-  bands (`band`) and white panels and cards; dark is black with `#1c1c1e` bands and panels and
+  bands (`band`) and white panels and cards; dark is black with `#0d0d0f` bands, `#1c1c1e` panels and
   `#2c2c2e` cards (changed 2026-10-01 from a gray light page with white bands, which read as the
-  reverse of dark). Secondary text is Apple's opaque grays, never
+  reverse of dark). The dark band is a step off the page, not the panel's tone: at `#1c1c1e` the
+  cards, chips and glass on a band read as gray on gray, where on the page they lift (changed
+  2026-12-18 at the owner's request). Secondary text is Apple's opaque grays, never
   an alpha label; in dark the second tier is `#d1d1d6` (changed 2026-10-01 from `#ebebf5`, which
   stood beside white as white, so "Sura 44" and its name read as one tone). The page carries no tint; violet is the accent.
 - Surfaces: solid objects with an Apple gloss. A card is frosted glass (`card-surface`,

@@ -181,8 +181,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   - Copy takes an answer as plain text (`plainOf`).
   - Outside the reader the chat is one of the site's sheets (`SiteVerseSheets`), and the site's
     dock is its composer.
-- **Scope.** The chat's toolbar holds the scope menu (`ScopeMenu`), the same scopes a search
-  has, shown only before the first message. A conversation keeps its scope. A new chat starts
+- **Scope.** The chat's More holds what the answers draw on (Answers from), the same scopes a
+  search has, shown only before the first message. A conversation keeps its scope. A new chat starts
   from Everything, and one begun from a search or an overview takes the search's
   (`handScopeToChat`, `takeHandedScope`). Each message sends it: the first search and every
   search Claude makes stay within its sources, and Claude is told the reader narrowed it.
@@ -205,8 +205,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 - **Answering.** A chat thinks first and may search the library again, search the positions or
   read verses in full before it answers. The answer mode, **Fast** or **Deeper**, is a menu for
   a signed-in reader (`AnswerMode`), as the apps set it: a pill under "Ask anything." before the
-  first question and the bolt or bulb in the chat's toolbar, each choice with its line and the
-  deeper answers left today beneath. Fast is the default, and a guest's answers are always fast: Haiku 5.5 answers at low effort in two tool rounds at most (`FAST` in
+  first question, each choice with its line and the deeper answers left today beneath, and in
+  the chat's More. Fast is the default, and a guest's answers are always fast: Haiku 5.5 answers at low effort in two tool rounds at most (`FAST` in
   `wikisubmission.ts`), within 120 seconds and 12,000 tokens a round. Off, for a signed-in
   reader, Sonnet 5.5 is shown six more passages and two more positions, may take six rounds,
   thinks at high effort, and has 240 seconds and 24,000 tokens a round (`DEEP`). The dock holds no switch of its own. The choice is remembered in the browser and sent with each message (`deep: true`). The overview is
@@ -245,8 +245,9 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     withheld where it is read (`ai_conversation_messages`).
   - A saved chat whose session cannot be read fails with "Sign in again".
   - The toolbar holds Usage (the day's allowance, `AllowanceSummary`), Save this chat (a
-    conversation begun as a guest), History, the scope before the first message, then New chat
-    and More (Share chat, Delete chat) once anything is said, as the app's bar.
+    conversation begun as a guest), New chat once anything is said, and More, as the app's bar.
+    More holds an account's Chats and the answer mode, then Answers from before the first
+    message, or Share chat and Delete chat after it.
   - History (`chat-history.tsx`, `chat-saved.ts`) lists the account's chats, the latest first,
     thirty at a time, by period. A chat can be renamed (`rename_ai_conversation`) or removed,
     and History's More removes a stretch of them or all, asked first.
@@ -470,6 +471,8 @@ repository.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, the site's chat toolbar matches the app's: Usage, New chat
+  and More, with Chats, the answer mode and Answers from moved into More.
 - 2026-12-18: The owner chose a voice that teaches: on a question of meaning, belief or whether
   a thing is allowed, a chat lays out the verses with the context a reader needs to think about
   them, puts questions to the reader, and says the answer once they have said something back.

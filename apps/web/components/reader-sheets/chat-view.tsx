@@ -5,6 +5,7 @@ import { site } from "@ws/site";
 import { designTokens } from "@ws/tokens";
 import {
   ArrowGlyph,
+  BoltGlyph,
   Bricks,
   Button,
   ButtonLink,
@@ -13,6 +14,7 @@ import {
   ComposeGlyph,
   CopyGlyph,
   cn,
+  DeeperGlyph,
   EllipsisGlyph,
   FieldDialog,
   focusRing,
@@ -20,6 +22,7 @@ import {
   HStack,
   Menu,
   Option,
+  OptionGroup,
   OptionList,
   RefreshGlyph,
   ShareGlyph,
@@ -34,6 +37,7 @@ import {
 import { usePathname } from "next/navigation";
 import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  ANSWER_MODE,
   ANSWERING_PROMPT,
   ASSISTANT,
   CUT_SHORT,
@@ -48,6 +52,7 @@ import {
   WORK_OPENINGS,
 } from "../../content/assistant";
 import { TRY_AGAIN } from "../../content/errors";
+import { scopeNote } from "../../content/search";
 import { claimComposer, draftForChat } from "../../lib/ai/chat-composer";
 import { useFast } from "../../lib/ai/chat-fast";
 import {
@@ -75,9 +80,9 @@ import { useViewer } from "../../lib/auth/viewer";
 import type { ReaderState } from "../../lib/reader/href";
 import { holdKeyboard } from "../../lib/reader/overlay";
 import { inWork, quranWork } from "../../lib/reader/work";
+import { useScopes } from "../../lib/search/scopes-context";
 import { AllowanceSummary, allowanceTone, useAiAllowance } from "../ai-allowance";
 import { Invitation } from "../reader/invitation";
-import { ScopeMenu } from "../search-options";
 import { readVersesAhead } from "../study-verse";
 import { cardsIn, plainOf, upToUnreadCard } from "./ai-markup";
 import { AiSources, AiText } from "./ai-text";
@@ -227,7 +232,8 @@ export function ChatView({
   // the question that carried it, each question shown as it was typed (`shownQuestions`).
   const attached = chatSubject(chat);
   const questions = shownQuestions(chat.messages, attached);
-  const [, setFast] = useFast();
+  const [fast, setFast] = useFast();
+  const scopes = useScopes();
   const path = usePathname();
   const reader = inWork(quranWork, path);
   const [now, setNow] = useState(0);
@@ -317,9 +323,8 @@ export function ChatView({
       </Text>
       {/* History is a page pushed inside the chat: its way back stands at the bar's leading end. */}
       {history ? <PageSheetBack label="Chat" onBack={() => setHistory(false)} /> : null}
-      {/* The toolbar as the app's bar holds it: Usage first, saving this conversation, then
-          History, what the answers draw on while nothing is said yet, and New chat and More last
-          once anything is said, More holding Share chat and Delete chat. */}
+      {/* The toolbar as the app's bar holds it: Usage first, saving this conversation, New chat
+          once anything is said, and More last, which holds the rest as the app's More does. */}
       {history ? null : (
         <PageSheetActions>
           {/* How much of the day's allowance is left, the glyph in its tone, as the app's gauge. */}
@@ -354,42 +359,23 @@ export function ChatView({
                   : "Save this chat"}
             </PageSheetAction>
           ) : null}
-          {/* How deep the next answer goes, the same menu as under the invitation. */}
-          {viewer ? <AnswerMode face="glyph" allowance={allowance} /> : null}
-          {viewer ? (
-            <PageSheetButton aria-label="History" title="History" onClick={() => setHistory(true)}>
-              <HistoryGlyph />
-            </PageSheetButton>
-          ) : null}
-          {/* What the answers draw on, chosen as the conversation begins; a follow-up keeps it. */}
-          {count === 0 ? (
-            <ScopeMenu
-              glyph
-              scope={chatScope}
-              onChange={setChatScope}
-              label="Answers from"
-              currentLabel={workTitle || undefined}
-            />
-          ) : null}
           {/* New chat stands in the bar beside More, as the app's compose does. */}
           {count ? (
             <PageSheetButton aria-label="New chat" title="New chat" onClick={reset}>
               <ComposeGlyph />
             </PageSheetButton>
           ) : null}
-          {count ? (
-            <span ref={moreControl} className="inline-flex">
-              <PageSheetButton
-                aria-label="More"
-                title="More"
-                aria-haspopup="dialog"
-                aria-expanded={more}
-                onClick={() => setMore((m) => !m)}
-              >
-                <EllipsisGlyph />
-              </PageSheetButton>
-            </span>
-          ) : null}
+          <span ref={moreControl} className="inline-flex">
+            <PageSheetButton
+              aria-label="More"
+              title="More"
+              aria-haspopup="dialog"
+              aria-expanded={more}
+              onClick={() => setMore((m) => !m)}
+            >
+              <EllipsisGlyph />
+            </PageSheetButton>
+          </span>
         </PageSheetActions>
       )}
       <Menu
@@ -399,28 +385,86 @@ export function ChatView({
         trailing
         aria-label="Chat"
       >
+        {/* As the app's More: an account's Chats, how deep the next answer goes, then what the
+            answers draw on while nothing is said, or once something is, Share chat and Delete
+            chat. Each with its glyph, as the app's menu sets them. */}
         <OptionList>
-          {/* Each with its glyph, as the app's menu sets them. */}
-          {shareable ? (
-            <Option
-              title="Share chat"
-              leading={<ShareGlyph />}
-              onClick={() => {
-                setMore(false);
-                setSharing(true);
-              }}
-            />
+          {viewer ? (
+            <OptionGroup>
+              <Option
+                title="Chats"
+                leading={<HistoryGlyph />}
+                onClick={() => {
+                  setMore(false);
+                  setHistory(true);
+                }}
+              />
+            </OptionGroup>
           ) : null}
-          <Option
-            title="Delete chat"
-            leading={<TrashGlyph />}
-            destructive
-            onClick={() => {
-              setMore(false);
-              setDeleteFailed(false);
-              setDeleting(true);
-            }}
-          />
+          {viewer ? (
+            <OptionGroup heading={ANSWER_MODE.label}>
+              <Option
+                title={ANSWER_MODE.fast}
+                leading={<BoltGlyph />}
+                selected={fast}
+                onClick={() => {
+                  setMore(false);
+                  setFast(true);
+                }}
+              />
+              <Option
+                title={ANSWER_MODE.deeper}
+                leading={<DeeperGlyph />}
+                selected={!fast}
+                onClick={() => {
+                  setMore(false);
+                  setFast(false);
+                }}
+              />
+            </OptionGroup>
+          ) : null}
+          {count === 0 ? (
+            <OptionGroup heading="Answers from">
+              {workTitle ? (
+                <Option title={workTitle} selected onClick={() => setMore(false)} />
+              ) : null}
+              {scopes.map((sc) => (
+                <Option
+                  key={sc.id}
+                  title={sc.label}
+                  subtitle={scopeNote(sc)}
+                  selected={!workTitle && sc.id === chatScope}
+                  onClick={() => {
+                    setMore(false);
+                    setChatScope(sc.id);
+                  }}
+                />
+              ))}
+            </OptionGroup>
+          ) : (
+            <OptionGroup>
+              {shareable ? (
+                <Option
+                  title="Share chat"
+                  leading={<ShareGlyph />}
+                  onClick={() => {
+                    setMore(false);
+                    setSharing(true);
+                  }}
+                />
+              ) : null}
+              <Option
+                title="Delete chat"
+                leading={<TrashGlyph />}
+                destructive
+                onClick={() => {
+                  setMore(false);
+                  setDeleteFailed(false);
+                  setDeleting(true);
+                }}
+              />
+            </OptionGroup>
+          )}
         </OptionList>
       </Menu>
       {viewer && chat.saved ? (

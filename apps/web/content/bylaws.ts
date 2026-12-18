@@ -90,7 +90,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "1.4",
           title: "Freedom of conscience",
-          rule: "Participation is voluntary. WikiSubmission persuades by evidence and leaves each person free to verify and to decide.",
+          rule: "Participation is voluntary. WikiSubmission presents its evidence and leaves each person free to verify and to decide.",
           points: [
             "It never obtains agreement or obedience through threats, humiliation, retaliation, religious intimidation, or exclusion.",
             "It never uses private information or control of access as pressure.",
@@ -313,7 +313,7 @@ export const BYLAWS: Bylaws = {
             "Compensation of directors or officers.",
             "Borrowing, guarantees, and material transactions with related parties.",
             "Major new ventures and the disposition of essential assets.",
-            "Material changes to official religious publications or organizational positions.",
+            "Material changes to its religious publications.",
             "Mergers, dissolution, and amendments to governing documents.",
           ],
         },
@@ -363,7 +363,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "5.4",
           title: "Donations",
-          rule: "A donation buys no authority, influence, appointment, favorable publication, or say over WikiSubmission's conclusions.",
+          rule: "A donation buys no authority, influence, appointment, favorable publication, or say over what WikiSubmission publishes.",
           points: [
             "WikiSubmission honors the restrictions it accepts.",
             "It may decline or return a gift whose conditions conflict with the mission, create private benefit, or compromise its independence.",
@@ -415,7 +415,7 @@ export const BYLAWS: Bylaws = {
           rule: "Core religious and educational resources remain free to all, without payment, donation, account, or agreement with the organization.",
           points: [
             "Optional products and services may charge reasonable fees. Payment never stands between a person and essential religious material.",
-            "No advertiser, sponsor, or commercial relationship shapes a religious conclusion.",
+            "No advertiser, sponsor, or commercial relationship shapes what it publishes.",
             "Software WikiSubmission owns is released under open-source terms where that is compatible with security, privacy, licensing, and the mission.",
             "Keeping a material system closed requires a documented organizational reason, never personal control.",
           ],

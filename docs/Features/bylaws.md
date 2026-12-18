@@ -98,7 +98,9 @@ the directors.
   service: a section is a subheading, its rule in a sentence, and lettered points. The
   subheading is the plain one, since small caps at the subhead's size were too faint to read.
   Section 1.1 says the mission is to make the message freely accessible and examinable, with
-  WikiSubmission a facilitator and not an arbiter of truth. The run-in
+  WikiSubmission a facilitator and not an arbiter of truth. Four lines elsewhere follow it:
+  the organization presents its evidence where it persuaded, and a donor or sponsor has no say
+  over what it publishes where the text spoke of its conclusions and positions. The run-in
   section head left `DocumentParagraph`, which nothing else used. Sections were renumbered:
   the policies are in 4.2, the meaning of cause in 7.1, the publishing of records in 7.2 (the
   Transparency page's link follows), continuity in 7.3.

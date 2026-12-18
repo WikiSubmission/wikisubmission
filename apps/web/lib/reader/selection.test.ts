@@ -42,8 +42,8 @@ describe("selection", () => {
       [
         "The Believers",
         "[2:5] These are guided by their Lord.",
-        "أُو۟لَـٰٓئِكَ",
         "Bunlar Rablerinden.",
+        "أُو۟لَـٰٓئِكَ",
         "Ula-ika AAala hudan",
         "*2:5 A note on the guided.",
       ].join("\n\n"),

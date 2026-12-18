@@ -45,8 +45,8 @@ export interface CopyShown {
 /**
  * A verse as Copy, Share and Text take it, as the app's Copy does: its parts in the book's order,
  * a blank line between each, so a pasted verse reads as its parts: the subtitle that begins at it,
- * the verse in the primary language with its key first (`quoteVerse`), the Arabic, the other
- * translations, the transliteration, then its footnotes as the book prints them, each where the
+ * the verse in the primary language with its key first (`quoteVerse`), the other translations,
+ * the Arabic, the transliteration, then its footnotes as the book prints them, each where the
  * reader has it on. Marks are left out.
  */
 export function verseCopy(
@@ -61,10 +61,10 @@ export function verseCopy(
   const parts = [
     shown.subtitles ? v.subtitle : undefined,
     quoteVerse(v.key, plainWords(v.plain)),
-    shown.arabic ? v.arabic : undefined,
     ...(v.alternates ?? [])
       .filter((a) => shown.also.includes(a.translation))
       .map((a) => plainWords(a.text)),
+    shown.arabic ? v.arabic : undefined,
     shown.translit ? v.transliterated : undefined,
     ...(shown.notes ? v.footnotes.map((note) => `*${v.key} ${starredNote(plainWords(note))}`) : []),
   ];

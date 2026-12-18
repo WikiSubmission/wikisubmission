@@ -462,6 +462,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, on every platform, a verse's other translations stand
+  above its Arabic and are copied in that order. The apps had set them in the order chosen, so a
+  language added after the Arabic fell beneath it; the site's card already set them above.
 - 2026-12-18: At the owner's request, the two rows of appendix cards in the apps stand a small
   gap apart (`sm`), where they stood a card's gap (`md`), on Explore and the Quran tab alike.
 - 2026-12-17: At the owner's request, a verse's sheet always sets its verse word by word, on the

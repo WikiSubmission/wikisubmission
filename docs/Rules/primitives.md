@@ -125,7 +125,7 @@ The words are SwiftUI's wherever SwiftUI has one.
 
 - **Verse** is the signature object, in the book order the apps share: a centered subtitle in
   the accent when a section begins, the verse number in the margin beside the translation with
-  its footnote marks as raised asterisks, the Arabic beneath, then the footnotes in italic, each
+  its footnote marks as raised asterisks, other translations and then the Arabic beneath, then the footnotes in italic, each
   led by its asterisk and key. Live is one accent hairline on the start edge plus the wash.
   `surface="card"` is the reference register: a card's glass without the blur (`card-flat`), since a
   sura stands hundreds of them, headed by the full key on a row of its own whose trailing end holds the verse's

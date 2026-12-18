@@ -127,7 +127,7 @@ function NoteBody({
 /**
  * The signature object, in the book order the apps share: a centered subtitle in the accent when
  * a section begins, the verse number in the margin beside the translation with its footnote
- * marks, the Arabic beneath, then the footnotes in italic as one run of text led by the asterisk
+ * marks, other translations and then the Arabic beneath, then the footnotes in italic as one run of text led by the asterisk
  * and key. Landed on from a link (`live`), it is washed for a moment and let go
  * (`.verse-landed`), plain or on a card. Plain, it sits on the page. On a card, the subtitle sits
  * above a soft borderless shape and the footnotes beneath it, on the page in line with its text;

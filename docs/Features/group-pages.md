@@ -7,9 +7,9 @@ The website has a page for each group in the navigation. Update this file when t
 The Scripture heading names the Old, New, and Final Testament. The page opens the Quran, then offers SubmissionAI, the apps, and topics.
 Music is a group of one page, so its word in the navbar goes straight to `/music`.
 `/media`, the page it will share once the archive is built, redirects there for now (a 307).
-Nonprofit at `/nonprofit` opens with Who we are, two ledes set alike: the mission, ending at what
-we make, and a line on who answers for the work. Then everything in the group as compact cards,
-each with a name and description. The particulars
+Nonprofit at `/nonprofit` has who we are as its header's lede, in two paragraphs: the mission,
+ending at what we make, and a line on who answers for the work. Then everything in the group as
+compact cards, each with a name and description. The particulars
 (status and EIN) stand in the footer, on Transparency and on Donate. Donate and Contact are also listed in Nonprofit, after Bylaws, and then the policies
 of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
@@ -67,8 +67,8 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 ## Decisions
 
 - 2026-12-18: At the owner's request, Nonprofit's cards are compact, carry no date and no pixels, and its
-  organization section is gone; Who we are leads the page in ledes alone, the mission without its
-  closing clause.
+  organization section is gone; who we are is the header's lede, in place of the group's
+  description, the mission without its closing clause.
 - 2026-12-18: Apps joins the Quran and SubmissionAI in the first section. Topics follows in its own section.
 - 2026-12-16: At the owner's request, the navbar's Media is Music, straight to its page, and
   `/media` redirects there until the catalogue grows. The redirect is temporary, so no browser or

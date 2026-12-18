@@ -14,7 +14,7 @@ import {
 import { usePathname } from "next/navigation";
 import { BarTrail, type TrailStep } from "../../components/bar-trail";
 import { CommunitiesSearch } from "../../components/communities/communities-search";
-import { PLACE_VIEWS, type PlaceView, usePlaceView } from "../../lib/communities/place-view";
+import { type PlaceView, usePlaceView } from "../../lib/communities/place-view";
 import type { CommunityEntry } from "../../lib/communities/search-entries";
 
 /**
@@ -75,46 +75,26 @@ export function CommunitiesBar({
   );
 }
 
-const PLACE_VIEW_NAMES: Record<PlaceView, string> = { grid: "Grid", list: "List" };
 const PLACE_VIEW_GLYPHS: Record<PlaceView, typeof GridGlyph> = {
   grid: GridGlyph,
   list: ListGlyph,
 };
 
 /**
- * Cards or rows for the places, as the Topics page chooses its view: two glyphs in a capsule on
- * a desk, and on a phone the one glyph of the view it turns to, so the bar keeps its room.
+ * Cards or rows for the places, as the Topics page chooses its view: the one glyph of the view it
+ * turns to, a tap away, on a desk and a phone alike.
  */
 function PlaceViews() {
   const [view, setView] = usePlaceView();
   const other: PlaceView = view === "grid" ? "list" : "grid";
   const Other = PLACE_VIEW_GLYPHS[other];
   return (
-    <>
-      <Segmented role="radiogroup" aria-label="How the places are shown" className="max-md:hidden">
-        {PLACE_VIEWS.map((v) => {
-          const Glyph = PLACE_VIEW_GLYPHS[v];
-          return (
-            <SegmentedItem
-              key={v}
-              as="button"
-              selected={view === v}
-              aria-label={PLACE_VIEW_NAMES[v]}
-              onClick={() => setView(v)}
-            >
-              <Glyph aria-hidden />
-            </SegmentedItem>
-          );
-        })}
-      </Segmented>
-      <GlyphButton
-        variant="glass"
-        aria-label={other === "grid" ? "Show as a grid" : "Show as a list"}
-        onClick={() => setView(other)}
-        className="md:hidden"
-      >
-        <Other aria-hidden />
-      </GlyphButton>
-    </>
+    <GlyphButton
+      variant="glass"
+      aria-label={other === "grid" ? "Show as a grid" : "Show as a list"}
+      onClick={() => setView(other)}
+    >
+      <Other aria-hidden />
+    </GlyphButton>
   );
 }

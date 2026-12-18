@@ -138,24 +138,19 @@ export function TopicDirectory({
       ))}
     </Segmented>
   );
+  // Cards or rows: one glyph that turns to the other view, on a desk and a phone alike.
+  const other = view === "grid" ? "list" : "grid";
   const views = (
-    <Segmented role="radiogroup" aria-label="How the topics are shown">
-      {(["grid", "list"] as const).map((v) => (
-        <SegmentedItem
-          key={v}
-          as="button"
-          selected={view === v}
-          aria-label={v === "grid" ? "Grid" : "List"}
-          onClick={() => show(v)}
-        >
-          {v === "grid" ? <GridGlyph aria-hidden /> : <ListGlyph aria-hidden />}
-        </SegmentedItem>
-      ))}
-    </Segmented>
+    <GlyphButton
+      variant="glass"
+      aria-label={other === "grid" ? "Show as a grid" : "Show as a list"}
+      onClick={() => show(other)}
+    >
+      {other === "grid" ? <GridGlyph aria-hidden /> : <ListGlyph aria-hidden />}
+    </GlyphButton>
   );
 
-  // On a phone the two are a glyph each, as the Chapters heading's are, so the row is the search's.
-  const other = view === "grid" ? "list" : "grid";
+  // On a phone the order is a glyph too, as the Chapters heading's are, so the row is the search's.
   const glyphs = (
     <>
       <span ref={orderButton} className="inline-flex shrink-0">
@@ -190,13 +185,7 @@ export function TopicDirectory({
           ))}
         </OptionList>
       </Menu>
-      <GlyphButton
-        variant="glass"
-        aria-label={other === "grid" ? "Show as a grid" : "Show as a list"}
-        onClick={() => show(other)}
-      >
-        {other === "grid" ? <GridGlyph aria-hidden /> : <ListGlyph aria-hidden />}
-      </GlyphButton>
+      {views}
     </>
   );
 

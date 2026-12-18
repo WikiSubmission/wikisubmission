@@ -445,6 +445,10 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, on the site the places' grid or list is one glass glyph
+  that turns to the other view, on every width, as Topics' is; the two glyphs in a track are
+  gone. An area's sentence under its title, here and on the home page, keeps to a reading
+  width.
 - 2026-12-18: At the owner's request, the Communities page's areas no longer fold, on the site
   and both apps: a title opens its area, with a forward chevron in the second ink, not the
   accent. The home page and Explore keep their folds.

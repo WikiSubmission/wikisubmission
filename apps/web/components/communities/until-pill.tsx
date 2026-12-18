@@ -18,6 +18,7 @@ export function UntilPill({
   zone,
   said,
   live,
+  size = "regular",
 }: {
   /** Its start, and its end where it has one, as instants. */
   starts: string;
@@ -28,14 +29,21 @@ export function UntilPill({
   /** The words as the server rendered them, and whether it was under way then. */
   said: string;
   live: boolean;
+  /** `small` beside a row's title, where the regular pill stood taller than the title's line. */
+  size?: "regular" | "small";
 }) {
   const now = useNow();
-  if (!now) return <Pill tone={live ? "live" : "outline"}>{said}</Pill>;
+  if (!now)
+    return (
+      <Pill size={size} tone={live ? "live" : "outline"}>
+        {said}
+      </Pill>
+    );
   // Over at its end, or at its start where it has none to be under way until.
   if (new Date(ends ?? starts).getTime() <= now.getTime()) return null;
   const at = new Date(starts);
   return (
-    <Pill tone={at <= now ? "live" : "outline"}>
+    <Pill size={size} tone={at <= now ? "live" : "outline"}>
       {untilWords({ starts: at }, now, repeats, zone)}
     </Pill>
   );

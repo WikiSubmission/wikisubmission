@@ -143,6 +143,7 @@ function Agenda({ held, now }: { held: readonly Held[]; now: Date }) {
                             zone={place.zone}
                             said={untilWords(next, now, false, place.zone)}
                             live={next.starts <= now}
+                            size="small"
                           />
                         ) : null}
                       </HStack>

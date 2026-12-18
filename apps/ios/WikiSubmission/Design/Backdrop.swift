@@ -286,9 +286,10 @@ struct DrawnHead: ViewModifier {
     // tiles, which cut it off. The other scenes keep the room's head, below the status area.
     // A list's drawing (Communities') stands behind its search field and first card rather than
     // beside a title, so it holds the site's header strength, not a room's: at a room's it
-    // drowned the field and the card in both appearances.
+    // drowned the field and the card in both appearances, and at the header's own it still stood
+    // over the first region's name, so it is held under that.
     let shelves = drawing == .shelves
-    return Backdrop(drawing: drawing, prominence: inList ? 1 : 1.5, softTop: inList, hue: hue, formed: formed)
+    return Backdrop(drawing: drawing, prominence: inList ? 0.5 : 1.5, softTop: inList, hue: hue, formed: formed)
       .frame(height: shelves ? WSTokens.Figure.section * 0.85 : WSTokens.Figure.hero * 1.2)
       .offset(y: shelves ? -WSTokens.Figure.section * 0.57 : -WSTokens.Figure.hero * 0.46)
   }

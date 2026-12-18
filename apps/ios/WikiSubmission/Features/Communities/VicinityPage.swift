@@ -58,15 +58,6 @@ struct VicinityPage: View {
       ScrollView {
         // The cards a step closer than sections stand, as one set of places.
         VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-          Group {
-            if members.count == 1 {
-              Text("1 community in \(title)")
-            } else {
-              Text("\(members.count) communities in \(title)")
-            }
-          }
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink2)
           ForEach(members) { community in
             Button { router.show(.community(community.id)) } label: {
               CommunityCard(

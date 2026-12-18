@@ -657,10 +657,6 @@
   <string name="cm_set_yours">Set as your community</string>
   <string name="cm_is_yours">This is your community</string>
   <string name="cm_sign_in_set">Sign in to set %1$s as your community.</string>
-  <plurals name="cm_vicinity_count">
-    <item quantity="one">%1$d community in %2$s</item>
-    <item quantity="other">%1$d communities in %2$s</item>
-  </plurals>
   <string name="cm_upcoming">Upcoming gatherings</string>
   <string name="cm_today">Today</string>
   <string name="cm_tomorrow">Tomorrow</string>

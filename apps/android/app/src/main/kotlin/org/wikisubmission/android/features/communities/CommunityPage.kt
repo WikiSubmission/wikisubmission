@@ -51,7 +51,6 @@ import androidx.compose.foundation.layout.height
 import org.wikisubmission.android.design.rowPress
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -683,7 +682,6 @@ fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bars).padding(horizontal = WSTokens.Space.pageMargin).padding(bottom = WSTokens.Space.xl),
         verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
       ) {
-        RoleText(pluralStringResource(R.plurals.cm_vicinity_count, all.size, all.size, title), WSTokens.Role.subhead, tone = WSTokens.Color.ink2)
         for (c in all) CommunityCard(CardFace.of(c, ref, near = c.id in near, yours = c.id == own), Modifier.rowPress(bleeds = false) { onOpen(c.id) })
         Agenda(all, clocks, onOpen)
         if (people.isNotEmpty()) {

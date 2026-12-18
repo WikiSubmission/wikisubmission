@@ -8,11 +8,23 @@ and how a reader hears a verse recited. Update this file in the same change that
 Three places, one for each kind of work:
 
 - **Contributor, Quran** is where the data grows, a little at a time over months.
-  - **Translations** lists the languages, each with how many of English's verses, subtitles,
-    footnotes and sura titles it has. A language opens on one way on: the first verse it is
-    missing something in, or else the verse after the one the contributor last wrote in it. It
-    also says how many changes they made today, how far the language has come, and lists its
-    suras to go anywhere else.
+  - **Translations** lists the languages, English among them, each with how many of English's
+    verses, subtitles, footnotes and sura titles it has. A language's sheet is everything kept of
+    it, not only its writing:
+    - For a translation, one way on: the first verse it is missing something in, or else the
+      verse after the one the contributor last wrote in it; how many changes they made today;
+      and how far the language has come. English is the source, so its sheet gives its counts
+      and, for a developer, Correct in Data; its verse pages lead to Data.
+    - Editions: the language alone and with the Arabic, as last published, each opened in a new
+      tab or downloaded, with its size and the edition code its notice page prints, or Not built
+      yet.
+    - Credits: the translators its editions are signed with, the credits of its work on the
+      Library's International shelf, edited in place by whoever may edit the Library.
+    - Recitations: the reciters in the language, each opening its sheet.
+    - Export: its whole text as stored now, as CSV (a row a verse: key, sura, verse, sura title,
+      subtitle, text, footnote) or JSON (the verses under their suras), at
+      `/<language>/export/csv` and `/json`.
+    - Suras, to go anywhere else.
   - A verse's page sets the Arabic over everything, then each part: at a sura's start its title,
     a subtitle where English has one, the verse, and a footnote where English has one. Each part
     shows the English it is translated from, then a field in the language's own script and
@@ -57,7 +69,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
 - Data: `apps/web/app/dashboard/developer/data/` at `/dashboard/developer/data`, with
   `/<sura>` views and `/<sura>/<verse>` sheets.
 - Contributor: `apps/web/app/dashboard/contributor/quran/` at `/dashboard/contributor/quran`.
-  A language is at `/<language>`, its verse page at `/<language>/<sura>/<verse>`, a recitation
+  A language is at `/<language>`, its export at `/<language>/export/<format>`, its verse page at
+  `/<language>/<sura>/<verse>`, a recitation
   at `/recitations/<id>`, and one of its suras at `/recitations/<id>/<sura>`.
 - Playback is `apps/web/components/reader/recitation.tsx`, mounted by
   `apps/web/app/quran/layout.tsx` with the published reciters (`getReciters` in
@@ -271,6 +284,12 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-18: English is a row of Translations again, and a language's sheet holds its editions,
+  credits, recitations and export beside its writing, since the languages are mostly finished
+  and a sheet that only wrote left nowhere to manage the rest. English was left out as the
+  whole every count is measured against; its row reads whole, it is asked for nowhere, and its
+  words stay a developer's in Data. Rebuilding an edition stays `pnpm db quran:publish`: the
+  site does not set a book.
 - 2026-12-11: A deliberate scroll while a recitation plays lets the page go for good, on the
   site and in the app (Android on `feat/android`): the next verse starting no longer moves it,
   and the way back shows while the verse is out of view. Before, the page took the verse up

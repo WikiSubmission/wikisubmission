@@ -1,5 +1,6 @@
 import "server-only";
 
+import { libraryWork } from "@ws/db";
 import { authClient } from "../../../../lib/auth/server";
 import { LANGUAGES } from "../../../../lib/dashboard/quran-data";
 
@@ -212,4 +213,105 @@ async function stored(db: Awaited<ReturnType<typeof authClient>>, id: string, ch
     }
     if (data.length < 1000) return found;
   }
+}
+
+/** The Library's work for a language's edition, whose credits name its translator. */
+export const languageWorkSlug = (language: string) => `quran-the-final-testament-${language}`;
+
+/**
+ * Everything a language's sheet holds beside its writing: its standard editions as kept (the
+ * language alone and with the Arabic, either missing until a publish builds it), its work in the
+ * Library with the credits the editions are signed with, and the recitations in the language.
+ */
+export async function languageShelf(language: string) {
+  const db = await authClient();
+  const keys = [language, `${language}+arabic`];
+  const [editions, work, reciters] = await Promise.all([
+    db.from("quran_editions").select("key, size_bytes, built_from").in("key", keys),
+    db.from("library_works").select("id").eq("slug", languageWorkSlug(language)).maybeSingle(),
+    db
+      .from("quran_reciters")
+      .select("id, name, published, in_progress")
+      .eq("language", language)
+      .order("position")
+      .order("name"),
+  ]);
+  if (editions.error) throw editions.error;
+  if (work.error) throw work.error;
+  if (reciters.error) throw reciters.error;
+  const credited = work.data ? await libraryWork(db, work.data.id) : null;
+  return {
+    editions: keys.map((key) => ({
+      key,
+      arabic: key !== language,
+      kept: editions.data.find((e) => e.key === key) ?? null,
+    })),
+    work: credited?.work ? { id: credited.work.id, authors: credited.authors } : null,
+    reciters: reciters.data,
+  };
+}
+
+/** One verse of a language as an export takes it, with its subtitle and footnote where it has them. */
+export interface ExportVerse {
+  key: string;
+  sura: number;
+  verse: number;
+  subtitle: string;
+  text: string;
+  footnote: string;
+}
+
+/**
+ * A language's whole text, for an export: every verse in the book's order, an opening as verse 0,
+ * each with its subtitle and footnote, and every sura's title in the language. Read a thousand
+ * rows at a time, as PostgREST serves them.
+ */
+export async function languageText(language: string) {
+  const db = await authClient();
+  const all = async <T>(table: "quran_verses" | "quran_subtitles" | "quran_footnotes") => {
+    const rows: T[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db
+        .from(table)
+        .select(`verse_id, chapter_number, verse_number, ${language}`)
+        .order("chapter_number")
+        .order("verse_number")
+        .range(from, from + 999);
+      if (error) throw error;
+      rows.push(...(data as unknown as T[]));
+      if (data.length < 1000) return rows;
+    }
+  };
+  type Line = { verse_id: string; chapter_number: number; verse_number: number } & Record<
+    string,
+    unknown
+  >;
+  const [verses, subtitles, footnotes, chapters] = await Promise.all([
+    all<Line>("quran_verses"),
+    all<Line>("quran_subtitles"),
+    all<Line>("quran_footnotes"),
+    db.from("quran_chapters").select("*").order("chapter_number"),
+  ]);
+  if (chapters.error) throw chapters.error;
+  const words = (row: Line | undefined) => String(row?.[language] ?? "").trim();
+  const subtitle = new Map(subtitles.map((s) => [s.verse_id, s]));
+  const footnote = new Map(footnotes.map((f) => [f.verse_id, f]));
+  return {
+    titles: new Map(
+      chapters.data.map((c) => [
+        c.chapter_number,
+        String((c as Record<string, unknown>)[`title_${language}`] ?? ""),
+      ]),
+    ),
+    verses: verses.map(
+      (v): ExportVerse => ({
+        key: v.verse_id,
+        sura: v.chapter_number,
+        verse: v.verse_number,
+        subtitle: words(subtitle.get(v.verse_id)),
+        text: words(v),
+        footnote: words(footnote.get(v.verse_id)),
+      }),
+    ),
+  };
 }

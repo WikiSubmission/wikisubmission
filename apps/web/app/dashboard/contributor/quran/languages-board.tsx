@@ -9,13 +9,18 @@ import { LanguagesTable } from "./languages-table";
 import { languageHref } from "./links";
 import { languageProgress } from "./reads";
 
+/** The language every other is translated from. */
+const SOURCE = "english";
+
 /**
- * The Quran's languages, as the reader offers them, English aside, since every one is written
- * from it: each a row with how far its verses have come as a meter, and how many of the verses,
+ * The Quran's languages, as the reader offers them: each a row with how many of the verses,
  * subtitles, footnotes and sura titles it has of English's (`LanguagesTable`, which ranks them by
- * progress). A row opens the language, where its writing picks up. A language the viewer may write
- * carries the check seal after its name; one they may not, Request to edit at the row's end for a
- * contributor (Requested once asked). A developer and above write every one and see neither.
+ * progress). English is a row too, whole by definition, since its sheet holds its editions,
+ * credits, recitations and export as every language's does. A row opens the language. A
+ * translation the viewer may write carries the check seal after its name; one they may not,
+ * Request to edit at the row's end for a contributor (Requested once asked). English is the
+ * source, a developer's to correct in Data, so it is asked for nowhere here. A developer and
+ * above write every one and see neither.
  */
 export async function LanguagesBoard() {
   const [{ whole, languages }, viewer, grants, requests] = await Promise.all([
@@ -27,15 +32,15 @@ export async function LanguagesBoard() {
   const held = new Map(languages.map((l) => [l.language, l]));
   const everything = atLeast(viewer?.role, "developer");
   const asking = atLeast(viewer?.role, "contributor") && !everything;
-  const writes = (id: string) => !everything && covers(grants, "quran-translations", id);
+  const writes = (id: string) =>
+    !everything && id !== SOURCE && covers(grants, "quran-translations", id);
   const asked = (id: string) =>
     requests.some((r) => r.concern === "quran-translations" && (r.scope === id || r.scope === ""));
   return (
     <LanguagesTable
       asking={asking}
       whole={whole}
-      // English is what every language is written from, so it is not one of them here.
-      rows={LANGUAGES.filter((l) => l.id !== "english").map((l) => {
+      rows={LANGUAGES.map((l) => {
         const p = held.get(l.id);
         return {
           id: l.id,
@@ -47,7 +52,7 @@ export async function LanguagesBoard() {
           footnotes: p?.footnotes ?? 0,
           titles: p?.titles ?? 0,
           writes: writes(l.id),
-          canAsk: asking && !writes(l.id),
+          canAsk: asking && l.id !== SOURCE && !writes(l.id),
           asked: asked(l.id),
         };
       })}

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { authClient } from "../../../../../../../lib/auth/server";
 import {
   isLanguage,
@@ -10,6 +10,7 @@ import {
 import { pageMeta } from "../../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../../_frame/access";
 import { SheetTitle } from "../../../../../_frame/sheet-frame";
+import { verseHref as dataVerseHref } from "../../../../../developer/data/reads";
 import { languageHref, workHref } from "../../../links";
 import { VerseWork } from "./verse-work";
 
@@ -42,6 +43,8 @@ export default async function VerseWorkPage({ params }: Params) {
     id ? workHref(p.language, Number(p.chapter), Number(p.verse)) : undefined,
   );
   if (!id || !isLanguage(p.language)) notFound();
+  // English is the source, written here against itself; it is corrected in Data, a developer's.
+  if (p.language === "english") redirect(dataVerseHref(Number(p.chapter), Number(p.verse)));
   const l = LANGUAGES.find((x) => x.id === p.language);
   if (!l) notFound();
   const db = await authClient();

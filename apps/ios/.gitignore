@@ -8,6 +8,7 @@ WikiSubmission/WikiSubmission.entitlements
 WikiSubmissionWidgets/Info.plist
 WikiSubmissionWidgets/WikiSubmissionWidgets.entitlements
 build/
-# An archive built beside it, which the lint would otherwise read.
+# Archives built beside it, which the lint would otherwise read.
 build-release/
+build-archive/
 xcuserdata/

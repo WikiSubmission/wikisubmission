@@ -49,9 +49,12 @@ const SECTIONS = [
   "app",
 ] as const;
 
-/** A section's ground: the band and the page in turn, the band first under the opening. */
+/**
+ * A section's ground: the page and the band in turn. The book stays on the page's ground with the
+ * opening, since its cards and chips on a band read as gray on gray.
+ */
 const turn = (section: (typeof SECTIONS)[number]) =>
-  SECTIONS.indexOf(section) % 2 === 0 ? "band" : "page";
+  SECTIONS.indexOf(section) % 2 === 0 ? "page" : "band";
 
 export default function Landing() {
   return (

@@ -89,8 +89,8 @@ row close (`md`) under SubmissionAI and Recent a step under that; in Communities
 under the switch; in the Library, the first shelf as far under the section's line as each shelf
 stands under the one before (`lg`), a shelf's row `md` under its name.
 
-The sections' grounds alternate band and page, the band first under the opening, counted over
-the sections actually shown, so two never meet in one tone where SubmissionAI is left out
+The sections' grounds alternate page and band from the book on: the book stays on the page's
+ground with the opening, where its cards and chips lift, and Communities takes the first band
 (`turn` in `apps/web/app/page.tsx`).
 
 Copy that names what an account does says what is built today; reading position across devices
@@ -113,6 +113,9 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, the book's section stands on the page's ground, not the
+  band: its cards, chips and the Ask card on a band read as gray on gray. The sections after it
+  shift a turn, Communities taking the first band.
 - 2026-12-17: At the owner's request, the summaries under What we believe and the footer's sentence
   are set as every other line under a title is (`Lede`). They were the last in the body's styles.
 - 2026-12-16: At the owner's request, the small subject tiles take a tile's own share of a

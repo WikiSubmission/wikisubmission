@@ -830,6 +830,9 @@
       28rem,
       calc(var(--dock-room, 100dvh) - var(--spacing-hit-lg) - var(--spacing-hit) * 2)
     );
+    /* Down only: a rail's swell room reaches past the panel's edge, and left to scroll sideways
+       the panel shows a bar under its last row. */
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     animation: ws-enter var(--duration-settle) var(--ease-settle) both;

@@ -200,7 +200,8 @@ export function ResultExcerpt({
         // A verse at the weight it reads at in the reader.
         {...(kind === "verse" ? { weight: "book" as const } : {})}
         color="primary"
-        className={cn("min-w-0", kind === "recording" && dir !== "rtl" && "italic")}
+        // A scan's run of marks with no space in it (a rule of asterisks) breaks at the card's edge.
+        className={cn("min-w-0 break-words", kind === "recording" && dir !== "rtl" && "italic")}
         dir={dir}
         lang={lang}
       >

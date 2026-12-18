@@ -430,6 +430,9 @@ same change.
 - The first paint is the final state. A kept mode, view or filter is read before rendering,
   never corrected after it.
 - Choosing something never makes its container scroll, shift or clip.
+- A panel that scrolls down never scrolls sideways too: a row's swell room past its edge would
+  draw a bar under the last row on Android. Text with no space in it (a scan's rule of asterisks)
+  breaks at its card's edge.
 - Text that holds an address shows a link, on every platform that shows the text.
 - Controls for the whole page stand with the header. They do not get a strip of their own under
   it.

@@ -361,7 +361,7 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
   let items: [Item]
   var rows = 4
   var size: ShelfSize = .tiles
-  /// Cards rather than rows: a column's cards stand a card's gap apart, where rows stand flush,
+  /// Cards rather than rows: a column's cards stand a small gap apart, where rows stand flush,
   /// each padded to its own height (`BookShelfRow`, `TrackRow`). The shelf adds no padding of its
   /// own: laid over a row's, it stood the suras twice as far apart as the site's.
   var cards = false
@@ -374,7 +374,7 @@ struct RowShelf<Item: Identifiable, Row: View>: View {
     }
     Shelf(size: size, even: true) {
       ForEach(columns.indices, id: \.self) { c in
-        VStack(alignment: .leading, spacing: cards ? WSTokens.Space.md : 0) {
+        VStack(alignment: .leading, spacing: cards ? WSTokens.Space.sm : 0) {
           ForEach(columns[c]) { item in row(item) }
         }
         .shelfItem(size)

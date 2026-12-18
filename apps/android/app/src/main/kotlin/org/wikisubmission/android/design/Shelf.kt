@@ -184,7 +184,7 @@ fun <T> CardShelf(items: List<T>, wide: Boolean, rows: Int = 1, card: @Composabl
         // card its own height: a column split evenly would cut a card taller than its share. The
         // rows stand a card's gap apart.
         for (column in items.chunked(rows)) {
-          Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+          Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
             for (item in column) card(item, Modifier.width(width))
           }
         }

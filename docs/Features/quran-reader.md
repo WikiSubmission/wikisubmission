@@ -462,6 +462,8 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, the two rows of appendix cards in the apps stand a small
+  gap apart (`sm`), where they stood a card's gap (`md`), on Explore and the Quran tab alike.
 - 2026-12-17: At the owner's request, a verse's sheet always sets its verse word by word, on the
   site and in both apps, whatever the reader's own Word by word says. The switch over the card
   (Verse, Word by word) and its kept choice (`ws.quran.verse`, `sheetWords`) are gone.

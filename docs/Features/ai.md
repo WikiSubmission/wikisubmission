@@ -474,7 +474,11 @@ repository.
   they agreed. Of its findings that an answer states something nothing supports, fewer than half
   held: the rest were the answer's own reasoning on a verse it quotes, a verse said again in
   other words, or advice it credits to no one. The brief now lists only what an answer gives as
-  scripture, a ruling or a fact of its sources, and reads a verse with its passage.
+  scripture, a ruling or a fact of its sources, and reads a verse with its passage. Every
+  verdict was then given again under it: more of its findings held against a second sheet, and
+  the checks whose wording had not changed also read more leniently, 52 verdicts against 13. So
+  a corrected brief moves more than the lines it rewrites, the kept answers are judged again
+  after every correction, and two runs are compared only under one brief.
 - 2026-12-17: At the owner's request, a card never marks its whole verse: a mark draws the eye to a
   part among the rest. The `cards` prompt said so and answers did it regardless, so each platform
   leaves a phrase over three quarters of its verse unmarked, in saved chats as well.

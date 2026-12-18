@@ -241,7 +241,6 @@ struct HitRow: View {
           if segment == .footnotes {
             Text(highlighted(SearchQuery.excerpt(hit.body, words: words), words: words))
               .translationFace(primary, role: WSTokens.Role.body)
-              .italic(!primary.rightToLeft)
           } else {
             // A verse whole, as the site sets it; only a footnote is cut to its words' window.
             Text(highlighted(hit.body, words: words))
@@ -465,8 +464,13 @@ struct ResultCard: View {
         .role(WSTokens.Role.verse)
         .foregroundStyle(WSTokens.Color.ink1)
     case .footnote:
-      // Slanted as the reader slants a note; the head has its key.
+      // Upright, as every other passage; the head has its key.
       Text(marked(SearchQuery.window(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).text))))
+        .role(WSTokens.Role.body)
+        .foregroundStyle(WSTokens.Color.ink1)
+    case .recording:
+      // Slanted, as words spoken rather than written.
+      Text(marked(SearchQuery.window(place.text)))
         .role(WSTokens.Role.body)
         .italic()
         .foregroundStyle(WSTokens.Color.ink1)

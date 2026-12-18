@@ -157,7 +157,7 @@ export function ResultItem({
  * A passage a result found: its words, with what matched marked, in the first ink, then its
  * place in the source beneath where it has one (a page), in the caption role and the second ink. The card's own link opens its
  * first place; a later place with an `href` of its own opens with a press on its words, as the
- * app's do. A footnote is italic, except in a right-to-left script, which has no italic. The line
+ * app's do. A recording's transcript is italic, as words spoken rather than written. The line
  * beneath is the interface's, left to right.
  */
 export function ResultExcerpt({
@@ -200,7 +200,7 @@ export function ResultExcerpt({
         // A verse at the weight it reads at in the reader.
         {...(kind === "verse" ? { weight: "book" as const } : {})}
         color="primary"
-        className={cn("min-w-0", kind === "footnote" && dir !== "rtl" && "italic")}
+        className={cn("min-w-0", kind === "recording" && dir !== "rtl" && "italic")}
         dir={dir}
         lang={lang}
       >

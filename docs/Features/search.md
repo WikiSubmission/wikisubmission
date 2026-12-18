@@ -168,7 +168,7 @@ the conversation that follows draw on the same material.
   its places matched. The card opens its first place, its link named for a screen reader
   (`RESULT_ACTIONS`), and a later place that goes elsewhere opens from its own words. The
   kind (`ResultKind`: verse, subtitle, footnote, the introduction or an appendix, recording,
-  newsletter, book, blog post) gives the glyph, the verse its face and the footnote its slant; it
+  newsletter, book, blog post) gives the glyph, the verse its face and a recording's transcript its slant; it
   is read from what was found, so another blog or book needs no change. The More menu (`ResultMenu`) holds a verse's
   own actions, or for any other result Open, Copy and Share.
 - **Where a result opens.** In place, as a sheet over the results: a verse as its sura at the
@@ -219,6 +219,8 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, on every platform, a recording's transcript in a result is
+  italic, as words spoken, and a footnote's words stand upright as every other passage does.
 - 2026-12-17: At the owner's request, the results page's filters stand in its header under the
   query, where they had been a pinned band of their own beneath it. They are no longer pinned on
   the page; the Quran's sheet keeps its pinned row.

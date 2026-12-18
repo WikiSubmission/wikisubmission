@@ -391,7 +391,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 
 ## Presented, continued
 
-- **PullQuote** is the one reserved italic: a quoted verse bracketed by hairlines, cited by key;
+- **PullQuote** is the one reserved italic beside a recording's transcript in a result: a quoted
+  verse bracketed by hairlines, cited by key;
   with `href` the key opens the verse.
 - The interface glyphs (**SearchGlyph**, **ChevronGlyph**, **BookGlyph** and the rest) are
   Heroicons' 24 outline set, drawn in the current ink at a manifest icon size. They are never

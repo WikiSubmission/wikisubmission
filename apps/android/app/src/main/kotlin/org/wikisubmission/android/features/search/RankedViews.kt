@@ -149,13 +149,12 @@ private fun Words(kind: ResultKind, place: RankedPlace) {
   when (kind) {
     // The whole verse, as the book prints it; the service sends it so.
     ResultKind.Verse -> RoleText(marked(SearchQuery.versePreview(place.text).first), WSTokens.Role.verse)
-    // Slanted as the reader slants a note; the head has its key.
+    // Upright, as every other passage; the head has its key.
     ResultKind.Footnote ->
-      RoleText(
-        marked(SearchQuery.window(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).first))),
-        WSTokens.Role.body,
-        italic = true,
-      )
+      RoleText(marked(SearchQuery.window(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).first))), WSTokens.Role.body)
+    // Slanted, as words spoken rather than written.
+    ResultKind.Recording ->
+      RoleText(marked(SearchQuery.window(place.text)), WSTokens.Role.body, italic = true, align = TextAlign.Start)
     else -> RoleText(marked(SearchQuery.window(place.text)), WSTokens.Role.body, align = TextAlign.Start)
   }
 }

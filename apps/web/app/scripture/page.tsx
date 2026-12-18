@@ -11,6 +11,9 @@ import { getTopicsOrNone } from "../../lib/quran/topics";
 import { homedGroup } from "../../lib/site-groups";
 
 const group = homedGroup("scripture");
+const biblePlanned = group.links.some(
+  (link) => link.href === "/bible" && link.status === "planned",
+);
 
 const meta: PageMeta = {
   kind: "page",
@@ -31,10 +34,17 @@ export default async function Scripture() {
       <Bands>
         <Band index={0}>
           <VStack spacing="lg">
-            <GroupDirectory
-              group={group}
-              picture={(link) => (link.href === "/quran" ? cover("introduction") : undefined)}
-            />
+            <VStack spacing="sm">
+              <GroupDirectory
+                group={group}
+                picture={(link) => (link.href === "/quran" ? cover("introduction") : undefined)}
+              />
+              {biblePlanned ? (
+                <Text font="subhead" color="secondary">
+                  The Old and New Testaments are coming soon.
+                </Text>
+              ) : null}
+            </VStack>
             {aiConfigured ? <AskSection /> : null}
             <VStack as="section" spacing="md" aria-labelledby="scripture-apps">
               <Text as="h2" font="title" id="scripture-apps">

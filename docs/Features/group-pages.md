@@ -25,7 +25,9 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 ## How it works
 
-- Under the Quran's card, in the same section, Scripture has SubmissionAI as the home page has it
+- A note below the Quran card says the Old and New Testaments are coming soon.
+  It has no link and disappears when the Bible goes live.
+- In the same section, Scripture has SubmissionAI as the home page has it
   (`AskSection` in `apps/web/components/ask-section.tsx`): the way into the chat and the day's
   questions, shown only where the AI is configured.
 - Apps follows in the same section. Its heading is plain text above the store buttons

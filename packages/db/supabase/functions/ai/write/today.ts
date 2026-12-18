@@ -33,6 +33,7 @@ import {
   folder,
   pool,
   readDocuments,
+  readDraft,
   readJson,
   readLines,
   Tally,
@@ -623,14 +624,24 @@ export function todayPrompts(
   };
 }
 
-/** The prompts as the database has them now, rows over defaults. */
-export async function readTodayPrompts(db: Db): Promise<TodayPrompts> {
+/**
+ * The prompts as the database has them now, rows over defaults. A draft's bodies stand over
+ * both: a change to a day's prompts tried before it is live.
+ */
+export async function readTodayPrompts(
+  db: Db,
+  draft: Partial<Record<string, string>> = {},
+): Promise<TodayPrompts> {
   const { data, error } = await db
     .from("ai_prompts")
     .select("id, body")
     .in("id", [...TODAY_PROMPT_IDS]);
   if (error) throw new Error(`today's prompts: ${error.message}`);
-  return todayPrompts(data ?? []);
+  const drafted = TODAY_PROMPT_IDS.flatMap((id) => {
+    const body = draft[id];
+    return body ? [{ id, body }] : [];
+  });
+  return todayPrompts([...(data ?? []).filter((row) => !draft[row.id]), ...drafted]);
 }
 
 /**
@@ -1441,7 +1452,10 @@ export async function writeToday(
     days = 30,
     sql: sqlOnly = false,
     tally = new Tally(),
+    draft = false,
   }: {
+    /** A trial or a plan alone: under the draft in .written/eval/prompts-draft.json. */
+    draft?: boolean;
     plan?: boolean;
     trial?: string;
     from?: string;
@@ -1456,7 +1470,12 @@ export async function writeToday(
   const book = await readBook(db);
   const dates = trial ? [trial] : datesFrom(from < TODAY_START ? TODAY_START : from, days);
   const plans = dates.map((d) => planOf(d));
-  const prompts = await readTodayPrompts(db);
+  const drafted = draft ? await readDraft() : {};
+  const prompts = await readTodayPrompts(db, drafted);
+  if (draft)
+    console.log(
+      `Under a draft of ${Object.keys(drafted).sort().join(", ")}: not what production runs.`,
+    );
 
   if (planOnly) {
     console.log(

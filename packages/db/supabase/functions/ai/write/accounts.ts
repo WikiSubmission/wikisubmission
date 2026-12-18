@@ -16,6 +16,7 @@ import {
   appendLine,
   ask,
   folder,
+  holdPromptsFor,
   pool,
   readDocuments,
   readJson,
@@ -213,7 +214,10 @@ export async function writeAccounts(
     kinds = ALL_KINDS,
     drafts: wanted = CANDIDATES,
     fresh = false,
+    draft = false,
   }: {
+    /** A trial alone: write under the draft in .written/eval/prompts-draft.json. */
+    draft?: boolean;
     trial?: string;
     tally?: Tally;
     kinds?: readonly string[];
@@ -232,6 +236,10 @@ export async function writeAccounts(
     if (!target)
       throw new Error(
         `no page ${trial}; try figure:Noah, theme:Mercy, topic:Angels, sura:2, document:appendix-1`,
+      );
+    if (draft)
+      console.log(
+        `Written under a draft of ${(await holdPromptsFor(true)).join(", ")}: not what production runs.`,
       );
     const c = await write(target, tally);
     console.log(

@@ -153,6 +153,10 @@ pnpm db ai:write today --local --plan --days=30   # the schedule and a cost esti
 pnpm secrets run pnpm db ai:write today --trial=2026-11-24   # one day, printed, not kept
 ```
 
+Either takes `--prompts=<file>`, a JSON object of prompt id to text: the day is planned or
+written under those words in place of the dashboard's, which is how a change to a day's prompts
+is tried before it is live. A run that keeps its days takes no draft.
+
 A run that is not a trial keeps `.written/today` (days.jsonl, a line a day, and today.sql for
 `pnpm db prod:run`, a day a person edited left alone), for a range written by hand.
 

@@ -5,11 +5,13 @@
 // dollars (`--max-dollars`): the Anthropic limit is the organization's, so a run that spent it
 // would take the live SubmissionAI down with it.
 
+import type { AiPromptId } from "../../_shared/contract/index.ts";
 import type { Db } from "../../_shared/db.ts";
 import { everyRow } from "../../_shared/db.ts";
 import { env } from "../../_shared/env.ts";
 import { blockText } from "../library/sources.ts";
 import { priceOf } from "../models.ts";
+import { holdPrompts, loadPrompts, promptsNow } from "../prompts.ts";
 import { quiet, ReplyBuilder, sseEvents } from "../stream.ts";
 
 /** Where a run keeps what it wrote: one folder a kind, outside git. */
@@ -439,4 +441,34 @@ export async function writeSql(file: URL, about: string, statements: string[]) {
       "",
     ].join("\n"),
   );
+}
+
+/**
+ * Prompt bodies to write under in place of the database's: a change tried before it is live. The
+ * file is the one `--prompts=<file>` named, which ai-write.sh copies in.
+ */
+export async function readDraft(): Promise<Partial<Record<AiPromptId, string>>> {
+  const file = new URL("prompts-draft.json", await folder("eval"));
+  const draft = JSON.parse(await Deno.readTextFile(file)) as Record<string, unknown>;
+  const known = Object.keys(promptsNow());
+  const wrong = Object.entries(draft)
+    .filter(([id, body]) => !known.includes(id) || typeof body !== "string" || !body.trim())
+    .map(([id]) => id);
+  if (wrong.length || !Object.keys(draft).length)
+    throw new Error(
+      `The draft must give text for prompts of ours and nothing else${wrong.length ? `: not ${wrong.join(", ")}` : ""}. The prompts are ${known.join(", ")}.`,
+    );
+  return draft as Partial<Record<AiPromptId, string>>;
+}
+
+/**
+ * Holds the prompts for the whole run: the database's rows as they are now, with the draft's
+ * bodies over them when one was asked for. An edit on the dashboard while a run is under way
+ * would otherwise reach its later answers. Returns the prompts the draft changed.
+ */
+export async function holdPromptsFor(draft: boolean): Promise<string[]> {
+  await loadPrompts(new AbortController().signal);
+  const bodies = draft ? await readDraft() : {};
+  holdPrompts({ ...promptsNow(), ...bodies });
+  return Object.keys(bodies).sort();
 }

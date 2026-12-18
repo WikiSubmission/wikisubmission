@@ -341,7 +341,10 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     (`holdPrompts`), so an edit on the dashboard does not reach its later answers.
     `--prompts=<file>` answers under a draft of the prompts it names, a JSON object of prompt id
     to text, in place of the database's rows: a change is measured against production's library
-    before it is live, and the report says it ran under a draft. Two flags work over
+    before it is live, and the report says it ran under a draft. A trial of a page's account
+    (`ai:write accounts --trial=topic:Angels`) or of a day (`ai:write today --trial=<date>`)
+    takes the same file and prints what it wrote, kept nowhere; a run that leaves SQL takes
+    none, so no page is stored in words production does not hold. Two flags work over
     the answers a label already holds and write no new one. `--recheck` makes the code checks
     again from the kept traces and asks no model, so a check that is corrected costs nothing to
     apply. `--rejudge` gives again each verdict given under another wording of the judge's brief

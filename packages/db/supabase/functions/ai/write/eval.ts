@@ -18,18 +18,19 @@
 // the prompts are read once and held, so a run is one state of them from first answer to last.
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { type AiPromptId, VERSE_LANGUAGES, verseLanguageOf } from "../../_shared/contract/index.ts";
+import { VERSE_LANGUAGES, verseLanguageOf } from "../../_shared/contract/index.ts";
 import type { Db } from "../../_shared/db.ts";
 import { everyRow } from "../../_shared/db.ts";
 import { AiError } from "../errors.ts";
 import { chatModel, deepModel } from "../models.ts";
-import { holdPrompts, loadPrompts, promptsNow } from "../prompts.ts";
+import { promptsNow } from "../prompts.ts";
 import { answerFromLibrary, type Spent } from "../wikisubmission.ts";
 import {
   appendLine,
   ask,
   CeilingReached,
   folder,
+  holdPromptsFor,
   pool,
   readDocuments,
   readJson,
@@ -461,21 +462,6 @@ async function readReport(label: string): Promise<Report | null> {
   }
 }
 
-/** Prompt bodies to answer under in place of the database's: a change tried before it is live. */
-async function readDraft(): Promise<Partial<Record<AiPromptId, string>>> {
-  const file = new URL("prompts-draft.json", await folder("eval"));
-  const draft = JSON.parse(await Deno.readTextFile(file)) as Record<string, unknown>;
-  const known = Object.keys(promptsNow());
-  const wrong = Object.entries(draft)
-    .filter(([id, body]) => !known.includes(id) || typeof body !== "string" || !body.trim())
-    .map(([id]) => id);
-  if (wrong.length || !Object.keys(draft).length)
-    throw new Error(
-      `The draft must give text for prompts of ours and nothing else${wrong.length ? `: not ${wrong.join(", ")}` : ""}. The prompts are ${known.join(", ")}.`,
-    );
-  return draft as Partial<Record<AiPromptId, string>>;
-}
-
 /** Every answer and verdict a label holds, the last verdict given for an answer standing. */
 async function keptOf(label: string): Promise<Kept> {
   const dir = new URL(`${label}/`, await folder("eval"));
@@ -590,12 +576,8 @@ export async function writeEval(db: Db, options: EvalOptions) {
   let drafts: string[] = [];
   if (!overKept || options.trial) {
     watchRequests();
-    await loadPrompts(new AbortController().signal);
-    // Read once and held: an edit on the dashboard while a run is under way would otherwise
-    // reach its later answers, and one label would hold two states of the prompts.
-    const draft = options.draft ? await readDraft() : {};
-    drafts = Object.keys(draft).sort();
-    holdPrompts({ ...promptsNow(), ...draft });
+    // Read once and held, so one label never holds two states of the prompts.
+    drafts = await holdPromptsFor(Boolean(options.draft));
     if (drafts.length)
       console.log(`Answering under a draft of ${drafts.join(", ")}: not what production runs.`);
   }

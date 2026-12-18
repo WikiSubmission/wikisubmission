@@ -13,7 +13,8 @@
 # with `--local` no key at all. `eval` asks the test questions of the chat and writes no SQL;
 # `--questions=<file>` copies its cases in from wherever they are kept, and `--prompts=<file>` a
 # draft of prompts to answer under in place of the database's, each a path read from where pnpm
-# was called.
+# was called. A trial of `accounts` or `today` and today's plan take a draft too, so a page's or a
+# day's wording is tried without a row of production's being edited.
 #
 # ANTHROPIC_WRITE_KEY in .env, when set, is the key Claude is billed to here in place of
 # ANTHROPIC_API_KEY, which the live service answers under.

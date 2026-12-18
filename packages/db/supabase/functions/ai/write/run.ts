@@ -17,7 +17,7 @@
 // earlier one, `--sheet[=<n>]` writes the answers a person marks to check the judge (20 unless
 // named), and `--marks` reads the marked sheet back. `--prompts=<file>` (read by ai-write.sh)
 // answers under a draft of the prompts it names, a JSON object of prompt id to text, in place of
-// the database's. A run stops starting new requests once it has spent `--max-dollars` (5
+// the database's; a trial of `accounts` or `today` and today's plan take one too. A run stops starting new requests once it has spent `--max-dollars` (5
 // unless named), and a run that is not a trial asks before it begins when a person is at the
 // terminal.
 
@@ -41,6 +41,21 @@ const USAGE =
 
 const [kind, ...rest] = Deno.args;
 const trial = rest.find((a) => a.startsWith("--trial="))?.slice("--trial=".length);
+// A draft of the prompts is for trying a change: the chat's test, one page or day printed and not
+// kept, or a day's plan. A run that leaves SQL writes under the prompts production holds, so a
+// page is never written in words the pages after it will not be.
+const drafted = rest.some((a) => a.startsWith("--prompts="));
+if (
+  drafted &&
+  kind !== "eval" &&
+  !(kind === "accounts" && trial) &&
+  !(kind === "today" && (trial || rest.includes("--plan")))
+) {
+  console.error(
+    `--prompts is for eval, for a trial of accounts or today, and for today's plan\n${USAGE}`,
+  );
+  Deno.exit(2);
+}
 const asked = rest.find((a) => a.startsWith("--max-dollars="))?.slice("--max-dollars=".length);
 const maxDollars = asked === undefined ? DEFAULT_MAX_DOLLARS : Number(asked);
 if (!Number.isFinite(maxDollars) || maxDollars <= 0) {
@@ -117,6 +132,7 @@ if (kind === "verses") {
   const draftsNamed = rest.find((a) => a.startsWith("--drafts="))?.slice("--drafts=".length);
   await writeAccounts(db, {
     tally,
+    draft: drafted,
     fresh: rest.includes("--fresh"),
     ...(kindsNamed ? { kinds: kindsNamed.split(",") } : {}),
     ...(draftsNamed ? { drafts: Math.max(1, Number(draftsNamed) || 1) } : {}),
@@ -163,6 +179,7 @@ if (kind === "verses") {
   }
   await writeToday(db, {
     tally,
+    draft: drafted,
     plan: rest.includes("--plan"),
     sql: rest.includes("--sql"),
     days,
@@ -209,7 +226,7 @@ if (kind === "verses") {
     recheck: rest.includes("--recheck"),
     rejudge: rest.includes("--rejudge"),
     marks: rest.includes("--marks"),
-    draft: value("prompts") !== undefined,
+    draft: drafted,
     ...(against ? { against } : {}),
     ...(sheet ? { sheet } : {}),
     ...(judgeModel ? { judgeModel } : {}),

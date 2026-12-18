@@ -37,6 +37,7 @@ import {
   promptVersion,
   REMINDER_LENGTH,
   readingsFrom,
+  readTodayPrompts,
   SCHEDULE,
   STUDY_QUOTES,
   SUBJECT_TOPICS,
@@ -883,6 +884,22 @@ Deno.test("a day's request takes its kind's prompt and the rules from ai_prompts
   assertEquals(contextOf(book, plan).prompt.includes("This time, also"), false);
   assertEquals(await promptVersion(todayPrompts()), TODAY_PROMPT_VERSION);
   assert((await promptVersion(prompts)).startsWith(`${TODAY_PROMPT_VERSION}.`));
+});
+
+Deno.test("a draft's words for a day stand over the dashboard's, and only where it gives any", async () => {
+  // The one read the prompts make of the database, answered with a row an editor changed.
+  const rows = [
+    { id: "today-passage", body: "Passage words from the dashboard." },
+    { id: "today-rules", body: "Rules from the dashboard." },
+  ];
+  const db = {
+    from: () => ({ select: () => ({ in: () => Promise.resolve({ data: rows, error: null }) }) }),
+  } as unknown as Parameters<typeof readTodayPrompts>[0];
+  assertEquals((await readTodayPrompts(db)).passage, "Passage words from the dashboard.");
+  const tried = await readTodayPrompts(db, { "today-passage": "Passage words being tried." });
+  assertEquals(tried.passage, "Passage words being tried.");
+  assertEquals(tried.rules, "Rules from the dashboard.");
+  assertEquals(tried.topic, todayPrompts().topic);
 });
 
 Deno.test("the default prompts name the numbers the checks hold to", () => {

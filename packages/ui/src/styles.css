@@ -1508,6 +1508,15 @@
   .segmented[data-size="large"] {
     padding: calc(var(--spacing-hairline) * 3);
   }
+  /* A segment is the track's inner height by its own measure. The track is a fieldset, which
+     gives its segments nothing to stretch into once its lens makes its overflow visible: they
+     fell to the height of their words, at the track's top. */
+  .segmented > [data-segment] {
+    min-height: calc(var(--spacing-hit-sm) - var(--spacing-hairline) * 4);
+  }
+  .segmented[data-size="large"] > [data-segment] {
+    min-height: calc(var(--spacing-hit) - var(--spacing-hairline) * 6);
+  }
 
   /*
    * The switch's knob (fields.tsx) slides to the state on the release spring. Held, it grows past

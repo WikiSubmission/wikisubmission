@@ -28,8 +28,8 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 - Under the Quran's card, in the same section, Scripture has SubmissionAI as the home page has it
   (`AskSection` in `apps/web/components/ask-section.tsx`): the way into the chat and the day's
   questions, shown only where the AI is configured.
-- Apps follows in the same section. It is the site map's `row` link of the group: its name opens `/apps`, with the store
-  buttons beneath (`AppButtons`). A `row` link has no card in the directory.
+- Apps follows in the same section. Its heading is plain text above the store buttons
+  (`AppButtons`). The navbar still links to `/apps`.
 - The second section shares the Library's topic shelf (`apps/web/components/book-shelves.tsx`).
   It draws from topics with published passages. The Topics heading opens the full directory.
   If no passages are available, the shelf stays hidden and the Quran remains available.

@@ -1,11 +1,9 @@
-import { site } from "@ws/site";
-import { Band, Bands, Page, PageHeader, VStack } from "@ws/ui";
+import { Band, Bands, Page, PageHeader, Text, VStack } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { AppButtons } from "../../components/app-store-badge";
 import { AskSection } from "../../components/ask-section";
 import { drawSubjects, TopicShelf } from "../../components/book-shelves";
 import { GroupDirectory } from "../../components/group-directory";
-import { ShelfName } from "../../components/shelf-name";
 import { aiConfigured } from "../../lib/ai";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
@@ -39,13 +37,9 @@ export default async function Scripture() {
             />
             {aiConfigured ? <AskSection /> : null}
             <VStack as="section" spacing="md" aria-labelledby="scripture-apps">
-              <ShelfName
-                id="scripture-apps"
-                href={site.apps}
-                title="Apps"
-                font="title"
-                level="h2"
-              />
+              <Text as="h2" font="title" id="scripture-apps">
+                Apps
+              </Text>
               <AppButtons />
             </VStack>
           </VStack>

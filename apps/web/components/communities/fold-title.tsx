@@ -91,7 +91,7 @@ export function FoldTitle({
   return (
     <div>
       {title}
-      <Text as="div" font="body" color="secondary" weight="light">
+      <Text as="div" font="body" color="secondary" weight="light" width="reading">
         {summary}
       </Text>
     </div>
@@ -137,7 +137,7 @@ export function AreaTitle({
   return (
     <div>
       {title}
-      <Text as="div" font="body" color="secondary" weight="light">
+      <Text as="div" font="body" color="secondary" weight="light" width="reading">
         {summary}
       </Text>
     </div>

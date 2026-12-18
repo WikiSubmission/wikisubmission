@@ -33,7 +33,7 @@ export function TopicTabs({ tabs, selected }: { tabs: TopicTab[]; selected: stri
             icon={t.icon}
             count={t.count}
             // A phone has room for the names alone beside the way back and the search.
-            className="max-md:[&>span]:hidden"
+            brief
           >
             {t.label}
           </SegmentedItem>

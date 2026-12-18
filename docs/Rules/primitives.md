@@ -563,7 +563,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   is 44 with wider segments, for a page's own choice between views (Physical and Online on
   Communities); the 32 sits in the dashboard's bar for a section's tools. The segments not chosen are
   in the second ink, darkening on hover. No accent, since a view is not an
-  action. Items are links (a view is an address) or buttons. It is a named group (a `fieldset`),
+  action. `brief` keeps a segment to its name on a phone, its glyph and count left for wider
+  screens (a topic's parts). Items are links (a view is an address) or buttons. It is a named group (a `fieldset`),
   never a landmark, so a screen reader's list of a page's regions does not offer it. Button
   segments make it a radio group (2026-10-17): the chosen segment is the one stop for Tab, so one
   is always chosen, and the arrow keys (following the reading direction), Home and End move the

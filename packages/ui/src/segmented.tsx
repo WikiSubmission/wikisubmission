@@ -101,6 +101,8 @@ export type SegmentedItemProps<T extends ElementType = typeof LinkElement> = {
   /** A count after the label, a step quieter than it: the tertiary ink, the secondary when chosen
    * ("Contacts 4"), so the name and its number read apart. */
   count?: ReactNode;
+  /** On a phone, the name alone, its glyph and count left for wider screens. */
+  brief?: boolean;
   className?: string;
 } & Omit<ComponentProps<T>, "as" | "children" | "className">;
 
@@ -113,6 +115,7 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
   selected,
   icon,
   count,
+  brief = false,
   className,
   children,
   ...rest
@@ -122,13 +125,21 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
   const words = (
     <>
       {icon !== undefined ? (
-        <span aria-hidden className="inline-flex shrink-0">
+        <span aria-hidden className={cn("inline-flex shrink-0", brief && "max-md:hidden")}>
           {icon}
         </span>
       ) : null}
       {children}
       {count !== undefined ? (
-        <span className={cn("tabular-nums", selected ? "text-ink-2" : "text-ink-3")}>{count}</span>
+        <span
+          className={cn(
+            "tabular-nums",
+            selected ? "text-ink-2" : "text-ink-3",
+            brief && "max-md:hidden",
+          )}
+        >
+          {count}
+        </span>
       ) : null}
     </>
   );

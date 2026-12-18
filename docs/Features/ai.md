@@ -496,7 +496,13 @@ repository.
   found was a machine transcript of a recording, five of them among the lesson's; of the 473
   the joined search found, 356 were the lesson's. So a message that answers the last reply's
   question is answered from the joined search alone, for passages and positions both, and its
-  own words only fill what that search left.
+  own words only fill what that search left. The 39 questions that touches were then run
+  again: on the fast chat the lesson exchanges state 79% of their right points, against 75%
+  before the search was corrected and 81% in what production answers, and say something
+  nothing supports in 11 of 69, against 16 and 9. With the questions the search does not
+  touch, the draft states 78% of the right points on the fast chat against 80%, within the
+  run-to-run error, and breaks a rule in fewer answers. The code's defaults for `system`,
+  `chat`, `cards` and `voice` are that draft's words.
 - 2026-12-17: The prompts a chat is sent were rewritten so each rule is said once, and the
   code's defaults are the same words. `system` holds who the AI is, what it answers from and
   leaves aside, fifteen rules and the practices, which stand between `<practices>` tags;

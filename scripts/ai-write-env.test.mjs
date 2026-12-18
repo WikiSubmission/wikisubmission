@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-test("the offline writer drops unrelated production credentials and scopes Deno", () => {
+/** Runs the writer's script with a stand-in for Deno that prints what it was handed. */
+function written(extra = {}) {
   const root = mkdtempSync(join(tmpdir(), "ws-writer-env-"));
   try {
     const db = join(root, "packages/db");
@@ -37,23 +38,36 @@ test("the offline writer drops unrelated production credentials and scopes Deno"
         PROD_DATABASE_URL: "unused-database",
         ANTHROPIC_API_KEY: "test-anthropic",
         OPENAI_API_KEY: "test-openai",
+        ...extra,
       },
       encoding: "utf8",
     });
     assert.equal(run.status, 0, run.stderr);
-    const { env, args } = JSON.parse(run.stdout);
-    assert.deepEqual(
-      Object.keys(env).filter((key) => key.startsWith("PROD_")),
-      [],
-    );
-    assert.equal(env.SUPABASE_URL, "https://db.test");
-    assert.equal(env.SUPABASE_SERVICE_ROLE_KEY, "test-service");
-    assert.ok(args.includes("--frozen"));
-    assert.ok(args.includes("--allow-read=../../.written"));
-    assert.ok(args.includes("--allow-write=../../.written"));
-    assert.ok(args.includes("--allow-net=api.anthropic.com,api.openai.com,db.test"));
-    assert.ok(args.some((arg) => arg.startsWith("--allow-env=")));
+    return { ...JSON.parse(run.stdout), stderr: run.stderr };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+}
+
+test("the offline writer drops unrelated production credentials and scopes Deno", () => {
+  const { env, args } = written();
+  assert.deepEqual(
+    Object.keys(env).filter((key) => key.startsWith("PROD_")),
+    [],
+  );
+  assert.equal(env.SUPABASE_URL, "https://db.test");
+  assert.equal(env.SUPABASE_SERVICE_ROLE_KEY, "test-service");
+  assert.equal(env.ANTHROPIC_API_KEY, "test-anthropic");
+  assert.ok(args.includes("--frozen"));
+  assert.ok(args.includes("--allow-read=../../.written"));
+  assert.ok(args.includes("--allow-write=../../.written"));
+  assert.ok(args.includes("--allow-net=api.anthropic.com,api.openai.com,db.test"));
+  assert.ok(args.some((arg) => arg.startsWith("--allow-env=")));
+});
+
+test("a key named for the writing is the one Claude is billed to, and says so", () => {
+  const { env, stderr } = written({ ANTHROPIC_WRITE_KEY: "test-writing" });
+  assert.equal(env.ANTHROPIC_API_KEY, "test-writing");
+  assert.equal(env.ANTHROPIC_WRITE_KEY, undefined);
+  assert.match(stderr, /billed to ANTHROPIC_WRITE_KEY/);
 });

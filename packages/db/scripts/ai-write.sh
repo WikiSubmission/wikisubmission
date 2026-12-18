@@ -14,6 +14,9 @@
 # `--questions=<file>` copies its cases in from wherever they are kept, and `--prompts=<file>` a
 # draft of prompts to answer under in place of the database's, each a path read from where pnpm
 # was called.
+#
+# ANTHROPIC_WRITE_KEY in .env, when set, is the key Claude is billed to here in place of
+# ANTHROPIC_API_KEY, which the live service answers under.
 called_from=${INIT_CWD:-$PWD}
 . "$(dirname "$0")/lib.sh"
 
@@ -77,11 +80,21 @@ else
   write_key=$PROD_SUPABASE_SERVICE_ROLE_KEY
 fi
 if $asks_model; then
+  # A key for this writing alone, when .env names one: the job then spends against that key's
+  # limit and cannot take the live service's answers down with it. The secrets catalog does not
+  # name it, so the file supplies it under `pnpm secrets run` too, where the catalog's own
+  # ANTHROPIC_API_KEY wins over the file's.
+  if [ -n "${ANTHROPIC_WRITE_KEY:-}" ]; then
+    ANTHROPIC_API_KEY=$ANTHROPIC_WRITE_KEY
+    export ANTHROPIC_API_KEY
+    echo "Claude is billed to ANTHROPIC_WRITE_KEY, not to the live service's key." >&2
+  fi
   : "${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY is required}"
   : "${OPENAI_API_KEY:?OPENAI_API_KEY is required for the library search}"
 fi
 # The writer gets only the credentials it uses, under the service's own names.
 drop_prod_env
+unset ANTHROPIC_WRITE_KEY
 mkdir -p .written
 cd supabase/functions
 write_host="${write_url#*://}"

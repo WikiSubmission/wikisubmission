@@ -274,7 +274,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   `--max-dollars` (5 unless named) at the list price: past it no new request starts and what is
   left waits for the next run. One key and one spend limit serve both the live service and
   these runs, so a run that is not a trial asks before it starts when a person is at the
-  terminal. A writer's `max_tokens` leaves room for the model's thinking, which spends from the
+  terminal. Where `.env` names `ANTHROPIC_WRITE_KEY`, the runs are billed to that key in its
+  place and say so as they start: a large job then has a limit of its own. A writer's `max_tokens` leaves room for the model's thinking, which spends from the
   same allowance. The kinds:
   - `accounts`: every figure, theme, topic, sura and document, drafted through
     `answerFromLibrary` on Opus 5.5 at high effort, then judged on faithfulness, coverage, voice
@@ -462,6 +463,11 @@ repository.
   article given to them was declined. That rule stands: it is about what a teaching rests on. The
   `work` prompt sets explaining what the reader has open apart from it, with the work's claims kept
   as its own. A search of one work is no longer held to two passages.
+- 2026-12-17: At the owner's request, the writing can be billed to a key of its own. A key
+  put in `.env` as `ANTHROPIC_API_KEY` did nothing under `pnpm secrets run`, since the file fills
+  only what the environment has not set and the catalog sets that name. `ANTHROPIC_WRITE_KEY` is
+  outside the catalog, so the file supplies it and `ai-write.sh` hands it to the writer as its
+  key. The run still reads production's library with the catalog's credentials.
 - 2026-12-17: Answers are measured before they are changed. `pnpm db ai:write eval` asks a set
   of questions several times each, since one question was answered differently from run to run,
   checks by code what code can check and leaves a judge only the rest, one verdict a stated

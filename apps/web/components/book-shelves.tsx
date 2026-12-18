@@ -159,7 +159,7 @@ export function TopicShelf({
 
 /**
  * The subjects in up to three rows that scroll as one, as the Chapters stand, each row holding six
- * at least. The tiles are the app's: wide by default, smaller from the medium width on Home under Explore and Topics, at the tile's shape,
+ * at least. The tiles are wide by default and compact under the book's Explore chip, with
  * the name at the heading's size. Tones run by place in the rows (`placedTone`), so no two
  * neighbors match.
  */

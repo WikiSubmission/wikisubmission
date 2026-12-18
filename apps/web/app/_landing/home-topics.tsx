@@ -32,7 +32,7 @@ export function HomeTopics({ topics, children }: { topics: Topic[]; children: Re
         ) : null}
       </HStack>
       {/* A fresh shelf starts at the first column even after browsing to the end. */}
-      <SubjectWall key={selection[0]?.slug} subjects={selection} compact />
+      <SubjectWall key={selection[0]?.slug} subjects={selection} />
     </VStack>
   );
 }

@@ -32,7 +32,7 @@ scriptures' own words, and the app.
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
   is chosen, on the suras' order (`SuraOrderButton`, a row's `control`), choosing what the row
   beneath holds: every sura, each a row with its number over its painting (four rows), or the introduction and the appendices as quiet cards of their title and opening words beside a small painting (`DocumentShelf`);
-  or Explore, with 48 random subjects in the same three rows of compact tiles as Topics.
+  or Explore, with 48 random subjects in three rows of compact tiles.
   The grid button opens the full directory. The rows are drawn on the server, so every link is in the
   page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: the languages (`LanguagesButton`, "EN · FA", raising the languages sheet), first as on the Quran front and in the app; Bookmarks; Random (`RandomVerseButton`); then Recently read. The section closes, under SubmissionAI, on the Quran front's day row
   (`QuranHead`), the same height as on the Quran front page. Last, Recent
@@ -59,10 +59,10 @@ scriptures' own words, and the app.
   says the same and opens Communities on its own stack.
   The town drawing sits behind the section's heading.
 - **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
-  in directory order fill three rows that scroll together (`SubjectWall`). Each opens its own page.
+  in directory order fill three rows of large cards that scroll together (`SubjectWall`). Each opens its own page.
   Shuffle beside the heading draws another 48 from the full directory and returns to the start
   of the shelf (`apps/web/app/_landing/home-topics.tsx`).
-  The book's Explore chip keeps its random selection. Both share the same read.
+  On the web, Topics uses the larger cards from Scripture. The book's Explore chip and both native apps keep their compact cards. Both web shelves share the same read.
 - **Music**: its name with a chevron, the way to Music, as the Library's is; then up to twelve
   featured tracks, or the newest tracks if none are featured. Each has artwork (`FeaturedShelf`) that plays in the site's player. The sound waves sit behind the
   heading. Nothing published, no section.

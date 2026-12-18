@@ -319,8 +319,9 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     a verse that only a footnote or an appendix states, advice nobody asked for, an argument
     against a view nobody raised, the answer speaking as God, a report on its own sources, a
     hedge, and a manner that does not fit the reader. The judge reads the cited verses in
-    English and in the reader's translation, what the model searched for, and the rulings its
-    prompt handed it as already shown; the opening the prompts ask of a first reply is set aside
+    English and in the reader's translation, what the model searched for, and the practices its
+    prompt handed it as already shown (what stands between `<practices>` tags, or the numbered
+    rulings of a prompt written before them); the opening the prompts ask of a first reply is set aside
     and counted by code. Each answer's trace is kept: the last request its path sent to Claude,
     read off the wire, so the service is not changed to be tested. The cases are kept out of
     this repository, since a question a prompt was tuned on tests nothing: `--questions=<file>`
@@ -484,7 +485,12 @@ repository.
   verdict was then given again under it: more of its findings held against a second sheet, and
   the checks whose wording had not changed also read more leniently, 52 verdicts against 13. So
   a corrected brief moves more than the lines it rewrites, the kept answers are judged again
-  after every correction, and two runs are compared only under one brief.
+  after every correction, and two runs are compared only under one brief. The first draft run
+  showed a second way a measure moves with no answer behind it: the judge was handed a
+  prompt's practices only where they stood as numbered lines under one heading, the draft set
+  them out otherwise, and its own hours and units were counted against it. The practices are
+  named by `<practices>` tags now, and a run says how many answers it judged with nothing told
+  as already shown.
 - 2026-12-17: At the owner's request, a card never marks its whole verse: a mark draws the eye to a
   part among the rest. The `cards` prompt said so and answers did it regardless, so each platform
   leaves a phrase over three quarters of its verse unmarked, in saved chats as well.

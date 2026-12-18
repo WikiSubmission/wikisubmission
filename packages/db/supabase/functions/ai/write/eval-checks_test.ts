@@ -407,6 +407,17 @@ Deno.test("a trace is read from the last request and kept without signatures", (
   // The rulings a prompt hands over are read like a passage; a prompt without them gives none.
   assertEquals(read.given, rulings.replace("\n\n", "\n"));
   assertEquals(rulingsIn("You are SubmissionAI."), "");
+  // Tags name the practices whatever their lines look like, and win over a heading.
+  const tagged =
+    "The Contact Prayers. Their hours are Appendix 15's.\n- Dawn Prayer: 2 units.\n\nZakat: 2.5% of net income.";
+  assertEquals(
+    rulingsIn(
+      `The practices. These count as shown.\n\n<practices>\n${tagged}\n</practices>\n\nA closing line.`,
+    ),
+    tagged,
+  );
+  // The same lines with no tags and no numbered rulings hand a judge nothing.
+  assertEquals(rulingsIn(`The practices. These count as shown.\n\n${tagged}`), "");
   assertEquals(read.tools, [{ name: "read_verses", input: { chapter: 2, from: 255, to: 256 } }]);
   assertEquals(
     read.shown.map((s) => [s.n, s.kind]),

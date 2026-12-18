@@ -689,6 +689,7 @@ export async function writeEval(db: Db, options: EvalOptions) {
     });
     console.log(`${toJudge.length} answers to judge`);
     let refused = 0;
+    let toldNothing = 0;
     judgeFailed = await pool(
       toJudge,
       JUDGE_WIDTH,
@@ -702,6 +703,7 @@ export async function writeEval(db: Db, options: EvalOptions) {
         }
         // An answer written by an earlier run is judged from its kept trace.
         const read = readBy.get(item.id) ?? readOf(readTrace(await keptRequest(dir, c, item.id)));
+        if (!read.given) toldNothing++;
         let verdict: Verdict;
         try {
           verdict = await judge(c, row, read, texts, judgeModel, tally);
@@ -717,6 +719,11 @@ export async function writeEval(db: Db, options: EvalOptions) {
       ({ item }) => `judge ${item.id}`,
       tally,
     );
+    // A prompt whose practices the judge cannot find has its own figures counted against it.
+    if (toldNothing)
+      console.log(
+        `${toldNothing} answers were judged with nothing told as already shown: their system prompt names no practices, in <practices> tags or as numbered rulings.`,
+      );
   }
 
   const wanted = new Set(items.map((i) => i.id));

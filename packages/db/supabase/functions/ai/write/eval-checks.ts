@@ -457,10 +457,15 @@ export const communitySource = (s: AiSource): boolean =>
     (s.from === "newsletter" && afterJanuary1990(`${s.label} ${s.detail}`) === true));
 
 /**
- * The rulings a system prompt hands the model as already shown: the numbered lines under their
- * heading. They are read like a passage, so a judge is given them with what the model searched for.
+ * What a system prompt hands the model as already shown: what stands between its `<practices>`
+ * tags or, in a prompt written before them, the numbered lines under the rulings' heading. It is
+ * read like a passage, so a judge is given it with what the model searched for. A prompt that
+ * hands its practices over in any other form gives the judge nothing, and every figure taken
+ * from them then reads as unsupported.
  */
 export function rulingsIn(system: string): string {
+  const tagged = /<practices>\n?([\s\S]*?)\n?<\/practices>/.exec(system)?.[1].trim();
+  if (tagged) return tagged;
   const at = system.search(/^Rulings\b/m);
   if (at < 0) return "";
   const [heading = "", ...rest] = system.slice(at).split("\n");

@@ -15,18 +15,26 @@ import type { ReactNode } from "react";
 import { CoverImage } from "./cover-image";
 import "./group-directory.css";
 
-/** A live destination with a cover takes a full row. A row link has its own section. */
+/**
+ * A live destination with a cover takes a full row. A row link has its own section. `compact`
+ * sets an index of documents: shorter tiles, the name in `heading`, the foot in `caption`; `lg`
+ * gives a full-width page more to a row on a wide desk.
+ */
 export function GroupDirectory({
   group,
   foot,
   picture,
+  compact = false,
+  lg,
 }: {
   group: SiteGroup;
   picture?: (link: SiteLink) => Cover | undefined;
   foot?: (link: SiteLink) => ReactNode;
+  compact?: boolean;
+  lg?: 3 | 4;
 }) {
   return (
-    <Grid cols={2}>
+    <Grid cols={2} {...(lg ? { lg } : {})}>
       {group.links
         .filter((link) => isLive(link) && !link.row)
         .map((link, i) => {
@@ -47,7 +55,9 @@ export function GroupDirectory({
               className={
                 art
                   ? "directory-cover col-span-full aspect-tile flex-col md:aspect-auto md:justify-center"
-                  : "flex aspect-tile flex-col justify-between"
+                  : compact
+                    ? "directory-compact flex-col justify-between gap-md"
+                    : "flex aspect-tile flex-col justify-between"
               }
             >
               {art ? (
@@ -60,7 +70,7 @@ export function GroupDirectory({
               <VStack spacing="xs" className="relative min-w-0">
                 <Text
                   as="span"
-                  font={art ? "hero" : "title"}
+                  font={art ? "hero" : compact ? "heading" : "title"}
                   className={art ? "flex items-baseline" : "text-balance"}
                 >
                   {link.label}
@@ -74,7 +84,7 @@ export function GroupDirectory({
                 ) : null}
               </VStack>
               {below ? (
-                <Text as="span" font="label-sm" className="relative">
+                <Text as="span" font={compact ? "caption" : "label-sm"} className="relative">
                   {below}
                 </Text>
               ) : null}

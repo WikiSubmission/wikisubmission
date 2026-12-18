@@ -7,9 +7,10 @@ The website has a page for each group in the navigation. Update this file when t
 The Scripture heading names the Old, New, and Final Testament. The page opens the Quran, then offers SubmissionAI, the apps, and topics.
 Music is a group of one page, so its word in the navbar goes straight to `/music`.
 `/media`, the page it will share once the archive is built, redirects there for now (a 307).
-Nonprofit at `/nonprofit` shows everything in the group as large cards, each with a name and
-description, and adds when each document last changed and the organization's
-particulars. Donate and Contact are also listed in Nonprofit, after Bylaws, and then the policies
+Nonprofit at `/nonprofit` opens with Who we are, the site's mission (`site.mission`) as a lede and
+a line on who answers for the work, then everything in the group as compact cards, each with a
+name and description, and when each document last changed ("Updated Dec 16"). The particulars
+(status and EIN) stand in the footer, on Transparency and on Donate. Donate and Contact are also listed in Nonprofit, after Bylaws, and then the policies
 of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 
 ## Where it lives
@@ -43,7 +44,9 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
   (`TileField`), the tones taken in order so
   neighbors differ: the name in `title`, its description beneath, and an optional line at the foot. A
   planned link is not shown until it is live. Two columns from the narrow breakpoint, one on a
-  phone.
+  phone. `compact` sets an index of documents (Nonprofit, Donate's records): tiles as tall as
+  their words, the name in `heading`, the foot in `caption`; `lg` gives a full-width page four to
+  a row on a wide desk.
 - The navbar's group with a `home` links to it. Its chevron button opens the group's panel
   and moves focus to its first link (`docs/Features/navbar.md`). The phone's menu links the
   page from the group's heading.
@@ -62,6 +65,8 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, Nonprofit's cards are compact and its organization section
+  is gone; Who we are leads the page.
 - 2026-12-18: Apps joins the Quran and SubmissionAI in the first section. Topics follows in its own section.
 - 2026-12-16: At the owner's request, the navbar's Media is Music, straight to its page, and
   `/media` redirects there until the catalogue grows. The redirect is temporary, so no browser or

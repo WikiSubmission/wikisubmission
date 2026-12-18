@@ -1,10 +1,10 @@
 import { site } from "@ws/site";
-import { Fact, Facts, Page, PageHeader, Text, VStack } from "@ws/ui";
+import { Lede, Page, PageHeader, Text, VStack } from "@ws/ui";
 import { GroupDirectory } from "../../components/group-directory";
 import { BYLAWS } from "../../content/bylaws";
 import { LISTINGS, PRIVACY, TERMS } from "../../content/legal";
 import { TRANSPARENCY } from "../../content/transparency";
-import { longDay } from "../../lib/format";
+import { dayOf } from "../../lib/format";
 import { LEGAL_INDEX, LEGAL_LABEL, legalGroup } from "../../lib/legal";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
@@ -29,9 +29,14 @@ const UPDATED: Record<string, string> = {
   [site.bylaws]: BYLAWS.updated,
 };
 
+/** What follows the mission: what the work costs a reader, and who answers for it. */
+const STEWARDSHIP =
+  "Everything we make is free to use. No one owns the organization. A board directs it, and its records are public.";
+
 /**
- * Nonprofit's own page: each document as a large card, with when it last changed, then the
- * organization's particulars. It was the index at `/legal`, which redirects here.
+ * Nonprofit's own page: who the organization is, then each document as a compact card with when
+ * it last changed. The particulars (status, EIN) are on Transparency and Donate. It was the index
+ * at `/legal`, which redirects here.
  */
 export default function Nonprofit() {
   return (
@@ -41,26 +46,22 @@ export default function Nonprofit() {
     >
       <JsonLd page={meta} />
       <VStack spacing="xl">
+        <VStack as="section" spacing="sm" width="reading" aria-labelledby="who-we-are">
+          <Text as="h2" id="who-we-are" font="title">
+            Who we are
+          </Text>
+          <Lede width="reading">{site.mission}</Lede>
+          <Text color="secondary">{STEWARDSHIP}</Text>
+        </VStack>
         <GroupDirectory
           group={legalGroup}
+          compact
+          lg={4}
           foot={(link) => {
             const updated = UPDATED[link.href];
-            return updated ? `Updated ${longDay(updated)}` : null;
+            return updated ? `Updated ${dayOf(updated)}` : null;
           }}
         />
-        <VStack width="reading">
-          <Text as="h2" font="title">
-            The organization
-          </Text>
-          <Facts label="The organization">
-            <Fact name="Name">{site.name}</Fact>
-            <Fact name="Status">{site.legal.status}</Fact>
-            <Fact name="EIN">{site.legal.ein}</Fact>
-            <Fact name="Contact" href={`mailto:${site.contact}`}>
-              {site.contact}
-            </Fact>
-          </Facts>
-        </VStack>
       </VStack>
     </Page>
   );

@@ -29,3 +29,7 @@
     mask-image: linear-gradient(to right, transparent, black 32%);
   }
 }
+/* A compact tile keeps room between its words and its foot when the description is one line. */
+.directory-compact {
+  min-height: calc(var(--spacing-xl) * 4);
+}

@@ -361,7 +361,7 @@ const groups: SiteGroup[] = [
       {
         label: "Contact",
         href: site.contactPage,
-        description: "Email, Discord, and where else to find us.",
+        description: "Our email, and where else to find us.",
         status: "live",
       },
     ],

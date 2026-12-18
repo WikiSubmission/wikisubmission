@@ -5,9 +5,10 @@ it stale.
 
 ## What it is
 
-Two lists. Talk to us: the email address for anything private, then Discord. Elsewhere: the
-other social places in the order `socials` gives them, GitHub, YouTube and X, then the status
-page. `/support` redirects here
+Three lists. The ways to reach us, with no heading under the lede: the email address, then
+Discord, the informal way, never offered as the main one. Follow us: where we publish, GitHub,
+YouTube and X, in the order `socials` gives them. Status: the status page, which is not a way to
+reach us and so stands apart. `/support` redirects here
 (`apps/web/lib/redirects.ts`).
 
 ## Where it lives
@@ -20,13 +21,13 @@ page. `/support` redirects here
 
 ## How it works
 
-The meridians header with its lede, then each list under its heading as `Facts` in the reading
-column, as Donate sets its rows. The breadcrumbs open on
+The meridians header with its lede ("Write to us by email."), then each list as `Facts` in the
+reading column, as Donate sets its rows. The breadcrumbs open on
 Nonprofit, as every page of the group's does (`legalTrail` in `apps/web/lib/legal.ts`). Its
-description is one sentence naming the address and the places, read from `site.name` and
+description is one sentence naming the address and Discord, then where we publish, read from `site.name` and
 `site.contact`. The email row opens a new message and ends on the envelope and a button that copies the address
 (`CopyText` in `apps/web/components/copy-text.tsx`, shared with Donate's Zelle tag); the
-Status row opens the status page (`status.wikisubmission.org`) in a new tab and ends on the
+Services row under Status opens the status page (`status.wikisubmission.org`) in a new tab and ends on the
 up-right arrow; each
 social row opens the place in a new tab and ends on its mark and the up-right arrow. A social added
 to `socials` shows here and in the footer alike.
@@ -41,5 +42,7 @@ The Nonprofit menu, directory and section bar, the footer, the pages sitemap and
 
 ## Decisions
 
-- 2026-12-18: Discord stands beside the email under Talk to us, since the lede names both; the
-  places we publish and the status page follow under Elsewhere. The address copies from its row.
+- 2026-12-18: At the owner's request, email is the one way to write to us and leads alone, its
+  address copying from its row. Discord is informal, so it follows the email and the lede
+  and Nonprofit's card no longer name it. GitHub, YouTube and X are where we publish, under
+  Follow us, and the status page has its own group: neither is a way to reach us.

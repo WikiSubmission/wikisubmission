@@ -19,7 +19,7 @@ import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 const meta: PageMeta = {
   kind: "page",
   title: "Contact",
-  description: `Reach the ${site.name} nonprofit by email at ${site.contact}, on our Discord server, or on GitHub, YouTube, and X.`,
+  description: `Write to the ${site.name} nonprofit by email at ${site.contact} or on Discord, and follow its work on GitHub, YouTube, and X.`,
   path: site.contactPage,
   image: { kind: "page", p: "contact" },
   breadcrumbs: legalTrail("Contact", site.contactPage),
@@ -40,9 +40,9 @@ const where = (href: string) => {
   return url.host.replace(/^www\./, "") + url.pathname.replace(/\/$/, "");
 };
 
-/** Discord is where people talk to us, so it stands beside the email; the rest are where we publish. */
-const discord = socials.filter((s) => s.id === "discord");
-const elsewhere = socials.filter((s) => s.id !== "discord");
+/** Discord is informal, so it follows the email as the second way to reach us; the rest are where we publish. */
+const informal = socials.filter((s) => s.id === "discord");
+const published = socials.filter((s) => s.id !== "discord");
 
 /** A social place as a row that opens it in a new tab, ending on its mark and the arrow. */
 function SocialFact({ place }: { place: (typeof socials)[number] }) {
@@ -66,52 +66,50 @@ function SocialFact({ place }: { place: (typeof socials)[number] }) {
 
 /**
  * Every way to reach us, in the reading column as Donate sets its rows: the email, which copies
- * from its row, and Discord, the two ways to talk to us; then the places we publish from the site
- * map's socials, and whether the site is up. Each row ends on its mark and the arrow or the copy
- * button, a step clear of an address long enough to wrap.
+ * from its row, and Discord after it as the informal way; then, under Follow us, where we publish,
+ * from the site map's socials; then, under Status, whether the services are up. Each row ends on its mark and the arrow or the copy button, a step clear of an address long
+ * enough to wrap.
  */
 export default function Contact() {
   return (
-    <Page
-      header={
-        <PageHeader title="Contact" lede="Email us for anything private, or find us on Discord." />
-      }
-      backdrop="meridians"
-    >
+    <Page header={<PageHeader title="Contact" lede="Write to us by email." />} backdrop="meridians">
       <JsonLd page={meta} />
       <VStack spacing="xl" width="reading">
-        <VStack as="section" spacing="md" aria-labelledby="write">
-          <Text as="h2" id="write" font="heading">
-            Talk to us
+        <Facts label="Contact">
+          <Fact
+            name="Email"
+            href={`mailto:${site.contact}`}
+            accessory={
+              <HStack spacing="sm" className="ms-auto shrink-0 ps-sm">
+                <MailGlyph className="size-icon-sm" aria-hidden />
+                <CopyText text={site.contact} label="Copy the email address" />
+              </HStack>
+            }
+          >
+            {site.contact}
+          </Fact>
+          {informal.map((place) => (
+            <SocialFact key={place.id} place={place} />
+          ))}
+        </Facts>
+        <VStack as="section" spacing="md" aria-labelledby="follow">
+          <Text as="h2" id="follow" font="heading">
+            Follow us
           </Text>
-          <Facts label="Talk to us">
-            <Fact
-              name="Email"
-              href={`mailto:${site.contact}`}
-              accessory={
-                <HStack spacing="sm" className="ms-auto shrink-0 ps-sm">
-                  <MailGlyph className="size-icon-sm" aria-hidden />
-                  <CopyText text={site.contact} label="Copy the email address" />
-                </HStack>
-              }
-            >
-              {site.contact}
-            </Fact>
-            {discord.map((place) => (
+          <Facts label="Follow us">
+            {published.map((place) => (
               <SocialFact key={place.id} place={place} />
             ))}
           </Facts>
         </VStack>
-        <VStack as="section" spacing="md" aria-labelledby="elsewhere">
-          <Text as="h2" id="elsewhere" font="heading">
-            Elsewhere
+        {/* Whether the site, the app and SubmissionAI are up: not a way to reach us, so a group of its own. */}
+        <VStack as="section" spacing="md" aria-labelledby="status">
+          <Text as="h2" id="status" font="heading">
+            Status
           </Text>
-          <Facts label="Elsewhere">
-            {elsewhere.map((place) => (
-              <SocialFact key={place.id} place={place} />
-            ))}
+          <Facts label="Status">
             <Fact
-              name="Status"
+              name="Services"
               href={site.status}
               target="_blank"
               rel="noreferrer"

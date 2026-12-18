@@ -195,7 +195,8 @@ filters as they were (`docs/Features/page-sheet.md`).
     by name or email, narrowed by role and a second menu (Has permissions, New this week,
     Notifications off), ordered from its headings. The database finds, narrows, orders and
     counts (`member_directory`), and the role, the narrowing and the order are kept in the
-    address. Nothing is edited in a row. A row opens the member's card with their religion and
+    address. A row's app pills are the versions the apps write to the account, or, for a build
+    too old to, the version its latest device reported. Nothing is edited in a row. A row opens the member's card with their religion and
     community. Developers see app versions and the last recorded event beside those
     choices. Activity cards fit one, two or four across as the sheet widens. Profile and
     Permissions open directly below Activity. Permission history and Role changes start folded. Reading and
@@ -501,6 +502,8 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, the members list shows an app's version from the
+  member's latest device where the account holds none, so Android builds before 524 get a pill.
 - 2026-12-17: Supporting text moved below section titles so a count cannot separate
   the chevron from the words it opens. Chart notes moved inside the card so the reader
   can tell which graph they describe. See [Chart cards](#chart-cards) for the shared layout.

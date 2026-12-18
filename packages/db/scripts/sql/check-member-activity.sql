@@ -33,6 +33,13 @@ begin
     (other_id, 0, 'user', 'd', gen_random_uuid(), now() - interval '40 days');
   insert into public.reading_history(user_id, kind, ref, started_at, last_at, seconds) values
     (member_id, 'chapter', '2', now() - interval '2 hours', now() - interval '1 hour', 600);
+  -- Phones that reported a version only when they took notifications, as older builds did; the
+  -- other account's, both seen before its last question 40 days ago.
+  insert into public.notification_devices (user_id, kind, address, label, secret_hash, environment, app_version, seen_at)
+    values
+      (member_id, 'fcm', 'fcm-token-for-the-member-check-1', 'Pixel', '\x00', 'production', '1.0 (462)', now()),
+      (other_id, 'fcm', 'fcm-token-for-the-member-check-2', 'Pixel', '\x00', 'production', '0.9 (400)', now() - interval '50 days'),
+      (other_id, 'fcm', 'fcm-token-for-the-member-check-3', 'Pixel', '\x00', 'production', '1.0 (462)', now() - interval '45 days');
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', member_id, 'role', 'authenticated')::text, true);
@@ -98,7 +105,12 @@ begin
   if usage.app is distinct from '{"ios": "4.5", "android": "2.1"}'::jsonb then
     raise exception 'the directory misread the versions an account reported: %', usage.app;
   end if;
+  -- An account that reported nothing takes its latest device's version, the build left off.
   select * into usage from public.member_directory(other_id::text);
+  if usage.app is distinct from '{"android": "1.0"}'::jsonb then
+    raise exception 'the directory misread a device''s version: %', usage.app;
+  end if;
+  select * into usage from public.member_directory(developer_id::text);
   if usage.app <> '{}'::jsonb then raise exception 'the directory invented a version'; end if;
   select count(*) into n from public.member_directory('@check.local', 'developer');
   if n <> 1 then raise exception 'the directory did not keep to a role'; end if;

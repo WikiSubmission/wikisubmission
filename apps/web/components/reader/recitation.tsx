@@ -2,7 +2,7 @@
 
 import { markVerse } from "@ws/reader";
 import { designTokens } from "@ws/tokens";
-import { useToast } from "@ws/ui";
+import { Button, Sheet, VStack } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
 import { useRouter } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
 } from "react";
 import { UNRECORDED } from "../../content/quran";
 import { holdAudio, leftTooLong, takeAudio } from "../../lib/audio-focus";
+import { browserAuth } from "../../lib/auth/client";
 import {
   DEFAULT_RECITER,
   type Reciter,
@@ -24,7 +25,9 @@ import {
   recitedVerses,
   shortName,
 } from "../../lib/quran/recitations";
+import { missing, recordings } from "../../lib/quran/recordings";
 import { localStore } from "../../lib/storage";
+import { ReciterMenu } from "./reciter-menu";
 import { RecordedSheet } from "./recorded-sheet";
 
 /** Where a reader's reciter and repeat are kept between visits: conveniences of this browser alone. */
@@ -202,7 +205,17 @@ export function RecitationProvider({
   // While set, only these verses play: a recitation in progress heard without its gaps.
   const only = useRef<ReadonlyMap<number, readonly number[]> | null>(null);
   const [browsing, setBrowsing] = useState(false);
-  const { toast, show } = useToast();
+  const [gap, setGap] = useState<Place | null>(null);
+  const recorded = useMemo(
+    () =>
+      recordings(async (id) => {
+        const { data, error } = await browserAuth().rpc("quran_recorded", { p_reciter: id });
+        if (error) throw error;
+        return data;
+      }),
+    [],
+  );
+  const attempt = useRef(0);
   const router = useRouter();
   // Set when playing starts from a press, so the page glides to that verse whatever is in view.
   const started = useRef(false);
@@ -252,9 +265,15 @@ export function RecitationProvider({
     [versesOf, repeat, counts.length],
   );
 
+  useEffect(() => {
+    if (reciter?.in_progress) void recorded(reciter.id);
+  }, [reciter, recorded]);
+
   const load = useCallback(
     (place: Place | null) => {
       const player = audio.current;
+      const request = ++attempt.current;
+      setGap(null);
       at.current = place;
       setCurrent(place);
       setProgress(0);
@@ -267,13 +286,32 @@ export function RecitationProvider({
       }
       player.src = recitationUrl(backend, reciter.id, place.chapter, place.verse);
       takeAudio("recitation");
-      void player.play().catch(() => setPaused(true));
+      void player.play().catch(() => {
+        if (request === attempt.current) setPaused(true);
+      });
+      if (reciter.in_progress && !only.current) {
+        void recorded(reciter.id).then((rows) => {
+          if (
+            request !== attempt.current ||
+            audio.current !== player ||
+            player.paused ||
+            player.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA ||
+            !missing(rows, place)
+          )
+            return;
+          player.pause();
+          player.removeAttribute("src");
+          player.load();
+          setPaused(true);
+          setGap(place);
+        });
+      }
       // The verse after is fetched while this one plays, so the next begins without a wait.
       const next = neighbor(place, 1);
       if (next && ahead.current)
         ahead.current.src = recitationUrl(backend, reciter.id, next.chapter, next.verse);
     },
-    [backend, reciter, neighbor],
+    [backend, reciter, neighbor, recorded],
   );
 
   // One player for the frame, made in the browser.
@@ -307,14 +345,7 @@ export function RecitationProvider({
       const place = at.current;
       setPaused(true);
       if (!reciter?.in_progress || !place) return;
-      show(
-        UNRECORDED.verse(
-          shortName(reciter),
-          place.verse ? `${place.chapter}:${place.verse}` : UNRECORDED.basmalah,
-        ),
-        "plain",
-        { label: UNRECORDED.browse, onClick: () => setBrowsing(true) },
-      );
+      setGap(place);
     };
     player.addEventListener("timeupdate", onTime);
     player.addEventListener("play", onPlay);
@@ -328,7 +359,7 @@ export function RecitationProvider({
       player.removeEventListener("ended", onEnded);
       player.removeEventListener("error", onError);
     };
-  }, [load, neighbor, reciter, show]);
+  }, [load, neighbor, reciter]);
 
   const play = useCallback(
     (chapter: number, verse: number) => {
@@ -354,11 +385,13 @@ export function RecitationProvider({
   const toggle = useCallback(() => {
     const player = audio.current;
     if (!player || !at.current) return;
-    if (player.paused) {
+    if (!player.getAttribute("src") || player.error) {
+      load(at.current);
+    } else if (player.paused) {
       takeAudio("recitation");
       void player.play().catch(() => setPaused(true));
     } else player.pause();
-  }, []);
+  }, [load]);
   const step = useCallback(
     (by: 1 | -1) => {
       if (!at.current) return;
@@ -590,7 +623,35 @@ export function RecitationProvider({
   return (
     <RecitationContext.Provider value={value}>
       {children}
-      {toast}
+      {reciter && gap ? (
+        <Sheet
+          open
+          anchor="center"
+          title="Not recorded yet"
+          onClose={() => setGap(null)}
+          note={UNRECORDED.verse(
+            shortName(reciter),
+            gap.verse ? `${gap.chapter}:${gap.verse}` : UNRECORDED.basmalah,
+          )}
+        >
+          <VStack spacing="sm">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setGap(null);
+                setBrowsing(true);
+              }}
+            >
+              {UNRECORDED.browse}
+            </Button>
+            {reciters.length > 1 ? (
+              <ReciterMenu>
+                {({ toggle }) => <Button onClick={toggle}>Switch reciter</Button>}
+              </ReciterMenu>
+            ) : null}
+          </VStack>
+        </Sheet>
+      ) : null}
       {reciter?.in_progress ? (
         <RecordedSheet
           open={browsing}

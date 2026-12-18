@@ -7,9 +7,9 @@ import Foundation
 enum Recitation {
   /// Plays sura `chapter` from `verse` in the reciter the settings name. Verse 1 starts at the
   /// Basmalah where there is one, as the site's play button does.
-  static func play(_ chapter: Int, from verse: Int = 1, on player: Player) {
+  static func play(_ chapter: Int, from verse: Int = 1, includeOpening: Bool = true, on player: Player) {
     let items = items(for: chapter)
-    let start = verse == 1 && Catalog.shared.chapter(chapter)?.opensWithBasmalah == true
+    let start = includeOpening && verse == 1 && Catalog.shared.chapter(chapter)?.opensWithBasmalah == true
       ? 0 : items.firstIndex { $0.id == "\(chapter):\(verse)" } ?? 0
     sura = chapter
     player.play(items, from: start, then: following)
@@ -48,6 +48,21 @@ enum Recitation {
     try await Backend.client.rpc("quran_recorded", params: ["p_reciter": reciter]).execute().value
   }
 
+  private static var recent: (voice: String, expires: Date, rows: [Recorded])?
+
+  /// An unavailable list leaves playback alone. Browse All always reads afresh.
+  static func missing(_ key: VerseKey, reciter: String) async -> Bool {
+    let rows: [Recorded]
+    if let recent, recent.voice == reciter, recent.expires > Date() {
+      rows = recent.rows
+    } else {
+      guard let found = try? await recorded(reciter) else { return false }
+      rows = found
+      recent = (reciter, Date().addingTimeInterval(60), found)
+    }
+    return !rows.contains { $0.chapterNumber == key.chapter && $0.verses.contains(key.verse) }
+  }
+
   /// Plays only the verses recorded, from sura `chapter` (the first recorded where nil) on through
   /// every recorded sura after it, so a recitation in progress is heard without its gaps. Returns
   /// the verse it starts at, its sura's opening where that is the Basmalah, for the reader to open.
@@ -81,7 +96,8 @@ enum Recitation {
         id: key.description, title: "Verse \(key)", subtitle: voice,
         url: QuranAPI.recitation(key, reciter: reciter), album: "Sura \(chapter)",
         // The sura's cover is every one of its verses' artwork, as an album's is its tracks'.
-        artwork: Covers.url("sura-\(chapter)"), skipsWhenMissing: partial ? true : nil
+        artwork: Covers.url("sura-\(chapter)"), skipsWhenMissing: partial ? true : nil,
+        checkReciter: partial && only == nil ? reciter : nil
       )
     }
   }

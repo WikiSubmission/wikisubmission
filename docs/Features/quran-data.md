@@ -134,7 +134,10 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     correction reaches readers the same day.
   - A recitation can be **in progress** (`quran_reciters.in_progress`, a switch on its sheet): it
     may go live with at least one file instead of every verse, so a reciter can listen to it as
-    it grows. The player pauses at a verse with no file and says so, offering Browse all: a
+    it grows. The site and both apps check the recorded verses
+    as audio loads and keep the list for a minute. A gap pauses playback without waiting for an
+    audio error. Switch reciter starts the same verse in another voice, even verse 1 after a
+    separate opening. Browse all opens a
     sheet of every sura with any verse recorded and how many (`quran_recorded`, which answers
     for a published recitation alone, each verse once, the opening as verse 0 where the sura has
     one), with Play all and a row a sura, each playing only the

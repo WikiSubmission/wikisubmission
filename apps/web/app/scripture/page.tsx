@@ -32,23 +32,26 @@ export default async function Scripture() {
       <JsonLd page={meta} />
       <Bands>
         <Band index={0}>
-          {/* SubmissionAI stands with the Quran in the one section, where there is a chat. */}
           <VStack spacing="lg">
             <GroupDirectory
               group={group}
               picture={(link) => (link.href === "/quran" ? cover("introduction") : undefined)}
             />
             {aiConfigured ? <AskSection /> : null}
-          </VStack>
-        </Band>
-        <Band index={1}>
-          <VStack as="section" spacing="md" aria-labelledby="scripture-apps">
-            <ShelfName id="scripture-apps" href={site.apps} title="Apps" font="title" level="h2" />
-            <AppButtons />
+            <VStack as="section" spacing="md" aria-labelledby="scripture-apps">
+              <ShelfName
+                id="scripture-apps"
+                href={site.apps}
+                title="Apps"
+                font="title"
+                level="h2"
+              />
+              <AppButtons />
+            </VStack>
           </VStack>
         </Band>
         {subjects.length ? (
-          <Band index={2}>
+          <Band index={1}>
             <TopicShelf id="scripture-topics" title="Topics" subjects={subjects} />
           </Band>
         ) : null}

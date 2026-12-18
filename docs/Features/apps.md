@@ -16,7 +16,7 @@ app's Google Play page. The Discord button (`DiscordBotButton`), drawn in the An
   iPad and the iPhone at a sura (`ReadingDevices`).
 - `apps/web/lib/meta/card.tsx`: its link card (`apps`), the words beside the home hero's suite.
 - `packages/site/src/index.ts`: `site.apps`, `site.appStore`, `site.playStore` and `site.discordBot`; Apps is a `row`
-  link of the Scripture group, a line in the navbar's Scripture panel and a section of `/scripture`.
+  link of the Scripture group, a line in the navbar's Scripture panel and a link above the store buttons in the first section of `/scripture`.
 - `packages/ui/src/brand.tsx`: the Apple, Android and Discord marks.
 - `apps/web/components/android-button.tsx`: the Android button.
 

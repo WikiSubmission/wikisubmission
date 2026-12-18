@@ -12,11 +12,11 @@ import {
   TextLink,
   VStack,
 } from "@ws/ui";
+import { CopyText } from "../../components/copy-text";
 import { GroupDirectory } from "../../components/group-directory";
 import { legalGroup, legalTrail } from "../../lib/legal";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
-import { CopyTag } from "./copy-tag";
 
 const meta: PageMeta = {
   kind: "page",
@@ -109,23 +109,26 @@ export default function Donate() {
               <BrandGlyph key={p.brand} brand={p.brand} size="lg" color="tertiary" />
             ))}
           </HStack>
-          <Text font="caption">
-            WikiSubmission is a U.S. based 501(c)(3) nonprofit (EIN 39-4876245). Donations are fully
-            tax-deductible to the extent permitted by law.
-          </Text>
-          <Text font="caption">
-            Our financial statements are published{" "}
-            <TextLink href={site.transparency}>every month</TextLink> for transparency. Funds are
-            first dedicated to maintaining existing infrastructure and operations, with excess
-            towards active community needs. We want every dollar to count in the cause of God.
-          </Text>
-          <Text font="caption">
-            <strong>
-              Donations do not purchase, unlock, or provide any in‑app features or content.
-            </strong>{" "}
-            For questions, please write to{" "}
-            <TextLink href={`mailto:${site.contact}`}>{site.contact}</TextLink>.
-          </Text>
+          {/* The terms of a contribution, as one footnote under the marks. */}
+          <VStack spacing="sm">
+            <Text font="caption">
+              {site.name} is a U.S.-based {site.legal.status} (EIN {site.legal.ein}). Donations are
+              fully tax-deductible to the extent permitted by law.
+            </Text>
+            <Text font="caption">
+              Our financial statements are published{" "}
+              <TextLink href={site.transparency}>every month</TextLink>. Funds go first to
+              maintaining existing infrastructure and operations, and what remains to active
+              community needs. We want every dollar to count in the cause of God.
+            </Text>
+            <Text font="caption">
+              <strong>
+                Donations do not purchase, unlock, or provide any in‑app features or content.
+              </strong>{" "}
+              For questions, write to{" "}
+              <TextLink href={`mailto:${site.contact}`}>{site.contact}</TextLink>.
+            </Text>
+          </VStack>
         </VStack>
         <VStack as="section" spacing="md" aria-labelledby="elsewhere">
           <Text as="h2" id="elsewhere" font="heading">
@@ -154,7 +157,7 @@ export default function Donate() {
               accessory={
                 <HStack spacing="sm" className="ms-auto shrink-0 ps-sm">
                   <BrandGlyph brand="zelle" size="sm" />
-                  <CopyTag tag={ZELLE} label="Copy the Zelle tag" />
+                  <CopyText text={ZELLE} label="Copy the Zelle tag" />
                 </HStack>
               }
             >
@@ -165,9 +168,10 @@ export default function Donate() {
         {/* Where the contributions go, said by the records and the rules the nonprofit keeps. */}
         <VStack as="section" spacing="md" aria-labelledby="records">
           <Text as="h2" id="records" font="heading">
-            Public records and transparency
+            Public records
           </Text>
           <GroupDirectory
+            compact
             group={{
               ...legalGroup,
               links: legalGroup.links.filter(

@@ -3,8 +3,11 @@
 import { CheckGlyph, CopyGlyph, GlyphButton } from "@ws/ui";
 import { useState } from "react";
 
-/** Copies a tag to type into a bank's app; says so by the check in the accent for a moment. */
-export function CopyTag({ tag, label }: { tag: string; label: string }) {
+/**
+ * Copies a row's value, a tag to type into a bank's app or an address to paste into mail, at the
+ * row's trailing edge; says so by the check in the accent for a moment.
+ */
+export function CopyText({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <GlyphButton
@@ -12,12 +15,12 @@ export function CopyTag({ tag, label }: { tag: string; label: string }) {
       className="size-hit-xs"
       onClick={() =>
         void navigator.clipboard
-          .writeText(tag)
+          .writeText(text)
           .then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           })
-          // A browser that refuses the clipboard leaves the tag on the row to read.
+          // A browser that refuses the clipboard leaves the value on the row to read.
           .catch(() => {})
       }
     >

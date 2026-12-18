@@ -43,11 +43,13 @@ is `merchant.org.wikisubmission`, its payment processing certificate Stripe's.
 ## How it works
 
 The header titled Donate on the `lantern` backdrop, with a line on why as its lede, then one reading column: Your
-contribution, Other ways to contribute, then Transparency and Bylaws as the group pages' cards, each
-over the drifting pixels on its tone. Your contribution is two buttons that open Stripe in a new tab: Contribute monthly, the
+contribution, Other ways to contribute, then Public records, Transparency and Bylaws as the group
+pages' compact cards, each over the drifting pixels on its tone. Under the buttons and the payment
+marks, the status and EIN, the monthly statements and the line that a donation buys nothing in an
+app stand as one footnote, set close. Your contribution is two buttons that open Stripe in a new tab: Contribute monthly, the
 primary, and Contribute once. Other ways to contribute are rows that open PayPal and GoFundMe, each
 ending on its mark beside the up-right arrow, and Zelle's tag with its mark and a button that
-copies it, since Zelle is paid from a bank's app; a row that leads elsewhere ends on that arrow. The status and
+copies it (`CopyText`, shared with Contact's email), since Zelle is paid from a bank's app; a row that leads elsewhere ends on that arrow. The status and
 EIN stand in the footer, as on every page.
 
 Stripe's pages carry the amounts, the receipt and, for a monthly contribution, the subscription. Apple Pay
@@ -67,6 +69,8 @@ transparency page.
 
 ## Decisions
 
+- 2026-12-18: Records are compact cards under Public records, and the footnote's three lines are
+  set as one unit.
 - 2026-12-08: The app's thanks after a contribution is a section of its own, the amount and a
   short receipt, in place of a title and a sentence over an empty sheet. The site has no
   counterpart: Stripe's own page confirms a contribution made there.

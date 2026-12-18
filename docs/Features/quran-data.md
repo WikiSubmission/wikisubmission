@@ -329,8 +329,9 @@ recitation should take you to its verse.
   which hold each opening as verse 0, and to a verse 0 the chapters add for every sura but the
   first and the ninth, with `union all`, so verse 0 came back twice and a recitation in progress
   played from Browse all spoke the opening twice (the app queued it twice; the site's next verse
-  found the first 0 again). The audio was measured and holds it once. The database check now
-  keeps a verse 0 row of its own, as production's verses do and the sample's do not.
+  found the first 0 again). The audio was measured and holds it once. The database check adds a
+  verse 0 row of its own where the verses lack one: production's hold it and the sample's do
+  not, and the check runs over both, production's in a local snapshot and in the restore drill.
 - 2026-12-10: The notice page says an edition is set from the text kept at wikisubmission.org,
   the translation its translator's work and the typesetting WikiSubmission's. It no longer says
   the text is reproduced as published or without alteration, a claim the maintained text cannot

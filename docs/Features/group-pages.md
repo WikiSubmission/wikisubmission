@@ -4,7 +4,7 @@ The website has a page for each group in the navigation. Update this file when t
 
 ## What it is
 
-Scripture is a directory: it opens the Quran, then offers SubmissionAI, the apps, and passages by topic.
+The Scripture heading introduces the Quran translations and passages by topic. The page opens the Quran, then offers SubmissionAI, the apps, and topics.
 Music is a group of one page, so its word in the navbar goes straight to `/music`.
 `/media`, the page it will share once the archive is built, redirects there for now (a 307).
 Nonprofit at `/nonprofit` shows everything in the group as large cards, each with a name and
@@ -36,7 +36,7 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
   It draws from topics with published passages. The Topics heading opens the full directory.
   If no passages are available, the shelf stays hidden and the Quran remains available.
 - Each live destination gets one card with its name and description from the site map.
-  Reading shortcuts stay on the Quran page.
+  The description uses `subhead` below the title. Reading shortcuts stay on the Quran page.
 - A card with a painting takes the full row. The Quran uses the open book from its introduction.
   This directory is web only. Both phone apps have their own Quran navigation.
 - Other cards use a `TileLink` with pixels drifting behind the words

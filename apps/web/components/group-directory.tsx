@@ -68,7 +68,7 @@ export function GroupDirectory({
                   {link.external ? <ArrowOutGlyph className="ms-xs" /> : null}
                 </Text>
                 {link.description ? (
-                  <Text as="span" font={art ? "lead" : "subhead"}>
+                  <Text as="span" font="subhead">
                     {link.description}
                   </Text>
                 ) : null}

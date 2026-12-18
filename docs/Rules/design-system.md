@@ -8,8 +8,8 @@ Use the [review checklist](#screen-review) on the finished screen. The
 
 ## Inputs
 
-- Product: WikiSubmission. Open tools and creative works for the belief in God, in the
-  message of worldwide unity presented by Dr. Rashad Khalifa.
+- Product: WikiSubmission. Open tools and creative works that make the message of God freely
+  accessible and examinable.
 - Owner: WikiSubmission, a nonprofit.
 - Direction: Quiet library, chosen 2026-09-13 from three boards. The text is the object.
 - Identity in one line: "A quiet library for the message of God." Settled 2026-09-13 with the design handoff.

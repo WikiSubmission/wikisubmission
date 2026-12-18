@@ -62,10 +62,10 @@ const source = "https://github.com/WikiSubmission";
 export const site = {
   name: "WikiSubmission",
   mission:
-    "A nonprofit that keeps the message of God open to everyone through open-source apps, tools, and creative works, in the message of worldwide unity presented by Dr. Rashad Khalifa.",
+    "A nonprofit that makes the message of God freely accessible and examinable through open-source apps, tools, and creative works. It exists to empower the seeker, not to rule on the truth.",
   /** The one sentence under the wordmark wherever the organization introduces itself. */
   description:
-    "Faith-based nonprofit organization providing free and open-source technology, educational resources, and creative works in the cause of God.",
+    "A faith-based nonprofit building open-source technology, resources, and creative works that make the message of God freely accessible and examinable.",
   /** The home page's title and the default card's line. Under 60 characters. */
   tagline: "Scripture, prayer, and reflection",
   /**

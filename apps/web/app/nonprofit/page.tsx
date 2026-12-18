@@ -17,7 +17,7 @@ export const metadata = pageMeta(meta);
 
 /** The header's lede: who we are, what it costs a reader, and who answers for the work. */
 const WHO_WE_ARE =
-  "We keep the message of God open to everyone through open-source apps, tools, and creative works. Everything we make is free to use. No one owns the organization. A board directs it, and its records are public.";
+  "We make the message of God freely accessible and examinable through open-source apps, tools, and creative works. We present it with its sources, and you verify for yourself. No one owns the organization. A board directs it, and its records are public.";
 
 /**
  * Nonprofit's own page: who the organization is as the header's lede, then each document as a

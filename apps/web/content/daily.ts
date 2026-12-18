@@ -18,6 +18,8 @@ export const DAILY = {
   passage: "Passage",
   topic: "Topic",
   sura: (n: number, name: string | null) => (name ? `Sura ${n}, ${name}` : `Sura ${n}`),
+  /** The date button on the front's card, for a reader: "Calendar, Friday, December 18". */
+  calendar: (day: string) => `Calendar, ${day}`,
   study: "Learn",
   cards: "Flashcards",
   opensOn: (day: string) => `Opens on ${day}.`,

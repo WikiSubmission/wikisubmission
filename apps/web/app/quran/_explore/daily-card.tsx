@@ -1,7 +1,16 @@
 "use client";
 
 import { site } from "@ws/site";
-import { BookGlyph, Button, ButtonLink, focusRing, LinkElement, TabsGlyph, Text } from "@ws/ui";
+import {
+  BookGlyph,
+  Button,
+  ButtonLink,
+  CalendarGlyph,
+  focusRing,
+  LinkElement,
+  TabsGlyph,
+  Text,
+} from "@ws/ui";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { DayCover } from "../../../components/day-cover";
@@ -10,6 +19,7 @@ import { keyOf, passageLabel } from "../../../lib/daily";
 import { type DayDetail, dayDetail } from "../../../lib/daily/api";
 import { DECK_PARAM } from "../../../lib/daily/cards";
 import { localDay } from "../../../lib/daily/days";
+import { dayLabel } from "../../../lib/practices";
 
 /** The Learn sheet, loaded once Learn is pressed rather than with the front page. */
 const StudySheet = dynamic(() => import("../daily/_daily/study").then((m) => m.StudySheet));
@@ -50,6 +60,17 @@ export function DailyCard({ names }: { names: readonly string[] }) {
         // phone's below.
         sizes="(min-width: 1280px) 595px, (min-width: 768px) 50vw, 83vw" // tokens-allow: a responsive image hint for the browser, not a visual value
         label={day.title}
+        corner={
+          <ButtonLink
+            variant="glass"
+            size="small"
+            href={site.daily}
+            aria-label={DAILY.calendar(dayLabel(day.date))}
+          >
+            <CalendarGlyph />
+            {dayLabel(day.date, { month: "long", day: "numeric" })}
+          </ButtonLink>
+        }
       >
         <div className="day-cover-eyebrow">
           <span className="day-cover-pill bar-float">

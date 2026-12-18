@@ -22,6 +22,7 @@ export function DayCover({
   label,
   shade = true,
   mark,
+  corner,
   children,
 }: {
   /** The sura whose cover stands for the day. */
@@ -39,6 +40,8 @@ export function DayCover({
   shade?: boolean;
   /** A glyph at its top trailing corner. */
   mark?: ReactNode;
+  /** A control at its top trailing corner (the day, opening the calendar). */
+  corner?: ReactNode;
   children: ReactNode;
 }) {
   const picture = chapter ? cover("sura", chapter) : undefined;
@@ -61,6 +64,7 @@ export function DayCover({
           {mark}
         </span>
       ) : null}
+      {corner ? <div className="day-cover-corner">{corner}</div> : null}
       <div className="day-cover-body">{children}</div>
     </article>
   );

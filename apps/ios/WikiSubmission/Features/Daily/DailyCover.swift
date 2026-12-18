@@ -209,6 +209,18 @@ struct DailyCard: View {
     .padding(WSTokens.Space.md + WSTokens.Space.xs)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
     .background { DailyArt(chapter: day.chapter, seed: day.date, pixels: 1200, shade: .foot) }
+    // The day, at the top trailing corner: the way to the calendar, said as today's date.
+    .overlay(alignment: .topTrailing) {
+      Button {
+        Haptics.play(.open)
+        router.show(.daily())
+      } label: {
+        Label(DailyCalendar.format(day.date, .dateTime.month(.wide).day()), systemImage: "calendar").lineLimit(1)
+      }
+      .mediaAction(size: .small)
+      .accessibilityHint(Text("Opens the calendar"))
+      .padding(WSTokens.Space.md)
+    }
     .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
     .environment(\.colorScheme, .dark)
     .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))

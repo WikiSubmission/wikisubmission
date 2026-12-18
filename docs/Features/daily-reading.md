@@ -238,7 +238,9 @@ neither app calls them. Deleted with the account.
 - **The Quran front's card** is passive: the cover, Passage or Topic, the title and the passage,
   the whole card a link to the Daily reading. Learn (the Learn sheet, raised over the front
   itself), which leads, and Flashcards (`/quran/daily?cards`) in glass stand at its foot, each
-  only where the day has it. Nothing stands until the day is read; then the card fades in (`settle`, none under Reduce
+  only where the day has it. The day's date ("December 18") with a calendar glyph is a small
+  glass button at its top trailing corner, opening the Daily reading's calendar, on the site and
+  both apps. Nothing stands until the day is read; then the card fades in (`settle`, none under Reduce
   Motion), and a day not written shows no card.
 
 ## What it stores
@@ -253,6 +255,9 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, the front's card carries the day's date as a small button
+  at its top trailing corner, the way to the calendar. It opens the Daily reading, whose calendar
+  is the month on a desk and the strip with Month on a phone.
 - 2026-12-17: At the owner's request, the site's page takes the bar's width and margins
   (`data-sheet-wide`), so the day starts under the navbar's mark, and a verse's key in Learn and
   under a flashcard opens it in its sura in a new tab, leaving the sheet or deck as it was. The

@@ -36,6 +36,7 @@ import org.wikisubmission.android.features.quran.ChapterTone
 import org.wikisubmission.tokens.LocalDarkAppearance
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
+import java.time.format.DateTimeFormatter
 
 /** How a day's painting is shaded, so white words read on it. */
 enum class Shade { Foot, Both, None }
@@ -95,6 +96,8 @@ fun DailyCard(day: QuranDay, onOpen: () -> Unit, onLearn: () -> Unit, onCards: (
   CompositionLocalProvider(LocalDarkAppearance provides true) {
   Box(modifier.clip(shape).clickable(onClickLabel = stringResource(R.string.open_daily_reading), onClick = open)) {
     DailyArt(day, Modifier.matchParentSize())
+    // The day, at the top trailing corner: the way to the calendar, said as today's date.
+    MediaAction(shortDate(day.date), open, Modifier.align(Alignment.TopEnd).padding(WSTokens.Space.md), glyph = R.drawable.calendar_glyph, large = false)
     Column(
       Modifier.fillMaxSize().padding(WSTokens.Space.md + WSTokens.Space.xs),
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm, Alignment.Bottom),
@@ -122,6 +125,10 @@ fun DailyCard(day: QuranDay, onOpen: () -> Unit, onLearn: () -> Unit, onCards: (
     }
   }  }
 }
+
+/** "December 18". */
+private fun shortDate(day: String): String =
+  DailyCalendar.date(day)?.format(DateTimeFormatter.ofPattern("MMMM d", java.util.Locale.getDefault())) ?: day
 
 /** The clear capsule's white, as the media glass reads over a painting. */
 private const val CAPSULE = 0.2f

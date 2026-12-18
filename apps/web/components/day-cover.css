@@ -70,6 +70,14 @@
   display: flex;
   pointer-events: none;
 }
+/* A control in the same corner, above the link that covers the card. */
+.day-cover-corner {
+  position: absolute;
+  inset-block-start: var(--spacing-md);
+  inset-inline-end: var(--spacing-md);
+  z-index: var(--z-index-raised);
+  display: flex;
+}
 .day-cover-body {
   display: grid;
   gap: calc(var(--spacing-sm) + var(--spacing-hairline) * 4);

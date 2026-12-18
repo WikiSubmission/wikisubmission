@@ -1649,12 +1649,6 @@
   .document-para[data-opens]::first-line {
     font-variant-caps: small-caps;
   }
-  /* A section's number and name run into its first line in bold, in their own case with lining
-     figures, so a reader scanning the text finds each section by its lead. */
-  .document-runin {
-    font-weight: 600;
-    font-variant-numeric: lining-nums;
-  }
   /*
    * An appendix set plain: the interface's face in the voice's place, lining figures, left aligned
    * and unhyphenated, each paragraph a step from the last and none indented, with no small caps

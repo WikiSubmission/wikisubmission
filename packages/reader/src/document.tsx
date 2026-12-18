@@ -86,29 +86,22 @@ export function DocumentHeading({
 /**
  * Prose, justified and hyphenated, indented when it follows another paragraph. `opens` sets the
  * first line in small caps, as a section opens; `initial` drops that letter two lines, read once
- * by a screen reader; `runIn` sets a section's number and name into the first line; `cite` is a
+ * by a screen reader; `cite` is a
  * citation the paragraph closes with, beneath it on the trailing side.
  */
 export function DocumentParagraph({
   opens,
   initial,
-  runIn,
   cite,
   children,
 }: {
   opens?: boolean | undefined;
   initial?: string | undefined;
-  runIn?: ReactNode;
   cite?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <Text font="reading" className="document-para" data-opens={opens || undefined}>
-      {runIn ? (
-        <>
-          <span className="document-runin">{runIn}</span>{" "}
-        </>
-      ) : null}
       {initial ? (
         <>
           <span className="document-initial" aria-hidden>

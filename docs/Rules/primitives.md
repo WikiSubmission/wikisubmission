@@ -145,8 +145,8 @@ The words are SwiftUI's wherever SwiftUI has one.
   (`DocumentBody`) and the bylaws. **DocumentTitle** names it; each block is a **DocumentBlock**
   whose `shape` decides the room above it, so paragraphs run on. Inside a block:
   **DocumentHeading** (`level` heading, or subheading in small caps), **DocumentParagraph**
-  (justified, `opens` on a line of small caps, `initial` dropped two lines, `runIn` for a
-  section's number and name, `cite` beneath on the trailing side), **DocumentCaption**,
+  (justified, `opens` on a line of small caps, `initial` dropped two lines, `cite` beneath on
+  the trailing side), **DocumentCaption**,
   **DocumentSignature**, **DocumentDisplay**, **DocumentQuote**, **DocumentNote**,
   **DocumentDivider**, **DocumentList** with **DocumentItem** (a value at the end of a dotted
   leader), **DocumentTable** and **DocumentTotal**. They know no document's

@@ -33,7 +33,7 @@ import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
 /** The views through the gate, each its number in the shader (`JOURNEY`), as in the iOS app's. */
-enum class Scene { Entrance, Passage, Gallery, Horizon, Town, Signals }
+enum class Scene { Entrance, Passage, Gallery, Horizon, Town, Signals, Folds }
 
 /** Where the gate's view stands: at a scene, or on its way from one to the next. */
 @Stable
@@ -73,7 +73,8 @@ fun OnboardingBackdrop(journey: Journey, crossing: Boolean, modifier: Modifier =
   val door = remember { Animatable(if (still) 1f else 0f) }
   LaunchedEffect(Unit) { presence.animateTo(1f, tween(FORM, easing = smooth)) }
   LaunchedEffect(Unit) { door.animateTo(1f, tween(DOOR, delayMillis = DOOR_REST, easing = smooth)) }
-  val pace = if (!crossing && !journey.progress.isRunning) 1f else if (journey.to == Scene.Horizon) 1.25f else 2.5f
+  val gentle = journey.to == Scene.Horizon || journey.from == Scene.Folds || journey.to == Scene.Folds
+  val pace = if (!crossing && !journey.progress.isRunning) 1f else if (gentle) 1.25f else 2.5f
   val time = pacedTime(pace, ease = 2.5f, moving = !still, fps = 30)
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   Box(
@@ -125,9 +126,9 @@ private const val GAIN = 6.7f
 /**
  * The scenes of the iOS app's `onboardingJourney` (`Drawing.metal`), line for line: the door with
  * its seam of light, the passage behind it, a gallery of three tall panes, a shoreline at first
- * light, a town known by its windows, and lights sending out ripples. `route` is the scene left,
- * the scene entered, the blend between them and how far the door is open. Its SubmissionAI scene
- * is left out, since that consent is asked after the gate here.
+ * light, a town known by its windows, lights sending out ripples, and SubmissionAI's broad folds
+ * of light. `route` is the scene left, the scene entered, the blend between them and how far
+ * the door is open.
  */
 private const val JOURNEY = SCENES + """
 uniform float4 route;
@@ -270,7 +271,7 @@ float4 signalLights(float t, float2 p) {
   return float4(signals + centers * 0.67, centers * 0.36, signals * 0.75 + centers * 0.37, centers * 0.87);
 }
 
-float4 through(float t, float scene, float2 p, float opening, float scale) {
+float4 through(float t, float scene, float2 p, float2 v, float2 pixel, float opening, float scale) {
   float2 focus = float2(0.70, 0.65);
   float2 near = focus + (p - focus) * scale;
   if (scene < 0.5) return door(t, near, opening);
@@ -278,7 +279,9 @@ float4 through(float t, float scene, float2 p, float opening, float scale) {
   if (scene < 2.5) return gallery(t, near);
   if (scene < 3.5) return firstLight(t, (near - float2(0.62, 0.54)) * float2(0.84, 0.93), false);
   if (scene < 4.5) return town(t, near - float2(0.0, 0.12)) * exp(-sq((near.y - 0.57) / 0.39) - sq((near.x - 0.70) / 0.95));
-  return signalLights(t, near);
+  if (scene < 5.5) return signalLights(t, near);
+  float2 center = v * float2(0.67, 0.62);
+  return flourish(t, v, center + (pixel - center) * scale);
 }
 
 half4 main(float2 position) {
@@ -294,14 +297,14 @@ half4 main(float2 position) {
   float presence = look.y * mix(0.28, 0.69, trailing) * mix(0.55, 1.0, upper);
   float4 light;
   if (abs(from - to) < 0.5) {
-    light = through(t, to, p, route.w, 1.0);
+    light = through(t, to, p, view, pixel, route.w, 1.0);
   } else {
-    // Only the entrance moves close. The city comes in with little movement, so the light has
-    // time to merge before the new view takes shape.
-    bool softChange = abs(to - 3.0) < 0.5;
+    // Only the entrance moves close. The city and the folds come in with little movement, so the
+    // light has time to merge before the new view takes shape.
+    bool softChange = abs(to - 3.0) < 0.5 || abs(from - 6.0) < 0.5 || abs(to - 6.0) < 0.5;
     float approach = from < 0.5 && abs(to - 1.0) < 0.5 ? 0.94 : (softChange ? 0.035 : 0.12);
-    float4 before = through(t, from, p, route.w, exp(-progress * approach));
-    float4 after = through(t, to, p, route.w, mix(softChange ? 1.025 : 1.10, 1.0, progress));
+    float4 before = through(t, from, p, view, pixel, route.w, exp(-progress * approach));
+    float4 after = through(t, to, p, view, pixel, route.w, mix(softChange ? 1.025 : 1.10, 1.0, progress));
     float fromLight = smoothstep(0.10, 0.80, length(p - float2(0.70, 0.65)));
     float blend = softChange
       ? progress + 0.20 * progress * (1.0 - progress) * (1.0 - 2.0 * fromLight)

@@ -355,8 +355,8 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
         )
       }
     }
-    // SubmissionAI's choice, asked once the rooms show, as the iOS app's root asks it; it stays
-    // until a choice is made.
+    // SubmissionAI's choice, for one who passed over its stage in the onboarding or never saw it,
+    // asked once the rooms show, as the iOS app's root asks it; it stays until a choice is made.
     val aiPermission by app.aiConsent.permission.collectAsStateWithLifecycle()
     if (onboarded && !arriving && aiPermission.isEmpty()) AIConsentSheet(onClose = {}, held = true)
     // A notice of high priority rises once in a sheet, once the welcome and SubmissionAI's choice

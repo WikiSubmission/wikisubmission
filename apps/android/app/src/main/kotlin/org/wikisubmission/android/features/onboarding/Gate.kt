@@ -1,6 +1,7 @@
 package org.wikisubmission.android.features.onboarding
 
 import org.wikisubmission.android.features.practices.LocalPlaces
+import org.wikisubmission.android.features.assistant.AIConsentStep
 import org.wikisubmission.android.features.notifications.NotificationsStep
 
 import androidx.activity.compose.BackHandler
@@ -44,14 +45,15 @@ import org.wikisubmission.tokens.color
  * What stands before the app, as the iOS app's `GateView`: the onboarding, a sequence of stages.
  * On a first launch it sets the phone up, whoever is holding it: the welcome (a sign-in or a
  * guest), then for an account that has not given its religion the question; then the city, the
- * community for a Submitter who gave it (after the city, as on iOS), notifications, and Ready, a
+ * community for a Submitter who gave it (after the city, as on iOS), notifications, SubmissionAI's
+ * consent, and Ready, a
  * summary every path ends on. A sign-in made later, from Settings, puts in the account's stages alone. Between
  * stages the words fade out and each scene of the one backdrop gives way to the next
  * (`OnboardingBackdrop`); the welcome takes the passage once on the way in. Back passes over the stage in view, as Not now
  * and Skip do, except on the welcome, which is the way in. `finish` is called once the last
  * stage is done.
  *
- * Left out until their features come: the earlier app's step, the arrival and SubmissionAI
+ * Left out until their features come: the earlier app's step and the arrival
  * (`docs/Features/android-app.md`).
  */
 @Composable
@@ -106,7 +108,8 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
         asksCommunity = false
         move { if (firstRun) Stage.Notifications else null }
       }
-      Stage.Notifications -> move { Stage.Ready }
+      Stage.Notifications -> move { Stage.AI }
+      Stage.AI -> move { Stage.Ready }
       Stage.Ready -> move { null }
     }
   }
@@ -143,6 +146,7 @@ fun Gate(firstRun: Boolean, finish: () -> Unit) {
         Stage.Community -> CommunityStep(profile) { go(Stage.Community) }
         Stage.City -> CityStep { go(Stage.City) }
         Stage.Notifications -> NotificationsStep { go(Stage.Notifications) }
+        Stage.AI -> AIConsentStep { go(Stage.AI) }
         Stage.Ready -> ReadyStep { go(Stage.Ready) }
         null -> Box(Modifier.fillMaxSize())
       }
@@ -172,6 +176,7 @@ private enum class Stage(val scene: Scene) {
   Community(Scene.Town),
   City(Scene.Horizon),
   Notifications(Scene.Signals),
+  AI(Scene.Folds),
   // Ready ends in the room of tall panes the account's steps stand in.
   Ready(Scene.Gallery),
 }

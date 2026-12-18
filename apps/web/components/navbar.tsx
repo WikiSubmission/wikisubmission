@@ -383,7 +383,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                         className="items-baseline gap-xs"
                       >
                         {shown.label}
-                        <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+                        <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
                       </NavLink>
                     )}
                   </Text>

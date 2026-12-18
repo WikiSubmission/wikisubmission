@@ -73,7 +73,7 @@ function Heading({
             className="inline-flex items-baseline gap-xs rounded-control"
           >
             {title}
-            <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+            <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
           </NavLink>
         ) : (
           title
@@ -144,7 +144,7 @@ async function BookShelves({ ask = false }: { ask?: boolean }) {
           >
             {BOOK_SHORT}
             {/* At the heading's own scale, as the app's section headings draw it. */}
-            <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+            <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
           </NavLink>
         </Text>
         <ShelfChoice

@@ -34,7 +34,7 @@ export function ShelfRow({
           >
             {title}
             {/* At the heading's own scale, as the app's section headings draw it. */}
-            <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+            <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
           </NavLink>
         ) : (
           title

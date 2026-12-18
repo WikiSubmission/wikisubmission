@@ -27,7 +27,7 @@ export function ShelfName({
         className="inline-flex items-baseline gap-xs rounded-control"
       >
         {title}
-        <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+        <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
       </NavLink>
     </Text>
   );

@@ -37,7 +37,7 @@ export function FolderTitle({ folder }: { folder: PublicFolder }) {
       }}
     >
       {FOLDER_LABEL[folder]}
-      <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+      <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
     </NavLink>
   );
 }

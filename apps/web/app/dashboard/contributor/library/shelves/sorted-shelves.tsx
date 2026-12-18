@@ -119,7 +119,7 @@ export function SortedShelves({
                   className="items-baseline gap-xs"
                 >
                   {s.title}
-                  <ChevronGlyph color="tertiary" className="heading-chevron" aria-hidden />
+                  <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
                 </NavLink>
               </Text>
             </HStack>

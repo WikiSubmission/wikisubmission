@@ -7,6 +7,8 @@
  *
  * A rule stands once, in the article that owns it. Operating detail that is likely to change
  * belongs in a board policy, not here, and so does any duty the board could not keep every year.
+ * The text does not say that the law applies or that an act must be lawful: that binds without
+ * being written, and a hedge on every rule hides the rule.
  */
 
 export interface BylawSection {
@@ -77,13 +79,13 @@ export const BYLAWS: Bylaws = {
         },
         {
           number: "1.7",
-          title: "Law and limits",
-          text: "WikiSubmission acts under applicable law, its articles of incorporation, these bylaws, and board policies, in that order of authority, and nothing here authorizes unlawful conduct.\n\nIt does not participate or intervene in any political campaign for or against a candidate for public office, and it keeps any legislative activity within the limits the law sets for an exempt organization. People who serve it keep their civic freedoms when acting for themselves, and their personal views are not its positions.",
+          title: "Nonpartisanship",
+          text: "WikiSubmission does not participate or intervene in any political campaign for or against a candidate for public office. People who serve it keep their civic freedoms when acting for themselves, and their personal views are not its positions.",
         },
         {
           number: "1.8",
-          title: "Protection of this article",
-          text: "Article 1 may be amended only under Section 8.2. No policy, delegation, emergency action, contract, venture, merger, or interpretation may do indirectly what these bylaws prohibit directly.",
+          title: "Precedence",
+          text: "The articles of incorporation govern these bylaws, and these bylaws govern board policies. Article 1 may be amended only under Section 8.2. No policy, delegation, emergency action, contract, venture, merger, or interpretation may do indirectly what these bylaws prohibit directly.",
         },
       ],
     },
@@ -95,7 +97,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "2.1",
           title: "Governing body",
-          text: "WikiSubmission has no voting members. Its powers, property, and affairs are directed by or under the authority of the board of directors, subject to law, the articles of incorporation, and these bylaws. Contributors, advisers, donors, users, and supporters acquire no vote, ownership interest, or power to bind WikiSubmission through participation or support.",
+          text: "WikiSubmission has no voting members. Its powers, property, and affairs are directed by or under the authority of the board of directors. Contributors, advisers, donors, users, and supporters acquire no vote, ownership interest, or power to bind WikiSubmission through participation or support.",
         },
         {
           number: "2.2",
@@ -110,17 +112,17 @@ export const BYLAWS: Bylaws = {
         {
           number: "2.4",
           title: "Duties of a director",
-          text: "A director acts in good faith, with the care an ordinarily prudent person would use in a like position, and in a manner the director reasonably believes to be in the best interests of WikiSubmission and its mission. A director may rely in good faith on competent advice and reports, but the decision and the responsibility for it stay personal. Directors do not vote by proxy.\n\nWikiSubmission may name its directors and officers and disclose what law and accountability require, including material conflicts and any compensation it pays them. A director's home address, personal contact details, and unrelated private matters stay private.",
+          text: "A director acts in good faith, with the care an ordinarily prudent person would use in a like position, and in a manner the director reasonably believes to be in the best interests of WikiSubmission and its mission. A director may rely in good faith on competent advice and reports, but the decision and the responsibility for it stay personal. Directors do not vote by proxy.\n\nWikiSubmission may name its directors and officers and disclose their material conflicts and any compensation it pays them. A director's home address, personal contact details, and unrelated private matters stay private.",
         },
         {
           number: "2.5",
           title: "Resignation and vacancies",
-          text: "A director may resign by written notice. Absence, illness, or hardship does not by itself end a seat. The board first considers accommodation, leave, or an agreed transition.\n\nThe remaining directors fill a vacancy without unnecessary delay. A sole remaining director may act only as law permits and only to restore a functioning board. No relative, executor, employee, donor, or associate succeeds to a seat, and no private person acquires WikiSubmission's assets or governing rights because governance has lapsed.",
+          text: "A director may resign by written notice. Absence, illness, or hardship does not by itself end a seat. The board first considers accommodation, leave, or an agreed transition.\n\nThe remaining directors fill a vacancy without unnecessary delay. A sole remaining director may act only to restore a functioning board. No relative, executor, employee, donor, or associate succeeds to a seat, and no private person acquires WikiSubmission's assets or governing rights because governance has lapsed.",
         },
         {
           number: "2.6",
           title: "Removal",
-          text: "To the extent law permits, a director may be removed only for substantial cause as Section 7.1 describes it, or for prolonged inability to perform the essential duties of the seat, and only after fair process. The director receives written notice of the grounds and the proposed action at least twenty-one days before the decision, with a reasonable opportunity to respond. Where serious allegations are disputed, the board obtains an independent review of the facts before it decides.\n\nThe affected director does not vote. Removal requires the agreement of every other director, and of at least two. The board records the grounds, the effective date, and the transition.",
+          text: "A director may be removed only for substantial cause as Section 7.1 describes it, or for prolonged inability to perform the essential duties of the seat, and only after fair process. The director receives written notice of the grounds and the proposed action at least twenty-one days before the decision, with a reasonable opportunity to respond. Where serious allegations are disputed, the board obtains an independent review of the facts before it decides.\n\nThe affected director does not vote. Removal requires the agreement of every other director, and of at least two. The board records the grounds, the effective date, and the transition.",
         },
       ],
     },
@@ -137,7 +139,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "3.2",
           title: "Good faith and disagreement",
-          text: "Each director explains material concerns honestly, listens, and separates principled objection from preference and personal interest. No director may use control of money, credentials, infrastructure, information, or timing to pressure another, or use the agreement rule in bad faith to gain a personal benefit, shield misconduct, retaliate, or disable the organization.\n\nA proposal without full agreement is not approved, and no one may force approval because delay is inconvenient. The board then looks for the narrowest point of disagreement and considers revision, more evidence, a smaller or reversible step, or an impartial facilitator who advises and decides nothing.\n\nUntil the board agrees otherwise, what it last approved stays in force: directors and officers serve until their successors take office, and WikiSubmission may meet its ordinary and necessary expenses at the level of the last approved budget. A failure to agree excuses no legal duty and no continuing harm, which the board keeps working to resolve.",
+          text: "Each director explains material concerns honestly, listens, and separates principled objection from preference and personal interest. No director may use control of money, credentials, infrastructure, information, or timing to pressure another, or use the agreement rule in bad faith to gain a personal benefit, shield misconduct, retaliate, or disable the organization.\n\nA proposal without full agreement is not approved, and no one may force approval because delay is inconvenient. The board then looks for the narrowest point of disagreement and considers revision, more evidence, a smaller or reversible step, or an impartial facilitator who advises and decides nothing.\n\nUntil the board agrees otherwise, what it last approved stays in force: directors and officers serve until their successors take office, and WikiSubmission may meet its ordinary and necessary expenses at the level of the last approved budget. A failure to agree excuses no duty and no continuing harm, which the board keeps working to resolve.",
         },
         {
           number: "3.3",
@@ -152,7 +154,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "3.5",
           title: "Emergency action",
-          text: "When delay would create an imminent material risk to people, charitable assets, data, systems, legal compliance, or essential operations, a responsible officer may take the smallest necessary and reversible action to contain it, with a second authorized person's agreement when time allows, and promptly notifies every director. The board reviews the action as soon as practicable. A restriction ends when it is no longer needed or is replaced by an approved measure, and a temporary restriction on a person is not a finding against them.\n\nEmergency authority protects and does not legislate. It may not be used to settle an ordinary disagreement, remove a director, amend a governing document, dissolve the organization, or transfer its essential assets.",
+          text: "When delay would create an imminent material risk to people, charitable assets, data, systems, or essential operations, a responsible officer may take the smallest necessary and reversible action to contain it, with a second authorized person's agreement when time allows, and promptly notifies every director. The board reviews the action as soon as practicable. A restriction ends when it is no longer needed or is replaced by an approved measure, and a temporary restriction on a person is not a finding against them.\n\nEmergency authority protects and does not legislate. It may not be used to settle an ordinary disagreement, remove a director, amend a governing document, dissolve the organization, or transfer its essential assets.",
         },
       ],
     },
@@ -201,7 +203,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "5.4",
           title: "Donations",
-          text: "A donation buys no governing authority, religious influence, appointment, favorable publication, or say over the organization's conclusions. WikiSubmission honors the lawful restrictions it accepts, and may decline or return a gift whose conditions conflict with the mission, create private benefit, or compromise its independence.",
+          text: "A donation buys no governing authority, religious influence, appointment, favorable publication, or say over the organization's conclusions. WikiSubmission honors the restrictions it accepts, and may decline or return a gift whose conditions conflict with the mission, create private benefit, or compromise its independence.",
         },
         {
           number: "5.5",
@@ -211,7 +213,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "5.6",
           title: "Indemnification and insurance",
-          text: "To the extent law permits and its tax-exempt status allows, WikiSubmission indemnifies a current or former director or officer against liability and reasonable expenses incurred because of that service, where the person acted in good faith and in a manner reasonably believed to be in the organization's best interests. It does not indemnify conduct that was fraudulent, knowingly unlawful, or for improper personal benefit, and each request is decided as law requires by directors with no interest in the matter. The board may advance expenses against a written undertaking to repay them, and may purchase insurance for directors, officers, and volunteers.",
+          text: "WikiSubmission indemnifies a current or former director or officer against liability and reasonable expenses incurred because of that service, where the person acted in good faith and in a manner reasonably believed to be in the organization's best interests. It does not indemnify conduct that was fraudulent, knowingly unlawful, or for improper personal benefit, and each request is decided by directors with no interest in the matter. The board may advance expenses against a written undertaking to repay them, and may purchase insurance for directors, officers, and volunteers.",
         },
       ],
     },
@@ -250,12 +252,12 @@ export const BYLAWS: Bylaws = {
         {
           number: "7.1",
           title: "Concerns and fair review",
-          text: "Anyone may report suspected wrongdoing affecting WikiSubmission. A good-faith report is not misconduct even when it is not substantiated, and WikiSubmission prohibits retaliation against anyone for reporting in good faith, refusing an unlawful instruction, taking part honestly in a review, or contacting lawful authorities.\n\nNo one implicated in a complaint controls its review. Action rests on reasonably established facts, and the person affected receives notice of the allegations and a real opportunity to respond before a final decision.\n\nSubstantial cause is fraud, theft, material misuse of assets, deliberate falsification, serious harassment, retaliation, abuse of confidential information, sabotage, grave breach of fiduciary duty, repeated refusal to perform essential duties after notice, bad-faith use of the agreement rule as Section 3.2 describes it, or comparable misconduct. Sincere disagreement, criticism, a minority position, or the disfavor of an influential person is never cause.\n\nA board seat, an office, employment, a volunteer role, and technical access are distinct. Ending one does not end another without a separate decision.",
+          text: "Anyone may report suspected wrongdoing affecting WikiSubmission. A good-faith report is not misconduct even when it is not substantiated, and WikiSubmission prohibits retaliation against anyone for reporting in good faith, refusing an improper instruction, taking part honestly in a review, or contacting the authorities.\n\nNo one implicated in a complaint controls its review. Action rests on reasonably established facts, and the person affected receives notice of the allegations and a real opportunity to respond before a final decision.\n\nSubstantial cause is fraud, theft, material misuse of assets, deliberate falsification, serious harassment, retaliation, abuse of confidential information, sabotage, grave breach of fiduciary duty, repeated refusal to perform essential duties after notice, bad-faith use of the agreement rule as Section 3.2 describes it, or comparable misconduct. Sincere disagreement, criticism, a minority position, or the disfavor of an influential person is never cause.\n\nA board seat, an office, employment, a volunteer role, and technical access are distinct. Ending one does not end another without a separate decision.",
         },
         {
           number: "7.2",
           title: "Records and transparency",
-          text: "WikiSubmission keeps accurate minutes, resolutions, governing documents, accounts, material contracts, conflict disclosures, and every other record that law requires. Minutes record decisions, recusals, significant reservations, delegations, and emergency actions. No record relevant to an active complaint, investigation, audit, or legal dispute is destroyed.\n\nWikiSubmission publishes its current governing documents, its directors and principal officers, its legally required public filings, and meaningful information about its finances, including a financial summary at least once a year. Transparency yields only to legitimate privacy, security, legal privilege, and contractual confidentiality.",
+          text: "WikiSubmission keeps accurate minutes, resolutions, governing documents, accounts, material contracts, and conflict disclosures. Minutes record decisions, recusals, significant reservations, delegations, and emergency actions. No record relevant to an active complaint, investigation, audit, or legal dispute is destroyed.\n\nWikiSubmission publishes its current governing documents, its directors and principal officers, its public filings, and meaningful information about its finances, including a financial summary at least once a year. Transparency yields only to legitimate privacy, security, legal privilege, and contractual confidentiality.",
         },
         {
           number: "7.3",
@@ -272,7 +274,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "8.1",
           title: "Amendments",
-          text: "Any director may propose an amendment. Its full text and a written explanation reach every director at least thirty days before final action. Adoption requires the agreement of every director entitled to vote, at least three directors in office, and any further approval that law or the articles of incorporation require.",
+          text: "Any director may propose an amendment. Its full text and a written explanation reach every director at least thirty days before final action. Adoption requires the agreement of every director entitled to vote and at least three directors in office.",
         },
         {
           number: "8.2",
@@ -282,7 +284,7 @@ export const BYLAWS: Bylaws = {
         {
           number: "8.3",
           title: "Restructuring and dissolution",
-          text: "Creating voting membership, a merger, a transfer of all or substantially all assets, and voluntary dissolution each require the agreement of every director entitled to vote, at least three directors in office, and compliance with law and the articles of incorporation. None may be used to escape Article 1, enrich a private person, or place public religious resources under private control.\n\nOn dissolution, after lawful liabilities are paid or provided for and valid restrictions are honored, the remaining assets go, as the articles of incorporation and section 501(c)(3) require, to one or more qualifying organizations whose purposes are reasonably consistent with WikiSubmission's mission. None may be distributed for the private benefit of any person. Where lawful and practicable, the organization preserves public access to its works, archives, and openly licensed software.",
+          text: "Creating voting membership, a merger, a transfer of all or substantially all assets, and voluntary dissolution each require the agreement of every director entitled to vote and at least three directors in office. None may be used to escape Article 1, enrich a private person, or place public religious resources under private control.\n\nOn dissolution, after liabilities are paid and restrictions are honored, the remaining assets go to one or more organizations exempt under section 501(c)(3) whose purposes are consistent with WikiSubmission's mission. None may be distributed for the private benefit of any person. Where practicable, the organization preserves public access to its works, archives, and openly licensed software.",
         },
       ],
     },

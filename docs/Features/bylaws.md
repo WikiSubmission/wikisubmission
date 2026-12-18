@@ -90,7 +90,9 @@ the directors.
   is cause, and the recurring duties are one annual meeting's business in place of quarterly
   meetings and separate yearly reviews. Sections were renumbered: the policies are in 4.2, the
   meaning of cause in 7.1, the publishing of records in 7.2 (the Transparency page's link
-  follows), continuity in 7.3. Left to the directors and to counsel: the state law the
+  follows), continuity in 7.3. At the owner's request the text carries no hedge on legal
+  compliance ("to the extent law permits", "as law requires"): the law binds without being
+  cited, and Section 1.7 is Nonpartisanship again with precedence in 1.8. Left to the directors and to counsel: the state law the
   corporation is formed under, and the purpose clause against the filed articles.
 
 - 2026-12-16: the Nonprofit group's documents left `/legal` for the site's root, as its other

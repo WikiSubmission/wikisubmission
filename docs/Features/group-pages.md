@@ -4,7 +4,7 @@ The website has a page for each group in the navigation. Update this file when t
 
 ## What it is
 
-The Scripture heading mentions free access in several languages. The page opens the Quran, then offers SubmissionAI, the apps, and topics.
+The Scripture heading names the Old, New, and Final Testament. The page opens the Quran, then offers SubmissionAI, the apps, and topics.
 Music is a group of one page, so its word in the navbar goes straight to `/music`.
 `/media`, the page it will share once the archive is built, redirects there for now (a 307).
 Nonprofit at `/nonprofit` shows everything in the group as large cards, each with a name and

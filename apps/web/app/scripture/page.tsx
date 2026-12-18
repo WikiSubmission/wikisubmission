@@ -30,12 +30,7 @@ export default async function Scripture() {
   const subjects = drawSubjects(topics.filter((topic) => topic.passages > 0));
   return (
     <Page
-      header={
-        <PageHeader
-          title={group.label}
-          lede="Freely access the scriptures of God in several languages"
-        />
-      }
+      header={<PageHeader title={group.label} lede="Old, New, and Final Testament" />}
       backdrop="meridians"
     >
       <JsonLd page={meta} />

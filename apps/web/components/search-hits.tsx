@@ -20,6 +20,7 @@ import {
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ASK_ACTION } from "../content/assistant";
 import { TRY_AGAIN } from "../content/errors";
 import {
@@ -53,6 +54,7 @@ import {
   ResultFilterContext,
   ResultFilters,
   type ResultOrder,
+  useFiltersSlot,
   usePinnedFilters,
 } from "./result-filters";
 import { Hits } from "./search-hit";
@@ -425,6 +427,8 @@ export function StagedSearch({
   // The filters, pinned, and where a set chosen from past them lands.
   const { anchor, row, land } = usePinnedFilters();
   const page = surface === "page";
+  // On the site's page the filters stand in its header, under the query.
+  const slot = useFiltersSlot();
   const router = useRouter();
   // Scripture under Everything is every result in the Quran: choosing it searches the Quran
   // itself rather than showing the few Everything drew from it with a way on beneath, as the app.
@@ -555,7 +559,8 @@ export function StagedSearch({
         onOrder={setOrder}
         // Only the word search has a book order to offer.
         showOrder={found.some((t) => t.id === chosen)}
-        onBack={land}
+        // In the header they are the top of the page already; pinned, a set lands under the row.
+        {...(slot ? {} : { onBack: land })}
       />
     ) : null;
 
@@ -606,7 +611,14 @@ export function StagedSearch({
       {revealed ? null : <SearchingPlaces places={places} landed={done} />}
       {revealed ? (
         <>
-          {filters ? (
+          {filters && slot ? (
+            createPortal(
+              <nav aria-label="Show" className="flex items-center gap-xs">
+                {filters}
+              </nav>,
+              slot,
+            )
+          ) : filters ? (
             <>
               <div ref={anchor} className="results-anchor" />
               {/* Pinned, so another set is never a scroll back up away. */}

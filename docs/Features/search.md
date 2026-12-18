@@ -154,8 +154,9 @@ the conversation that follows draw on the same material.
   found something (Verses, Subtitles, Footnotes, Introduction and appendices), with the order at
   the trailing end. No count stands beside a filter and there is no All. Choosing a section
   searches it whole in place, its few from Best matches shown until the rest arrive; Scripture
-  opens the Quran's own search. The row stands over the results and the overview
-  and is pinned under the navbar on the page (`.results-bar`). A search with one set has no row.
+  opens the Quran's own search. On the site's page the row stands in the header, under the
+  query (`FiltersSlot`), and scrolls away with it; in the Quran's sheet it stands over the results
+  and the overview, pinned at the sheet's top (`.results-bar`). A search with one set has no row.
   A search narrowed to one sura, or with no AI service, shows the word search's own row without
   Best matches.
 - **One card.** Every result is the same card (`ResultItem`), read top down: what it is after
@@ -218,6 +219,9 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-17: At the owner's request, the results page's filters stand in its header under the
+  query, where they had been a pinned band of their own beneath it. They are no longer pinned on
+  the page; the Quran's sheet keeps its pinned row.
 - 2026-12-16: At the owner's request, a bar's search is a button that opens the site's search on
   that page, in place of a field in the bar that crowded the breadcrumb and dropped a list of its
   own. It replaced the Library's round button at the foot, the field in Communities and on a

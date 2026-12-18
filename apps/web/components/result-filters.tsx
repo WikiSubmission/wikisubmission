@@ -2,7 +2,7 @@
 
 import { topSheetBody } from "@ws/reader";
 import { CheckGlyph, Chip, Menu, Option, OptionList, Rail, SearchGlyph, SortGlyph } from "@ws/ui";
-import { createContext, useCallback, useRef, useState } from "react";
+import { createContext, useCallback, useEffect, useRef, useState } from "react";
 
 /** How a set of word matches is ordered: the closest first, or as they stand in the book. */
 export type ResultOrder = "relevance" | "verse";
@@ -48,6 +48,24 @@ export function usePinnedFilters() {
       at.scrollIntoView({ behavior: "instant", block: "start" });
   }, []);
   return { anchor, row, land };
+}
+
+/**
+ * Where a page's header holds the filters (`FiltersSlot`): the results draw them there, under the
+ * query, where the page has one, and pinned over themselves where it has none (the reader's sheet).
+ */
+const FILTERS_SLOT = "results-filters";
+
+/** The header's place for a search's filters; nothing while there are none. */
+export function FiltersSlot() {
+  return <div id={FILTERS_SLOT} className="empty:hidden" />;
+}
+
+/** The header's slot once the page is in, or null where the page has none. */
+export function useFiltersSlot(): HTMLElement | null {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById(FILTERS_SLOT)), []);
+  return slot;
 }
 
 /**

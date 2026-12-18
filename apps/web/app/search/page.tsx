@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { drawSubjects, SubjectGrid } from "../../components/book-shelves";
 import { Invitation } from "../../components/reader/invitation";
+import { FiltersSlot } from "../../components/result-filters";
 import { BeforeSearch } from "../../components/search-before";
 import { StagedSearch } from "../../components/search-hits";
 import { SearchResults } from "../../components/search-results";
@@ -139,26 +140,30 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
         // At least the screen's height, so the footer stays below while the search runs.
         className="min-h-svh pb-section-lg"
         header={
-          <PageHeader
-            size={query.length > LONG_QUERY ? "small" : "regular"}
-            title={
-              <>
-                <QueryTitle query={query} />
-                {scope === EVERYTHING ? null : (
-                  <>
-                    {" "}
-                    <Text
-                      as="span"
-                      font={query.length > LONG_QUERY ? "heading" : "hero"}
-                      color="secondary"
-                    >
-                      {sectionPlace(chosenScope)}
-                    </Text>
-                  </>
-                )}
-              </>
-            }
-          />
+          <VStack spacing="md">
+            <PageHeader
+              size={query.length > LONG_QUERY ? "small" : "regular"}
+              title={
+                <>
+                  <QueryTitle query={query} />
+                  {scope === EVERYTHING ? null : (
+                    <>
+                      {" "}
+                      <Text
+                        as="span"
+                        font={query.length > LONG_QUERY ? "heading" : "hero"}
+                        color="secondary"
+                      >
+                        {sectionPlace(chosenScope)}
+                      </Text>
+                    </>
+                  )}
+                </>
+              }
+            />
+            {/* The sets of results to choose among, once the search is in (`StagedSearch`). */}
+            <FiltersSlot />
+          </VStack>
         }
       >
         {libraryUnavailable ? (

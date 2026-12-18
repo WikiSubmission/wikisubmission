@@ -59,7 +59,7 @@ export const BYLAWS: Bylaws = {
           title: "Purpose",
           rule: "WikiSubmission's mission is to make the message of God freely accessible and examinable.",
           points: [
-            "It is a facilitator, not an arbiter of truth. It presents the message with its sources, and each person verifies and decides for themselves.",
+            "It exists to empower the seeker, not to rule on the truth. It presents the message with its sources, and each person verifies and decides for themselves.",
             "Its means are the infrastructure, tools, and resources, technical and creative, that put the message within a person's own reach.",
             "It is organized and operated exclusively for religious, educational, and charitable purposes within the meaning of section 501(c)(3) of the Internal Revenue Code.",
           ],

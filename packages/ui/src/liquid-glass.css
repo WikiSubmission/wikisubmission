@@ -114,7 +114,7 @@
     position: relative;
     isolation: isolate;
   }
-  .segmented > [role="radio"] {
+  .segmented > [data-segment] {
     position: relative;
   }
   .segment-chosen {
@@ -133,7 +133,7 @@
   .segmented[data-glass-moving] .segment-chosen {
     opacity: 0;
   }
-  .segmented[data-glass-traveling] > [role="radio"] {
+  .segmented[data-glass-traveling] > [data-segment] {
     color: var(--color-ink-2);
   }
 

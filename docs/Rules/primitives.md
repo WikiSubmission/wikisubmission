@@ -565,9 +565,9 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   label in the third ink (the first when chosen), as a Chip's does. It is never
   wider than what holds it (`min-w-0`, since a fieldset keeps its content's width otherwise): a set
   too long scrolls inside its capsule. Disabled, the set dims and takes no pointer, so nothing
-  changes on hover. Where its segments are buttons and all fit, the chosen fill lifts into clear
-  glass, travels to the new choice and can be dragged there (`segmented-lens.tsx`); a set of links
-  or one that scrolls changes in place. Check the resting selection with motion off.
+  changes on hover. Where all segments fit, the chosen fill lifts into clear
+  glass, travels to the new choice and can be dragged there (`segmented-lens.tsx`); links keep their addresses
+  and a set that scrolls changes in place. Check the resting selection with motion off.
   On the web, `.segmented[data-lens]` needs visible overflow above the track's scroll
   utility. Otherwise the browser scrolls to the enlarged canvas. Keep the overflow rule
   scoped to a fitting track. A genuinely long set still needs to scroll inside its capsule.

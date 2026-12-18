@@ -1,5 +1,6 @@
 import { Page, PageHeader, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
+import { AreaSentence } from "../../../../components/communities/fold-title";
 import {
   communityAreas,
   communityVicinities,
@@ -60,12 +61,13 @@ export default async function AreaPage({ params }: Params) {
   const here = all.filter((c) => c.area === area).sort(together);
   const title = areaTitle(area, areas);
   const meta = metaFor(area, areas);
+  const country = areaIsCountry(area, areas);
   return (
     <Page
       header={
         <VStack spacing="md" alignment="leading">
           <TrailBack path={areaHref(area)} />
-          <PageHeader title={title} ledeSpace />
+          <PageHeader title={title} lede={<AreaSentence communities={here} country={country} />} />
         </VStack>
       }
       backdrop="town"
@@ -77,7 +79,7 @@ export default async function AreaPage({ params }: Params) {
           tone={areaTone(area, areaOrder(areas))}
           label={title}
           vicinities={vicinities}
-          named={!areaIsCountry(area, areas)}
+          named={!country}
         />
         <CommunitiesNotice />
       </VStack>

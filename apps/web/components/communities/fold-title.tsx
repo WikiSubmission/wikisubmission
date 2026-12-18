@@ -1,27 +1,42 @@
-import { ChevronGlyph, cn, focusRing, Text, TextLink } from "@ws/ui";
+import { ChevronGlyph, cn, focusRing, Text, TextLink, Tooltip } from "@ws/ui";
 import type { ReactNode } from "react";
-import type { AreaSummary } from "../../lib/communities/summary";
+import type { PublicCommunity } from "../../lib/communities";
+import { areaSummary, placed } from "../../lib/communities/summary";
+import { countryName } from "../../lib/communities/time";
 
 /**
  * An area's sentence (`areaSummary`) as a page sets it: its words, with "N more", the communities
  * it does not name, a link to the area's own page where it has one.
  */
-export function AreaSentence({ summary, href }: { summary: AreaSummary | null; href?: string }) {
+export function AreaSentence({
+  communities,
+  country,
+  href,
+}: {
+  communities: readonly Pick<PublicCommunity, "name" | "country">[];
+  country: boolean;
+  href?: string;
+}) {
+  const summary = areaSummary(
+    communities.map((c) => (country ? c.name : placed(c.name, countryName(c.country)))),
+  );
   if (!summary) return null;
-  const more = `${summary.more} more`;
+  const { before, remaining } = summary;
+  if (!remaining.length) return before;
+  const more = `${remaining.length} more`;
+  const names = remaining.join(", ");
   return (
     <>
-      {summary.before}
-      {summary.more ? (
-        href ? (
-          <TextLink font="body" href={href}>
+      {before}
+      <Tooltip inline label={names}>
+        {href ? (
+          <TextLink font="body" href={href} aria-description={names} className="whitespace-nowrap">
             {more}
           </TextLink>
         ) : (
-          more
-        )
-      ) : null}
-      {summary.after}
+          <span className="whitespace-nowrap">{more}</span>
+        )}
+      </Tooltip>
     </>
   );
 }
@@ -76,7 +91,7 @@ export function FoldTitle({
   return (
     <div>
       {title}
-      <Text font="body" color="secondary" weight="light">
+      <Text as="div" font="body" color="secondary" weight="light">
         {summary}
       </Text>
     </div>

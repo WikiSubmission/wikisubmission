@@ -259,8 +259,10 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       mr.x = b.r ?? Math.min(b.w, b.h) / 2
       mx.v = my.v = mw.v = mh.v = mr.v = 0
     }
+    // LOCAL: Linked segments keep their native link role.
+    const optionSelector = '[role="radio"], [role="tab"], a[data-segment]'
     const options = () =>
-      [...root.querySelectorAll<HTMLElement>('[role="radio"], [role="tab"]')].map((el) => {
+      [...root.querySelectorAll<HTMLElement>(optionSelector)].map((el) => {
         const a = root.getBoundingClientRect()
         const b = el.getBoundingClientRect()
         return { el, x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: b.width, h: b.height }
@@ -616,8 +618,8 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     const onDown = (e: PointerEvent) => {
       byKey = false
       if (e.button !== 0 || finger !== -1 || reduced.matches || !target || !view.visible) return
-      const option = e.target instanceof Element ? e.target.closest('[role="radio"], [role="tab"]') : null
-      if (!option) return
+      const option = e.target instanceof Element ? e.target.closest(optionSelector) : null
+      if (!option || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
       clearTimeout(holdTimer)
       clearTimeout(graceTimer)
       // A new press ends glass that was on its way out.

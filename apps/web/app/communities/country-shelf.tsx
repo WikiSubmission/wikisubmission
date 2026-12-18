@@ -4,8 +4,7 @@ import { useId } from "react";
 import { CommunityTile } from "../../components/communities/community-tile";
 import { PlaceRow } from "../../components/communities/place-row";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
-import type { PublicCommunity, Vicinity } from "../../lib/communities";
-import { listedPlaces } from "../../lib/communities/vicinities";
+import type { ListedPlace } from "../../lib/communities/vicinities";
 
 /**
  * One row of places under an area, scrolling sideways. In a country's own area a row is a
@@ -17,18 +16,17 @@ import { listedPlaces } from "../../lib/communities/vicinities";
  */
 export function CountryShelf({
   name,
-  rows,
+  places,
   tone,
   titled = true,
   named = false,
   near,
   own,
-  vicinities,
   list = false,
 }: {
   /** What the row holds, by name: a country, or the area where the row is all of it. */
   name: string;
-  rows: PublicCommunity[];
+  places: readonly ListedPlace[];
   tone: GeometryTone;
   titled?: boolean;
   /** Each card says its country in place of its state, for an area of many countries. */
@@ -37,13 +35,10 @@ export function CountryShelf({
   near?: ReadonlySet<string> | undefined;
   /** The reader's own community, chosen on their profile, whose tile carries the check seal. */
   own?: string | null | undefined;
-  /** The wider places, under which the communities that name one stand as one tile. */
-  vicinities: readonly Vicinity[];
   /** The places as rows rather than a shelf of cards. */
   list?: boolean;
 }) {
   const id = useId();
-  const places = listedPlaces(rows, vicinities);
   return (
     <section {...(titled ? { "aria-labelledby": id } : { "aria-label": name })}>
       <VStack spacing="sm">

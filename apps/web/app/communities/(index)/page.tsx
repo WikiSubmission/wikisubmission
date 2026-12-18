@@ -76,7 +76,7 @@ export default async function Communities() {
         )}
         {/* The notice closes the last area's stripe, on its ground, rather than taking one of its
             own. */}
-        <Band index={Math.max(areas.length - 1, 0)} className="pt-0">
+        <Band index={areas.length} className="pt-0">
           <CommunitiesNotice />
         </Band>
       </Bands>

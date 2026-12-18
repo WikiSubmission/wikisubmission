@@ -136,7 +136,7 @@ Remove for a developer and Public page.
 `/communities` has two views, Physical and Online (`/communities/online`). On the site a
 Communities bar stands beneath the navbar on every Communities page (`CommunitiesBar` in
 `views.tsx`, set by the section's layout), as the Library's bar stands over its pages. On the two
-views it is the choice between them. Beneath them it is the way down to the page
+views the links share the home page's moving glass selection. Beneath them it is the way down to the page
 (`lib/communities/trail.ts`): an area under Communities, a vicinity under its area, a place under
 its area, its country where the area holds many (Europe, then Sweden, which has no page), and its
 vicinity where it shares one; each step back a link, the page last. It has the bar's whole room
@@ -154,6 +154,10 @@ as the list scrolls.
 
 ### Physical
 
+On the web, Recently listed comes first in both views of the physical directory. It shows up to
+eight places, newest first by the creation date of each published community. A vicinity takes
+one spot, ordered by its newest member. Edits leave the order alone. The apps still lead with areas.
+
 - An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
@@ -163,7 +167,9 @@ as the list scrolls.
   sentence in the body role, light, in the second ink says the area in plain words, open or folded: its first five communities by their
   own names, never a vicinity's, then how many more it has, as "Los Angeles, Orange County,
   Campbell, San Jose, Columbus and 7 more", with no full stop. The "7 more" is a link: on the site to the area's own page
-  (`areaHref`), in the apps to the area's full list. A country's own area
+  (`areaHref`), in the apps to the area's full list. On the web, hovering over the count
+  or focusing the link with the keyboard shows the remaining names in order. Escape closes the preview.
+  A country's own area
   does not say the country again; an area of many says each community's country in brackets, as
   "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)"
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
@@ -208,7 +214,8 @@ as the list scrolls.
   nearby community only where neither says (`countryNear`).
 - An area's page (`/communities/areas/<area>`) is every place in it as a grid (`PlaceGrid` in
   `area-grid.tsx`), found in the bar's search above, a 404 for an area that names nothing or
-  holds no place. The navbar's
+  holds no place. The subheading names the first five communities and counts the rest,
+  with the same preview as the directory. The navbar's
   Communities panel lists the areas that hold a community (`listedAreas`).
 
 A tile (`CommunityTile`, `VicinityTile`, `TilePills` in `apps/web/components/communities/`) takes

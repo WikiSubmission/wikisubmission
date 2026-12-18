@@ -4,15 +4,10 @@ const PLACES = 5;
 const listed = (words: string[]) =>
   words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : (words[0] ?? "");
 
-/**
- * An area's sentence in the parts a page sets: the words before the count of the rest, how many
- * more it has past those it names (none when it names them all), and the words after. The page
- * links "N more" to the area's own page.
- */
+/** The visible names and the remaining places shown when the reader hovers over the count. */
 export interface AreaSummary {
   before: string;
-  more: number;
-  after: string;
+  remaining: string[];
 }
 
 /** A community as an area of many countries names it: "Dubai (United Arab Emirates)". */
@@ -34,12 +29,11 @@ export function areaSummary(places: readonly string[]): AreaSummary | null {
   return names.length > PLACES
     ? {
         before: `${names.slice(0, PLACES).join(", ")} and `,
-        more: names.length - PLACES,
-        after: "",
+        remaining: names.slice(PLACES),
       }
-    : { before: listed(names), more: 0, after: "" };
+    : { before: listed(names), remaining: [] };
 }
 
 /** The sentence as plain words, for a reader's ear and the tests: "... and 8 more" */
 export const summaryWords = (s: AreaSummary) =>
-  `${s.before}${s.more ? `${s.more} more` : ""}${s.after}`;
+  `${s.before}${s.remaining.length ? `${s.remaining.length} more` : ""}`;

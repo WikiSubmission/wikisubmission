@@ -43,6 +43,14 @@ export function listedPlaces(
   return out;
 }
 
+/** A new listing brings its whole vicinity forward, without taking a second spot in the row. */
+export function recentlyListed(rows: readonly PublicCommunity[], vicinities: readonly Vicinity[]) {
+  const newest = [...rows].sort(
+    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || a.id.localeCompare(b.id),
+  );
+  return listedPlaces(newest, vicinities).slice(0, 8);
+}
+
 /**
  * The published communities of a vicinity as its own page lists them, or none where it holds
  * fewer than two: one place alone is opened itself, so a page of one tile is never made.

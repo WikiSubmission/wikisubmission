@@ -15,9 +15,9 @@ import {
   ownFirst,
 } from "../../lib/communities/near";
 import { usePlaceView } from "../../lib/communities/place-view";
-import { areaSummary, placed } from "../../lib/communities/summary";
 import { countryName } from "../../lib/communities/time";
 import { useHere } from "../../lib/communities/use-here";
+import { listedPlaces, recentlyListed } from "../../lib/communities/vicinities";
 import { CountryShelf } from "./country-shelf";
 
 /**
@@ -101,7 +101,7 @@ export function NearAreas({
       if (!next.delete(area)) next.add(area);
       return next;
     });
-  return ordered.map((g, index) => {
+  const regions = ordered.map((g, index) => {
     const open = !folded.has(g.area);
     const id = `area-${g.area || "elsewhere"}`;
     const countries = byCountry(g.rows, here, own, viewpoint.country);
@@ -110,7 +110,7 @@ export function NearAreas({
     return (
       // Each area a stripe of the page, alternating; the rows a small step under the title, close
       // as the app's regions keep theirs.
-      <Band key={g.area || "elsewhere"} index={index}>
+      <Band key={g.area || "elsewhere"} index={index + 1}>
         <VStack as="section" spacing="sm" aria-labelledby={`${id}-title`}>
           <FoldTitle
             id={`${id}-title`}
@@ -119,11 +119,8 @@ export function NearAreas({
             onToggle={() => fold(g.area)}
             summary={
               <AreaSentence
-                // Each community by its own name, never the vicinity a tile gathers it under. An
-                // area of many countries says each one's country in brackets; a country's own does not.
-                summary={areaSummary(
-                  shown.map((c) => (g.country ? c.name : placed(c.name, countryName(c.country)))),
-                )}
+                communities={shown}
+                country={g.country}
                 {...(g.area ? { href: areaHref(g.area) } : {})}
               />
             }
@@ -136,12 +133,11 @@ export function NearAreas({
                 <CountryShelf
                   key={country || "none"}
                   name={countryName(country) || "Elsewhere"}
-                  rows={rows}
+                  places={listedPlaces(rows, vicinities)}
                   tone={g.tone}
                   titled={countries.length > 1}
                   near={near}
                   own={own}
-                  vicinities={vicinities}
                   list={list}
                 />
               ))
@@ -149,13 +145,12 @@ export function NearAreas({
               // An area of many countries is one row, a country's places kept together in it.
               <CountryShelf
                 name={g.title}
-                rows={countries.flatMap(([, rows]) => rows)}
+                places={listedPlaces(shown, vicinities)}
                 tone={g.tone}
                 titled={false}
                 named
                 near={near}
                 own={own}
-                vicinities={vicinities}
                 list={list}
               />
             )}
@@ -164,4 +159,36 @@ export function NearAreas({
       </Band>
     );
   });
+
+  const recent = "Recently listed";
+  const open = !folded.has("recently-listed");
+  return (
+    <>
+      <Band index={0}>
+        <VStack as="section" spacing="sm" aria-labelledby="recently-listed-title">
+          <FoldTitle
+            id="recently-listed-title"
+            controls="recently-listed"
+            open={open}
+            onToggle={() => fold("recently-listed")}
+          >
+            {recent}
+          </FoldTitle>
+          <div id="recently-listed" hidden={!open}>
+            <CountryShelf
+              name={recent}
+              places={recentlyListed(all, vicinities)}
+              tone="indigo"
+              titled={false}
+              named
+              near={near}
+              own={own}
+              list={list}
+            />
+          </div>
+        </VStack>
+      </Band>
+      {regions}
+    </>
+  );
 }

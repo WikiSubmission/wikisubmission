@@ -29,10 +29,9 @@ test("an area with no place says nothing", () => {
   assert.equal(areaSummary([""]), null);
 });
 
-test("the rest are counted apart, so a page can link them", () => {
-  assert.deepEqual(areaSummary(["A", "B", "C", "D", "E", "F", "G"]), {
+test("the preview lists only the remaining names, once each and in order", () => {
+  assert.deepEqual(areaSummary(["A", "B", "C", "D", "E", "A", "F", "", "G", "F"]), {
     before: "A, B, C, D, E and ",
-    more: 2,
-    after: "",
+    remaining: ["F", "G"],
   });
 });

@@ -56,7 +56,7 @@ export function Segmented({ size = "regular", className, children, ...rest }: Se
       )}
       {...rest}
     >
-      {radios ? <SegmentedLens chosen={segments.findIndex((c) => c.props.selected)} /> : null}
+      <SegmentedLens chosen={segments.findIndex((c) => c.props.selected)} />
       {children}
     </fieldset>
   );
@@ -136,6 +136,7 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
   return (
     <Tag
       {...rest}
+      data-segment=""
       {...(button
         ? {
             type: "button",
@@ -151,17 +152,17 @@ export function SegmentedItem<T extends ElementType = typeof LinkElement>({
       {...(!button && selected ? { "aria-current": "page" } : {})}
       className={cn(
         "text-label-sm inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-pill border border-transparent min-w-hit px-control-x-sm [[data-size=large]>&]:px-control-x",
-        selected ? cn(!button && "card-surface", "text-ink-1") : "text-ink-2/80 hover:text-ink-1",
+        selected ? "text-ink-1" : "text-ink-2/80 hover:text-ink-1",
         (icon !== undefined || count !== undefined) && "gap-xs",
         focusRing,
         className,
       )}
     >
-      {/* A radio's chosen fill is a layer of its own, which the lens lifts away and sets down again. */}
-      {button && selected ? (
+      {/* The chosen fill is a layer of its own, which the lens lifts away and sets down again. */}
+      {selected ? (
         <span aria-hidden data-glass-highlight="" className="segment-chosen card-surface" />
       ) : null}
-      {button ? <span className="segment-words">{words}</span> : words}
+      <span className="segment-words">{words}</span>
     </Tag>
   );
 }

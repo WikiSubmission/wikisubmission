@@ -73,8 +73,7 @@
   .segmented.bar-float {
     background-color: color-mix(in srgb, var(--color-bar-float) 42%, var(--color-fill-2));
   }
-  .segmented .segment-chosen,
-  .segmented > [aria-current="page"] {
+  .segmented .segment-chosen {
     background-color: var(--color-glass-rim);
     --card-lift: 20%;
   }

@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import type { PublicCommunity, Vicinity } from "./index.ts";
 import {
   listedPlaces,
+  recentlyListed,
   VICINITY_ID,
   vicinityId,
   vicinityMembers,
@@ -22,6 +23,20 @@ const shape = (rows: PublicCommunity[], vicinities: Vicinity[] = [GTA]) =>
   );
 
 describe("communities read together under a vicinity", () => {
+  test("recent listings rank distinct places by creation date and leave the directory in order", () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({
+      ...place(String(i), i === 0 || i === 9 ? GTA.id : ""),
+      created_at: new Date(i * 1000).toISOString(),
+      updated_at: new Date((10 - i) * 1000).toISOString(),
+    }));
+    const recent = recentlyListed(rows, [GTA]);
+    assert.deepEqual(
+      recent.map((p) => (p.kind === "community" ? p.community.id : p.members.map((m) => m.id))),
+      [["9", "0"], "8", "7", "6", "5", "4", "3", "2"],
+    );
+    assert.equal(rows[0]?.id, "0");
+  });
+
   test("those naming one vicinity are one entry, where the first of them stood", () => {
     assert.deepEqual(
       shape([place("dallas"), place("toronto", GTA.id), place("ny"), place("vaughan", GTA.id)]),

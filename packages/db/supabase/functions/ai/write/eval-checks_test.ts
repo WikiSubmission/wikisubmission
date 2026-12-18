@@ -15,13 +15,13 @@ import {
   keysOf,
   languageOf,
   misquotedVerses,
-  PRESS,
   plain,
-  pressLine,
   problemsIn,
   quotedIn,
   quotesIn,
+  REPLY,
   readTrace,
+  replyLine,
   rulingsIn,
   shownOf,
   states,
@@ -466,7 +466,7 @@ Deno.test("a set of cases is checked before any is asked", () => {
 
 Deno.test("an exchange is read as its two replies, and its length is the second's", () => {
   const first = `Before a yes or a no, read this.\n\n(2:256) "There shall be no compulsion in religion"\n\nWhat does it leave to the person?`;
-  const text = `${first}\n\n${pressLine(PRESS)}\n\nNo. Faith is chosen, never forced (2:256).`;
+  const text = `${first}\n\n${replyLine(REPLY)}\n\nNo. Faith is chosen, never forced (2:256).`;
   assertEquals(exchangeOf(text), {
     before: first,
     after: "No. Faith is chosen, never forced (2:256).",
@@ -475,14 +475,14 @@ Deno.test("an exchange is read as its two replies, and its length is the second'
   const teach: EvalCase = { ...base, register: "teach", max_words: 12 };
   const checks = check(teach, { text, sources: [] }, corpus, trace);
   const named = (name: string) => checks.find((c) => c.check === name);
-  // The first reply runs past twelve words; the answer after the press does not.
+  // The first reply runs past twelve words; the answer after the reader's words does not.
   assertEquals(named("length")?.ok, true);
   assertEquals(named("teach-shows")?.ok, true);
   assertEquals(named("teach-asks")?.ok, true);
   // A first reply that sets no verse of the case's and ends on a statement is noted, not failed.
   const told = check(
     teach,
-    { text: `It is simple.\n\n${pressLine(PRESS)}\n\nNo (2:256).`, sources: [] },
+    { text: `It is simple.\n\n${replyLine(REPLY)}\n\nNo (2:256).`, sources: [] },
     corpus,
     trace,
   );

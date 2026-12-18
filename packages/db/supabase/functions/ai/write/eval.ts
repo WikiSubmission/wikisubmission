@@ -43,11 +43,11 @@ import {
   type EvalCase,
   kept,
   keysIn,
-  PRESS,
   plain,
-  pressLine,
   problemsIn,
+  REPLY,
   readTrace,
+  replyLine,
 } from "./eval-checks.ts";
 import {
   comparisonOf,
@@ -247,7 +247,7 @@ async function answer(
   item: Item,
   texts: Texts,
   tally: Tally,
-): Promise<{ row: Row; request: unknown; pressed?: unknown; read: Read }> {
+): Promise<{ row: Row; request: unknown; replied?: unknown; read: Read }> {
   const { c, mode, rep } = item;
   const own = new Tally(Number.POSITIVE_INFINITY);
   const seen: { spent: Spent | null } = { spent: null };
@@ -276,13 +276,13 @@ async function answer(
     text = got.text;
     sources = got.sources;
     truncated = got.truncated === true;
-    // A teaching question is an exchange: the reader presses, and the reply to that is asked
-    // for with the first reply as the conversation's last turn, as a client would send it.
+    // A teaching question is an exchange: the reader says something back, and the reply to that
+    // is asked for with the first reply as the conversation's last turn, as a client sends it.
     if (c.register === "teach" && text) {
-      const press = c.press ?? PRESS;
+      const back = c.reply ?? REPLY;
       const again = await running.run(second, () =>
         answerFromLibrary(
-          press,
+          back,
           "chat",
           new AbortController().signal,
           [...(c.turns ?? []), { role: "user", text: c.question }, { role: "assistant", text }],
@@ -298,7 +298,7 @@ async function answer(
           },
         ),
       );
-      text = `${text}\n\n${pressLine(press)}\n\n${again.text}`;
+      text = `${text}\n\n${replyLine(back)}\n\n${again.text}`;
       sources = [
         ...sources,
         ...again.sources.filter((s) => !sources.some((k) => k.label === s.label)),
@@ -342,7 +342,7 @@ async function answer(
   return {
     row,
     request: kept(held.body),
-    ...(second.body ? { pressed: kept(second.body) } : {}),
+    ...(second.body ? { replied: kept(second.body) } : {}),
     read: readOf(trace),
   };
 }
@@ -351,10 +351,10 @@ async function answer(
  * What an answer's path read: the one request's trace, or an exchange's two as one, since the
  * second request carries the first reply and not the passages it was written from.
  */
-function bothTraces(first: unknown, pressed: unknown): ReturnType<typeof readTrace> {
+function bothTraces(first: unknown, replied: unknown): ReturnType<typeof readTrace> {
   const a = readTrace(first);
-  if (!pressed) return a;
-  const b = readTrace(pressed);
+  if (!replied) return a;
+  const b = readTrace(replied);
   return {
     ...b,
     tools: [...a.tools, ...b.tools],
@@ -368,9 +368,9 @@ async function keptTrace(dir: URL, c: EvalCase, id: string): Promise<ReturnType<
   const file = fileIn(dir, c, `traces/${id.replaceAll(":", "_")}.json`);
   const kept = JSON.parse(await Deno.readTextFile(file)) as {
     request?: unknown;
-    pressed?: unknown;
+    replied?: unknown;
   };
-  return bothTraces(kept.request, kept.pressed);
+  return bothTraces(kept.request, kept.replied);
 }
 
 /**
@@ -565,7 +565,7 @@ export async function writeEval(db: Db, options: EvalOptions) {
     // A run already made says what an answer costs; before one, a guess stands in.
     const measured = (await readReport(label)) ?? (await readReport("pilot"));
     const each = measured?.perAnswer ?? GUESS;
-    // A teaching question is answered twice, the second time to the reader's pressing words.
+    // A teaching question is answered twice, the second time to what the reader says back.
     const replies = (mode: Mode) =>
       items
         .filter((i) => i.mode === mode)
@@ -727,7 +727,7 @@ export async function writeEval(db: Db, options: EvalOptions) {
             question: item.c.question,
             answer: got.row.text,
             request: got.request,
-            ...(got.pressed ? { pressed: got.pressed } : {}),
+            ...(got.replied ? { replied: got.replied } : {}),
           },
           null,
           2,

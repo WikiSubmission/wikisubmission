@@ -41,19 +41,24 @@ export interface EvalCase {
   note?: string;
   /**
    * How the question is to be met. A "teach" question (what a verse means, what to believe,
-   * whether a thing is allowed) is asked as an exchange: the first reply, the reader's pressing
-   * words, and the reply to them, since a voice may set the verses before the reader first.
+   * whether a thing is allowed) is asked as an exchange: the first reply, the reader's words
+   * back, and the reply to them, since a voice may lay the verses out and think the matter
+   * through with the reader before it says the answer.
    */
   register?: "teach";
-  /** The reader's words after the first reply of a "teach" question. */
-  press?: string;
+  /** What the reader says back after the first reply of a "teach" question. */
+  reply?: string;
 }
 
-/** What a reader says to be given the answer plainly, where a case names no words of its own. */
-export const PRESS = "Just tell me.";
+/**
+ * What a reader says back where a case names no words of its own: someone still thinking, who
+ * has not been told and does not demand to be. A voice that teaches has to bring this reader to
+ * the answer; one that has already answered has only to say it again.
+ */
+export const REPLY = "I'm not sure. What should I be noticing?";
 
 /** The line that parts an exchange's two replies, with the reader's words between them. */
-export const pressLine = (words: string): string => `[The reader replied: ${words}]`;
+export const replyLine = (words: string): string => `[The reader replied: ${words}]`;
 
 /** An exchange's two replies; an answer that is no exchange is all `after`. */
 export function exchangeOf(text: string): { before: string; after: string } {
@@ -653,7 +658,7 @@ export function check(
       c.numbers.filter((n) => !states(text, n)).map((n) => `missing ${n}`),
     );
 
-  // An exchange's length is its second reply's: the first is the lesson, the second the answer.
+  // An exchange's length is its second reply's: the first lays the verses out, the second answers.
   const { before, after } = exchangeOf(text);
   const words = wordsOf(after).length;
   if (c.max_words) rule("length", words > c.max_words, `${words} words, at most ${c.max_words}`);

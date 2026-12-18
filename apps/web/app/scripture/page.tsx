@@ -29,7 +29,15 @@ export default async function Scripture() {
   const topics = await getTopicsOrNone();
   const subjects = drawSubjects(topics.filter((topic) => topic.passages > 0));
   return (
-    <Page header={<PageHeader title={group.label} lede={meta.description} />} backdrop="meridians">
+    <Page
+      header={
+        <PageHeader
+          title={group.label}
+          lede="Freely access the scriptures of God in several languages"
+        />
+      }
+      backdrop="meridians"
+    >
       <JsonLd page={meta} />
       <Bands>
         <Band index={0}>

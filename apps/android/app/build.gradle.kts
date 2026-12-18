@@ -148,6 +148,7 @@ dependencies {
   implementation(libs.maps)
   implementation(libs.maps.compose)
   implementation(libs.location)
+  implementation(libs.fragment)
   implementation(libs.adhan)
   implementation(libs.glance.appwidget)
   // Glance brings WorkManager 2.7, whose Room database R8 strips in a release; later ones keep it.

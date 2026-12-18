@@ -17,6 +17,8 @@ location = "21.4.0"
 adhan = "1.2.1"
 glance = "1.2.0"
 work = "2.10.5"
+# Google's maps and location libraries still ask for fragment 1.1.0, which Play flags as outdated.
+fragment = "1.9.2"
 firebase-messaging = "26.0.3"
 junit = "4.13.2"
 
@@ -43,6 +45,7 @@ maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = 
 location = { module = "com.google.android.gms:play-services-location", version.ref = "location" }
 adhan = { module = "com.batoulapps.adhan:adhan", version.ref = "adhan" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
+fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 junit = { module = "junit:junit", version.ref = "junit" }

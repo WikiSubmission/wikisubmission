@@ -228,7 +228,7 @@ fun DailyScreen(
         held != null ->
           DailyCover(
             held,
-            kind = listOfNotNull(stringResource(if (held.passage) R.string.passage else R.string.topic), longDate(held.date).takeIf { held.date != today }).joinToString(" · "),
+            kind = stringResource(if (held.passage) R.string.passage else R.string.topic),
             reference = studyReference(held, catalog).orEmpty(),
             future = chosen > today,
             cards = if (held.hasCards && chosen <= today) ({ deck = held }) else null,

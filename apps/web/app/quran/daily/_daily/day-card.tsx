@@ -48,14 +48,13 @@ export function DayCard({
       sizes="(min-width: 1024px) 680px, 100vw" // tokens-allow: a responsive image hint for the browser, not a visual value
       label={day.title}
     >
-      <Text as="div" font="label-sm" color="secondary" className="day-cover-eyebrow">
+      <div className="day-cover-eyebrow">
         <span className="day-cover-pill bar-float">
           <Text as="span" font="caption" weight="semibold" color="primary">
             {day.kind === "passage" ? DAILY.passage : DAILY.topic}
           </Text>
         </span>
-        <span>{weekday}</span>
-      </Text>
+      </div>
       <Text as="h2" font="title">
         {day.title}
       </Text>

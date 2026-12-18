@@ -276,17 +276,12 @@ struct DailyView: View {
     .animation(.easeOut(duration: WSTokens.Motion.settle), value: chosen)
   }
 
-  /// The day's caption: "Passage" or "Topic", and on another day than today, its date.
+  /// The day's caption: "Passage" or "Topic". The bar says its date.
   private func kind(_ day: QuranDay) -> String {
-    var parts: [String] = []
     switch day.kind {
-    case .passage:
-      parts.append(String(localized: "Passage"))
-    case .topic:
-      parts.append(String(localized: "Topic"))
+    case .passage: String(localized: "Passage")
+    case .topic: String(localized: "Topic")
     }
-    if day.date != today { parts.append(DailyCalendar.long(day.date)) }
-    return parts.joined(separator: " · ")
   }
 }
 

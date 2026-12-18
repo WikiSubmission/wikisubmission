@@ -212,7 +212,7 @@ neither app calls them. Deleted with the account.
   the days already read, which stay; the study's in the Learn sheet, and the deck's in the deck.
   Today is the browser's and moves on just past midnight and whenever the tab is shown again on a
   new day; a reader on today moves with it, one on an earlier day stays there.
-- **The day's card**: the cover, Passage or Topic with the date, the title and the place in the
+- **The day's card**: the cover, Passage or Topic, the title and the place in the
   Quran; then Learn (the lead) beside Flashcards where the day has cards, else Learn alone. A day
   to come says when it opens.
 - **Read on** is a `Shelf` of sura `CoverLink`s, read in context: a card raises its sura's sheet
@@ -255,6 +255,8 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, the day's card no longer says the date beside Passage or
+  Topic, on the site and both apps: the date already stands over the card or in the bar.
 - 2026-12-18: At the owner's request, the front's card carries the day's date as a small button
   at its top trailing corner, the way to the calendar. It opens the Daily reading, whose calendar
   is the month on a desk and the strip with Month on a phone.

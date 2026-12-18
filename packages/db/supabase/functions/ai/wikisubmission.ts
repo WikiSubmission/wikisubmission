@@ -42,6 +42,23 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
  * inexpensive model, which carries nearly all the traffic; a reader who turns Fast off gets
  * Sonnet, which reads more before it answers. A figure's account takes the chat's model.
  */
+/**
+ * What the reader asked before a reply that ended on a question to them, when that reply is the
+ * conversation's last: a lesson holds its answer back, so the reply to the reader's next words
+ * is told which question it still owes an answer to. Empty when the last reply ended on a
+ * statement. Where one question-ending reply followed another, the question is the first's.
+ */
+export function askedBeforeLesson(turns: ReadonlyArray<ChatTurn>): string {
+  // The last line that is prose: a reply's closing marks and footnote numbers are not its end.
+  const asks = (text: string) =>
+    /[?؟？]$/.test(text.trim().replace(/[\s"'”’»)\]*_¹²³⁴⁵⁶⁷⁸⁹⁰]+$/u, ""));
+  let at = turns.length - 1;
+  if (turns[at]?.role !== "assistant" || !asks(turns[at].text)) return "";
+  while (at >= 3 && turns[at - 2].role === "assistant" && asks(turns[at - 2].text)) at -= 2;
+  const before = turns[at - 1];
+  return before?.role === "user" ? before.text.slice(0, MAX_TURN_CHARS) : "";
+}
+
 export const modelFor = (mode: Mode, deep: boolean) =>
   mode === "overview" ? fastModel() : deep ? deepModel() : chatModel();
 /** Room for the answer, and in a chat for the thinking before it. */
@@ -352,6 +369,7 @@ export async function answerFromLibrary(
     ]);
     const foundMs = Date.now() - began;
     const told = promptsNow();
+    const taught = mode === "chat" ? askedBeforeLesson(turns) : "";
     // A short follow-up's own words say little, so the search with the question before it leads.
     const found =
       lastAsked && leansOnBefore(question)
@@ -395,6 +413,9 @@ export async function answerFromLibrary(
         // passages' own labels are freshest, and an answer that read them last opened on them.
         told.sources,
         mode === "chat" ? told.voice : "",
+        taught
+          ? `Your last reply ended on a question to the reader, after they asked: "${inert(taught)}". ${told.lesson}`
+          : "",
         positions.length
           ? `The first ${positions.length === 1 ? "passage is a position" : `${positions.length} passages are positions`} WikiSubmission's editors reviewed: a statement of what the work teaches, with the words that establish it and whose they are. ${told.positions}`
           : "",

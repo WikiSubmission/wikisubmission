@@ -11,6 +11,7 @@ import { idle } from "./serve.ts";
 import { asAccount, writeAccountAhead } from "./tasks.ts";
 import {
   answerFromLibrary,
+  askedBeforeLesson,
   leansOnBefore,
   mergePassages,
   modelFor,
@@ -3159,6 +3160,60 @@ Deno.test("an answer seal refuses different context, scope, work and task", asyn
     assertEquals(await sealHolds(answer, seal, { ...context, scope: "scripture" }), false);
     assertEquals(await sealHolds(answer, seal, { ...context, work: undefined }), false);
     assertEquals(await sealHolds(answer, seal, { ...context, kind: "overview" }), false);
+  } finally {
+    s.restore();
+  }
+});
+
+Deno.test("a reply after a lesson is told which question it still owes an answer to", async () => {
+  const lesson = `Read this first.\n\n(2:256) "There shall be no compulsion in religion"\n\nWhat does it leave to the person?¹`;
+  assertEquals(
+    askedBeforeLesson([
+      { role: "user", text: "Is anyone forced to believe?" },
+      { role: "assistant", text: lesson },
+    ]),
+    "Is anyone forced to believe?",
+  );
+  // A second question-ending reply still answers to the question the first was for.
+  assertEquals(
+    askedBeforeLesson([
+      { role: "user", text: "Is anyone forced to believe?" },
+      { role: "assistant", text: lesson },
+      { role: "user", text: "The person's choice?" },
+      { role: "assistant", text: "Close. Whose is the choice, by the verse?" },
+    ]),
+    "Is anyone forced to believe?",
+  );
+  // A reply that ended on a statement owes nothing, and neither does a chat with no reply yet.
+  assertEquals(
+    askedBeforeLesson([
+      { role: "user", text: "Is anyone forced to believe?" },
+      { role: "assistant", text: "No. Faith is chosen (2:256)." },
+    ]),
+    "",
+  );
+  assertEquals(askedBeforeLesson([]), "");
+  const s = services();
+  try {
+    await ask("task=chat", {
+      method: "POST",
+      body: JSON.stringify({
+        message: "I'm not sure.",
+        turns: [
+          { role: "user", text: "Is anyone forced to believe?" },
+          { role: "assistant", text: lesson },
+        ],
+      }),
+    });
+    const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+    const sent = claude ? await claude.json() : {};
+    const content = String(sent.messages.at(-1).content);
+    assertEquals(
+      content.includes(
+        'after they asked: "Is anyone forced to believe?". If that reply was a lesson',
+      ),
+      true,
+    );
   } finally {
     s.restore();
   }

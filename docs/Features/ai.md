@@ -434,7 +434,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   account reads its own alone; only the service writes them; removing a chat or closing the
   account removes its messages. `pnpm db check ai-chats` proves it.
 - `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`, `work`,
-  `positions`, `voice`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
+  `positions`, `voice`, `lesson`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
   writer's `today-passage`, `today-topic`, `today-rules`). A row missing or empty leaves the code's
   default in force, and an admin's first save of a prompt with no row adds it (`add_ai_prompt`),
   so a new prompt is editable once the site that lists it deploys. The service reads the rows at most once a minute, and a
@@ -473,7 +473,13 @@ repository.
   exchange with a reader who is still thinking, and judged over both replies. A number, a
   practice, a fact and a reader in need or in distress are answered at once; a reader who asks
   outright is told; no reader leaves a conversation not told. Nothing is published until the
-  draft is run against the same questions as what production answers today.
+  draft is run against the same questions as what production answers today. Trial runs showed
+  the fast chat laying a lesson out well and then, in about half its second replies, saying
+  what to notice and never the answer. So that is not left to the voice's wording: when a
+  chat's last reply ended on a question to the reader, the service says so beside the
+  reader's next words, repeats what they first asked, and adds the `lesson` prompt, which has
+  the reply settle that question in its first sentence. The line is inert for a reply that
+  ended on any other question, such as a greeting's.
 - 2026-12-17: The prompts a chat is sent were rewritten so each rule is said once, and the
   code's defaults are the same words. `system` holds who the AI is, what it answers from and
   leaves aside, fifteen rules and the practices, which stand between `<practices>` tags;

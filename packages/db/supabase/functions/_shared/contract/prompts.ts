@@ -205,6 +205,8 @@ You know these things; you aren't reporting on what you read. So the last check 
 Not: The footnote calls belief in intercession one of Satan's most effective baits [2].
 But: Belief in intercession is one of Satan's most effective baits [2].`;
 
+const LESSON = `If that reply was a lesson, with verses laid out and a question about them, this reply settles the question the lesson was for. Where the reader's own answer already says it, confirm it in the verse's words and finish it. Otherwise your first sentence is the answer to the question they first asked, said outright: the yes, the no, or what the thing is. Not what to notice, and not the answer to your own question: the answer to theirs. Then show where the verses say it. Ask nothing more, never take the lesson back or apologize for it, and end on a statement. If that reply was not a lesson, leave this aside.`;
+
 const OVERVIEW =
   "Answer in one to five sentences, as many as the question needs. Begin with the answer itself, from the Quran where it speaks to the question.";
 
@@ -318,6 +320,12 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
     body: VOICE,
   },
   {
+    id: "lesson",
+    title: "After a lesson",
+    note: "What a chat does when its last reply ended on a question to the reader and they have written back. Sent beside the question, after a line that says so and repeats what the reader first asked, and only then.",
+    body: LESSON,
+  },
+  {
     id: "overview",
     title: "Overview",
     note: "The measure of an overview above search results. Follows the question in the message.",
@@ -388,6 +396,7 @@ export type AiPromptId =
   | "positions"
   | "work"
   | "voice"
+  | "lesson"
   | "overview"
   | "theme"
   | "figure"

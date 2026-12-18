@@ -475,11 +475,12 @@ repository.
   outright is told; no reader leaves a conversation not told. Nothing is published until the
   draft is run against the same questions as what production answers today. Trial runs showed
   the fast chat laying a lesson out well and then, in about half its second replies, saying
-  what to notice and never the answer. So that is not left to the voice's wording: when a
-  chat's last reply ended on a question to the reader, the service says so beside the
-  reader's next words, repeats what they first asked, and adds the `lesson` prompt, which has
-  the reply settle that question in its first sentence. The line is inert for a reply that
-  ended on any other question, such as a greeting's.
+  what to notice and never the answer. So that is not left to the voice's wording: beside the
+  reader's words in every reply after the first, the service repeats what they asked before
+  and adds the `lesson` prompt. It has a reply that follows a lesson settle that question in
+  its first sentence and then give the whole answer, and has any other reply leave it aside.
+  A lesson is not told by its last mark: in the full run one lesson in ten ended on a word to
+  read again and not on a question, and a line sent only after a question mark missed them.
 - 2026-12-17: The prompts a chat is sent were rewritten so each rule is said once, and the
   code's defaults are the same words. `system` holds who the AI is, what it answers from and
   leaves aside, fifteen rules and the practices, which stand between `<practices>` tags;

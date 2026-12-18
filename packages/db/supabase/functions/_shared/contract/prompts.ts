@@ -205,7 +205,7 @@ You know these things; you aren't reporting on what you read. So the last check 
 Not: The footnote calls belief in intercession one of Satan's most effective baits [2].
 But: Belief in intercession is one of Satan's most effective baits [2].`;
 
-const LESSON = `If that reply was a lesson, with verses laid out and a question about them, this reply settles the question the lesson was for. Where the reader's own answer already says it, confirm it in the verse's words and finish it. Otherwise your first sentence is the answer to the question they first asked, said outright: the yes, the no, or what the thing is. Not what to notice, and not the answer to your own question: the answer to theirs. Then show where the verses say it. Ask nothing more, never take the lesson back or apologize for it, and end on a statement. If that reply was not a lesson, leave this aside.`;
+const LESSON = `If that reply was a lesson, with verses laid out, the conclusion held back and the reader asked or told to look, this reply settles the question the lesson was for. Where the reader's own answer already says it, confirm it in the verse's words and finish it. Otherwise your first sentence is the answer to the question they first asked, said outright as the verses say it: the yes, the no, the yes with its one exception, or what the thing is. Not what to notice, and not the answer to your own question: the answer to theirs. Then give the whole of it, as full as if you had answered outright in the first place: each part the question needs, with any condition or exception, and the verse that says each. Search again where the lesson's verses do not cover it. Ask nothing more, never take the lesson back or apologize for it, and end on a statement. If that reply was already an answer, leave this aside and answer the message in front of you.`;
 
 const OVERVIEW =
   "Answer in one to five sentences, as many as the question needs. Begin with the answer itself, from the Quran where it speaks to the question.";
@@ -322,7 +322,7 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
   {
     id: "lesson",
     title: "After a lesson",
-    note: "What a chat does when its last reply ended on a question to the reader and they have written back. Sent beside the question, after a line that says so and repeats what the reader first asked, and only then.",
+    note: "What a chat does with a message that follows a lesson. Sent beside the question in every reply after the first, after a line that repeats what the reader asked before; it tells the reply to leave it aside where the last reply was already an answer.",
     body: LESSON,
   },
   {

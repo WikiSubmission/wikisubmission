@@ -11,7 +11,7 @@ import { idle } from "./serve.ts";
 import { asAccount, writeAccountAhead } from "./tasks.ts";
 import {
   answerFromLibrary,
-  askedBeforeLesson,
+  askedBeforeReply,
   leansOnBefore,
   mergePassages,
   modelFor,
@@ -3165,10 +3165,10 @@ Deno.test("an answer seal refuses different context, scope, work and task", asyn
   }
 });
 
-Deno.test("a reply after a lesson is told which question it still owes an answer to", async () => {
+Deno.test("a reply after another is told which question it may still owe an answer to", async () => {
   const lesson = `Read this first.\n\n(2:256) "There shall be no compulsion in religion"\n\nWhat does it leave to the person?¹`;
   assertEquals(
-    askedBeforeLesson([
+    askedBeforeReply([
       { role: "user", text: "Is anyone forced to believe?" },
       { role: "assistant", text: lesson },
     ]),
@@ -3176,7 +3176,7 @@ Deno.test("a reply after a lesson is told which question it still owes an answer
   );
   // A second question-ending reply still answers to the question the first was for.
   assertEquals(
-    askedBeforeLesson([
+    askedBeforeReply([
       { role: "user", text: "Is anyone forced to believe?" },
       { role: "assistant", text: lesson },
       { role: "user", text: "The person's choice?" },
@@ -3184,15 +3184,16 @@ Deno.test("a reply after a lesson is told which question it still owes an answer
     ]),
     "Is anyone forced to believe?",
   );
-  // A reply that ended on a statement owes nothing, and neither does a chat with no reply yet.
+  // A reply that ended on a statement is named too: a lesson may end on a word to go and look,
+  // and the prompt beside it says to leave it aside where the reply was an answer.
   assertEquals(
-    askedBeforeLesson([
+    askedBeforeReply([
       { role: "user", text: "Is anyone forced to believe?" },
-      { role: "assistant", text: "No. Faith is chosen (2:256)." },
+      { role: "assistant", text: "Read 2:256 and tell me what it leaves to the person." },
     ]),
-    "",
+    "Is anyone forced to believe?",
   );
-  assertEquals(askedBeforeLesson([]), "");
+  assertEquals(askedBeforeReply([]), "");
   const s = services();
   try {
     await ask("task=chat", {
@@ -3210,7 +3211,7 @@ Deno.test("a reply after a lesson is told which question it still owes an answer
     const content = String(sent.messages.at(-1).content);
     assertEquals(
       content.includes(
-        'after they asked: "Is anyone forced to believe?". If that reply was a lesson',
+        'the reader asked: "Is anyone forced to believe?", and your last reply was to that. If that reply was a lesson',
       ),
       true,
     );

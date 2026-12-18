@@ -44,7 +44,7 @@ export const TRANSPARENCY: Document = {
     {
       title: "Bylaws",
       paragraphs: [
-        `We publish these records as [section 7.4 of our bylaws](${site.bylaws}#section-7.4) asks.`,
+        `We publish these records as [section 7.2 of our bylaws](${site.bylaws}#section-7.2) asks.`,
       ],
     },
   ],

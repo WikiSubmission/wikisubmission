@@ -5,12 +5,14 @@ Update this file in the same change that makes it stale.
 
 ## What it is
 
-The bylaws as a discussion draft for the board: eight articles on the covenant, the board of
-directors, consultation and decisions, officers, delegation and emergencies, money and conflicts
-of interest, publications, technology and personal data, accountability, records and continuity,
-and amendment, restructuring and dissolution. Article 1 is the covenant; the rest is the
-machinery that keeps it, and a rule stands once, in the article that owns it. The draft is the
-board's own, revised against the filed articles and the IRS determination letter.
+The bylaws as the working final for the board: eight articles on the foundation, the board of
+directors, decisions, officers and delegation, money and conflicts of interest, publications,
+technology and personal data, accountability, records and continuity, and amendment and
+dissolution. Article 1 is the foundation; the rest is the machinery that keeps it, and a rule
+stands once, in the article that owns it. The text is kept to principles and to what the board
+can keep every year; operating detail belongs in a board policy. The draft is the board's own,
+revised against the filed articles and the IRS determination letter, and is not adopted until
+every director has signed the same dated text.
 
 ## Where it lives
 
@@ -79,6 +81,18 @@ the directors.
 
 ## Decisions
 
+- 2026-12-18: the draft was cut to a working final for the directors, about a fifth shorter
+  and 38 sections from 49. Article 1 is named Foundation, names Submission, and names the
+  translation once in place of five mentions of its translator; the mission no longer carries
+  the clause on worldwide unity. Every decision still takes every director's agreement. New
+  with this text: a director does not vote on their own renewal or successor, what the board
+  last approved stays in force until it agrees otherwise, bad-faith use of the agreement rule
+  is cause, and the recurring duties are one annual meeting's business in place of quarterly
+  meetings and separate yearly reviews. Sections were renumbered: the policies are in 4.2, the
+  meaning of cause in 7.1, the publishing of records in 7.2 (the Transparency page's link
+  follows), continuity in 7.3. Left to the directors and to counsel: the state law the
+  corporation is formed under, and the purpose clause against the filed articles.
+
 - 2026-12-16: the Nonprofit group's documents left `/legal` for the site's root, as its other
   pages stand: `/transparency`, `/bylaws` and `/listing-standard`, which joined the group. The
   old addresses redirect (`apps/web/lib/redirects.ts`). The policies stay under `/legal`.
@@ -96,4 +110,4 @@ the directors.
   publishes, lists or promotes is not pressure on conscience, restricts no one's use of its
   resources and is no finding about a person's standing. Section 3.1 says that where a
   unanimous policy sets a standing default, the board action is the departure from it.
-  Section 4.4 names community listings among the subjects of policy. The draft is not final.
+  The policies section names community listings among the subjects of policy.

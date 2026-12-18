@@ -10,7 +10,6 @@ import {
 import { areaIsCountry, areaOrder, areaTitle } from "../../lib/communities/areas";
 import { cityOf } from "../../lib/communities/labels";
 import { areaTone, together } from "../../lib/communities/order";
-import { communityEntries } from "../../lib/communities/search-entries";
 import { CommunitiesNear } from "./communities-near";
 
 /**
@@ -69,7 +68,6 @@ export async function CommunitiesGlobe() {
               />
             ) : null
           }
-          entries={communityEntries(all, online, vicinities)}
         />
       ) : null}
     </VStack>

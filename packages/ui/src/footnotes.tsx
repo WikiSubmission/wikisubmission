@@ -11,20 +11,40 @@ import { Text } from "./text.tsx";
 export function Footnotes({
   items,
   group = "fn",
+  numbered = true,
   label = UI_COPY.footnotes,
   className,
 }: {
   items: ReactNode[];
   group?: string;
+  /** Standalone notes use a ± mark without a link back to a citation. */
+  numbered?: boolean;
   label?: string;
   className?: string;
 }) {
   if (!items.length) return null;
+  const List = numbered ? "ol" : "ul";
   return (
     <section aria-label={label} className={cn("border-hairline-1 border-t pt-md", className)}>
-      <ol className="flex flex-col gap-xs">
+      <List className="flex flex-col gap-xs">
         {items.map((item, i) => {
           const n = i + 1;
+          if (!numbered) {
+            return (
+              <Text
+                as="li"
+                key={n}
+                font="caption"
+                weight="light"
+                color="secondary"
+                width="reading"
+                className="flex items-baseline gap-xs text-pretty"
+              >
+                <span aria-hidden>±</span>
+                <span>{item}</span>
+              </Text>
+            );
+          }
           return (
             <li key={n} id={`${group}-${n}`} className="flex gap-sm scroll-mt-hit-lg">
               <Text
@@ -46,7 +66,7 @@ export function Footnotes({
             </li>
           );
         })}
-      </ol>
+      </List>
     </section>
   );
 }

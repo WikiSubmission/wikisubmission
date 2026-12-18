@@ -2,26 +2,26 @@
 
 import { site } from "@ws/site";
 import {
+  Footnotes,
   type GeometryTone,
-  HStack,
   Segmented,
   SegmentedItem,
   Shelf,
-  Spacer,
-  Text,
   TextLink,
   VStack,
 } from "@ws/ui";
 import { type ReactNode, useState } from "react";
-import { CommunitiesSearch } from "../../components/communities/communities-search";
 import { CommunityTile } from "../../components/communities/community-tile";
 import { AreaSentence, FoldTitle } from "../../components/communities/fold-title";
 import { VicinityTile } from "../../components/communities/vicinity-tile";
-import { COMMUNITIES_FULL_LIST, COMMUNITIES_GROWING } from "../../content/communities";
+import {
+  COMMUNITIES_FULL_LIST,
+  COMMUNITIES_GROWING,
+  COMMUNITIES_WRITE,
+} from "../../content/communities";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { areaHref } from "../../lib/communities/areas";
 import { byNearness, countryNear, homeArea, nearFirst, ownFirst } from "../../lib/communities/near";
-import type { CommunityEntry } from "../../lib/communities/search-entries";
 import { useHere } from "../../lib/communities/use-here";
 import { useViewpoint } from "../../lib/communities/use-viewpoint";
 import { listedPlaces } from "../../lib/communities/vicinities";
@@ -52,7 +52,6 @@ export function CommunitiesNear({
   vicinities,
   areaCountries,
   online,
-  entries,
 }: {
   areas: HomeArea[];
   /** The wider places communities share: those that share one stand as its one tile. */
@@ -60,7 +59,6 @@ export function CommunitiesNear({
   areaCountries: ReadonlyArray<{ id: string; countries: readonly string[] }>;
   /** The groups online as their list, drawn on the server; null where there are none. */
   online: ReactNode;
-  entries: CommunityEntry[];
 }) {
   // The page is built ahead for everyone, so where the reader is comes once it is in the browser.
   const { here: kept, signedIn, own, country } = useViewpoint();
@@ -90,30 +88,20 @@ export function CommunitiesNear({
     // The areas a step under the switch, as far as each stands under the one before, as the
     // app's Explore sets them.
     <VStack spacing="lg">
-      {/* The whole row's width, so the search stands at its trailing edge. */}
-      <HStack spacing="sm" className="w-full">
-        {/* The same switch as the communities' own page, as buttons since the choice is here. */}
-        {online ? (
-          <Segmented aria-label="Communities" size="large">
-            <SegmentedItem
-              as="button"
-              selected={kind === "physical"}
-              onClick={() => choose("physical")}
-            >
-              Physical
-            </SegmentedItem>
-            <SegmentedItem
-              as="button"
-              selected={kind === "online"}
-              onClick={() => choose("online")}
-            >
-              Online
-            </SegmentedItem>
-          </Segmented>
-        ) : null}
-        <Spacer />
-        <CommunitiesSearch entries={entries} />
-      </HStack>
+      {online ? (
+        <Segmented aria-label="Communities" size="large" className="self-start">
+          <SegmentedItem
+            as="button"
+            selected={kind === "physical"}
+            onClick={() => choose("physical")}
+          >
+            Physical
+          </SegmentedItem>
+          <SegmentedItem as="button" selected={kind === "online"} onClick={() => choose("online")}>
+            Online
+          </SegmentedItem>
+        </Segmented>
+      ) : null}
       {kind === "online" && online ? (
         <div key={`online-${turn}`}>{online}</div>
       ) : (
@@ -148,7 +136,7 @@ export function CommunitiesNear({
                   {g.title}
                 </FoldTitle>
                 <VStack id={id} spacing="sm" hidden={!open}>
-                  <Shelf label={g.title} size="extraLarge">
+                  <Shelf label={g.title} size="large">
                     {places.map((p) =>
                       p.kind === "vicinity" ? (
                         <VicinityTile
@@ -180,22 +168,27 @@ export function CommunitiesNear({
   );
 }
 
-/**
- * Under the last area: the list grows and more is coming for communities, the way to add one, and
- * the way to every one on the Communities page.
- */
 function Growing() {
-  const [before, link, after] = COMMUNITIES_GROWING;
   return (
-    <Text font="caption" width="reading">
-      {before}{" "}
-      <TextLink href={`mailto:${site.contact}`} font="caption">
-        {link}
-      </TextLink>{" "}
-      {after}{" "}
-      <TextLink href="/communities" font="caption">
-        {COMMUNITIES_FULL_LIST}
-      </TextLink>
-    </Text>
+    <Footnotes
+      numbered={false}
+      items={[
+        COMMUNITIES_GROWING,
+        <>
+          Read the{" "}
+          <TextLink href={site.listings} font="caption">
+            {COMMUNITIES_WRITE.standard}
+          </TextLink>
+          .{" "}
+          <TextLink href={`mailto:${site.contact}`} font="caption">
+            {COMMUNITIES_WRITE.write}
+          </TextLink>{" "}
+          to add yours.
+        </>,
+        <TextLink key="directory" href="/communities" font="caption">
+          {COMMUNITIES_FULL_LIST}
+        </TextLink>,
+      ]}
+    />
   );
 }

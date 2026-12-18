@@ -30,7 +30,7 @@ export function matchCommunities(entries: CommunityEntry[], query: string): Sear
 }
 
 /**
- * The communities' search in their bar and on the home page (`PageSearch`): places and groups by
+ * The communities' search in their bar (`PageSearch`): places and groups by
  * name, the first of them before anything is typed. The panel's empty line is text, so the way to us is
  * the address written out: a city with no community is not a dead end. The reader's history keeps
  * the search under `communities`.

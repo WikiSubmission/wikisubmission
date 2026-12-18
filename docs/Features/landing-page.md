@@ -47,16 +47,16 @@ scriptures' own words, and the app.
   raises the chat over the home page. Beneath it, and the day's questions (`getChatOpenings`) as one looping row of chips (`Bricks`), each
   starting a conversation. Shown only where the site has an AI service.
 - **Communities**: the name with a chevron, the way to `/communities`; Physical and Online as
-  the communities page's own switch where there are groups online; and a search button that
-  opens the dock on the communities (`openCommunitiesSearch`). Physical lists every area by
+  the communities page's own switch where there are groups online. Search stays on the
+  directory page. Physical lists every area by
   nearness (`byNearness` in `apps/web/lib/communities/near.ts`). The person's own area shows its
   places as a row of tiles, their community first; every other area starts folded
   (`FoldTitle`). Where nothing places them, every area opens. How a person is placed is in
   `docs/Features/communities.md`. A guest's city is kept in the browser (`useHere`), so for a
   guest the page first stands in the areas' own order and then moves. A read that fails leaves
-  the heading. Under the last area, a footnote with Write to us (`COMMUNITIES_GROWING`), closing on View the
-  full list with its arrow, the way to `/communities` (`COMMUNITIES_FULL_LIST`); the app's Explore
-  says the same and opens Communities on its own stack.
+  the heading. The cards match the directory's size. Below the last area, a divider
+  introduces three ± notes about the growing list, the listing standard and how to write to us,
+  and the link to the full directory. The native apps keep their wider cards and single note.
   The town drawing sits behind the section's heading.
 - **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
   in directory order fill three rows of large cards that scroll together (`SubjectWall`). Each opens its own page.

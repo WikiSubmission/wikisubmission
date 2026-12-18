@@ -171,6 +171,7 @@ The words are SwiftUI's wherever SwiftUI has one.
   is a footnote, never a link list beneath the paragraph. The policy documents take them
   (`apps/web/components/document-page.tsx`). The mark in the sentence, FootnoteMark, was removed
   on 2026-10-08 with no caller; the first document that cites comes back for it.
+  Standalone notes (`numbered={false}`) use a ± mark and light captions below the same divider.
 - Group headings are `Text` at `label` in sentence case. There is no overline or eyebrow component.
 - **Card** is the only container: glass over the content behind it, its edge light rather than a line.
   Everything else is a Card with a different filling. If it reads as a flat slab, it is wrong.

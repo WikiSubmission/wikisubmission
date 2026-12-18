@@ -147,8 +147,7 @@ its back button, and on a phone it is the way back. The bar ends, on every Commu
 the communities' search (`CommunitiesSearch` in
 `components/communities/communities-search.tsx`), a page search (`search.md`): a button that opens
 the site's search panel on the communities alone, the first six before anything is typed, then the
-places, vicinities and groups that match, each opening where it lives. The home page's communities
-hold the same one. No page beneath keeps a field of its own. The app's tab has its own navigation, so it has no bar.
+places, vicinities and groups that match, each opening where it lives. No page beneath keeps a field of its own. The app's tab has its own navigation, so it has no bar.
 The iOS Communities list uses the same lit town behind both views. On iOS 18 and later it fades
 as the list scrolls.
 
@@ -180,7 +179,7 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
   country. One opened or folded by hand stays as it was left when the city changes.
 - Within a country's own area, each country has a row (`country-shelf.tsx`). On the web,
   `/communities` uses `large` cards, one and a half across on phones and up to four on desktop.
-  The home page and native apps keep the wider cards. An area is one country's
+  The home page uses the same size. The native apps keep the wider cards. An area is one country's
   own when it holds that country alone (Turkey) or its title is the name of one it holds (the
   United States, which also holds Puerto Rico) (`areaIsCountry`, the app's `Area.isCountry`); its
   rows are titled only where it holds another country too, and its cards say their state. An area

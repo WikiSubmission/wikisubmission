@@ -125,17 +125,9 @@ export const YOUR_COMMUNITY = {
   write: "Write to us to add one",
 } as const;
 
-/**
- * The foot of the communities on the home page, under the last area: the list is growing and more
- * is coming for communities, then the way to add one. The middle words are the link to write.
- * Then the way to every community (`COMMUNITIES_FULL_LIST`), with its arrow; the app's Explore
- * says both.
- */
-export const COMMUNITIES_GROWING = [
-  "The list grows as more communities join, and more for gathering together is on the way.",
-  "Write to us",
-  "to add yours.",
-] as const;
+/** The first note under the home page's communities. */
+export const COMMUNITIES_GROWING =
+  "The list grows as more communities join, and more for gathering together is on the way.";
 
 /** The link closing the communities' foot on the home page, to the Communities page, its arrow a character of the words. */
 export const COMMUNITIES_FULL_LIST = "View the full list →";

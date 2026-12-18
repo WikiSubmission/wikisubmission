@@ -12,6 +12,7 @@ import { asAccount, writeAccountAhead } from "./tasks.ts";
 import {
   answerFromLibrary,
   askedBeforeReply,
+  fillPassages,
   leansOnBefore,
   mergePassages,
   modelFor,
@@ -98,8 +99,8 @@ const ROWS = [
   }),
 ];
 
-/** What the library search answers; a test may swap it for its own rows. */
-let found: unknown[] = ROWS;
+/** What the library search answers; a test may swap it for its own rows, or for rows by query. */
+let found: unknown[] | ((query: string) => unknown[]) = ROWS;
 /** What the positions search answers: none, unless a test sets some. */
 let positions: unknown[] = [];
 /** The work a chat was begun on, as the Library and the index hold it; none unless a test sets one. */
@@ -310,7 +311,12 @@ function services(
         Response.json(req.headers.get("authorization") === `Bearer ${DEV_TOKEN}`),
       );
     if (url.includes("/ai_prompts")) return Promise.resolve(Response.json(aiPrompts));
-    if (url.includes("/rpc/search_ai_library")) return Promise.resolve(Response.json(found));
+    if (url.includes("/rpc/search_ai_library")) {
+      const rows = found;
+      return typeof rows === "function"
+        ? req.json().then((b) => Response.json(rows(b.p_query)))
+        : Promise.resolve(Response.json(rows));
+    }
     if (url.includes("/rpc/search_ai_positions")) return Promise.resolve(Response.json(positions));
     // The Library's sections, which are the scopes.
     if (url.includes("/library_shelves"))
@@ -2781,6 +2787,24 @@ Deno.test("two searches' passages are taken in turn, so the second is heard when
   );
 });
 
+Deno.test("one search's passages fill the list, and the other's only what it left", () => {
+  const p = (id: string) => ({ id });
+  const followed = [p("f1"), p("f2"), p("f3")];
+  const own = [p("o1"), p("f2"), p("o2")];
+  assertEquals(
+    fillPassages(followed, own, 3).map((x) => x.id),
+    ["f1", "f2", "f3"],
+  );
+  assertEquals(
+    fillPassages(followed, own, 5).map((x) => x.id),
+    ["f1", "f2", "f3", "o1", "o2"],
+  );
+  assertEquals(
+    fillPassages([], own, 2).map((x) => x.id),
+    ["o1", "f2"],
+  );
+});
+
 Deno.test("a follow-up of a few words leans on the question before it", () => {
   assertEquals(leansOnBefore("proof?"), true);
   assertEquals(leansOnBefore("and why not"), true);
@@ -2817,6 +2841,43 @@ Deno.test("a message that answers the last reply's question is searched with the
       2,
     );
   } finally {
+    s.restore();
+  }
+});
+
+Deno.test("a message that answers the last reply's question is answered from what the two together find", async () => {
+  const s = services();
+  const together = "Is anyone forced to believe?\nI'm not sure. What should I be noticing?";
+  const verses = (from: number, body: string) =>
+    Array.from({ length: 12 }, (_, i) =>
+      row({
+        passage_id: from + i,
+        locator: `6:${from + i}`,
+        meta: { chapter: 6, verse: from + i },
+        body,
+      }),
+    );
+  // The reader's own words find talk that sounds like them; the two together find the subject.
+  found = (query) =>
+    query === together ? verses(100, "No compulsion.") : verses(200, "I am not sure either.");
+  try {
+    await ask("task=chat", {
+      method: "POST",
+      body: JSON.stringify({
+        message: "I'm not sure. What should I be noticing?",
+        turns: [
+          { role: "user", text: "Is anyone forced to believe?" },
+          { role: "assistant", text: "Read 2:256 first. What does it leave to the person?" },
+        ],
+      }),
+    });
+    const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+    const sent = claude ? await claude.json() : {};
+    const shown: string = sent.messages.at(-1).content;
+    assertEquals(shown.includes("No compulsion."), true);
+    assertEquals(shown.includes("I am not sure either."), false);
+  } finally {
+    found = ROWS;
     s.restore();
   }
 });

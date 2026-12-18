@@ -197,10 +197,11 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   (`finishedPairs`), each cut at 1500 characters (`MAX_TURNS`, `MAX_TURN_CHARS`), so a long chat
   never passes the 64 KB body cap. The library and the reviewed positions are each searched
   for the new message on its own, and once more joined with the question before it; the results
-  are taken in turn. The joined search leads for a message of three words or fewer and for one
-  that answers a question the last reply put to the reader, since neither names a subject of
-  its own. The prompt says the question just asked governs and earlier turns are context for
-  it.
+  are taken in turn, the joined search leading for a message of three words or fewer, which may
+  still be a new subject. A message that answers a question the last reply put to the reader
+  names no subject of its own, so it is answered from the joined search alone, the other only
+  filling what that one left (`fillPassages`). The prompt says the question just asked governs
+  and earlier turns are context for it.
 - **Answering.** A chat thinks first and may search the library again, search the positions or
   read verses in full before it answers. The answer mode, **Fast** or **Deeper**, is a menu for
   a signed-in reader (`AnswerMode`), as the apps set it: a pill under "Ask anything." before the
@@ -488,8 +489,11 @@ repository.
   reader's "I'm not sure, what should I be noticing?" was searched on its own words, and the
   reviewed positions only on them, so the reply that settles the question was handed passages
   beside the point (a third of them shared with the lesson's) and positions on other subjects.
-  A message that answers the last reply's question is now searched with the question the
-  lesson was for leading, and positions are sought as passages are.
+  In the 85 such exchanges of that run, every one of the 473 passages the reader's own words
+  found was a machine transcript of a recording, five of them among the lesson's; of the 473
+  the joined search found, 356 were the lesson's. So a message that answers the last reply's
+  question is answered from the joined search alone, for passages and positions both, and its
+  own words only fill what that search left.
 - 2026-12-17: The prompts a chat is sent were rewritten so each rule is said once, and the
   code's defaults are the same words. `system` holds who the AI is, what it answers from and
   leaves aside, fifteen rules and the practices, which stand between `<practices>` tags;

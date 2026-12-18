@@ -199,6 +199,27 @@ export function mergePassages<T extends { id: string }>(
   return out;
 }
 
+/**
+ * One search's passages, and the other's only where the first found fewer than `count`. A reader
+ * answering a question put to them names no subject: what "I'm not sure" finds by its own words
+ * is talk that sounds like it, and none of it is what the reply was about.
+ */
+export function fillPassages<T extends { id: string }>(
+  first: readonly T[],
+  second: readonly T[],
+  count: number,
+): T[] {
+  const out: T[] = [];
+  const seen = new Set<string>();
+  for (const p of [...first, ...second]) {
+    if (out.length >= count) break;
+    if (seen.has(p.id)) continue;
+    seen.add(p.id);
+    out.push(p);
+  }
+  return out;
+}
+
 /** A follow-up this short ("proof?", "and why") is about what came before, not a new subject. */
 export const leansOnBefore = (question: string) =>
   question.split(/\s+/).filter(Boolean).length <= 3;
@@ -209,9 +230,10 @@ export const leansOnBefore = (question: string) =>
  * search is for the new question alone, so a change of subject is found on its own words; when
  * there was a question before, a second search for the two together fills in what the follow-up
  * left unsaid. Their passages are taken in turn, and their reviewed positions likewise, the
- * second search leading for a follow-up of a few words and for a message that answers a question
- * the last reply put to the reader. A chat thinks, and may search again or read verses before it
- * answers; an overview answers at once from what the first search found.
+ * second search leading for a follow-up of a few words. A message that answers a question the
+ * last reply put to the reader is read from the second search alone, the first only filling what
+ * it left. A chat thinks, and may search again or read verses before it answers; an overview
+ * answers at once from what the first search found.
  */
 export async function answerFromLibrary(
   question: string,
@@ -323,13 +345,20 @@ export async function answerFromLibrary(
       MAX_TURN_CHARS,
     );
     // A message that answers a question the last reply put to the reader is about what that
-    // reply was for, as a follow-up of a few words is: "I'm not sure what to look at" names no
-    // subject of its own, and searched alone it finds what is beside the point.
+    // reply was for: "I'm not sure what to look at" names no subject of its own, and searched
+    // alone it finds what is beside the point. So what the two together find is what it is
+    // answered from. A follow-up of a few words may still be a new subject ("What is zakat?"),
+    // so there the two searches share the list and the one with the question before it leads.
     const last = turns.at(-1);
     const answersReply = last?.role === "assistant" && asksReader(last.text);
     const before = (answersReply ? askedBeforeReply(turns) : "") || lastAsked;
-    const leans = Boolean(before) && (answersReply || leansOnBefore(question));
     const together = `${before}\n${question}`;
+    const joined = <T extends { id: string }>(own: T[], followed: T[], count: number) =>
+      answersReply
+        ? fillPassages(followed, own, count)
+        : before && leansOnBefore(question)
+          ? mergePassages(followed, own, count)
+          : mergePassages(own, followed, count);
     // Each text is embedded once, for its passages and its positions alike.
     const asked = vectorFor(question, within);
     const askedTogether = before ? vectorFor(together, within) : undefined;
@@ -361,11 +390,7 @@ export async function answerFromLibrary(
           positionsFor(question, asked),
           askedTogether ? positionsFor(together, askedTogether) : [],
         ])
-          .then(([own, followed]) =>
-            leans
-              ? mergePassages(followed, own, positionCount)
-              : mergePassages(own, followed, positionCount),
-          )
+          .then(([own, followed]) => joined(own, followed, positionCount))
           .catch((error) => {
             if (within.aborted) throw error;
             warn("positions", error);
@@ -396,10 +421,7 @@ export async function answerFromLibrary(
     const foundMs = Date.now() - began;
     const told = promptsNow();
     const owed = mode === "chat" ? askedBeforeReply(turns) : "";
-    // Such a message's own words say little, so the search with the question before it leads.
-    const found = leans
-      ? mergePassages(secondary, primary, passageCount)
-      : mergePassages(primary, secondary, passageCount);
+    const found = joined(primary, secondary, passageCount);
     const opened = subject?.passages ?? [];
     const passages = [
       ...positions.map(positionPassage),

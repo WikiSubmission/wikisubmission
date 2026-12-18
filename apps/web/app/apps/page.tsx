@@ -29,7 +29,7 @@ export const metadata = pageMeta(meta);
 /** One app under its name; its badge carries its mark, so the name stands without one. */
 function App({ id, name, children }: { id: string; name: string; children: ReactNode }) {
   return (
-    <VStack as="section" spacing="md" alignment="leading" aria-labelledby={id}>
+    <VStack as="section" spacing="sm" alignment="leading" aria-labelledby={id}>
       <Text as="h2" id={id} font="heading">
         {name}
       </Text>

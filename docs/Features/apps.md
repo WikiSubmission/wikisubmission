@@ -22,7 +22,7 @@ app's Google Play page. The Discord button (`DiscordBotButton`), drawn in the An
 
 ## How it works
 
-Each platform shows its name, plain, and its action, whose badge carries the platform's mark. All three sit beside the device picture on a wide
+Each store or bot button sits a small step below its platform heading. All three sit beside the device picture on a wide
 screen and above it on a phone. The home page and footer pair the store buttons
 through `AppButtons`, the home page with an Apps link to this page beneath, in `apps/web/components/app-store-badge.tsx`. The bot's button opens Discord's
 authorization page in a new tab, with the permissions the bot asks for in its address.

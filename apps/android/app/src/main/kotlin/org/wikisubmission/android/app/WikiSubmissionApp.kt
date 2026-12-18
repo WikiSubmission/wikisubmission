@@ -255,6 +255,7 @@ class WikiSubmissionApp : Application() {
     player = Player(this)
     player.inFront = { started > 0 }
     recitation = Recitation(this, player, catalog, settings)
+    scope.launch { recitation.watchRecordings(quran) }
     val vault = KeystoreVault(File(noBackupFilesDir, "vault"))
     val auth = Auth(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey, vault)
     connection.start(this)

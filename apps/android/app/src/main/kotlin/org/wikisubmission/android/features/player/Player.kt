@@ -42,6 +42,7 @@ data class PlayItem(
   val artwork: String? = null,
   val skipsWhenMissing: Boolean = false,
   val video: Boolean = false,
+  val checkReciter: String? = null,
 ) {
   /** A verse of a recitation, by its key; null for anything else. */
   val verse: VerseKey? get() = VerseKey.parse(id)
@@ -334,6 +335,14 @@ class Player(private val context: Context) {
     following = items.size
     items = items + more
     engine.addMediaItems(more.map(::media))
+  }
+
+  /** A lookup may finish after a switch, a pause, or the start of actual audio. */
+  fun gap(item: PlayItem) {
+    if (!engine.playWhenReady || items.getOrNull(engine.currentMediaItemIndex) !== item ||
+      engine.playbackState != Engine.STATE_BUFFERING) return
+    engine.stop()
+    failed()
   }
 
   /**

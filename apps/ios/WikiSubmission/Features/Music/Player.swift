@@ -38,6 +38,7 @@ final class Player {
     /// Whether a missing file is a verse not recorded yet rather than a failure: a verse of a
     /// recitation still being recorded. Optional so a queue kept before it existed still decodes.
     var skipsWhenMissing: Bool? = nil
+    var checkReciter: String? = nil
 
     /// A verse of a recitation, by its key; nil for a song.
     var verse: VerseKey? { VerseKey(id) }
@@ -114,6 +115,7 @@ final class Player {
   private var pausedByInterruption = false
   private var timeObserver: Any?
   /// Watches the item loading, so one that cannot (no connection) pauses rather than seeming to play.
+  private var preparation = UUID()
   private var statusObserver: NSKeyValueObservation?
   private var waitObserver: NSKeyValueObservation?
   /// The moment the item was asked to start at, sought once the item is ready: a seek asked of
@@ -510,12 +512,27 @@ final class Player {
     // A verse fetched ahead plays from the phone; the verses after it are fetched now.
     let playerItem = AVPlayerItem(url: ahead.file(for: item.url) ?? item.url)
     fetchAhead(after: item)
+    let request = UUID()
+    preparation = request
     statusObserver = playerItem.observe(\.status) { [weak self] observed, _ in
       let status = observed.status
-      Task { @MainActor in self?.changed(status) }
+      Task { @MainActor in
+        guard let self, self.preparation == request, self.engine.currentItem != nil else { return }
+        self.changed(status)
+      }
     }
     observeEnd(of: playerItem)
     engine.replaceCurrentItem(with: playerItem)
+    if let voice = item.checkReciter, let key = item.verse {
+      Task { [weak self] in
+        guard await Recitation.missing(key, reciter: voice),
+              let self, self.preparation == request, self.isPlaying,
+              self.engine.currentItem?.status == .unknown else { return }
+        self.statusObserver = nil
+        self.engine.replaceCurrentItem(with: nil)
+        self.unrecorded()
+      }
+    }
     elapsed = 0
     seeks = 0
     pendingStart = nil
@@ -664,8 +681,35 @@ final class Player {
         RecordedSheet.present(on: self)
       }
     })
+    let voices = Catalog.shared.reciters.filter { $0.id != ReaderSettings.shared.reciter }
+    if let key = item.verse, !voices.isEmpty {
+      alert.addAction(UIAlertAction(title: String(localized: "Switch Reciter"), style: .default) { [weak self] _ in
+        MainActor.assumeIsolated {
+          guard let self, self.current == item else { return }
+          self.chooseReciter(voices, at: key)
+        }
+      })
+    }
     alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
     Self.present(alert)
+  }
+
+  private func chooseReciter(_ voices: [Reciter], at key: VerseKey) {
+    let choices = UIAlertController(title: String(localized: "Switch Reciter"), message: nil, preferredStyle: .alert)
+    for voice in voices {
+      let name = "\(voice.shown) (\(NowPlaying.languageLabel(voice.language)))"
+      let title = voice.isInProgress ? String(localized: "\(name), in progress") : name
+      choices.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+        MainActor.assumeIsolated {
+          guard let self, self.current?.verse == key else { return }
+          ReaderSettings.shared.reciter = voice.id
+          ReaderSettings.shared.showLanguage(of: voice)
+          Recitation.play(key.chapter, from: key.verse, includeOpening: false, on: self)
+        }
+      })
+    }
+    choices.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+    Self.present(choices)
   }
 
   /// A controller over whatever is on screen, atop any sheet: a recitation reaches a verse

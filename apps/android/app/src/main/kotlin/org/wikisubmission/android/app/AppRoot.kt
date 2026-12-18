@@ -49,6 +49,9 @@ import org.wikisubmission.android.features.practices.QiblaScreen
 import org.wikisubmission.android.features.practices.LocalPlaces
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import org.wikisubmission.android.features.quran.ReciterChoices
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -414,13 +417,30 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
       )
     }
     unrecorded?.let { item ->
+      var switching by remember(item) { mutableStateOf(false) }
+      val voices by app.recitation.reciters.collectAsStateWithLifecycle()
+      val chosen = app.settings.choices.value.reciter
+      val others = voices.filter { it.id != chosen }
       val verse = item.verse?.let { if (it.verse == 0) stringResource(R.string.its_basmalah) else it.toString() } ?: item.title
       AlertDialog(
         onDismissRequest = { unrecorded = null },
         title = { Text(stringResource(R.string.not_recorded)) },
-        text = { Text(stringResource(R.string.not_recorded_verse, item.subtitle, verse)) },
-        // Every verse the reciter has, to play together: a recitation in progress is vast and its
-        // gaps are many, so one verse on at a time walks into the next gap.
+        text = {
+          Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.not_recorded_verse, item.subtitle, verse))
+            if (switching) {
+              ReciterChoices(others, chosen) { voice ->
+                unrecorded = null
+                if (app.player.now.value.current === item) {
+                  app.settings.update { it.copy(reciter = voice.id).showingLanguageOf(voice) }
+                  app.recitation.restart()
+                }
+              }
+            } else if (others.isNotEmpty()) {
+              TextButton(onClick = { switching = true }) { Text(stringResource(R.string.switch_reciter)) }
+            }
+          }
+        },
         confirmButton = { TextButton(onClick = { unrecorded = null }) { Text(stringResource(R.string.ok)) } },
         dismissButton = {
           TextButton(onClick = {

@@ -216,7 +216,8 @@ in its own room.
   face, set from the left, its lines all but touching.
 - Recitation follows the site's: the Basmalah first where there is one, on into the next sura
   unless it repeats. A recitation still in progress (`in_progress`) pauses at a verse with no file
-  and an alert says so, offering Browse All: a sheet of every sura with any verse recorded
+  as soon as the recorded list shows the gap. The alert offers Switch Reciter to hear the same
+  verse in another voice or Browse All for every sura with any verse recorded
   (`RecordedSheet`, raised over whatever is up, Now Playing included), whose Play All and rows
   play only the recorded verses (`Recitation.playRecorded`). On the lock screen, where nothing
   can be asked, it passes over them, and three in a row stop it.

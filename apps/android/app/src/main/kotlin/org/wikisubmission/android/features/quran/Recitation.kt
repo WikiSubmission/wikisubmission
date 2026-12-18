@@ -2,6 +2,9 @@ package org.wikisubmission.android.features.quran
 
 import kotlinx.serialization.json.intOrNull
 import android.content.Context
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -73,17 +76,36 @@ class Recitation(private val context: Context, val player: Player, private val c
 
   suspend fun loadReciters() = catalog.loadReciters()
 
+  /** Check alongside Media3 so a slow list never delays a recording. */
+  suspend fun watchRecordings(source: QuranSource) {
+    var voice: String? = null
+    var expires = 0L
+    var rows = emptyList<Recorded>()
+    player.now.map { state -> state.current?.takeIf { state.playing && it.checkReciter != null } }
+      .distinctUntilChanged().collectLatest { item ->
+        val id = item?.checkReciter ?: return@collectLatest
+        val key = item.verse ?: return@collectLatest
+        if (id != voice || android.os.SystemClock.elapsedRealtime() >= expires) {
+          val result = runCatching { source.recorded(id) }.getOrNull() ?: return@collectLatest
+          rows = result
+          voice = id
+          expires = android.os.SystemClock.elapsedRealtime() + 60_000L
+        }
+        if (rows.none { it.chapter == key.chapter && key.verse in it.verses }) player.gap(item)
+      }
+  }
+
   /** A new voice restarts the verse being recited in it, as the site's and the iOS app's do. */
   fun restart() {
     val key = player.now.value.current?.verse ?: return
-    play(key.chapter, maxOf(1, key.verse))
+    play(key.chapter, key.verse, includeOpening = false)
   }
 
   /** Plays sura `chapter` from `verse` in the reciter chosen; verse 1 starts at the Basmalah where there is one. */
-  fun play(chapter: Int, from: Int = 1) {
+  fun play(chapter: Int, from: Int = 1, includeOpening: Boolean = true) {
     val items = items(chapter)
     val opens = catalog.chapter(chapter)?.opensWithBasmalah == true
-    val start = if (from == 1 && opens) 0 else items.indexOfFirst { it.id == "$chapter:$from" }.coerceAtLeast(0)
+    val start = if (includeOpening && from == 1 && opens) 0 else items.indexOfFirst { it.id == "$chapter:$from" }.coerceAtLeast(0)
     sura = chapter
     player.play(items, start, then = ::following)
   }
@@ -132,6 +154,7 @@ class Recitation(private val context: Context, val player: Player, private val c
         // The sura's cover is every one of its verses' artwork, as an album's is its tracks'.
         artwork = "asset:///cover-sura-$chapter-1200x1600.webp",
         skipsWhenMissing = reciter?.inProgress == true,
+        checkReciter = id.takeIf { only == null && reciter?.inProgress == true },
       )
     }
   }

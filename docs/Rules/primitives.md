@@ -212,7 +212,8 @@ The words are SwiftUI's wherever SwiftUI has one.
   reduced motion.
 - **Shelf** is one row of cards that scrolls sideways, freely: on a phone it runs to the
   screen's edges with the next card peeking in; on a desk a round glass glyph sits at each end with
-  more past it. `extraLarge` holds two wide cards whose title sits on one line, `large` fewer,
+  more past it. The scrolling edges round at the card corners, leaving room above and below for
+  focus rings. `extraLarge` holds two wide cards whose title sits on one line, `large` fewer,
   larger cards and the regular row more, smaller ones, so rows of different kinds differ in shape
   without a label. `fit` keeps each card at its own width, close together from the column's
   edge, for cards narrower than a share of the row: the artists' pictures. `rows` stands the cards

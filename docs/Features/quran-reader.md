@@ -459,10 +459,11 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
-- 2026-12-17: At the owner's request, from readers' feedback, a verse's sheet sets its verse as
-  Verses does or word by word, by a switch over the card (Verse, Word by word) whose choice is
-  kept for every sheet after, on the site (`ws.quran.verse`) and in both apps (`sheetWords` in
-  the reader's settings). It takes the place of the folded Word by word section. The related
+- 2026-12-17: At the owner's request, a verse's sheet always sets its verse word by word, on the
+  site and in both apps, whatever the reader's own Word by word says. The switch over the card
+  (Verse, Word by word) and its kept choice (`ws.quran.verse`, `sheetWords`) are gone.
+- 2026-12-17: At the owner's request, from readers' feedback, a verse's sheet sets its verse word
+  by word on its card, in place of the folded Word by word section. The related
   verses stand alone, their gists gone from beneath them: the verses speak for themselves. The
   apps step between verses with chevrons that point left and right, as the site's do.
 - 2026-12-17: At the owner's request, a verse shown out of its sura on the site (its own sheet,

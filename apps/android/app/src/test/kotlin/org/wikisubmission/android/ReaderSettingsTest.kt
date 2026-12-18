@@ -96,13 +96,12 @@ class ReaderSettingsTest {
   @Test
   fun `the choices are kept across a restart in the ios shape`() {
     ReaderSettings(LocalStore(file)).update {
-      it.reading(Translation.Turkish).toggling(Additional.Transliteration).copy(footnotes = false, sheetWords = true)
+      it.reading(Translation.Turkish).toggling(Additional.Transliteration).copy(footnotes = false)
     }
     val again = ReaderSettings(LocalStore(file)).choices.value
     assertEquals(Translation.Turkish, again.primary)
     assertEquals(listOf(Additional.Arabic, Additional.Transliteration), again.additional)
     assertFalse(again.footnotes)
-    assertTrue(again.sheetWords)
     val kept = Json.parseToJsonElement(file.readText()).toString()
     assertTrue(kept.contains("\"primary\":\"turkish\"") && kept.contains("\"additional\":[\"arabic\",\"transliteration\"]"))
   }

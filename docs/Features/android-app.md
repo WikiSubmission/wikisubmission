@@ -183,8 +183,8 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   translation alone.
 - **A verse's sheet.** As the iOS app's `VerseSheet`: the bar names the verse and its sura and
   steps through the sura; the actions wrap in a row, Read in Sura where the sura is not beneath;
-  then a switch (Verse, Word by word) kept in the reader's settings (`sheetWords`), over the verse
-  as the reader's card sets it, its subtitle above and its footnotes under it. Word by word sets
+  then the verse on the reader's card, always word by word, its subtitle above and its footnotes
+  under it. Word by word sets
   the words over the translation in a grid read right to left, a word tapped showing its root
   at a glance with its gloss marked in the English beneath, Details opening the root's sheet
   (`RootSheet.kt`: the root over its senses and figures, the word it came from, the meanings,

@@ -129,26 +129,18 @@ struct VerseSheet: View {
     .task(id: key) { await load() }
   }
 
-  /// The verse as the reader's own card sets it (`VerseRow`), beneath its actions: as it stands in
-  /// Verses, or its words over its translation, by the switch above it, which keeps the choice. The
+  /// The verse as the reader's own card sets it (`VerseRow`), beneath its actions, always word by
+  /// word, its words over its translation, whatever the reader's own Word by word says: a verse
+  /// opened alone is a verse studied. Until its words are read it stands as Verses sets it. The
   /// subtitle stands before it and its footnotes under the card, each as the reader's settings show
   /// them.
   private func text(_ study: Study) -> some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-      Segmented(
-        choices: [
-          RowChoice(id: false, title: String(localized: "Verse")),
-          RowChoice(id: true, title: String(localized: "Word by word")),
-        ],
-        chosen: settings.sheetWords
-      ) { settings.sheetWords = $0 }
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("How the verse is set")
       if settings.subtitles, let subtitle = study.subtitle { SubtitleLine(text: subtitle) }
       VerseRow(
-        verse: study.verse, words: settings.sheetWords ? study.words : [],
+        verse: study.verse, words: study.words,
         footnotes: settings.footnotes ? study.footnotes : [],
-        live: false, picked: false, about: {}, byWord: settings.sheetWords,
+        live: false, picked: false, about: {}, byWord: !study.words.isEmpty,
         // The bar names the verse, so its text takes the card's whole width.
         keyed: false
       )

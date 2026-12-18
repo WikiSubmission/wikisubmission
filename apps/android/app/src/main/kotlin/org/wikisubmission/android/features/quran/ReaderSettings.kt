@@ -60,8 +60,7 @@ enum class ReadingMode(val id: String) {
  * translation read (English), the languages beneath it in Verses in the order chosen (the Arabic),
  * what Reading sets beside each paragraph (`pairs`, nothing unless chosen: a set of its own, since
  * the Arabic is on with every card and one set for both would make every book a parallel text),
- * Reading in the original Arabic, the subtitles and footnotes (both on), whether a verse's sheet
- * opens on the verse word by word, as last chosen there, who recites, and whether a sura recited
+ * Reading in the original Arabic, the subtitles and footnotes (both on), who recites, and whether a sura recited
  * starts again at its end rather than going on to the next.
  */
 data class ReaderChoices(
@@ -72,7 +71,6 @@ data class ReaderChoices(
   val original: Boolean = false,
   val subtitles: Boolean = true,
   val footnotes: Boolean = true,
-  val sheetWords: Boolean = false,
   val reciter: String = DEFAULT_RECITER,
   val repeats: Boolean = false,
 ) {
@@ -189,7 +187,6 @@ class ReaderSettings(private val store: LocalStore) {
       original = flag("original") ?: defaults.original,
       subtitles = flag("subtitles") ?: defaults.subtitles,
       footnotes = flag("footnotes") ?: defaults.footnotes,
-      sheetWords = flag("sheetWords") ?: defaults.sheetWords,
       reciter = text("reciter")?.takeIf { it.isNotEmpty() } ?: defaults.reciter,
       repeats = flag("repeats") ?: defaults.repeats,
     )
@@ -205,7 +202,6 @@ class ReaderSettings(private val store: LocalStore) {
         "original" to JsonPrimitive(choices.original),
         "subtitles" to JsonPrimitive(choices.subtitles),
         "footnotes" to JsonPrimitive(choices.footnotes),
-        "sheetWords" to JsonPrimitive(choices.sheetWords),
         "reciter" to JsonPrimitive(choices.reciter),
         "repeats" to JsonPrimitive(choices.repeats),
       ),

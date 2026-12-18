@@ -199,8 +199,6 @@ final class ReaderSettings {
   /// turned off.
   var subtitles: Bool { didSet { save() } }
   var footnotes: Bool { didSet { save() } }
-  /// A verse's sheet opens on the verse word by word, as last chosen there (`VerseSheet`).
-  var sheetWords: Bool { didSet { save() } }
 
   /// What is kept, read one field at a time, so a field this build cannot read takes its default
   /// and the rest stand. `defaults` is the revision of the defaults the settings were last kept
@@ -215,16 +213,15 @@ final class ReaderSettings {
     var original: Bool?
     var subtitles: Bool?
     var footnotes: Bool?
-    var sheetWords: Bool?
     var defaults: Int?
     /// Kept by a build that still had Words as a mode: Verses with the words shown, here.
     var wordsMode = false
 
     enum CodingKeys: String, CodingKey {
-      case mode, primary, additional, pairs, reciter, repeats, original, subtitles, footnotes, sheetWords, defaults
+      case mode, primary, additional, pairs, reciter, repeats, original, subtitles, footnotes, defaults
     }
 
-    init(mode: ReadingMode, primary: Translation, additional: [Additional], pairs: [Additional], reciter: String, repeats: Bool, original: Bool, subtitles: Bool, footnotes: Bool, sheetWords: Bool, defaults: Int) {
+    init(mode: ReadingMode, primary: Translation, additional: [Additional], pairs: [Additional], reciter: String, repeats: Bool, original: Bool, subtitles: Bool, footnotes: Bool, defaults: Int) {
       self.mode = mode
       self.primary = primary
       self.additional = additional
@@ -234,7 +231,6 @@ final class ReaderSettings {
       self.original = original
       self.subtitles = subtitles
       self.footnotes = footnotes
-      self.sheetWords = sheetWords
       self.defaults = defaults
     }
 
@@ -252,7 +248,6 @@ final class ReaderSettings {
       original = try? c.decodeIfPresent(Bool.self, forKey: .original)
       subtitles = try? c.decodeIfPresent(Bool.self, forKey: .subtitles)
       footnotes = try? c.decodeIfPresent(Bool.self, forKey: .footnotes)
-      sheetWords = try? c.decodeIfPresent(Bool.self, forKey: .sheetWords)
       defaults = try? c.decodeIfPresent(Int.self, forKey: .defaults)
     }
   }
@@ -283,7 +278,6 @@ final class ReaderSettings {
     // Kept before these were offered, or never turned off: on.
     subtitles = stored?.subtitles ?? true
     footnotes = stored?.footnotes ?? true
-    sheetWords = stored?.sheetWords ?? false
     // Saved once every setting is read: a change of defaults, or an old Words mode.
     if !current || stored?.wordsMode == true { save() }
   }
@@ -291,7 +285,7 @@ final class ReaderSettings {
   private func save() {
     let stored = Stored(
       mode: mode, primary: primary, additional: additional, pairs: pairs, reciter: reciter, repeats: repeats, original: original,
-      subtitles: subtitles, footnotes: footnotes, sheetWords: sheetWords, defaults: Self.defaults
+      subtitles: subtitles, footnotes: footnotes, defaults: Self.defaults
     )
     if let data = try? JSONEncoder().encode(stored) { UserDefaults.standard.set(data, forKey: Self.key) }
   }

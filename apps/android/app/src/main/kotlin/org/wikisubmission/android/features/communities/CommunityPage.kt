@@ -682,7 +682,7 @@ fun VicinityPage(reads: CommunityReads, id: String, onBack: () -> Unit, onOpen: 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bars).padding(horizontal = WSTokens.Space.pageMargin).padding(bottom = WSTokens.Space.xl),
         verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
       ) {
-        for (c in all) CommunityCard(CardFace.of(c, ref, near = c.id in near, yours = c.id == own), Modifier.rowPress(bleeds = false) { onOpen(c.id) })
+        for (c in all) CommunityCard(CardFace.of(c, ref, near = c.id in near, yours = c.id == own).copy(leads = true), Modifier.rowPress(bleeds = false) { onOpen(c.id) })
         Agenda(all, clocks, onOpen)
         if (people.isNotEmpty()) {
           VicinitySection(stringResource(R.string.cm_contact_persons)) {

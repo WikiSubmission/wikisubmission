@@ -62,7 +62,7 @@ struct VicinityPage: View {
             Button { router.show(.community(community.id)) } label: {
               CommunityCard(
                 community: community, near: near.contains(community.id),
-                yours: community.id == session.profile?.communityID
+                yours: community.id == session.profile?.communityID, leads: true
               )
             }
             .cardLink()

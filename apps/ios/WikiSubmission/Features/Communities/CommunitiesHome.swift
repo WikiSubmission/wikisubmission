@@ -1617,6 +1617,9 @@ struct CommunityCard: View {
   var note: String?
   /// How many communities a vicinity's card holds, at its foot's leading end; none for one place.
   var held = 0
+  /// A chevron in its bottom trailing corner, after its mark: on a vicinity's page, where it says
+  /// the card opens.
+  var leads = false
   @State private var shown = false
   @State private var failed = false
   /// The shade at the head and the foot, from how light the picture is there (`PictureLight`).
@@ -1625,7 +1628,7 @@ struct CommunityCard: View {
   @State private var aspect = WSTokens.Aspect.gallery
 
   /// `named`, in a region of many countries, says its country where it would say its state.
-  @MainActor init(community: Community, near: Bool = false, yours: Bool = false, heading: Bool = false, named: Bool = false) {
+  @MainActor init(community: Community, near: Bool = false, yours: Bool = false, heading: Bool = false, named: Bool = false, leads: Bool = false) {
     title = community.city
     place = heading ? community.located : named ? community.countryName : community.state
     note = heading ? Community.vicinities.first { $0.id == community.vicinity }?.title : nil
@@ -1636,6 +1639,7 @@ struct CommunityCard: View {
     self.near = near
     self.yours = yours
     self.heading = heading
+    self.leads = leads
   }
 
   /// A group online heading its own page as a community's card heads its: its name, where it is
@@ -1802,6 +1806,11 @@ struct CommunityCard: View {
             }
             Spacer(minLength: 0)
             mark
+            if leads {
+              Image(systemName: "chevron.forward").imageScale(.small).accessibilityHidden(true)
+                .foregroundStyle(WSTokens.Color.ink1)
+                .countPill(weight: .regular)
+            }
           }
           .padding(WSTokens.Space.sm)
           .opacity(waiting ? 0 : 1)

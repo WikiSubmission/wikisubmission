@@ -231,7 +231,7 @@ export async function VicinityPage({ id }: { id: string }) {
         <Grid as="ul" cols={3} lg={4} aria-label={vicinity.title}>
           {members.map((c) => (
             <li key={c.id} className="flex min-w-0 flex-col">
-              <CommunityTile community={c} tone={tone} yours={c.id === reader?.community} />
+              <CommunityTile community={c} tone={tone} yours={c.id === reader?.community} leads />
             </li>
           ))}
         </Grid>

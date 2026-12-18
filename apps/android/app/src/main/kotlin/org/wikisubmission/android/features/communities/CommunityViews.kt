@@ -109,6 +109,8 @@ data class CardFace(
   val yours: Boolean = false,
   /** It heads the community's own page: its name is the page's title, so no pills stand on it. */
   val heading: Boolean = false,
+  /** A chevron in its bottom trailing corner, after its mark: on a vicinity's page, where it says the card opens. */
+  val leads: Boolean = false,
   /** A softer line beneath where it is, on its own page: the vicinity it is read with. */
   val note: String? = null,
   /** How many communities a vicinity's card holds; none for one place. */
@@ -244,6 +246,9 @@ fun CommunityCard(face: CardFace, modifier: Modifier = Modifier) {
               RoleText(stringResource(if (face.yours) R.string.cm_selected else R.string.cm_nearby), WSTokens.Role.caption, maxLines = 1)
             }
           }
+        }
+        if (face.leads) {
+          CountPill { Icon(painterResource(R.drawable.chevron_forward), null, Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink1.color) }
         }
       }
     }

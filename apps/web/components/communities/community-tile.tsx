@@ -3,7 +3,7 @@ import { YOUR_COMMUNITY } from "../../content/communities";
 import type { PublicCommunity } from "../../lib/communities";
 import { cityOf, stateOf } from "../../lib/communities/labels";
 import { countryName } from "../../lib/communities/time";
-import { TileMark, TilePills } from "./tile-pills";
+import { TileChevron, TileMark, TilePills } from "./tile-pills";
 
 /**
  * A community as a door, arranged as the app's tile (`CommunityCard`): at the top its city with its
@@ -21,6 +21,7 @@ export function CommunityTile({
   yours = false,
   foot = true,
   named = false,
+  leads = false,
 }: {
   community: PublicCommunity;
   tone: GeometryTone;
@@ -30,6 +31,8 @@ export function CommunityTile({
   foot?: boolean;
   /** Its country in place of its state, for an area of many countries (Europe). */
   named?: boolean;
+  /** A chevron in its bottom trailing corner, after its mark: on a vicinity's page, where it says the tile opens. */
+  leads?: boolean;
 }) {
   const place = named ? countryName(c.country) : stateOf(c);
   return (
@@ -60,8 +63,9 @@ export function CommunityTile({
       </VStack>
       {/* Selected or Nearby at the foot's trailing end. */}
       {foot ? (
-        <div className="flex justify-end">
-          <TileMark near={near} yours={yours} />
+        <div className="flex items-end justify-end gap-xs">
+          <TileMark near={near} yours={yours} led={leads} />
+          {leads ? <TileChevron /> : null}
         </div>
       ) : null}
     </TileLink>

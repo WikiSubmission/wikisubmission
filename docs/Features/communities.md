@@ -271,7 +271,9 @@ gathering is counted from now:
   records the request but the mail itself.
 
 A vicinity's page (`[id]/vicinity.tsx`) shows the number of communities in the vicinity above
-their cards on the site; the apps open on the cards, the bar naming the vicinity. On the site and both apps, Upcoming gatherings groups rows under Today, Tomorrow
+their cards on the site; the apps open on the cards, the bar naming the vicinity. Each card there
+carries a chevron in its bottom trailing corner, after Selected or Nearby, drawn as a count is
+(`leads`), on the site and both apps: it says the card opens the community. On the site and both apps, Upcoming gatherings groups rows under Today, Tomorrow
 or the date. Each row shows the countdown beside the gathering name and the city, schedule
 and times on one line that can wrap. A centered chevron leads to the community. Gatherings
 without a next date appear under Later without a countdown. The page ends with Contact persons,
@@ -440,6 +442,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, a community's card on a vicinity's page carries a chevron
+  in its bottom trailing corner, on the three platforms, so it reads as something to open. Cards
+  elsewhere (the list's shelves and grid) are unchanged.
 - 2026-12-18: At the owner's request, the apps' vicinity page drops the line counting its
   communities, the countdown beside a gathering's name in the site's vicinity rows is the small
   pill, which the regular one stood taller than the title's line, and the drawing behind the iOS

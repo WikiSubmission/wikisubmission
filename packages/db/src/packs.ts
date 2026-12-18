@@ -219,6 +219,7 @@ export const PACKS: Record<PackId, PackDefinition> = {
           "created_at",
           "listed",
           "visibility",
+          "card_line",
         ],
         ["id"],
       ),

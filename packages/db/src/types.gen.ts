@@ -845,14 +845,14 @@ isOneToOne: false
                   ]
                 },"library_shelves": {
                   Row: {
-                    "ai_enabled": boolean,"ai_weight": number | null,"created_at": string,"description": string,"id": string,"listed": boolean | null,"parent_id": string | null,"position": number,"revision": number,"slug": string,"sort": string,"title": string,"visibility": string
+                    "ai_enabled": boolean,"ai_weight": number | null,"card_line": string,"created_at": string,"description": string,"id": string,"listed": boolean | null,"parent_id": string | null,"position": number,"revision": number,"slug": string,"sort": string,"title": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_enabled"?: boolean,"ai_weight"?: number | null,"created_at"?: string,"description"?: string,"id"?: string,"listed"?: never,"parent_id"?: string | null,"position"?: number,"revision"?: number,"slug": string,"sort"?: string,"title": string,"visibility"?: string
+                    "ai_enabled"?: boolean,"ai_weight"?: number | null,"card_line"?: string,"created_at"?: string,"description"?: string,"id"?: string,"listed"?: never,"parent_id"?: string | null,"position"?: number,"revision"?: number,"slug": string,"sort"?: string,"title": string,"visibility"?: string
                   }
                   Update: {
-                    "ai_enabled"?: boolean,"ai_weight"?: number | null,"created_at"?: string,"description"?: string,"id"?: string,"listed"?: never,"parent_id"?: string | null,"position"?: number,"revision"?: number,"slug"?: string,"sort"?: string,"title"?: string,"visibility"?: string
+                    "ai_enabled"?: boolean,"ai_weight"?: number | null,"card_line"?: string,"created_at"?: string,"description"?: string,"id"?: string,"listed"?: never,"parent_id"?: string | null,"position"?: number,"revision"?: number,"slug"?: string,"sort"?: string,"title"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -1894,7 +1894,7 @@ isOneToOne: false
                   ]
                 },"library_catalog": {
                   Row: {
-                    "access": string,"ai_allowed": boolean,"attention": string | null,"author": string | null,"author_ids": (string)[] | null,"created_at": string,"description": string,"format": string,"hosted": (string)[] | null,"id": string,"linked": (string)[] | null,"position": number | null,"published_on": string | null,"publisher": string,"section_id": string | null,"section_slug": string | null,"section_title": string | null,"shelf_id": string,"shelf_slug": string,"shelf_title": string,"slug": string,"status": string,"title": string,"topic_ids": (string)[] | null,"updated_at": string
+                    "access": string,"ai_allowed": boolean,"attention": string | null,"author": string | null,"author_ids": (string)[] | null,"card_line": string | null,"created_at": string,"description": string,"format": string,"hosted": (string)[] | null,"id": string,"linked": (string)[] | null,"position": number | null,"published_on": string | null,"publisher": string,"section_id": string | null,"section_slug": string | null,"section_title": string | null,"shelf_id": string,"shelf_slug": string,"shelf_title": string,"slug": string,"status": string,"title": string,"topic_ids": (string)[] | null,"updated_at": string
                   }
                   ComputedFields: never
                   Relationships: [

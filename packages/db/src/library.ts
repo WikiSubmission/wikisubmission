@@ -96,6 +96,16 @@ export async function libraryShelves(db: WsClient): Promise<LibrarySection[]> {
 export const SHELF_VISIBILITIES = ["visible", "reduced", "hidden"] as const;
 export type ShelfVisibility = (typeof SHELF_VISIBILITIES)[number];
 
+/**
+ * What a shelf's cards say beside a title (`library_shelves.card_line`), chosen on the shelf's
+ * sheet: `auto` works it out from what the record holds (who made the work, else its date, its
+ * publisher, its shelf, its kind), the rest name the one thing to say, and `none` leaves the
+ * title alone. A series on `auto` takes its section's choice; `library_catalog.card_line` is the
+ * choice that applies to a work.
+ */
+export const SHELF_CARD_LINES = ["auto", "author", "date", "publisher", "kind", "none"] as const;
+export type ShelfCardLine = (typeof SHELF_CARD_LINES)[number];
+
 /** Whether a shelf stands on the Library's own pages, or with `front`, on the pages that lead to it. */
 const shows = (shelf: LibraryShelf, front: boolean) =>
   front ? shelf.visibility === "visible" : shelf.visibility !== "hidden";

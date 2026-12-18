@@ -40,7 +40,9 @@ export {
   libraryWork,
   listedLibrary,
   recentLibrary,
+  SHELF_CARD_LINES,
   SHELF_VISIBILITIES,
+  type ShelfCardLine,
   type ShelfVisibility,
 } from "./library.ts";
 export { LIBRARY_MEDIA, libraryMedia } from "./library-media.ts";

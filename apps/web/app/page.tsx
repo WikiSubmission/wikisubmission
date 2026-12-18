@@ -66,8 +66,7 @@ export default function Landing() {
               Scripture, prayer, and reflection.
             </Text>
             <Lede className="text-balance">
-              We create faith-based technology and creative works. All open-source, in the cause of
-              God.
+              We make the message of God freely accessible and examinable. All open-source.
             </Lede>
             <div className="flex flex-wrap justify-center gap-sm pt-xs">
               <ButtonLink variant="primary" href={indexHref(plainState)} size="large">

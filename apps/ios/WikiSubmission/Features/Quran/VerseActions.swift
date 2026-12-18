@@ -8,7 +8,7 @@ import WSTokens
 enum VerseCopy {
   /// Verses with their parts in the book's order, a blank line between each, so a pasted verse
   /// reads as its parts rather than one run of lines: the subtitle that stands before the verse
-  /// (with Subtitles on), the key and the primary text, the Arabic, the other translations and
+  /// (with Subtitles on), the key and the primary text, the other translations, the Arabic and
   /// the transliteration as the settings turn them on, then the verse's footnotes as the book
   /// prints them (with Footnotes on). The word by word is a way of setting the Arabic and adds
   /// nothing. `subtitles` and `footnotes` are by verse; a verse with neither has none. In `reading`
@@ -21,15 +21,15 @@ enum VerseCopy {
   ) -> String {
     verses.sorted { $0.key < $1.key }
       .map { verse in
-        let shown = reading ? settings.beside : settings.additional
+        let shown = reading ? settings.beside : settings.beneath
         let others = shown.compactMap { language -> String? in
           if case .translation(let t) = language { verse.plain(t) } else { nil }
         }
         var parts: [String] = []
         if settings.subtitles, let subtitle = subtitles[verse.key] { parts.append(subtitle) }
         parts.append("[\(verse.key)] \(verse.plain(settings.primary))")
-        if shown.contains(.arabic) { parts.append(verse.arabic) }
         parts += others
+        if shown.contains(.arabic) { parts.append(verse.arabic) }
         if shown.contains(.transliteration) { parts.append(verse.transliterated) }
         if settings.footnotes { parts += (footnotes[verse.key] ?? []).map { footnotePlain(verse.key, $0) } }
         return parts

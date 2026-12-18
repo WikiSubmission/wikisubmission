@@ -381,6 +381,14 @@ final class ReaderSettings {
     return others + [Additional.arabic, .transliteration].filter { pairs.contains($0) }
   }
 
+  /// What Verses sets beneath each verse, in the order it stands, as the site's card has it: the
+  /// other translations in the order chosen, then the Arabic (or its words) and its
+  /// transliteration, so a language added later still reads before the Arabic.
+  var beneath: [Additional] {
+    let others = additional.filter { if case .translation = $0 { true } else { false } }
+    return others + [Additional.words, .arabic, .transliteration].filter { additional.contains($0) }
+  }
+
   /// The Arabic beneath each verse.
   var showsArabic: Bool { mode == .verses && additional.contains(.arabic) }
   /// The Arabic set as its words, each over its meaning, in place of its line.

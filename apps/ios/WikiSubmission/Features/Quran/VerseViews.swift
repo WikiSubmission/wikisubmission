@@ -123,7 +123,7 @@ struct SubtitleLine: View {
 
 /// A verse as text on the page, for Verses (docs/Rules/ios.md, Text is the object): its number
 /// small at the leading edge, opening its sheet; the primary text with its marks; the languages
-/// beneath in the order chosen, the Arabic a line, or with word by word its words (`WordsRow`);
+/// beneath, the other translations before the Arabic (`beneath`), the Arabic a line, or with word by word its words (`WordsRow`);
 /// every block a `gap` from the next; its footnotes beneath the card, on the page. The verse recited or acted on takes the wash. A tap on the text offers its actions
 /// (`tap`), the card washed from the moment the finger lands; without one the text is selectable.
 /// The row's menu is its caller's.
@@ -295,7 +295,7 @@ struct VerseRow: View {
         .directed(settings.primary)
         .fixedSize(horizontal: false, vertical: true)
         .selectable(selectable)
-      ForEach(compact ? [] : settings.additional) { language in
+      ForEach(compact ? [] : settings.beneath) { language in
         switch language {
         case .words:
           // Set in the Arabic's place (`.arabic`).

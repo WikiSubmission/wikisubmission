@@ -3,7 +3,7 @@
 // The Library's shelves on the dashboard: a section or a series added, a shelf's facts and
 // order, the order of shelves and of one shelf's works, and a shelf removed.
 
-import { isUuid, librarySlug, SHELF_VISIBILITIES } from "@ws/db";
+import { isUuid, librarySlug, SHELF_CARD_LINES, SHELF_VISIBILITIES } from "@ws/db";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
 import { shelfHref } from "../links";
 import { refusal } from "./common";
@@ -26,12 +26,14 @@ const SORTS = ["title", "position", "date_asc", "date_desc", "custom"];
 
 export async function saveShelf(id: string, revision: number, key: string, value: string) {
   await requireViewer("contributor");
-  if (!isUuid(id) || !["title", "description", "sort", "visibility"].includes(key))
+  if (!isUuid(id) || !["title", "description", "sort", "visibility", "card_line"].includes(key))
     return "Choose a fact to change.";
   if (key === "title" && (!value.trim() || value.length > 200)) return "Name the shelf.";
   if (key === "sort" && !SORTS.includes(value)) return "Choose an order.";
   if (key === "visibility" && !(SHELF_VISIBILITIES as readonly string[]).includes(value))
     return "Choose where it is shown.";
+  if (key === "card_line" && !(SHELF_CARD_LINES as readonly string[]).includes(value))
+    return "Choose what its cards say.";
   const { error } = await (await authClient()).rpc("save_library_shelf", {
     p_id: id,
     p_revision: revision,

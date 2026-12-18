@@ -7,12 +7,11 @@ import { type ShelfNarrowing, type ShelfSort, shelfHref } from "./shelf-tools";
 
 /**
  * How many works a grid holds across, by the shelf's look, on a phone, a desk and a wide screen:
- * posters as the suras' grid, tiles and pictures three to a row, issues fewer, their words whole.
+ * posters as the suras' grid, pictures and cards of words three to a row.
  */
 export const WORK_GRID: Record<WorkLook, { base: 1 | 2; cols: 2 | 3 | 4; lg: 3 | 4 | 5 }> = {
   poster: { base: 2, cols: 3, lg: 4 },
   video: { base: 1, cols: 2, lg: 3 },
-  issue: { base: 1, cols: 2, lg: 3 },
   story: { base: 1, cols: 2, lg: 3 },
 };
 
@@ -74,7 +73,7 @@ export async function ShelfGrid({
     <VStack spacing="lg">
       <Grid cols={grid.cols} base={grid.base} lg={grid.lg} spacing="md" className="auto-rows-fr">
         {rows.map((work) => (
-          <WorkCard key={work.id} work={work} look={look} shelfTitle={shelf.title} />
+          <WorkCard key={work.id} work={work} look={look} />
         ))}
       </Grid>
       {page > 1 || more ? (

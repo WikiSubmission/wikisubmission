@@ -291,12 +291,7 @@ export async function LibrarySection({ treatment }: Placed) {
               />
               <Shelf label={shelf.title} size={SHELF_SIZE[shelfLook(works)]}>
                 {works.map((work) => (
-                  <WorkCard
-                    key={work.id}
-                    work={work}
-                    look={shelfLook(works)}
-                    shelfTitle={shelf.title}
-                  />
+                  <WorkCard key={work.id} work={work} look={shelfLook(works)} />
                 ))}
               </Shelf>
             </VStack>

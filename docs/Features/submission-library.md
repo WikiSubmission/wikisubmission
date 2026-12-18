@@ -50,7 +50,7 @@ preview and a production preview never share their catalog.
 | `packages/db/src/library-media.ts` | `LIBRARY_MEDIA`, the file types the Library keeps |
 | `apps/web/app/library/layout.tsx`, `library-bar.tsx` | The Library's bar, its search and Bookmarks |
 | `shelf-tools.tsx`, `shelf-search.tsx`, `shelf-grid.tsx` | A shelf page's order, search and grid |
-| `components/library/work-card.tsx` | The four looks a work is drawn in |
+| `components/library/work-card.tsx` | The three looks a work is drawn in, and a card's glance |
 | `app/library/work/[slug]/media.tsx`, `pdf-pages.tsx`, `work-prose.tsx`, `work-contents.tsx` | A work's page: the player, the PDF reader, prose and contents |
 | `apps/web/lib/library/labels.ts`, `place.ts`, `transcript.ts`, `files.ts` | Looks and labels, the bar's place, the timed transcript, the file route's rules |
 | `apps/web/app/library/file/[...file]/route.ts` | The kept-file route |
@@ -105,7 +105,8 @@ Shelves lists each section with its series, their order and counts, the topics a
 Sections and series are dragged into place (`reorder_library_shelves`, one run of siblings at a
 time). In a shelf's custom order the Works list shows a grip on each row and the works are
 dragged into place a page at a time (`reorder_library_works`). A shelf's sheet changes its name,
-about, order, visibility and place, and removes it once it is empty.
+about, order, visibility, what its cards say (Cards, below) and place, and removes it once it is
+empty.
 
 ### Publication and AI
 
@@ -169,22 +170,44 @@ sections. Recently Added shows the last
 twelve works added to listed shelves. Each section heading opens its section. A
 series' name opens the whole series. `?q=` on the site finds across every shelf (`libraryFound`).
 
-A work is drawn in one of four looks read from the work itself (`workLook` and `shelfLook` in
-`lib/library/labels.ts`, as the app's `WorkLook` reads them):
+A work is drawn in one of three looks read from the work itself (`workLook` and `shelfLook` in
+`lib/library/labels.ts`, as the apps' `WorkLook` reads them):
 
-- Scripture as a poster on the section's tone.
-- A recording with a picture as its 16:9 thumbnail over its title, what it is about and its
-  date or speaker.
-- A newsletter issue as its masthead over its issue (`issueParts`), then the articles it lists
-  (`contents` in its meta), else what it is about, and the publisher as initials
-  (`creditInitials`).
-- Everything else as a card of words (`StoryCard`): what it is, its title, its description, and
-  an article's date or a book's author.
+- Scripture as a poster on the section's tone, its title at the top and its line at the foot.
+- A recording with a picture as its 16:9 thumbnail over its title.
+- Everything else, an issue of a newsletter included, as a card of words.
 
 A shelf draws every work in the look most of them take; the row's size and the grid's columns
-follow the look (`SHELF_SIZE`, `GRID`). What a card needs beyond its catalog row comes in one
-read of the works' meta (`libraryExtras`, attached by `libraryEntries`). No card carries a
-glyph or label for its kind, and a card's words never change under the pointer.
+follow the look (`SHELF_SIZE`, `WORK_GRID`). No card carries a glyph or label for its kind, and
+a card's words never change under the pointer.
+
+### Cards
+
+A card says two things: the work's title, in up to three lines, and one line, quiet at the
+card's foot (`workWords`; the apps' `Work.words`). The shelf chooses the line on its sheet on the
+dashboard, under Cards (`library_shelves.card_line`, `SHELF_CARD_LINES`):
+
+| Cards | The line |
+| --- | --- |
+| Automatic | Who made the work. Where that only repeats the shelf's name (a blog's posts, each credited to the blog), the next thing the record holds: its date, its publisher, its shelf, its kind. An issue of a newsletter is its issue as the title and its masthead as the line (`issueParts`). A recording, video or audio, is its title alone |
+| Author, Date, Publisher, Kind | That one thing, on every card of the shelf, the title whole. A work whose record lacks it says what Automatic would |
+| Title only | No line |
+
+A series left on Automatic takes its section's choice, so a section set once speaks for its
+series. The catalog carries the choice that applies to each work (`library_catalog.card_line`),
+which the site's cards read from the work's own row, on a shelf, among Recently Added and in the
+search alike. The apps read it from the shelves (`LibrarySection.cardLine`, `WorkExtras.lines`),
+which a pack made before the choice still answers; their search's row of works, which holds no
+shelves, says what Automatic would.
+
+What a card leaves out is a step away rather than on the card (`workMore`): the work's kind, who
+made it, its date, what it is about, and the first articles an issue lists (`contents` in its
+meta, in one read with the pictures, `libraryExtras`). On the site it is a glance beside the card
+(`Popover`, shown as `useGlance` shows one: a pointer at rest on the card or the keyboard's
+focus, never a touch, which opens the work). In the apps it is the card's long press: on iOS the
+system's context menu, the facts as its preview (`WorkGlance`) over Share (`WorkMenu`); on
+Android the app's popover with the same facts over Share. A list of works (a section's page in
+the apps, a search's rows) keeps its credit, date and description, since a list has the room.
 
 A section or series page is a grid a page at a time under the shelf's tools: its order as
 segmented links (`?sort=`), a field that finds a work by title or credit (`?q=`), and chips for
@@ -309,6 +332,14 @@ Search and SubmissionAI (`docs/Features/ai-library.md`), the chat's work restric
 reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
+
+- 2026-12-18: At the owner's request, a Library card says its title and one line at its foot, on
+  the site and in both apps, and nothing else: the description, the kind and an issue's articles
+  moved to a glance beside the card on the site and to the card's long press in the apps. The
+  issue's own look went with them, since an issue is now a card of words like any other. A
+  recording's card is its title alone.
+- 2026-12-18: At the owner's request, a shelf chooses what its cards say, on its sheet on the
+  dashboard (`card_line`), a series taking its section's choice until it makes its own.
 
 - 2026-12-17: At the owner's request, the apps' work page sets its topics in its head, after the
   actions, without the Topics title; a work with no topics shows nothing there. The site sets

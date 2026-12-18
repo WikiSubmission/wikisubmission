@@ -42,7 +42,7 @@ export function ShelfRow({
       </Text>
       <Shelf label={title} size={SHELF_SIZE[look]}>
         {works.map((work) => (
-          <WorkCard key={work.id} work={work} look={look} shelfTitle={title} />
+          <WorkCard key={work.id} work={work} look={look} />
         ))}
       </Shelf>
     </VStack>

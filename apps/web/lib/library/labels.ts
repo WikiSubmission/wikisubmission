@@ -5,44 +5,26 @@ import { longDay } from "../format.ts";
 /**
  * How a shelf draws a work, read from what the work is rather than named for a shelf, as the
  * app's `WorkLook` reads it (`docs/Features/submission-library.md`, Cards): scripture as a
- * poster, its title and its author on the tone; a recording with a picture as its picture over
- * its words; an issue of a newsletter as its masthead, its issue and the articles it lists; and
- * everything else, a book, a post, a paper, a document, a talk with no picture, as a card of its
- * words in the issue's manner (the tone stood out too much for a shelf of reading).
- * Nothing stands for the kind: no glyph, no label the words do not say.
+ * poster, its words on the tone; a recording with a picture as its picture over its words; and
+ * everything else, a book, a post, a paper, an issue, a talk with no picture, as a card of its
+ * words (the tone stood out too much for a shelf of reading). Every look says the same two
+ * things (`workWords`). Nothing stands for the kind: no glyph, no label the words do not say.
  */
-export type WorkLook = "poster" | "video" | "issue" | "story";
-const LOOK_ORDER: readonly WorkLook[] = ["poster", "video", "issue", "story"];
+export type WorkLook = "poster" | "video" | "story";
+const LOOK_ORDER: readonly WorkLook[] = ["poster", "video", "story"];
 
 export function workLook(work: Pick<LibraryTile, "format" | "cover">): WorkLook {
   if (work.format === "scripture") return "poster";
   if (work.format === "recording" && work.cover) return "video";
-  if (work.format === "newsletter") return "issue";
   return "story";
 }
 
-/**
- * How many of a shelf's works a width holds, by their look: large, so a card holds its title
- * and what the work is about, three or four to a desk and a card and a half to a phone.
- */
+/** How many of a shelf's works a width holds, by their look: three or four to a desk. */
 export const SHELF_SIZE: Record<WorkLook, "regular" | "large" | "extraLarge"> = {
   poster: "large",
   video: "large",
-  issue: "large",
   story: "large",
 };
-
-/**
- * The credit short enough for a card's foot: an organization's name of three words or more as
- * its initials ("ICS" for International Community of Submitters, the small words left out), a
- * person's name whole.
- */
-export function creditInitials(credit: string): string {
-  const words = credit.split(" ").filter(Boolean);
-  if (words.length < 3) return credit;
-  const initials = words.filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]);
-  return initials.length >= 2 ? initials.join("") : credit;
-}
 
 /**
  * The look a shelf draws every one of its works in: the one most of them take, so a row or a
@@ -76,6 +58,75 @@ export function issueParts(title: string): { masthead: string; issue: string } {
   return at > 0
     ? { masthead: title.slice(0, at), issue: title.slice(at + 2) }
     : { masthead: "", issue: title };
+}
+
+/** The catalog fields a card's words are read from. */
+type CardWork = Pick<
+  LibraryEntry,
+  "title" | "format" | "author" | "publisher" | "published_on" | "shelf_title"
+> & {
+  /** The shelf's choice as the catalog carries it; a row kept before it did has none. */
+  card_line?: string | null | undefined;
+};
+
+/**
+ * A card's words, the same two on every look: its title, then one line. The shelf chooses the
+ * line on its sheet (`library_catalog.card_line`, `SHELF_CARD_LINES`): who made the work, its
+ * date, its publisher, its kind, or `none`, the title alone. On `auto`, and where the record
+ * lacks what the shelf chose, the line is who made the work; where that only repeats the shelf's
+ * name (a blog's posts, each credited to the blog), the next most useful thing the record holds:
+ * its date, its publisher, its shelf, its kind. On `auto` an issue of a newsletter is its issue
+ * as the title and its masthead as the line (`issueParts`), and a recording, video or audio, is
+ * its title alone.
+ */
+export function workWords(work: CardWork): { line: string; title: string } {
+  const title = work.title ?? "";
+  const choice = work.card_line ?? "auto";
+  // A recording says its title alone unless its shelf chose a line.
+  if (choice === "none" || (choice === "auto" && work.format === "recording"))
+    return { line: "", title };
+  if (choice === "auto" && work.format === "newsletter") {
+    const { masthead, issue } = issueParts(title);
+    if (masthead) return { line: masthead, title: issue };
+  }
+  const date = libraryDate(work.published_on, work.format);
+  const kind = libraryFormat(work.format);
+  const chosen =
+    choice === "author"
+      ? work.author || work.publisher
+      : choice === "date"
+        ? date
+        : choice === "publisher"
+          ? work.publisher
+          : choice === "kind"
+            ? kind
+            : "";
+  const shelf = work.shelf_title ?? "";
+  const said = (credit: string | null) => (credit && credit !== shelf ? credit : "");
+  return {
+    line: chosen || said(work.author) || date || said(work.publisher) || shelf || kind,
+    title,
+  };
+}
+
+/**
+ * What a card leaves unsaid, for its glance: the work's kind, who made it and when, less whatever
+ * the card's line already says (and an issue's date, where its issue is its title); what it is
+ * about; and the articles an issue lists.
+ */
+export function workMore(
+  work: CardWork & Pick<LibraryEntry, "description"> & { contents?: string[] | undefined },
+): { facts: string[]; about: string; contents: string[] } {
+  const { line, title } = workWords(work);
+  const issue = title !== (work.title ?? "");
+  const facts = [
+    libraryFormat(work.format),
+    work.author || work.publisher || "",
+    issue ? "" : libraryDate(work.published_on, work.format),
+  ].filter((fact) => fact && fact !== line);
+  // The home page keeps the Library's rows for a day (`libraryFront`), so a row kept before the
+  // articles were read with it has none.
+  return { facts, about: work.description ?? "", contents: work.contents ?? [] };
 }
 
 export const LIBRARY_KINDS = [
@@ -163,9 +214,6 @@ export function libraryReader(ref: Row<"library_works">["domain_ref"]) {
     return ref.number === 0 ? "/quran/introduction" : `/quran/appendices/${ref.number}`;
   return null;
 }
-
-export const libraryCredit = (work: Pick<LibraryEntry, "author" | "publisher">) =>
-  work.author || work.publisher || "Author not yet confirmed";
 
 /** An article of an issue, as `pnpm db ai:write contents` or an editor lists it in the work's meta. */
 export interface LibraryArticle {

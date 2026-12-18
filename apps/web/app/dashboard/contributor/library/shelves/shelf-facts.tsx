@@ -1,6 +1,12 @@
 "use client";
 
-import { type Row, SHELF_VISIBILITIES, type ShelfVisibility } from "@ws/db";
+import {
+  type Row,
+  SHELF_CARD_LINES,
+  SHELF_VISIBILITIES,
+  type ShelfCardLine,
+  type ShelfVisibility,
+} from "@ws/db";
 import { useRouter } from "next/navigation";
 import { RecordFacts, type RecordField } from "../../../_frame/record-facts";
 import { renameAuthor } from "../actions/authors";
@@ -20,6 +26,16 @@ const VISIBILITY_VALUES: Record<ShelfVisibility, string> = {
   visible: "Visible",
   reduced: "Reduced",
   hidden: "Not visible",
+};
+
+/** What a shelf's cards say under a title, as the choice names it (`SHELF_CARD_LINES`). */
+const CARD_LINE_LABELS: Record<ShelfCardLine, string> = {
+  auto: "Automatic",
+  author: "Author",
+  date: "Date",
+  publisher: "Publisher",
+  kind: "Kind",
+  none: "Title only",
 };
 
 const SHELF_FIELDS: Array<RecordField<Row<"library_shelves">>> = [
@@ -60,11 +76,25 @@ const SHELF_FIELDS: Array<RecordField<Row<"library_shelves">>> = [
       },
     },
   },
+  {
+    key: "card_line",
+    label: "Cards",
+    value: (s) => s.card_line,
+    shown: (s) => CARD_LINE_LABELS[s.card_line as ShelfCardLine] ?? s.card_line,
+    edit: {
+      field: {
+        kind: "choice",
+        options: SHELF_CARD_LINES.map((value) => ({ value, label: CARD_LINE_LABELS[value] })),
+      },
+    },
+  },
 ];
 
 /**
- * A shelf's facts: its name, what it holds, how it sorts its works, and where the Library's
- * browsing surfaces show it. Its place is dragged on the board.
+ * A shelf's facts: its name, what it holds, how it sorts its works, where the Library's
+ * browsing surfaces show it, and what its works' cards say under their titles (Automatic works
+ * it out from each record; a series on Automatic takes its section's choice). Its place is
+ * dragged on the board.
  */
 export function ShelfFacts({ shelf }: { shelf: Row<"library_shelves"> }) {
   const router = useRouter();

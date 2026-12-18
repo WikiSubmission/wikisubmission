@@ -323,7 +323,9 @@ The words are SwiftUI's wherever SwiftUI has one.
 - **Tooltip** names a control in a small capsule of the floating glass beneath it, as the system
   names a toolbar's glyphs: after the pointer rests on it, or at once on keyboard focus, gone on a
   press, the pointer leaving or Escape, never on a touch. The control keeps its `aria-label`; the
-  capsule is for the eye. The navbar's glyphs take it.
+  capsule is for the eye. The navbar's glyphs take it. When it shows is `useGlance`, the one rule
+  for anything a resting pointer or the keyboard's focus reveals beside an element; a Library
+  card's glance at what the card leaves out takes the same rule with a Popover of its own words.
 - **Bricks** lays many short chips as a wall of brick: dealt into three rows of near one length
   (the longest chip first, to the shortest row), each set in from the one above, scrolling
   sideways together without a bar, faded over a chip's length at both ends. A wall wider than its

@@ -1,7 +1,15 @@
 "use client";
 
 import { FloatingBar, markVerse, PAIR_OF } from "@ws/reader";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { onTheWay, type Point } from "../../lib/reader/aim";
 import { useOverlay } from "../../lib/reader/overlay";
 import { VerseActions } from "./verse-actions";
@@ -85,7 +93,7 @@ export function ReadingActions({
 
   // The verse hovered is highlighted while its actions are up, in every text it is set in.
   const hoveredId = hovered?.id;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = hoveredId ? document.getElementById(hoveredId) : null;
     if (!el) return;
     markVerse(el, "data-hovered", true);
@@ -129,8 +137,10 @@ export function ReadingActions({
   useEffect(() => keep, [keep]);
 
   // While verses are being chosen, each verse here can be, by its words as Copy takes them.
-  const keyed = verses.map((v) => [`${chapter}:${v.verse}`, v.text] as const);
-  const offered = JSON.stringify(keyed);
+  const offered = useMemo(
+    () => (choosing ? JSON.stringify(verses.map((v) => [`${chapter}:${v.verse}`, v.text])) : ""),
+    [chapter, choosing, verses],
+  );
   useEffect(() => {
     if (!offer || !choosing) return;
     setHovered(null);
@@ -155,7 +165,7 @@ export function ReadingActions({
     };
   }, [choosing, chosen]);
 
-  const byVerse = new Map(verses.map((v) => [v.verse, v]));
+  const byVerse = useMemo(() => new Map(verses.map((v) => [v.verse, v])), [verses]);
   const shown = hovered ? byVerse.get(hovered.verse) : undefined;
   /**
    * A verse's element as the one hovered, its actions placed for a pointer at `at`. In a text set
@@ -197,7 +207,7 @@ export function ReadingActions({
           el &&
           hovered &&
           el.parentElement === hovered.part &&
-          hoverOf(el, at)?.id === hovered.id
+          (el.id || el.getAttribute(PAIR_OF)) === hovered.id
         ) {
           from.current = at;
           return keep();

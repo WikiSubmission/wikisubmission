@@ -1418,8 +1418,8 @@
   }
   /*
    * A glance at a word: a status line's measure at most. It pops up out of its word, quick, from
-   * small and below to its size on the press spring, growing from the edge nearest the word; each
-   * word's glance is its own (WordRow keys it), so moving to a neighbor pops again.
+   * small and below to its size on the press spring, growing from the edge nearest the word.
+   * Neighboring words share the open glance.
    */
   .popover.glance {
     width: max-content;

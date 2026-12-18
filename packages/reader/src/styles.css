@@ -1557,7 +1557,7 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       column-gap: var(--spacing-xl);
-      align-items: start;
+      align-items: first baseline;
     }
     .book-pair-side {
       display: flex;
@@ -1578,13 +1578,6 @@
     text-align: justify;
     hyphens: none;
     -webkit-hyphens: none;
-  }
-  @variant lg {
-    /* The Arabic's leading leaves room above its first line that the translation's does not:
-       taken back where the two face, so their first lines stand level. */
-    .book-pair-side > .book-pair-arabic:first-child {
-      margin-block-start: -0.8em;
-    }
   }
   /* A reading aid has no hyphenation of its own to justify with: ragged, as the notes are. */
   .book-pair-aid {

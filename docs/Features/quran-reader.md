@@ -9,6 +9,8 @@ The authorized English translation with the Arabic beside it, footnotes and subt
 to their verses, in twelve translations. Search by word, phrase, verse key, or chapter. A sura
 reads verse by verse or as prose, with every word and root open to study; see
 `reading-modes.md`.
+In Reading mode on wide web pages, the two columns share a first baseline. The taller line sets
+the space below the subtitle so highlighted Arabic stays clear of it.
 
 On Home and the Quran front page, the 114 chapters fill four rows, ordered down each column,
 each a list row: its painting with its number over the lower right, its name and its name as it

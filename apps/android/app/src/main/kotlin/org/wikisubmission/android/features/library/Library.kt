@@ -38,6 +38,12 @@ data class LibraryShelf(
   val position: Int,
   val sort: String,
   val visibility: String,
+  /**
+   * What the shelf's cards say under a title (`library_shelves.card_line`, set on the shelf's sheet
+   * on the dashboard): `auto`, `author`, `date`, `publisher`, `kind` or `none`. A series on `auto`
+   * takes its section's (`LibrarySection.cardLine`).
+   */
+  val cardLine: String = "auto",
 ) {
   /** Whether the Library's own pages show it. */
   val listed: Boolean get() = visibility != "hidden"
@@ -54,6 +60,8 @@ data class LibraryShelf(
       return LibraryShelf(
         id, row.text("parent_id"), row.text("slug").orEmpty(), row.text("title").orEmpty(), row.text("description").orEmpty(),
         row.int("position") ?: 0, row.text("sort") ?: "title", visibility,
+        // A row from before the shelves carried the choice leaves it to the card.
+        row.text("card_line") ?: "auto",
       )
     }
   }
@@ -63,6 +71,9 @@ data class LibraryShelf(
 data class LibrarySection(val shelf: LibraryShelf, val series: List<LibraryShelf>) {
   /** The shelves works sit on: the series, or the section itself where it has none. */
   val leaves: List<LibraryShelf> get() = series.ifEmpty { listOf(shelf) }
+
+  /** The choice that applies to a shelf's cards: its own, or on `auto` its section's, as the site's catalog resolves it. */
+  fun cardLine(leaf: LibraryShelf): String = if (leaf.cardLine == "auto") shelf.cardLine else leaf.cardLine
 
   val tone: Tone get() = tone(shelf.slug)
 
@@ -118,6 +129,46 @@ data class Work(
     }
 
   /**
+   * A card's words, the same two on every look: one line and the title (the site's `workWords`).
+   * The shelf chooses the line on the dashboard (`choice`, `LibraryShelf.cardLine`): who made the
+   * work, its date, its publisher, its kind, or `none`, the title alone. On `auto`, and where the
+   * record lacks what the shelf chose, the line is who made the work; where that only repeats the
+   * shelf's name (a blog's posts, each credited to the blog), the next most useful thing the
+   * record holds: its date, its publisher, its shelf, and last its `kind`, as the screen names it.
+   * On `auto` an issue of a newsletter is its issue as the title and its masthead as the line, and
+   * a recording, video or audio, is its title alone.
+   */
+  fun words(kind: String, choice: String = "auto"): Pair<String, String> {
+    // A recording says its title alone unless its shelf chose a line.
+    if (choice == "none" || (choice == "auto" && format == "recording")) return "" to title
+    if (choice == "auto" && format == "newsletter") {
+      val (masthead, issue) = issueParts
+      if (masthead.isNotEmpty()) return masthead to issue
+    }
+    val chosen = when (choice) {
+      "author" -> credited.orEmpty()
+      "date" -> date
+      "publisher" -> publisher.orEmpty()
+      "kind" -> kind
+      else -> ""
+    }
+    val shelf = shelfTitle.orEmpty()
+    // A credit that says more than the shelf's own name; empty otherwise.
+    fun said(credit: String?) = credit?.takeIf { it != shelf }.orEmpty()
+    val line = listOf(chosen, said(author), date, said(publisher), shelf).firstOrNull { it.isNotEmpty() } ?: kind
+    return line to title
+  }
+
+  /**
+   * What a card leaves unsaid, for its menu (the site's `workMore`): the work's `kind`, who made it
+   * and when; an issue's date is left out, since it is in its title.
+   */
+  fun facts(kind: String): List<String> {
+    val issue = format == "newsletter" && issueParts.first.isNotEmpty()
+    return listOf(kind, credited.orEmpty(), if (issue) "" else date).filter { it.isNotEmpty() }
+  }
+
+  /**
    * The date no finer than the record knows it, as the site's `libraryDate`: a month's first day
    * is the month, a year's first day the year, an article's date always its day, and an issue's or
    * a recording's January 1 the month.
@@ -150,17 +201,6 @@ data class Work(
         row.text("published_on"), row.text("shelf_id"), row.text("shelf_slug"), row.text("shelf_title"), row.text("section_slug"), row.text("section_title"),
         row.flag("ai_allowed"),
       )
-    }
-
-    /**
-     * A credit short enough for a card's foot: an organization's name of three words or more as
-     * its initials ("ICS"), the small words left out; a person's name whole (`creditInitials`).
-     */
-    fun short(credit: String): String {
-      val words = credit.split(' ').filter { it.isNotEmpty() }
-      if (words.size < 3) return credit
-      val initials = words.filter { it.first().isUpperCase() }.map { it.first() }
-      return if (initials.size >= 2) initials.joinToString("") else credit
     }
   }
 }
@@ -376,8 +416,18 @@ data class WorkDetails(val authority: String? = null, val editor: String? = null
   data class Article(val title: String, val author: String, val page: Int)
 }
 
-/** What a shelf draws works with beyond their rows, by work id: a recording's picture, an issue's first articles. */
-data class WorkExtras(val covers: Map<String, String> = emptyMap(), val contents: Map<String, List<String>> = emptyMap()) {
+/**
+ * What a shelf draws works with beyond their rows: by work id, a recording's picture and an issue's
+ * first articles; by shelf id, what the shelf chose for its cards (`LibrarySection.cardLine`).
+ */
+data class WorkExtras(
+  val covers: Map<String, String> = emptyMap(),
+  val contents: Map<String, List<String>> = emptyMap(),
+  val lines: Map<String, String> = emptyMap(),
+) {
+  /** The choice for a work's card, by the shelf it sits on; a shelf not named leaves it to the card. */
+  fun line(work: Work): String = work.shelfId?.let { lines[it] } ?: "auto"
+
   companion object {
     /** How many of an issue's articles a card names. */
     const val CONTENTS_SHOWN = 3
@@ -438,7 +488,7 @@ class LibraryReads(private val tables: Tables) {
 
   /** The sections with their series; `listed` keeps to those the browsing surfaces show. */
   suspend fun sections(listed: Boolean = true): List<LibrarySection> {
-    val all = tables.rows("library_shelves", "select" to "id,parent_id,slug,title,description,position,sort,listed,visibility", "order" to "position,title", "limit" to "500")
+    val all = tables.rows("library_shelves", "select" to "id,parent_id,slug,title,description,position,sort,listed,visibility,card_line", "order" to "position,title", "limit" to "500")
       .objects().mapNotNull(LibraryShelf::from)
     return all.filter { it.parentId == null && (it.listed || !listed) }.mapNotNull { section ->
       val series = all.filter { it.parentId == section.id }
@@ -463,7 +513,8 @@ class LibraryReads(private val tables: Tables) {
     val leaves = all.flatMap { it.leaves }.filter { (held[it.id] ?: 0) > 0 }
     val rows = leaves.map { leaf -> async { leaf.id to (runCatching { entries(leaf, limit = LibraryCatalog.ROW).first }.getOrDefault(emptyList())) } }.awaitAll().toMap()
     val asked = rows.values.flatten().filter { it.format == "recording" || it.format == "newsletter" }.map { it.id }
-    LibraryCatalog(all, held, rows, runCatching { extras(asked) }.getOrDefault(WorkExtras()))
+    val lines = all.flatMap { section -> section.leaves.map { it.id to section.cardLine(it) } }.toMap()
+    LibraryCatalog(all, held, rows, runCatching { extras(asked) }.getOrDefault(WorkExtras()).copy(lines = lines))
   }
 
   /** A recording's picture and an issue's first articles, in one read of the works' meta. */

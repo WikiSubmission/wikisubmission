@@ -14,11 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,12 +32,17 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.CardShelf
+import org.wikisubmission.android.design.MenuRow
+import org.wikisubmission.android.design.MenuSection
+import org.wikisubmission.android.design.Popover
+import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.Remote
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.TileField
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.android.design.rememberRemoteImage
 import org.wikisubmission.android.design.rowPress
+import org.wikisubmission.android.features.communities.shareLink
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
@@ -58,13 +67,14 @@ fun kindName(format: String?, plural: Boolean = false): String =
 
 /**
  * How a shelf draws a work, read from what the work is, as the iOS app's `WorkLook`: scripture as a
- * poster, a recording with a picture as its picture over its words, an issue as its masthead, and
- * everything else as a card of words.
+ * poster, a recording with a picture as its picture over its words, and everything else, an issue
+ * included, as a card of words. Every look says the same two things, the title and one line, which
+ * the shelf chooses on the dashboard (`Work.words`, `WorkExtras.lines`), and leaves the rest to the
+ * card's menu (`WorkMenu`).
  */
 enum class WorkLook {
   Poster,
   Video,
-  Issue,
   Story;
 
   /** Posters stand as tiles; the rest nearly the width. */
@@ -75,7 +85,6 @@ enum class WorkLook {
       when {
         work.format == "scripture" -> Poster
         work.format == "recording" && extras.covers[work.id] != null -> Video
-        work.format == "newsletter" -> Issue
         else -> Story
       }
 
@@ -85,17 +94,24 @@ enum class WorkLook {
   }
 }
 
-/** A shelf's works as a row that scrolls sideways, each drawn by the shelf's look and opening its work. */
+/**
+ * A shelf's works as a row that scrolls sideways, each drawn by the shelf's look and opening its
+ * work; held, a card raises its menu (`WorkMenu`), where the iOS app's opens its context menu.
+ */
 @Composable
 fun WorkShelf(works: List<Work>, extras: WorkExtras, onWork: (Work) -> Unit) {
   val look = WorkLook.of(works, extras)
   CardShelf(works, wide = look.wide) { work, modifier ->
-    val open = Modifier.rowPress(bleeds = false) { onWork(work) }
-    when (look) {
-      WorkLook.Poster -> WorkTile(work, modifier.then(open))
-      WorkLook.Video -> VideoCard(work, extras.covers[work.id], modifier.then(open))
-      WorkLook.Issue -> IssueCard(work, extras.contents[work.id].orEmpty(), modifier.then(open))
-      WorkLook.Story -> StoryCard(work, modifier.then(open))
+    var held by remember { mutableStateOf(false) }
+    val press = Modifier.fillMaxSize().rowPress(bleeds = false, onLongClick = { held = true }) { onWork(work) }
+    val (line, title) = work.words(kindName(work.format), extras.line(work))
+    Box(modifier) {
+      when (look) {
+        WorkLook.Poster -> WorkTile(work, line, title, press)
+        WorkLook.Video -> VideoCard(line, title, extras.covers[work.id], press)
+        WorkLook.Story -> StoryCard(line, title, press)
+      }
+      WorkMenu(work, extras.contents[work.id].orEmpty(), held, onClose = { held = false })
     }
   }
 }
@@ -107,64 +123,45 @@ private fun Modifier.readAs(label: String): Modifier =
     role = Role.Button
   }
 
+/** What a card's words are heard as: its title, then its line where it has one. */
+private fun heard(line: String, title: String): String = listOf(title, line).filter { it.isNotEmpty() }.joinToString(", ")
+
 /**
- * A work on a card of words, as the iOS app's `StoryCard`: what it is small at the top, its title
- * in up to three lines, what it is about in six beneath it, and at the foot its date or its author.
+ * A work on a card of words, as the iOS app's `StoryCard`: its title in up to three lines, and its
+ * line quiet at the card's foot, level across the row; a shelf set to the title alone has no line.
  */
 @Composable
-fun StoryCard(work: Work, modifier: Modifier = Modifier) {
-  val book = work.format == "book"
-  val credit = work.credit()
-  val kind = kindName(work.format)
-  val source = if (book || work.format == "article") kind else work.shelfTitle ?: credit
-  val foot = when {
-    book -> credit
-    work.date.isNotEmpty() -> work.date
-    credit == source -> ""
-    else -> credit
-  }
-  Column(
-    modifier.glassSurface().padding(WSTokens.Space.md).readAs(listOf(source, work.title, work.description.orEmpty(), foot).filter { it.isNotEmpty() }.joinToString(", ")),
-    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-  ) {
-    Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-      if (source.isNotEmpty()) RoleText(source, WSTokens.Role.caption, tone = WSTokens.Color.ink3, maxLines = 1)
-      RoleText(work.title, WSTokens.Role.heading, maxLines = 3)
-    }
-    work.description?.ifEmpty { null }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 6) }
+fun StoryCard(line: String, title: String, modifier: Modifier = Modifier) {
+  Column(modifier.glassSurface().padding(WSTokens.Space.md).readAs(heard(line, title)), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+    RoleText(title, WSTokens.Role.heading, maxLines = 3)
     Spacer(Modifier.weight(1f))
-    if (foot.isNotEmpty()) RoleText(foot, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+    if (line.isNotEmpty()) RoleText(line, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
   }
 }
 
 /**
  * A work of scripture as a poster on its section's tone with the drifting dots behind its words, as
- * the iOS app's `WorkTile`: its title, what it is about, and who wrote it at the foot.
+ * the iOS app's `WorkTile`: its title at the top, and its line at the foot.
  */
 @Composable
-fun WorkTile(work: Work, modifier: Modifier = Modifier) {
+fun WorkTile(work: Work, line: String, title: String, modifier: Modifier = Modifier) {
   val shape = RoundedCornerShape(WSTokens.Radius.card)
-  val credit = work.credit()
-  Box(modifier.aspectRatio(WSTokens.Aspect.cover).clip(shape).readAs("${work.title}, $credit")) {
+  Box(modifier.aspectRatio(WSTokens.Aspect.cover).clip(shape).readAs(heard(line, title))) {
     TileField(LibrarySection.tone(work.sectionSlug.orEmpty()), work.id, Modifier.matchParentSize())
-    Column(Modifier.padding(WSTokens.Space.md).padding(bottom = WSTokens.Space.lg), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-      RoleText(work.title, WSTokens.Role.heading, tone = WSTokens.Color.accentInk, maxLines = 3)
-      work.description?.ifEmpty { null }?.let { RoleText(it, WSTokens.Role.body, Modifier.alpha(0.85f), tone = WSTokens.Color.accentInk, maxLines = 3) }
-    }
+    RoleText(title, WSTokens.Role.heading, Modifier.padding(WSTokens.Space.md).padding(bottom = WSTokens.Space.lg), tone = WSTokens.Color.accentInk, maxLines = 3)
     // The tile's white is its only ink, so its second is the white held back.
-    RoleText(credit, WSTokens.Role.subhead, Modifier.align(Alignment.BottomEnd).padding(WSTokens.Space.md).alpha(0.78f), tone = WSTokens.Color.accentInk, align = TextAlign.End, maxLines = 1)
+    RoleText(line, WSTokens.Role.subhead, Modifier.align(Alignment.BottomEnd).padding(WSTokens.Space.md).alpha(0.78f), tone = WSTokens.Color.accentInk, align = TextAlign.End, maxLines = 1)
   }
 }
 
 /**
  * A recording as its video's picture at 16:9, as the iOS app's `VideoCard`: the picture, then its
- * title, what it is about, and its date or who speaks.
+ * title and its line right beneath.
  */
 @Composable
-fun VideoCard(work: Work, picture: String?, modifier: Modifier = Modifier) {
-  val meta = work.date.ifEmpty { work.credit() }
+fun VideoCard(line: String, title: String, picture: String?, modifier: Modifier = Modifier) {
   val image by rememberRemoteImage(picture)
-  Column(modifier.readAs(listOf(work.title, work.description.orEmpty(), meta).filter { it.isNotEmpty() }.joinToString(", ")), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+  Column(modifier.readAs(heard(line, title)), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     Box(Modifier.fillMaxWidth().aspectRatio(WSTokens.Aspect.video).clip(RoundedCornerShape(WSTokens.Radius.card)).background(WSTokens.Color.fill.color)) {
       // The thumbnail's 4:3 frame filled to 16:9 leaves its letterbox bars outside.
       Crossfade(image, label = "picture") { shown ->
@@ -172,39 +169,39 @@ fun VideoCard(work: Work, picture: String?, modifier: Modifier = Modifier) {
       }
     }
     Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-      RoleText(work.title, WSTokens.Role.label, maxLines = 3)
-      work.description?.ifEmpty { null }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 3) }
-      RoleText(meta, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+      RoleText(title, WSTokens.Role.label, maxLines = 3)
+      if (line.isNotEmpty()) RoleText(line, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
     }
   }
 }
 
 /**
- * An issue of a newsletter on a card, as the iOS app's `IssueCard`: its masthead small over its
- * issue, then the articles it lists or what it is about, and who published it at the foot.
+ * What a card held offers, where the iOS app's long press shows its preview over its menu: the
+ * work's title, then what its card leaves out, the work's kind, who made it and when
+ * (`Work.facts`), what it is about and the articles an issue lists; then Share, with its address
+ * on the site.
  */
 @Composable
-fun IssueCard(work: Work, contents: List<String>, modifier: Modifier = Modifier) {
-  val (masthead, issue) = work.issueParts
-  val credit = work.credit()
-  val byline = if (credit == work.shelfTitle || credit == masthead) "" else Work.short(credit)
-  Column(
-    modifier.glassSurface().padding(WSTokens.Space.md).readAs((listOf(work.title) + contents + byline).filter { it.isNotEmpty() }.joinToString(", ")),
-    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-  ) {
-    Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-      if (masthead.isNotEmpty()) RoleText(masthead, WSTokens.Role.caption, tone = WSTokens.Color.ink3, maxLines = 1)
-      RoleText(issue, WSTokens.Role.heading, maxLines = 2)
-    }
-    if (contents.isNotEmpty()) {
-      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-        for (title in contents) RoleText(title, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 1)
+private fun WorkMenu(work: Work, contents: List<String>, open: Boolean, onClose: () -> Unit) {
+  val context = LocalContext.current
+  val facts = work.facts(kindName(work.format))
+  Popover(open, onClose = onClose, width = PopoverWidth, scrolls = true) {
+    Column(Modifier.fillMaxWidth().padding(WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+      RoleText(work.title, WSTokens.Role.heading)
+      if (facts.isNotEmpty()) RoleText(facts.joinToString(" · "), WSTokens.Role.caption, tone = WSTokens.Color.ink3)
+      work.description?.ifEmpty { null }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 12) }
+      if (contents.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+          for (article in contents) RoleText(article, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 1)
+        }
       }
-    } else {
-      work.description?.ifEmpty { null }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 4) }
     }
-    Spacer(Modifier.weight(1f))
-    if (byline.isNotEmpty()) RoleText(byline, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+    MenuSection(null) {
+      MenuRow(stringResource(R.string.share), R.drawable.share, onClick = {
+        onClose()
+        context.shareLink(work.address, work.title)
+      })
+    }
   }
 }
 

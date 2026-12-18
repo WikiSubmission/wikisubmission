@@ -8,6 +8,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.wikisubmission.android.features.library.LibraryReads
+import org.wikisubmission.android.features.library.LibrarySection
+import org.wikisubmission.android.features.library.LibraryShelf
 import org.wikisubmission.android.features.library.Work
 import org.wikisubmission.android.features.library.WorkOutlineEntry
 import org.wikisubmission.android.features.library.WorkResource
@@ -38,10 +40,45 @@ class LibraryTest {
     assertEquals("" to "December 2026", work("newsletter", null, "December 2026").issueParts)
   }
 
-  @Test fun anOrganizationIsShortenedToItsInitials() {
-    assertEquals("ICS", Work.short("International Community of Submitters"))
-    assertEquals("Ahmad", Work.short("Ahmad"))
-    assertEquals("Mike Jackson", Work.short("Mike Jackson"))
+  @Test fun aCardSaysItsTitleAndOneLine() {
+    val book = Work("id", "a-work", "Quran, Hadith, and Islam", "book", "About it.", "Dr. Rashad Khalifa", null, "1982-01-01", null, null, "Books", null, null, null)
+    assertEquals("Dr. Rashad Khalifa" to "Quran, Hadith, and Islam", book.words("Book"))
+    assertEquals(listOf("Book", "Dr. Rashad Khalifa", "1982"), book.facts("Book"))
+    // An issue is its masthead over its issue, and its date is in its title.
+    val issue = book.copy(format = "newsletter", title = "Submitters Perspective, March 1990", author = "International Community of Submitters", publishedOn = "1990-03-01")
+    assertEquals("Submitters Perspective" to "March 1990", issue.words("Newsletter"))
+    assertEquals(listOf("Newsletter", "International Community of Submitters"), issue.facts("Newsletter"))
+    // A credit that only repeats the shelf's name gives way to the date.
+    val post = book.copy(format = "article", author = "Quran Talk Blog", publisher = "Quran Talk", publishedOn = "2019-05-19", shelfTitle = "Quran Talk Blog")
+    assertEquals("May 19, 2019", post.words("Article").first)
+    // A recording is its title alone, unless its shelf chose a line.
+    val talk = book.copy(format = "recording", title = "Sermon, June 1987")
+    assertEquals("" to "Sermon, June 1987", talk.words("Recording"))
+    assertEquals("Dr. Rashad Khalifa", talk.words("Recording", "author").first)
+    // With no credit and no date, the publisher, then the shelf, then the kind.
+    val bare = book.copy(author = null, publishedOn = null)
+    assertEquals("Masjid Tucson", bare.copy(publisher = "Masjid Tucson").words("Book").first)
+    assertEquals("Books", bare.words("Book").first)
+    assertEquals("Book", bare.copy(shelfTitle = null).words("Book").first)
+  }
+
+  @Test fun aShelfsChoiceSetsACardsLine() {
+    val book = Work("id", "a-work", "Quran, Hadith, and Islam", "book", null, "Dr. Rashad Khalifa", null, "1982-01-01", null, null, "Books", null, null, null)
+    assertEquals("1982", book.words("Book", "date").first)
+    assertEquals("Book", book.words("Book", "kind").first)
+    assertEquals("" to book.title, book.words("Book", "none"))
+    // A choice the record cannot meet falls back to what the card would say on its own.
+    assertEquals("Dr. Rashad Khalifa", book.words("Book", "publisher").first)
+    // A choice other than auto keeps an issue's title whole, and says a credit even as the shelf's name.
+    val issue = book.copy(format = "newsletter", title = "Submitters Perspective, March 1990", publishedOn = "1990-03-01")
+    assertEquals("March 1990" to issue.title, issue.words("Newsletter", "date"))
+    assertEquals("Books", book.copy(author = "Books").words("Book", "author").first)
+    // A series on auto takes its section's choice.
+    val section = LibraryShelf("s", null, "archives", "Archives", "", 0, "title", "visible", "date")
+    val series = LibraryShelf("r", "s", "sermons", "Sermons", "", 0, "title", "visible")
+    val held = LibrarySection(section, listOf(series, series.copy(id = "n", cardLine = "none")))
+    assertEquals("date", held.cardLine(series))
+    assertEquals("none", held.cardLine(held.series[1]))
   }
 
   @Test fun aFileIsNamedAndSizedAsTheSiteDoes() {

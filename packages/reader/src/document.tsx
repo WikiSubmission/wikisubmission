@@ -64,7 +64,11 @@ export function DocumentHeading({
 }: {
   level?: "heading" | "subheading" | undefined;
   as?: "h2" | "h3" | "p" | undefined;
-  /** In a plain document a subheading is a label in the primary ink, a step under the heading. */
+  /**
+   * A subheading set to be read, not to ornament: a label in the primary ink and its own case, a
+   * step under the heading. A plain document's subheadings are, and so is a head a reader finds
+   * their place by, as a section's name in the bylaws.
+   */
   plain?: boolean | undefined;
   children: ReactNode;
 }) {
@@ -73,7 +77,7 @@ export function DocumentHeading({
       {children}
     </Text>
   ) : plain ? (
-    <Text as={as} font="label" color="primary" className="document-subheading">
+    <Text as={as} font="label" color="primary" className="document-subheading" data-plain>
       {children}
     </Text>
   ) : (

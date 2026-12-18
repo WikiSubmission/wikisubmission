@@ -1678,7 +1678,7 @@
     .document-para {
     text-indent: 0;
   }
-  .document-plain .document-subheading,
+  .document-subheading[data-plain],
   .document-plain .document-table th {
     font-variant-caps: normal;
     letter-spacing: 0;

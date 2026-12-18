@@ -144,7 +144,8 @@ The words are SwiftUI's wherever SwiftUI has one.
 - **Document** sets a document as the book's prose is: the introduction and the appendices
   (`DocumentBody`) and the bylaws. **DocumentTitle** names it; each block is a **DocumentBlock**
   whose `shape` decides the room above it, so paragraphs run on. Inside a block:
-  **DocumentHeading** (`level` heading, or subheading in small caps), **DocumentParagraph**
+  **DocumentHeading** (`level` heading, or subheading in small caps; `plain` sets a subheading
+  as a label in the primary ink and its own case), **DocumentParagraph**
   (justified, `opens` on a line of small caps, `initial` dropped two lines, `cite` beneath on
   the trailing side), **DocumentCaption**,
   **DocumentSignature**, **DocumentDisplay**, **DocumentQuote**, **DocumentNote**,

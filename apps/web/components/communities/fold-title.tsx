@@ -27,8 +27,9 @@ export function AreaSentence({ summary, href }: { summary: AreaSummary | null; h
 }
 
 /**
- * An area's title that folds its places away and opens them again, under the accent chevron at
- * its trailing end (down while open, across while folded), as the app's region headings do: on
+ * An area's title that folds its places away and opens them again, the accent chevron right
+ * after its words (down while open, across while folded), as a `Disclosure` heading sets its own
+ * and the app's region headings do: on
  * the communities' page and on the home page alike. `controls` names what it folds. `summary`, the area in one plain sentence (`AreaSentence`), stands
  * close beneath the title, outside its button, and stays while the area is folded.
  */
@@ -57,11 +58,11 @@ export function FoldTitle({
         aria-controls={controls}
         onClick={onToggle}
         className={cn(
-          "flex w-full items-center justify-between gap-sm rounded-control text-start",
+          "inline-flex max-w-full items-center gap-sm rounded-control text-start",
           focusRing,
         )}
       >
-        <span className="min-w-0 flex-1">{children}</span>
+        <span className="min-w-0">{children}</span>
         <ChevronGlyph
           direction={open ? "down" : "right"}
           color="accent"

@@ -1,3 +1,6 @@
+For web UI changes, follow [UI work](../../AGENTS.md#ui-work) in the repository instructions
+before editing and again before handoff.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders

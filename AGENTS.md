@@ -127,6 +127,24 @@ One `.env` at the repository root feeds every tool; `.env.example` holds the loc
 - Stored keys and wire values are internal contracts: rename them with all callers and a migration
   for stored data; preserve external provider and framework names.
 
+## UI work
+
+Follow these steps in every session, including small fixes to layout, copy and interactions.
+
+1. Before editing, read [Page and section layout](docs/Rules/design-system.md#page-and-section-layout)
+   and the relevant feature document listed in [docs/README.md](docs/README.md). For dashboard
+   work, start with [The panel](docs/Features/dashboard.md#the-panel) and consult
+   [Chart cards](docs/Features/dashboard.md#chart-cards) for charts and metrics.
+2. Check the relevant entries in [Primitives](docs/Rules/primitives.md) and
+   [Tried and retired](docs/Rules/tried-and-retired.md) before choosing a pattern. Inspect the
+   shared component and another place that uses it. For wording, read [Voice](docs/Rules/voice.md).
+   For native screens, use the [iOS](docs/Rules/ios.md) and [Android](docs/Rules/android.md)
+   guidance for the platforms involved.
+3. Before handoff, run the applicable [Screen review](docs/Rules/design-system.md#screen-review)
+   checks on the changed screen and a second caller of any shared primitive you changed.
+   Report what you verified and any checks you could not run. If the change establishes or
+   retires a pattern, update the relevant guidance in the same change.
+
 ## How to work
 
 The corrections made most often, in every kind of session:

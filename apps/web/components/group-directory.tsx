@@ -75,8 +75,9 @@ export function GroupDirectory({
                   {art ? <ChevronGlyph className="heading-chevron ms-xs" aria-hidden /> : null}
                   {link.external ? <ArrowOutGlyph className="ms-xs" /> : null}
                 </Text>
+                {/* What it holds leans back from its name, in the tile's secondary ink. */}
                 {link.description ? (
-                  <Text as="span" font="subhead">
+                  <Text as="span" font="subhead" color="secondary" className="tile-secondary">
                     {link.description}
                   </Text>
                 ) : null}

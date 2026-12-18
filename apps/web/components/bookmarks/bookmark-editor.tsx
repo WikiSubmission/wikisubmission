@@ -119,7 +119,8 @@ export function BookmarkEditor({
             }}
             className="flex-1"
           />
-          <Button size="small" disabled={busy || full || !typed.trim()} onClick={add}>
+          {/* As tall as the field it stands beside. */}
+          <Button size="large" disabled={busy || full || !typed.trim()} onClick={add}>
             {BOOKMARK_TAG_ADD}
           </Button>
         </HStack>

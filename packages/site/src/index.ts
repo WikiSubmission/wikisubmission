@@ -61,7 +61,6 @@ const source = "https://github.com/WikiSubmission";
 
 export const site = {
   name: "WikiSubmission",
-  /** Who the organization is, for llms.txt, the brand page and Nonprofit's Who we are. */
   mission:
     "A nonprofit that keeps the message of God open to everyone through open-source apps, tools, and creative works, in the message of worldwide unity presented by Dr. Rashad Khalifa.",
   /** The one sentence under the wordmark wherever the organization introduces itself. */

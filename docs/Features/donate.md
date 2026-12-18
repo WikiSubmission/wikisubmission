@@ -44,7 +44,7 @@ is `merchant.org.wikisubmission`, its payment processing certificate Stripe's.
 
 The header titled Donate on the `lantern` backdrop, with a line on why as its lede, then one reading column: Your
 contribution, Other ways to contribute, then Public records, Transparency and Bylaws as the group
-pages' compact cards, each over the drifting pixels on its tone. Under the buttons and the payment
+pages' compact cards, each its tone alone. Under the buttons and the payment
 marks, the status and EIN, the monthly statements and the line that a donation buys nothing in an
 app stand as one footnote, set close. Your contribution is two buttons that open Stripe in a new tab: Contribute monthly, the
 primary, and Contribute once. Other ways to contribute are rows that open PayPal and GoFundMe, each

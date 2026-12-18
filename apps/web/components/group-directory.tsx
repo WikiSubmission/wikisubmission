@@ -11,25 +11,22 @@ import {
 } from "@ws/ui";
 import type { Cover } from "@ws/ui/covers";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { CoverImage } from "./cover-image";
 import "./group-directory.css";
 
 /**
  * A live destination with a cover takes a full row. A row link has its own section. `compact`
- * sets an index of documents: shorter tiles, the name in `heading`, the foot in `caption`; `lg`
- * gives a full-width page more to a row on a wide desk.
+ * sets an index of documents: shorter tiles of the tone alone, without the pixels, the name in
+ * `heading`; `lg` gives a full-width page more to a row on a wide desk.
  */
 export function GroupDirectory({
   group,
-  foot,
   picture,
   compact = false,
   lg,
 }: {
   group: SiteGroup;
   picture?: (link: SiteLink) => Cover | undefined;
-  foot?: (link: SiteLink) => ReactNode;
   compact?: boolean;
   lg?: 3 | 4;
 }) {
@@ -39,7 +36,6 @@ export function GroupDirectory({
         .filter((link) => isLive(link) && !link.row)
         .map((link, i) => {
           const art = picture?.(link);
-          const below = foot?.(link);
           const tone = GEOMETRY_TONES[i % GEOMETRY_TONES.length] ?? "indigo";
           const seed = `${group.id}-${link.href}`;
           return (
@@ -64,7 +60,7 @@ export function GroupDirectory({
                 <span className="directory-painting appearance-dark" aria-hidden>
                   <CoverImage src={art} sizes="(min-width: 48em) 50vw, 100vw" loading="eager" />
                 </span>
-              ) : (
+              ) : compact ? null : (
                 <TileField tone={tone} seed={seed} />
               )}
               <VStack spacing="xs" className="relative min-w-0">
@@ -83,11 +79,6 @@ export function GroupDirectory({
                   </Text>
                 ) : null}
               </VStack>
-              {below ? (
-                <Text as="span" font={compact ? "caption" : "label-sm"} className="relative">
-                  {below}
-                </Text>
-              ) : null}
             </TileLink>
           );
         })}

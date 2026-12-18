@@ -175,7 +175,6 @@ export async function MemberActivity({ id }: { id: string }) {
                     {ai.messages_used} of {ai.messages_limit} messages used
                   </Text>
                   <Meter
-                    surface="page"
                     value={ai.messages_used}
                     max={ai.messages_limit}
                     label="Messages today"
@@ -198,7 +197,6 @@ export async function MemberActivity({ id }: { id: string }) {
                 {ai.deeper_used} of {ai.deeper_limit} deeper answers used today
               </Text>
               <Meter
-                surface="page"
                 label="Deeper answers"
                 value={ai.deeper_used}
                 max={ai.deeper_limit}

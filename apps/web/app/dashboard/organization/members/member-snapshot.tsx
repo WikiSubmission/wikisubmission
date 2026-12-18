@@ -205,7 +205,6 @@ export async function MemberPresence({ id }: { id: string }) {
               Push on for {s.devices_on} of {s.devices} {s.devices === 1 ? "device" : "devices"}
             </Text>
             <Meter
-              surface="page"
               value={s.devices_on}
               max={s.devices}
               label="Push notifications"

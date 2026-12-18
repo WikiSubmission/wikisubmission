@@ -1,6 +1,5 @@
 import { Card, Disclosure, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
-import { When } from "../../_frame/local-time";
 import { OverviewFigure } from "../../_frame/overview-figure";
 
 export function MemberInsight({
@@ -26,7 +25,7 @@ export function MemberInsight({
       {preview ? <div className="min-w-0 mt-auto">{preview}</div> : null}
       {children ? (
         <Disclosure
-          className="border-t border-hairline-1 -mb-sm"
+          className="border-t border-hairline-1"
           summary={
             <Text as="span" font="label-sm">
               {details}
@@ -39,28 +38,5 @@ export function MemberInsight({
         </Disclosure>
       ) : null}
     </Card>
-  );
-}
-
-export function MemberEvent({
-  title,
-  at,
-  children,
-}: {
-  title: string;
-  at: string;
-  children?: ReactNode;
-}) {
-  return (
-    <li className="relative ms-xs border-s border-hairline-1 ps-md pb-md last:border-transparent last:pb-0">
-      <span aria-hidden className="absolute -start-xs top-xs size-sm rounded-pill bg-ink-3" />
-      <VStack spacing="xs" className="break-words">
-        <Text font="label">{title}</Text>
-        {children ? <Text font="subhead">{children}</Text> : null}
-        <Text font="caption" color="secondary">
-          <When iso={at} />
-        </Text>
-      </VStack>
-    </li>
   );
 }

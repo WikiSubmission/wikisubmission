@@ -205,8 +205,8 @@ filters as they were (`docs/Features/page-sheet.md`).
     times for each activity, daily AI limits, notification settings and delivery history,
     or links to individual devices. The snapshot (`member-snapshot.tsx`, `member_snapshot`)
     never shows what someone read, searched or asked. Account details use the field registry
-    (`_frame/member-fields.tsx`). Permissions show a summary, with timelines for changes to
-    permissions and roles below. An admin edits a fact through `set_member`, which refuses the
+    (`_frame/member-fields.tsx`). Permissions show a summary, with tables of the changes to
+    permissions and roles below, as the member's own Profile lists them. An admin edits a fact through `set_member`, which refuses the
     last admin's demotion, an admin's own
     role and a person ranked above the caller (`mayEdit`). Religion is a fact no one but the
     person changes (`set_religion`). A new piece of metadata is one registry entry, a column, and
@@ -502,6 +502,9 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, the member sheet's permission and role histories are
+  tables, as Profile's permission history is, in place of a hand-drawn timeline, and its meters
+  draw in ink rather than the accent, which marks only what is live.
 - 2026-12-18: At the owner's request, the members list shows an app's version from the
   member's latest device where the account holds none, so Android builds before 524 get a pill.
 - 2026-12-17: Supporting text moved below section titles so a count cannot separate

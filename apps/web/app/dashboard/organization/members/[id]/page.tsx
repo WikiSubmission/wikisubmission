@@ -1,5 +1,5 @@
 import { atLeast, religionLabel } from "@ws/db";
-import { Grid, HStack, MemberCard, Text, VStack } from "@ws/ui";
+import { Grid, HStack, MemberCard, Table, TableRow, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { PERMISSIONS } from "../../../../../content/access";
 import { supabaseEnv } from "../../../../../lib/auth/env";
@@ -23,7 +23,6 @@ import { accessOf } from "../../../member/access/reads";
 import { memberHref } from "../links";
 import { MemberActivity } from "../member-activity";
 import { MemberGrants } from "../member-grants";
-import { MemberEvent } from "../member-section";
 import { MemberApps, MemberPresence, MemberSnapshot } from "../member-snapshot";
 import { ROLE_HISTORY, roleHistory } from "../reads";
 
@@ -139,14 +138,28 @@ export default async function MemberSheet({ params }: Params) {
         ) : null}
         {access.steps.length ? (
           <Group id="permission-history" title={PERMISSIONS.history} defaultOpen={false}>
-            <ol>
+            {/* As the member's own Profile lists it. */}
+            <Table
+              label={PERMISSIONS.history}
+              columns={[
+                { key: "what", header: "What", name: true },
+                { key: "step", header: "Step", wrap: true },
+                { key: "when", header: "When", kind: "mono" },
+              ]}
+            >
               {access.steps.map((s) => (
-                <MemberEvent key={s.id} title={s.title} at={s.created_at}>
-                  {stepWords(s.kind, s.actor)}
-                  {s.note ? `. ${s.note}` : null}
-                </MemberEvent>
+                <TableRow
+                  key={s.id}
+                  cells={{
+                    what: s.title,
+                    step: s.note
+                      ? `${stepWords(s.kind, s.actor)}. ${s.note}`
+                      : stepWords(s.kind, s.actor),
+                    when: <When iso={s.created_at} />,
+                  }}
+                />
               ))}
-            </ol>
+            </Table>
           </Group>
         ) : null}
         {history.length ? (
@@ -156,17 +169,25 @@ export default async function MemberSheet({ params }: Params) {
             title="Role changes"
             subtitle={history[0] ? <When iso={history[0].at} /> : null}
           >
-            <ol>
+            <Table
+              label="Role changes"
+              columns={[
+                { key: "change", header: "Change", name: true },
+                { key: "by", header: "By", wrap: true },
+                { key: "when", header: "When", kind: "mono" },
+              ]}
+            >
               {history.map((c) => (
-                <MemberEvent
+                <TableRow
                   key={c.id}
-                  title={`${roleLabel(c.from)} to ${roleLabel(c.to)}`}
-                  at={c.at}
-                >
-                  {c.by}
-                </MemberEvent>
+                  cells={{
+                    change: `${roleLabel(c.from)} to ${roleLabel(c.to)}`,
+                    by: c.by,
+                    when: <When iso={c.at} />,
+                  }}
+                />
               ))}
-            </ol>
+            </Table>
             {history.length === ROLE_HISTORY ? (
               <Text font="caption">The latest {ROLE_HISTORY} changes</Text>
             ) : null}

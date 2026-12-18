@@ -818,18 +818,6 @@
     padding-block: var(--above) var(--below);
     margin-block: calc(-1 * var(--above)) calc(-1 * var(--below));
   }
-  /* Round the ends at the cards' actual height. The middle stays open through the padding
-     so shadows and keyboard focus can extend above and below the cards. */
-  .shelf-row[data-overflow] {
-    --diameter: calc(2 * var(--radius-card));
-    --corner: radial-gradient(circle closest-side, black 98%, transparent 100%);
-    mask:
-      linear-gradient(black, black) center / calc(100% - var(--diameter)) 100% no-repeat,
-      linear-gradient(black, black) left top calc(var(--above) + var(--radius-card)) / 100%
-      calc(100% - var(--above) - var(--below) - var(--diameter)) no-repeat,
-      var(--corner) left top var(--above) / var(--diameter) var(--diameter) space no-repeat,
-      var(--corner) left bottom var(--below) / var(--diameter) var(--diameter) space no-repeat;
-  }
   .shelf-row > * {
     flex: 0 0 calc((100% - (var(--shelf-n) - 1) * var(--shelf-gap)) / var(--shelf-n));
     /* A card keeps its share however long a title it cuts short, so a long one never widens it

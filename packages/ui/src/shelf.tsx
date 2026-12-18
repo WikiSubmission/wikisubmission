@@ -79,7 +79,6 @@ export function Shelf({
     <section aria-label={label} className={cn("shelf relative", className)}>
       <div
         ref={row}
-        data-overflow={before || after || undefined}
         className={cn(
           "shelf-row scroll-quiet",
           SIZE[size],

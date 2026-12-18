@@ -433,6 +433,7 @@ same change.
 - A panel that scrolls down never scrolls sideways too: a row's swell room past its edge would
   draw a bar under the last row on Android. Text with no space in it (a scan's rule of asterisks)
   breaks at its card's edge.
+- A row that scrolls off the screen cuts its cards straight at the edge, never on a curve.
 - Text that holds an address shows a link, on every platform that shows the text.
 - Controls for the whole page stand with the header. They do not get a strip of their own under
   it.

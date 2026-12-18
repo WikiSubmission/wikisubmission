@@ -26,8 +26,8 @@ the account.
   kept, opens it on a press (a verse in its sura, landing on it), and its menu removes it. A
   guest is told the list is this browser's, with Sign in. Nothing kept shows the empty cutout;
   an account's list that could not be read says so in the same place, never as an empty list.
-  The page is out of search results (`index: false`). In the app the list is plain on the page,
-  as History's is, each period's name pinned under the search field while its rows pass beneath.
+  The page is out of search results (`index: false`). In the app the list is grouped, as
+  the app's other lists are: each period's rows in one panel under its name.
 - Keeping one on the site says so in a toast ("Bookmarked") with View at its end, which opens
   Bookmarks; the app raises its list at once instead. Removing one does neither. View raises
   the list as a sheet over the sheet the press was in, so closing it returns there; on the
@@ -170,6 +170,10 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 
 ## Decisions
 
+- 2026-12-17: at the owner's request, the iOS app's list is grouped again, each period's rows in
+  one panel with the periods set close: plain on the page it read as no list of the app's. It
+  had been plain since 2026-12-06, when the grouped panels showed through the search field as a
+  dark slab as they scrolled under it; that is to be looked for again on a phone.
 - 2026-12-14: A guest's bookmarks join the account's at a sign-in without taking anything away
   (`import_bookmark`): one the account lacks is added, and on one both hold a different guest note
   is kept beneath the account's, the tags are joined within ten and the earlier date stands. Every
@@ -194,5 +198,3 @@ the account menu, and the iOS app, which keeps the same shape on the phone
 - 2026-12-10: the Android app keeps the account's bookmarks as the iOS app does: pending changes
   sent at a launch, a sign-in and a returning connection, the phone's cleared at a sign-out. A sign-in sends every one on
   the phone up, as the site's guest copy goes, since the phone holds only a guest's then.
-- 2026-12-06: the app's list is plain, as History's, not grouped: grouped, its rounded panels
-  scrolled up under the search field and showed through it as a dark slab.

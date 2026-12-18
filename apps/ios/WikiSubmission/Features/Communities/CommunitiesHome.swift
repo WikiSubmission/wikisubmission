@@ -1143,8 +1143,6 @@ struct CommunitiesHome: View {
   /// region by the link in its sentence, and the one picked there, opened here once it has lowered.
   @State private var directory: Directory?
   @State private var picked: String?
-  /// The regions the reader folded, by title; every region starts open.
-  @State private var turned: Set<String> = []
   /// The words typed in the field the bar's button opens; while it holds any, the list is what they find.
   @State private var query = ""
   @State private var searching = false
@@ -1214,58 +1212,55 @@ struct CommunitiesHome: View {
             // Those within a drive of the kept city lead their region, nearest first, each marked.
             let near = store.contents.place.map { Community.near(all, to: $0) } ?? []
             let nearIDs = Set(near.map(\.id))
-            // Each region folds under its title, as the site's page folds its areas, every one
-            // open at first, and within a country's own, a shelf of cards a country, those within
+            // Each region under its title, which opens the region, as the site's page links its
+            // areas, and within a country's own, a shelf of cards a country, those within
             // a drive first, a country named over its shelf only where the region holds another.
             // A region of many (Europe) is one shelf with no title, a country's places together
             // in it, and each card says its country in place of its state, so Stockholm reads as
             // Sweden's.
             ForEach(groups, id: \.title) { region in
-              let open = !turned.contains(region.title)
-              regionHeader(region.title, items: region.items, open: open)
+              regionHeader(region.title, items: region.items)
                 .listRowInsets(EdgeInsets(top: WSTokens.Space.md, leading: margin, bottom: WSTokens.Space.xs, trailing: WSTokens.Space.pageMargin))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
-              if open {
-                let close = near.filter { c in region.items.contains { $0.id == c.id } }
-                let ordered = close + region.items.filter { !nearIDs.contains($0.id) }
-                let countries = ordered.map(\.country).reduce(into: [String]()) { kept, c in
-                  if !kept.contains(c) { kept.append(c) }
-                }
-                let own = Community.isCountryArea(of: region.items)
-                let grouped = countries.map { country in ordered.filter { $0.country == country } }
-                let shelves: [(title: String, items: [Community])] = own
-                  ? grouped.map { (title: $0.first?.countryName ?? "", items: $0) }
-                  : [(title: region.title, items: grouped.flatMap { $0 })]
-                ForEach(shelves, id: \.title) { row in
-                  let items = row.items
-                  if layout == .list {
-                    // As rows, the sheet of every community's, under the same country name.
-                    if own, shelves.count > 1 {
-                      Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
-                        .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: 0, trailing: WSTokens.Space.pageMargin))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                    }
-                    ForEach(Community.listed(items)) { listed in
-                      CommunityLine(listed: listed, near: nearIDs, own: session.profile?.communityID, named: !own) {
-                        router.show(.community($0))
-                      }
-                      .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: WSTokens.Space.pageMargin))
+              let close = near.filter { c in region.items.contains { $0.id == c.id } }
+              let ordered = close + region.items.filter { !nearIDs.contains($0.id) }
+              let countries = ordered.map(\.country).reduce(into: [String]()) { kept, c in
+                if !kept.contains(c) { kept.append(c) }
+              }
+              let own = Community.isCountryArea(of: region.items)
+              let grouped = countries.map { country in ordered.filter { $0.country == country } }
+              let shelves: [(title: String, items: [Community])] = own
+                ? grouped.map { (title: $0.first?.countryName ?? "", items: $0) }
+                : [(title: region.title, items: grouped.flatMap { $0 })]
+              ForEach(shelves, id: \.title) { row in
+                let items = row.items
+                if layout == .list {
+                  // As rows, the sheet of every community's, under the same country name.
+                  if own, shelves.count > 1 {
+                    Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
+                      .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: 0, trailing: WSTokens.Space.pageMargin))
+                      .listRowSeparator(.hidden)
                       .listRowBackground(Color.clear)
+                  }
+                  ForEach(Community.listed(items)) { listed in
+                    CommunityLine(listed: listed, near: nearIDs, own: session.profile?.communityID, named: !own) {
+                      router.show(.community($0))
                     }
-                  } else {
-                    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-                      if own, shelves.count > 1 {
-                        Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
-                          .padding(.horizontal, margin)
-                      }
-                      shelf(items, near: nearIDs, named: !own)
-                    }
-                    .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: 0, bottom: WSTokens.Space.md, trailing: 0))
-                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: WSTokens.Space.pageMargin))
                     .listRowBackground(Color.clear)
                   }
+                } else {
+                  VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+                    if own, shelves.count > 1 {
+                      Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink2)
+                        .padding(.horizontal, margin)
+                    }
+                    shelf(items, near: nearIDs, named: !own)
+                  }
+                  .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: 0, bottom: WSTokens.Space.md, trailing: 0))
+                  .listRowSeparator(.hidden)
+                  .listRowBackground(Color.clear)
                 }
               }
             }
@@ -1384,29 +1379,25 @@ struct CommunitiesHome: View {
     withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) { kind = next }
   }
 
-  /// A region's name in the title's size, as the site's area titles stand (`FoldTitle`), with the
-  /// chevron at its end that folds its communities away and opens them again. Close
-  /// beneath the name, the region in one plain line (`RegionTitle.summary`), which stays while the region is folded.
-  private func regionHeader(_ title: String, items: [Community], open: Bool) -> some View {
+  /// A region's name in the title's size, as the site's area titles stand (`AreaTitle`): a
+  /// button that opens the region (its full list), the forward chevron after its words in the
+  /// second ink, as a heading that leads on. Nothing folds here. Close beneath the name, the
+  /// region in one plain line (`RegionTitle.summary`).
+  private func regionHeader(_ title: String, items: [Community]) -> some View {
     let summary = RegionTitle.summary(of: items)
     return VStack(alignment: .leading, spacing: 0) {
       Button {
-        withAnimation(WSTokens.Motion.Curve.settle(WSTokens.Motion.fast)) {
-          if turned.contains(title) { turned.remove(title) } else { turned.insert(title) }
-        }
+        directory = Directory(focus: Community.areaID(of: items))
       } label: {
-        HStack {
-          RegionTitle(title: title)
-          Spacer(minLength: WSTokens.Space.sm)
-          FoldChevron(open: open)
-        }
-        .contentShape(Rectangle())
+        HeadingChevron(Text(title), role: WSTokens.Role.title, chevron: .title3.weight(.semibold))
+          .foregroundStyle(WSTokens.Color.ink1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(.isHeader)
       .accessibilityLabel(title)
-      .accessibilityValue(open ? String(localized: "Expanded") : String(localized: "Collapsed"))
-      .accessibilityHint(open ? String(localized: "Folds this region away") : String(localized: "Shows this region"))
+      .accessibilityHint(String(localized: "Opens this region"))
       // Outside the heading's button, so "9 more" is a link of its own: it opens the region's
       // full list.
       if let summary {

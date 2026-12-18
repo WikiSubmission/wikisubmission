@@ -196,6 +196,29 @@ fun RegionHeader(
   }
 }
 
+/**
+ * A region's name as a heading that leads on, as the iOS app's on its Communities page: the forward
+ * chevron after its words in the second ink, the whole a press that opens the region; `summary`
+ * close beneath.
+ */
+@Composable
+fun RegionLink(title: String, summary: AnnotatedString? = null, open: () -> Unit) {
+  val spoken = if (summary.isNullOrEmpty()) title else "$title, ${summary.text}"
+  Column(
+    Modifier.fillMaxWidth().rowPress(onClick = open).padding(horizontal = WSTokens.Space.pageMargin).clearAndSetSemantics {
+      heading()
+      contentDescription = spoken
+      onClick { open(); true }
+    },
+  ) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+      RoleText(title, WSTokens.Role.title, Modifier.weight(1f, fill = false))
+      Icon(painterResource(R.drawable.chevron_forward), null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink2.color)
+    }
+    if (!summary.isNullOrEmpty()) RoleText(summary, WSTokens.Role.body, tone = WSTokens.Color.ink2, weight = FontWeight.Light)
+  }
+}
+
 /** Those whose name begins with `word` first, accents and case set aside, each part in the order it came. */
 fun <T> leading(items: List<T>, name: (T) -> String, word: String): List<T> {
   fun fold(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
@@ -240,7 +263,6 @@ fun CommunitiesHome(reads: CommunityReads, layouts: TileLayouts, onBack: () -> U
   val point = keptPoint()
   val own = ownCommunity()
   var kind by rememberSaveable { mutableStateOf(Gathering.Physical) }
-  var turned by rememberSaveable { mutableStateOf(setOf<String>()) }
   var directory by remember { mutableStateOf<String?>(null) }
   var listing by remember { mutableStateOf(false) }
   val layout by layouts.layout.collectAsStateWithLifecycle()
@@ -318,16 +340,15 @@ fun CommunitiesHome(reads: CommunityReads, layouts: TileLayouts, onBack: () -> U
             items(online, key = { "o" + it.id }) { g -> OnlineRow(g, cityOf(g, all)) { onGroup(g.id) } }
           } else {
             for ((region, items) in groups) {
-              val open = region !in turned
+              // Nothing folds on this page: a region's title opens the region, its full list.
+              val show = { directory = Community.areaId(items, ref.areas); listing = true }
               item(key = "r$region") {
                 Column(Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.xs)) {
-                  RegionHeader(region, open, summary = regionSummary(items, ref) { directory = Community.areaId(items, ref.areas); listing = true }) { turned = if (open) turned + region else turned - region }
+                  RegionLink(region, summary = regionSummary(items, ref, show), open = show)
                 }
               }
               item(key = "s$region") {
-                AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
-                  RegionShelves(items, ref, near, nearIds, own, rows = layout == TileLayout.List, onOpen)
-                }
+                RegionShelves(items, ref, near, nearIds, own, rows = layout == TileLayout.List, onOpen)
               }
             }
           }

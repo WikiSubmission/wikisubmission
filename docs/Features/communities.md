@@ -159,10 +159,13 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
 
 - An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
-  holding their country, then the areas' own order. Every area starts open and folds under its
-  title. On the site, `FoldTitle` keeps the accent chevron immediately after the name.
-  Only that pair toggles the area. The summary and its link sit outside the button.
-  The apps use `RegionTitle` and `RegionHeader`. Close beneath the title, a
+  holding their country, then the areas' own order. Nothing folds on this page: an area's title opens the area, a
+  forward chevron in the second ink right after the name, as a heading that leads on. On the
+  site it is a link to the area's own page (`AreaTitle`); in the apps it raises the list of every
+  community on that region (iOS `regionHeader` with `HeadingChevron`, Android `RegionLink`).
+  Recently listed, with no page of its own, is its words alone. The summary and its link sit
+  outside the title's link. The home page and the apps' Explore keep the fold (`FoldTitle`,
+  `RegionHeader`), its chevron in the accent. Close beneath the title, a
   sentence in the body role, light, in the second ink says the area in plain words, open or folded: its first five communities by their
   own names, never a vicinity's, then how many more it has, as "Los Angeles, Orange County,
   Campbell, San Jose, Columbus and 7 more", with no full stop. The "7 more" is a link: on the site to the area's own page
@@ -442,6 +445,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, the Communities page's areas no longer fold, on the site
+  and both apps: a title opens its area, with a forward chevron in the second ink, not the
+  accent. The home page and Explore keep their folds.
 - 2026-12-18: At the owner's request, a community's card on a vicinity's page carries a chevron
   in its bottom trailing corner, on the three platforms, so it reads as something to open. Cards
   elsewhere (the list's shelves and grid) are unchanged.

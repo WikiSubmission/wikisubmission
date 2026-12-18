@@ -61,7 +61,8 @@ for a sheet about one thing.
   from its checkmarks. A Settings row's glyph beside its words (`SettingRow`), a What's New
   feature's symbol in Notices (`WhatsNewFeatureRow`) and the chevron of a
   section that folds, on a verse's study or a community's page (`FoldTitle`) and a region on
-  Explore and the Communities list, take the accent too.
+  Explore, take the accent too. A region on the Communities list opens the region, so its
+  forward chevron is a heading's that leads on, in the second ink.
   A toggle in a menu draws its glyph and checkmark in the accent as a button there does
   (`AccentToggleStyle`), never apart from them in the ink.
   What is inked by name keeps its ink: a glass button (`glassAction`), a chip, a switch's words,

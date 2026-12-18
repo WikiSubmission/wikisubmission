@@ -1,8 +1,7 @@
 "use client";
 
 import { Band, type GeometryTone, VStack } from "@ws/ui";
-import { useState } from "react";
-import { AreaSentence, FoldTitle } from "../../components/communities/fold-title";
+import { AreaSentence, AreaTitle } from "../../components/communities/fold-title";
 import type { PublicCommunity, Vicinity } from "../../lib/communities";
 import { areaHref } from "../../lib/communities/areas";
 import {
@@ -66,9 +65,9 @@ function byCountry(
  * country's own area a row a country, titled only where the area holds another beside it; an area
  * of many (Europe) is one row with no title, a country's places together in it, and each card
  * says its country in place of its state. The places within a drive of
- * the city lead it with the Nearby pill. Each area's title folds its places away and opens them
- * again under the accent chevron at its end, as the app's region headings do. Every area starts
- * open, so a reader sees every place without a tap. Listed (`usePlaceView`), each row of cards is
+ * the city lead it with the Nearby pill. Each area's title is a link to the area's own page, its
+ * forward chevron in the second ink (`AreaTitle`); nothing folds here, so a reader sees every place
+ * without a tap. Listed (`usePlaceView`), each row of cards is
  * a panel of rows instead, in the same order.
  */
 export function NearAreas({
@@ -90,19 +89,11 @@ export function NearAreas({
   // Cards or rows, as the Communities bar sets it.
   const [view] = usePlaceView();
   const list = view === "list";
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const all = areas.flatMap((a) => a.rows);
   const near = new Set(nearIds(all, here));
   const viewpoint = { here, own, country: countryNear(all, here, country) };
   const ordered = byNearness(areas, viewpoint);
-  const fold = (area: string) =>
-    setFolded((was) => {
-      const next = new Set(was);
-      if (!next.delete(area)) next.add(area);
-      return next;
-    });
   const regions = ordered.map((g, index) => {
-    const open = !folded.has(g.area);
     const id = `area-${g.area || "elsewhere"}`;
     const countries = byCountry(g.rows, here, own, viewpoint.country);
     // In the order the shelves show them, so the sentence names the places a reader meets first.
@@ -112,11 +103,9 @@ export function NearAreas({
       // as the app's regions keep theirs.
       <Band key={g.area || "elsewhere"} index={index + 1}>
         <VStack as="section" spacing="sm" aria-labelledby={`${id}-title`}>
-          <FoldTitle
+          <AreaTitle
             id={`${id}-title`}
-            controls={id}
-            open={open}
-            onToggle={() => fold(g.area)}
+            {...(g.area ? { href: areaHref(g.area) } : {})}
             summary={
               <AreaSentence
                 communities={shown}
@@ -126,8 +115,8 @@ export function NearAreas({
             }
           >
             {g.title}
-          </FoldTitle>
-          <VStack id={id} spacing="lg" hidden={!open}>
+          </AreaTitle>
+          <VStack id={id} spacing="lg">
             {g.country ? (
               countries.map(([country, rows]) => (
                 <CountryShelf
@@ -161,20 +150,12 @@ export function NearAreas({
   });
 
   const recent = "Recently listed";
-  const open = !folded.has("recently-listed");
   return (
     <>
       <Band index={0}>
         <VStack as="section" spacing="sm" aria-labelledby="recently-listed-title">
-          <FoldTitle
-            id="recently-listed-title"
-            controls="recently-listed"
-            open={open}
-            onToggle={() => fold("recently-listed")}
-          >
-            {recent}
-          </FoldTitle>
-          <div id="recently-listed" hidden={!open}>
+          <AreaTitle id="recently-listed-title">{recent}</AreaTitle>
+          <div id="recently-listed">
             <CountryShelf
               name={recent}
               places={recentlyListed(all, vicinities)}

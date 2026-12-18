@@ -1,4 +1,4 @@
-import { ChevronGlyph, cn, focusRing, Text, TextLink, Tooltip } from "@ws/ui";
+import { ChevronGlyph, cn, focusRing, NavLink, Text, TextLink, Tooltip } from "@ws/ui";
 import type { ReactNode } from "react";
 import type { PublicCommunity } from "../../lib/communities";
 import { areaSummary, placed } from "../../lib/communities/summary";
@@ -43,9 +43,9 @@ export function AreaSentence({
 
 /**
  * An area's title that folds its places away and opens them again, the accent chevron right
- * after its words (down while open, across while folded), as a `Disclosure` heading sets its own
- * and the app's region headings do: on
- * the communities' page and on the home page alike. `controls` names what it folds. `summary`, the area in one plain sentence (`AreaSentence`), stands
+ * after its words (down while open, across while folded), as a `Disclosure` heading sets its own:
+ * on the home page, where an area's places fold. The communities' own page links its titles
+ * instead (`AreaTitle`). `controls` names what it folds. `summary`, the area in one plain sentence (`AreaSentence`), stands
  * close beneath the title, outside its button, and stays while the area is folded.
  */
 export function FoldTitle({
@@ -85,6 +85,51 @@ export function FoldTitle({
           aria-hidden
         />
       </button>
+    </Text>
+  );
+  if (!summary) return title;
+  return (
+    <div>
+      {title}
+      <Text as="div" font="body" color="secondary" weight="light">
+        {summary}
+      </Text>
+    </div>
+  );
+}
+
+/**
+ * An area's title on the communities' own page, where every area stands open: a link to the
+ * area's page, the chevron right after its words pointing forward in the second ink, as a heading
+ * that leads on. An area with no page of its own (Recently listed) is its words alone. `summary`
+ * stands close beneath, outside the link.
+ */
+export function AreaTitle({
+  id,
+  href,
+  summary,
+  children,
+}: {
+  id: string;
+  href?: string;
+  summary?: ReactNode;
+  children: ReactNode;
+}) {
+  const title = (
+    <Text as="h2" id={id} font="title">
+      {href ? (
+        <NavLink
+          href={href}
+          font="title"
+          color="primary"
+          className="inline-flex max-w-full items-center gap-sm rounded-control"
+        >
+          <span className="min-w-0">{children}</span>
+          <ChevronGlyph color="secondary" className="heading-chevron shrink-0" aria-hidden />
+        </NavLink>
+      ) : (
+        children
+      )}
     </Text>
   );
   if (!summary) return title;

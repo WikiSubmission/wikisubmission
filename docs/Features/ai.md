@@ -321,8 +321,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     hedge, and a manner that does not fit the reader. The judge reads the cited verses in
     English and in the reader's translation, what the model searched for, and the practices its
     prompt handed it as already shown (what stands between `<practices>` tags, or the numbered
-    rulings of a prompt written before them); the opening the prompts ask of a first reply is set aside
-    and counted by code. Each answer's trace is kept: the last request its path sent to Claude,
+    rulings of a prompt written before them); the opening the prompts ask of a first reply is
+    set aside and counted by code. Each answer's trace is kept: the last request its path sent to Claude,
     read off the wire, so the service is not changed to be tested. The cases are kept out of
     this repository, since a question a prompt was tuned on tests nothing: `--questions=<file>`
     copies them in. Held cases are scored and reported as totals alone. `--plan` checks every
@@ -458,6 +458,21 @@ repository.
 
 ## Decisions
 
+- 2026-12-17: The prompts a chat is sent were rewritten so each rule is said once, and the
+  code's defaults are the same words. `system` holds who the AI is, what it answers from and
+  leaves aside, fifteen rules and the practices, which stand between `<practices>` tags;
+  `paradigm` what settles a matter and the messenger's role, said as what is so, with what is
+  left open said to be open; `chat` how a question is read, the first reply and the turns;
+  `sources`, `voice` and `cards` changed by a sentence or a paragraph each. The owner settled
+  the doctrine the rewrite waited on, in words the prompts now carry. It was run
+  twice as a draft against the same questions before any row changed. The first draft moved a
+  rule from the numbered list to a paragraph and advice nobody asked for doubled on the fast
+  chat, so where a rule stands is part of the rule. The second answered as well as what it
+  replaced on every headline measure and named a work in a sentence a fifth as often (14% of
+  answers to 3%); a point credited to a verse that does not state it did not move under either,
+  which is left to code. The rule on how a citation is written stays in `system`, though
+  `cards` says it too: an overview and a chat from a client that draws no cards are never sent
+  `cards`, and neither was among the questions measured.
 - 2026-12-17: A chat begun on a work is given the work. It was only searched, by the question's own
   words and for two passages a document at most, so "Explain it simply" on an article found little
   or nothing of it. The standing instructions also leave community writing out of answers, and an

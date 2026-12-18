@@ -845,7 +845,7 @@ Deno.test("a chat that changes the subject is searched on its own words", async 
     assertEquals(args.p_query, "What does the Quran say about fasting?");
     const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
     const sent = claude ? await claude.json() : {};
-    assertEquals(sent.system.includes("The question just asked governs"), true);
+    assertEquals(sent.system.includes("Answer the question just asked"), true);
   } finally {
     s.restore();
   }

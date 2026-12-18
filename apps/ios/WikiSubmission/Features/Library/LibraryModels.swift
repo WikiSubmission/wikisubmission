@@ -16,6 +16,10 @@ struct LibraryShelf: Decodable, Identifiable, Hashable {
   /// Where the shelf is shown (`library_shelves.visibility`): the Library and the pages that lead
   /// to it, the Library's own pages alone, or neither (the Quran's, which has its own reader).
   let visibility: Visibility
+  /// What the shelf's cards say under a title (`library_shelves.card_line`, set on the shelf's
+  /// sheet on the dashboard): `auto`, `author`, `date`, `publisher`, `kind` or `none`. A series
+  /// on `auto` takes its section's (`LibrarySection.cardLine`).
+  let cardLine: String
 
   enum Visibility: String, Sendable {
     case visible, reduced, hidden
@@ -29,6 +33,7 @@ struct LibraryShelf: Decodable, Identifiable, Hashable {
   enum CodingKeys: String, CodingKey {
     case id, slug, title, description, position, sort, listed, visibility
     case parentId = "parent_id"
+    case cardLine = "card_line"
   }
 
   init(from decoder: Decoder) throws {
@@ -47,6 +52,8 @@ struct LibraryShelf: Decodable, Identifiable, Hashable {
     } else {
       visibility = try c.decodeIfPresent(Bool.self, forKey: .listed) == false ? .hidden : .visible
     }
+    // A pack made before the shelves carried the choice leaves it to the card.
+    cardLine = try c.decodeIfPresent(String.self, forKey: .cardLine) ?? "auto"
   }
 }
 
@@ -57,6 +64,12 @@ struct LibrarySection: Identifiable, Hashable {
   var id: String { shelf.id }
   /// The shelves works sit on: the series, or the section itself where it has none.
   var leaves: [LibraryShelf] { series.isEmpty ? [shelf] : series }
+
+  /// The choice that applies to a shelf's cards: its own, or on `auto` its section's, as the
+  /// site's catalog resolves it (`library_catalog.card_line`).
+  func cardLine(for leaf: LibraryShelf) -> String {
+    leaf.cardLine == "auto" ? shelf.cardLine : leaf.cardLine
+  }
 
   /// The tone of a section's cards, as the site gives each (`librarySectionTone`).
   var tone: Color { LibrarySection.tone(for: shelf.slug) }
@@ -109,15 +122,48 @@ struct Work: Decodable, Identifiable, Hashable {
   /// Who made it, else who published it (`libraryCredit`).
   var credit: String { author ?? publisher ?? String(localized: "Author not yet confirmed") }
 
-  /// The credit short enough for a card's foot: an organization's name of three words or more
-  /// as its initials ("ICS" for International Community of Submitters, the small words left
-  /// out), a person's name whole (the site's `creditInitials`).
-  var shortCredit: String {
-    let words = credit.split(separator: " ").map(String.init)
-    guard words.count >= 3 else { return credit }
-    let initials = words.filter { $0.first?.isUppercase == true }.compactMap { $0.first }.map(String.init)
-    return initials.count >= 2 ? initials.joined() : credit
+  /// A card's words, the same two on every look: its title, then one line (the site's
+  /// `workWords`). The shelf chooses the line on the dashboard (`choice`, `LibraryShelf.cardLine`):
+  /// who made the work, its date, its publisher, its kind, or `none`, the title alone. On `auto`,
+  /// and where the record lacks what the shelf chose, the line is who made the work; where that
+  /// only repeats the shelf's name (a blog's posts, each credited to the blog), the next most
+  /// useful thing the record holds: its date, its publisher, its shelf, its kind. On `auto` an
+  /// issue of a newsletter is its issue as the title and its masthead as the line (`issueParts`),
+  /// and a recording, video or audio, is its title alone.
+  func words(_ choice: String = "auto") -> (line: String, title: String) {
+    // A recording says its title alone unless its shelf chose a line.
+    if choice == "none" || (choice == "auto" && format == "recording") { return ("", title) }
+    if choice == "auto", format == "newsletter" {
+      let parts = issueParts
+      if !parts.masthead.isEmpty { return (parts.masthead, parts.issue) }
+    }
+    let chosen: String
+    switch choice {
+    case "author": chosen = author ?? publisher ?? ""
+    case "date": chosen = date
+    case "publisher": chosen = publisher ?? ""
+    case "kind": chosen = kind
+    default: chosen = ""
+    }
+    let shelf = shelfTitle ?? ""
+    // A credit that says more than the shelf's own name; empty otherwise.
+    func said(_ credit: String?) -> String {
+      guard let credit, credit != shelf else { return "" }
+      return credit
+    }
+    let held: [String] = [chosen, said(author), date, said(publisher), shelf]
+    return (held.first { !$0.isEmpty } ?? kind, title)
   }
+
+  /// What a card leaves unsaid, for its long press (the site's `workMore`): the work's kind, who
+  /// made it and when; an issue's date is left out, since it is in its title.
+  var facts: [String] {
+    let issue = format == "newsletter" && !issueParts.masthead.isEmpty
+    let credit = [author ?? "", publisher ?? ""].first { !$0.isEmpty } ?? ""
+    let held: [String] = [kind, credit, issue ? "" : date]
+    return held.filter { !$0.isEmpty }
+  }
+
   var year: String? { publishedOn.map { String($0.prefix(4)) } }
 
   /// What the work is, as the site names its kinds (`LIBRARY_KINDS`).
@@ -396,7 +442,7 @@ enum LibraryAPI {
         "select * from library_shelves order by position, title limit 500")
     } network: {
       try await db.from("library_shelves")
-        .select("id, parent_id, slug, title, description, position, sort, listed, visibility")
+        .select("id, parent_id, slug, title, description, position, sort, listed, visibility, card_line")
         .order("position").order("title").limit(500)
         .execute().value
     }
@@ -853,11 +899,18 @@ struct WorkDetails: Sendable {
   }
 }
 
-/// What a shelf draws works with beyond their catalog rows, by work id (`LibraryAPI.extras`):
-/// the picture behind a recording, and the articles an issue lists, by title.
+/// What a shelf draws works with beyond their catalog rows (`LibraryAPI.extras`): by work id,
+/// the picture behind a recording and the articles an issue lists, by title; by shelf id, what
+/// the shelf chose for its cards.
 struct WorkExtras {
   var covers: [String: URL] = [:]
   var contents: [String: [String]] = [:]
+  /// What each shelf's cards say under a title, by shelf id (`LibrarySection.cardLine`); a shelf
+  /// not named here leaves it to the card.
+  var lines: [String: String] = [:]
+
+  /// The choice for a work's card, by the shelf it sits on.
+  func line(for work: Work) -> String { work.shelfId.flatMap { lines[$0] } ?? "auto" }
 
   /// How many of an issue's articles a card names.
   static let contentsShown = 3

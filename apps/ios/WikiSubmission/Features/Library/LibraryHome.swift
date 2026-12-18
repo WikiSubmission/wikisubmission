@@ -180,9 +180,12 @@ struct LibraryCatalog {
     }
     // Pictures and contents are extras: a request for them that hangs costs them, not the page.
     let ids = asked
-    let extras = (try? await ContentDatabase.answer(within: ContentDatabase.patience) {
+    var extras = (try? await ContentDatabase.answer(within: ContentDatabase.patience) {
       try await LibraryAPI.extras(works: ids)
     }) ?? WorkExtras()
+    for section in all {
+      for leaf in section.leaves { extras.lines[leaf.id] = section.cardLine(for: leaf) }
+    }
     return LibraryCatalog(sections: all, counts: held, rows: rows, extras: extras)
   }
 }

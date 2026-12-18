@@ -75,6 +75,10 @@ is rewritten as its screens are.
   the network loads through `rememberRemoteImage` (`design/RemoteImage.kt`).
 - A floating action without the accent is `GlassAction` (`design/Shelf.kt`), `large` for one that
   spans its row, as a sign-in's.
+- Use `SectionHeader` in `design/Shelf.kt` for a shelf. Its optional `more` opens the
+  full list from the title. Keep the forward chevron with the name. The trailing
+  actions share a row with `WSTokens.Space.xs` between them and a larger gap to the
+  title. Keep each touch target intact. Use `FoldTitle` for a section that opens in place.
 - A chevron is one of the app's four (`chevron_up`, `chevron_down`, `chevron_forward`,
   `chevron_back` in `res/drawable`), drawn as the system's are on iOS and as wide as the close
   glyph, so a step in a bar, a row's disclosure and a fold's title read the same size; never a

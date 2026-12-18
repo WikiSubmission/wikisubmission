@@ -88,11 +88,10 @@ The words are SwiftUI's wherever SwiftUI has one.
   it in white through `onPicture`. A community's own page opens so.
 - **Shell** is the one alignment authority. Widths `reading`, `narrow`, `full` nest inside
   the page margin so every section shares a left edge. Never add a nearby max-width.
-- **Section** carries the vertical rhythm (`padding`: `lg`, `md`, `sm`) and one of two treatments:
-  `page` (the page ground) and `band` (the grouped band, `panel-surface`). Sections separate by
-  alternating treatment and nothing else: no hairline between sections, and the panel band has no
-  edge. A page opens with one band and the content sections alternate from there. There is no
-  decorative treatment.
+- **Section** carries vertical rhythm (`padding` of `lg`, `md` or `sm`). On a full page,
+  `Bands` starts the content on `page` and alternates with `band` (`panel-surface`).
+  The band edge needs no rule. Inside the dashboard, use `Group` from
+  `apps/web/app/dashboard/_frame/tab-page.tsx`. The shared divider separates adjacent groups.
 - **Article** is a document on the page: its sections in a column two thirds of the page wide,
   and beside them an aside a third wide that keeps its place beneath the bar as the sections
   scroll past it from the narrow breakpoint, and comes first on a phone unless `asideOnPhone` is
@@ -192,7 +191,7 @@ The words are SwiftUI's wherever SwiftUI has one.
   words pass no color), for a set of things to browse; `line`
   is the card's fill with the lines faint in a corner, for an index. `dots` swaps the lines for a
   field of dots that fades from the top leading corner; `plain` drops the pattern for the tone
-  alone, strong words on a color, for a set of doors such as the dashboard's tools. `backdrop`
+  alone, strong words on a color. `backdrop`
   takes an image address (a public link from the artwork bucket) and sets it behind the words in
   place of the pattern, the tone beneath it and washed down from the top so the white title
   reads; a tile with a backdrop is a fill tile. Hover brightens the lines and nothing else. See
@@ -246,9 +245,9 @@ The words are SwiftUI's wherever SwiftUI has one.
   picker rather than choosing (the reader's settings) takes `value`, what it is set to in the
   third ink, and `opens`, a chevron in place of the check, as Settings draws one. **OptionHeading**
   names a group of rows inside the list, a caption in the third ink centered on its row (a
-  region, a role); `alignment="leading"` sets it at the rows' inset instead, the one exception,
-  for the dashboard's picker of sections under their roles, whose rows lead with a glyph as the
-  sidebar's do (2026-10-09).
+  region, a role). Use `alignment="leading"` to align it with the rows' inset. On phones
+  the dashboard groups its links by the work they open. Each link has the same leading
+  glyph as its sidebar counterpart.
   **OptionGroup** is one section of a menu, as the system's menus group their items (2026-10-17,
   the account menu): its rows carry no hairline between them, a hairline across the whole card
   parts it from the section before, and a `heading` names it with a leading OptionHeading and
@@ -287,8 +286,11 @@ The words are SwiftUI's wherever SwiftUI has one.
   rather than cut short, may be a control (a switch), and with `href` makes the row one link.
   With `detail` a fact is a setting: the name in
   the first ink with what it means beneath in a caption, taking the row's width and wrapping, and
-  the control fitted at the trailing edge. A setting spans both columns, so its label never squeezes values in other rows. A Table without a head, with its value at the far
-  edge, is not the way to show facts.
+  the control fitted at the trailing edge. A setting spans both columns, so its label
+  never squeezes values in other rows. Check a long setting description alongside an
+  editable value with a unit and a longer value that can wrap. In Writers, “7 days”
+  should stay together when there is room and the prompts should use the available
+  width. Fix column sizing in the primitive if it fails across those rows.
 - **MemberCard** is a person as a pass, as one sits in Wallet: a band across the top in a tile
   tone with its star across it, and beneath it on the card surface the picture stepping down over
   the band's edge, the name in the heading with the email in the second ink, and at the foot the
@@ -411,7 +413,10 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   details". Callers pad the panel, since a panel inside a list and a panel inside a footer sit
   against different edges. As a section's title (`heading`) its chevron follows the words in the
   accent, as the app's `FoldTitle` draws it and the communities' area titles (`FoldTitle` on the
-  site) do; as a row, its chevron stands at the trailing end in the third ink.
+  site) do. Pass supporting copy through `subtitle`. It stays below the title and chevron
+  in both states. Keep the summary to the title itself. A separate link in supporting
+  text belongs outside the toggle, as in Communities. A row's chevron stands at the
+  trailing end in the third ink.
 
 ## Entered
 
@@ -437,6 +442,10 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   the segments' size; on a touch screen its words are 16, as every field's are, since an iPhone
   zooms the page into a field set smaller. **TextArea** is the same field for paragraphs (a prompt),
   at the row corner since a capsule cannot hold lines, resizable in height.
+- **DashboardSearch** in `apps/web/app/dashboard/_frame/dashboard-search.tsx` wraps
+  `SearchField` for dashboard lists and pickers. Use the regular field above a table and
+  the small field in the sidebar. Escape clears a nonempty query before dismissing the
+  surrounding sheet. Leave composition keystrokes to the input method.
 - **ToneBanner** opens a record's own page in a tile tone: the plain tile at its full width, the
   record in white at the top, its state at the bottom trailing corner, not a link. The record and
   add cards it once stood beside were removed on 2026-10-08 with no caller.
@@ -558,7 +567,12 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   too long scrolls inside its capsule. Disabled, the set dims and takes no pointer, so nothing
   changes on hover. Where its segments are buttons and all fit, the chosen fill lifts into clear
   glass, travels to the new choice and can be dragged there (`segmented-lens.tsx`); a set of links
-  or one that scrolls changes in place.
+  or one that scrolls changes in place. Check the resting selection with motion off.
+  On the web, `.segmented[data-lens]` needs visible overflow above the track's scroll
+  utility. Otherwise the browser scrolls to the enlarged canvas. Keep the overflow rule
+  scoped to a fitting track. A genuinely long set still needs to scroll inside its capsule.
+  Leave room in the parent for the first and last buttons to grow and take focus.
+  Raising the button's stacking order cannot undo a parent's clipping.
 - **Popover** is the card beside an element that WordRow's glance builds on: the top layer, so no
   scroller clips it and no transform carries it, on the preferred side when it fits, held inside
   the viewport's gutters, following its anchor as the page scrolls. Centered, or hung from the
@@ -668,23 +682,34 @@ heading's weight; other button variants retain medium labels.
 
 ## Bars
 
-**TrendLine** and **Bars** share a numbered value axis. The labels sit beside
-horizontal guides, with whole counts or dollars for amounts supplied in cents.
-A flat range needs only one label.
+Use **TrendLine** for a sequence of dates and **Bars** for discrete runs or daily bills.
+Both use **ValueAxis**. Label the guides in the unit the reader sees, including dollars
+for source amounts in cents. A one-unit range needs just its endpoints. A flat range
+needs one label. The line and its guides must use the same lower bound and span.
 
-**TrendLine** sizes its date axis to the available width and the rendered labels.
-Vertical guides align with observations. A live line ends with a dashed segment and
-a dot at today's date. The dot stays still with reduced motion.
+- **TrendLine** fits dates to the measured label widths and available plot width.
+  Each vertical guide lands on a real observation. Keep today dated. A dashed final
+  segment and a breathing dot distinguish a day still in progress. Reduced motion
+  keeps the dot still. Pointing, touch and the arrow keys reveal exact values.
+- **Bars** names every column up to twelve, then the first, middle and last. A
+  press holds the readout and the arrow keys walk the bars. A zero is a quiet stub.
+  The danger tone marks a fault. Keep enough space for the axis on the smallest card.
+- **ChartFrame** in `apps/web/app/dashboard/_frame/chart-frame.tsx` owns the heading,
+  range picker, table button, sheet and light ± footnote. **DashboardTrend** supplies
+  the series, metric and view controls. Use the same frame for period summaries that
+  have no daily series. See the [dashboard](../Features/dashboard.md) for defaults,
+  comparison periods and what may be added across days.
 
-One series of bars, read by pointing (`Bars` in `packages/ui/src/bars.tsx`): the pointed or
-focused bar reads out above the plot (its name, its value, a detail), a press holds the readout,
-arrow keys walk the bars, quiet hairlines mark the whole, the half and the baseline, the whole's
-value is written at the plot's trailing head, and the axis names each bar where there are a dozen
-or fewer, else the first, the middle and the last. A bar is a slim column rounded at its head, no
-wider than the `md` spacing however few there are, as the system's own charts draw one
-(2026-11-18). The accent for a value, a thin stub in the fill for none, the danger ink for
-a fault. Text stays in the ink tiers; a tone carries only the state. The dashboard's bills and the
-indexer's runs are drawn with it. Added 2026-10-08.
+## Dashboard navigation
+
+- **SidebarGroup** names a group. Its title can open the group overview. **SidebarLink**
+  leads with the section glyph and marks the current destination. Use its `accessory` for
+  a separate menu button at the trailing edge. Keep one hover surface across both targets.
+  The button opens the page menu without changing the current page or moving the rows.
+- **DashboardTools** in `apps/web/app/dashboard/_frame/dashboard-tools.tsx` keeps the
+  page picker and leading action together as the header scrolls away. Let the row make
+  space before revealing the compact title. Hide it before the space closes. Test with
+  the longest action at the trailing edge and with no action.
 
 ## Breadcrumbs
 
@@ -696,8 +721,9 @@ mark of the place's standing condition, such as a Pill, at the row's far end, an
 beside the place's own name. With `heading` (2026-11-09) the trail is a panel's head: the parents
 in one small row, shown from the narrow breakpoint since a phone's bar names the section, and the
 place's own name beneath them in the title role, `current` beside it and `trailing` at the end of
-its line. Dashboard pages use `heading="hero"` in the globe header with the page description and actions. Its landmark's name comes
-from `UI_COPY`. Added 2026-10-08.
+its line. Dashboard pages use `heading="hero"` in the globe header. The access button
+stays beside the name, the description sits below and page actions share the toolbar.
+The landmark's name comes from `UI_COPY`. Added 2026-10-08.
 
 ## What came of an act, and what stands
 

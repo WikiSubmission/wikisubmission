@@ -9,6 +9,11 @@ nowhere else. If a change makes a document wrong, fix it in the same commit.
 | `Features/` | One document per feature: what it is, where it lives, how it works, what it stores, what it touches, and dated decisions. From `Features/TEMPLATE.md`. Decisions older than 14 days are removed once the document says what they decided; `pnpm check` warns when a feature document passes 60 KB. | Anyone changing that feature |
 | `Design/` | The artwork catalog, generated from the manifest with every final prompt. Not reading for a code change. | Whoever makes the next image |
 
+For a UI change, read [page and section layout](Rules/design-system.md#page-and-section-layout)
+and the feature's own entry below. Before handing it over, use the
+[screen review](Rules/design-system.md#screen-review). For a repeated problem, check
+[tried and retired](Rules/tried-and-retired.md) and fix the shared primitive.
+
 ## Where the rest of the words live
 
 - `README.md` at the root: what the repository is, how to install and run it.

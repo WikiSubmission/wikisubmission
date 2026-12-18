@@ -2,6 +2,10 @@
 
 A method, not a look. Short enough to check a screen against.
 
+For a screen change, start with [page and section layout](#page-and-section-layout).
+Use the [review checklist](#screen-review) on the finished screen. The
+[primitives](primitives.md) describe how the shared components behave.
+
 ## Inputs
 
 - Product: WikiSubmission. Open tools and creative works for the belief in God, in the
@@ -225,6 +229,37 @@ the Swift package keeps no deprecated aliases (2026-10-17).
 - What scrolls beneath the bars softens as it nears them (a progressive blur below the lowest bar,
   `styles.css`), in light and dark.
 
+## Page and section layout
+
+Start with what the reader came to do. A page title names the place. A short line beneath it
+explains what is here when the title alone leaves a question. Give the first useful content a
+clear start. On Music, a heading tells readers why those tracks lead. In the Library, the
+works themselves lead. Counts alone do not need a row of cards above them.
+
+| What belongs together | Placement |
+| --- | --- |
+| Page title and context | In the header, on the same leading margin as the content. Put a work's topics directly below its details. The chips already say what they are. |
+| Controls that change the entire page | With the header. On web search, put the result filters under the query. On long dashboard pages, let the globe and description scroll away and keep the essential controls in one compact row. |
+| A section and its description | Give the title its own line. Put a count, date, sign-in summary or explanation close below in lighter type. Keep that information visible while folded. |
+| A title that opens or folds something | Keep the chevron next to the last word. A fold turns down when open. A link points forward. Keep an ordinary list row's disclosure at its trailing edge. |
+| Separate actions on a section | Group their buttons at the trailing edge with less space between them than between the set and the title. Keep the title readable and let controls wrap together on a narrow screen. |
+| Search and filters for one table | Keep them with that table. Give the field room to type, then a row for useful filters. Clearing filters keeps the query and sort order. |
+
+Keep a change of presentation local. Switching Communities between cards and rows
+should keep the same places, order and filters. On iOS and Android, a page's search
+opens from the bar and stays within reach as results scroll. Lists dedicated to
+search can keep the field visible. The web dashboard keeps its list search above
+the table and its page finder above the scrolling navigation.
+
+A short status or a permission button can belong beside a name. If the text explains the
+name, qualifies a number or takes a sentence to read, give it its own line. In a navigation
+panel, let short links wrap as a group so each chevron stays with its name.
+
+On the web, let a full page's header fade into the page ground. Start the first section
+on that ground and use bands for later full-width sections. In a dashboard column,
+keep the page ground throughout and use the shared fading divider between groups.
+A sheet keeps its own background and margins.
+
 ## 4. Motion
 
 - Durations: fast (label flips), snap (symbol swaps), settle (expand and collapse), page (a
@@ -320,6 +355,21 @@ Each of these was corrected more than once; check a screen against them before i
 - A change to the site is checked at a phone's width: nothing cramped, cut off or pushed off
   the screen, tables included.
 
+## Screen review
+
+Use the changed screen and one other caller of the same primitive. Check the relevant
+rows in light and dark appearances. For shared features, compare web, iOS and Android.
+
+| Try | Look for |
+| --- | --- |
+| Open a direct link, then navigate to the same place from a menu | The same view is selected on arrival. No first-tab flash, duplicate title or second spinner. A pending panel centers its loader in the space available. |
+| Scroll slowly past the header and back | The compact title appears whole, without a momentary ellipsis. The first row, anchors and keyboard focus clear the pinned bars. |
+| Try the longest title, a large count and the narrowest supported layout | Captions wrap under their labels. A value such as “7 days” stays together when room exists. Only a deliberately scrollable control or table pans sideways. |
+| Hover and focus the first and last controls, then change the selection | The entire glass edge and focus ring remain visible. No white outline at rest in light mode. A fitting tab row stays still while its lens moves. |
+| Search, filter, switch view and clear | The result count, active choice and content agree. Keyboard and touch can reach the same actions. Clearing a field keeps focus there. |
+| Compare no data, zero, a partial day and a failed read | Each has its own meaning. Check that labels, totals and table values still agree after a range change. Try reduced motion and read the chart without hovering. |
+| Open a view-only record and an editable one | Access explains who can act and why. A permitted action is easy to find. Returning from a sheet preserves the list and its position. |
+
 ## Documents
 
 A document (a policy, a statement, a long page of prose) is one paragraph in plain words, then
@@ -362,5 +412,5 @@ half, so the field must not move. The field marked `data-autofocus` takes the ca
 that opened the sheet, which is the only focus a phone raises its keyboard for. A sheet's
 affirmative action is disabled until the draft differs from what is on the page.
 
-A page header has two sizes. `hero` opens a page. `compact` names a place the reader is already
-inside, at heading size on a shallow band, one line on a phone; the Quran band uses it.
+On the web, `PageHeader` defaults to `regular` and draws the title in the `hero` role.
+Use `small` for a place already in context or a long search query. The title may wrap.

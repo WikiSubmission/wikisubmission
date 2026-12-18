@@ -157,7 +157,9 @@ as the list scrolls.
 - An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Every area starts open and folds under its
-  title, its name alone (`FoldTitle`; the apps' `RegionTitle` and `RegionHeader`). Close beneath the title, a
+  title. On the site, `FoldTitle` keeps the accent chevron immediately after the name.
+  Only that pair toggles the area. The summary and its link sit outside the button.
+  The apps use `RegionTitle` and `RegionHeader`. Close beneath the title, a
   sentence in the body role, light, in the second ink says the area in plain words, open or folded: its first five communities by their
   own names, never a vicinity's, then how many more it has, as "Los Angeles, Orange County,
   Campbell, San Jose, Columbus and 7 more", with no full stop. The "7 more" is a link: on the site to the area's own page

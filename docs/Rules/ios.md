@@ -20,6 +20,10 @@ for a sheet about one thing.
   Not a strip under the bar, not a settings sheet with rows, not a bar at the foot. The one choice
   that stands in the bar itself is a page's grid or list, two glyphs in the site's track
   (`Segmented` with `glyphs`), as every topic has.
+- Use `SectionHeader` for a shelf. When the title opens the full list, keep its forward
+  chevron with the title. Group the trailing glass actions with `WSTokens.Space.xs`
+  between them and leave more room between the group and the title. Keep their tap
+  areas intact. Use `FoldTitle` when the content opens in place.
 - A page's own search is a magnifier in its bar (`BarSearchItem`) that opens a field under the title
   (`barSearch`), where it stays as the page scrolls: Topics, Music, Communities and a Library
   section. A sheet or a list made to be searched keeps the system's field, always shown.

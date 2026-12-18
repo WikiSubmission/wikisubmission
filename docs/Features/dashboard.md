@@ -7,7 +7,9 @@ Update this file in the same change that makes it stale.
 ## What it is
 
 `/dashboard` is where the people who run WikiSubmission see and change things, and where every
-member keeps their own account.
+member keeps their own account. The management dashboard is on the web. The apps
+report activity to it. For a new screen, see [the panel](#the-panel) and
+[chart cards](#chart-cards), then use the [screen review](../Rules/design-system.md#screen-review).
 
 ### Navigation
 
@@ -29,8 +31,9 @@ Each section has a glyph no other section has.
 
 - The sidebar, on a desk, is one flat column beneath the site navbar: the Overview, then each
   group's name, which opens that group's overview, and each section a row beneath. It holds its
-  place while the panel scrolls (the site's footer is left off dashboard addresses), never opens
-  or shifts under the pointer, and scrolls when it outgrows the window. A section with several pages has a menu at the trailing edge of its row. It links directly to
+  place while the panel scrolls. The site footer stays off dashboard addresses.
+  Hovering a row keeps its neighbors in place. A section with several pages has
+  a menu at the trailing edge of its row. It links directly to
   the pages the viewer can open. The panel keeps its page switcher. The sidebar scrolls
   vertically inside a frosted card. The active row and its menu share a glass capsule.
 - On a phone, the bar names the dashboard and the current section. The picker opens a
@@ -50,8 +53,10 @@ Each section has a glyph no other section has.
 The Overview says where things stand before anything is opened (`_frame/overview-page.tsx`). A
 segmented control switches between all groups and one group, using the figures already loaded;
 a group's own address reads only that group's sections. A fine divider fades at both ends
-between sections. Only the header has a contrasting background. Dashboard sections built with `Group` open by
-default. The accent chevron beside each title folds the section, including its actions. Counts and dates sit below the title in a light subtitle that stays visible when folded.
+between sections. Only the header has a contrasting background. Dashboard sections
+built with `Group` open by default. The accent chevron beside each title folds the
+section, including its actions. Pass a count or date as `subtitle` so it stays visible
+below the title when folded.
 
 - Needs attention counts the issues shown and appears only when there are any. Each row opens where it is
   seen to (`_frame/need-list.tsx`). It is derived on every load from the sections' own reads
@@ -59,37 +64,64 @@ default. The accent chevron beside each title folds the section, including its a
   seen to: permission requests and suggestions waiting, every line of Push & Mails' Needs
   attention (`developer/notifications/issues.ts`), an indexer that failed, went quiet or never
   ran, and works it could not index.
-- Then each group's sections as cards, two abreast. The whole card opens its section. Cards without a chart list the available pages when there is more than one. A card
-  with something to show carries one figure with what it counts (`Metric`) and a view suited to
-  it: Members, AI and Push & Mails use line charts with daily and running-total views;
-  AI and Push & Mails open on Daily. Members opens on Total, including accounts registered
-  before the selected range. App activity shows daily active installs without a running total.
-  Charts start at 30 days or the available history. The segmented picker offers 7, 14 and 30 days
-  where available. Short histories offer two or three days alongside the full range.
-  ChartFrame places a light ± footnote below the controls inside each card. App activity explains what each chart counts. Totals count the selected days once, even in Total view. Push and email
-  include test pings. The failure rate always covers the last 24 hours. Members also offers 90 days, year to date and all time. The indexer uses
-  runs instead of days. The last segment is dashed, with a dot for today so far. Reduced motion keeps the line
-  and dot still. Overview and daily activity cards show the latest count once. The percentage
-  compares the two most recent completed UTC days and names both dates. It is absent
-  when unchanged or without a positive baseline. Members compares account balances. Push & Mails uses today's UTC sends, matching
-  the line. The separate delivery checks keep their rolling 24-hour window.
-  The date axis shows as many labels as the card accommodates, each aligned to a guide
-  through the actual day. Today includes the date. Pointing or using the arrow keys
-  highlights the exact observation and shows its date and count.
-  The table button sits beside Daily and Total, or beside the timeframe picker when there is no bottom row. Its sheet lists the selected range
-  newest first. Switching to Total changes the table along with the chart.
-  Communities uses area measures; the Quran summarizes its collection; the Library counts
-  missing information; Music lists the latest tracks.
-- Only the sections a role opens are read, each on its own, and one that fails draws nothing
-  instead of failing the page.
+- Each group shows its sections in a grid, two across where space allows. The card
+  opens its section. Its chart controls and table button work without following the link.
+  Cards without a chart list the available pages when there is more than one.
+  Communities shows areas, Quran shows its collection, Library counts missing information
+  and Music lists the latest tracks.
+- Each section reads only what the viewer can open. A failed read leaves that section
+  out of Overview while the others remain available.
+
+### Chart cards
+
+Build a daily chart with `DashboardTrend`. It uses `ChartFrame` for the heading,
+controls, footnote and table sheet. Use `ChartFrame` alone for a summary such as
+Saved account history, where the source gives overlapping periods instead of daily values.
+
+| Part | What goes there |
+| --- | --- |
+| Heading | Name the subject once. Put the segmented range picker at the trailing edge. Keep the name stable as the selection changes. |
+| Figure | Use `Metric` for the current count. Give its unit or audience on the line below. A dated percentage may sit beside the number. Keep explanations out of that line. |
+| Plot | Show numbered horizontal guides. Align dates to observations. Give today a date, a dashed final segment and a breathing dot. Keep the dot still with reduced motion. |
+| Actions | Put the glass table button beside Daily and Total. Without those controls, put it beside the range picker. A footnote alone does not need a row of actions. |
+| Footnote | Put one light ± note inside the card below its controls. Explain what counts, exclusions or cost. A range total follows the picker. Name any separate time window explicitly. |
+
+For example, Push & Mails can show “406” with “Sent today” beneath. Its note can read
+“15,285 messages sent in the last 30 days across push and email, including test pings.
+0.2% of deliveries failed in the last 24 hours.” Changing to seven days updates the
+message count and period. The failure rate still describes the last 24 hours.
+
+| Series | Default and interpretation |
+| --- | --- |
+| Members | Total starts with the registered account balance before the range. The footnote counts only new accounts in the range. |
+| AI and Push & Mails | Daily shows each UTC day's count. Total accumulates from the start of the selected range. Sum the daily values once for the footnote. |
+| App activity | Daily counts installations. Adding the days would count repeat visits again. Keep the deduplicated period estimates in the table. |
+| AI costs and indexing | Use bars. Label costs in dollars and indexing ranges in runs. A failed run and a run with no work are different states. |
+
+Start at 30 days when available, otherwise the available history. Offer 7, 14, 30 and
+90 days when the data covers them. Short histories can offer two or three days and the
+full range. Only a complete history, such as Members, supports year to date and all time.
+Keep one period visible without a redundant picker.
+
+Compare the two most recent **completed** UTC days and show both dates. For Members
+compare account balances. Omit the percentage for unchanged values, a missing day or a
+nonpositive baseline. Today's unfinished count never enters that comparison.
+
+The table sheet lists the selected range newest first and follows Daily or Total.
+Pointing, tapping and using the arrow keys give exact readings. Check the same date in
+the chart and table after switching ranges. A missing series gets an empty state. A
+recorded zero remains on the axis.
 
 ### App activity
 
 Developers and above open App activity under People at `/dashboard/developer/app-activity`.
 The Overview shows today's split by sign-in once an app has reported. Both apps, iOS and
 Android filter the four daily charts. Everyone, Guests and Signed in switch the lines between
-all installations and each sign-in group. The caption follows the selected group. The tables compare both groups. Missing reports stay distinct from recorded zeros. Reading, search and
-listening show up to 90 days from the first report on each platform. An installation counts
+all installations and each sign-in group. The caption follows the selected group.
+The tables compare both groups. For a platform with no reports, keep the platform
+picker, show one empty state and omit the audience filter. A zero for a selected
+audience is still data. Reading, search and listening show up to 90 days from the
+first report on each platform. An installation counts
 once for each activity on a UTC day, under the sign-in status of its first successful report.
 These estimates count installations, so they cannot be summed to find unique people. Today, 7 days and 30 days each end
 today, by UTC. The daily chart leads, with period comparisons in its sheet. Signed-in
@@ -116,16 +148,16 @@ opens nor people. The dashboard itself is on the web only.
 
 ### The panel
 
-The globe header spans both columns, with the title, description, navigation and actions
-aligned to the site margins. The sidebar and content begin at the same height below it.
-Its trail (`Breadcrumbs` with `heading`) fits in
-one small row (the work group and the section), the section's name in the title role, wrapping
-rather than cut short, and, where the section has several pages, a segmented capsule that names
-and chooses among them, so the title never repeats the segment chosen. The globe and title scroll away. The page controls and actions stay in one
-glass row below the navigation. The compact title appears once the row makes room for it.
-The toolbar leaves space around its controls so buttons can grow on hover without clipping. The sidebar follows below
-the controls. Loading centers the star in the available panel. While a record's sheet is up, the head names the record. On a phone the trail folds
-away.
+The globe header spans the sidebar and content at the site margins. Put the parent trail
+above the title and the description close beneath. On phones the parent trail folds away.
+`Breadcrumbs` with `heading="hero"` names the section. The segmented picker names its
+pages, so the title can stay the same when switching pages.
+
+The globe, title and description scroll away. Keep the picker and page actions together
+in one compact glass row beneath navigation. Reveal the compact title only once there
+is room for the full text. Leave space around controls for hover and keyboard focus.
+The sidebar and content start together below the header. Loading centers the star in
+the available panel. A record sheet names the record.
 
 Beside the title an eye says what the viewer may do on the tool, from the registry's `minimum`
 and `changes`: "Can view and edit" or "Can view only", then the roles that open and edit it.
@@ -135,7 +167,9 @@ areas or records the viewer can edit. Account pages open to everyone omit it.
 Dashboard searches share `_frame/dashboard-search.tsx`. Escape clears a query before closing
 a sheet. The clear button puts focus back in the field. Music shows track filters only when
 there are unpublished or incomplete tracks. In Members, Clear filters resets both menus and keeps the search and sort order.
-When adding a track, work, announcement or alert, the Next button names the following step.
+Keep a page action such as Add track in the toolbar. A local Add that belongs to one
+list goes below that list through `Group`'s `action` and folds with it. When adding a
+track, work, announcement or alert, the Next button names the following step.
 
 Changing sections or tools starts the page at the top and replaces the panel with its loading
 star; the finished panel replaces that in one step, and the site's page fade stays off dashboard
@@ -309,7 +343,8 @@ feature is `docs/Features/notifications.md`. Four pages:
     `member-facts.tsx`, `member-actions.ts`, `profile-table.tsx`, `permission-pills.tsx`.
   - Edit access: `edit-gate.tsx`, `edit-access.tsx`, `ask-to-edit.tsx`, `request-edit.tsx`,
     `contribution-actions.ts`.
-  - Figures and time: `peak.tsx`, `trend-card.tsx`, `local-time.tsx`, `when.ts`.
+  - Figures and time use `peak.tsx`, `chart-frame.tsx`, `dashboard-trend.tsx`, `trend-card.tsx`,
+    `local-time.tsx` and `when.ts`.
 - Routes, a folder per least role: `member/` (`profile/`, `notifications/`, `settings/`;
   `access/` redirects to the Profile's Permissions), `organization/` (`members/`, `team/`, `signatures/`,
   `requests/`), `contributor/` (`communities/`, `library/`, `quran/`, `music/`), `admin/writers/`
@@ -394,7 +429,8 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 ### Behavior
 
 - The phone bar and the sidebar read the registry on the client from the address. The phone
-  picker is the house `Menu` of `Option` links. The dashboard scrolls with the page at every width.
+  picker opens a top `Sheet` with `DashboardNavigation` and grouped `Option` links.
+  The dashboard scrolls with the page at every width.
 - A panel is keyed by the tool, so changing tools resets it. The route's `loading.tsx` replaces
   the old panel at once; the global `PageTransition` skips dashboard routes. A record opening
   inside a tool leaves the panel in place and raises the sheet; while the sheet is up the panel
@@ -465,6 +501,10 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-17: Supporting text moved below section titles so a count cannot separate
+  the chevron from the words it opens. Chart notes moved inside the card so the reader
+  can tell which graph they describe. See [Chart cards](#chart-cards) for the shared layout.
+
 - 2026-12-12: Push & Mails' Activity is one log of pushes and emails, filtered by channel, with
   each sender's state and the failed emails counted with the pushes rather than apart; an email
   keeps the subject, heading and words it went with, so the log does not rebuild them from a day
@@ -475,10 +515,7 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 - 2026-12-08: an empty state is as wide as its column whatever its stack aligns to
   (`EmptyState` in `packages/ui`): a community's Picture stood as a narrow box beside Gatherings.
-- 2026-12-06: a dashboard-wide pass brought every section, sheet and dialog back to the design
-  rules. A group's add stands beneath its list on a line of its own (`Group`'s `action`), never
-  at the heading's far edge, and no sentence stands under a heading. Failures are toasts
-  (`LiveSwitch` included), sheet actions sit in the footer, data-losing acts ask first, live
-  "N left" tallies and while-typing hints are gone, Pill tints are retired for quiet pills, the
-  Requests count is the danger-ink figure alone, and titles and fact values wrap. The trail's own
-  action (+ Work, Request to edit) keeps its place at the title's line, as recorded above.
+- 2026-12-06: Sheet actions moved to the footer. Data-losing actions ask first.
+  Live character tallies and while-typing hints were removed. Requests shows the
+  pending count in danger ink. The later section and toolbar guidance above
+  supersedes the original restrictions on subtitles and action placement.

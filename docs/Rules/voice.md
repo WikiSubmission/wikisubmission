@@ -20,6 +20,13 @@
   sign-in page.
 - The shortest label that works: "Ask," not "Ask about this verse." No line the screen already
   implies: no title that repeats a filter, no label that repeats its value.
+- Give a number its unit, audience and time window where they matter. “Guest installs”
+  counts installations. “Signed-in accounts” counts accounts. When the sign-in record
+  is missing, say “Sign-in status unavailable.” Calling those answers guests would
+  change the meaning of the figures.
+- Name the next step in a multi-step task and the outcome on the final button.
+  Put an access restriction where the person can find it before starting. Explain
+  what they can change and which role or grant allows it. Say each fact once.
 - A notification, a reminder or a suggestion is direct and upfront, never clever, cliched or
   corporate.
 - A relative time is coarse: "just now," "2m ago," never seconds. Singular and plural are right

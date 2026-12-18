@@ -1,0 +1,31 @@
+@reference "../app/globals.css";
+
+.directory-cover {
+  min-height: calc(var(--spacing-xl) * 8);
+  padding: var(--spacing-md);
+}
+.directory-painting {
+  --ground: color-mix(in srgb, var(--color-tile-teal) 26%, var(--color-page));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--ground);
+}
+.directory-painting > img {
+  object-fit: cover;
+  object-position: center 46%;
+  mask-image: linear-gradient(to bottom, transparent, black 52%);
+}
+@variant md {
+  .directory-cover {
+    min-height: calc(var(--spacing-xl) * 7);
+    padding: var(--spacing-xl);
+  }
+  .directory-painting > img {
+    max-width: min(50%, calc(var(--spacing-xl) * 14));
+    object-position: center 56%;
+    margin-left: auto;
+    mask-image: linear-gradient(to right, transparent, black 32%);
+  }
+}

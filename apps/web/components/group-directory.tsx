@@ -1,20 +1,28 @@
 import { isLive, type SiteGroup, type SiteLink } from "@ws/site";
-import { ArrowOutGlyph, GEOMETRY_TONES, Grid, Text, TileField, TileLink, VStack } from "@ws/ui";
+import {
+  ArrowOutGlyph,
+  ChevronGlyph,
+  GEOMETRY_TONES,
+  Grid,
+  Text,
+  TileField,
+  TileLink,
+  VStack,
+} from "@ws/ui";
+import type { Cover } from "@ws/ui/covers";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CoverImage } from "./cover-image";
+import "./group-directory.css";
 
-/**
- * A site-map group's links as large cards, its own page's directory (Scripture, Nonprofit): each
- * live link a door in a tone of its own, the pixels drifting behind its words as the Library's
- * cards have them, with what it is beneath its name. A planned link is not
- * shown until it is live, and a `row` link has a section of the page in place of a card. `foot` sets a line at a card's foot, such as when a document was last
- * updated.
- */
+/** A live destination with a cover takes a full row. A row link has its own section. */
 export function GroupDirectory({
   group,
   foot,
+  picture,
 }: {
   group: SiteGroup;
+  picture?: (link: SiteLink) => Cover | undefined;
   foot?: (link: SiteLink) => ReactNode;
 }) {
   return (
@@ -22,6 +30,7 @@ export function GroupDirectory({
       {group.links
         .filter((link) => isLive(link) && !link.row)
         .map((link, i) => {
+          const art = picture?.(link);
           const below = foot?.(link);
           const tone = GEOMETRY_TONES[i % GEOMETRY_TONES.length] ?? "indigo";
           const seed = `${group.id}-${link.href}`;
@@ -35,16 +44,31 @@ export function GroupDirectory({
               tone={tone}
               intensity="fill"
               plain
-              className="flex aspect-tile flex-col justify-between"
+              className={
+                art
+                  ? "directory-cover col-span-full aspect-tile flex-col md:aspect-auto md:justify-center"
+                  : "flex aspect-tile flex-col justify-between"
+              }
             >
-              <TileField tone={tone} seed={seed} />
+              {art ? (
+                <span className="directory-painting appearance-dark" aria-hidden>
+                  <CoverImage src={art} sizes="(min-width: 48em) 50vw, 100vw" loading="eager" />
+                </span>
+              ) : (
+                <TileField tone={tone} seed={seed} />
+              )}
               <VStack spacing="xs" className="relative min-w-0">
-                <Text as="span" font="title" className="text-balance">
+                <Text
+                  as="span"
+                  font={art ? "hero" : "title"}
+                  className={art ? "flex items-baseline" : "text-balance"}
+                >
                   {link.label}
+                  {art ? <ChevronGlyph className="heading-chevron ms-xs" aria-hidden /> : null}
                   {link.external ? <ArrowOutGlyph className="ms-xs" /> : null}
                 </Text>
                 {link.description ? (
-                  <Text as="span" font="subhead">
+                  <Text as="span" font={art ? "lead" : "subhead"}>
                     {link.description}
                   </Text>
                 ) : null}

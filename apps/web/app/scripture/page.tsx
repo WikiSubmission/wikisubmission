@@ -1,5 +1,6 @@
 import { site } from "@ws/site";
 import { Band, Bands, Page, PageHeader, VStack } from "@ws/ui";
+import { cover } from "@ws/ui/covers";
 import { AppButtons } from "../../components/app-store-badge";
 import { AskSection } from "../../components/ask-section";
 import { drawSubjects, TopicShelf } from "../../components/book-shelves";
@@ -33,7 +34,10 @@ export default async function Scripture() {
         <Band index={0}>
           {/* SubmissionAI stands with the Quran in the one section, where there is a chat. */}
           <VStack spacing="lg">
-            <GroupDirectory group={group} />
+            <GroupDirectory
+              group={group}
+              picture={(link) => (link.href === "/quran" ? cover("introduction") : undefined)}
+            />
             {aiConfigured ? <AskSection /> : null}
           </VStack>
         </Band>

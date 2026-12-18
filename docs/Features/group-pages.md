@@ -35,7 +35,9 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
   If no passages are available, the shelf stays hidden and the Quran remains available.
 - Each live destination gets one card with its name and description from the site map.
   Reading shortcuts stay on the Quran page.
-- Each card uses a `TileLink` door on its tone with the pixels drifting behind its words
+- A card with a painting takes the full row. The Quran uses the open book from its introduction.
+  This directory is web only. Both phone apps have their own Quran navigation.
+- Other cards use a `TileLink` with pixels drifting behind the words
   (`TileField`), the tones taken in order so
   neighbors differ: the name in `title`, its description beneath, and an optional line at the foot. A
   planned link is not shown until it is live. Two columns from the narrow breakpoint, one on a

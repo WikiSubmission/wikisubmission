@@ -347,8 +347,9 @@ function SearchDock() {
       summoned={!resting && !playing && !reading}
       bare={!resting && !reading && playing}
       // A page whose search is only a prompt (the results page before a search) rests it as a round
-      // button at the trailing end, which widens into the field.
-      compact={Boolean(resting && !resting.query && !reading)}
+      // button at the trailing end, which widens into the field; a page being read does so on a
+      // phone, where a status over the text crowds it.
+      compact={reading ? "phone" : Boolean(resting && !resting.query)}
       open={open}
       onClose={close}
       contentKey={

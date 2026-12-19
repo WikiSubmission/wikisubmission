@@ -706,6 +706,35 @@
     }
   }
   /*
+   * Compact on a phone alone (`Dock` `compact="phone"`), where a page is being read: the same round
+   * button at the trailing end, widening into the field. A player alone still takes the row as
+   * below, the capsule round beside it either way.
+   */
+  @variant max-md {
+    .dock[data-compact-phone]:not([data-collapsed]) .dock-body {
+      margin-inline: auto 0;
+      transition:
+        max-width var(--duration-settle) var(--ease-settle),
+        margin var(--duration-settle) var(--ease-settle);
+    }
+    .dock[data-compact-phone]:not([data-open="true"], [data-collapsed]) .dock-body {
+      max-width: var(--spacing-hit-lg);
+    }
+    .dock[data-compact-phone]:not([data-open="true"], [data-collapsed]) .dock-accessory {
+      position: absolute;
+      bottom: 0;
+      block-size: var(--spacing-hit-lg);
+      align-items: center;
+      inset-inline-start: var(--spacing-page-margin);
+      inset-inline-end: calc(
+        var(--spacing-page-margin) +
+        var(--spacing-hit-lg) +
+        var(--spacing-sm)
+      );
+      width: auto;
+    }
+  }
+  /*
  * A player alone in the accessory takes the capsule's row while the dock is closed, as the app's
  * mini player sits beside its tab bar drawn in (`Dock` `yields`): the capsule is a round search
  * button at the trailing end and the player fills the row up to it, at a status's width and on a

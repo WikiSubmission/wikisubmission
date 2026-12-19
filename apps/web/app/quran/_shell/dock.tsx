@@ -527,6 +527,9 @@ export function ReaderDock({
         scrim={!chatting}
         // The chat's composer keeps its prompt in view beside a recitation playing.
         yields={!chatting}
+        // On a phone the place rests as a round button while reading, the bar above already saying
+        // where the reader is; the chat's composer keeps its prompt in view.
+        compact={chatting ? false : "phone"}
         // The kept pages stand after the capsule, as the app's tabs do; in the chat, while an
         // answer is on its way, the way to stop it before them. How deep an answer goes is chosen
         // in the chat's toolbar and under its invitation. The languages do not apply in the chat.

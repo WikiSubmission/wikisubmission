@@ -201,9 +201,11 @@ interface DockProps {
    * Closed, the capsule is a round button at the trailing end of the foot, the status reduced to
    * its glyph (`DockStatus` `iconOnly`), and opening widens it from there into the field: a page
    * whose search is only a prompt (a Library section, Communities) keeps the foot clear until the
-   * reader reaches for it.
+   * reader reaches for it. `"phone"` rests it so on a phone alone, where a status over the page
+   * being read crowds the text and repeats what the page's own head says; on a wider screen it
+   * stays the status.
    */
-  compact?: boolean;
+  compact?: boolean | "phone";
   /**
    * While a player stands alone in the accessory (a recitation, the music), the capsule gives the
    * player its row: closed, it draws in to a round button at the trailing end, its search glyph
@@ -294,7 +296,8 @@ export function Dock({
         data-open={open}
         data-summoned={summoned ? "" : undefined}
         data-bare={bare && !open ? "" : undefined}
-        data-compact={compact ? "" : undefined}
+        data-compact={compact === true ? "" : undefined}
+        data-compact-phone={compact === "phone" ? "" : undefined}
         data-inline-player={inline ? "" : undefined}
         data-collapsed={collapsed ? "" : undefined}
         hidden={summoned && !open}
@@ -314,6 +317,7 @@ export function Dock({
             "dock-body flex w-full gap-sm",
             collapsed ? "flex-row items-center" : "flex-col",
             !compact && "mx-auto",
+            compact === "phone" && "md:mx-auto",
             searching && "glass-float rounded-sheet p-sm",
           )}
         >
@@ -337,7 +341,9 @@ export function Dock({
             >
               {searching ? null : <LiquidGlass floating kind="surface" swell />}
               <DockRoundContext.Provider value={collapsed}>
-                {searching ? children : <CrossFade contentKey={contentKey}>{children}</CrossFade>}
+                <DockPhoneRoundContext.Provider value={compact === "phone" && !open}>
+                  {searching ? children : <CrossFade contentKey={contentKey}>{children}</CrossFade>}
+                </DockPhoneRoundContext.Provider>
               </DockRoundContext.Provider>
             </div>
             {trailing ? (
@@ -384,6 +390,8 @@ const AccessoryPlayerContext = createContext<(() => () => void) | null>(null);
 
 /** The closed capsule has drawn in to a round button beside a player (`Dock` `yields`). */
 const DockRoundContext = createContext(false);
+/** A capsule round on a phone alone (`Dock` `compact="phone"`): the status draws both, CSS shows one. */
+const DockPhoneRoundContext = createContext(false);
 
 /**
  * Where a wait is said aloud: calling it marks one begun and returns its end. A DockHost gives
@@ -578,26 +586,36 @@ export function DockStatus({
   ...rest
 }: DockStatusProps) {
   const round = useContext(DockRoundContext);
-  if (iconOnly || round)
-    return (
-      <button
-        type={type}
-        className={cn(
-          "flex h-full w-full items-center justify-center rounded-pill text-ink-1 outline-none [&>svg]:size-icon-md",
-          className,
+  const phoneRound = useContext(DockPhoneRoundContext);
+  const roundButton = (shown?: string) => (
+    <button
+      type={type}
+      className={cn(
+        "flex h-full w-full items-center justify-center rounded-pill text-ink-1 outline-none [&>svg]:size-icon-md",
+        shown,
+        className,
+      )}
+      {...rest}
+    >
+      <span className="flex size-icon-md items-center justify-center" aria-hidden>
+        {busy ? (
+          <ThinkingStar announce={false} />
+        ) : (round || phoneRound) && searchHint ? (
+          <SearchGlyph />
+        ) : (
+          glyph
         )}
-        {...rest}
-      >
-        <span className="flex size-icon-md items-center justify-center" aria-hidden>
-          {busy ? <ThinkingStar announce={false} /> : round && searchHint ? <SearchGlyph /> : glyph}
-        </span>
-      </button>
-    );
-  return (
+      </span>
+    </button>
+  );
+  if (iconOnly || round) return roundButton();
+  // Round on a phone, the full status wider: both drawn, so the first paint is the right one.
+  const full = (
     <button
       type={type}
       className={cn(
         "flex h-full w-full min-w-0 items-center gap-sm rounded-pill ps-md pe-control-x text-start outline-none",
+        phoneRound && "max-md:hidden",
         className,
       )}
       {...rest}
@@ -623,6 +641,13 @@ export function DockStatus({
         </span>
       ) : null}
     </button>
+  );
+  if (!phoneRound) return full;
+  return (
+    <>
+      {roundButton("md:hidden")}
+      {full}
+    </>
   );
 }
 

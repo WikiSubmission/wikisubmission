@@ -32,6 +32,10 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   search uses it on a page whose search is only a prompt (a Library section, Communities). Its
   accessory, a player, stands in the button's row: centered at a status's width on a desk, from the
   margin to the button on a phone.
+- `compact="phone"` rests it so on a phone alone, where the dock's status over a page being read
+  crowds the text and repeats the bar above it: the Quran's dock outside the chat, and the site
+  search over a reading sheet. On a wider screen it stays the status. The status draws both forms
+  and CSS shows one, so the first paint is the right one.
 - `packages/reader/src/styles.css`: placement at the foot, the scrim, the fold, the panel's cap and
   entrance, the progress ring, and the footer's extra room while a dock is on the page.
 - `packages/tokens/tokens.json`: `space.hit-lg`, `screen.status` (the closed width), and the `bar-float` material in the generator.
@@ -115,6 +119,8 @@ which is this dock called up anywhere, and which gives way to a page that claims
 
 ## Decisions
 
+- 2026-12-18: At the owner's request, on a phone a dock over a page being read rests as the
+  round button at the trailing end, to keep the text clear; wider screens keep the status.
 - 2026-12-17: At the owner's request, the capsule's glass swells under the pointer and gives
   under a press, as the tabs button beside it does (`swell` on `LiquidGlass`). It had held still,
   as a surface that holds words does.

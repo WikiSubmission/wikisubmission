@@ -301,11 +301,14 @@
     order: 1;
     flex-basis: 100%;
     margin-bottom: calc(-1 * var(--spacing-sm));
+    /* Words in the row (a verse's neighbors) run between the page's edges: from the name, and at
+       the far end in line with the cards below rather than the glass controls above them. */
+    margin-inline-end: calc(var(--spacing-md) - var(--spacing-sm));
   }
-  /* Words in the row (a verse's neighbors) start in line with the name; a row that opens on glass
-     reaches out by the glass's own inset, so its words line up instead. */
+  /* A row that opens on glass reaches out by the glass's own inset at both ends, so its words
+     line up instead. */
   .page-sheet-subbar:where(:has(> nav > :first-child:is(.segmented, .bar-float, .glass-group))) {
-    margin-inline-start: calc(var(--spacing-sm) - var(--spacing-md));
+    margin-inline: calc(var(--spacing-sm) - var(--spacing-md)) 0;
   }
   .page-sheet-subbar:empty {
     display: none;
@@ -519,7 +522,7 @@
     padding-inline: var(--spacing-page-margin);
   }
   .page-sheet[data-presentation="page"] .page-sheet-subbar {
-    margin-inline-start: 0;
+    margin-inline: 0;
     margin-bottom: calc(-1 * var(--spacing-xs));
   }
 

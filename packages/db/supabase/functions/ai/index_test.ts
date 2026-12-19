@@ -8,7 +8,7 @@ import { addressKey, clientKey, fromCloudflare, fromTunnel, TokenBucket } from "
 import { forgetPrompts, holdPrompts, promptsNow } from "./prompts.ts";
 import { sealHolds, sealOf } from "./seal.ts";
 import { idle } from "./serve.ts";
-import { asAccount, writeAccountAhead } from "./tasks.ts";
+import { asAccount, creditsAuthor, writeAccountAhead } from "./tasks.ts";
 import {
   answerFromLibrary,
   askedBeforeReply,
@@ -1143,6 +1143,22 @@ Deno.test("an account loses a note about the research and a title, and keeps its
     asAccount("# Noah\n\nNoah was sent (71:1).\n\n## The flood\n\nThe ark was built (11:37)."),
     "Noah was sent (71:1).\n\n## The flood\n\nThe ark was built (11:37).",
   );
+});
+
+Deno.test("an account that credits the man in a sentence is told from one that is about him", () => {
+  for (const credited of [
+    'In Dr. Khalifa\'s words, "those who believe in intercession make God a secretary".',
+    "According to Rashad Khalifa, the prayers came through Abraham.",
+    "Dr. Khalifa explains that the units were preserved.",
+    "As Khalifa wrote, the count is 19.",
+  ])
+    assertEquals(creditsAuthor(credited), true, credited);
+  for (const sound of [
+    "The messenger addressed there is Rashad Khalifa¹.",
+    "All intercession belongs to God (39:44)¹.",
+    "The name Rashad Khalifa has a gematrical value of 1230.",
+  ])
+    assertEquals(creditsAuthor(sound), false, sound);
 });
 
 Deno.test("an overview and an account search the library by the subject's own words", async () => {
@@ -3203,8 +3219,12 @@ Deno.test("a guest's send never opens a conversation on an overview", async () =
   }
 });
 
+/** An account as a page states it: the point said outright, the work credited by its number. */
+const STATED =
+  "Mercy runs through the Quran from its first verse, and God has decreed it upon Himself (6:12). It covers everything, and nobody who turns to Him is turned away [2].";
+
 Deno.test("a theme's or a figure's account is written ahead, kept under its kind, never over one", async () => {
-  const s = services();
+  const s = services(() => Response.json({ content: [{ type: "text", text: STATED }] }));
   try {
     const account = await writeAccountAhead("figure", "Noah", new AbortController().signal);
     assertEquals(account.useful, true);
@@ -3222,6 +3242,8 @@ Deno.test("an account cut short or too poor to keep is not kept, and the next ru
   for (const reply of [
     () => Response.json({ stop_reason: "max_tokens", content: [{ type: "text", text: LONG }] }),
     () => Response.json({ content: [{ type: "text", text: "Too short (6:12)." }] }),
+    // Whole and long enough, but its second sentence credits the man and not the work.
+    () => Response.json({ content: [{ type: "text", text: LONG }] }),
   ]) {
     const s = services(reply);
     try {

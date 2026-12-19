@@ -193,6 +193,19 @@ export function asAccount(text: string): string {
   return blocks.join("\n\n");
 }
 
+/**
+ * Whether a sentence of an account hands its point to the man: "In Dr. Khalifa's words",
+ * "Dr. Khalifa explains". A page states a thing and its footnote credits the work, so a draft
+ * that does this is not kept and the page is written again, as one cut short is. A sentence he
+ * is the subject of ("the messenger of 3:81 is Rashad Khalifa") is not this.
+ */
+const CREDITS_AUTHOR = [
+  /\b(?:according to|in the words of)\s+(?:Dr\.?\s+)?(?:Rashad\s+)?Khalifa\b/iu,
+  /\bKhalifa['’]s\s+(?:own\s+)?(?:words|view|explanation|teaching|reading|argument|account)\b/iu,
+  /\bKhalifa\s+(?:says|said|wrote|writes|explains|explained|teaches|taught|argues|argued|shows|showed|notes|noted|states|stated|puts it|calls|called|points out|pointed out)\b/iu,
+];
+export const creditsAuthor = (text: string) => CREDITS_AUTHOR.some((p) => p.test(text));
+
 /** What each kind of page asks of the model, and in which mode. */
 export const KINDS = {
   figure: {
@@ -233,8 +246,9 @@ export async function writeAccountAhead(
     ...(onUsage ? { onUsage } : {}),
   });
   const answer = { ...written, text: asAccount(written.text) };
-  // An account the model did not finish is never kept, however good its first paragraphs.
-  const useful = !written.truncated && isUseful(answer);
+  // An account the model did not finish is never kept, however good its first paragraphs, nor
+  // one that credits the man where the work is to be credited.
+  const useful = !written.truncated && isUseful(answer) && !creditsAuthor(answer.text);
   if (useful) {
     const { error } = await serviceDb()
       .from("quran_overviews")

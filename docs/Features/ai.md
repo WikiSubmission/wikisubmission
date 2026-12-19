@@ -90,8 +90,14 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   writes it ahead of any visit: each full library run writes the accounts still missing, three
   at most (`library/accounts.ts`, `writeAccountAhead` in `tasks.ts`), like a chat answer, and
   keeps it in `quran_overviews` under the subject's kind and title. An answer cut short or too
-  poor is not kept, and the next run asks again. An opening note about the research and a
-  heading at its head are dropped (`asAccount`). Only a missing row is filled, so an editor's
+  poor is not kept, and the next run asks again; nor is one whose sentence credits the man
+  where the work is to be credited ("In Dr. Khalifa's words", `creditsAuthor`), while a
+  sentence he is the subject of stands. An opening note about the research and a heading at
+  its head are dropped (`asAccount`). The three prompts have the page teach: an opening that
+  ends on the subject's question, then sections that each set their verses before the reader,
+  ask the one question they raise and answer it, with nothing held back since nobody can
+  answer a page. `pnpm db ai:write accounts --fresh` writes every page again and leaves SQL
+  that passes over a page a person corrected since it was written, by the change log. Only a missing row is filled, so an editor's
   correction stands. No page and no reader's request writes one.
 - **The introduction's and an appendix's overview** (kind `document`) are written ahead by
   `pnpm db ai:write accounts`, so a page without one shows none. It is an item in the page
@@ -473,6 +479,12 @@ repository.
 
 - 2026-12-18: At the owner's request, the site's chat toolbar matches the app's: Usage, New chat
   and More, with Chats, the answer mode and Answers from moved into More.
+- 2026-12-18: The owner asked that the stored pages follow the voice, handled as pages and not
+  as chats. A topic's, a theme's and a figure's account now teach in the page's own form (see
+  the accounts above), since a page cannot wait for a reply. Tried first on four pages under a
+  draft: the first wording had every page speak of itself ("This page explains"), the second
+  does not, and its quotations are word for word in the translation. A draft that credits the
+  man in a sentence is written again, and a rewrite leaves a page an editor corrected.
 - 2026-12-18: The owner chose a voice that teaches: on a question of meaning, belief or whether
   a thing is allowed, a chat lays out the verses with the context a reader needs to think about
   them, puts questions to the reader, and says the answer once they have said something back.

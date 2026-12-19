@@ -10,7 +10,7 @@ import type { Db } from "../../_shared/db.ts";
 import { readSubjects } from "../../_shared/subjects.ts";
 import { isUseful } from "../overviews.ts";
 import { jsonLit, lit } from "../sql.ts";
-import { asAccount, KINDS } from "../tasks.ts";
+import { asAccount, creditsAuthor, KINDS } from "../tasks.ts";
 import { answerFromLibrary, type Mode } from "../wikisubmission.ts";
 import {
   appendLine,
@@ -26,6 +26,13 @@ import {
   WRITER,
   writeSql,
 } from "./common.ts";
+
+/**
+ * A page a person corrected since it was last written keeps their words: the change log names
+ * who changed a row, and a run's own writes carry no person. So a run that writes every page
+ * again leaves an editor's page as it is, as the library's run leaves any page that exists.
+ */
+const UNLESS_EDITED = `where not exists (select 1 from public.content_changes c where c.table_name = 'quran_overviews' and c.row_key ->> 'kind' = quran_overviews.kind and c.row_key ->> 'name' = quran_overviews.name and c.actor is not null and c.changed_at > quran_overviews.generated_at)`;
 
 type Kind = "figure" | "theme" | "topic" | "sura" | "document";
 // A sura's account is shown by the app's older builds alone (the reader asks about a sura
@@ -146,7 +153,7 @@ async function write(target: Target, tally: Tally): Promise<Candidate> {
     name: target.name,
     text: answer.text,
     sources: answer.sources,
-    useful: !written.truncated && isUseful(answer),
+    useful: !written.truncated && isUseful(answer) && !creditsAuthor(answer.text),
   };
 }
 
@@ -292,7 +299,7 @@ export async function writeAccounts(
     const c = drafts[choice.index];
     if (!c) continue;
     statements.push(
-      `insert into public.quran_overviews (kind, name, text, sources, model, generated_at) values (${lit(c.kind)}, ${lit(c.name)}, ${lit(c.text)}, ${jsonLit(c.sources)}, ${lit(WRITER)}, now())\non conflict (kind, name) do update set text = excluded.text, sources = excluded.sources, model = excluded.model, generated_at = excluded.generated_at;`,
+      `insert into public.quran_overviews (kind, name, text, sources, model, generated_at) values (${lit(c.kind)}, ${lit(c.name)}, ${lit(c.text)}, ${jsonLit(c.sources)}, ${lit(WRITER)}, now())\non conflict (kind, name) do update set text = excluded.text, sources = excluded.sources, model = excluded.model, generated_at = excluded.generated_at\n${UNLESS_EDITED};`,
     );
   }
   const sql = new URL("accounts.sql", dir);

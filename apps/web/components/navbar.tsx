@@ -32,6 +32,7 @@ import {
 } from "react";
 import { ASK_ACTION } from "../content/assistant";
 import { aiConfigured } from "../lib/ai";
+import { chatAnew } from "../lib/ai/chat-session";
 import { useViewer } from "../lib/auth/viewer";
 import { openChatPage } from "../lib/reader/overlay";
 import { SEARCH_OPENED } from "../lib/search/open";
@@ -291,9 +292,11 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                     font="caption"
                     aria-label={ASK_ACTION}
                     className={glyph}
-                    // The chat's own page, the conversation the sheet holds, ready to type into.
+                    // The chat's own page with a new conversation, ready to type into; one still
+                    // answering is kept rather than cut off, and a saved one stays in History.
                     onClick={() => {
                       closeAll();
+                      chatAnew();
                       openChatPage((href) => router.push(href), site.chat);
                     }}
                   >

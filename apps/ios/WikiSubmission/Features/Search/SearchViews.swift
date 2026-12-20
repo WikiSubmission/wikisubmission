@@ -207,7 +207,7 @@ struct HitRow: View {
   let hit: Hit
   let segment: Segment
   let words: [String]
-  /// While verses are being chosen, whether this one is: its mark in place of the chevron, and a
+  /// While results are being chosen, whether this one is: its mark in place of the chevron, and a
   /// tap anywhere on the card chooses it (`toggle`) rather than opening it.
   var chosen: Bool?
   var toggle: () -> Void = {}
@@ -268,17 +268,25 @@ struct HitRow: View {
 struct DocumentRow: View {
   let hit: DocumentHit
   let words: [String]
+  /// While results are being chosen, whether this one is: its mark in place of the chevron, and a
+  /// tap anywhere on the card chooses it (`toggle`) rather than opening it.
+  var chosen: Bool?
+  var toggle: () -> Void = {}
   let open: () -> Void
+
+  private var title: String {
+    hit.appendixNumber.map { String(localized: "Appendix \($0), \(hit.title)") } ?? String(localized: "Introduction")
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
       HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
-        Text(hit.appendixNumber.map { "Appendix \($0), \(hit.title)" } ?? "Introduction")
+        Text(title)
           .role(WSTokens.Role.label)
           .foregroundStyle(WSTokens.Color.ink1)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 0)
-        OpensChevron()
+        if let chosen { SelectionMark(chosen: chosen) } else { OpensChevron() }
       }
       Text(highlighted(SearchQuery.excerpt(hit.body, words: words, before: 12, length: 44), words: words))
         .role(WSTokens.Role.body).foregroundStyle(WSTokens.Color.ink1)
@@ -288,7 +296,11 @@ struct DocumentRow: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .fixedSize(horizontal: false, vertical: true)
     .cardSurface()
-    .opensOnTap(hit.appendixNumber == nil ? String(localized: "Open in Introduction") : String(localized: "Open in Appendix"), open)
+    .opensOnTap(
+      chosen != nil ? title : hit.appendixNumber == nil ? String(localized: "Open in Introduction") : String(localized: "Open in Appendix"),
+      chosen == nil ? open : toggle
+    )
+    .accessibilityAddTraits(chosen == true ? .isSelected : [])
   }
 }
 
@@ -319,7 +331,7 @@ struct OpensChevron: View {
   }
 }
 
-/// A result card's tap: its first place, unless verses are being chosen, when the card's own
+/// A result card's tap: its first place, unless results are being chosen, when the card's own
 /// overlay takes the tap instead.
 private struct OpensFirst: ViewModifier {
   let chosen: Bool?
@@ -356,7 +368,7 @@ extension View {
 /// words opens that place (VoiceOver names each, "Open page 435", "Play at 4:55").
 struct ResultCard: View {
   let hit: RankedHit
-  /// While verses are being chosen, whether this one is: its mark at the head's trailing end, and
+  /// While results are being chosen, whether this one is: its mark at the head's trailing end, and
   /// a tap anywhere on the card chooses it (`toggle`) rather than reaching its link or its words.
   var chosen: Bool?
   var toggle: () -> Void = {}

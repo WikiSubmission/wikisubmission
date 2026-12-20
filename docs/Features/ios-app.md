@@ -241,7 +241,9 @@ in its own room.
   narrowed to one sura, from the reader or anywhere else.
 - The service names an excerpt by its path on the site, which the router reads (`ResultLink`); the
   chat's source chips open the same way.
-- Select chooses verses among results from any set and acts on them in the book's order.
+- Select chooses any result from any set, verses, subtitles, footnotes, the appendices'
+  passages and every ranked kind, and acts on them as the site's selection does: the book's own
+  in its order, then the rest as chosen (`ChosenResult`).
 
 ### Practices
 

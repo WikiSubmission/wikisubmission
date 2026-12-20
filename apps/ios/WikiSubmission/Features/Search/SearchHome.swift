@@ -65,10 +65,10 @@ struct SearchHome: View {
   @State private var order: Order = .relevance
   @State private var rows = 100
   @State private var about: VerseKey?
-  /// Whether verses are being chosen, and those chosen with the words Copy takes for each, held
-  /// as they were found, since the set they came from may be left for another.
+  /// Whether results are being chosen, and those chosen with the words Copy takes for each, held
+  /// as they were found, in the order chosen, since the set they came from may be left for another.
   @State private var selecting = false
-  @State private var chosen: [VerseKey: String] = [:]
+  @State private var chosen: [ChosenResult] = []
   @State private var copiedChosen = false
   /// Words shown as plain text, a verse's or the chosen verses'.
   @State private var shown: ShownText?
@@ -138,8 +138,8 @@ struct SearchHome: View {
   }
 
   /// Whether Select stands in the bar beside SubmissionAI (`Router.searchSelect`): results that
-  /// hold a verse to choose, while none is being chosen.
-  private var selectable: Bool { searched != nil && hasVerses && !selecting }
+  /// hold something to choose, while nothing is being chosen.
+  private var selectable: Bool { searched != nil && hasChoices && !selecting }
 
   /// The filter for the closest matches and the suras a query names, ahead of every other set.
   private static let best = "best"
@@ -620,11 +620,13 @@ struct SearchHome: View {
       } rows: {
         ForEach(closest) { hit in
           HitRow(
-            hit: hit, segment: .verses, words: found.words, chosen: nil, toggle: {},
+            hit: hit, segment: .verses, words: found.words,
+            chosen: selecting ? isChosen(.verse(hit.key, hit.body)) : nil,
+            toggle: { pick(.verse(hit.key, hit.body)) },
             open: { open(.sura(hit.chapterNumber, verse: hit.verseNumber)) }
           )
           .arrives()
-          .contextMenu { verseMenu(hit.key, hit.body, choosable: false) }
+          .contextMenu { if !selecting { verseMenu(hit.key, hit.body) } }
           .modifier(CardRow(margin: margin))
         }
         if found.count(.verses) > closest.count {
@@ -687,12 +689,11 @@ struct SearchHome: View {
 
   /// A result as a card in the list, on the page's margin with no row of its own.
   private func card(_ hit: RankedHit) -> some View {
-    // Only a verse is chosen while choosing; any other card still opens.
-    let key = hit.kind == .verse ? hit.places.first?.at.verseKey : nil
+    let choice = Self.choice(hit)
     return ResultCard(
       hit: hit,
-      chosen: selecting ? key.map { chosen[$0] != nil } : nil,
-      toggle: { if let key, let place = hit.places.first { pick(key, Self.unmarked(SearchQuery.versePreview(place.text).text)) } },
+      chosen: selecting ? choice.map(isChosen) : nil,
+      toggle: { if let choice { pick(choice) } },
       open: follow
     )
     .contextMenu { if !selecting { resultMenu(hit) } }
@@ -758,26 +759,31 @@ struct SearchHome: View {
     switch set {
     case .verses, .subtitles, .footnotes:
       ForEach(sorted(list(results, set))) { hit in
-        // Verses alone are chosen: a subtitle or a footnote is not the verse's words.
-        let choosable = selecting && set == .verses
+        let choice = Self.choice(hit, in: set)
         HitRow(
           hit: hit, segment: set, words: results.words,
-          chosen: choosable ? chosen[hit.key] != nil : nil,
-          toggle: { pick(hit.key, hit.body) },
+          chosen: selecting ? isChosen(choice) : nil,
+          toggle: { pick(choice) },
           open: { open(.sura(hit.chapterNumber, verse: hit.verseNumber)) }
         )
         .arrives()
-        .contextMenu { if !selecting { verseMenu(hit.key, hit.body, choosable: set == .verses) } }
+        .contextMenu { if !selecting { verseMenu(hit.key, hit.body, choice: choice) } }
         .modifier(CardRow(margin: margin))
       }
     case .documents:
       ForEach(results.documents) { hit in
         let route: Route = hit.appendixNumber.map { .appendix($0, block: hit.block) } ?? .introduction(block: hit.block)
-        DocumentRow(hit: hit, words: results.words) { open(route) }
+        let choice = Self.choice(hit)
+        DocumentRow(
+          hit: hit, words: results.words,
+          chosen: selecting ? isChosen(choice) : nil,
+          toggle: { pick(choice) }
+        ) { open(route) }
         .contextMenu {
-          Button("Open", systemImage: "arrow.up.forward") { open(route) }
-          Button("Copy", systemImage: "doc.on.doc") {
-            UIPasteboard.general.string = "\(hit.appendixNumber.map { "Appendix \($0), \(hit.title)" } ?? "Introduction")\n\n\(Self.unmarked(hit.body))"
+          if !selecting {
+            Button("Open", systemImage: "arrow.up.forward") { open(route) }
+            Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = choice.text }
+            Button("Select", systemImage: "checkmark.circle") { startSelecting(with: choice) }
           }
         }
         .arrives()
@@ -845,10 +851,10 @@ struct SearchHome: View {
         let words = verse.text(settings.primary)
         VerseRow(
           verse: verse, footnotes: [], live: player.current?.id == verse.key.description,
-          picked: selecting ? chosen[verse.key] != nil : about == verse.key,
-          about: { if selecting { pick(verse.key, words) } else { about = verse.key } },
-          tap: { if selecting { pick(verse.key, words) } else { about = verse.key } },
-          chosen: selecting ? chosen[verse.key] != nil : nil
+          picked: selecting ? isChosen(.verse(verse.key, words)) : about == verse.key,
+          about: { if selecting { pick(.verse(verse.key, words)) } else { about = verse.key } },
+          tap: { if selecting { pick(.verse(verse.key, words)) } else { about = verse.key } },
+          chosen: selecting ? isChosen(.verse(verse.key, words)) : nil
         )
         .contextMenu { if !selecting { verseMenu(verse.key, words) } }
         .arrives()
@@ -971,6 +977,9 @@ struct SearchHome: View {
         if case .site(let url)? = link {
           ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
         }
+        if let choice = Self.choice(hit) {
+          Button("Select", systemImage: "checkmark.circle") { startSelecting(with: choice) }
+        }
       }
     }
   }
@@ -981,52 +990,91 @@ struct SearchHome: View {
   }
 
   /// A verse's long press among the results (`VerseMenu`), acting on that verse alone, with
-  /// Select where the verse can be chosen, which starts the choosing with it.
-  private func verseMenu(_ key: VerseKey, _ text: String, choosable: Bool = true) -> some View {
-    let select: (() -> Void)? = choosable ? {
-      selecting = true
-      chosen = [key: text]
-    } : nil
-    return VerseMenu(
+  /// Select, which starts the choosing with it, or with the subtitle or footnote pressed
+  /// (`choice`).
+  private func verseMenu(_ key: VerseKey, _ text: String, choice: ChosenResult? = nil) -> some View {
+    VerseMenu(
       key: key, text: VerseCopy.text([(key, text)]),
       recite: catalog.reciters.isEmpty ? nil : { play(key) },
       show: { shown = $0 },
       ask: { router.show(.chat(scope: scope, verse: key)) },
       about: { about = key },
-      select: select
+      select: { startSelecting(with: choice ?? .verse(key, text)) }
     )
   }
 
-  // MARK: Choosing verses
+  // MARK: Choosing results
 
-  /// Whether the results hold a verse to choose: a passage, a verse the words matched, or a
-  /// verse among the closest.
-  private var hasVerses: Bool {
-    !passages.isEmpty || !(own.value?.verses.isEmpty ?? true) || (ranked.value ?? []).contains { $0.kind == .verse }
+  /// Whether the results hold anything to choose: a passage, a verse, subtitle, footnote or
+  /// document the words matched, or a ranked result of any kind.
+  private var hasChoices: Bool {
+    let words = own.value.map { !$0.verses.isEmpty || !$0.subtitles.isEmpty || !$0.footnotes.isEmpty || !$0.documents.isEmpty } ?? false
+    return !passages.isEmpty || words || !(ranked.value ?? []).isEmpty
   }
 
-  /// A verse chosen, or let go, with its words.
-  private func pick(_ key: VerseKey, _ text: String) {
-    if chosen[key] == nil { chosen[key] = text } else { chosen[key] = nil }
+  /// What choosing a ranked result takes: a verse or a footnote where it stands in the book, any
+  /// other passage under its title with its first place's words, as its Copy takes them.
+  private static func choice(_ hit: RankedHit) -> ChosenResult? {
+    guard let place = hit.places.first else { return nil }
+    switch hit.kind {
+    case .verse:
+      return place.at.verseKey.map { .verse($0, unmarked(SearchQuery.versePreview(place.text).text)) }
+    case .footnote:
+      return place.at.verseKey.map { .footnote($0, unmarked(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).text))) }
+    default:
+      return .passage(id: hit.id, title: hit.title, words: unmarked(place.text))
+    }
+  }
+
+  /// What choosing a verse, subtitle or footnote the word search found takes: a subtitle or a
+  /// footnote as itself, not as the verse's words.
+  private static func choice(_ hit: Hit, in set: Segment) -> ChosenResult {
+    switch set {
+    case .subtitles: .subtitle(hit.key, hit.body)
+    case .footnotes: .footnote(hit.key, hit.body)
+    default: .verse(hit.key, hit.body)
+    }
+  }
+
+  /// A passage of the introduction or an appendix the word search found, under the document's
+  /// name, as its card heads it.
+  private static func choice(_ hit: DocumentHit) -> ChosenResult {
+    let title = hit.appendixNumber.map { String(localized: "Appendix \($0), \(hit.title)") } ?? String(localized: "Introduction")
+    return .passage(id: "document \(hit.appendixNumber ?? 0) \(hit.block)", title: title, words: unmarked(hit.body))
+  }
+
+  private func isChosen(_ choice: ChosenResult) -> Bool { chosen.contains { $0.id == choice.id } }
+
+  /// A result chosen, or let go.
+  private func pick(_ choice: ChosenResult) {
+    if let at = chosen.firstIndex(where: { $0.id == choice.id }) { chosen.remove(at: at) } else { chosen.append(choice) }
+  }
+
+  private func startSelecting(with choice: ChosenResult) {
+    selecting = true
+    chosen = [choice]
   }
 
   private func endSelecting() {
     selecting = false
-    chosen = [:]
+    chosen = []
   }
 
   /// The verses chosen, each a look of its own, as a verse acted on alone is.
   private func noteChosen() {
-    for key in chosen.keys { VisitTracker.shared.noteVerse(key) }
+    for choice in chosen where choice.isVerse {
+      if let key = choice.key { VisitTracker.shared.noteVerse(key) }
+    }
   }
 
   /// While choosing, as the reader's selection bar: the count where the title stands, Done to
-  /// leave, and at the foot what is done with the verses chosen, in the book's order whatever set
-  /// each came from: copy, share (the same words), read them as plain text, ask about them.
+  /// leave, and at the foot what is done with the results chosen, the book's own in its order
+  /// whatever set each came from and every other after them (`ChosenResult.text`): copy, share
+  /// (the same words), read them as plain text, ask about them.
   @ToolbarContentBuilder
   private var selectionBar: some ToolbarContent {
     ToolbarItem(placement: .principal) {
-      Text(chosen.isEmpty ? "Select Verses" : "\(chosen.count) Selected")
+      Text(chosen.isEmpty ? "Select Results" : "\(chosen.count) Selected")
         .role(WSTokens.Role.label)
         .monospacedDigit()
         .foregroundStyle(WSTokens.Color.ink1)
@@ -1035,7 +1083,7 @@ struct SearchHome: View {
       Button("Done", action: endSelecting)
     }
     ToolbarItemGroup(placement: .bottomBar) {
-      let words = VerseCopy.text(chosen.map { (key: $0.key, text: $0.value) })
+      let words = ChosenResult.text(chosen)
       // At the trailing end, together, as the reader sets them after its Select All.
       Spacer()
       Group {
@@ -1047,16 +1095,20 @@ struct SearchHome: View {
         ShareLink(item: words) { Label("Share", systemImage: "square.and.arrow.up") }
           .simultaneousGesture(TapGesture().onEnded { noteChosen() })
         Button("Text", systemImage: "doc.plaintext") {
-          shown = ShownText(title: VerseCopy.label(chosen.keys), text: words)
+          let verses = chosen.compactMap { $0.isVerse ? $0.key : nil }
+          shown = ShownText(
+            title: verses.count == chosen.count ? VerseCopy.label(verses) : String(localized: "\(chosen.count) Selected"),
+            text: words
+          )
           noteChosen()
         }
         Button("Ask", systemImage: "sparkles") {
           noteChosen()
-          // One verse is the chat's subject, its card and its questions; several, a question.
-          if chosen.count == 1, let key = chosen.keys.first {
+          // One verse is the chat's subject, its card and its questions; anything more, a question.
+          if chosen.count == 1, let only = chosen.first, only.isVerse, let key = only.key {
             router.show(.chat(scope: scope, verse: key))
           } else {
-            router.show(.chat(scope: scope, draft: VerseCopy.question(chosen.keys)))
+            router.show(.chat(scope: scope, draft: ChosenResult.question(chosen)))
           }
           endSelecting()
         }

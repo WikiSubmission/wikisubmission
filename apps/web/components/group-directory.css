@@ -1,6 +1,10 @@
 @reference "../app/globals.css";
 
 .directory-cover {
+  /* The column's width, and no wider: a grid item with an aspect is not stretched, so the height
+     asked here set its width through the aspect and ran it past a phone's edge. */
+  width: 100%;
+  min-width: 0;
   min-height: calc(var(--spacing-xl) * 8);
   padding: var(--spacing-md);
 }

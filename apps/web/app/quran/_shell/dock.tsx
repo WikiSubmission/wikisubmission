@@ -39,7 +39,12 @@ import {
 import { ANSWERING_PROMPT, ASK_ACTION, HELD_PROMPT } from "../../../content/assistant";
 import { EXAMPLES } from "../../../content/search";
 import { aiConfigured } from "../../../lib/ai";
-import { focusComposerField, onChatDraft, sendToChat } from "../../../lib/ai/chat-composer";
+import {
+  chatFieldTakesFocus,
+  focusComposerField,
+  onChatDraft,
+  sendToChat,
+} from "../../../lib/ai/chat-composer";
 import {
   type ChatPhase,
   chatPrompt,
@@ -560,7 +565,7 @@ export function ReaderDock({
               setQuery(v);
               setMarked(0);
             }}
-            autoFocus
+            autoFocus={!chatting || chatFieldTakesFocus()}
             placeholder={
               chatting
                 ? chatPrompt(phase, subject)

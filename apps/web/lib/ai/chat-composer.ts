@@ -45,6 +45,15 @@ export function onChatDraft(fill: (text: string) => void) {
   return () => window.removeEventListener(DRAFT, take);
 }
 
+/**
+ * Whether a chat's field takes the focus as the chat opens: on a desk, where it costs nothing.
+ * On a phone the keyboard would rise over the chat's opening questions, so it waits for a tap on
+ * the field, as the app keeps it down. A question handed to the chat (`focusComposerField`) still
+ * brings the caret.
+ */
+export const chatFieldTakesFocus = () =>
+  typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
 const composerField = () =>
   document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
     "[data-dock] input, [data-dock] textarea",

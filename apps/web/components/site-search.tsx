@@ -15,7 +15,12 @@ import {
 } from "react";
 import { ANSWERING_PROMPT, ASK_ACTION, ASSISTANT, HELD_PROMPT } from "../content/assistant";
 import { aiConfigured } from "../lib/ai";
-import { focusComposerField, onChatDraft, sendToChat } from "../lib/ai/chat-composer";
+import {
+  chatFieldTakesFocus,
+  focusComposerField,
+  onChatDraft,
+  sendToChat,
+} from "../lib/ai/chat-composer";
 import { chatPrompt, useChatPhase, useChatSubject, useHeldMessage } from "../lib/ai/chat-hooks";
 import { handScopeToChat, stopAnswer } from "../lib/ai/chat-session";
 import { chatHref, plainState, suraHref, verseHref } from "../lib/reader/href";
@@ -302,7 +307,7 @@ function SearchDock() {
           <DockField
             value={query}
             onChange={setQuery}
-            autoFocus
+            autoFocus={chatFieldTakesFocus()}
             type="text"
             enterKeyHint="send"
             placeholder={chatPrompt(phase, subject)}

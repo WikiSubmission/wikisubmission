@@ -237,9 +237,9 @@ struct WorkView: View {
           }
           if !study.links.isEmpty, study.hosted != nil || study.pdf != nil || study.reader != nil {
             // The other places, in the system's sheet from a glass button as its neighbors are: a
-            // menu stands bare of its glass on iOS 26.
+            // menu stands bare of its glass on iOS 26. The sheet hangs inside the button's ink, so
+            // its choices read in ink rather than the accent, which on the gray glass was faint.
             Button { choosingElsewhere = true } label: { Label("Also at", systemImage: "ellipsis") }
-              .glassAction(size: .regular)
               .confirmationDialog("Also at", isPresented: $choosingElsewhere, titleVisibility: .visible) {
                 ForEach(study.links) { link in
                   if let url = link.link {
@@ -247,6 +247,7 @@ struct WorkView: View {
                   }
                 }
               }
+              .glassAction(size: .regular)
           }
         }
       }

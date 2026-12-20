@@ -981,11 +981,11 @@ private struct PrayerNotificationsCard: View {
         }
         if on {
           // How long before, as the card's other buttons are drawn, naming it and opening the
-          // choices in the system's sheet: a menu stands bare of its glass on iOS 26.
+          // choices in the system's sheet: a menu stands bare of its glass on iOS 26. The sheet
+          // hangs inside the button's ink, so its choices read in ink rather than the accent.
           Button { choosingLead = true } label: {
             Label(Self.short(notifications.lead), systemImage: "clock")
           }
-          .glassAction(size: .small)
           .confirmationDialog("Remind me", isPresented: $choosingLead, titleVisibility: .visible) {
             ForEach(Notifications.leads, id: \.self) { minutes in
               Button(Self.lead(minutes)) {
@@ -994,6 +994,7 @@ private struct PrayerNotificationsCard: View {
               }
             }
           }
+          .glassAction(size: .small)
           .accessibilityLabel("Remind me, \(Self.lead(notifications.lead))")
           .transition(.opacity)
         }

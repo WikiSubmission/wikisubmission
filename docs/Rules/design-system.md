@@ -422,6 +422,9 @@ same change.
   appearances.
 - Glass controls that sit together respond alike. If one swells under the pointer and gives under
   a press, its neighbor does too.
+- The choices a glass control raises (iOS's dialog of places or times) read in ink, as the control
+  does, never the accent, which is faint on gray glass. On iOS the `.confirmationDialog` hangs
+  before `.glassAction`, inside its tint.
 - A list in the apps is the system's grouped list unless the feature document records why not:
   each group's rows in one panel, the groups set close.
 

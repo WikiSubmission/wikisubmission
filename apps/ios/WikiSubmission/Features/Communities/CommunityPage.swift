@@ -899,7 +899,8 @@ struct HelpRows: View {
 /// Whether the community is the reader's own, in the page's bar beside the pencil, as the site's
 /// header has it: a plus where it is not, opening the chooser Settings opens, where they choose,
 /// so a change is a choice, never a press that overwrites one community with another; the seal
-/// where it is, opening the same chooser to change it; for someone signed out, the way to sign in.
+/// where it is, filled in the success green as Selected on its card, opening the same chooser to
+/// change it; for someone signed out, the way to sign in.
 struct CommunityYours: View {
   let id: String
   @Environment(Session.self) private var session
@@ -911,11 +912,22 @@ struct CommunityYours: View {
 
   var body: some View {
     let yours = session.profile?.communityID == id
-    Button(
-      yours ? String(localized: "This is your community") : String(localized: "Set as your community"),
-      systemImage: yours ? "checkmark.seal" : "plus"
-    ) {
+    Button {
       if session.user == nil { signingIn = true } else { changing = true }
+    } label: {
+      Label {
+        Text(yours ? String(localized: "This is your community") : String(localized: "Set as your community"))
+      } icon: {
+        // The seal as Selected draws it on the community's card, green with its check white,
+        // rather than an outline in the bar's tint.
+        if yours {
+          Image(systemName: "checkmark.seal.fill")
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(WSTokens.Color.accentInk, WSTokens.Color.success)
+        } else {
+          Image(systemName: "plus")
+        }
+      }
     }
     .sheet(isPresented: $signingIn) {
       SignInSheet(reason: String(localized: "Sign in to set \(ways?.city ?? String(localized: "a community")) as your community."))

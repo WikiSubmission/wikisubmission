@@ -224,7 +224,7 @@ class Notifications(
       buildJsonObject {
         put("kind", "fcm")
         put("address", token)
-        put("label", "Android")
+        put("label", deviceLabel())
         put("app_version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         put("locale", Locale.getDefault().toLanguageTag())
         put("hour12", !DateFormat.is24HourFormat(app))
@@ -245,6 +245,13 @@ class Notifications(
     made["secret"]?.jsonPrimitive?.contentOrNull?.let { vault.write(SECRET, it) }
     saveChoices()
   }
+
+  /**
+   * The phone's model, as the account's devices list names it, so two phones on one account read
+   * apart; the platform when the model is missing. The name a person gave the phone is left out.
+   */
+  private fun deviceLabel(): String =
+    Build.MODEL.orEmpty().filterNot { it.isISOControl() }.trim().take(60).ifEmpty { "Android" }
 
   /** A guest's registration through the site, which holds each caller to its hour. */
   private suspend fun registerAsGuest(fields: JsonObject): JsonObject? =

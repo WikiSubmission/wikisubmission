@@ -25,7 +25,9 @@ const SURA_PATH = /^\/quran\/(\d{1,3})$/;
  * with it. Once the reader has scrolled the page away, past a nudge, and the verse playing is out
  * of view, a quiet glass button floats above the player to go back to it, and to follow it again; where the verse is not on the page, it
  * opens the sura at the verse. On a sura's page while the verse playing is in another sura, the
- * same button stands with that verse and an arrow on, and opens the reader there. Neither shows
+ * same button stands with that verse and an arrow on, and opens the reader there. Either way it
+ * reads as the app's capsule, an arrow and the verse's key: up or down the page to the verse,
+ * forward to another sura, centered over the dock's whole row. Neither shows
  * while verses are chosen (`data-choosing`).
  */
 export function RecitationRow() {
@@ -64,24 +66,35 @@ export function RecitationRow() {
       <DockAccessory>
         {/* The frame's, as the player is, so it stays over a raised sheet; it floats above the
             player rather than taking a row of its own, so nothing beneath it moves. */}
-        <div data-dock-player="" className="relative w-full">
+        {/* Beside the round search button it lets the way back center over the whole row. */}
+        <div
+          data-dock-player=""
+          className="relative w-full [.dock[data-collapsed]:not([data-open=true])_&]:static"
+        >
           {!recitation.away && !elsewhere ? null : (
             <Button
               variant="glass"
               size="small"
               onClick={back}
-              aria-label={elsewhere ? goToRecited(key) : undefined}
+              aria-label={elsewhere ? goToRecited(key) : backToRecited(key)}
               // Steps aside while verses are chosen, wherever the selection's bar stands.
               className="enter absolute inset-x-0 bottom-full mx-auto mb-sm w-fit tabular-nums [:root:has([data-choosing])_&]:hidden"
             >
-              {elsewhere ? (
-                <>
-                  <ArrowGlyph aria-hidden />
-                  {key}
-                </>
-              ) : (
-                backToRecited(key)
-              )}
+              {/* The verse with the way to it, as the app's capsule: up or down the page to it,
+                  forward where it is in another sura or off the page. */}
+              <ArrowGlyph
+                aria-hidden
+                className={
+                  elsewhere
+                    ? undefined
+                    : recitation.awayTo === "up"
+                      ? "-rotate-90"
+                      : recitation.awayTo === "down"
+                        ? "rotate-90"
+                        : undefined
+                }
+              />
+              {key}
             </Button>
           )}
           <Gliding

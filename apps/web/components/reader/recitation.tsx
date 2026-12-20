@@ -64,11 +64,13 @@ function viewOf(el: HTMLElement) {
   return { scroller: body, top: body.getBoundingClientRect().top, height: body.clientHeight };
 }
 
-/** Whether any of a verse is in view. */
-function inView(el: HTMLElement) {
+/** Where a verse is from the view: none of it in view above or below, or null while any of it is. */
+function outOf(el: HTMLElement): "above" | "below" | null {
   const { top, height } = viewOf(el);
   const box = el.getBoundingClientRect();
-  return box.bottom > top && box.top < top + height;
+  if (box.bottom <= top) return "above";
+  if (box.top >= top + height) return "below";
+  return null;
 }
 
 /** Brings a verse to the steady place in the upper part of the view, where the page keeps it. */
@@ -115,6 +117,8 @@ export interface RecitationValue {
    * again.
    */
   away: boolean;
+  /** Where the way back goes while `away`: up or down the page to the verse, or null where it is not on the page. */
+  awayTo: "up" | "down" | null;
   /** Back to the verse playing, followed again. False where it is not on the page. */
   rejoin: () => boolean;
 }
@@ -209,9 +213,16 @@ export function RecitationProvider({
   const [following, setFollowing] = useState(true);
   const followingNow = useRef(true);
   followingNow.current = following;
-  // Let go, whether the verse playing is out of view.
-  const [outOfView, setOutOfView] = useState(false);
-  const away = !following && outOfView;
+  // Let go, where the verse playing is out of view: above it, below it, or off the page.
+  const [outOfView, setOutOfView] = useState<"above" | "below" | "off" | null>(null);
+  const away = !following && outOfView !== null;
+  const awayTo = !away
+    ? null
+    : outOfView === "above"
+      ? "up"
+      : outOfView === "below"
+        ? "down"
+        : null;
 
   useEffect(() => {
     setChosen(read(KEPT_RECITER));
@@ -434,7 +445,7 @@ export function RecitationProvider({
     started.current = false;
     if (glide) {
       setFollowing(true);
-      setOutOfView(false);
+      setOutOfView(null);
     }
     const follow = glide || followingNow.current;
     let el: HTMLElement | null = null;
@@ -450,7 +461,7 @@ export function RecitationProvider({
       // In Reading with texts beside it, the verse recited is marked in each.
       markVerse(el, "data-recited", true);
       if (follow) bringToSteady(el);
-      else setOutOfView(!inView(el));
+      else setOutOfView(outOf(el));
     };
     mark();
     return () => {
@@ -483,7 +494,7 @@ export function RecitationProvider({
       if (followingNow.current) return;
       const place = at.current;
       const el = place && document.getElementById(`${place.chapter}:${place.verse}`);
-      setOutOfView(el ? !inView(el) : true);
+      setOutOfView(el ? outOf(el) : "off");
     };
     const onScroll = (e: Event) => {
       const target = e.target ?? document;
@@ -517,7 +528,7 @@ export function RecitationProvider({
   const rejoin = useCallback(() => {
     const place = at.current;
     setFollowing(true);
-    setOutOfView(false);
+    setOutOfView(null);
     const el = place && document.getElementById(`${place.chapter}:${place.verse}`);
     if (!el) return false;
     bringToSteady(el);
@@ -566,6 +577,7 @@ export function RecitationProvider({
       step,
       stop,
       away,
+      awayTo,
       rejoin,
     }),
     [
@@ -584,6 +596,7 @@ export function RecitationProvider({
       step,
       stop,
       away,
+      awayTo,
       rejoin,
     ],
   );

@@ -174,8 +174,9 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     stays where they took it as each verse starts, the verse in view or not, until the way back
     or a new recitation takes it up again. A smaller scroll, and the page's own glide, change
     nothing. While let go and the verse playing is out of view, a glass button above the mini
-    player ("Back to 2:3"; the app's `JumpToLive`, "2:3" with an arrow up or down) takes the
-    page back to it and follows again. On a sura
+    player ("2:3" with an arrow up or down toward it, named "Back to 2:3", as the app's
+    `JumpToLive`) takes the page back to it and follows again. It centers over the dock's whole
+    row, the round search button's part included. On a sura
     while the verse playing is in another, the same button stands with that verse and an arrow
     on ("1:3"), named "Go to verse 1:3", and opens the reader there. Neither shows while verses
     are chosen.
@@ -283,6 +284,10 @@ Tap the return control to follow again. Scroll away and start another recitation
 recitation should take you to its verse.
 
 ## Decisions
+
+- 2026-12-19: At the owner's request, the site's way back to the verse recited reads as the
+  app's, the key with an arrow up or down toward it, centered over the dock's row, where "Back
+  to 2:3" stood alone and centered over the player beside the round search button.
 
 - 2026-12-18: English is a row of Translations again, and a language's sheet holds its editions,
   credits, recitations and export beside its writing, since the languages are mostly finished

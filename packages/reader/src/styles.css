@@ -750,6 +750,11 @@
     min-width: 0;
     width: auto;
   }
+  /* What floats over the player there (the way back to the verse playing) centers over the whole
+     row, the button's part with the player's, as the dock reads as one bar. */
+  .dock[data-collapsed]:not([data-open="true"]) .dock-body {
+    position: relative;
+  }
   /*
  * A fixed dock arrives once, a beat after the page: it rises from beneath the screen's foot and
  * fades in, so the eye finds it without being called to it. A summoned dock opens as a field and

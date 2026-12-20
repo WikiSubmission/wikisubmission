@@ -294,8 +294,8 @@ changes nothing and leads to the switches. A prayer's or a fast's email keeps on
 (`EMAIL_SUBJECTS`) so a client threads them, and names the city the time is for after a pin
 (`apps/web/app/email/location.png/route.tsx`, drawn as a picture since mail clients draw no SVG).
 
-What leaves the device: a push token or subscription, the app version, a coarse label and the
-locale; for a guest with reminders, its city. Payloads carry a prayer name and a time or the day's
+What leaves the device: a push token or subscription, the app version, a coarse label (the
+phone's model, as iPhone or Pixel 8, never the name its owner gave it) and the locale; for a guest with reminders, its city. Payloads carry a prayer name and a time or the day's
 words, never a person's name or city, since a push passes through Apple, Google or the browser's
 maker. The privacy policy says the same.
 
@@ -313,6 +313,10 @@ both would send the same prayer. It goes with the old app.
 
 ## Decisions
 
+- 2026-12-19: The Android app labels its device by the phone's model, where it had sent Android
+  for every phone, and the dashboard numbers an account's devices that share a label (Android 1,
+  Android 2) and names the platform once. Two phones on one account had read in a member's
+  delivery history as one message sent twice.
 - 2026-12-16: Both apps read again whether the system allows notifications as they come to the
   front, and register the phone when it newly does. Someone who said Not now on this phone is not
   asked again at a later sign-in.

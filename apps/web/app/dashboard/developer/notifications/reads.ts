@@ -14,12 +14,9 @@ export const DELIVERY_PAGE = 100;
 export const DELIVERY_STATUSES = ["pending", "sent", "missed", "failed", "cancelled"] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
-/** A device's kind as the dashboard names it. */
-export const KIND_LABEL: Record<string, string> = {
-  apns: "iPhone",
-  fcm: "Android",
-  web: "Browser",
-};
+import { deviceLabels } from "./device-names";
+
+export { KIND_LABEL } from "./device-names";
 
 /**
  * The ways a notification goes out, as the log names them: a device's platform, or an inbox.
@@ -134,13 +131,31 @@ export async function devices() {
     .limit(DEVICE_PAGE);
   if (error) throw new Error(`devices: ${error.message}`);
   const rows = data ?? [];
-  const names = await ownerProfiles([
-    ...new Set(rows.flatMap((d) => (d.user_id ? [d.user_id] : []))),
-  ]);
+  const owners = [...new Set(rows.flatMap((d) => (d.user_id ? [d.user_id] : [])))];
+  const [names, labels] = await Promise.all([ownerProfiles(owners), accountLabels(owners)]);
   return rows.map((d) => ({
     ...d,
+    label: labels.get(d.id) ?? d.label,
     owner: d.user_id ? (names[d.user_id]?.name ?? "An account") : null,
   }));
+}
+
+/**
+ * The names of every device the accounts own, numbered where one account has two alike
+ * (`deviceLabels`), read whole so a device is called the same in the table and its sheet.
+ */
+async function accountLabels(owners: string[]): Promise<Map<string, string>> {
+  if (!owners.length) return new Map();
+  const db = await authClient();
+  const { data, error } = await db
+    .from("notification_devices")
+    .select("id, user_id, kind, label, created_at")
+    .in("user_id", owners);
+  if (error) throw new Error(`device names: ${error.message}`);
+  const byOwner = new Map<string, NonNullable<typeof data>>();
+  for (const d of data ?? [])
+    byOwner.set(d.user_id ?? "", [...(byOwner.get(d.user_id ?? "") ?? []), d]);
+  return new Map([...byOwner.values()].flatMap((list) => [...deviceLabels(list)]));
 }
 
 export type Device = Awaited<ReturnType<typeof devices>>[number];
@@ -155,8 +170,13 @@ export async function device(id: string): Promise<Device | null> {
     .maybeSingle();
   if (error) throw new Error(`device: ${error.message}`);
   if (!data) return null;
-  const names = await ownerProfiles(data.user_id ? [data.user_id] : []);
-  return { ...data, owner: data.user_id ? (names[data.user_id]?.name ?? "An account") : null };
+  const owners = data.user_id ? [data.user_id] : [];
+  const [names, labels] = await Promise.all([ownerProfiles(owners), accountLabels(owners)]);
+  return {
+    ...data,
+    label: labels.get(data.id) ?? data.label,
+    owner: data.user_id ? (names[data.user_id]?.name ?? "An account") : null,
+  };
 }
 
 export const DELIVERY_COLUMNS =

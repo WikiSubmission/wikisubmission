@@ -19,6 +19,7 @@ import { count } from "../../../../lib/format";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
 import { agoWords } from "../../_frame/when";
+import { deviceLabels } from "../../developer/notifications/device-names";
 import { deviceHref } from "../../developer/notifications/links";
 import { DEVICE_COLUMNS, KIND_LABEL } from "../../developer/notifications/reads";
 
@@ -143,9 +144,10 @@ export async function MemberPresence({ id }: { id: string }) {
   const { s, list } = await snapshotOf(id);
   if (!s) return null;
 
+  const names = deviceLabels(list);
   const devices = list.map((d) => {
     const platform = KIND_LABEL[d.kind] ?? d.kind;
-    const label = d.label.trim() || platform;
+    const label = names.get(d.id) ?? platform;
     const enabled = d.enabled && !d.disabled_at;
     return (
       <Row

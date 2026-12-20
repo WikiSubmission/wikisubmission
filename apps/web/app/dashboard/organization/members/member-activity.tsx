@@ -24,12 +24,8 @@ import { count, plural } from "../../../../lib/format";
 import { requireTool } from "../../_frame/access";
 import { When } from "../../_frame/local-time";
 import { DeliveryDetail, DeliveryStatusPill } from "../../developer/notifications/delivery-status";
-import {
-  DELIVERY_COLUMNS,
-  DELIVERY_PAGE,
-  KIND_LABEL,
-  streamLabel,
-} from "../../developer/notifications/reads";
+import { deviceLabels, withPlatform } from "../../developer/notifications/device-names";
+import { DELIVERY_COLUMNS, DELIVERY_PAGE, streamLabel } from "../../developer/notifications/reads";
 
 import { MemberInsight } from "./member-section";
 import { snapshotOf } from "./member-snapshot";
@@ -112,6 +108,7 @@ export async function MemberActivity({ id }: { id: string }) {
   // Every push and email to them, newest first, as one history: what it was, how it went out,
   // when, and how it stood.
   const kindOf = new Map(list.map((d) => [d.id, d]));
+  const names = deviceLabels(list);
   const history = [
     ...deliveries.map((d) => {
       const device = kindOf.get(d.device_id);
@@ -119,7 +116,7 @@ export async function MemberActivity({ id }: { id: string }) {
       return {
         id: d.id,
         what: streamLabel(d.stream, d.test),
-        how: device ? `${KIND_LABEL[device.kind] ?? device.kind}, ${device.label}` : "A device",
+        how: device ? withPlatform(device.kind, names.get(device.id) ?? device.label) : "A device",
         at: d.due_at,
         status: d.status,
         detail: {

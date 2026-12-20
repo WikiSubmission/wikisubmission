@@ -24,42 +24,41 @@ import org.wikisubmission.android.features.quran.VerseKey
 import org.wikisubmission.android.features.quran.VerseMenu
 
 /**
- * Verses chosen among the results, as the iOS app's Select in Search: from any set, each with its
- * words, acted on together from the foot. `selecting` while choosing; `start` begins it with one
- * verse, from a verse's long press; `about` opens a verse's sheet; `onText` shows words as text.
+ * Results chosen among a search's, as the iOS app's Select in Search: from any set, any kind, each
+ * as it was found (`ChosenResult`), in the order chosen, acted on together from the foot.
+ * `selecting` while choosing; `start` begins it with one result, from a long press's Select;
+ * `about` opens a verse's sheet; `onText` shows words as text.
  */
 class Choosing(
   val selecting: Boolean,
-  val chosen: Map<VerseKey, String>,
-  val pick: (VerseKey, String) -> Unit,
-  val start: (VerseKey, String) -> Unit,
+  val chosen: List<ChosenResult>,
+  val pick: (ChosenResult) -> Unit,
+  val start: (ChosenResult) -> Unit,
   val about: (VerseKey) -> Unit,
   val onText: (Pair<String, String>) -> Unit,
-)
+) {
+  fun isChosen(choice: ChosenResult): Boolean = chosen.any { it.id == choice.id }
+}
 
 val LocalChoosing = compositionLocalOf<Choosing?> { null }
 
 /**
- * A verse among the results, as the iOS app's: a tap opens it, or while choosing chooses it where it
- * can be (`choosable`); held, it offers its menu (`VerseMenu`), with Select where it can be chosen.
- * `content` takes the press and whether the verse is chosen (null while not choosing).
+ * A verse, or a subtitle or footnote found at one, among the results, as the iOS app's: a tap
+ * opens it, or while choosing chooses it (`choice`, the verse itself unless given); held, it offers
+ * the verse's menu (`VerseMenu`), whose Select starts the choosing with that choice. `content`
+ * takes the press and whether it is chosen (null while not choosing).
  */
 @Composable
-fun HeldVerse(key: VerseKey, text: String, choosable: Boolean, open: () -> Unit, content: @Composable (Modifier, Boolean?) -> Unit) {
+fun HeldVerse(key: VerseKey, text: String, open: () -> Unit, choice: ChosenResult = ChosenResult.verse(key, text), content: @Composable (Modifier, Boolean?) -> Unit) {
   val choosing = LocalChoosing.current
   var menu by remember { mutableStateOf(false) }
   val selecting = choosing?.selecting == true
-  val chosen = if (selecting && choosable) key in choosing!!.chosen else null
+  val chosen = if (selecting) choosing!!.isChosen(choice) else null
   val press =
     Modifier.combinedClickable(
       role = Role.Button,
       onLongClick = if (choosing != null && !selecting) ({ menu = true }) else null,
-      onClick = {
-        when {
-          !selecting -> open()
-          choosable -> choosing!!.pick(key, text)
-        }
-      },
+      onClick = { if (selecting) choosing!!.pick(choice) else open() },
     )
   Box {
     content(press, chosen)
@@ -71,24 +70,39 @@ fun HeldVerse(key: VerseKey, text: String, choosable: Boolean, open: () -> Unit,
         onClose = { menu = false },
         onText = choosing.onText,
         about = { choosing.about(key) },
-        select = if (choosable) ({ choosing.start(key, text) }) else null,
+        select = { choosing.start(choice) },
       )
     }
   }
 }
 
 /**
- * A result that is not a verse, as the iOS app's: a tap opens it; held, Open, Copy (its title and
- * its words) and, where it lives on the web, Share. Not while choosing verses, when it rests.
+ * A result that is not a verse, as the iOS app's: a tap opens it, or while choosing chooses it
+ * where it can be chosen (`choice`); held, Open, Copy (its title and its words), Share where it
+ * lives on the web, and Select, which starts the choosing with it. `content` takes the press and
+ * whether it is chosen (null while not choosing).
  */
 @Composable
-fun HeldResult(title: String, words: String, url: String?, open: (() -> Unit)?, content: @Composable (Modifier) -> Unit) {
+fun HeldResult(title: String, words: String, url: String?, choice: ChosenResult?, open: (() -> Unit)?, content: @Composable (Modifier, Boolean?) -> Unit) {
   val context = LocalContext.current
-  val selecting = LocalChoosing.current?.selecting == true
+  val choosing = LocalChoosing.current
+  val selecting = choosing?.selecting == true
   var menu by remember { mutableStateOf(false) }
-  val press = Modifier.combinedClickable(enabled = !selecting, role = Role.Button, onLongClick = { menu = true }, onClick = { open?.invoke() })
+  val chosen = if (selecting && choice != null) choosing!!.isChosen(choice) else null
+  val press =
+    Modifier.combinedClickable(
+      enabled = !selecting || choice != null,
+      role = Role.Button,
+      onLongClick = if (!selecting) ({ menu = true }) else null,
+      onClick = {
+        when {
+          !selecting -> open?.invoke()
+          choice != null -> choosing!!.pick(choice)
+        }
+      },
+    )
   Box {
-    content(press)
+    content(press, chosen)
     Popover(menu, onClose = { menu = false }, width = MenuWidth) {
       if (open != null) MenuRow(stringResource(R.string.open), R.drawable.arrow_forward, onClick = { menu = false; open() })
       MenuRow(stringResource(R.string.copy), R.drawable.content_copy, onClick = {
@@ -100,6 +114,9 @@ fun HeldResult(title: String, words: String, url: String?, open: (() -> Unit)?, 
           menu = false
           context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), null))
         })
+      }
+      if (choice != null && choosing != null) {
+        MenuRow(stringResource(R.string.select), R.drawable.select_glyph, onClick = { menu = false; choosing.start(choice) })
       }
     }
   }

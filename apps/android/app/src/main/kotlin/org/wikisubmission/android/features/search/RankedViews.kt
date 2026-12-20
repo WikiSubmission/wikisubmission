@@ -75,7 +75,8 @@ fun marked(text: String): AnnotatedString {
  * `ResultItem`): what it is after the glyph of its kind (a verse's key, a document's title, a
  * recording's name), who wrote it beneath when that matters, then each place it found, a window
  * around its first match with the words marked. The chevron says the card opens: a tap anywhere
- * opens its first place, and a tap on a later place's words opens that place.
+ * opens its first place, and a tap on a later place's words opens that place. While results are
+ * being chosen (`chosen`), its mark stands for the chevron and a tap anywhere chooses it.
  */
 @Composable
 fun ResultCard(hit: RankedHit, open: (AssistantClient.Source) -> Unit, press: Modifier? = null, chosen: Boolean? = null) {
@@ -92,7 +93,7 @@ fun ResultCard(hit: RankedHit, open: (AssistantClient.Source) -> Unit, press: Mo
       if (chosen != null) SelectionMark(chosen) else if (first != null) Chevron()
     }
     for ((index, place) in hit.places.withIndex()) {
-      if (index > 0) {
+      if (index > 0 && chosen == null) {
         // A later place's words open that place rather than the card's first.
         Box(Modifier.clickable(onClickLabel = action(hit, place), role = Role.Button) { open(place.at) }) { Words(kind, place) }
       } else {

@@ -391,6 +391,7 @@
   <string name="review">Review</string>
   <string name="open">Open</string>
   <string name="select_verses">Select Verses</string>
+  <string name="select_results">Select Results</string>
   <string name="selected_count">%1$d Selected</string>
   <string name="select_all">Select All</string>
   <string name="deselect_all">Deselect All</string>

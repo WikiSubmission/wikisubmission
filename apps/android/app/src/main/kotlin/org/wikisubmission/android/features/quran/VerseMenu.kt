@@ -88,7 +88,9 @@ fun VerseMenu(
  * The foot while choosing verses, as the iOS app's selection bar: where the caller offers it, the
  * whole of what is shown chosen or let go (`all`), then what is done with the verses chosen,
  * copy, share (the same words), read them as plain text, and ask SubmissionAI: one verse is the
- * chat's subject, several a question about them.
+ * chat's subject, several a question about them. Where more than verses can be chosen, as in
+ * Search, `count` is everything chosen, `keys` the verses among it (noted as looked at), `title`
+ * names the text and `question` is what is asked of anything but one verse alone.
  */
 @Composable
 fun VerseSelectionBar(
@@ -99,11 +101,14 @@ fun VerseSelectionBar(
   modifier: Modifier = Modifier,
   all: (() -> Unit)? = null,
   whole: Boolean = false,
+  count: Int = keys.size,
+  title: String = VerseCopy.label(keys),
+  question: String? = null,
 ) {
   val context = LocalContext.current
   val visits = LocalVisits.current
-  var copied by remember(keys) { mutableStateOf(false) }
-  val some = keys.isNotEmpty()
+  var copied by remember(keys, count) { mutableStateOf(false) }
+  val some = count > 0
   fun noted() = keys.forEach { visits?.noteVerse(it) }
   Row(
     modifier.fillMaxWidth()
@@ -115,7 +120,7 @@ fun VerseSelectionBar(
     if (all != null) GlassAction(stringResource(if (whole) R.string.deselect_all else R.string.select_all), null, all)
     Box(Modifier.weight(1f))
     GlassAction(null, if (copied) R.drawable.check else R.drawable.content_copy, {
-      context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(VerseCopy.label(keys), words()))
+      context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, words()))
       copied = true
       noted()
     }, description = stringResource(if (copied) R.string.copied else R.string.copy), enabled = some)
@@ -124,15 +129,15 @@ fun VerseSelectionBar(
       noted()
     }, description = stringResource(R.string.share), enabled = some)
     GlassAction(null, R.drawable.text_glyph, {
-      onText(VerseCopy.label(keys) to words())
+      onText(title to words())
       noted()
     }, description = stringResource(R.string.text), enabled = some)
     val open = LocalOpen.current
     if (open != null) {
-      val question = stringResource(if (keys.size == 1) R.string.explain_verse else R.string.explain_verses, VerseCopy.label(keys))
+      val asked = question ?: stringResource(if (keys.size == 1) R.string.explain_verse else R.string.explain_verses, VerseCopy.label(keys))
       GlassAction(null, R.drawable.sparkle_glyph, {
         noted()
-        open(if (keys.size == 1) Route.Chat(verse = keys[0]) else Route.Chat(draft = question))
+        open(if (count == 1 && keys.size == 1) Route.Chat(verse = keys[0]) else Route.Chat(draft = asked))
         onDone()
       }, description = stringResource(R.string.ask), enabled = some)
     }

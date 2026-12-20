@@ -19,7 +19,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import org.wikisubmission.android.features.quran.Marks
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.coroutineScope
@@ -215,9 +217,10 @@ fun SearchScreen(
   var scope by rememberSaveable { mutableStateOf(Scope.EVERYTHING) }
   var tries by remember { mutableIntStateOf(0) }
   var consenting by rememberSaveable { mutableStateOf(false) }
-  // Verses chosen among the results, each with its words, as the iOS app's Select in Search.
+  // Results chosen among the results, each as it was found, in the order chosen, as the iOS
+  // app's Select in Search, since the set each came from may be left for another.
   var selecting by remember { mutableStateOf(false) }
-  val chosen = remember { mutableStateMapOf<VerseKey, String>() }
+  val chosen = remember { mutableStateListOf<ChosenResult>() }
   var shownText by remember { mutableStateOf<Pair<String, String>?>(null) }
   val endSelecting = {
     selecting = false
@@ -410,18 +413,20 @@ fun SearchScreen(
   // The field belongs to the bar, as the iOS app's searchable field does, and so do the results'
   // chips, as its scope bar does, so they stand on the bar's ground and the list passes under them.
   val opens = org.wikisubmission.android.features.quran.LocalOpen.current
-  // Whether the results hold a verse to choose, so Select stands in the bar.
-  val hasVerses =
-    passages != null || outcome?.closest?.isNotEmpty() == true || outcome?.words?.verses?.isNotEmpty() == true ||
-      outcome?.hits?.any { it.kind == ResultKind.Verse } == true
-  val selectable = searched != null && !typing && hasVerses && !selecting
+  // Whether the results hold anything to choose, so Select stands in the bar: a passage, a verse,
+  // subtitle, footnote or document the words matched, or a ranked result of any kind.
+  val matched = outcome?.words
+  val hasChoices =
+    passages != null || outcome?.closest?.isNotEmpty() == true || outcome?.hits?.isNotEmpty() == true ||
+      (matched != null && (matched.verses.isNotEmpty() || matched.subtitles.isNotEmpty() || matched.footnotes.isNotEmpty() || matched.documents.isNotEmpty()))
+  val selectable = searched != null && !typing && hasChoices && !selecting
   val bar: @Composable () -> Unit = if (selecting) {
     {
       StackBar(
         endSelecting,
         title = {
           RoleText(
-            if (chosen.isEmpty()) stringResource(R.string.select_verses) else stringResource(R.string.selected_count, chosen.size),
+            if (chosen.isEmpty()) stringResource(R.string.select_results) else stringResource(R.string.selected_count, chosen.size),
             WSTokens.Role.label,
             Modifier.semantics { heading() },
             features = TABULAR,
@@ -485,11 +490,14 @@ fun SearchScreen(
     Choosing(
       selecting,
       chosen,
-      pick = { key, text -> if (key in chosen) chosen.remove(key) else chosen[key] = text },
-      start = { key, text ->
+      pick = { choice ->
+        val at = chosen.indexOfFirst { it.id == choice.id }
+        if (at >= 0) chosen.removeAt(at) else chosen.add(choice)
+      },
+      start = { choice ->
         selecting = true
         chosen.clear()
-        chosen[key] = text
+        chosen.add(choice)
       },
       about = onCite,
       onText = { shownText = it },
@@ -555,13 +563,18 @@ fun SearchScreen(
         }
       }
       if (selecting) {
-        val keys = chosen.keys.sortedWith(compareBy({ it.chapter }, { it.verse }))
+        // The verses alone are noted as looked at, and one verse alone is Ask's subject; the
+        // words are every result chosen, the book's own first in its order (`ChosenResult.text`).
+        val verses = chosen.filter { it.isVerse }.mapNotNull { it.key }
         VerseSelectionBar(
-          keys,
-          words = { VerseCopy.pairs(chosen.toList()) },
+          verses,
+          words = { ChosenResult.text(chosen.toList()) },
           onText = { shownText = it },
           onDone = endSelecting,
           Modifier.align(Alignment.BottomCenter),
+          count = chosen.size,
+          title = if (verses.size == chosen.size) VerseCopy.label(verses) else stringResource(R.string.selected_count, chosen.size),
+          question = ChosenResult.question(chosen.toList()),
         )
       }
      }
@@ -573,18 +586,34 @@ fun SearchScreen(
 
 /**
  * A ranked result with its long press: a verse's own menu, which can choose it, where the card is
- * a verse; else Open, Copy and, where it lives on the web, Share.
+ * a verse; else Open, Copy, Share where it lives on the web, and Select. Any kind can be chosen.
  */
 @Composable
 private fun HeldCard(hit: RankedHit, open: (AssistantClient.Source) -> Unit) {
   val place = hit.places.firstOrNull()
   val key = place?.at?.verseKey
   if (hit.kind == ResultKind.Verse && place != null && key != null) {
-    HeldVerse(key, SearchQuery.unmarked(SearchQuery.versePreview(place.text).first), choosable = true, open = { open(place.at) }) { press, chosen ->
+    HeldVerse(key, SearchQuery.unmarked(SearchQuery.versePreview(place.text).first), open = { open(place.at) }) { press, chosen ->
       ResultCard(hit, open, press = press, chosen = chosen)
     }
   } else {
-    HeldResult(hit.title, place?.text.orEmpty(), hit.url, open = place?.let { { open(it.at) } }) { press -> ResultCard(hit, open, press = press) }
+    HeldResult(hit.title, place?.text.orEmpty(), hit.url, choice(hit), open = place?.let { { open(it.at) } }) { press, chosen ->
+      ResultCard(hit, open, press = press, chosen = chosen)
+    }
+  }
+}
+
+/**
+ * What choosing a ranked result takes, as the iOS app's `choice`: a verse or a footnote where it
+ * stands in the book, any other passage under its title with its first place's words.
+ */
+private fun choice(hit: RankedHit): ChosenResult? {
+  val place = hit.places.firstOrNull() ?: return null
+  return when (hit.kind) {
+    ResultKind.Verse -> place.at.verseKey?.let { ChosenResult.verse(it, SearchQuery.unmarked(SearchQuery.versePreview(place.text).first)) }
+    ResultKind.Footnote ->
+      place.at.verseKey?.let { ChosenResult.footnote(it, SearchQuery.unmarked(SearchQuery.droppingKey(SearchQuery.versePreview(place.text).first))) }
+    else -> ChosenResult.passage(hit.id, hit.title, SearchQuery.unmarked(place.text))
   }
 }
 
@@ -744,7 +773,7 @@ private fun Passages(refs: List<SearchQuery.Reference>, quran: QuranSource, tran
           }
         }
         items(verses, key = { "${ref.label}-${it.number}" }) { verse ->
-          HeldVerse(verse.key, verse.text, choosable = true, open = { onVerse(verse.key) }) { press, chosen ->
+          HeldVerse(verse.key, verse.text, open = { onVerse(verse.key) }) { press, chosen ->
             VerseBody(verse, Modifier.fillMaxWidth().glassSurface().then(press).padding(WSTokens.Space.md), chosen = chosen)
           }
         }
@@ -865,7 +894,7 @@ private fun Results(
           item(key = "closest-title") { SectionTitle(stringResource(R.string.verses), modifier = inset) }
           items(outcome.closest, key = { "c${it.key}" }) { hit ->
             Box(inset) {
-              HeldVerse(hit.key, hit.body, choosable = true, open = { onVerse(hit.key) }) { press, chosen ->
+              HeldVerse(hit.key, hit.body, open = { onVerse(hit.key) }) { press, chosen ->
                 HitCard(hit, Segment.Verses, words.words, translation, suraName(hit.key.chapter), press = press, chosen = chosen) { onVerse(hit.key) }
               }
             }
@@ -920,7 +949,17 @@ private fun Results(
         item(key = "title-$chosenSet") { SectionTitle(segmentLabel(chosenSet), words.count(chosenSet), modifier = inset) }
         if (chosenSet == Segment.Documents) {
           val documents = if (order == Order.Verses) words.documents.sortedWith(compareBy({ it.appendix ?: 0 }, { it.block })) else words.documents
-          items(documents, key = { "d${it.appendix}-${it.block}" }) { hit -> Box(inset) { DocumentCard(hit, words.words) { openDocument(hit.appendix, hit.block) } } }
+          items(documents, key = { "d${it.appendix}-${it.block}" }) { hit ->
+            val title = hit.appendix?.let { stringResource(R.string.appendix_titled, it, hit.title) } ?: stringResource(R.string.introduction)
+            val body = Marks.plain(SearchQuery.unmarked(hit.body))
+            // Copy takes the document's name and the passage's words, as choosing it does.
+            val choice = ChosenResult.passage("document ${hit.appendix ?: 0} ${hit.block}", title, body)
+            Box(inset) {
+              HeldResult(title, body, null, choice, open = { openDocument(hit.appendix, hit.block) }) { press, chosen ->
+                DocumentCard(hit, title, words.words, press, chosen)
+              }
+            }
+          }
         } else {
           val hits =
             when (chosenSet) {
@@ -930,12 +969,16 @@ private fun Results(
             }
           items(if (order == Order.Verses) hits.sortedBy { it.key } else hits, key = { "${chosenSet.name}${it.key}" }) { hit ->
             Box(inset) {
-              if (chosenSet == Segment.Verses) {
-                HeldVerse(hit.key, hit.body, choosable = true, open = { onVerse(hit.key) }) { press, chosen ->
-                  HitCard(hit, chosenSet, words.words, translation, suraName(hit.key.chapter), press = press, chosen = chosen) { onVerse(hit.key) }
+              // A subtitle or a footnote is chosen as itself, not as the verse's words; held, it
+              // offers the verse's menu, whose Select starts with it.
+              val choice =
+                when (chosenSet) {
+                  Segment.Subtitles -> ChosenResult.subtitle(hit.key, hit.body)
+                  Segment.Footnotes -> ChosenResult.footnote(hit.key, hit.body)
+                  else -> ChosenResult.verse(hit.key, hit.body)
                 }
-              } else {
-                HitCard(hit, chosenSet, words.words, translation, suraName(hit.key.chapter)) { onVerse(hit.key) }
+              HeldVerse(hit.key, hit.body, open = { onVerse(hit.key) }, choice = choice) { press, chosen ->
+                HitCard(hit, chosenSet, words.words, translation, suraName(hit.key.chapter), press = press, chosen = chosen) { onVerse(hit.key) }
               }
             }
           }
@@ -1071,14 +1114,14 @@ private fun HitCard(
 
 /**
  * A passage of the introduction or an appendix the word search found, as the iOS app's
- * `DocumentRow`: the document's title and the chevron, then the window around the
- * words. The documents are not on Android yet, so it opens the site's page at its block.
+ * `DocumentRow`: the document's title and the chevron, then the window around the words. `press`
+ * opens it at its block; while results are being chosen, its mark stands for the chevron
+ * (`chosen`) and the press chooses it.
  */
 @Composable
-private fun DocumentCard(hit: DocumentHit, words: List<String>, open: () -> Unit) {
-  val title = hit.appendix?.let { stringResource(R.string.appendix_titled, it, hit.title) } ?: stringResource(R.string.introduction)
+private fun DocumentCard(hit: DocumentHit, title: String, words: List<String>, press: Modifier, chosen: Boolean?) {
   Column(
-    Modifier.fillMaxWidth().glassSurface().clickable(role = Role.Button, onClick = open).padding(WSTokens.Space.md),
+    Modifier.fillMaxWidth().glassSurface().then(press).padding(WSTokens.Space.md),
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
   ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1087,7 +1130,7 @@ private fun DocumentCard(hit: DocumentHit, words: List<String>, open: () -> Unit
         WSTokens.Role.label,
         Modifier.weight(1f).semantics { heading() },
       )
-      Chevron()
+      if (chosen != null) SelectionMark(chosen) else Chevron()
     }
     Text(
       highlighted(SearchQuery.excerpt(hit.body, words, before = 12, length = 44), words),

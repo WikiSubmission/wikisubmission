@@ -181,8 +181,9 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
   one nearest their city, which is the one that leads; only without a city, the one holding their
   country. One opened or folded by hand stays as it was left when the city changes.
 - Within a country's own area, each country has a row (`country-shelf.tsx`). On the web,
-  `/communities` uses `large` cards, one and a half across on phones and up to four on desktop.
-  The home page uses the same size. The native apps keep the wider cards. An area is one country's
+  `/communities` uses `large` cards, a little over one and a quarter across on phones
+  (`place-shelf`, toward the apps' wider cards) and up to four on desktop. The home page uses the
+  same size. The native apps keep the wider cards. An area is one country's
   own when it holds that country alone (Turkey) or its title is the name of one it holds (the
   United States, which also holds Puerto Rico) (`areaIsCountry`, the app's `Area.isCountry`); its
   rows are titled only where it holds another country too, and its cards say their state. An area
@@ -444,6 +445,10 @@ and Time Zone APIs, the home page, the navbar's Communities panel (`docs/Feature
 metadata, and the iOS app.
 
 ## Decisions
+
+- 2026-12-19: At the owner's request, the site's rows of places are a little larger on a phone,
+  and the app's bar marks the reader's own community with the filled seal Selected wears, green
+  with its check white, where an outline in the accent read as off brand.
 
 - 2026-12-18: At the owner's request, on the site the places' grid or list is one glass glyph
   that turns to the other view, on every width, as Topics' is; the two glyphs in a track are

@@ -56,7 +56,7 @@ export function CountryShelf({
             ))}
           </List>
         ) : (
-          <Shelf label={name} size="large">
+          <Shelf label={name} size="large" className="place-shelf">
             {places.map((p) =>
               p.kind === "vicinity" ? (
                 <VicinityTile

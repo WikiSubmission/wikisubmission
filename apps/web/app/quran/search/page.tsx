@@ -152,14 +152,9 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
 
   return (
     <QuranFrame state={state} place={place}>
-      {/* The verses read in the reader's languages and are chosen together from the sheet's menu. */}
-      <ResultsMenu
-        state={state}
-        place={place}
-        verses={
-          Boolean(passages) || directVerses.length > 0 || (result?.verses.total ?? 0) > 0 || staged
-        }
-      />
+      {/* The verses read in the reader's languages; they and every other kind found are chosen
+          together from the sheet's menu. */}
+      <ResultsMenu state={state} place={place} choices={total > 0 || staged} />
       {/* Kept in the reader's history as the Quran's search, with the result opened from it. */}
       {q && !passages ? <KeepSearch query={q} scope="scripture" /> : null}
       <div dir="ltr">

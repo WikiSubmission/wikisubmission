@@ -9,18 +9,19 @@ import { useSelectItem } from "./verse-selection";
 
 /**
  * What a results sheet puts in its menu: Languages, naming what the verses read in, the settings a
- * sura keeps in its row of modes opened whole; and where verses were found, Select verses. Draws
- * nothing itself.
+ * sura keeps in its row of modes opened whole; and where anything was found, Select results, which
+ * chooses verses, subtitles, footnotes, the appendices' passages and every other kind together.
+ * Draws nothing itself.
  */
 export function ResultsMenu({
   state,
   place,
-  verses,
+  choices,
 }: {
   state: ReaderState;
   place: Place;
-  /** Verses were found, to choose from. */
-  verses: boolean;
+  /** Anything was found, to choose from. */
+  choices: boolean;
 }) {
   useSheetMenu("languages", [
     {
@@ -31,6 +32,7 @@ export function ResultsMenu({
       onSelect: () => openSettings("settings"),
     },
   ]);
-  useSelectItem(verses);
+  // A set of passages named outright holds verses alone.
+  useSelectItem(choices, place.kind === "passages" ? "Select verses" : "Select results");
   return null;
 }

@@ -29,7 +29,12 @@ import {
 import { aiConfigured } from "../../lib/ai";
 import { beginVerseChat } from "../../lib/ai/chat-session";
 import { useOverlay } from "../../lib/reader/overlay";
-import { type ChosenVerse, selectionQuestion, selectionText } from "../../lib/reader/selection";
+import {
+  type ChosenItem,
+  isVerse,
+  selectionQuestion,
+  selectionText,
+} from "../../lib/reader/selection";
 import { useNoteVerses } from "../history/history";
 import { useSheetMenu } from "./sheet-menu";
 
@@ -38,14 +43,14 @@ const SAID = 1600;
 
 interface Selection {
   selecting: boolean;
-  /** The chosen verses' words by key. */
-  chosen: ReadonlyMap<string, string>;
-  /** Starts choosing, with a verse already chosen where one asked for it. */
-  start: (first?: ChosenVerse) => void;
-  toggle: (verse: ChosenVerse) => void;
+  /** What is chosen by key, in the order chosen. */
+  chosen: ReadonlyMap<string, ChosenItem>;
+  /** Starts choosing, with a verse or a result already chosen where one asked for it. */
+  start: (first?: ChosenItem) => void;
+  toggle: (item: ChosenItem) => void;
   end: () => void;
-  /** A verse on the page that can be chosen, for as long as its check is shown. */
-  offer: (verse: ChosenVerse) => () => void;
+  /** A verse or a result on the page that can be chosen, for as long as its check is shown. */
+  offer: (item: ChosenItem) => () => void;
   /** Shows words as plain text in the sheet's one Text sheet (`PlainText`). */
   read: (text: string) => void;
 }
@@ -57,10 +62,10 @@ export const useVerseSelection = () => useContext(SelectionContext);
 
 /**
  * Select verses in the sheet's menu, for a page whose verses can be chosen (`cards`): a sura in
- * any mode, a sura raised as a sheet, a results page. A page that turns to verses that cannot be
- * chosen ends the choosing.
+ * any mode, a sura raised as a sheet; on a results page, Select results, where every kind found
+ * can be chosen (`title`). A page that turns to verses that cannot be chosen ends the choosing.
  */
-export function useSelectItem(cards: boolean) {
+export function useSelectItem(cards: boolean, title = "Select verses") {
   const selection = useVerseSelection();
   const end = selection?.end;
   useEffect(() => {
@@ -72,7 +77,7 @@ export function useSelectItem(cards: boolean) {
       ? [
           {
             id: "select",
-            title: "Select verses",
+            title,
             glyph: <CheckGlyph aria-hidden />,
             onSelect: () => selection.start(),
           },
@@ -81,8 +86,8 @@ export function useSelectItem(cards: boolean) {
   );
 }
 
-/** What a press inside it chooses while verses are being chosen. */
-const CHOOSABLE = '.verse-card, article[data-kind="verse"], [data-choosable]';
+/** What a press inside it chooses while verses or results are being chosen. */
+const CHOOSABLE = ".verse-card, article[data-kind], [data-choosable]";
 
 /**
  * Choosing verses in a sheet, as Photos chooses pictures: started from the sheet's menu (Select
@@ -94,11 +99,11 @@ const CHOOSABLE = '.verse-card, article[data-kind="verse"], [data-choosable]';
  */
 export function VerseSelection({ page, children }: { page: string; children: ReactNode }) {
   const [selecting, setSelecting] = useState(false);
-  const [chosen, setChosen] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [chosen, setChosen] = useState<ReadonlyMap<string, ChosenItem>>(() => new Map());
   // The words shown as Text, held here rather than by the control that asked, so a verse's
   // floating actions in Reading can go while the sheet stays.
   const [reading, setReading] = useState<string | null>(null);
-  const offered = useRef(new Map<string, string>());
+  const offered = useRef(new Map<string, ChosenItem>());
   // Another page in the sheet ends the choosing. Decided while rendering, so no frame shows the
   // bar over the new page.
   const [seen, setSeen] = useState(page);
@@ -108,26 +113,26 @@ export function VerseSelection({ page, children }: { page: string; children: Rea
     setChosen(new Map());
   }
 
-  const start = useCallback((first?: ChosenVerse) => {
-    setChosen(new Map(first ? [[first.key, first.text]] : []));
+  const start = useCallback((first?: ChosenItem) => {
+    setChosen(new Map(first ? [[first.key, first]] : []));
     setSelecting(true);
   }, []);
   const end = useCallback(() => {
     setSelecting(false);
     setChosen(new Map());
   }, []);
-  const toggle = useCallback((verse: ChosenVerse) => {
+  const toggle = useCallback((item: ChosenItem) => {
     setChosen((was) => {
       const next = new Map(was);
-      if (next.has(verse.key)) next.delete(verse.key);
-      else next.set(verse.key, verse.text);
+      if (next.has(item.key)) next.delete(item.key);
+      else next.set(item.key, item);
       return next;
     });
   }, []);
-  const offer = useCallback((verse: ChosenVerse) => {
-    offered.current.set(verse.key, verse.text);
+  const offer = useCallback((item: ChosenItem) => {
+    offered.current.set(item.key, item);
     return () => {
-      offered.current.delete(verse.key);
+      offered.current.delete(item.key);
     };
   }, []);
   const value = useMemo(
@@ -144,11 +149,11 @@ export function VerseSelection({ page, children }: { page: string; children: Rea
     const prose = e.target.closest<HTMLElement>(".book-verse");
     // In a text set beside the book the verse is named by the one it stands for.
     const key = prose ? prose.id || prose.getAttribute(PAIR_OF) || "" : "";
-    const words = prose ? offered.current.get(key) : undefined;
-    if (prose && words !== undefined) {
+    const verse = prose ? offered.current.get(key) : undefined;
+    if (prose && verse !== undefined) {
       e.preventDefault();
       e.stopPropagation();
-      toggle({ key, text: words });
+      toggle(verse);
       return;
     }
     const check = e.target
@@ -182,26 +187,41 @@ export function VerseSelection({ page, children }: { page: string; children: Rea
   );
 }
 
-/**
- * A verse's check while verses are being chosen, in place of its actions: empty, or filled in the
- * accent once chosen, as a switch that is on. Nothing while nothing is being chosen.
- */
+/** A verse's check while verses are being chosen (`ChooseToggle`). */
 export function SelectToggle({ verseKey, text }: { verseKey: string; text: string }) {
+  return <ChooseToggle item={{ key: verseKey, text }} label={`Verse ${verseKey}`} />;
+}
+
+/**
+ * A verse's or a result's check while they are being chosen, in place of its actions: empty, or
+ * filled in the accent once chosen, as a switch that is on. Nothing while nothing is being chosen.
+ */
+export function ChooseToggle({ item, label }: { item: ChosenItem; label: string }) {
   const selection = useVerseSelection();
   const offer = selection?.offer;
   const shown = Boolean(selection?.selecting);
+  const { key, text, part, verse, name } = item;
   useEffect(
-    () => (offer && shown ? offer({ key: verseKey, text }) : undefined),
-    [offer, shown, verseKey, text],
+    () =>
+      offer && shown
+        ? offer({
+            key,
+            text,
+            ...(part ? { part } : {}),
+            ...(verse ? { verse } : {}),
+            ...(name ? { name } : {}),
+          })
+        : undefined,
+    [offer, shown, key, text, part, verse, name],
   );
   if (!selection?.selecting) return null;
-  const on = selection.chosen.has(verseKey);
+  const on = selection.chosen.has(key);
   return (
     <GlyphButton
       data-select-toggle=""
       aria-pressed={on}
-      aria-label={`Verse ${verseKey}`}
-      onClick={() => selection.toggle({ key: verseKey, text })}
+      aria-label={label}
+      onClick={() => selection.toggle(item)}
     >
       <span
         className={cn(
@@ -215,8 +235,13 @@ export function SelectToggle({ verseKey, text }: { verseKey: string; text: strin
   );
 }
 
-/** The count, or for a moment what a copy did. */
-const countOf = (n: number) => (n === 1 ? "1 verse" : `${n} verses`);
+/** The count: verses as verses, anything else among them as how many are chosen. */
+const countOf = (items: ChosenItem[]) =>
+  items.every(isVerse)
+    ? items.length === 1
+      ? "1 verse"
+      : `${items.length} verses`
+    : `${items.length} selected`;
 
 function SelectionBar({
   chosen,
@@ -225,8 +250,8 @@ function SelectionBar({
   onDone,
   onRead,
 }: {
-  chosen: ReadonlyMap<string, string>;
-  /** Every verse on the page is chosen: the way to choose them all lets them all go. */
+  chosen: ReadonlyMap<string, ChosenItem>;
+  /** Everything on the page is chosen: the way to choose it all lets it all go. */
   all: boolean;
   onAll: () => void;
   onDone: () => void;
@@ -237,16 +262,16 @@ function SelectionBar({
   const [said, setSaid] = useState<string | null>(null);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const verses = [...chosen].map(([key, text]) => ({ key, text }));
-  const text = selectionText(verses);
-  const none = verses.length === 0;
+  const items = [...chosen.values()];
+  const text = selectionText(items);
+  const none = items.length === 0;
   const say = (words: string) => {
     setSaid(words);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setSaid(null), SAID);
   };
   // Every verse chosen and then used is one looked at, in the history each as its own.
-  const used = () => noteVerses(verses.map((v) => v.key));
+  const used = () => noteVerses(items.filter(isVerse).map((v) => v.key));
   const copy = async () => {
     used();
     try {
@@ -268,7 +293,7 @@ function SelectionBar({
       <DockAccessory>
         <div
           role="toolbar"
-          aria-label="Chosen verses"
+          aria-label="Chosen"
           data-choosing=""
           className="flex w-full flex-col gap-xs"
         >
@@ -282,7 +307,7 @@ function SelectionBar({
               aria-live="polite"
               className="bar-float inline-flex h-hit-sm items-center rounded-pill px-control-x-sm tabular-nums"
             >
-              {said ?? countOf(verses.length)}
+              {said ?? countOf(items)}
             </Text>
             <Button variant="glass" className="justify-self-end" onClick={onAll}>
               {all ? "Deselect All" : "Select All"}
@@ -316,13 +341,13 @@ function SelectionBar({
                 disabled={none}
                 onClick={() => {
                   used();
-                  // One verse is the chat's subject, its card and its questions; several, a question.
-                  const [only] = verses;
-                  if (verses.length === 1 && only) {
+                  // One verse is the chat's subject, its card and its questions; anything more, a question.
+                  const [only] = items;
+                  if (items.length === 1 && only && isVerse(only)) {
                     beginVerseChat(only.key);
                     overlay.open({ kind: "chat" });
                   } else {
-                    overlay.open({ kind: "chat" }, selectionQuestion(verses.map((v) => v.key)));
+                    overlay.open({ kind: "chat" }, selectionQuestion(items));
                   }
                   onDone();
                 }}

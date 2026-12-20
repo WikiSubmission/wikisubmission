@@ -19,9 +19,15 @@ import {
   studyHref,
   verseHref,
 } from "../lib/reader/href";
-import { plainWords, verseCopy } from "../lib/reader/selection";
+import {
+  type ChosenItem,
+  chosenFootnote,
+  chosenPassage,
+  plainWords,
+  verseCopy,
+} from "../lib/reader/selection";
 import { matchWindow, versePreview } from "../lib/search/results";
-import { SelectToggle, useVerseSelection } from "./reader/verse-selection";
+import { ChooseToggle, SelectToggle, useVerseSelection } from "./reader/verse-selection";
 import { ResultMenu } from "./search-result-menu";
 
 /*
@@ -62,7 +68,7 @@ const NOTHING_ELSE = { arabic: false, also: [], translit: false, subtitles: fals
  * A result's menu for any source but a verse: Open where its first place opens, Copy of its title
  * and words, Share where that is on the site.
  */
-function sourceMenu(hit: SearchHit, place: SearchPlace, state: ReaderState) {
+function sourceMenu(hit: SearchHit, place: SearchPlace, state: ReaderState, choice: ChosenItem) {
   const link = linkOf(place.at, state);
   return (
     <ResultMenu
@@ -70,8 +76,25 @@ function sourceMenu(hit: SearchHit, place: SearchPlace, state: ReaderState) {
       words={plainWords(matchWindow(place.text))}
       href={link?.href}
       external={link?.external ?? false}
+      choice={choice}
     />
   );
+}
+
+/**
+ * What choosing a result takes: a footnote where it stands in the book, any other source under
+ * its title with its first place's words whole.
+ */
+function choiceOf(hit: SearchHit, place: SearchPlace): ChosenItem {
+  const at = place.at;
+  if (at.kind === "verse") {
+    const shown = versePreview(place.text);
+    return chosenFootnote(
+      `${at.chapter}:${at.verse}`,
+      plainWords(shown.text.replace(OPENING_KEY, "")),
+    );
+  }
+  return chosenPassage(`${hit.source} ${hit.title} ${place.id}`, hit.title, plainWords(place.text));
 }
 
 /** A footnote's own opening key ("2:238 All five..."), which the result says once, starred. */
@@ -141,7 +164,12 @@ function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
   const first = hit.places[0];
   if (!first) return null;
   const at = first.at;
-  const menu = selecting ? null : sourceMenu(hit, first, state);
+  const choice = choiceOf(hit, first);
+  const menu = selecting ? (
+    <ChooseToggle item={choice} label={hit.title} />
+  ) : (
+    sourceMenu(hit, first, state, choice)
+  );
   if (at.kind === "verse") {
     const shown = versePreview(first.text);
     const key = `${at.chapter}:${at.verse}`;
@@ -170,7 +198,10 @@ function Hit({ hit, state }: { hit: SearchHit; state: ReaderState }) {
         detail={hit.title}
         actions={
           selecting ? (
-            <SelectToggle verseKey={key} text={plainWords(shown.text)} />
+            <SelectToggle
+              verseKey={key}
+              text={verseCopy({ key, plain: shown.text, footnotes: [] }, NOTHING_ELSE)}
+            />
           ) : (
             <ResultMenu
               title={key}

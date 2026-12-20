@@ -24,6 +24,7 @@ import { aiConfigured } from "../lib/ai";
 import { beginVerseChat } from "../lib/ai/chat-session";
 import { verseBookmark } from "../lib/bookmarks";
 import { useOverlay } from "../lib/reader/overlay";
+import type { ChosenItem } from "../lib/reader/selection";
 import { useBookmarks } from "./bookmarks/bookmarks";
 import { useNoteVerse } from "./history/history";
 import { shareWords, useTextSheet, useVerseSelection } from "./reader/verse-selection";
@@ -48,6 +49,7 @@ export function ResultMenu({
   words,
   href,
   external = false,
+  choice,
 }: {
   /** What the result is, for the menu's name: "2:255", "Appendix 1, ...". */
   title: string;
@@ -56,6 +58,8 @@ export function ResultMenu({
   words?: string | undefined;
   href?: string | undefined;
   external?: boolean;
+  /** What Select starts the choosing with, where results can be chosen. */
+  choice?: ChosenItem | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const control = useRef<HTMLSpanElement>(null);
@@ -180,6 +184,13 @@ export function ResultMenu({
                 (how) => said(how, RESULT_MENU.linkCopied),
               );
             })}
+          />
+        ) : null}
+        {selection && choice ? (
+          <Option
+            leading={<CheckGlyph aria-hidden />}
+            title={RESULT_MENU.select}
+            onClick={choose(() => selection.start(choice))}
           />
         ) : null}
       </>

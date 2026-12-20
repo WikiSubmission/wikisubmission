@@ -23,10 +23,16 @@ import {
   verseHref,
 } from "../lib/reader/href";
 import { MAX_SEARCH_ROWS } from "../lib/reader/params";
-import { plainWords, verseCopy } from "../lib/reader/selection";
+import {
+  chosenFootnote,
+  chosenPassage,
+  chosenSubtitle,
+  plainWords,
+  verseCopy,
+} from "../lib/reader/selection";
 import { scopedSearchHref } from "../lib/search/scopes";
 import { NoMatches } from "./no-matches";
-import { Choosable, SelectToggle, useVerseSelection } from "./reader/verse-selection";
+import { Choosable, ChooseToggle, SelectToggle, useVerseSelection } from "./reader/verse-selection";
 import {
   ResultFilterContext,
   ResultFilters,
@@ -284,7 +290,10 @@ export function SearchResults({
                 detail={suraOf(h)}
                 actions={
                   selecting ? (
-                    <SelectToggle verseKey={h.key} text={plainWords(h.text)} />
+                    <SelectToggle
+                      verseKey={h.key}
+                      text={verseCopy({ key: h.key, plain: h.text, footnotes: [] }, NOTHING_ELSE)}
+                    />
                   ) : (
                     <ResultMenu
                       title={h.key}
@@ -326,11 +335,17 @@ export function SearchResults({
                 head={h.key}
                 detail={`Subtitle · ${suraOf(h)}`}
                 actions={
-                  selecting ? null : (
+                  selecting ? (
+                    <ChooseToggle
+                      item={chosenSubtitle(h.key, plainWords(h.text))}
+                      label={`Subtitle at ${h.key}`}
+                    />
+                  ) : (
                     <ResultMenu
                       title={`Subtitle, ${suraOf(h)}`}
                       words={plainWords(h.text)}
                       href={at(h)}
+                      choice={chosenSubtitle(h.key, plainWords(h.text))}
                     />
                   )
                 }
@@ -363,11 +378,17 @@ export function SearchResults({
                 head={h.key}
                 detail={`Footnote · ${suraOf(h)}`}
                 actions={
-                  selecting ? null : (
+                  selecting ? (
+                    <ChooseToggle
+                      item={chosenFootnote(h.key, plainWords(h.text))}
+                      label={`Footnote to ${h.key}`}
+                    />
+                  ) : (
                     <ResultMenu
                       title={`Footnote, ${suraOf(h)}`}
                       words={`*${h.key} ${plainWords(h.text)}`}
                       href={at(h)}
+                      choice={chosenFootnote(h.key, plainWords(h.text))}
                     />
                   )
                 }
@@ -399,17 +420,26 @@ export function SearchResults({
               if (!first) return null;
               const name = first.number ? `Appendix ${first.number}, ${first.title}` : first.title;
               const action = first.number ? RESULT_ACTIONS.appendix : RESULT_ACTIONS.introduction;
+              // Chosen as the card shows it: each passage found, in reading order.
+              const choice = chosenPassage(
+                first.document,
+                name,
+                items.map((h) => plainWords(h.text)).join("\n\n"),
+              );
               return (
                 <ResultItem
                   key={first.document}
                   kind="document"
                   head={name}
                   actions={
-                    selecting ? null : (
+                    selecting ? (
+                      <ChooseToggle item={choice} label={name} />
+                    ) : (
                       <ResultMenu
                         title={name}
                         words={plainWords(first.text)}
                         href={documentBlockHref(state, first.number, first.block)}
+                        choice={choice}
                       />
                     )
                   }

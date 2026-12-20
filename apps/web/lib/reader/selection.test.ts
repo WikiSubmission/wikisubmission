@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  chosenFootnote,
+  chosenPassage,
+  chosenSubtitle,
   plainWords,
   readingShown,
   selectionQuestion,
@@ -105,12 +108,44 @@ describe("selection", () => {
   });
 
   test("asks about one verse as its card does, and names several", () => {
-    assert.equal(selectionQuestion(["2:255"]), "Explain verse 2:255.");
-    assert.equal(selectionQuestion(["2:255", "2:256"]), "Explain verses 2:255-256.");
-    assert.equal(selectionQuestion(["2:255", "3:7"]), "Explain verses 2:255 and 3:7.");
+    const keys = (...k: string[]) => k.map((key) => ({ key, text: "" }));
+    assert.equal(selectionQuestion(keys("2:255")), "Explain verse 2:255.");
+    assert.equal(selectionQuestion(keys("2:255", "2:256")), "Explain verses 2:255-256.");
+    assert.equal(selectionQuestion(keys("2:255", "3:7")), "Explain verses 2:255 and 3:7.");
     assert.equal(
-      selectionQuestion(["3:9", "2:255", "3:7", "2:256"]),
+      selectionQuestion(keys("3:9", "2:255", "3:7", "2:256")),
       "Explain verses 2:255-256, 3:7, and 3:9.",
+    );
+  });
+
+  test("sets a verse's subtitle before it and its footnote after, other passages last", () => {
+    const text = selectionText([
+      chosenPassage("a1", "Appendix 1, One of the Great Miracles", "The Quran is characterized."),
+      chosenFootnote("2:255", "A note."),
+      { key: "2:255", text: "[2:255] The verse." },
+      chosenSubtitle("2:255", "The Footstool"),
+      { key: "1:1", text: "[1:1] First." },
+    ]);
+    assert.equal(
+      text,
+      [
+        "[1:1] First.",
+        "The Footstool",
+        "[2:255] The verse.",
+        "*2:255 A note.",
+        "Appendix 1, One of the Great Miracles\n\nThe Quran is characterized.",
+      ].join("\n\n"),
+    );
+  });
+
+  test("names every kind chosen in a question, the book's own first", () => {
+    assert.equal(
+      selectionQuestion([
+        chosenPassage("a1", "Appendix 1", "Words."),
+        { key: "2:255", text: "" },
+        chosenFootnote("2:255", "A note."),
+      ]),
+      "Explain verse 2:255, the footnote to 2:255, and Appendix 1.",
     );
   });
 

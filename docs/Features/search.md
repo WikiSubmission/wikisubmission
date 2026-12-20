@@ -171,6 +171,16 @@ the conversation that follows draw on the same material.
   newsletter, book, blog post) gives the glyph, the verse its face and a recording's transcript its slant; it
   is read from what was found, so another blog or book needs no change. The More menu (`ResultMenu`) holds a verse's
   own actions, or for any other result Open, Copy and Share.
+- **Choosing results.** Select results, in the Quran's sheet menu on the site and in Search's
+  bar in the apps, chooses any result, not verses alone: a verse, a subtitle, a footnote, a
+  passage of the introduction or an appendix, and every other kind the ranked search finds. Each
+  card's check stands in place of its menu, and a press anywhere on it chooses it; a result's
+  menu holds Select to begin with it. Copy, Share, Text and Ask take them as one text
+  (`selectionText` in `apps/web/lib/reader/selection.ts`, `ChosenResult` in the apps): the
+  book's own first in its order, a subtitle before its verse and a footnote after it, then every
+  other passage under its title in the order it was chosen. Ask is a verse's chat for one verse,
+  else a question naming each ("Explain verse 2:255, the footnote to 2:255, and Appendix 1, ...").
+  The count says verses while only verses are chosen, else how many.
 - **Where a result opens.** In place, as a sheet over the results: a verse as its sura at the
   verse, the introduction or an appendix at the block that holds what matched (`resultSheetHref`
   in `apps/web/lib/reader/verse-link.ts` outside the reader). A recording opens on YouTube at
@@ -218,6 +228,9 @@ The Quran reader and its dock (`quran-reader.md`, `dock.md`), the introduction a
 ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
+
+- 2026-12-19: At the owner's request, on every platform, every kind of result can be chosen in
+  Search, joined after the verses in a logical order, where Select chose verses alone.
 
 - 2026-12-18: At the owner's request, on every platform, a recording's transcript in a result is
   italic, as words spoken, and a footnote's words stand upright as every other passage does.

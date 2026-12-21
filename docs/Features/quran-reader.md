@@ -242,8 +242,8 @@ chosen there too. The recitation's choices are the player's own (`quran-data.md`
   stored with; a verse or part of a sura read without that verse (`getVerses`) shows it under the
   first verse it reaches that carries a mark (`toVerses` in `packages/quran`).
 - A verse with its words holds a `GlossScope` (`packages/reader/src/gloss.tsx`): its `WordRow`
-  opens a glance after 80 ms under the pointer. Moving to a neighboring word updates the open
-  glance without replaying its entrance. The row reports the word whose glance is open, and its text marks that word's gloss (`glossTerms`:
+  opens a glance after 32 ms under the pointer. Moving to a neighboring word updates the open
+  glance without replaying its entrance or rebuilding the row of words. The row reports the word whose glance is open, and its text marks that word's gloss (`glossTerms`:
   without its bracketed helpers, its punctuation or a joining word before it, three letters or
   more), so hovering "to God" in 1:2 marks "to GOD". Only a gloss found as written is marked. A
   root's sheet marks its glosses the same way (`root-study.tsx`), as does the app.

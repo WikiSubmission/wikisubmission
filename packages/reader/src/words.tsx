@@ -11,6 +11,8 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -48,7 +50,7 @@ interface WordRowProps {
 }
 
 /** A pointer resting this long opens the first glance; moving to a neighbor then opens at once. */
-const GLANCE_DELAY = 80;
+const GLANCE_DELAY = 32;
 /** Leaving a word waits this long before closing, so crossing the gap to the next keeps it open. */
 const GLANCE_LINGER = 90;
 
@@ -197,38 +199,70 @@ export const WordRow = memo(function WordRow({
     if (at.el.matches(":focus-visible")) show(at.i, true);
   };
 
-  const tile = (w: WordRowWord, i: number) => {
-    const studied = i === selected || Boolean(marked?.includes(i));
-    return (
-      <button
-        key={i}
-        type="button"
-        data-i={i}
-        tabIndex={i === stop ? 0 : -1}
-        // A press opens the word's sheet, not a toggle: the word studied is the current one.
-        aria-current={i === selected ? "true" : undefined}
-        aria-describedby={shown === i ? glanceId : undefined}
-        data-studied={studied || undefined}
-        // The word whose glance is open keeps the accent, so the card plainly belongs to it.
-        data-shown={shown === i || undefined}
-        className={layout === "line" ? "word-inline focus-ring" : "word-tile focus-ring"}
+  // Moving the glance changes only the old and new buttons, even in a long verse.
+  const anchor = shown === null ? null : tileAt(shown);
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    anchor.dataset.shown = "true";
+    anchor.setAttribute("aria-describedby", glanceId);
+    return () => {
+      delete anchor.dataset.shown;
+      anchor.removeAttribute("aria-describedby");
+    };
+  }, [anchor, glanceId]);
+
+  const buttons = useMemo(() => {
+    const tile = (w: WordRowWord, i: number) => {
+      const studied = i === selected || Boolean(marked?.includes(i));
+      return (
+        <button
+          key={i}
+          type="button"
+          data-i={i}
+          tabIndex={i === stop ? 0 : -1}
+          // A press opens the word's sheet, not a toggle: the word studied is the current one.
+          aria-current={i === selected ? "true" : undefined}
+          data-studied={studied || undefined}
+          className={layout === "line" ? "word-inline focus-ring" : "word-tile focus-ring"}
+        >
+          {layout === "line" ? (
+            w.arabic
+          ) : (
+            <>
+              <span lang="ar">{w.arabic}</span>
+              {transliteration && w.transliterated ? (
+                <span dir="ltr" lang="ar-Latn">
+                  {w.transliterated}
+                </span>
+              ) : null}
+              <span dir="ltr">{w.gloss}</span>
+            </>
+          )}
+        </button>
+      );
+    };
+
+    return layout === "line" ? (
+      // A space between words, so the line breaks between them as the verse's Arabic does.
+      <p
+        lang="ar"
+        data-align={alignment === "center" ? "center" : "start"}
+        className="word-line text-arabic"
       >
-        {layout === "line" ? (
-          w.arabic
-        ) : (
-          <>
-            <span lang="ar">{w.arabic}</span>
-            {transliteration && w.transliterated ? (
-              <span dir="ltr" lang="ar-Latn">
-                {w.transliterated}
-              </span>
-            ) : null}
-            <span dir="ltr">{w.gloss}</span>
-          </>
-        )}
-      </button>
+        {words.map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a word's place in its verse is its identity
+          <Fragment key={i}>
+            {i > 0 ? " " : null}
+            {tile(w, i)}
+          </Fragment>
+        ))}
+      </p>
+    ) : (
+      <div data-align={alignment === "center" ? "center" : "start"} className="word-row">
+        {words.map(tile)}
+      </div>
     );
-  };
+  }, [words, layout, alignment, selected, marked, stop, transliteration]);
 
   return (
     <fieldset
@@ -254,29 +288,10 @@ export const WordRow = memo(function WordRow({
       {...rest}
     >
       {/* The words wrap in a box of their own: WebKit spreads a flex fieldset's words apart. */}
-      {layout === "line" ? (
-        // A space between words, so the line breaks between them as the verse's Arabic does.
-        <p
-          lang="ar"
-          data-align={alignment === "center" ? "center" : "start"}
-          className="word-line text-arabic"
-        >
-          {words.map((w, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a word's place in its verse is its identity
-            <Fragment key={i}>
-              {i > 0 ? " " : null}
-              {tile(w, i)}
-            </Fragment>
-          ))}
-        </p>
-      ) : (
-        <div data-align={alignment === "center" ? "center" : "start"} className="word-row">
-          {words.map(tile)}
-        </div>
-      )}
+      {buttons}
       {glance && shown !== null ? (
         <Popover
-          anchor={tileAt(shown)}
+          anchor={anchor}
           open
           id={glanceId}
           // A tap's glance holds its own way on, so it is a small dialog, not a tooltip.

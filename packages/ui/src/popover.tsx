@@ -1,7 +1,14 @@
 "use client";
 
 import { designTokens } from "@ws/tokens";
-import { type AriaRole, type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
+import {
+  type AriaRole,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { cn } from "./cn.ts";
 import { LiquidGlass } from "./liquid-glass.tsx";
 
@@ -65,53 +72,65 @@ export function Popover({
     };
   }, [open]);
 
+  const place = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const target = resolve(anchor);
+    if (!target) return;
+    const a = target.getBoundingClientRect();
+    if (fit) el.style.width = `${Math.round(a.width)}px`;
+    const gutter = GUTTER;
+    // Its layout width, not its box on screen: a glance opens scaled down for its spring, and
+    // the scaled box, a fifth narrower, set it that much too far toward the edge it then ran past.
+    const width = el.offsetWidth;
+    // The viewport less a page's scrollbar, which the window's own width counts.
+    const across = document.documentElement.clientWidth;
+    // Its whole height, read past any cap set before, so a cap never shrinks what it measures.
+    const held = body.current ?? el;
+    const height = held.scrollHeight + el.offsetHeight - el.clientHeight;
+    // The foot of what can be seen: a phone's keyboard covers the window without shortening it.
+    const seen = window.visualViewport;
+    const foot = seen ? seen.offsetTop + seen.height : window.innerHeight;
+    const room = { above: a.top - gutter, below: foot - a.bottom - gutter };
+    const other = side === "above" ? "below" : "above";
+    const at = room[side] >= height || room[side] >= room[other] ? side : other;
+    const shown = Math.min(height, Math.max(room[at], 0));
+    el.style.maxHeight = shown < height ? `${Math.floor(shown)}px` : "";
+    const top = at === "above" ? a.top - shown - gutter / 2 : a.bottom + gutter / 2;
+    const rtl = alignment !== "center" && getComputedStyle(target).direction === "rtl";
+    const fromEnd = alignment === "trailing" ? !rtl : rtl;
+    const wanted =
+      alignment === "center"
+        ? a.left + a.width / 2 - width / 2
+        : fromEnd
+          ? a.right - width
+          : a.left;
+    const left = Math.min(Math.max(wanted, gutter), across - width - gutter);
+    el.style.top = `${Math.round(top)}px`;
+    el.style.left = `${Math.round(Math.max(left, gutter))}px`;
+    if (el.dataset.side !== at) el.dataset.side = at;
+  }, [anchor, side, alignment, fit]);
+
+  // Neighbors share the same open card, scroll listeners and size observer.
+  const latest = useRef(place);
+  useLayoutEffect(() => {
+    latest.current = place;
+    if (open) place();
+  }, [open, place]);
+
   useLayoutEffect(() => {
     const el = ref.current;
     if (!open || !el) return;
     let frame = 0;
-    const place = () => {
-      frame = 0;
-      const target = resolve(anchor);
-      if (!target) return;
-      const a = target.getBoundingClientRect();
-      if (fit) el.style.width = `${Math.round(a.width)}px`;
-      const gutter = GUTTER;
-      // Its layout width, not its box on screen: a glance opens scaled down for its spring, and
-      // the scaled box, a fifth narrower, set it that much too far toward the edge it then ran past.
-      const width = el.offsetWidth;
-      // The viewport less a page's scrollbar, which the window's own width counts.
-      const across = document.documentElement.clientWidth;
-      // Its whole height, read past any cap set before, so a cap never shrinks what it measures.
-      const held = body.current ?? el;
-      const height = held.scrollHeight + el.offsetHeight - el.clientHeight;
-      // The foot of what can be seen: a phone's keyboard covers the window without shortening it.
-      const seen = window.visualViewport;
-      const foot = seen ? seen.offsetTop + seen.height : window.innerHeight;
-      const room = { above: a.top - gutter, below: foot - a.bottom - gutter };
-      const other = side === "above" ? "below" : "above";
-      const at = room[side] >= height || room[side] >= room[other] ? side : other;
-      const shown = Math.min(height, Math.max(room[at], 0));
-      el.style.maxHeight = shown < height ? `${Math.floor(shown)}px` : "";
-      const top = at === "above" ? a.top - shown - gutter / 2 : a.bottom + gutter / 2;
-      const rtl = getComputedStyle(target).direction === "rtl";
-      const fromEnd = alignment === "trailing" ? !rtl : rtl;
-      const wanted =
-        alignment === "center"
-          ? a.left + a.width / 2 - width / 2
-          : fromEnd
-            ? a.right - width
-            : a.left;
-      const left = Math.min(Math.max(wanted, gutter), across - width - gutter);
-      el.style.top = `${Math.round(top)}px`;
-      el.style.left = `${Math.round(Math.max(left, gutter))}px`;
-      el.dataset.side = at;
-    };
     const again = (e?: Event) => {
       // Its own scrolling moves nothing beneath it.
       if (e?.target instanceof Node && el.contains(e.target)) return;
-      if (!frame) frame = requestAnimationFrame(place);
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          latest.current();
+        });
     };
-    place();
     // Scroll events do not bubble; capturing them hears the sheet's scroller as well as the page.
     document.addEventListener("scroll", again, { passive: true, capture: true });
     window.addEventListener("resize", again);
@@ -130,7 +149,7 @@ export function Popover({
       window.visualViewport?.removeEventListener("resize", again);
       window.visualViewport?.removeEventListener("scroll", again);
     };
-  }, [open, anchor, side, alignment, fit]);
+  }, [open]);
 
   if (!open) return null;
   return (

@@ -21,9 +21,13 @@ export function GlassLight() {
       );
       if (!control) return;
       const box = control.getBoundingClientRect();
-      control.style.setProperty("--press-x", `${event.clientX - box.left}px`);
-      control.style.setProperty("--press-y", `${event.clientY - box.top}px`);
-      control.style.setProperty("--press-light-size", `${reach(box.width, box.height)}px`);
+      // A separate glass layer keeps the moving light out of the card's text and controls.
+      const layer = control.firstElementChild;
+      const light =
+        layer instanceof HTMLElement && layer.classList.contains("swell-glass") ? layer : control;
+      light.style.setProperty("--press-x", `${event.clientX - box.left}px`);
+      light.style.setProperty("--press-y", `${event.clientY - box.top}px`);
+      light.style.setProperty("--press-light-size", `${reach(box.width, box.height)}px`);
     };
     document.addEventListener("pointermove", place, { passive: true });
     document.addEventListener("pointerdown", place, { passive: true });

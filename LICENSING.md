@@ -92,9 +92,9 @@ files.
 WikiSubmission reserves its name and marks, including the logos, favicons, and iOS app icon.
 Use your own name and marks for your fork to avoid suggesting WikiSubmission made or endorses it.
 
-The App Store badges and UptimeRobot's logo in `packages/ui/assets/badges/` are their owners'
-marks, used as their owners' guidelines invite: the badges to link to the app, the logo to
-credit the monitoring provider.
+The App Store and Google Play badges and UptimeRobot's logo in `packages/ui/assets/badges/` are
+their owners' marks, used as their owners' guidelines invite: the badges to link to the app, the
+logo to credit the monitoring provider.
 [Apple marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/)
 · [UptimeRobot terms](https://uptimerobot.com/terms/)
 

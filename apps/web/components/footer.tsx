@@ -26,8 +26,8 @@ import {
 import black from "@ws/ui/assets/badges/uptimerobot-black.svg";
 import white from "@ws/ui/assets/badges/uptimerobot-white.svg";
 import Image from "next/image";
-import { AppButtons } from "./app-store-badge";
 import { Mark } from "./mark";
+import { AppButtons } from "./store-badges";
 
 /* A 32 row on a phone so each link is a comfortable target; from the narrow breakpoint the text sets the height. */
 const navLink = "min-h-hit-sm md:min-h-0";

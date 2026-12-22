@@ -1,10 +1,9 @@
 import { site } from "@ws/site";
 import { Grid, Page, PageHeader, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
-import { AndroidButton } from "../../components/android-button";
-import { AppStoreBadge } from "../../components/app-store-badge";
 import { ReadingDevices } from "../../components/devices";
 import { DiscordBotButton } from "../../components/discord-bot-button";
+import { AppStoreBadge, GooglePlayBadge } from "../../components/store-badges";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 import { homedGroup } from "../../lib/site-groups";
@@ -51,7 +50,7 @@ export default function Apps() {
             <AppStoreBadge />
           </App>
           <App id="android" name="Android">
-            <AndroidButton />
+            <GooglePlayBadge />
           </App>
           <App id="discord" name="Discord bot">
             <DiscordBotButton />

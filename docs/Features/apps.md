@@ -5,9 +5,9 @@ file in the same change that makes it stale.
 
 ## What it is
 
-The iPhone and iPad badge opens the App Store. The Android button opens the
-app's Google Play page. The Discord button (`DiscordBotButton`), drawn in the Android button's shape
-(`components/platform-badge.tsx`), adds the bot to a server.
+The iPhone and iPad badge opens the App Store. The Google Play badge opens the Android app's page
+there. Both are the stores' own artwork, black in both appearances. The Discord button
+(`DiscordBotButton`), ours and sized to stand with them, adds the bot to a server.
 
 ## Where it lives
 
@@ -18,13 +18,15 @@ app's Google Play page. The Discord button (`DiscordBotButton`), drawn in the An
 - `packages/site/src/index.ts`: `site.apps`, `site.appStore`, `site.playStore` and `site.discordBot`; Apps is a `row`
   link of the Scripture group, a line in the navbar's Scripture panel and a plain heading above the store buttons in the first section of `/scripture`.
 - `packages/ui/src/brand.tsx`: the Apple, Android and Discord marks.
-- `apps/web/components/android-button.tsx`: the Android button.
+- `apps/web/components/store-badges.tsx`: the App Store and Google Play badges, and the pair
+  (`AppButtons`).
+- `apps/web/components/discord-bot-button.tsx`: the Discord button.
 
 ## How it works
 
 Each store or bot button sits a small step below its platform heading. All three sit beside the device picture on a wide
 screen and above it on a phone. The home page and footer pair the store buttons
-through `AppButtons`, the home page with an Apps link to this page beneath, in `apps/web/components/app-store-badge.tsx`. The bot's button opens Discord's
+through `AppButtons`, the home page with an Apps link to this page beneath, in `apps/web/components/store-badges.tsx`. The bot's button opens Discord's
 authorization page in a new tab, with the permissions the bot asks for in its address.
 
 ## What it stores
@@ -37,6 +39,8 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 
 ## Decisions
 
+- 2026-12-22: As Sarim asked, Android has Google's own badge in place of a button of ours, and
+  the App Store badge stays black in dark mode, so the two match in both appearances.
 - 2026-12-17: At the owner's request, Apps moved from the Library group to Scripture's rows, so
   the navbar's Library is one page.
 - 2026-12-16: Android is live on Google Play, so nothing on the site says "Coming soon" for it.

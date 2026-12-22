@@ -9,10 +9,10 @@ import {
   Text,
   VStack,
 } from "@ws/ui";
-import { AppButtons } from "../components/app-store-badge";
 import { Beliefs } from "../components/beliefs";
 import { PairDevices, SuiteDevices } from "../components/devices";
 import { ScripturePassages } from "../components/scripture-passages";
+import { AppButtons } from "../components/store-badges";
 import { tenets } from "../content/beliefs";
 import { READ_BOOK } from "../content/quran";
 import { aiConfigured } from "../lib/ai";

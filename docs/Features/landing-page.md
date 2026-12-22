@@ -26,7 +26,7 @@ scriptures' own words, and the app.
 
 - **The hero** is centered over the meridians: the line, two calls (Read the Final Testament,
   and Our belief, which goes to `#beliefs-title` with a scroll offset that clears the navbar),
-  and the devices beneath with the App Store badge and Android button. The Apps page's link card draws the same
+  and the devices beneath with the App Store and Google Play badges. The Apps page's link card draws the same
   suite (`devicesPicture` in `apps/web/lib/meta/card.tsx`).
 - **The Final Testament**: its name with a chevron (`NavLink`), the way to the Quran's front
   page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
@@ -77,9 +77,9 @@ scriptures' own words, and the app.
   (Read verse 3:64). Nothing on the card folds. Ink drawings invert in dark mode.
 - **The passages** open each row with the reference. The English translation and original
   sit side by side, stacked on phones. Quran references open the verse in the reader.
-- **The app** pairs the iPad and iPhone picture with the App Store badge, the Android button and
+- **The app** pairs the iPad and iPhone picture with the App Store and Google Play badges and
   under them an Apps link to the Apps page, where the Discord bot stands.
-  Both here and at the top, the Android button opens the app's Google Play page.
+  Both here and at the top, the Google Play badge opens the Android app's page.
   The pictures stay light in both appearances. The first hero image is preloaded and the
   closing images load as they approach the screen.
 

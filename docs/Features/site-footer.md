@@ -20,8 +20,8 @@ the monitor's credit.
   `site.appStore`, `site.discord`, `socials`, `calls`). Nothing in the footer names a link or a
   sentence on its own.
 - Marks: `BrandGlyph` in `packages/ui`, drawing simple-icons paths in the current ink.
-- Badge: Apple's own artwork in `packages/ui/assets/badges`, black and white, wrapped by
-  `apps/web/components/app-store-badge.tsx` which swaps them with the appearance.
+- Badges: Apple's and Google's own artwork in `packages/ui/assets/badges`, wrapped by
+  `apps/web/components/store-badges.tsx`.
 
 ## How it works
 
@@ -32,10 +32,11 @@ the monitor's credit.
   `status.wikisubmission.org` (`site.status`), a CNAME to `stats.uptimerobot.com`.
 - Third-party marks are never redrawn. simple-icons supplies the path, the ink supplies the color,
   so no brand color competes with the accent. The link around a mark carries its name.
-- The app buttons show on every page, Home and Apps included. The Android button beside the
-  App Store badge opens the app's Google Play page.
-- The App Store badge follows Apple's marketing rules: the black badge on the light appearance,
-  the white on the dark, at the hit height, never restyled. The `dark:` variant is defined in
+- The app buttons show on every page, Home and Apps included. The Google Play badge beside
+  the App Store badge opens the Android app's page.
+- The store badges are black in both appearances, at the hit height, never restyled: Google ships
+  no white one, and the two stand as a pair. UptimeRobot's logo swaps with the appearance, by the
+  `dark:` variant, defined in
   `packages/ui/src/styles.css` to follow the same rule as the tokens: the saved choice, then the
   system appearance, with light as the fallback.
 - The site map groups come from one list (`liveGroups` in `packages/site`): live links alone, and
@@ -52,7 +53,7 @@ the monitor's credit.
   headings. Links are `NavLink` at `subhead`, `xs` apart, the secondary ink at rest, accent on
   hover, only the text is the target.
 - The footer ends on the systems' state, then "Monitored by" and UptimeRobot's logo, linking to uptimerobot.com, the
-  logo and backlink the plan UptimeRobot gives the nonprofit asks for. Like the App Store badge,
+  logo and backlink the plan UptimeRobot gives the nonprofit asks for. Like the store badges,
   the logo is UptimeRobot's own artwork (`packages/ui/assets/badges/uptimerobot-*.svg`), the dark
   wordmark on the light appearance and the white on the dark, never recolored.
 - The asks are neutral buttons. One that leaves the site would carry the outward arrow and open

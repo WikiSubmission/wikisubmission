@@ -1,9 +1,9 @@
 import { Band, Bands, Page, PageHeader, Text, VStack } from "@ws/ui";
 import { cover } from "@ws/ui/covers";
-import { AppButtons } from "../../components/app-store-badge";
 import { AskSection } from "../../components/ask-section";
 import { drawSubjects, TopicShelf } from "../../components/book-shelves";
 import { GroupDirectory } from "../../components/group-directory";
+import { AppButtons } from "../../components/store-badges";
 import { aiConfigured } from "../../lib/ai";
 import { JsonLd } from "../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";

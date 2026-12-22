@@ -407,7 +407,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   On iOS the same names map to SF Symbols.
 - **BrandGlyph** is a third-party mark (GitHub, Discord, YouTube, X, Apple) from simple-icons,
   drawn in the current ink at a manifest icon size. Never redrawn, never in the brand's color.
-  Apple's App Store badge is Apple's artwork in `packages/ui/assets/badges`, never a glyph.
+  The App Store and Google Play badges are the stores' artwork in `packages/ui/assets/badges`,
+  never a glyph.
 
 ## Disclosed
 

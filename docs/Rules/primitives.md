@@ -440,7 +440,15 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   `note` of what was heard so far and an `accessory` for the other way in. `placement="foot"` floats
   over the page and changes it, or asks for the word that was pressed; `about` names the part it
   speaks of and `whenEmpty` what sending nothing does. Enter sends, Shift Enter starts a line,
-  Escape lets go. A page shows one Line and never a second field.
+  Escape lets go. A page shows one Line; words that must be exact stand in its Setup.
+- **Setup** is what a thing will be made with, seen and settled before it is made: rows that are a
+  **SetupChoice** (a few answers, all in sight, the standing one chosen) or a **SetupText** (words
+  typed where they stand, its placeholder saying what happens if it is left empty), or a control
+  of their own in a **SetupRow**. It opens in the Line at a section's head once there is something
+  to make, and in a card where a made thing is made again, filled with what that one had. Five rows
+  or so. What the service would otherwise guess at the cost of a wrong result belongs here.
+- **Stages** is work made in steps: a bar each, those done full, the one under way filling at the
+  pace it usually takes and never reaching the end by itself.
 - **Statement** is what a thing is, as a sentence in the `statement` role. A word that can change
   stands on a wash with a pencil; `leads` gives it a chevron, since it opens a list; `missing` asks
   for what is needed in the accent; `still` is only read. Two or three short sentences at most.
@@ -451,7 +459,8 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   **PickTiles**, with **PickAdd** last. The chosen one rounds into a circle where it stands and the
   rest step back, so nothing moves. Choices without pictures are Chips.
 - **Waveform** is a recording drawn as it sounds, where the recording is the work being judged; a
-  player's own is Scrubber. `parts` are named beneath and pointed at by a press; `making` breathes.
+  player's own is Scrubber. `parts` are named beneath and pointed at by a press; `making` is
+  a sketch with a light passing over it.
   Both lay **Seek** over what they draw: under a pointer a line and its time say where a press
   lands. **Beat** is four bars that rise and fall over a picture
   of what is being made.

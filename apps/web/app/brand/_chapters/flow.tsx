@@ -1,6 +1,15 @@
 // The One flow chapter of the brand page: what a dashboard page is made of in place of a form.
 import { Artwork, Beat, HStack, Section, Text, VStack } from "@ws/ui";
-import { InPlaceDemo, LineDemo, PicksDemo, PlayDemo, StatementDemo, WaveformDemo } from "../demos";
+import {
+  InPlaceDemo,
+  LineDemo,
+  PicksDemo,
+  PlayDemo,
+  SetupDemo,
+  StagesDemo,
+  StatementDemo,
+  WaveformDemo,
+} from "../demos";
 import { Chapter, Specimen, Specimens } from "./parts";
 
 export function FlowChapter() {
@@ -41,6 +50,22 @@ export function FlowChapter() {
         >
           <PicksDemo />
         </Specimen>
+        <Specimens>
+          <Specimen
+            name="Setup, SetupChoice and SetupText"
+            usage="<Setup label><SetupText label value onChange placeholder><SetupChoice label value options onChange>"
+            note="What a thing is made with, seen before it is made and opened again to make another from it. Every answer is in sight, and what is left empty says what happens."
+          >
+            <SetupDemo />
+          </Specimen>
+          <Specimen
+            name="Stages"
+            usage="<Stages label stages={[{ label, state, since, usual }]}>"
+            note="Work made in steps. The one under way fills at the pace it usually takes and never ends by itself."
+          >
+            <StagesDemo />
+          </Specimen>
+        </Specimens>
         <Specimen
           name="Waveform"
           usage="<Waveform peaks duration at onSeek parts part onPart>"

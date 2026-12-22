@@ -1049,6 +1049,39 @@
   .in-place-text:focus-within .edit-mark {
     visibility: hidden;
   }
+  /* What a thing will be made with (setup.tsx): the names in one column, the answers in the next. */
+  .setup {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--spacing-lg);
+    row-gap: var(--spacing-sm);
+    min-width: 0;
+  }
+  .setup-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: first baseline;
+    align-content: center;
+    min-height: var(--spacing-hit-sm);
+  }
+  /* The steps of something being made (stages.tsx). Its pace stands still under Reduce Motion. */
+  .stages {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--spacing-xs);
+  }
+  .stages > li {
+    display: grid;
+    gap: var(--spacing-xs);
+  }
+  .stage-now {
+    width: 50%;
+  }
+  .stage-now:not([data-run]) {
+    width: 0;
+  }
   /* The line at the foot of the window: the reading column's width, over the page, clear of the
      phone's own bar. */
   .line-foot {
@@ -1238,8 +1271,14 @@
     background-color: currentColor;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .waveform[data-making] .waveform-rest {
-      animation: ws-making var(--duration-typing) ease-in-out infinite alternate;
+    .waveform[data-making] .waveform-played {
+      clip-path: none;
+      mask: linear-gradient(90deg, transparent, black, transparent) no-repeat;
+      mask-size: 40% 100%;
+      animation: ws-making calc(var(--duration-typing) * 4) linear infinite;
+    }
+    .stage-now[data-run] {
+      animation: ws-stage var(--usual) cubic-bezier(0.2, 0.6, 0.4, 1) var(--run) both;
     }
     .beat > span {
       animation: ws-beat var(--duration-typing) ease-in-out infinite alternate;
@@ -1254,10 +1293,18 @@
   }
   @keyframes ws-making {
     from {
-      opacity: 0.12;
+      mask-position: -67% 0;
     }
     to {
-      opacity: 0.45;
+      mask-position: 167% 0;
+    }
+  }
+  @keyframes ws-stage {
+    from {
+      width: 0;
+    }
+    to {
+      width: 92%;
     }
   }
   @keyframes ws-beat {

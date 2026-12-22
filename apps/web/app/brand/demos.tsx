@@ -50,8 +50,12 @@ import {
   SearchField,
   Segmented,
   SegmentedItem,
+  Setup,
+  SetupChoice,
+  SetupText,
   Sheet as SheetPrimitive,
   Shell,
+  Stages,
   Statement,
   Switch,
   Table,
@@ -669,6 +673,48 @@ export function LineDemo() {
       />
       {toast}
     </>
+  );
+}
+
+/** What a thing is made with, before it is made. */
+export function SetupDemo() {
+  const [title, setTitle] = useState("");
+  const [voice, setVoice] = useState<"sung" | "plain">("sung");
+  const [words, setWords] = useState("God alone");
+  return (
+    <Setup label="How it is made">
+      <SetupText label="Title" value={title} onChange={setTitle} placeholder="Named for you" />
+      <SetupChoice
+        label="Voice"
+        value={voice}
+        options={[
+          { value: "sung", label: "Vocals" },
+          { value: "plain", label: "Instrumental" },
+        ]}
+        onChange={setVoice}
+      />
+      <SetupText
+        label="Words"
+        lines
+        value={words}
+        onChange={setWords}
+        placeholder="Written for you, or type exactly what to sing"
+      />
+    </Setup>
+  );
+}
+
+/** Work made in steps, the second under way. */
+export function StagesDemo() {
+  return (
+    <Stages
+      label="Writing the music"
+      stages={[
+        { label: "Idea", state: "done" },
+        { label: "Music", state: "now", usual: 25 },
+        { label: "Recording", state: "next" },
+      ]}
+    />
   );
 }
 

@@ -396,6 +396,8 @@ same change.
 
 - A control beside a field is the field's height (`size="large"` beside an `Input`). A pill beside
   a row's title is the small pill, never taller than the title's line.
+- Buttons in one row are one height, the one that leads included: all of them `Button`, never one
+  drawn by hand beside it. A way to another page among them is a `ChipLink`, not a text link.
 - Buttons that act on one section sit `xs` apart. Cards stacked in one shelf column sit `sm`
   apart. Leave the larger steps for the space between groups.
 - A statement or a lead sentence is the lede: light or regular, at the width of what holds it.

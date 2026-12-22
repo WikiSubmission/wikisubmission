@@ -16,8 +16,11 @@ export function Beat({ className }: { className?: string }) {
   );
 }
 
-/* A recording nothing is known of yet stands as an even line. */
+/* A recording nothing is known of yet stands as an even line, and one being made as a sketch. */
 const EVEN = Array.from({ length: 120 }, () => 12);
+const SKETCH = EVEN.map((_, i) =>
+  Math.round(16 + 62 * Math.abs(Math.sin(i / 9) * Math.cos(i / 2.3))),
+);
 
 export interface WaveformProps {
   /** How loud it is from start to end, 0 to 100 in even steps; an even line where it is not known. */
@@ -36,7 +39,7 @@ export interface WaveformProps {
   /** Which part is pointed at. */
   part?: number | null;
   onPart?: ((index: number) => void) | undefined;
-  /** Still being recorded: the line breathes and nothing can be pressed. */
+  /** Still being made: a sketch with a light passing over it, and nothing can be pressed. */
   making?: boolean;
   className?: string;
 }
@@ -61,7 +64,7 @@ export function Waveform({
   making = false,
   className,
 }: WaveformProps) {
-  const heard = peaks.length ? peaks : EVEN;
+  const heard = peaks.length ? peaks : making ? SKETCH : EVEN;
   const d = heard
     .map((p, i) => `M${i + 0.5} ${50 - Math.max(3, p) * 0.48}V${50 + Math.max(3, p) * 0.48}`)
     .join("");

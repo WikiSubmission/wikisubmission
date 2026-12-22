@@ -2,10 +2,12 @@
 
 import { type ReactNode, type Ref, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "./button.tsx";
+import { Chip } from "./chip.tsx";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { GrowingText } from "./growing-text.tsx";
-import { ArrowGlyph, CloseGlyph } from "./icons.tsx";
+import { ArrowGlyph } from "./icons.tsx";
 import { LiquidGlass } from "./liquid-glass.tsx";
 
 export interface LineProps {
@@ -25,7 +27,10 @@ export interface LineProps {
   onSend: () => void;
   /** At the head, the words on its button: "Make it". At the foot the button is an arrow. */
   action?: string;
-  /** What sending does while nothing is typed, as the button's words: "Another take". */
+  /**
+   * What sending does while nothing is typed, as the button's words: "Another take". At the head,
+   * that what is set beneath says enough alone.
+   */
   whenEmpty?: string | undefined;
   /** What the line speaks about while it is not the whole page: a part pointed at. */
   about?: { label: string; onClear: () => void } | undefined;
@@ -37,7 +42,7 @@ export interface LineProps {
   accessory?: ReactNode;
   /** What was sent is on its way: the button is closed. */
   busy?: boolean;
-  /** At the head, what the line can be said with: a row of `PickTile`. */
+  /** At the head, what it is made with: a row of `PickTile`, then a `Setup` once one is chosen. */
   children?: ReactNode;
   /** What is typed also finds what is on the page, so the page's find key goes to it. */
   finds?: boolean;
@@ -49,7 +54,7 @@ export interface LineProps {
  * of a section it makes a thing, and at the foot of the window it changes the thing on the page, or
  * answers what a word of its `Statement` asks. Enter sends and Shift Enter starts a line, so several can be
  * said at once. It is never one field among others: a page that needs a second field asks for it
- * here, one question at a time.
+ * here, one question at a time, and words that must be exact stand in the `Setup` beneath it.
  */
 export function Line({
   placement = "head",
@@ -75,24 +80,25 @@ export function Line({
   useEffect(() => setBody(document.body), []);
   const typed = value.trim() !== "";
   const open = !busy && (typed || whenEmpty !== undefined);
-  const words = foot ? (typed || whenEmpty === undefined ? null : whenEmpty) : action;
-  const send = (
+  // A page's own act leads it, so at its foot the line is glass without the accent.
+  const words = typed || whenEmpty === undefined ? null : whenEmpty;
+  const send = foot ? (
     <button
       type="submit"
       disabled={!open}
       aria-label={words ?? action}
       className={cn(
-        "press glass-edge text-label-sm inline-flex shrink-0 items-center justify-center rounded-pill disabled:pointer-events-none disabled:opacity-disabled",
-        foot ? "h-row min-w-row" : "h-row",
+        "press glass-edge text-label-sm inline-flex h-row min-w-row shrink-0 items-center justify-center rounded-pill bg-fill-2 text-ink-1 disabled:pointer-events-none disabled:opacity-disabled",
         words ? "px-md" : "px-xs",
-        // A page's own act leads it, so at its foot the line is glass without the accent.
-        foot ? "bg-fill-2 text-ink-1" : "glass-tinted",
         focusRing,
       )}
     >
-      {foot ? null : <LiquidGlass />}
       {words ?? <ArrowGlyph aria-hidden className="-rotate-90" />}
     </button>
+  ) : (
+    <Button type="submit" variant="primary" disabled={!open}>
+      {action}
+    </Button>
   );
   const field = (
     <GrowingText
@@ -124,35 +130,31 @@ export function Line({
       }}
       className={
         foot
-          ? "line-foot glass-float flex items-end gap-sm rounded-sheet py-xs ps-md pe-xs"
+          ? "line-foot glass-float flex flex-wrap items-center gap-sm rounded-sheet py-xs ps-md pe-xs"
           : "card-surface relative flex min-w-0 flex-col gap-md rounded-sheet p-sheet-margin"
       }
     >
       {foot ? <LiquidGlass floating kind="surface" /> : null}
       {about ? (
-        <span className="text-label-sm inline-flex h-row max-w-1/2 shrink-0 items-center rounded-pill bg-fill ps-control-x-sm text-ink-1">
-          <span className="truncate">{about.label}</span>
-          <button
-            type="button"
-            aria-label={UI_COPY.clear}
-            onClick={about.onClear}
-            className={cn(
-              "inline-flex size-hit-sm shrink-0 items-center justify-center rounded-pill text-ink-2 hover:text-ink-1",
-              focusRing,
-            )}
-          >
-            <CloseGlyph />
-          </button>
-        </span>
+        <Chip onClick={about.onClear} onDismiss={about.onClear} dismissLabel={UI_COPY.clear}>
+          {about.label}
+        </Chip>
       ) : null}
-      {field}
       {foot ? (
-        send
+        // Beside a long name on a phone, the field and its button go to the next line together.
+        <div className="flex min-w-2/3 flex-1 items-end gap-sm">
+          {field}
+          {send}
+        </div>
       ) : (
         <>
+          {field}
           {children}
-          <div className="flex min-w-0 flex-wrap items-center gap-sm">
-            <div aria-live="polite" className="text-subhead min-w-0 flex-1 text-ink-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-sm">
+            <div
+              aria-live="polite" // On a phone what was heard has a row of its own, so the buttons never meet it.
+              className="text-subhead min-w-0 grow basis-full text-ink-3 empty:hidden md:basis-0"
+            >
               {note}
             </div>
             {accessory}

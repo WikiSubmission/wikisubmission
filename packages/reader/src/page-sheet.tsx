@@ -313,6 +313,9 @@ export function PageSheet({
       if (inFullscreen()) return;
       // The top sheet lowers first; the one beneath waits its turn.
       if (receded) return;
+      // Spent here: a dialog that opens to ask before the sheet lowers would take the same press
+      // as its own Escape and close again unseen.
+      e.preventDefault();
       close.current();
     };
     window.addEventListener("keydown", onKey);

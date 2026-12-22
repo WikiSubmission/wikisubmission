@@ -193,8 +193,10 @@ export function Sheet({
       }}
       // A close the effect made after `open` went false is already known. One the browser made on
       // its own (a second Escape it will not let a page refuse) is asked, and undone if refused.
+      // The event can come well after the close, when the sheet is already up again: an open
+      // dialog means it speaks of the time before.
       onClose={() => {
-        if (!shown.current) return;
+        if (!shown.current || ref.current?.open) return;
         close.current();
         setRefused((n) => n + 1);
       }}

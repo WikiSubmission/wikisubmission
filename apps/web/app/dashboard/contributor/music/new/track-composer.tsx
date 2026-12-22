@@ -35,6 +35,7 @@ import {
 } from "../../../../../lib/music";
 import { Labeled, StepBar, StepButtons, useFlow } from "../../../_frame/compose";
 import { Group } from "../../../_frame/tab-page";
+import { useUnsaved } from "../../../_frame/unsaved";
 import { createTrack, setTrackCover, setTrackFile, setTrackPublished } from "../actions";
 import { type Missed, trackSheet } from "../links";
 import { recordingLength, typed } from "../upload-file";
@@ -122,6 +123,10 @@ export function TrackComposer({
     review: detailed && noted,
   });
   const { step } = flow;
+  // What was typed or attached; a choice from a list is made again in a press.
+  useUnsaved(
+    Boolean(recording || cover) || [title, artistName, lyrics, rightsNote].some((v) => v.trim()),
+  );
 
   const take = async (
     file: File | undefined,

@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLeave } from "./unsaved";
 
 const LOWER_MS = designTokens.motion.duration.settle.ms;
 
@@ -70,7 +71,8 @@ export function SheetTitle({
 /**
  * A base and the one page sheet that rises over it. The lower button, Escape, the scrim and a
  * pull down lower it back to the base. The sheet is up while `open`; lowering waits for it to
- * go before the address changes. `trail` names the page from whatever name its page gave
+ * go before the address changes, and asks first where a form in it holds something unsaved
+ * (`useUnsaved`), as back does. `trail` names the page from whatever name its page gave
  * (`SheetTitle`). While the sheet is up the base recedes behind it, from the middle of what is
  * on screen, and is inert; the sheet stands beside it, never inside it, since a transform on an
  * ancestor would carry a fixed sheet along.
@@ -95,6 +97,7 @@ export function SheetFrame({
 }) {
   const path = usePathname();
   const router = useRouter();
+  const leave = useLeave();
   const [lowering, setLowering] = useState(false);
   const [named, setNamed] = useState<Named | null>(null);
   const baseRef = useRef<HTMLDivElement>(null);
@@ -143,13 +146,16 @@ export function SheetFrame({
       </div>
       <PageSheet
         open={shown}
-        onClose={lower}
+        onClose={() => leave(lower)}
         label={bar.title}
         title={bar.title}
         caption={bar.caption}
         back={
           back
-            ? { label: back.label, onBack: () => router.push(back.href, { scroll: false }) }
+            ? {
+                label: back.label,
+                onBack: () => leave(() => router.push(back.href, { scroll: false })),
+              }
             : undefined
         }
         busy={busy}

@@ -25,6 +25,7 @@ import { longDay } from "../../../../../lib/format";
 import { linkKindFor } from "../../../../../lib/library/files";
 import { LIBRARY_KINDS } from "../../../../../lib/library/labels";
 import { StepBar, StepButtons, useFlow } from "../../../_frame/compose";
+import { useUnsaved } from "../../../_frame/unsaved";
 import { addWork, type FirstCredit, finishWork, type SourceInput } from "../actions/works";
 import { Field } from "../field";
 import { extractText, FILE_TYPES, storeFile } from "../files";
@@ -103,6 +104,8 @@ export function AddWorkForm({
     review: ready,
   });
   const at = flow.step;
+  // What was typed or attached. A work already added is kept: only its missing parts are left.
+  useUnsaved(!left && (Boolean(file || credit) || [title, about, url].some((v) => v.trim())));
   const submit = () =>
     start(async () => {
       setWhy(null);

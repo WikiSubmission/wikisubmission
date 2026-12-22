@@ -440,6 +440,12 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   page arrives; a link into another tool's record changes the panel and opens that tool's sheet.
   Lowering waits for the sheet to go before the address changes. A route's loading screen inside
   a sheet takes the same place as the sheet's own wait (`useInPageSheet`).
+- A form with something unsaved asks before it is lost ("Discard changes": Keep editing or
+  Discard). It says so with `useUnsaved` (`apps/web/app/dashboard/_frame/unsaved.tsx`), and lowering
+  its sheet, a link to another page and closing the tab then ask. The verse editor, Add track, Add
+  work, the alert composer and the AI prompts do. The announcement composer keeps its draft in the
+  tab instead. The browser's Back, the site's search and a field dialog's own Cancel, Escape and
+  scrim do not ask.
 - The Overview and SubmissionAI run as the viewer, so row-level security decides what they
   count. The indexer needs someone when the last run stopped or when no run finished in three
   hours. A run whose only failures were documents finished: `ai_runs.documents_failed` says how

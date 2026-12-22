@@ -9,6 +9,7 @@ import type { QuranKey, QuranTable } from "../../../../../../../lib/dashboard/qu
 import { tried } from "../../../../../../../lib/dashboard/refusals";
 import { useEditAccess } from "../../../../../_frame/edit-access";
 import { saveQuranText } from "../../../../../_frame/quran-actions";
+import { useUnsaved } from "../../../../../_frame/unsaved";
 
 interface WorkField {
   table: QuranTable;
@@ -35,7 +36,7 @@ type Step = { id: string; href: string } | null;
  * goes on when nothing did; Command or Control with Return does the same from a field, which the
  * button names to assistive technology. A refusal keeps the page and says which part and why. The
  * verse before is a step back at the footer's leading end. Someone who may only read has the
- * fields closed and the next verse as a plain step on, never a dead end. Leaving the tab with
+ * fields closed and the next verse as a plain step on, never a dead end. Leaving with
  * words unsaved asks first.
  */
 export function VerseWork({
@@ -77,14 +78,7 @@ export function VerseWork({
     if (edits) first.current?.focus({ preventScroll: true });
   }, [edits]);
   const changed = fields.filter((f, i) => (drafts[i] ?? "").trim() !== f.value);
-  const dirty = changed.length > 0;
-  // Closing or reloading the tab with words unsaved asks first, as the browser words it.
-  useEffect(() => {
-    if (!dirty) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [dirty]);
+  useUnsaved(changed.length > 0);
   const onward = next?.href ?? done;
   const label = changed.length
     ? next

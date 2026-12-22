@@ -41,6 +41,7 @@ import {
   useSteps,
 } from "../../_frame/compose";
 import { PeopleTable } from "../../_frame/people-table";
+import { useUnsaved } from "../../_frame/unsaved";
 import { noticePeople, saveNotice } from "./actions";
 import {
   audienceOf,
@@ -95,6 +96,14 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
   // Whether Next found the versions wrong.
   const [judged, setJudged] = useState(false);
   const [pending, start] = useTransition();
+
+  // All of it against how it opened, since a notice being rewritten has settings to lose too.
+  const now = JSON.stringify([
+    [to, [...chosen.keys()], where, min, max],
+    [title, body, link, priority, dismissible, shown, starts, ends],
+  ]);
+  const [opened] = useState(now);
+  useUnsaved(now !== opened);
 
   const people = to === "people";
   const audience = audienceOf(to, [...chosen.keys()], where, { min, max });

@@ -15,6 +15,7 @@ import {
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { Failure } from "../../../../../components/failure";
 import { tried } from "../../../../../lib/dashboard/refusals";
+import { useUnsaved } from "../../../_frame/unsaved";
 import { saveAiPrompt } from "./prompt-actions";
 
 /**
@@ -58,6 +59,7 @@ export function PromptEditor({
   const [saving, start] = useTransition();
   const { toast, show } = useToast();
   const edited = text.trim() !== inForce.trim();
+  useUnsaved(editable && edited);
   const custom = Boolean(body?.trim());
   const save = (words: string, done: string) =>
     start(async () => {

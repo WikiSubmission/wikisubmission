@@ -3,6 +3,7 @@
 import { usePathname, useSelectedLayoutSegments } from "next/navigation";
 import { createContext, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
 import { type Access, panelHref } from "../../../lib/dashboard/tools";
+import { UnsavedGuard } from "./unsaved";
 
 const DashboardPath = createContext<string | null>(null);
 const DashboardAccess = createContext<Access>({ role: null });
@@ -37,7 +38,9 @@ export function DashboardFrame({ access, children }: { access: Access; children:
   return (
     <DashboardAccess.Provider value={access}>
       <DashboardPath.Provider value={path}>
-        <div className="under-bar dashboard-frame flex flex-1 flex-col">{children}</div>
+        <UnsavedGuard>
+          <div className="under-bar dashboard-frame flex flex-1 flex-col">{children}</div>
+        </UnsavedGuard>
       </DashboardPath.Provider>
     </DashboardAccess.Provider>
   );

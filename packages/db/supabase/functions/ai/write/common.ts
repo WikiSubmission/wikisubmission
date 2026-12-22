@@ -50,6 +50,14 @@ export interface Sura {
 /** The footnote marker the translation sets after a word; the footnote itself is listed apart. */
 const MARK = /±/g;
 
+/** Each verse of the translation by its key, as a page's quotations are checked against. */
+export async function readVerses(db: Db): Promise<Map<string, string>> {
+  const verses = await everyRow((a, b) =>
+    db.from("quran_verses").select("verse_id, english").order("verse_index").range(a, b),
+  );
+  return new Map(verses.map((v) => [v.verse_id, v.english.replace(MARK, "")]));
+}
+
 /** The Quran in Dr. Khalifa's translation, sura by sura, with headings and footnotes. */
 export async function readQuran(db: Db): Promise<Sura[]> {
   const [chapters, verses, headings, footnotes] = await Promise.all([

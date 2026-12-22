@@ -92,8 +92,13 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   keeps it in `quran_overviews` under the subject's kind and title. An answer cut short or too
   poor is not kept, and the next run asks again; nor is one whose sentence credits the man
   where the work is to be credited ("In Dr. Khalifa's words", `creditsAuthor`), while a
-  sentence he is the subject of stands. An opening note about the research and a heading at
-  its head are dropped (`asAccount`). The three prompts have the page teach: an opening that
+  sentence he is the subject of stands. `pnpm db ai:write accounts`, which writes every page
+  again, also reads each quotation a verse's key follows at once against that verse
+  (`misquoted`): a draft that changes a word or leaves a sentence out with no mark is not
+  counted, and a page left with no draft is written again, three times at most in a run. A
+  quotation a footnote follows is left alone, since its words may be the work's, and the
+  library's own run does not make this check. An opening note about the research and a heading
+  at its head are dropped (`asAccount`). The three prompts have the page teach: an opening that
   ends on the subject's question, then sections that each set their verses before the reader,
   ask the one question they raise and answer it, with nothing held back since nobody can
   answer a page. `pnpm db ai:write accounts --fresh` writes every page again and leaves SQL
@@ -485,6 +490,10 @@ repository.
   draft: the first wording had every page speak of itself ("This page explains"), the second
   does not, and its quotations are word for word in the translation. A draft that credits the
   man in a sentence is written again, and a rewrite leaves a page an editor corrected.
+- 2026-12-22: The twelve themes were written first, one draft a page. Of 350 quoted stretches
+  three were not their verse's words (a word changed to fit the sentence twice, a sentence
+  left out once), so the writer now reads a quotation against the verse cited beside it and
+  writes such a page again.
 - 2026-12-18: The owner chose a voice that teaches: on a question of meaning, belief or whether
   a thing is allowed, a chat lays out the verses with the context a reader needs to think about
   them, puts questions to the reader, and says the answer once they have said something back.

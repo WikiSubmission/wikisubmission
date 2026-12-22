@@ -8,7 +8,7 @@ import { addressKey, clientKey, fromCloudflare, fromTunnel, TokenBucket } from "
 import { forgetPrompts, holdPrompts, promptsNow } from "./prompts.ts";
 import { sealHolds, sealOf } from "./seal.ts";
 import { idle } from "./serve.ts";
-import { asAccount, creditsAuthor, writeAccountAhead } from "./tasks.ts";
+import { asAccount, creditsAuthor, misquoted, writeAccountAhead } from "./tasks.ts";
 import {
   answerFromLibrary,
   askedBeforeReply,
@@ -1159,6 +1159,45 @@ Deno.test("an account that credits the man in a sentence is told from one that i
     "The name Rashad Khalifa has a gematrical value of 1230.",
   ])
     assertEquals(creditsAuthor(sound), false, sound);
+});
+
+Deno.test("a quotation before a verse's key is that verse's words", () => {
+  const verses = new Map([
+    [
+      "42:41",
+      "Certainly, those who stand up for their rights, when injustice befalls them, are not committing any error.",
+    ],
+    ["83:1", "Woe to the cheaters."],
+    ["83:2", "Who demand full measure when receiving from the people."],
+    [
+      "2:272",
+      "Any charity you give is for your own good. Any charity you give shall be for the sake of GOD. Any charity you give will be repaid to you, without the least injustice.",
+    ],
+    ["2:254", "before a day comes where there is no trade, no nepotism, and no intercession."],
+  ]);
+  const wrong = (text: string) => misquoted(text, (key) => verses.get(key));
+  // A word changed to fit the sentence, and a sentence left out with no mark.
+  assertEquals(wrong('Standing up "is not committing any error" (42:41).'), [
+    "is not committing any error",
+  ]);
+  assertEquals(
+    wrong(
+      '"Any charity you give is for your own good. Any charity you give will be repaid to you" (2:272).',
+    ).length,
+    1,
+  );
+  for (const sound of [
+    'They "are not committing any error" (42:41).',
+    // Over two verses, with the stop set before the key.
+    '"Woe to the cheaters. Who demand full measure when receiving from the people." (83:1-2)',
+    // A mark stands where words are left out.
+    '"Any charity you give is for your own good... Any charity you give will be repaid to you" (2:272).',
+    // An appendix's words, which the footnote credits.
+    'There will be "no intercession on the Day of Judgment" (2:254)¹.',
+    // Too short to prove anything, a verse not at hand, and a quotation no key follows.
+    'He calls it "not any error" (42:41), "a verse that is not here at all" (9:999), and "words of some other work" besides.',
+  ])
+    assertEquals(wrong(sound), [], sound);
 });
 
 Deno.test("an overview and an account search the library by the subject's own words", async () => {

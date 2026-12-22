@@ -2,7 +2,8 @@
 // (quran_overviews), written ahead by the best model rather than on a first visit by the fast one.
 // Each is written three times through the same path a first visit takes (answerFromLibrary: the
 // library searched, Claude free to search again and read verses), thinking harder; a sura and a
-// document are given in full beside the question. A judge reads the three and keeps one. Kept in
+// document are given in full beside the question. A draft that is cut short, credits the man or
+// misquotes a verse is not counted. A judge reads the three and keeps one. Kept in
 // .written/accounts: candidates.jsonl, chosen.jsonl, and accounts.sql from them.
 
 import type { AiSource } from "../../_shared/contract/index.ts";
@@ -10,7 +11,7 @@ import type { Db } from "../../_shared/db.ts";
 import { readSubjects } from "../../_shared/subjects.ts";
 import { isUseful } from "../overviews.ts";
 import { jsonLit, lit } from "../sql.ts";
-import { asAccount, creditsAuthor, KINDS } from "../tasks.ts";
+import { asAccount, creditsAuthor, KINDS, misquoted } from "../tasks.ts";
 import { answerFromLibrary, type Mode } from "../wikisubmission.ts";
 import {
   appendLine,
@@ -22,6 +23,7 @@ import {
   readJson,
   readLines,
   readQuran,
+  readVerses,
   Tally,
   WRITER,
   writeSql,
@@ -57,6 +59,8 @@ interface Candidate {
   text: string;
   sources: AiSource[];
   useful: boolean;
+  /** The quotations that are not their verse's words, which alone make a draft not useful. */
+  misquoted?: string[];
 }
 
 interface Choice {
@@ -67,7 +71,10 @@ interface Choice {
   reason: string;
 }
 
+const QUOTES_VERSES: readonly Kind[] = ["figure", "theme", "topic"];
 const CANDIDATES = 3;
+/** How often a page is written again in one run when its draft is not useful. */
+const TRIES = 3;
 const WIDTH = 6;
 
 /** A document's title as a reader says it: no reference after it ("One of the Great Miracles"). */
@@ -133,7 +140,11 @@ async function targets(db: Db): Promise<Target[]> {
   ];
 }
 
-async function write(target: Target, tally: Tally): Promise<Candidate> {
+async function write(
+  target: Target,
+  tally: Tally,
+  verses: Map<string, string>,
+): Promise<Candidate> {
   tally.hold();
   const written = await answerFromLibrary(
     target.question,
@@ -148,12 +159,18 @@ async function write(target: Target, tally: Tally): Promise<Candidate> {
     },
   );
   const answer = { ...written, text: asAccount(written.text) };
+  // The pages whose instructions promise a verse's own words; a summary of a document quotes
+  // the document.
+  const wrong = QUOTES_VERSES.includes(target.kind)
+    ? misquoted(answer.text, (key) => verses.get(key))
+    : [];
   return {
     kind: target.kind,
     name: target.name,
     text: answer.text,
     sources: answer.sources,
-    useful: !written.truncated && isUseful(answer) && !creditsAuthor(answer.text),
+    useful: !written.truncated && isUseful(answer) && !creditsAuthor(answer.text) && !wrong.length,
+    ...(wrong.length ? { misquoted: wrong } : {}),
   };
 }
 
@@ -235,7 +252,8 @@ export async function writeAccounts(
   // The accounts' mode takes the chat's model; here it is the best one.
   Deno.env.set("AI_MODEL", WRITER);
   const dir = await folder(fresh ? "accounts-fresh" : "accounts");
-  const all = (await targets(db)).filter((t) => kinds.includes(t.kind));
+  const [every, verses] = await Promise.all([targets(db), readVerses(db)]);
+  const all = every.filter((t) => kinds.includes(t.kind));
   const keyOf = (t: { kind: string; name: string }) => `${t.kind}:${t.name}`;
 
   if (trial) {
@@ -248,10 +266,11 @@ export async function writeAccounts(
       console.log(
         `Written under a draft of ${(await holdPromptsFor(true)).join(", ")}: not what production runs.`,
       );
-    const c = await write(target, tally);
+    const c = await write(target, tally, verses);
     console.log(
       `${c.text}\n\nsources: ${c.sources.map((s) => s.label).join(", ")}\nuseful: ${c.useful}; spent ${tally}`,
     );
+    for (const stretch of c.misquoted ?? []) console.log(`not its verse's words: "${stretch}"`);
     return;
   }
 
@@ -266,17 +285,23 @@ export async function writeAccounts(
     WIDTH,
     async (target) => {
       const mine = written.filter((c) => keyOf(c) === keyOf(target));
-      const fresh = await Promise.all(
-        // Only useful drafts count: one not useful is written again, so a run of one draft a page
-        // never leaves a page with none.
-        Array.from({ length: Math.max(0, wanted - mine.filter((c) => c.useful).length) }, () =>
-          write(target, tally),
-        ),
-      );
-      for (const c of fresh) {
-        mine.push(c);
-        written.push(c);
-        await appendLine(candidatesFile, c);
+      // Only useful drafts count: a page left with none is written again, a few times in this
+      // run and by the next one after that, so a run of one draft a page never keeps a poor page.
+      for (let round = 0; round < TRIES; round++) {
+        const useful = mine.filter((c) => c.useful).length;
+        // After the first round only a page with no useful draft at all is written again.
+        const lacking = round ? Number(!useful) : Math.max(0, wanted - useful);
+        if (!lacking) break;
+        const fresh = await Promise.all(
+          Array.from({ length: lacking }, () => write(target, tally, verses)),
+        );
+        for (const c of fresh) {
+          mine.push(c);
+          written.push(c);
+          await appendLine(candidatesFile, c);
+          if (c.misquoted?.length)
+            console.log(`${target.label}: a draft misquotes "${c.misquoted[0]}"; written again`);
+        }
       }
       const drafts = mine.filter((c) => c.useful);
       if (!drafts.length) throw new Error("no useful draft");

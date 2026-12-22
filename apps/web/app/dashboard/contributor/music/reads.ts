@@ -34,7 +34,8 @@ const address = (path: string | null | undefined) =>
   path ? musicUrl(supabaseEnv().url, path) : null;
 
 /** The line drawing a sound is known by; the database keeps to the kinds and tones there are. */
-type Drawing = { kind: GeometryKind; tone: GeometryTone };
+/** A sound's own drawing, its pattern and its color. */
+export type Drawing = { kind: GeometryKind; tone: GeometryTone };
 const drawingOf = (sound: { pattern: string; tone: string } | null | undefined) =>
   sound ? ({ kind: sound.pattern, tone: sound.tone } as Drawing) : undefined;
 

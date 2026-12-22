@@ -5,7 +5,7 @@
 
 import { isUuid } from "@ws/db";
 import { slug } from "@ws/db/contract";
-import { geometryFor } from "@ws/ui";
+import { GEOMETRY_KINDS, GEOMETRY_TONES, geometryFor } from "@ws/ui";
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
@@ -26,6 +26,7 @@ import {
   tempoIn,
   wordsOf,
 } from "./music";
+import type { Drawing } from "./reads";
 
 type Why = string | null;
 type Made<T> = T | { error: string };
@@ -567,6 +568,14 @@ export async function setSound(id: string, fact: string, value: string): Promise
     return NOT_SAVED_SHORT;
   const patch = SOUND_FACTS[fact]?.(value) ?? NOT_SAVED_SHORT;
   return typeof patch === "string" ? patch : saved("save_music_sound", id, patch);
+}
+
+/** The drawing a sound is known by. */
+export async function setSoundDrawing(id: string, { kind, tone }: Drawing): Promise<Why> {
+  await gate();
+  if (!isUuid(id) || !GEOMETRY_KINDS.includes(kind) || !GEOMETRY_TONES.includes(tone))
+    return NOT_SAVED_SHORT;
+  return saved("save_music_sound", id, { pattern: kind, tone });
 }
 
 /** A sound drafted again from its inspiration and its samples, for a note, and two samples of it. */

@@ -396,15 +396,20 @@ export function FlowText({
   );
 }
 
-/** The page's picture, pressed to change it, with the pencil every editable part carries. */
+/**
+ * The page's picture, pressed to change it, with the pencil every editable part carries, or the
+ * glyph of what pressing does at once.
+ */
 export function FlowPicture({
   label,
   open,
+  glyph = <EditGlyph />,
   onPress,
   children,
 }: {
   /** What pressing does: "Change the cover". */
   label: string;
+  glyph?: ReactNode;
   /** Whether what it opens is open, where it opens something on the page. */
   open?: boolean | undefined;
   onPress: () => void;
@@ -426,7 +431,7 @@ export function FlowPicture({
         className="bar-float absolute end-sm bottom-sm inline-flex size-hit-sm items-center justify-center rounded-pill"
       >
         <LiquidGlass />
-        <EditGlyph />
+        {glyph}
       </span>
     </button>
   );

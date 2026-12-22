@@ -193,7 +193,7 @@ joins them is `_frame/flow/`, which knows nothing of music:
 - `FlowWords` draws the sentence. A `FlowWord` has a `key`, its `text`, its `choices` or its `ask`
   or both, and `save`. A choice with a `picture` makes the choices tiles. `opens` instead opens a
   part of the page where the word is changed together with others.
-- `FlowHead` is the picture (`FlowPicture`), the name (`FlowName`), the sentence and at most two
+- `FlowHead` is the picture (`FlowPicture`, whose `glyph` says what a press does at once), the name (`FlowName`), the sentence and at most two
   acts. `FlowText` is a passage edited in place, `FlowPart` a heading over anything else,
   `FlowPublic` the way to the public page.
 - `FlowProgress` is something being made: what is being done now, for how long, and its `Stages`.

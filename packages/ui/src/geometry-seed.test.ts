@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { GEOMETRY_FLIPS, GEOMETRY_KINDS, GEOMETRY_TONES, geometryFor } from "./geometry-seed.ts";
+import {
+  GEOMETRY_FLIPS,
+  GEOMETRY_KINDS,
+  GEOMETRY_TONES,
+  geometryFor,
+  otherGeometry,
+} from "./geometry-seed.ts";
 
 describe("geometryFor", () => {
   // Pinned: every account, member card and tile takes its look from this, so a change to the
@@ -20,6 +26,20 @@ describe("geometryFor", () => {
       assert.ok(GEOMETRY_KINDS.includes(pick.kind), seed);
       assert.ok(GEOMETRY_TONES.includes(pick.tone), seed);
       assert.ok(pick.flip >= 0 && pick.flip < GEOMETRY_FLIPS.length, seed);
+    }
+  });
+});
+
+describe("otherGeometry", () => {
+  it("never gives back the pattern or the tone that stands", () => {
+    for (const kind of GEOMETRY_KINDS) {
+      for (const tone of GEOMETRY_TONES) {
+        for (const at of [0, 0.5, 0.999]) {
+          const next = otherGeometry({ kind, tone }, () => at);
+          assert.ok(GEOMETRY_KINDS.includes(next.kind) && next.kind !== kind);
+          assert.ok(GEOMETRY_TONES.includes(next.tone) && next.tone !== tone);
+        }
+      }
     }
   });
 });

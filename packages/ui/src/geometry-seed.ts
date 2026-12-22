@@ -26,3 +26,15 @@ export function geometryFor(seed: string) {
     flip: (h >>> 16) % GEOMETRY_FLIPS.length,
   };
 }
+
+/** Another pattern and tone at random, both unlike the ones that stand, so a shuffle always shows. */
+export function otherGeometry(
+  { kind, tone }: { kind: GeometryKind; tone: GeometryTone },
+  random: () => number = Math.random,
+) {
+  const other = <T>(all: readonly T[], now: T) => {
+    const rest = all.filter((one) => one !== now);
+    return rest[Math.floor(random() * rest.length)] ?? now;
+  };
+  return { kind: other(GEOMETRY_KINDS, kind), tone: other(GEOMETRY_TONES, tone) };
+}

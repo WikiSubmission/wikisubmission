@@ -1,13 +1,24 @@
 "use client";
 
-import { Artwork, ButtonLink, Card, Chip, HStack, Text, Waveform } from "@ws/ui";
-import { useRef, useState } from "react";
+import {
+  Artwork,
+  ButtonLink,
+  Card,
+  Chip,
+  HStack,
+  otherGeometry,
+  ShuffleGlyph,
+  Text,
+  Waveform,
+} from "@ws/ui";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import {
   Flow,
   FlowBody,
   FlowHead,
   FlowName,
   FlowPart,
+  FlowPicture,
   FlowProgress,
   FlowText,
   type FlowWord,
@@ -22,10 +33,11 @@ import {
   moreSamples,
   removeSound,
   setSound,
+  setSoundDrawing,
 } from "./actions";
 import { musicHome, trackIn } from "./links";
 import { failedOf, isLive, isRunning, type Month, makingOf, stagesOf, TAKES_BUCKET } from "./music";
-import type { SoundRecord, TrackLine } from "./reads";
+import type { Drawing, SoundRecord, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
 import { TakeWave } from "./wave";
@@ -64,11 +76,7 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
     <Flow line={line} live={live || tracks.some((t) => t.drawn)}>
       <FlowBody>
         <FlowHead
-          picture={
-            <Making on={sound.jobs.some(isRunning)}>
-              <Artwork seed={sound.id} size="fill" drawing={sound.drawing} />
-            </Making>
-          }
+          picture={<Cover sound={sound} />}
           name={<FlowName label="Name" value={sound.name} save={set("name")} />}
           parts={[
             "Inspired by ",
@@ -141,6 +149,31 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
         )}
       </FlowBody>
     </Flow>
+  );
+}
+
+/** Its drawing, pressed for another at random, which its tracks without a cover take too. */
+function Cover({ sound }: { sound: SoundRecord }) {
+  const { run } = useFlow();
+  const [, start] = useTransition();
+  const [drawing, show] = useOptimistic<Drawing>(sound.drawing);
+  const change = (next: Drawing) =>
+    start(async () => {
+      show(next);
+      await run(setSoundDrawing(sound.id, next), "New cover", () =>
+        setSoundDrawing(sound.id, drawing),
+      );
+    });
+  return (
+    <FlowPicture
+      label="Shuffle the cover"
+      glyph={<ShuffleGlyph />}
+      onPress={() => change(otherGeometry(drawing))}
+    >
+      <Making on={sound.jobs.some(isRunning)}>
+        <Artwork seed={sound.id} size="fill" drawing={drawing} />
+      </Making>
+    </FlowPicture>
   );
 }
 

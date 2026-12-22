@@ -53,6 +53,7 @@ export {
   type GeometryKind,
   type GeometryTone,
   geometryFor,
+  otherGeometry,
 } from "./geometry-seed.ts";
 export { useGlance } from "./glance.ts";
 export { GlassLight } from "./glass-light.tsx";

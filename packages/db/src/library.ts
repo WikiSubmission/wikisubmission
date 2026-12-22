@@ -153,30 +153,41 @@ export async function libraryGapCounts(
   total: Record<LibraryGap, number>;
   byShelf: Record<LibraryGap, Record<string, number>>;
 }> {
-  const read = db
-    .from("library_catalog")
-    .select("shelf_id,hosted,linked,author,description,ai_allowed,attention")
-    .limit(5000);
-  const { data, error } = await matchingTerms(read, query);
-  if (error) throw error;
+  // PostgREST caps each response. Count every page in a stable order.
+  const read = (from: number) =>
+    matchingTerms(
+      db
+        .from("library_catalog")
+        .select("shelf_id,hosted,linked,author,description,ai_allowed,attention")
+        .order("id")
+        .range(from, from + 999),
+      query,
+    );
   const gaps = Object.keys(LIBRARY_GAPS) as LibraryGap[];
   const total = Object.fromEntries(gaps.map((g) => [g, 0])) as Record<LibraryGap, number>;
   const byShelf = Object.fromEntries(gaps.map((g) => [g, {}])) as Record<
     LibraryGap,
     Record<string, number>
   >;
-  const lacks = (r: NonNullable<typeof data>[number]): LibraryGap[] => [
+  const lacks = (
+    r: NonNullable<Awaited<ReturnType<typeof read>>["data"]>[number],
+  ): LibraryGap[] => [
     ...(!r.hosted?.length && r.linked?.some((k) => HOSTABLE.includes(k)) ? ["file" as const] : []),
     ...(!r.author ? ["credit" as const] : []),
     ...(!r.description ? ["description" as const] : []),
     ...(r.ai_allowed === false ? ["ai" as const] : []),
     ...(r.attention ? ["check" as const] : []),
   ];
-  for (const r of data ?? [])
-    for (const gap of lacks(r)) {
-      total[gap] += 1;
-      if (r.shelf_id) byShelf[gap][r.shelf_id] = (byShelf[gap][r.shelf_id] ?? 0) + 1;
-    }
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await read(from);
+    if (error) throw error;
+    for (const r of data ?? [])
+      for (const gap of lacks(r)) {
+        total[gap] += 1;
+        if (r.shelf_id) byShelf[gap][r.shelf_id] = (byShelf[gap][r.shelf_id] ?? 0) + 1;
+      }
+    if (!data || data.length < 1000) break;
+  }
   return { total, byShelf };
 }
 
@@ -257,7 +268,7 @@ export type LibraryGap = keyof typeof LIBRARY_GAPS;
 
 /** A gap the address names, or none. */
 export const libraryGap = (raw: string | undefined): LibraryGap | undefined =>
-  raw && raw in LIBRARY_GAPS ? (raw as LibraryGap) : undefined;
+  raw && Object.hasOwn(LIBRARY_GAPS, raw) ? (raw as LibraryGap) : undefined;
 
 async function libraryTiles(db: WsClient, rows: LibraryEntry[]) {
   const extras = await libraryExtras(db, rows);
@@ -286,7 +297,7 @@ export async function recentLibrary(db: WsClient, shelves: string[], limit: numb
 export async function libraryEntries(
   db: WsClient,
   options: {
-    shelf: string;
+    shelf: string | string[];
     sort?: string | undefined;
     query?: string | undefined;
     /** Works of one kind alone (`LIBRARY_FORMATS`). */
@@ -303,8 +314,11 @@ export async function libraryEntries(
 ) {
   const limit = Math.max(1, Math.min(options.limit ?? 50, 100));
   const page = Math.max(1, Math.floor(options.page ?? 1));
+  const catalog = db.from("library_catalog").select("*");
   let query = matchingTerms(
-    db.from("library_catalog").select("*").eq("shelf_id", options.shelf),
+    typeof options.shelf === "string"
+      ? catalog.eq("shelf_id", options.shelf)
+      : catalog.in("shelf_id", options.shelf),
     options.query,
   );
   if (options.kind) query = query.eq("format", options.kind);

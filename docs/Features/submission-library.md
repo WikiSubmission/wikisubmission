@@ -64,17 +64,18 @@ retrieval. The app's Library is in `WorkArticle.swift` and its neighbors (`ios-a
 
 ### Works, in the dashboard
 
-Works is one search over titles and credits, the sections as a segmented choice with counts, the
-section's series as chips with counts, and the shelf's works as a table in the shelf's order, a
-page at a time. Each row ends with a glyph that says what is hosted (a check) or that the work
-is a link only (a globe), together with any exception on it.
+Works opens on the whole Library, ordered by title. Search matches titles and credits.
+Choose a section to include all its series, then a series to work on one shelf in its saved
+order. A contributor can also sort by title or publication date without changing that order.
+Clear filters keeps the words and chosen sort. Each row shows the credit, shelf when relevant,
+publication date and source, including links without a hosted copy and works without a source.
+The Listed switch stays available to editors. On a phone the details wrap below the title.
 
-Needs attention is a row of chips at the head (`LIBRARY_GAPS`, `?gap=`): No file (a PDF or a
-recording linked elsewhere with no copy hosted here), Not credited, No description, Not in AI
-(offered to an admin alone) and Check (marked by an import), each with how many works lack it
-among those the search finds (`libraryGapCounts`). One chosen at a time turns every count below
-into a count of those works and opens on the first section and shelf that hold one. A gap no
-work has is not offered.
+Review chips (`LIBRARY_GAPS`, `?gap=`) count works in the current search and shelf scope.
+No file means a PDF or recording linked elsewhere with no copy here. The other choices are
+Not credited, No description, Not in AI (admins) and Check (marked by an import).
+One choice narrows the section and series counts. A selected empty shelf stays open.
+Drag handles appear only in the saved custom order on a single unfiltered shelf.
 
 Add a work is four steps on the composer's parts: Work, Details, Source and Review. It takes the
 shelf, title, kind (starting as the shelf's usual kind), a credit and its role, date, about, a
@@ -101,7 +102,8 @@ the backup (`hostLink`). A link without a hosted twin offers Host a copy here. A
 carries at most 95 MB and an upload 100 MB, the most the edge lets one request carry; a larger
 file and a YouTube recording are hosted from the command line.
 
-Shelves lists each section with its series, their order and counts, the topics and the authors.
+Shelves opens on Sections. A work count opens that shelf in Works. Topics and Authors
+have separate searchable tables under the same picker. The toolbar adds the kind in view.
 Sections and series are dragged into place (`reorder_library_shelves`, one run of siblings at a
 time). In a shelf's custom order the Works list shows a grip on each row and the works are
 dragged into place a page at a time (`reorder_library_works`). A shelf's sheet changes its name,

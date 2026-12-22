@@ -105,8 +105,9 @@ stale sheet cannot change a different text. Contributors write and correct state
 evidence and file topics. Permissions follow `has_role` and the Library's policies. Prompts,
 models and budgets stay under Developer > AI.
 
-The Positions tool lists topics with proposed or unresolved work first. A topic's sheet shows
-each statement beside its quote, author, location and the way to open the original.
+The Positions tool opens on proposed statements when any are waiting. Search lists matching
+statements newest first. By topic groups the matches without losing the words or review state.
+The list can switch topics directly. No topic shows unfiled statements. A statement opens its sheet with the supporting evidence.
 
 A topic's public page (`/topics`, and the Quran page's Explore by topic row) shows every
 approved position a reader may see: one from a listed, public work whose quote the text still

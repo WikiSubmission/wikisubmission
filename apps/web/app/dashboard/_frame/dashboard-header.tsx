@@ -11,7 +11,7 @@ export const sectionIntro: Record<TabId, string> = {
   "app-activity": "See how guests and signed-in readers use the iOS and Android apps.",
   members: "Find registered accounts and review roles and permissions.",
   requests: "Review edit requests and suggestions from readers.",
-  library: "Browse works, organize shelves and review topics.",
+  library: "Find works, organize shelves and review statements from the Library.",
   quran: "Check translation progress and manage recitations.",
   music: "Browse tracks, artists and genres, and see which recordings are ready to publish.",
   writers: "Review writing assignments and recent activity.",

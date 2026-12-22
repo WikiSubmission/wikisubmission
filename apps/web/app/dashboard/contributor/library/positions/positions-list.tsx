@@ -9,17 +9,18 @@ import {
   Pill,
   Segmented,
   SegmentedItem,
+  Select,
   Table,
   TableRow,
   Text,
   VStack,
 } from "@ws/ui";
-import { useRouter } from "next/navigation";
-import { LibrarySearch } from "../../../../../components/library-search";
+
 import { toolById } from "../../../../../lib/dashboard/tools";
 import { count } from "../../../../../lib/format";
 import { type Order, ranked, useOrder } from "../../../_frame/use-order";
 import { positionHref } from "../links";
+import { useListSearch } from "../list-search";
 import {
   type PositionRow,
   type PositionsFilters,
@@ -132,23 +133,22 @@ export function PositionsList({
   filters: PositionsFilters;
   page: PositionsPage;
 }) {
-  const router = useRouter();
-  const { state, topic, q, scope } = page;
-  const listing = !!(topic || q || scope);
+  const { state, topic, q, scope, listing } = page;
+  const { search, words, navigate } = useListSearch(q, (words) =>
+    boardHref(filters, { q: words, state }),
+  );
+  const choices = { ...filters, q: words, state };
+  const byTopic = boardHref(choices, { topic: words ? "topics" : undefined });
   const lower = STATE_LABELS[state].toLowerCase();
   return (
     <VStack spacing="lg">
       <VStack spacing="md">
-        <LibrarySearch
-          path={toolById("library-positions").href}
-          filters={{ ...filters, page: undefined }}
-          placeholder="Words of a statement"
-        />
+        {search("Find a statement")}
         <Segmented aria-label="State" size="large" className="self-start">
           {STATES.map((s) => (
             <SegmentedItem
               key={s}
-              href={boardHref(filters, { state: s })}
+              href={boardHref(choices, { state: s })}
               scroll={false}
               selected={s === state}
               count={count(page.totals[s])}
@@ -157,37 +157,45 @@ export function PositionsList({
             </SegmentedItem>
           ))}
         </Segmented>
-        {/* Three ways into the positions of a state: by topic (the table beneath, the way the
-          board opens), every one newest first, and the ones filed under no topic yet, which
-          nothing listed before. */}
-        <ChipGroup label="Show" visibleLabel scroll>
-          <ChipLink href={boardHref(filters, { topic: undefined })} selected={!topic && !scope}>
-            By topic
-          </ChipLink>
-          <ChipLink href={boardHref(filters, { topic: "all" })} selected={scope === "all"}>
-            Newest first
-          </ChipLink>
-          {page.unfiled || scope === "none" ? (
-            <ChipLink href={boardHref(filters, { topic: "none" })} selected={scope === "none"}>
-              No topic
-              <Text as="span" font="label-sm" color="secondary" className="ms-xs tabular-nums">
-                {count(page.unfiled)}
-              </Text>
+        <HStack wrap spacing="sm">
+          <ChipGroup label="Show statements">
+            <ChipLink href={byTopic} selected={!listing}>
+              By topic
             </ChipLink>
-          ) : null}
-          {topic ? (
             <ChipLink
-              href={boardHref(filters, { topic: topic.id })}
-              selected
-              onDismiss={() =>
-                router.push(boardHref(filters, { topic: undefined }), { scroll: false })
-              }
-              dismissLabel={`Let go of ${topic.title}`}
+              href={boardHref(choices, { topic: topic?.id ?? "all" })}
+              selected={listing && scope !== "none"}
             >
-              {topic.title}
+              Newest first
             </ChipLink>
+            {page.unfiled || scope === "none" ? (
+              <ChipLink href={boardHref(choices, { topic: "none" })} selected={scope === "none"}>
+                No topic
+                <Text as="span" font="label-sm" color="secondary" className="ms-xs tabular-nums">
+                  {count(page.unfiled)}
+                </Text>
+              </ChipLink>
+            ) : null}
+          </ChipGroup>
+          {listing && scope !== "none" && (page.topics.length || topic) ? (
+            <Select
+              className="min-w-0"
+              aria-label="Filter statements by topic"
+              value={topic?.id ?? scope ?? "all"}
+              onChange={(e) => navigate(boardHref(choices, { topic: e.currentTarget.value }))}
+            >
+              <option value="all">All topics</option>
+              {topic && !page.topics.some((t) => t.id === topic.id) ? (
+                <option value={topic.id}>{topic.title} (0)</option>
+              ) : null}
+              {page.topics.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title} ({count(t.positions)})
+                </option>
+              ))}
+            </Select>
           ) : null}
-        </ChipGroup>
+        </HStack>
       </VStack>
       {listing ? (
         page.rows.length ? (
@@ -236,10 +244,12 @@ export function PositionsList({
         <TopicsTable
           topics={page.topics}
           header={STATE_LABELS[state]}
-          href={(id) => boardHref(filters, { topic: id })}
+          href={(id) => boardHref(choices, { topic: id })}
         />
       ) : (
-        <EmptyState>{`Nothing ${lower} yet.`}</EmptyState>
+        <EmptyState>
+          {q ? "No topics contain matching statements." : `Nothing ${lower} yet.`}
+        </EmptyState>
       )}
     </VStack>
   );

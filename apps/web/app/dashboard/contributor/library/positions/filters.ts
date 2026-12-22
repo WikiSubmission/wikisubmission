@@ -2,7 +2,7 @@ import type { Row, WsClient } from "@ws/db";
 
 /**
  * What the Positions board reads from its address: the words, the state, the topic (a topic's
- * id, or `all` for every position in the state, or `none` for the ones under no topic), the page.
+ * id, `topics` to group a search, `all` for every position in the state, or `none` for the ones under no topic), the page.
  */
 export type PositionsFilters = {
   q?: string;
@@ -81,7 +81,8 @@ export async function positionsPage(db: WsClient, filters: PositionsFilters) {
   const scope = filters.topic === "all" || filters.topic === "none" ? filters.topic : null;
   let rows: PositionRow[] = [];
   let more = false;
-  if (topic || q || scope) {
+  const listing = !!(topic || scope || (q && filters.topic !== "topics"));
+  if (listing) {
     const columns = "id,statement,voice,state,work_id,created_at,library_works(title)";
     const from = (page - 1) * PAGE_SIZE;
     const to = page * PAGE_SIZE;
@@ -151,6 +152,7 @@ export async function positionsPage(db: WsClient, filters: PositionsFilters) {
     state,
     q,
     page,
+    listing,
     totals,
     topic,
     scope,

@@ -5,6 +5,7 @@ import { ChevronGlyph, HStack, NavLink, Table, TableRow, Text, VStack } from "@w
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Failure } from "../../../../../components/failure";
+import { toolById } from "../../../../../lib/dashboard/tools";
 import { count } from "../../../../../lib/format";
 import { useDragOrder } from "../../../_frame/drag-order";
 import { useEditAccess } from "../../../_frame/edit-access";
@@ -47,9 +48,14 @@ function SeriesTable({
         label={section.title}
         columns={[
           ...(draggable ? [{ key: "grip", header: "", kind: "control" as const }] : []),
-          { key: "title", header: section.series.length ? "Series" : "Shelf", name: true },
+          {
+            key: "title",
+            header: section.series.length ? "Series" : "Shelf",
+            name: true,
+            wrap: true,
+          },
           { key: "sort", header: "Order", size: "fit", wide: true },
-          { key: "works", header: "Works", kind: "mono", alignment: "trailing" },
+          { key: "works", header: "Works", kind: "control", alignment: "trailing" },
         ]}
       >
         {order.ordered.map((shelf) => (
@@ -66,7 +72,17 @@ function SeriesTable({
               ...(draggable ? { grip: order.grip(shelf) } : {}),
               title: shelf.title,
               sort: SORT_LABELS[shelf.sort] ?? shelf.sort,
-              works: count(counts[shelf.id] ?? 0),
+              works: (
+                <NavLink
+                  aria-label={`View works on ${shelf.title}`}
+                  font="subhead"
+                  className="gap-xs tabular-nums"
+                  href={`${toolById("library-works").href}?${new URLSearchParams({ section: section.slug, ...(shelf.id !== section.id ? { shelf: shelf.slug } : {}) })}`}
+                >
+                  {count(counts[shelf.id] ?? 0)}
+                  <ChevronGlyph aria-hidden color="secondary" />
+                </NavLink>
+              ),
             }}
           />
         ))}

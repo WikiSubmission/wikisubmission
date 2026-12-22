@@ -134,7 +134,7 @@ function settingsIn(asked: Settings): Settings | { error: string } {
   const sung = words(asked.words, 4000, null);
   if (typeof sung !== "string") return sung;
   const { seconds, takes } = asked;
-  if (!Number.isInteger(seconds) || seconds < 30 || seconds > 600)
+  if (seconds !== null && (!Number.isInteger(seconds) || seconds < 30 || seconds > 600))
     return { error: "From 30 seconds to 10 minutes." };
   if (!Number.isInteger(takes) || takes < 1 || takes > 4) return { error: "One to four takes." };
   return {
@@ -147,8 +147,9 @@ function settingsIn(asked: Settings): Settings | { error: string } {
 }
 
 /**
- * Tracks asked for in the Line, one a line, in the sound chosen or the one each names, and made as
- * they are set. A title or words alone are enough to say what one track is.
+ * Tracks asked for in the Line, one a line, in the sound chosen or, with none, as the line alone
+ * says, and made as they are set. The prompt leads and a title only names; words
+ * alone are enough to say what one track is.
  */
 export async function startTracks(
   typed: unknown,
@@ -159,11 +160,10 @@ export async function startTracks(
   if (typeof typed !== "string" || (sound !== null && !isUuid(sound)))
     return { error: NOT_SAVED_SHORT };
   const db = await authClient();
-  const { data: sounds } = await db.from("music_sounds").select("id, name");
   const set = settingsIn(asked);
   if ("error" in set) return set;
-  const alone = set.title || set.words.split("\n")[0] || "";
-  const { lines, error } = saidIn(typed.trim() ? typed : alone, sounds ?? []);
+  const alone = set.words.split("\n")[0] ?? "";
+  const { lines, error } = saidIn(typed.trim() ? typed : alone);
   if (error) return { error };
   if (!lines.length) return { error: "Say what it should be." };
   const by = await ourselves();
@@ -178,13 +178,11 @@ export async function startTracks(
       p_slug: slug(title) || "track",
       p_named: one && set.title !== "",
       p_artist: by.id,
-      ...(sound || line.sound
-        ? { p_sound: (sound as string | null) ?? (line.sound as string) }
-        : {}),
+      ...(sound ? { p_sound: sound as string } : {}),
       ...(line.passage ? { p_from: line.passage.from, p_to: line.passage.to } : {}),
       p_sung: set.sung,
       p_words: one ? set.words : "",
-      p_seconds: set.seconds,
+      ...(set.seconds === null ? {} : { p_seconds: set.seconds }),
       p_takes: set.takes,
     });
     const failed = ended(started.error);
@@ -449,10 +447,10 @@ export async function remake(
   const stands =
     score !== null &&
     !note &&
-    (asked.sound ?? piece.sound_id) === piece.sound_id &&
+    asked.sound === piece.sound_id &&
     (!verses || (verses.from === piece.passage_from && verses.to === piece.passage_to)) &&
     set.sung === (was !== "") &&
-    set.seconds === score.sections.reduce((all, s) => all + s.seconds, 0);
+    (set.seconds === null || set.seconds === score.sections.reduce((all, s) => all + s.seconds, 0));
   const kept = !stands
     ? null
     : set.words === was
@@ -461,7 +459,7 @@ export async function remake(
         ? singing(score, set.words)
         : null;
   const failed = await savePiece(track, {
-    ...(asked.sound ? { sound_id: asked.sound } : {}),
+    sound_id: asked.sound,
     ...(verses ? { passage_from: verses.from, passage_to: verses.to } : {}),
     sung: set.sung,
     // The score's own words left as they are were not given by anyone to be held to.

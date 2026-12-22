@@ -24,50 +24,41 @@ import {
   wordsOf,
 } from "./music.ts";
 
-const SOUNDS = [
-  { id: "d", name: "Deep desert" },
-  { id: "s", name: "Still water" },
-];
-
-test("a line gives up its verses, its sound by name, and whether it is sung", () => {
-  const [line] = saidIn("12:4-20 the well, in deep desert, instrumental", SOUNDS).lines;
+test("a line gives up its verses and whether it is sung, and never picks a sound", () => {
+  const [line] = saidIn("12:4-20 the well, in deep desert, instrumental").lines;
   assert.deepEqual(line, {
     said: "12:4-20 the well, in deep desert, instrumental",
     title: "The well",
-    sound: "d",
     passage: { from: "12:4", to: "12:20", shown: "12:4-20" },
     sung: false,
   });
-  const [song] = saidIn("a song about gratitude before asking", SOUNDS).lines;
+  const [song] = saidIn("a song about gratitude before asking").lines;
   assert.equal(song?.title, "Gratitude before asking");
   assert.equal(song?.sung, true);
-  assert.equal(song?.sound, null);
-  assert.equal(saidIn("Still like the hour before dawn", SOUNDS).lines[0]?.sung, null);
+  assert.equal(saidIn("Still like the hour before dawn").lines[0]?.sung, null);
   assert.equal(
-    saidIn("a steady beat for a long walk", SOUNDS).lines[0]?.title,
+    saidIn("a steady beat for a long walk").lines[0]?.title,
     "A steady beat for a long walk",
   );
-  assert.equal(saidIn('"God alone"', SOUNDS).lines[0]?.title, "God alone");
+  assert.equal(saidIn('"God alone"').lines[0]?.title, "God alone");
   assert.equal(
-    saidIn("one two three four five six for the seventh", SOUNDS).lines[0]?.title,
+    saidIn("one two three four five six for the seventh").lines[0]?.title,
     "One two three four five six",
   );
 });
 
 test("each line is a track, and verses that are not there are said", () => {
-  assert.equal(saidIn("Dawn\n\nRain", SOUNDS).lines.length, 2);
-  assert.equal(saidIn("1:9 past the end", SOUNDS).error, "1:9 is not in the Quran.");
-  assert.equal(saidIn("55:1", SOUNDS).lines[0]?.title, "Sura 55:1");
-  assert.match(saidIn("a\n".repeat(21), SOUNDS).error ?? "", /At most 20/);
+  assert.equal(saidIn("Dawn\n\nRain").lines.length, 2);
+  assert.equal(saidIn("1:9 past the end").error, "1:9 is not in the Quran.");
+  assert.equal(saidIn("55:1").lines[0]?.title, "Sura 55:1");
+  assert.match(saidIn("a\n".repeat(21)).error ?? "", /At most 20/);
 });
 
 test("the Line says only what the words settle", () => {
-  assert.equal(heardAs("", SOUNDS, null), "");
-  assert.equal(heardAs("the hour before dawn", SOUNDS, null), "");
-  assert.equal(heardAs("12:4-20 in still water", SOUNDS, null), "Sura 12:4-20, Still water");
-  // A sound that is pressed shows itself.
-  assert.equal(heardAs("12:4-20", SOUNDS, "s"), "Sura 12:4-20");
-  assert.equal(heardAs("Dawn\nRain", SOUNDS, "s"), "2 tracks, Still water");
+  assert.equal(heardAs(""), "");
+  assert.equal(heardAs("the hour before dawn, by still water"), "");
+  assert.equal(heardAs("12:4-20 in still water"), "Sura 12:4-20");
+  assert.equal(heardAs("Dawn\nRain"), "2 tracks");
 });
 
 test("a length that is not among those offered is offered too", () => {

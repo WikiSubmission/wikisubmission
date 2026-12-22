@@ -3,6 +3,7 @@
 import {
   Button,
   Card,
+  ComposeGlyph,
   Geometry,
   HStack,
   PickTile,
@@ -10,15 +11,19 @@ import {
   Setup,
   SetupChoice,
   SetupText,
+  Unfold,
   VStack,
 } from "@ws/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useFlow } from "../../_frame/flow";
 import { remake } from "./actions";
-import { lengthsWith, passageOf, type Settings } from "./music";
+import { FREESTYLE, lengthsWith, passageOf, type Settings } from "./music";
 import type { Piece, SoundLine, Take, TrackRecord } from "./reads";
 
-/** The sounds, chosen by their drawings; `children` is the way to add one. */
+/**
+ * Freestyle, which is the line alone and stands until a sound is chosen, then the sounds by their
+ * drawings; `children` is the way to add one.
+ */
 export function SoundPicks({
   sounds,
   value,
@@ -26,12 +31,24 @@ export function SoundPicks({
   children,
 }: {
   sounds: SoundLine[];
-  value: string | null;
-  onChange: (id: string) => void;
+  /** The sound chosen, null for Freestyle; undefined while neither is, as one is being added. */
+  value: string | null | undefined;
+  onChange: (id: string | null) => void;
   children?: ReactNode;
 }) {
   return (
     <PickTiles label="Sound">
+      <PickTile
+        label={FREESTYLE}
+        picture={
+          <span className="flex size-full items-center justify-center bg-fill-2">
+            <ComposeGlyph color="primary" aria-hidden />
+          </span>
+        }
+        selected={value === null}
+        standing
+        onSelect={() => onChange(null)}
+      />
       {sounds.map((s) => (
         <PickTile
           key={s.id}
@@ -79,14 +96,14 @@ export function MakeSettings({
   return (
     <Setup label="How it is made">
       {children}
-      {title && !many ? (
+      <Unfold open={title && !many}>
         <SetupText
           label="Title"
           value={value.title}
           onChange={(v) => onChange({ title: v })}
-          placeholder="Named for you"
+          placeholder="Named from the prompt"
         />
-      ) : null}
+      </Unfold>
       {mayBeSung ? (
         <SetupChoice
           label="Voice"
@@ -95,7 +112,7 @@ export function MakeSettings({
           onChange={(v) => onChange({ sung: v === "sung" })}
         />
       ) : null}
-      {mayBeSung && value.sung && !many ? (
+      <Unfold open={mayBeSung && value.sung && !many}>
         <SetupText
           label="Words"
           lines
@@ -103,12 +120,12 @@ export function MakeSettings({
           onChange={(v) => onChange({ words: v })}
           placeholder="Written for you, or type exactly what to sing"
         />
-      ) : null}
-      <SetupChoice
+      </Unfold>
+      <SetupChoice<number | "auto">
         label="Minutes"
-        value={value.seconds}
-        options={lengthsWith(value.seconds)}
-        onChange={(seconds) => onChange({ seconds })}
+        value={value.seconds ?? "auto"}
+        options={[{ value: "auto", label: "Auto" }, ...lengthsWith(value.seconds)]}
+        onChange={(v) => onChange({ seconds: v === "auto" ? null : v })}
       />
       <SetupChoice
         label="Takes"
@@ -152,7 +169,9 @@ export function EditTake({
     title: "",
     sung: take ? take.words !== "" : piece.sung === true,
     words: take?.words || piece.given,
-    seconds: take ? take.parts.reduce((all, p) => all + p.seconds, 0) : (piece.seconds ?? 180),
+    // One left to the piece stays so; a length someone set is the take's own.
+    seconds:
+      piece.seconds && take ? take.parts.reduce((all, p) => all + p.seconds, 0) : piece.seconds,
     takes: 1,
   });
   return (
@@ -160,6 +179,7 @@ export function EditTake({
       <form
         ref={form}
         aria-label="Make another take"
+        className="enter"
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;

@@ -1,6 +1,19 @@
 "use client";
 
-import { Artwork, Avatar, Button, ChipLink, HStack, Line, MediaTile, PickAdd, Shelf } from "@ws/ui";
+import {
+  Artwork,
+  Avatar,
+  Button,
+  ChipLink,
+  GlyphButton,
+  HStack,
+  Line,
+  MediaTile,
+  PickAdd,
+  Shelf,
+  TrashGlyph,
+  Unfold,
+} from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
@@ -13,6 +26,7 @@ import {
   Making,
   useFlow,
 } from "../../_frame/flow";
+import { RemoveDialog } from "../../_frame/remove-record";
 import {
   addNamed,
   addSound,
@@ -55,9 +69,12 @@ export function MusicHome(props: HomeProps) {
 }
 
 function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps) {
-  const { editable } = useFlow();
+  const { editable, say } = useFlow();
   const router = useRouter();
   const [draft, setDraft] = useState("");
+  // The track whose removal is asked about; its name stays in the question as it closes.
+  const [going, setGoing] = useState<TrackLine | null>(null);
+  const [asked, setAsked] = useState(false);
   // Only a line that is still one thing finds: a second line is a second track.
   const query = useDeferredValue(draft).trim().toLowerCase();
   const live = tracks.filter((t) => t.live);
@@ -135,6 +152,21 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
           <Shelf label="In the making" size="large">
             {open.map((t) => (
               <MediaTile
+                action={
+                  editable ? (
+                    <GlyphButton
+                      variant="glass"
+                      aria-label={`Remove ${t.title}`}
+                      title="Remove"
+                      onClick={() => {
+                        setGoing(t);
+                        setAsked(true);
+                      }}
+                    >
+                      <TrashGlyph />
+                    </GlyphButton>
+                  ) : null
+                }
                 key={t.id}
                 href={trackPage(t.id)}
                 artwork={
@@ -154,6 +186,19 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
             ))}
           </Shelf>
         </FlowPart>
+      ) : null}
+      {going ? (
+        <RemoveDialog
+          open={asked}
+          onClose={() => setAsked(false)}
+          title="Remove track"
+          note={`${going.title} and its takes are removed. This cannot be undone.`}
+          remove={() => removeTrack(going.id)}
+          onRemoved={() => {
+            setAsked(false);
+            say(`${going.title} is removed`);
+          }}
+        />
       ) : null}
       {/* A line that is not a track's name leaves the list as it was, since it is being written. */}
       <TrackRows title="Live" tracks={found.length ? found : live} />
@@ -175,10 +220,12 @@ function MakeLine({
 }) {
   const { run, say } = useFlow();
   const router = useRouter();
+  // None is Freestyle: the line alone.
   const [sound, setSound] = useState(first);
+  const [setting, setSetting] = useState(first !== null);
   const [adding, setAdding] = useState(false);
   const [settings, setSettings] = useState<Partial<Settings>>({});
-  const { lines: said } = saidIn(draft, sounds);
+  const { lines: said } = saidIn(draft);
   // What the line plainly says stands until it is set: verses alone are never sung.
   const set: Settings = {
     ...FRESH,
@@ -194,8 +241,7 @@ function MakeLine({
   }, [first]);
 
   const send = async () => {
-    if (!draft.trim() && !set.title.trim() && !set.words.trim())
-      return say("Say what it should be.");
+    if (!draft.trim() && !set.words.trim()) return say("Say what it should be.");
     setBusy(true);
     if (adding) {
       const made = await tried(addSound(draft));
@@ -212,6 +258,7 @@ function MakeLine({
     if (typeof started === "string" || "error" in started)
       return say(typeof started === "string" ? started : started.error, "danger");
     setDraft("");
+    setSetting(false);
     setSound(null);
     setSettings({});
     const [one, ...more] = started.made;
@@ -252,14 +299,17 @@ function MakeLine({
   };
 
   const chosen = sounds.find((s) => s.id === sound);
-  const heard = draft.trim() ? heardAs(draft, sounds, sound) : "";
+  const heard = draft.trim() ? heardAs(draft) : "";
   return (
     <Line
       label={adding ? "What the new sound should remind you of" : "What the track should be"}
+      name={adding ? "New sound" : "Prompt"}
       placeholder={
         adding
           ? "What should the new sound remind you of?"
-          : "What should it be? A verse, a moment, a feeling"
+          : sound
+            ? "What is it about? A verse, a moment, a feeling"
+            : "What is it about, and how should it sound?"
       }
       value={draft}
       onChange={setDraft}
@@ -270,12 +320,13 @@ function MakeLine({
       fieldRef={field}
       onEscape={() => {
         setAdding(false);
+        setSetting(false);
         setSound(null);
       }}
-      whenEmpty={!adding && (set.title.trim() || set.words.trim()) ? "Make it" : undefined}
+      whenEmpty={!adding && set.words.trim() ? "Make it" : undefined}
       note={
         !adding && (heard || chosen) ? (
-          <HStack spacing="sm" wrap>
+          <HStack spacing="sm" wrap className="enter">
             {heard}
             {chosen ? <ChipLink href={soundPage(chosen.id)}>Edit sound</ChipLink> : null}
           </HStack>
@@ -302,10 +353,12 @@ function MakeLine({
     >
       <SoundPicks
         sounds={sounds}
-        value={sound}
+        value={adding ? undefined : sound}
         onChange={(id) => {
+          // Pressed again, the one that stands folds its settings away.
+          setSetting(adding || id !== sound || !setting);
           setAdding(false);
-          setSound(id === sound ? null : id);
+          setSound(id);
         }}
       >
         <PickAdd
@@ -318,13 +371,13 @@ function MakeLine({
           }}
         />
       </SoundPicks>
-      {!adding && (chosen || draft.trim()) ? (
+      <Unfold spacing="md" open={!adding && (setting || draft.trim() !== "")}>
         <MakeSettings
           value={set}
           onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
           many={said.length > 1}
         />
-      ) : null}
+      </Unfold>
     </Line>
   );
 }

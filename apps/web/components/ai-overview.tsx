@@ -1,7 +1,7 @@
 "use client";
 
 import type { ScopeId } from "@ws/db/contract";
-import { Button, ChevronGlyph, HStack, SparkleGlyph, Text, VStack } from "@ws/ui";
+import { Button, ChevronGlyph, HStack, SparkleGlyph, Text, Unfold, VStack } from "@ws/ui";
 import { useEffect, useId, useState } from "react";
 import { FOLLOW_UP_PROMPT } from "../content/assistant";
 import { type AiAnswer, askAi } from "../lib/ai";
@@ -88,57 +88,48 @@ export function OverviewCard({
   /** Arrived after the results: it opens from nothing rather than appearing at its height. */
   unfold: boolean;
 }) {
-  const [shown, setShown] = useState(!unfold);
   const [full, setFull] = useState(false);
   const id = useId();
-  // Drawn closed first, then opened, so it unfolds rather than appearing at its full height.
-  useEffect(() => {
-    if (shown) return;
-    const frame = requestAnimationFrame(() => setShown(true));
-    return () => cancelAnimationFrame(frame);
-  }, [shown]);
 
   return (
-    <div className="unfold" data-open={shown}>
-      <div>
-        <section aria-labelledby={id} className="pb-md">
-          {/* The card surface, glass like the results beneath it, so it reads as one with them. */}
-          <VStack className="card-surface rounded-card p-md">
-            <HStack spacing="xs">
-              <SparkleGlyph color="tertiary" />
-              <Text as="h2" id={id} font="label-sm" color="secondary">
-                AI overview
-              </Text>
-            </HStack>
-            {/* The text, and the way to the rest of it right beneath, before what it drew on. */}
-            <VStack spacing="xs" alignment="leading">
-              <div className={full ? undefined : "clamp-lines"}>
-                <AiText text={answer.text} state={state} sources={answer.sources} />
-              </div>
-              <Button aria-expanded={full} onClick={() => setFull((f) => !f)}>
-                {full ? "Show less" : "Show more"}
-                <ChevronGlyph direction="down" className={full ? "rotate-180" : undefined} />
-              </Button>
-            </VStack>
-            {/* What it drew on, in sight with the answer rather than folded behind a control. */}
-            <AiSources sources={answer.sources} state={state} />
-            <Button
-              variant="glass"
-              className="self-start"
-              // The chat rises over this page, opening on this search and its answer, ready for
-              // the next question; the page beneath stays where it was.
-              onClick={() => {
-                seedConversation(query, answer, scope);
-                openChat();
-              }}
-            >
-              <SparkleGlyph color="accent" />
-              {FOLLOW_UP_PROMPT}
+    <Unfold open arrives={unfold}>
+      <section aria-labelledby={id} className="pb-md">
+        {/* The card surface, glass like the results beneath it, so it reads as one with them. */}
+        <VStack className="card-surface rounded-card p-md">
+          <HStack spacing="xs">
+            <SparkleGlyph color="tertiary" />
+            <Text as="h2" id={id} font="label-sm" color="secondary">
+              AI overview
+            </Text>
+          </HStack>
+          {/* The text, and the way to the rest of it right beneath, before what it drew on. */}
+          <VStack spacing="xs" alignment="leading">
+            <div className={full ? undefined : "clamp-lines"}>
+              <AiText text={answer.text} state={state} sources={answer.sources} />
+            </div>
+            <Button aria-expanded={full} onClick={() => setFull((f) => !f)}>
+              {full ? "Show less" : "Show more"}
+              <ChevronGlyph direction="down" className={full ? "rotate-180" : undefined} />
             </Button>
           </VStack>
-        </section>
-      </div>
-    </div>
+          {/* What it drew on, in sight with the answer rather than folded behind a control. */}
+          <AiSources sources={answer.sources} state={state} />
+          <Button
+            variant="glass"
+            className="self-start"
+            // The chat rises over this page, opening on this search and its answer, ready for
+            // the next question; the page beneath stays where it was.
+            onClick={() => {
+              seedConversation(query, answer, scope);
+              openChat();
+            }}
+          >
+            <SparkleGlyph color="accent" />
+            {FOLLOW_UP_PROMPT}
+          </Button>
+        </VStack>
+      </section>
+    </Unfold>
   );
 }
 

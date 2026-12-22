@@ -198,15 +198,18 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 
 - **Music's page** opens on what the month has made and spent (minutes, covers, and what
   Claude cost against its limit, which an admin sets there), and the way to the genres and artists. A track removed
-  still counts, since it was paid for. Then the Line. A verse, a moment or a feeling typed there becomes a track;
-  a line each makes several, at most twenty. Verses and a sound's name are read from the words and said back
-  beneath as they are typed; a sound may be pressed instead, Edit sound opens the one pressed, and Add
-  sound asks what it should remind the team of. Once there is a line or a sound, how it is made opens
-  beneath: Title, Voice (Vocals or Instrumental), Words, Minutes and Takes. A title left empty is
-  written, and so are words; words typed are sung exactly. It starts at vocals, three minutes and two
-  takes, and at instrumental where the line says so or is verses. A title or words alone are enough
-  to make a track. Add recording brings a finished file and opens its track. What is
-  typed also finds a live track by name. Beneath: In the making, and Live.
+  still counts, since it was paid for. Then the Line, named Prompt. A verse, a moment or a feeling typed there becomes a track;
+  a line each makes several, at most twenty. Verses are read from the words and said back
+  beneath as they are typed. It is made in Freestyle, which is the line and nothing beside it, unless a
+  sound is pressed; a sound named in the line is only words. Edit sound opens the one pressed, and Add
+  sound asks what it should remind the team of. Once there is a line or a tile is pressed, how it is made opens
+  beneath: Title, Voice (Vocals or Instrumental), Words, Minutes and Takes. The prompt
+  leads: it says what the track is, and a title only names it. A title left empty is written from
+  the prompt, and so are words; words typed are sung exactly. It starts at vocals, Auto and two
+  takes, and at instrumental where the line says so or is verses. Words alone are enough
+  to make a track; a title alone is not. Add recording brings a finished file and opens its track. What is
+  typed also finds a live track by name. Beneath: In the making, where a bin on a
+  cover removes that track once it is confirmed, and Live.
 - **A track's page** says the track as a sentence: who it is by, its sound, its verses, whether it
   is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
@@ -246,6 +249,15 @@ set; without the key a track says it waits, and after two minutes that the studi
 most are recorded at once. Music and covers have no limit of ours: ElevenLabs' plan is the
 ceiling, and its refusal is what the track's page says. What Claude writes for them is held to a
 month's dollars (`music_studio`, $20 unless an admin changes it), held as a job is claimed.
+
+Minutes at Auto sets no length (`music_pieces.seconds` is null): the score settles it, 30 to 600
+seconds, by the length the line asks for, else by its words, its verses and what the genre usually
+runs. Written again, it stays near the length it has unless the change asks otherwise. A length someone
+picks is held to within a tenth.
+
+A piece with no sound is Freestyle (`FREESTYLE` in `score.ts`): its score is written from the line word
+for word, over the genre's habits where they differ, with nothing wanted, refused or held to a model
+track, and what came of earlier takes is its own track's alone. Reading a line never picks a sound.
 
 A sound's inspiration is for the team and is never sent to ElevenLabs, which refuses the names of
 artists and works; the traits written from it are. A score's checks decide what is kept.
@@ -293,6 +305,10 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: At the owner's request, a track is as long as it needs unless someone picks its
+  minutes. Before, every one was asked for at three.
+- 2026-12-22: At the owner's request, a track is made in Freestyle unless a sound is pressed. Before,
+  one was chosen for it, and a line that held a sound's name took that sound.
 - 2026-12-22: At the owner's request, what can be changed on a page of the dashboard says so at
   rest, with a wash and a pencil, and the section's header folds away as a record opens.
 - 2026-12-22: The owner found the first music studio, six tools of tables and forms, too

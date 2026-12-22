@@ -17,6 +17,7 @@ import {
   Statement,
   type StatementWord,
   Text,
+  Unfold,
   useToast,
   VStack,
 } from "@ws/ui";
@@ -261,7 +262,11 @@ export function FlowWords({ parts }: { parts: ReadonlyArray<string | FlowWord> }
   const { editable, open, press, ask, choose, hold } = useFlow();
   const words = useMemo(() => parts.filter((p): p is FlowWord => typeof p !== "string"), [parts]);
   useEffect(() => hold(words), [hold, words]);
-  const word = open ? wordOf(words, open) : undefined;
+  // The last one opened stays while its choices fold away.
+  const [last, setLast] = useState(open);
+  const pressed = open ? wordOf(words, open) : undefined;
+  if (pressed && open !== last) setLast(open);
+  const word = pressed ?? (last ? wordOf(words, last) : undefined);
   const choices = word ? answersOf(word) : null;
   return (
     <VStack spacing="md">
@@ -274,13 +279,13 @@ export function FlowWords({ parts }: { parts: ReadonlyArray<string | FlowWord> }
         }
         open={open}
         onPress={(key) => {
-          const pressed = wordOf(words, key);
-          if (pressed) press(pressed);
+          const next = wordOf(words, key);
+          if (next) press(next);
         }}
       />
-      {word && choices ? (
-        <div key={word.key} className="enter min-w-0">
-          {choices.pictures ? (
+      <Unfold spacing="md" open={pressed !== undefined && choices !== null}>
+        {word && choices ? (
+          choices.pictures ? (
             <PickTiles label={word.text}>
               {choices.list.map((c) => (
                 <PickTile
@@ -306,9 +311,9 @@ export function FlowWords({ parts }: { parts: ReadonlyArray<string | FlowWord> }
               ))}
               {word.ask?.more ? <Chip onClick={() => ask(word)}>{word.ask.more}</Chip> : null}
             </HStack>
-          )}
-        </div>
-      ) : null}
+          )
+        ) : null}
+      </Unfold>
     </VStack>
   );
 }

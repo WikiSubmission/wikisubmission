@@ -282,7 +282,7 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
         </DashboardHeader>
         <DashboardBody>
           {away ? (
-            <HStack spacing="sm" className="enter min-h-hit">
+            <HStack spacing="sm" className="dashboard-trail enter min-h-hit">
               <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1">
                 <BarTrail
                   steps={[

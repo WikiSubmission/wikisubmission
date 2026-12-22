@@ -58,6 +58,7 @@ import {
 } from "./actions";
 import { musicHome } from "./links";
 import {
+  FREESTYLE,
   failedOf,
   gapOf,
   isLive,
@@ -275,14 +276,15 @@ function wordsFor({
       still: making,
       opens: onEdit,
     });
-    const sound = made("sound", piece.sound?.name ?? "");
+    const sound = made("sound", piece.sound?.name ?? FREESTYLE);
     const passage = piece.from ? passageOf(piece.from, piece.to) : null;
     const verses = made("verses", `Sura ${passage}`);
     const sung = made("sung", piece.sung ? "with vocals" : "instrumental");
     return [
       "By ",
       by,
-      ...(piece.sound ? [", in ", sound] : []),
+      ", in ",
+      sound,
       ...(passage ? [", from ", verses] : []),
       ...(piece.sung === null ? [] : [", ", piece.mayBeSung ? sung : "instrumental"]),
       ".",
@@ -530,7 +532,7 @@ function Covers({ track }: { track: TrackRecord }) {
 /** What it is being made with, before there is an idea to tell. */
 const withWhat = (piece: Piece) =>
   [
-    piece.sound?.name,
+    piece.sound?.name ?? FREESTYLE,
     piece.sung === null ? null : piece.sung ? "with vocals" : "instrumental",
     piece.given ? `singing \u201c${piece.given.split("\n")[0]}\u201d` : null,
   ]
@@ -611,13 +613,7 @@ function Takes({
               large
               part={part}
               onPart={editable && t.mends ? onPart : undefined}
-              standing={
-                heard
-                  ? "Listeners hear this take"
-                  : editable && !track.live
-                    ? "Listen, then make it live or edit it"
-                    : undefined
-              }
+              standing={heard ? "Listeners hear this take" : undefined}
             >
               {/* Listeners hear a live track's own take until another is used in its place. */}
               {editable && track.live && !heard ? (

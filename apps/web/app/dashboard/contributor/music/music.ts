@@ -12,16 +12,17 @@ export interface Settings {
   sung: boolean;
   /** What is sung, word for word; empty, the words are written for them. */
   words: string;
-  seconds: number;
+  /** How long it runs; null leaves it to the piece itself. */
+  seconds: number | null;
   takes: number;
 }
-/** Where a new track starts: two takes, so there are two to choose between. */
-export const FRESH: Settings = { title: "", sung: true, words: "", seconds: 180, takes: 2 };
+/** Where a new track starts: as long as it needs, and two takes, so there are two to choose between. */
+export const FRESH: Settings = { title: "", sung: true, words: "", seconds: null, takes: 2 };
 
 const LENGTHS = [60, 120, 180, 300];
 /** The lengths offered, with the one that stands among them where it is another. */
-export const lengthsWith = (seconds: number) =>
-  [...new Set([...LENGTHS, seconds])]
+export const lengthsWith = (seconds: number | null) =>
+  [...new Set([...LENGTHS, ...(seconds === null ? [] : [seconds])])]
     .sort((a, b) => a - b)
     .map((value) => ({
       value,
@@ -78,7 +79,6 @@ const SUNG = /\b(sung|sing|singing|song|lyrics|vocals?|chant(?:s|ed|ing)?|choir)
 export interface Said {
   said: string;
   title: string;
-  sound: string | null;
   passage: Passage | null;
   sung: boolean | null;
 }
@@ -104,13 +104,11 @@ function titleIn(line: string, passage: Passage | null): string {
 }
 
 /**
- * The lines typed, a track each: the verses, the sound by its own name, and whether it is sung
- * where the words say so. What cannot be read is said by its line.
+ * The lines typed, a track each: the verses, and whether it is sung where the words say so. What
+ * cannot be read is said by its line. A sound is only ever pressed, so a line that happens to hold
+ * the name of one stays the line it is.
  */
-export function saidIn(
-  text: string,
-  sounds: ReadonlyArray<{ id: string; name: string }>,
-): { lines: Said[]; error: string | null } {
+export function saidIn(text: string): { lines: Said[]; error: string | null } {
   const typed = text
     .split("\n")
     .map((l) => l.trim())
@@ -123,11 +121,9 @@ export function saidIn(
     const verses = VERSES.exec(said)?.[0];
     const passage = verses ? passageIn(verses) : null;
     if (passage && "error" in passage) return { lines: [], error: passage.error };
-    const low = said.toLowerCase();
     lines.push({
       said,
       title: titleIn(said, passage),
-      sound: sounds.find((s) => low.includes(s.name.toLowerCase()))?.id ?? null,
       passage,
       sung: PLAIN.test(said) ? false : SUNG.test(said) ? true : null,
     });
@@ -136,27 +132,21 @@ export function saidIn(
 }
 
 /** What the Line heard, beneath it as it is typed: only what the words settle. */
-export function heardAs(
-  text: string,
-  sounds: ReadonlyArray<{ id: string; name: string }>,
-  chosen: string | null,
-): string {
-  const { lines, error } = saidIn(text, sounds);
+export function heardAs(text: string): string {
+  const { lines, error } = saidIn(text);
   if (error) return error;
   const [first, ...more] = lines;
   if (!first) return "";
-  const sound = sounds.find((s) => s.id === (chosen ?? (more.length ? null : first.sound)))?.name;
-  return [
-    more.length ? `${lines.length} tracks` : first.passage ? `Sura ${first.passage.shown}` : null,
-    chosen && !more.length ? null : sound,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  if (more.length) return `${lines.length} tracks`;
+  return first.passage ? `Sura ${first.passage.shown}` : "";
 }
 
 /** A track told to go by another name, in the Line on its page: "Call it Before Dawn". */
 export const renamedIn = (line: string): string | null =>
   /^\s*(?:call it|rename(?: it)?(?: to)?|title:?)\s+["']?(.+?)["']?\s*$/iu.exec(line)?.[1] ?? null;
+
+/** What a track is made in when no sound is chosen: the line typed, and nothing beside it. */
+export const FREESTYLE = "Freestyle";
 
 /* Jobs */
 

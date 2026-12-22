@@ -376,6 +376,8 @@ What you write is sent to a music model that refuses the names of people and wor
 
 Refuse what would make it generic or pull it away from its purpose: the instruments, effects and habits a music model falls back on.
 
+The team trains a sound by ear. Samples of it are recorded, some kept and some let go, and they may bring a recording of their own. What they kept is right, so hold to it and refine it; a recording they brought is what the sound should be, and what is heard in it leads over what you would guess from the inspiration. What they let go is wrong somewhere, so do not write it again. When told what to change, change that and leave the rest as it stands.
+
 Say too how its covers look, since every track in it carries one: the palette, the light and the materials that belong to this sound, in a sentence or two, with no scene and no subject.`;
 
 const ARTWORK_SUBJECT = `You direct the pictures WikiSubmission shows beside what it makes. You are told what a picture is for and you answer with the scene to paint: one sentence, two at most, that a painter could begin from.
@@ -516,7 +518,7 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
   {
     id: "music-sound",
     title: "Music: drafting a sound",
-    note: "How the music studio turns what inspired a sound into traits a music model can follow. Follows nothing; the sound as it stands and the shape of the reply come after it.",
+    note: "How the music studio turns what inspired a sound into traits a music model can follow. Follows nothing; the sound as it stands, what came of its samples and the shape of the reply come after it.",
     body: MUSIC_SOUND,
   },
   {

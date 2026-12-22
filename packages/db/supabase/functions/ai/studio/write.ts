@@ -308,14 +308,17 @@ const SOUND_DRAFT = {
 /** A sound drafted from its inspiration, as traits a music model can follow without the name. */
 export async function draftSound(
   instructions: string,
-  { sound, note }: { sound: Sound; note: string },
+  { sound, note, learned }: { sound: Sound; note: string; learned: string[] },
   tally: Tally,
   claude: AskClaude = ask,
 ): Promise<SoundDraft> {
   const prompt = [
     instructions,
     soundText(sound).trim(),
-    note ? `This time, also: ${note}` : "",
+    learned.length
+      ? `What came of its samples, the newest first\n${learned.map((l) => `- ${l}`).join("\n")}`
+      : "",
+    note ? `What to change this time: ${note}` : "",
     "The reply is the sound as JSON. name: one to three plain words for what is heard, never the name of what inspired it. description: two or three sentences for the team. wanted: 5 to 10 short phrases in English heard in every section of every piece. refused: 3 to 8 short phrases. tempo_low and tempo_high: whole numbers from 30 to 220. voice: a phrase describing the voice where a piece is sung. look: a sentence or two on its covers' palette, light and materials.",
   ]
     .filter(Boolean)

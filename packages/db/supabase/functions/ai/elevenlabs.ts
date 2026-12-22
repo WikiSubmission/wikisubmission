@@ -1,4 +1,5 @@
-// The one client for ElevenLabs: a plan in and a recording out, or words in and a picture out. It
+// The one client for ElevenLabs: a plan in and a recording out, a recording in and what is heard in
+// it out, or words in and a picture out. It
 // knows nothing of what either is for. The key is ELEVENLABS_API_KEY; without it nothing here is
 // asked (studio/runner.ts).
 
@@ -79,6 +80,86 @@ export async function compose(
     const song = [...res.headers].find(([name]) => /^(x-)?song[-_]?id$/iu.test(name))?.[1] ?? null;
     if (!song) warn("elevenlabs: no song id in the headers", [...res.headers.keys()].join(", "));
     return { audio, seconds: Math.round((audio.length / BYTES_A_SECOND) * 10) / 10, song };
+  }
+}
+
+/** A recording of ours as ElevenLabs keeps and hears it. */
+export interface Heard {
+  song: string;
+  seconds: number;
+  /** How loud it is from start to end, 0 to 100 in even steps. */
+  peaks: number[];
+  /** What is heard in it, the most present first. */
+  styles: string[];
+  plan: unknown;
+}
+
+/** The steps a recording's loudness is kept in, and the styles heard that a draft reads. */
+const STEPS = 240;
+const MOST_STYLES = 16;
+
+/**
+ * Sends a recording of ours to be kept, so music can be conditioned on it, and answers what is heard
+ * in it. It costs what making a piece of its length does, and one found to be someone else's is
+ * refused with half of that still charged.
+ */
+export async function hear(
+  file: Blob,
+  name: string,
+  { send = fetch, wait = 10_000 }: { send?: typeof fetch; wait?: number } = {},
+): Promise<Heard> {
+  for (let attempt = 0; ; attempt++) {
+    const form = new FormData();
+    form.set("file", file, name);
+    form.set("extract_composition_plan", MUSIC_MODEL);
+    form.set("with_waveform_visual", "true");
+    const res = await send("https://api.elevenlabs.io/v1/music/upload", {
+      method: "POST",
+      headers: { "xi-api-key": elevenLabsKey() ?? "" },
+      body: form,
+      signal: AbortSignal.timeout(LIMIT_MS),
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      if (res.status === 429 && attempt < 3) {
+        await pause(wait * 2 ** attempt);
+        continue;
+      }
+      throw new Refused(refusalIn(res.status, body));
+    }
+    const answer = (await res.json()) as {
+      song_id?: string;
+      composition_plan?: { chunks?: Array<{ positive_styles?: string[] }> } | null;
+      waveform_visual?: number[] | null;
+    };
+    const wave = answer.waveform_visual ?? [];
+    if (!answer.song_id || !wave.length) throw new Error("ElevenLabs kept no copy of it.");
+    const width = Math.max(1, wave.length / STEPS);
+    const peaks = Array.from({ length: Math.min(STEPS, wave.length) }, (_, i) =>
+      Math.round(
+        Math.max(
+          ...wave.slice(Math.floor(i * width), Math.floor((i + 1) * width)).map(Math.abs),
+          0,
+        ) / 10,
+      ),
+    );
+    // Said of more of its parts, a style is more of what it is.
+    const count = new Map<string, number>();
+    for (const chunk of answer.composition_plan?.chunks ?? [])
+      for (const style of chunk.positive_styles ?? [])
+        count.set(style.trim().slice(0, 200), (count.get(style.trim().slice(0, 200)) ?? 0) + 1);
+    count.delete("");
+    return {
+      song: answer.song_id,
+      // Four values a second.
+      seconds: Math.round((wave.length / 4) * 10) / 10,
+      peaks: peaks.map((p) => Math.min(100, p)),
+      styles: [...count]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, MOST_STYLES)
+        .map(([style]) => style),
+      plan: answer.composition_plan ?? null,
+    };
   }
 }
 

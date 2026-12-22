@@ -167,7 +167,7 @@ function made(score: Score, section: Section, sound: Sound): Made {
   const styles = [
     ...section.sound,
     `${score.tempo} BPM`,
-    score.key,
+    ...(score.key ? [score.key] : []),
     ...sound.wanted,
     ...(sung ? [sound.voice || "clear lead vocal"] : ["instrumental only"]),
   ];
@@ -195,7 +195,34 @@ export function referenceIn(song: string, seconds: number, peaks: number[]): Ref
   return { song, start, end: Math.min(ms, start + REFERENCE_MS) };
 }
 
-/** The whole piece, its first section conditioned on the sound's model track, which carries through. */
+/**
+ * What a sample of a sound plays: half a minute that opens on what leads the sound and then has all
+ * of it. Always this and nothing else, so that what differs between two samples is the sound. Its
+ * length is what claim_music_job holds for one.
+ */
+export const sampleOf = (sound: Pick<Sound, "tempo_low" | "tempo_high">): Score => ({
+  idea: "",
+  key: "",
+  tempo: Math.round((sound.tempo_low + sound.tempo_high) / 2),
+  sections: [
+    {
+      name: "Opening",
+      seconds: 10,
+      sound: ["the lead instrument alone, close and clear", "the rest arriving beneath it"],
+      words: [],
+      verses: [],
+    },
+    {
+      name: "Theme",
+      seconds: 20,
+      sound: ["everything playing together", "one short memorable phrase, answered and repeated"],
+      words: [],
+      verses: [],
+    },
+  ],
+});
+
+/** The whole piece, its first section conditioned on the sound's kept sample, which carries through. */
 export function planOf(score: Score, sound: Sound, held: Reference | null = null): Plan {
   const chunks = score.sections.map((s) => made(score, s, sound));
   const first = chunks[0];

@@ -5,12 +5,13 @@
 // several instances may ask.
 
 import { type AiPromptId, loudnessOf, promptBodies } from "../../_shared/contract/index.ts";
-import type { Db } from "../../_shared/db.ts";
+import type { Db, Row } from "../../_shared/db.ts";
 import { json } from "../../_shared/db.ts";
 import { warn } from "../../_shared/log.ts";
 import { type Painter, paintScene, sceneFor } from "../artwork.ts";
 import {
   compose,
+  hear,
   MUSIC_MODEL,
   PICTURE_MODEL,
   type Picture,
@@ -27,6 +28,7 @@ import {
   referenceIn,
   type Score,
   type Sound,
+  sampleOf,
   secondsOf,
 } from "./score.ts";
 import {
@@ -55,10 +57,19 @@ export interface MusicJob {
   /** The track it is for; a sound's job names its sound instead. */
   track_id: string | null;
   sound_id: string | null;
-  kind: "read" | "score" | "take" | "mend" | "cover" | "sound";
+  kind: "read" | "score" | "take" | "mend" | "cover" | "sound" | "sample" | "hear";
   note: string;
   take_id: string | null;
   section: number | null;
+  /** The recording to listen to, for `hear`. */
+  audio_path: string | null;
+}
+
+/** A sound with what its training says: a line for each sample judged, and the one it is held to. */
+export interface Trained {
+  sound: Sound;
+  learned: string[];
+  held: Reference | null;
 }
 
 /** A track with all its music needs: what to write for, the score as it stands, what it is held to. */
@@ -89,7 +100,7 @@ export interface Ending {
   cost: number;
   /** What finish_music_job puts where the kind of job says. */
   made?: unknown;
-  /** The file it left, which goes if nothing comes to name it. */
+  /** The file it left or was given, which goes if nothing comes to name it. */
   file?: File;
 }
 
@@ -99,13 +110,14 @@ export interface Studio {
   finish(id: string, ending: Ending): Promise<boolean>;
   /** The prompts, as the dashboard has them now. */
   prompts(): Promise<Record<AiPromptId, string>>;
-  sound(id: string): Promise<Sound>;
+  sound(id: string): Promise<Trained>;
   line(track: string): Promise<{ given: Line; choices: Choices }>;
   /** Whether two verse keys are a passage, first to last. */
   holds(from: string, to: string): Promise<boolean>;
   piece(track: string): Promise<Piece>;
   take(id: string): Promise<{ score: Score; song_id: string | null; seconds: number }>;
   cover(track: string): Promise<CoverFor>;
+  fetch(file: File): Promise<Blob>;
   store(file: File, bytes: Uint8Array, type: string): Promise<void>;
   discard(file: File): Promise<void>;
 }
@@ -113,6 +125,7 @@ export interface Studio {
 export interface Players {
   claude?: AskClaude;
   play?: (plan: Plan) => Promise<Recording>;
+  listen?: typeof hear;
   painter?: Painter;
 }
 
@@ -127,7 +140,7 @@ const ENDINGS: Record<string, string> = {
 export async function runJob(
   studio: Studio,
   job: MusicJob,
-  { claude, play = compose, painter }: Players = {},
+  { claude, play = compose, listen = hear, painter }: Players = {},
 ): Promise<Ending> {
   const tally = new Tally(SCORE_DOLLARS);
   let seconds = 0;
@@ -139,12 +152,66 @@ export async function runJob(
     made,
     ...more,
   });
+  /** A plan recorded and its file kept in `folder`, with what every recording's row says of it. */
+  const record = async (plan: Plan, folder: string, length: number, unkept: string) => {
+    // Counted before it is asked for: a request that breaks off may have been made and billed.
+    seconds = length;
+    const recording = await play(plan).catch((error) => {
+      if (error instanceof Refused) seconds = 0;
+      throw error;
+    });
+    const id = crypto.randomUUID();
+    const file = { bucket: TAKES, path: `${folder}/${id}.mp3` };
+    await studio.store(file, recording.audio, "audio/mpeg");
+    return {
+      made: {
+        id,
+        plan,
+        model: MUSIC_MODEL,
+        song_id: recording.song,
+        audio_path: file.path,
+        seconds: recording.seconds,
+        peaks: loudnessOf(recording.audio),
+      },
+      more: { file, detail: recording.song ? "" : unkept },
+    };
+  };
+  // Brought by a person and wanted only for this, so it goes with a job that fails.
+  const brought = job.audio_path ? { bucket: TAKES, path: job.audio_path } : undefined;
   try {
+    if (job.kind === "hear") {
+      if (!brought) throw new Error("There is no recording to listen to.");
+      const heard = await listen(await studio.fetch(brought), brought.path.split("/").pop() ?? "");
+      return done(
+        {
+          id: crypto.randomUUID(),
+          plan: heard.plan,
+          styles: heard.styles,
+          model: MUSIC_MODEL,
+          song_id: heard.song,
+          audio_path: brought.path,
+          seconds: heard.seconds,
+          peaks: heard.peaks,
+        },
+        { file: brought },
+      );
+    }
+    if (job.kind === "sample") {
+      const { sound, held } = await studio.sound(job.sound_id ?? "");
+      const score = sampleOf(sound);
+      const { made, more } = await record(
+        planOf(score, sound, held),
+        job.sound_id ?? "",
+        secondsOf(score),
+        "ElevenLabs gave no id for this sample, so it cannot be kept.",
+      );
+      return done({ ...made, styles: sound.wanted }, more);
+    }
     const prompts = await studio.prompts();
     if (job.kind === "sound") {
-      const sound = await studio.sound(job.sound_id ?? "");
+      const { sound, learned } = await studio.sound(job.sound_id ?? "");
       return done(
-        await draftSound(prompts["music-sound"], { sound, note: job.note }, tally, claude),
+        await draftSound(prompts["music-sound"], { sound, note: job.note, learned }, tally, claude),
       );
     }
     const track = job.track_id ?? "";
@@ -218,39 +285,20 @@ export async function runJob(
       plan = planOf(score, asked.sound, held);
     }
 
-    // Counted before it is asked for: a request that breaks off may have been made and billed.
-    seconds = secondsOf(playing);
-    const recording = await play(plan).catch((error) => {
-      if (error instanceof Refused) seconds = 0;
-      throw error;
-    });
-    const id = crypto.randomUUID();
-    const file = { bucket: TAKES, path: `${track}/${id}.mp3` };
-    await studio.store(file, recording.audio, "audio/mpeg");
-    return done(
-      {
-        id,
-        plan,
-        score: playing,
-        model: MUSIC_MODEL,
-        song_id: recording.song,
-        audio_path: file.path,
-        seconds: recording.seconds,
-        peaks: loudnessOf(recording.audio),
-      },
-      {
-        file,
-        detail: recording.song
-          ? ""
-          : "ElevenLabs gave no id for this take, so its parts cannot be made again.",
-      },
+    const { made, more } = await record(
+      plan,
+      track,
+      secondsOf(playing),
+      "ElevenLabs gave no id for this take, so its parts cannot be made again.",
     );
+    return done({ ...made, score: playing }, more);
   } catch (error) {
     return {
       status: "failed",
       detail: error instanceof Error ? error.message : String(error),
       seconds,
       cost: tally.dollars(),
+      ...(brought ? { file: brought } : {}),
     };
   }
 }
@@ -267,8 +315,9 @@ export async function workStudio(
     if (!job) return ran;
     const ending = await runJob(studio, job, players);
     const kept = await studio.finish(job.id, ending);
-    // The job was failed as left running, or its track removed: no row will ever name the file.
-    if (!kept && ending.file) await studio.discard(ending.file);
+    // It failed, or was failed as left running, or its track or sound was removed: no row will ever
+    // name the file.
+    if ((!kept || ending.status === "failed") && ending.file) await studio.discard(ending.file);
     ran++;
     if (ending.status === "failed") {
       warn(`ai studio: ${job.kind} failed`, ending.detail);
@@ -321,6 +370,31 @@ export function startStudio(studio: Studio, every = 10_000): () => Promise<void>
   };
 }
 
+/**
+ * What a sound's samples taught, a line each: what was brought, kept or let go by what it was made
+ * of, and each change asked for once, though two samples came of it.
+ */
+export function learnedOf(
+  samples: ReadonlyArray<
+    Pick<Row<"music_samples">, "added" | "kept" | "let_go" | "note" | "styles">
+  >,
+): string[] {
+  const lines = samples.flatMap(({ added, kept, let_go, note, styles }) => {
+    const made = styles.join("; ");
+    return [
+      let_go
+        ? `Let go: ${made}`
+        : added
+          ? `A recording of the team's own${kept ? ", kept as what the sound should be" : ""}. Heard in it: ${made}`
+          : kept
+            ? `Kept as right: ${made}`
+            : "",
+      note ? `Asked to change: ${note}` : "",
+    ].filter(Boolean);
+  });
+  return [...new Set(lines)].slice(0, 12);
+}
+
 const SOUND = "name, inspiration, description, wanted, refused, tempo_low, tempo_high, voice, look";
 
 /** The studio through the service role. */
@@ -356,41 +430,37 @@ export function studioIn(db: Db): Studio {
     // The translation's footnote mark says nothing to a composer.
     return verses.map((v) => `${v.verse_id} ${v.english.replace(/±/gu, "")}`).join("\n");
   };
-  /** The sound's model track, unless it is this one: what its takes and covers are held to. */
-  const model = async (sound: string | null, track: string) => {
+  /** What everything in a sound is held to: its kept sample, where it is fullest. */
+  const heldTo = async (sound: string | null): Promise<Reference | null> => {
     if (!sound) return null;
-    const { model_track: id } = must(
-      "the sound",
-      await db.from("music_sounds").select("model_track").eq("id", sound).single(),
-    );
-    return id && id !== track ? id : null;
+    const { data, error } = await db
+      .from("music_samples")
+      .select("song_id, seconds, peaks")
+      .eq("sound_id", sound)
+      .eq("kept", true)
+      .maybeSingle();
+    if (error) throw new Error(`the kept sample: ${error.message}`);
+    return data?.song_id ? referenceIn(data.song_id, Number(data.seconds), data.peaks) : null;
   };
-  /** What a model track holds the next ones to: the take listeners hear, where it is fullest. */
-  const heldTo = async (id: string | null): Promise<Reference | null> => {
-    if (!id) return null;
-    const { take } = must(
-      "the model track",
-      await db
-        .from("music_pieces")
-        .select("take:music_takes!music_pieces_take_fkey(song_id, seconds, peaks)")
-        .eq("track_id", id)
-        .single(),
-    );
-    return take?.song_id ? referenceIn(take.song_id, Number(take.seconds), take.peaks) : null;
-  };
-  /** The cover of a model track, where it was drawn here: one a person added says nothing of the look. */
-  const drawnFor = async (id: string): Promise<Picture | null> => {
-    const { cover_path: path, covers } = must(
-      "the model track",
-      await db
-        .from("music_tracks")
-        .select("cover_path, covers:music_covers(path)")
-        .eq("id", id)
-        .single(),
-    );
-    if (!path || !covers.some((c) => c.path === path)) return null;
+  /**
+   * The cover others in the sound are drawn beside: its first live track's, where that was drawn
+   * here, since one a person added says nothing of the look.
+   */
+  const drawnIn = async (sound: string, track: string): Promise<Picture | null> => {
+    const { data: first, error: failed } = await db
+      .from("music_tracks")
+      .select("cover_path, covers:music_covers(path), piece:music_pieces!inner(sound_id)")
+      .eq("piece.sound_id", sound)
+      .eq("published", true)
+      .neq("id", track)
+      .order("created_at")
+      .limit(1)
+      .maybeSingle();
+    if (failed) throw new Error(`the sound's covers: ${failed.message}`);
+    const path = first?.cover_path;
+    if (!path || !first.covers.some((c) => c.path === path)) return null;
     const { data, error } = await db.storage.from(MUSIC).download(path);
-    if (error) throw new Error(`the model cover: ${error.message}`);
+    if (error) throw new Error(`the sound's first cover: ${error.message}`);
     return { bytes: new Uint8Array(await data.arrayBuffer()), type: data.type };
   };
   return {
@@ -423,7 +493,21 @@ export function studioIn(db: Db): Studio {
       );
     },
     async sound(id) {
-      return must("the sound", await db.from("music_sounds").select(SOUND).eq("id", id).single());
+      const [sound, samples, held] = await Promise.all([
+        db.from("music_sounds").select(SOUND).eq("id", id).single(),
+        db
+          .from("music_samples")
+          .select("added, kept, let_go, note, styles")
+          .eq("sound_id", id)
+          .order("created_at", { ascending: false })
+          .limit(20),
+        heldTo(id),
+      ]);
+      return {
+        sound: must("the sound", sound),
+        held,
+        learned: learnedOf(must("its samples", samples)),
+      };
     },
     async line(track) {
       const [piece, genres] = await Promise.all([
@@ -491,7 +575,7 @@ export function studioIn(db: Db): Studio {
           .eq(p.sound_id ? "piece.sound_id" : "track_id", p.sound_id ?? track)
           .order("created_at", { ascending: false })
           .limit(40),
-        model(p.sound_id, track).then(heldTo),
+        heldTo(p.sound_id),
       ]);
       const score = p.score as unknown as Score | null;
       const notes = p.track.genre?.notes;
@@ -562,7 +646,6 @@ export function studioIn(db: Db): Studio {
       const idea = (p?.score as unknown as Score | null)?.idea;
       const verses =
         p?.passage_from && p.passage_to ? await passage(p.passage_from, p.passage_to) : "";
-      const held = await model(p?.sound?.id ?? null, track);
       return {
         about: [
           `The cover of a track of music, "${t.title}"`,
@@ -575,8 +658,13 @@ export function studioIn(db: Db): Studio {
           .join("\n"),
         look: p?.sound?.look ?? "",
         drawn: must("the covers", covers).map((c) => c.subject),
-        beside: held ? await drawnFor(held) : null,
+        beside: p?.sound ? await drawnIn(p.sound.id, track) : null,
       };
+    },
+    async fetch({ bucket, path }) {
+      const { data, error } = await db.storage.from(bucket).download(path);
+      if (error) throw new Error(`the recording: ${error.message}`);
+      return data;
     },
     async store({ bucket, path }, bytes, type) {
       const { error } = await db.storage.from(bucket).upload(path, bytes, {

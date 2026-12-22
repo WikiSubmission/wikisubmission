@@ -3,9 +3,9 @@
 // ElevenLabs' refusals read as.
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { type AiPromptId, loudnessOf } from "../../_shared/contract/index.ts";
-import { compose, paint, Refused, refusalIn } from "../elevenlabs.ts";
+import { compose, hear, paint, Refused, refusalIn } from "../elevenlabs.ts";
 import type { Tally } from "../write/common.ts";
-import { type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
+import { learnedOf, type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
 import {
   FREESTYLE,
   mendPlan,
@@ -14,6 +14,7 @@ import {
   referenceIn,
   type Score,
   type Sound,
+  sampleOf,
 } from "./score.ts";
 import { type AskClaude, scorePrompt, unsungIn } from "./write.ts";
 
@@ -327,7 +328,13 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
         drawn: ["A tent"],
         beside: { bytes: new Uint8Array(3), type: "image/png" },
       }),
-    sound: () => Promise.resolve(sound),
+    sound: () =>
+      Promise.resolve({
+        sound,
+        learned: ["Let go: brass"],
+        held: { song: "kept", start: 0, end: 30_000 },
+      }),
+    fetch: () => Promise.resolve(new Blob([new Uint8Array(4)])),
     piece: () =>
       Promise.resolve({
         score,
@@ -361,6 +368,7 @@ const job = (kind: MusicJob["kind"], more: Partial<MusicJob> = {}): MusicJob => 
   note: "",
   take_id: null,
   section: null,
+  audio_path: null,
   ...more,
 });
 const says =
@@ -467,12 +475,105 @@ Deno.test("a sound is drafted from its inspiration, and a thin draft is refused"
     name: "Dry wind",
     look: "Ochre.",
   };
-  const end = await runJob(studio, asked, { claude: says(draft) });
+  const prompts: string[] = [];
+  const end = await runJob(studio, asked, {
+    claude: (body, tally) => {
+      prompts.push(JSON.stringify(body));
+      return says(draft)(body, tally);
+    },
+  });
+  assert(prompts[0]?.includes("Let go: brass"));
   assertEquals(end.made, { ...draft, tempo_low: 60, tempo_high: 90 });
   const thin = await runJob(studio, asked, {
     claude: says({ ...draft, wanted: [] }),
   });
   assertEquals([thin.status, thin.made], ["failed", undefined]);
+});
+
+Deno.test("a sample plays the sound alone for half a minute, held to the one kept", async () => {
+  const { studio, files } = studioOf([]);
+  const plans: unknown[] = [];
+  const end = await runJob(studio, job("sample", { track_id: null, sound_id: "s" }), {
+    play: (plan) => {
+      plans.push(plan);
+      return play();
+    },
+  });
+  const { chunks } = plans[0] as { chunks: Array<Record<string, unknown>> };
+  assertEquals(
+    chunks.reduce((ms, c) => ms + Number(c.duration_ms), 0),
+    30_000,
+  );
+  const styles = chunks[0]?.positive_styles as string[];
+  assert(styles.includes("low frame drums") && !styles.includes(""));
+  assert(JSON.stringify(chunks[0]?.conditioning_ref).includes('"song_id":"kept"'));
+  assertEquals([end.status, end.seconds, end.cost], ["done", 30, 0]);
+  assertEquals((end.made as { styles: string[] }).styles, sound.wanted);
+  assert([...files][0]?.startsWith("s/"));
+  // Two of them differ by the sound alone.
+  const other: Sound = { ...sound, wanted: ["brass"] };
+  assertEquals(sampleOf(sound), sampleOf(other));
+});
+
+Deno.test("a recording brought is listened to, and goes when it is refused", async () => {
+  const bring = job("hear", { track_id: null, sound_id: "s", audio_path: "s/a.m4a" });
+  const heard = { song: "ours", seconds: 60, peaks: [10], styles: ["dry oud"], plan: null };
+  const { studio } = studioOf([]);
+  const end = await runJob(studio, bring, { listen: () => Promise.resolve(heard) });
+  const made = end.made as { song_id: string; styles: string[]; audio_path: string };
+  assertEquals([made.song_id, made.styles, made.audio_path], ["ours", ["dry oud"], "s/a.m4a"]);
+  assertEquals([end.seconds, end.cost], [0, 0]);
+  const gone: string[] = [];
+  const refusing = studioOf([bring], {
+    discard: (file) => Promise.resolve(void gone.push(file.path)),
+  });
+  await workStudio(refusing.studio, { listen: () => Promise.reject(new Refused("Copyrighted.")) });
+  assertEquals(gone, ["s/a.m4a"]);
+  assertEquals(refusing.ended[0]?.[1].detail, "Copyrighted.");
+});
+
+Deno.test("what ElevenLabs hears in a recording is read by how much of it each style is", async () => {
+  const sent: FormData[] = [];
+  const send = ((_url: string, init: RequestInit) => {
+    sent.push(init.body as FormData);
+    return Promise.resolve(
+      Response.json({
+        song_id: "ours",
+        composition_plan: {
+          chunks: [
+            { positive_styles: ["reverb", "dry oud"] },
+            { positive_styles: ["dry oud"] },
+            { song_id: "x" },
+          ],
+        },
+        waveform_visual: Array.from({ length: 480 }, (_, i) => (i < 240 ? -1000 : 100)),
+      }),
+    );
+  }) as unknown as typeof fetch;
+  const heard = await hear(new Blob(["a"]), "a.mp3", { send });
+  assertEquals([heard.song, heard.seconds, heard.styles], ["ours", 120, ["dry oud", "reverb"]]);
+  assertEquals([heard.peaks.length, heard.peaks[0], heard.peaks.at(-1)], [240, 100, 10]);
+  assertEquals(sent[0]?.get("extract_composition_plan"), "music_v2_5");
+  const file = sent[0]?.get("file");
+  assertEquals(file instanceof File && file.name, "a.mp3");
+});
+
+Deno.test("a sound learns from what was kept, let go and asked, each change once", () => {
+  const sample = { added: false, kept: false, let_go: false, note: "", styles: ["oud", "ney"] };
+  assertEquals(
+    learnedOf([
+      { ...sample, kept: true, note: "Drier" },
+      { ...sample, let_go: true, note: "Drier" },
+      { ...sample, added: true, styles: ["solo violin"] },
+      sample,
+    ]),
+    [
+      "Kept as right: oud; ney",
+      "Asked to change: Drier",
+      "Let go: oud; ney",
+      "A recording of the team's own. Heard in it: solo violin",
+    ],
+  );
 });
 
 Deno.test("a line is read within its genre's rules, and what was chosen is not read again", async () => {
@@ -570,7 +671,7 @@ Deno.test("a picture is asked for, waited on and fetched without the key; a refu
   await assertRejects(() => paint(of, { wait: 0, send: over([refused]) }), Refused, "Moderated.");
 });
 
-Deno.test("a new piece is held to the fullest half minute of the model track", () => {
+Deno.test("a new piece is held to the fullest half minute of the kept sample", () => {
   const peaks = Array.from({ length: 120 }, (_, i) => (i >= 60 && i < 90 ? 100 : 10));
   assertEquals(referenceIn("song", 120, peaks), {
     song: "song",

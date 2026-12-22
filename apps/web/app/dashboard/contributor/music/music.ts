@@ -5,8 +5,31 @@ import { formatRef, inSura, isRange, parseVerseKey } from "@ws/quran";
 
 /** The most lines sent at once, a track each. */
 export const MOST_LINES = 20;
-/** Takes recorded of a new track, so there are two to choose between. */
-export const FIRST_TAKES = 2;
+/** What a track is made with, as a person sets it before it is made and before it is made again. */
+export interface Settings {
+  /** Empty, it is named for them. */
+  title: string;
+  sung: boolean;
+  /** What is sung, word for word; empty, the words are written for them. */
+  words: string;
+  seconds: number;
+  takes: number;
+}
+/** Where a new track starts: two takes, so there are two to choose between. */
+export const FRESH: Settings = { title: "", sung: true, words: "", seconds: 180, takes: 2 };
+
+const LENGTHS = [60, 120, 180, 300];
+/** The lengths offered, with the one that stands among them where it is another. */
+export const lengthsWith = (seconds: number) =>
+  [...new Set([...LENGTHS, seconds])]
+    .sort((a, b) => a - b)
+    .map((value) => ({
+      value,
+      label:
+        value % 60
+          ? `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`
+          : String(value / 60),
+    }));
 
 export interface Section {
   name: string;
@@ -123,16 +146,12 @@ export function heardAs(
   const [first, ...more] = lines;
   if (!first) return "";
   const sound = sounds.find((s) => s.id === (chosen ?? (more.length ? null : first.sound)))?.name;
-  if (more.length)
-    return [`${lines.length} tracks`, sound, "two takes of each"].filter(Boolean).join(", ");
-  const parts = [
-    first.passage ? `Sura ${first.passage.shown}` : null,
-    sound,
-    first.sung === null ? null : first.sung ? "sung" : "without words",
-    "two takes",
-  ].filter((p): p is string => Boolean(p));
-  const heard = parts.join(", ");
-  return `${heard[0]?.toUpperCase()}${heard.slice(1)}`;
+  return [
+    more.length ? `${lines.length} tracks` : first.passage ? `Sura ${first.passage.shown}` : null,
+    chosen && !more.length ? null : sound,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 /** A track told to go by another name, in the Line on its page: "Call it Before Dawn". */
@@ -146,6 +165,8 @@ export interface Job {
   status: string;
   detail?: string;
   created_at: string;
+  started_at?: string | null;
+  finished_at?: string | null;
 }
 export const isLive = (job: { status: string }) =>
   job.status === "queued" || job.status === "running";
@@ -187,6 +208,76 @@ export function makingOf(jobs: readonly Job[], month: Month): string | null {
     return "Waits for next month";
   const act = recording ? "recorded" : "written";
   return first.status === "running" ? `Being ${act}` : `Waiting to be ${act}`;
+}
+
+/** How long each kind of job usually runs, in seconds, for the pace of its bar. */
+const USUAL: Record<string, number> = { read: 8, score: 25, take: 25, mend: 35 };
+
+/**
+ * The steps of what is being made of a track's music, or null where nothing is. A job asks for the
+ * ones after it as it ends, in one transaction, so those before are found by that moment.
+ */
+export function stagesOf(jobs: readonly Job[]): {
+  title: string | null;
+  since: string | null;
+  stages: Array<{
+    label: string;
+    state: "done" | "now" | "next";
+    since: string | null;
+    usual: number;
+  }>;
+} | null {
+  const music = jobs.filter((j) => j.kind !== "cover" && j.status !== "cancelled");
+  const live = music.filter(isLive);
+  const first =
+    live.find((j) => j.status === "running") ??
+    [...live].sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+  if (!first) return null;
+  const chain: Job[] = [first];
+  for (let head: Job | undefined = first; head; ) {
+    const before: Job | undefined = music.find(
+      (j) =>
+        !chain.includes(j) &&
+        (j.kind === "read" || j.kind === "score") &&
+        j.finished_at === head?.created_at,
+    );
+    if (before) chain.unshift(before);
+    head = before;
+  }
+  const beside = music.filter((j) => j.kind === first.kind && j.created_at === first.created_at);
+  const step = (kind: string, label: string) => {
+    const job = chain.find((j) => j.kind === kind);
+    return {
+      label,
+      state: !job ? ("next" as const) : job === first ? ("now" as const) : ("done" as const),
+      since: job === first ? (first.started_at ?? null) : null,
+      usual: USUAL[kind] ?? 30,
+    };
+  };
+  const has = (kind: string) => chain.some((j) => j.kind === kind);
+  const stages =
+    first.kind === "mend"
+      ? [step("mend", "Recording")]
+      : [
+          ...(has("read") ? [step("read", "Idea")] : []),
+          ...(has("read") || has("score") ? [step("score", "Music")] : []),
+          step("take", "Recording"),
+        ];
+  const titles: Record<string, string> = {
+    read: "Reading your idea",
+    score: "Writing the music",
+    mend: "Recording that part again",
+    take: beside.length > 1 ? `Recording ${beside.length} takes` : "Recording the take",
+  };
+  const running = first.status === "running";
+  return {
+    title: running ? (titles[first.kind] ?? null) : null,
+    since: running ? (chain[0]?.started_at ?? null) : null,
+    // Nothing under way has a bar that fills.
+    stages: running
+      ? stages
+      : stages.map((s) => (s.state === "now" ? { ...s, state: "next" as const } : s)),
+  };
 }
 
 /** How the latest of a track's music failed, where nothing has been asked since. */

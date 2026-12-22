@@ -1,18 +1,6 @@
 "use client";
 
-import {
-  Artwork,
-  Avatar,
-  Button,
-  Geometry,
-  Line,
-  MediaTile,
-  PickAdd,
-  PickTile,
-  PickTiles,
-  Shelf,
-  TextLink,
-} from "@ws/ui";
+import { Artwork, Avatar, Button, ChipLink, HStack, Line, MediaTile, PickAdd, Shelf } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
@@ -35,9 +23,10 @@ import {
   startTracks,
 } from "./actions";
 import { artistPage, genrePage, soundPage, trackPage } from "./links";
-import { heardAs, type Month } from "./music";
+import { FRESH, heardAs, type Month, type Settings, saidIn } from "./music";
 import type { ArtistLine, GenreLine, SoundLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
+import { MakeSettings, SoundPicks } from "./settings";
 import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
 
 interface HomeProps {
@@ -64,11 +53,6 @@ export function MusicHome(props: HomeProps) {
     </Flow>
   );
 }
-
-/** A picture of a sound at a pick's size. */
-const soundPicture = (s: SoundLine) => (
-  <Geometry intensity="fill" seed={s.id} kind={s.drawing.kind} tone={s.drawing.tone} />
-);
 
 function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps) {
   const { editable } = useFlow();
@@ -193,6 +177,14 @@ function MakeLine({
   const router = useRouter();
   const [sound, setSound] = useState(first);
   const [adding, setAdding] = useState(false);
+  const [settings, setSettings] = useState<Partial<Settings>>({});
+  const { lines: said } = saidIn(draft, sounds);
+  // What the line plainly says stands until it is set: verses alone are never sung.
+  const set: Settings = {
+    ...FRESH,
+    sung: said[0]?.sung ?? !said[0]?.passage,
+    ...settings,
+  };
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -202,7 +194,8 @@ function MakeLine({
   }, [first]);
 
   const send = async () => {
-    if (!draft.trim()) return say("Say what it should be.");
+    if (!draft.trim() && !set.title.trim() && !set.words.trim())
+      return say("Say what it should be.");
     setBusy(true);
     if (adding) {
       const made = await tried(addSound(draft));
@@ -214,12 +207,13 @@ function MakeLine({
       setSound(made.id);
       return say("The sound is added");
     }
-    const started = await tried(startTracks(draft, sound));
+    const started = await tried(startTracks(draft, sound, set));
     setBusy(false);
     if (typeof started === "string" || "error" in started)
       return say(typeof started === "string" ? started : started.error, "danger");
     setDraft("");
     setSound(null);
+    setSettings({});
     const [one, ...more] = started.made;
     void run(
       Promise.resolve(null),
@@ -258,11 +252,14 @@ function MakeLine({
   };
 
   const chosen = sounds.find((s) => s.id === sound);
+  const heard = draft.trim() ? heardAs(draft, sounds, sound) : "";
   return (
     <Line
       label={adding ? "What the new sound should remind you of" : "What the track should be"}
       placeholder={
-        adding ? "What should the new sound remind you of?" : "A verse, a moment, or a feeling"
+        adding
+          ? "What should the new sound remind you of?"
+          : "What should it be? A verse, a moment, a feeling"
       }
       value={draft}
       onChange={setDraft}
@@ -275,11 +272,13 @@ function MakeLine({
         setAdding(false);
         setSound(null);
       }}
+      whenEmpty={!adding && (set.title.trim() || set.words.trim()) ? "Make it" : undefined}
       note={
-        adding ? null : draft.trim() ? (
-          heardAs(draft, sounds, sound)
-        ) : chosen ? (
-          <TextLink href={soundPage(chosen.id)}>About {chosen.name}</TextLink>
+        !adding && (heard || chosen) ? (
+          <HStack spacing="sm" wrap>
+            {heard}
+            {chosen ? <ChipLink href={soundPage(chosen.id)}>Edit sound</ChipLink> : null}
+          </HStack>
         ) : null
       }
       accessory={
@@ -301,19 +300,14 @@ function MakeLine({
         </>
       }
     >
-      <PickTiles label="Sound">
-        {sounds.map((s) => (
-          <PickTile
-            key={s.id}
-            label={s.name}
-            picture={soundPicture(s)}
-            selected={s.id === sound}
-            onSelect={() => {
-              setAdding(false);
-              setSound(s.id === sound ? null : s.id);
-            }}
-          />
-        ))}
+      <SoundPicks
+        sounds={sounds}
+        value={sound}
+        onChange={(id) => {
+          setAdding(false);
+          setSound(id === sound ? null : id);
+        }}
+      >
         <PickAdd
           label="Add sound"
           selected={adding}
@@ -323,7 +317,14 @@ function MakeLine({
             field.current?.focus();
           }}
         />
-      </PickTiles>
+      </SoundPicks>
+      {!adding && (chosen || draft.trim()) ? (
+        <MakeSettings
+          value={set}
+          onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
+          many={said.length > 1}
+        />
+      ) : null}
     </Line>
   );
 }

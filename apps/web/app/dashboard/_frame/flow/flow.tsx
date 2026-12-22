@@ -64,8 +64,10 @@ export interface FlowWord extends StatementWord {
     /** The last choice's words: "Someone else", "Another day". */
     more?: string;
   };
+  /** Opens a part of the page where it is changed with others, in place of choices or a question. */
+  opens?: (() => void) | undefined;
   /** Saves a choice's value, or, where `said` is true, what was typed. */
-  save: (value: string, said: boolean) => Save;
+  save?: ((value: string, said: boolean) => Save) | undefined;
 }
 
 /** What the Line at the foot does while no word is asking. */
@@ -171,6 +173,10 @@ export function Flow({
   const press = useCallback(
     (word: FlowWord) => {
       if (open === word.key) return close();
+      if (word.opens) {
+        close();
+        return word.opens();
+      }
       if (!word.choices) return ask(word);
       setAsking(null);
       setDraft("");
@@ -181,7 +187,7 @@ export function Flow({
   const choose = useCallback(
     (word: FlowWord, value: string) => {
       close();
-      if (value !== word.value) void run(word.save(value, false));
+      if (value !== word.value && word.save) void run(word.save(value, false));
     },
     [close, run],
   );
@@ -202,7 +208,7 @@ export function Flow({
   const send = async () => {
     const said = draft.trim();
     setBusy(true);
-    const kept = asking
+    const kept = asking?.save
       ? await run(asking.save(said, true))
       : line
         ? await run(line.send(said))

@@ -198,17 +198,25 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 
 - **Music's page** opens on what the month has made and spent (minutes, covers, and what
   Claude cost against its limit, which an admin sets there), and the way to the genres and artists. A track removed
-  still counts, since it was paid for. Then the Line. A verse, a moment or a feeling typed there becomes a track; a
-  line each makes several, at most twenty. Verses, a sound's name, "sung" and "instrumental" are read from the words
-  and said back beneath as they are typed. A sound may be pressed instead, and Add sound asks what
-  it should remind the team of. Add recording brings a finished file and opens its track. What is
+  still counts, since it was paid for. Then the Line. A verse, a moment or a feeling typed there becomes a track;
+  a line each makes several, at most twenty. Verses and a sound's name are read from the words and said back
+  beneath as they are typed; a sound may be pressed instead, Edit sound opens the one pressed, and Add
+  sound asks what it should remind the team of. Once there is a line or a sound, how it is made opens
+  beneath: Title, Voice (Vocals or Instrumental), Words, Minutes and Takes. A title left empty is
+  written, and so are words; words typed are sung exactly. It starts at vocals, three minutes and two
+  takes, and at instrumental where the line says so or is verses. A title or words alone are enough
+  to make a track. Add recording brings a finished file and opens its track. What is
   typed also finds a live track by name. Beneath: In the making, and Live.
 - **A track's page** says the track as a sentence: who it is by, its sound, its verses, whether it
   is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
   pressed is pointed at, and what is said in the Line is then about that part, which alone is made
-  again. Nothing typed makes another take. The cover opens the covers drawn, a plain one, Add
+  again. Nothing typed makes another take. Edit take, or the
+  sound, the verses or the voice in the sentence, opens the settings the take was made with and a
+  line for anything else to change; it makes new takes beside it. Where only the words changed, line
+  for line, the same score is recorded with them and nothing is written again. While something is
+  made the page says which step it is at, for how long, and with what. The cover opens the covers drawn, a plain one, Add
   picture and, in the Line, another. Words and Remove track follow.
 - **Make live** copies the chosen take to the public bucket. A live track has Take down and a star
   for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
@@ -219,8 +227,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 - **An artist's** and **a genre's page** hold their name, their place among the others, their words
   and their tracks. A genre says how its music is written, and whether it is sung or from verses.
 
-A voice or words asked for in the Line are followed however the track stood, words given are sung
-as given, and the track is then sung. A genre that is never sung (Scripture alone, so that nothing
+A voice or words asked for in the Line are followed however the track stood, and the track is then
+sung. Words typed in Words are held to: a score that leaves out or changes a line is written again,
+and never recorded (`music_pieces.words`). A genre that is never sung (Scripture alone, so that nothing
 is taken for recitation) refuses and says so on the page.
 
 Removing a track asks first, and takes a live one down with it. Recordings and covers listeners were given stay in the bucket;
@@ -255,7 +264,7 @@ The studio is the site's dashboard alone; the apps have no dashboard.
   (only while published). `music_track_artists`: track_id, artist_id, position. Content: rows
   live in production, logged in `content_changes`, and copied down by `pnpm db sync`.
 - The studio, runtime data behind the tracks and never copied down: `music_pieces` (a track's line,
-  sound, verses, score and chosen take), `music_takes`, `music_covers` and `music_jobs`. Its
+  sound, verses, words given, length, score and chosen take), `music_takes`, `music_covers` and `music_jobs`. Its
   settings are content, logged in `content_changes`: `music_sounds`, `music_genre_notes` and `music_studio` (the month's
   limit on writing). Contributors read them; the site writes through functions that check the role and the
   grant, and only the service claims and finishes a job. Takes wait in the private `music-takes`

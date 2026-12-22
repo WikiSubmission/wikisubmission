@@ -17,6 +17,7 @@ import {
   dayIn,
   passageIn,
   type Score,
+  type Settings,
   saidIn,
   secondsIn,
   singing,
@@ -49,6 +50,7 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["kept no copy", "One part of this take cannot be made again. Say it of the whole track."],
   ["drafted from its inspiration", "Say what it should remind you of first."],
   ["never sung", "Tracks in its genre are never sung."],
+  ["words_check", "The words to sing are at most 4,000 characters."],
   ["the take listeners hear stays", "Listeners hear this take, so it stays."],
   ["only an admin", "Only an admin sets the limits."],
   NOT_YOURS,
@@ -125,33 +127,65 @@ async function ourselves(): Promise<Made<{ id: string }>> {
   return data ?? save("save_music_artist", null, OURS);
 }
 
-/** Tracks asked for in the Line, one a line, in the sound chosen or the one each names. */
+/** Settings as the page sent them, or what is wrong with them. */
+function settingsIn(asked: Settings): Settings | { error: string } {
+  const title = words(asked?.title, 200, null);
+  if (typeof title !== "string") return title;
+  const sung = words(asked.words, 4000, null);
+  if (typeof sung !== "string") return sung;
+  const { seconds, takes } = asked;
+  if (!Number.isInteger(seconds) || seconds < 30 || seconds > 600)
+    return { error: "From 30 seconds to 10 minutes." };
+  if (!Number.isInteger(takes) || takes < 1 || takes > 4) return { error: "One to four takes." };
+  return {
+    title,
+    sung: asked.sung === true,
+    words: asked.sung === true ? sung : "",
+    seconds,
+    takes,
+  };
+}
+
+/**
+ * Tracks asked for in the Line, one a line, in the sound chosen or the one each names, and made as
+ * they are set. A title or words alone are enough to say what one track is.
+ */
 export async function startTracks(
   typed: unknown,
   sound: unknown,
+  asked: Settings,
 ): Promise<Made<{ made: Array<{ id: string; title: string }> }>> {
   await gate();
   if (typeof typed !== "string" || (sound !== null && !isUuid(sound)))
     return { error: NOT_SAVED_SHORT };
   const db = await authClient();
   const { data: sounds } = await db.from("music_sounds").select("id, name");
-  const { lines, error } = saidIn(typed, sounds ?? []);
+  const set = settingsIn(asked);
+  if ("error" in set) return set;
+  const alone = set.title || set.words.split("\n")[0] || "";
+  const { lines, error } = saidIn(typed.trim() ? typed : alone, sounds ?? []);
   if (error) return { error };
   if (!lines.length) return { error: "Say what it should be." };
   const by = await ourselves();
   if ("error" in by) return by;
   const made: Array<{ id: string; title: string }> = [];
+  const one = lines.length === 1;
   for (const line of lines) {
+    const title = (one && set.title) || line.title;
     const started = await db.rpc("start_music_track", {
       p_said: line.said,
-      p_title: line.title,
-      p_slug: slug(line.title) || "track",
+      p_title: title,
+      p_slug: slug(title) || "track",
+      p_named: one && set.title !== "",
       p_artist: by.id,
       ...(sound || line.sound
         ? { p_sound: (sound as string | null) ?? (line.sound as string) }
         : {}),
       ...(line.passage ? { p_from: line.passage.from, p_to: line.passage.to } : {}),
-      ...(line.sung === null ? {} : { p_sung: line.sung }),
+      p_sung: set.sung,
+      p_words: one ? set.words : "",
+      p_seconds: set.seconds,
+      p_takes: set.takes,
     });
     const failed = ended(started.error);
     if (failed || !started.data) {
@@ -159,7 +193,7 @@ export async function startTracks(
       const why = failed ?? NOT_SAVED_SHORT;
       return { error: made.length ? `${made.length} begun, then: ${why}` : why };
     }
-    made.push({ id: started.data, title: line.title });
+    made.push({ id: started.data, title });
   }
   return { made };
 }
@@ -358,8 +392,8 @@ export async function removeTrack(id: string): Promise<Why> {
 /* How the studio makes a track */
 
 type Request =
-  | { kind: "score"; note: string }
-  | { kind: "take" }
+  | { kind: "score"; note: string; count?: number }
+  | { kind: "take"; count?: number }
   | { kind: "mend"; take: string; section: number; note: string }
   | { kind: "cover"; note: string };
 
@@ -373,51 +407,73 @@ export async function request(track: string, asked: Request): Promise<Why> {
     p_track: track,
     p_kind: asked.kind,
     p_note: note,
+    ...("count" in asked && asked.count ? { p_count: asked.count } : {}),
     ...(asked.kind === "mend" ? { p_take: asked.take, p_section: asked.section } : {}),
   });
   return ended(error);
 }
 
 /**
- * How a track is made, changed: its sound, its verses, or whether it is sung. Its score is written
- * again for the change and a take recorded, unless its line is still being read, which then
- * follows it.
+ * A take made again as it is set, beside the one it starts from. Where only the words changed, line
+ * for line, or nothing did, the take's own score is recorded as it is; otherwise it is written
+ * again from that score.
  */
-export async function setMaking(
+export async function remake(
   track: string,
-  fact: "sound" | "verses" | "sung",
-  value: string,
+  from: string | null,
+  asked: Settings & { sound: string | null; verses: string; note: string },
 ): Promise<Why> {
   await gate();
-  if (!isUuid(track) || typeof value !== "string") return NOT_SAVED_SHORT;
+  if (!isUuid(track) || (from !== null && !isUuid(from)) || (asked?.sound && !isUuid(asked.sound)))
+    return NOT_SAVED_SHORT;
+  const set = settingsIn(asked);
+  if ("error" in set) return set.error;
+  const note = words(asked.note, 2000, null);
+  if (typeof note !== "string") return note.error;
+  const verses = asked.verses?.trim() ? passageIn(asked.verses) : null;
+  if (verses && "error" in verses) return verses.error;
   const db = await authClient();
-  let patch: Patch;
-  let note: string;
-  if (fact === "sound") {
-    const { data } = isUuid(value)
-      ? await db.from("music_sounds").select("name").eq("id", value).maybeSingle()
-      : { data: null };
-    if (!data) return "Choose a sound.";
-    patch = { sound_id: value };
-    note = `Now in ${data.name}.`;
-  } else if (fact === "verses") {
-    const verses = passageIn(value);
-    if ("error" in verses) return verses.error;
-    patch = { passage_from: verses.from, passage_to: verses.to };
-    note = `Now from ${verses.shown}.`;
-  } else {
-    patch = { sung: value === "sung" };
-    note = value === "sung" ? "Now sung." : "Now without words.";
-  }
-  const failed = await savePiece(track, patch);
+  const [{ data: piece }, { data: take }] = await Promise.all([
+    db
+      .from("music_pieces")
+      .select("sound_id, passage_from, passage_to, score")
+      .eq("track_id", track)
+      .maybeSingle(),
+    from
+      ? db.from("music_takes").select("score").eq("id", from).eq("track_id", track).maybeSingle()
+      : { data: null },
+  ]);
+  if (!piece || (from && !take)) return "Gone since the page was drawn.";
+  const score = (take?.score ?? piece.score) as unknown as Score | null;
+  const was = wordsOf(score);
+  const stands =
+    score !== null &&
+    !note &&
+    (asked.sound ?? piece.sound_id) === piece.sound_id &&
+    (!verses || (verses.from === piece.passage_from && verses.to === piece.passage_to)) &&
+    set.sung === (was !== "") &&
+    set.seconds === score.sections.reduce((all, s) => all + s.seconds, 0);
+  const kept = !stands
+    ? null
+    : set.words === was
+      ? score
+      : set.words
+        ? singing(score, set.words)
+        : null;
+  const failed = await savePiece(track, {
+    ...(asked.sound ? { sound_id: asked.sound } : {}),
+    ...(verses ? { passage_from: verses.from, passage_to: verses.to } : {}),
+    sung: set.sung,
+    // The score's own words left as they are were not given by anyone to be held to.
+    ...(set.sung && set.words !== was ? { words: set.words } : {}),
+    seconds: set.seconds,
+    ...(kept || score ? { score: kept ?? score } : {}),
+  });
   if (failed) return failed;
-  const { count } = await db
-    .from("music_jobs")
-    .select("id", { count: "exact", head: true })
-    .eq("track_id", track)
-    .in("kind", ["read"])
-    .in("status", ["queued", "running"]);
-  return count ? null : request(track, { kind: "score", note });
+  return request(
+    track,
+    kept ? { kind: "take", count: set.takes } : { kind: "score", note, count: set.takes },
+  );
 }
 
 /** What waits to be made of a track is no longer asked for; what is being made now finishes. */

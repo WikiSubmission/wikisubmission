@@ -8,6 +8,7 @@ import {
   heardAs,
   isStalled,
   type Job,
+  lengthsWith,
   type Month,
   makingOf,
   passageIn,
@@ -16,6 +17,7 @@ import {
   saidIn,
   secondsIn,
   singing,
+  stagesOf,
   standingOf,
   stylesIn,
   tempoIn,
@@ -61,9 +63,59 @@ test("each line is a track, and verses that are not there are said", () => {
 
 test("the Line says only what the words settle", () => {
   assert.equal(heardAs("", SOUNDS, null), "");
-  assert.equal(heardAs("the hour before dawn", SOUNDS, null), "Two takes");
-  assert.equal(heardAs("12:4-20 sung", SOUNDS, "s"), "Sura 12:4-20, Still water, sung, two takes");
-  assert.equal(heardAs("Dawn\nRain", SOUNDS, "s"), "2 tracks, Still water, two takes of each");
+  assert.equal(heardAs("the hour before dawn", SOUNDS, null), "");
+  assert.equal(heardAs("12:4-20 in still water", SOUNDS, null), "Sura 12:4-20, Still water");
+  // A sound that is pressed shows itself.
+  assert.equal(heardAs("12:4-20", SOUNDS, "s"), "Sura 12:4-20");
+  assert.equal(heardAs("Dawn\nRain", SOUNDS, "s"), "2 tracks, Still water");
+});
+
+test("a length that is not among those offered is offered too", () => {
+  assert.deepEqual(
+    lengthsWith(200).map((l) => l.label),
+    ["1", "2", "3", "3:20", "5"],
+  );
+  assert.equal(lengthsWith(180).length, 4);
+});
+
+test("the steps of what is being made follow from one job to the next", () => {
+  const at = (kind: string, status: string, created: string, ended?: string): Job => ({
+    kind,
+    status,
+    created_at: created,
+    started_at: status === "queued" ? null : `${created}s`,
+    finished_at: ended ?? null,
+  });
+  const states = (jobs: Job[]) => stagesOf(jobs)?.stages.map((s) => `${s.label} ${s.state}`);
+  assert.equal(stagesOf([at("cover", "running", "1"), at("take", "done", "1", "2")]), null);
+  const read = at("read", "done", "1", "2");
+  const score = at("score", "done", "2", "3");
+  assert.deepEqual(states([at("read", "running", "1")]), [
+    "Idea now",
+    "Music next",
+    "Recording next",
+  ]);
+  const takes = stagesOf([
+    at("take", "running", "3"),
+    at("take", "done", "3", "4"),
+    read,
+    score,
+    at("score", "done", "0", "0"),
+  ]);
+  assert.equal(takes?.title, "Recording 2 takes");
+  assert.equal(takes?.since, "1s");
+  assert.deepEqual(
+    takes?.stages.map((s) => s.state),
+    ["done", "done", "now"],
+  );
+  // Another take of the score there is.
+  assert.deepEqual(states([read, score, at("take", "running", "9")]), ["Recording now"]);
+  const waits = stagesOf([at("score", "queued", "9"), read, score]);
+  assert.deepEqual([waits?.title, waits?.since], [null, null]);
+  assert.deepEqual(
+    waits?.stages.map((s) => s.state),
+    ["next", "next"],
+  );
 });
 
 test("a track is renamed in the Line only when it is told to be", () => {

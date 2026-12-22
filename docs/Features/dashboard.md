@@ -191,10 +191,12 @@ joins them is `_frame/flow/`, which knows nothing of music:
   its Undo, and what someone who may only read does not see. Its `line` says what the Line does
   while no word is asking; `live` reads the page again while something is being made.
 - `FlowWords` draws the sentence. A `FlowWord` has a `key`, its `text`, its `choices` or its `ask`
-  or both, and `save`. A choice with a `picture` makes the choices tiles.
+  or both, and `save`. A choice with a `picture` makes the choices tiles. `opens` instead opens a
+  part of the page where the word is changed together with others.
 - `FlowHead` is the picture (`FlowPicture`), the name (`FlowName`), the sentence and at most two
   acts. `FlowText` is a passage edited in place, `FlowPart` a heading over anything else,
   `FlowPublic` the way to the public page.
+- `FlowProgress` is something being made: what is being done now, for how long, and its `Stages`.
 - `useRecording` plays one recording at a time; `Making` draws the beat over a picture.
 
 To set another section this way:
@@ -206,7 +208,9 @@ To set another section this way:
    wants it.
 3. Give every save as a promise of null or the reason a person reads. Pass `run` an undo wherever
    there is a way back, and put back all the act took away.
-4. Say on the home's Line what was heard, and make its words find what is on the page too.
+4. Say on the home's Line what was heard, and make its words find what is on the page too. What
+   decides the result (for a track its title, voice, words, length and takes) stands in a `Setup`
+   before it is made, and the same rows open again to make another from it.
 
 Keep a table and its sheet where records are many and compared, as Members and the Library's works
 are. One flow is for a thing that is made, heard or seen, and judged by itself.

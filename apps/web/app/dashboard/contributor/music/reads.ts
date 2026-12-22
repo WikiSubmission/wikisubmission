@@ -111,7 +111,7 @@ export async function trackRecord(id: string) {
   const { data, error } = await db
     .from("music_tracks")
     .select(
-      `*, ${CREDITS}, genre:music_genres(id, name, notes:music_genre_notes(words)), piece:music_pieces(*, sound:music_sounds(id, name, pattern, tone), takes:music_takes!music_takes_track_id_fkey(*)), covers:music_covers(id, note, path, created_at), jobs:music_jobs(id, kind, status, note, takes, section, detail, created_at)`,
+      `*, ${CREDITS}, genre:music_genres(id, name, notes:music_genre_notes(words)), piece:music_pieces(*, sound:music_sounds(id, name, pattern, tone), takes:music_takes!music_takes_track_id_fkey(*)), covers:music_covers(id, note, path, created_at), jobs:music_jobs(id, kind, status, note, takes, section, detail, created_at, started_at, finished_at)`,
     )
     .eq("id", id)
     .order("created_at", { referencedTable: "music_covers", ascending: false })
@@ -180,6 +180,10 @@ export async function trackRecord(id: string) {
           // A genre that is never sung leaves nothing to choose.
           mayBeSung: data.genre?.notes?.words !== "none",
           words: wordsOf(score),
+          // What a person gave to be sung, and how long they asked for.
+          given: piece.words,
+          seconds: piece.seconds,
+          idea: score?.idea ?? null,
           take: piece.take_id,
           takes: kept
             .sort((a, b) => b.created_at.localeCompare(a.created_at))

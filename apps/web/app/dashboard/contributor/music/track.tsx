@@ -9,7 +9,6 @@ import {
   Chip,
   clock,
   cn,
-  Geometry,
   GlyphButton,
   HStack,
   PickAdd,
@@ -32,6 +31,7 @@ import {
   type FlowLine,
   FlowName,
   FlowPicture,
+  FlowProgress,
   FlowPublic,
   FlowText,
   type FlowWord,
@@ -50,7 +50,6 @@ import {
   setBy,
   setFeatured,
   setHeard,
-  setMaking,
   setTrack,
   setTrackCover,
   setTrackFile,
@@ -67,8 +66,10 @@ import {
   makingOf,
   passageOf,
   renamedIn,
+  stagesOf,
 } from "./music";
-import type { ArtistLine, GenreLine, SoundLine, Take, TrackRecord } from "./reads";
+import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
+import { EditTake } from "./settings";
 import { accepting, PICTURES, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
 
 interface TrackProps {
@@ -102,10 +103,16 @@ export function TrackPage(props: TrackProps) {
   const [pointed, setPointed] = useState<Pointed>(null);
   // Which take a live track's page shows before a person uses it in place of the one heard.
   const [trying, setTrying] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const takes = piece?.takes ?? [];
   const chosen =
     takes.find((t) => t.id === trying) ?? takes.find((t) => t.id === piece?.take) ?? takes[0];
   const part = pointed && pointed !== "cover" && chosen?.parts[pointed.part] ? pointed.part : null;
+
+  const edit = (on: boolean) => {
+    setPointed(null);
+    setEditing(on);
+  };
 
   let line: FlowLine | undefined;
   if (pointed === "cover")
@@ -116,7 +123,8 @@ export function TrackPage(props: TrackProps) {
       whenEmpty: track.covers.length ? "Another cover" : "Draw a cover",
       send: (note) => request(track.id, { kind: "cover", note }),
     };
-  else if (piece)
+  // While a take is open to be changed, that is where what to change is said.
+  else if (piece && !editing)
     line = {
       label: part === null ? "What to change in the track" : "What to change in this part",
       placeholder: part === null ? "Say what to change" : "What should change here?",
@@ -149,13 +157,24 @@ export function TrackPage(props: TrackProps) {
     <Flow line={line} live={track.jobs.some(isLive)}>
       <FlowBody>
         {track.live ? <FlowPublic href={trackHref(track.slug)} /> : null}
-        <Head {...props} chosen={chosen} pointed={pointed} setPointed={setPointed} />
+        <Head
+          {...props}
+          chosen={chosen}
+          pointed={pointed}
+          setPointed={setPointed}
+          onEdit={() => edit(true)}
+        />
         {piece ? (
           <Takes
             {...props}
             chosen={chosen}
             part={part}
-            onPart={(i) => setPointed(i === null ? null : { part: i })}
+            editing={editing}
+            onEdit={edit}
+            onPart={(i) => {
+              setEditing(false);
+              setPointed(i === null ? null : { part: i });
+            }}
             onChoose={(take) => {
               setPointed(null);
               setTrying(take);
@@ -181,7 +200,12 @@ export function TrackPage(props: TrackProps) {
 }
 
 /** The words of a track's sentence, each with its choices or its question. */
-function wordsFor({ track, artists, genres, sounds }: TrackProps): Array<string | FlowWord> {
+function wordsFor({
+  track,
+  artists,
+  genres,
+  onEdit,
+}: TrackProps & { onEdit: () => void }): Array<string | FlowWord> {
   const { piece } = track;
   const set = (fact: string) => (v: string) => setTrack(track.id, fact, v);
   const day = new Date();
@@ -243,42 +267,24 @@ function wordsFor({ track, artists, genres, sounds }: TrackProps): Array<string 
       : [" Not live yet."];
 
   if (piece) {
-    const sound: FlowWord = {
-      key: "sound",
-      text: piece.sound?.name ?? "",
-      value: piece.sound?.id,
-      choices: sounds.map((s) => ({
-        value: s.id,
-        label: s.name,
-        picture: (
-          <Geometry intensity="fill" seed={s.id} kind={s.drawing.kind} tone={s.drawing.tone} />
-        ),
-      })),
-      save: (v) => setMaking(track.id, "sound", v),
-    };
+    // How it is made is changed in one place, with all it is made with in sight.
+    const making = track.jobs.some((j) => isLive(j) && j.kind !== "cover");
+    const made = (key: string, text: string): FlowWord => ({
+      key,
+      text,
+      still: making,
+      opens: onEdit,
+    });
+    const sound = made("sound", piece.sound?.name ?? "");
     const passage = piece.from ? passageOf(piece.from, piece.to) : null;
-    const verses: FlowWord = {
-      key: "verses",
-      text: `Sura ${passage}`,
-      ask: { prompt: "Which verses?", value: passage ?? "" },
-      save: (v) => setMaking(track.id, "verses", v),
-    };
-    const sung: FlowWord = {
-      key: "sung",
-      text: piece.sung ? "sung" : "without words",
-      value: piece.sung ? "sung" : "plain",
-      choices: [
-        { value: "plain", label: "Without words" },
-        { value: "sung", label: "Sung" },
-      ],
-      save: (v) => setMaking(track.id, "sung", v),
-    };
+    const verses = made("verses", `Sura ${passage}`);
+    const sung = made("sung", piece.sung ? "with vocals" : "instrumental");
     return [
       "By ",
       by,
       ...(piece.sound ? [", in ", sound] : []),
       ...(passage ? [", from ", verses] : []),
-      ...(piece.sung === null ? [] : [", ", piece.mayBeSung ? sung : "without words"]),
+      ...(piece.sung === null ? [] : [", ", piece.mayBeSung ? sung : "instrumental"]),
       ".",
       ...(track.genre ? [" Filed under ", genre, "."] : []),
       ...out,
@@ -328,6 +334,7 @@ function Head({
   setPointed,
   ...props
 }: TrackProps & {
+  onEdit: () => void;
   chosen: Take | undefined;
   pointed: Pointed;
   setPointed: (to: Pointed) => void;
@@ -520,17 +527,32 @@ function Covers({ track }: { track: TrackRecord }) {
   );
 }
 
+/** What it is being made with, before there is an idea to tell. */
+const withWhat = (piece: Piece) =>
+  [
+    piece.sound?.name,
+    piece.sung === null ? null : piece.sung ? "with vocals" : "instrumental",
+    piece.given ? `singing \u201c${piece.given.split("\n")[0]}\u201d` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
 /** What the studio has recorded, the chosen take large, and what is being made. */
 function Takes({
   track,
   month,
+  sounds,
   chosen,
   part,
+  editing,
+  onEdit,
   onPart,
   onChoose,
 }: TrackProps & {
   chosen: Take | undefined;
   part: number | null;
+  editing: boolean;
+  onEdit: (on: boolean) => void;
   onPart: (part: number | null) => void;
   onChoose: (take: string | null) => void;
 }) {
@@ -540,32 +562,43 @@ function Takes({
   const making = makingOf(track.jobs, month);
   const failed = making ? null : failedOf(track.jobs);
   const waits = track.jobs.some((j) => j.status === "queued" && j.kind !== "cover");
-  const running = track.jobs.some((j) => isRunning(j) && j.kind !== "cover");
+  const stages = stagesOf(track.jobs);
+  // Once it is written, what it will be is said while it is recorded.
+  const recording = track.jobs.some((j) => isRunning(j) && j.kind === "take");
   const asked = track.jobs.find((j) => isLive(j) && j.kind !== "cover")?.note;
   const heard = track.live && chosen?.id === piece.take;
   return (
     <VStack as="section" spacing="md" aria-label="Takes">
-      {making ? (
-        <Card>
-          <VStack spacing="xs">
-            {running ? (
-              <Waveform peaks={[]} duration={0} label={making} making size="small" />
-            ) : null}
-            <HStack spacing="sm" className="min-h-hit-sm">
-              <Text font="subhead" color="tertiary" className="min-w-0 flex-1" role="status">
-                {[making, asked || (piece.takes.length ? "" : piece.said)]
-                  .filter(Boolean)
-                  .join(": ")}
-                {track.stalled ? ". Nothing has started: the studio may not be running." : ""}
-              </Text>
-              {waits && editable ? (
-                <Chip onClick={() => void run(stopMaking(track.id), "What was waiting is stopped")}>
-                  Stop
-                </Chip>
-              ) : null}
-            </HStack>
-          </VStack>
-        </Card>
+      {making && stages ? (
+        <FlowProgress
+          title={stages.title ?? making}
+          note={
+            track.stalled
+              ? "Nothing has started: the studio may not be running."
+              : asked || (recording ? piece.idea : withWhat(piece))
+          }
+          since={stages.since}
+          stages={stages.stages}
+          act={
+            waits && editable ? (
+              <Chip onClick={() => void run(stopMaking(track.id), "What was waiting is stopped")}>
+                Stop
+              </Chip>
+            ) : null
+          }
+        >
+          {stages.since ? <Waveform peaks={[]} duration={0} label={making} making /> : null}
+        </FlowProgress>
+      ) : null}
+      {editing ? (
+        <EditTake
+          key={chosen?.id}
+          track={track}
+          piece={piece}
+          take={chosen}
+          sounds={sounds}
+          onDone={() => onEdit(false)}
+        />
       ) : null}
       {failed ? <Failed track={track} /> : null}
       {/* Each stays where it was made, the newest first, so choosing one moves nothing. */}
@@ -582,7 +615,7 @@ function Takes({
                 heard
                   ? "Listeners hear this take"
                   : editable && !track.live
-                    ? "Listen, then make it live or say below what to change"
+                    ? "Listen, then make it live or edit it"
                     : undefined
               }
             >
@@ -598,6 +631,9 @@ function Takes({
                 >
                   Use this take
                 </Button>
+              ) : null}
+              {editable && !making && !editing ? (
+                <Chip onClick={() => onEdit(true)}>Edit take</Chip>
               ) : null}
               {editable && piece.takes.length > 1 && !heard ? (
                 <Chip

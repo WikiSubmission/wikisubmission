@@ -644,24 +644,13 @@ export async function reorder(kind: "artists" | "genres", ids: string[]): Promis
     : ended(error);
 }
 
-/* The limits */
+/* The limit */
 
-/** The most the studio makes or spends in a month; an admin's to set. */
-export async function setLimit(
-  limit: "minutes" | "covers" | "dollars",
-  typed: string,
-  now: { minutes: number; covers: number; dollars: number },
-): Promise<Why> {
+/** The most Claude's writing for the studio may cost in a month; an admin's to set. */
+export async function setLimit(typed: string): Promise<Why> {
   await requireViewer("admin");
-  const amount = typeof typed === "string" ? amountIn(typed) : null;
-  const most = limit === "dollars" ? 500 : 5000;
-  if (amount === null || amount > most)
-    return limit === "dollars" ? "An amount from $0 to $500." : "A number from 0 to 5,000.";
-  const next = { ...now, [limit]: limit === "dollars" ? amount : Math.round(amount) };
-  const { error } = await (await authClient()).rpc("save_music_studio", {
-    p_minutes: next.minutes,
-    p_covers: next.covers,
-    p_dollars: next.dollars,
-  });
+  const dollars = typeof typed === "string" ? amountIn(typed) : null;
+  if (dollars === null || dollars > 500) return "An amount from $0 to $500.";
+  const { error } = await (await authClient()).rpc("save_music_studio", { p_dollars: dollars });
   return ended(error);
 }

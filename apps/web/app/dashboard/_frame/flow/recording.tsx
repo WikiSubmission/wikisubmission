@@ -86,11 +86,15 @@ export function RecordingProvider({
     (recording: Recording, seconds: number) => {
       const el = audio.current;
       if (!el) return;
+      // A place pressed in another recording than the one loaded is heard from there; in the one
+      // loaded it moves, playing or paused as it was.
+      const other = loaded.current !== recording.id;
       load(el, recording);
       el.currentTime = seconds;
       setNow((n) => ({ ...n, at: seconds }));
+      if (other) start(el);
     },
-    [load],
+    [load, start],
   );
 
   const value = useMemo(() => ({ ...now, toggle, seek }), [now, toggle, seek]);

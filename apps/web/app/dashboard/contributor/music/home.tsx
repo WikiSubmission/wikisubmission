@@ -46,7 +46,7 @@ interface HomeProps {
   artists: ArtistLine[];
   genres: GenreLine[];
   month: Month;
-  /** Whether the viewer sets the month's limits. */
+  /** Whether the viewer sets the month's limit on writing. */
   sets: boolean;
   /** The sound chosen as the page opens, from a sound's own page. */
   sound: string | null;
@@ -118,19 +118,31 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
       save: (v, said) => (said ? adds("artist", artistPage) : goes(artistPage))(v),
     },
   ];
-  const limits = { minutes: month.minutes, covers: month.covers, dollars: month.dollars };
-  const limit = (key: keyof typeof limits, text: string, prompt: string): string | FlowWord =>
-    sets
-      ? {
-          key,
-          text,
-          ask: { prompt, value: String(limits[key]) },
-          save: (v) => setLimit(key, v, limits),
-        }
-      : text;
   const made = Math.round(month.used.seconds / 60);
+  const { covers } = month.used;
   return (
     <FlowBody>
+      <FlowWords
+        parts={[
+          `${made} ${made === 1 ? "minute" : "minutes"} of music and ${covers} ${covers === 1 ? "cover" : "covers"} made this month, with $${month.used.dollars.toFixed(2)} of `,
+          sets
+            ? {
+                key: "dollars",
+                text: `$${month.dollars}`,
+                ask: {
+                  prompt: "How many dollars of writing a month, at most?",
+                  value: String(month.dollars),
+                },
+                save: setLimit,
+              }
+            : `$${month.dollars}`,
+          " spent on writing. Listeners browse ",
+          browse[0] as FlowWord,
+          " and ",
+          browse[1] as FlowWord,
+          ".",
+        ]}
+      />
       {editable ? (
         <MakeLine draft={draft} setDraft={setDraft} sounds={sounds} first={sound} />
       ) : null}
@@ -161,21 +173,6 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
       ) : null}
       {/* A line that is not a track's name leaves the list as it was, since it is being written. */}
       <TrackRows title="Live" tracks={found.length ? found : live} />
-      <FlowWords
-        parts={[
-          "Listeners browse ",
-          browse[0] as FlowWord,
-          " and ",
-          browse[1] as FlowWord,
-          ". At most ",
-          limit("minutes", `${month.minutes} minutes`, "How many minutes a month, at most?"),
-          " of music, ",
-          limit("covers", `${month.covers} covers`, "How many covers a month, at most?"),
-          " and ",
-          limit("dollars", `$${month.dollars}`, "How many dollars a month, at most?"),
-          ` of writing are made in a month. ${made} ${made === 1 ? "minute" : "minutes"} so far.`,
-        ]}
-      />
     </FlowBody>
   );
 }

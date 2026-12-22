@@ -49,7 +49,7 @@ export const passageOf = (from: string, to: string | null) =>
 const VERSES = /(?<![\d:])\d{1,3}:\d{1,3}(?:\s*-\s*\d{1,3})?(?![\d:])/u;
 const PLAIN =
   /\b(instrumental|without (?:any )?(?:words|vocals|singing)|no (?:words|vocals|singing)|not sung)\b/iu;
-const SUNG = /\b(sung|sing|singing|song|lyrics|vocals)\b/iu;
+const SUNG = /\b(sung|sing|singing|song|lyrics|vocals?|chant(?:s|ed|ing)?|choir)\b/iu;
 
 /** What one line plainly says of a track. Whatever it does not is left for SubmissionAI to read. */
 export interface Said {
@@ -158,10 +158,9 @@ export const isStalled = (jobs: readonly Job[], running: number, now: number) =>
   running === 0 &&
   jobs.some((j) => j.status === "queued" && now - Date.parse(j.created_at) > PATIENCE);
 
-/** The studio's limits and what the month has used, as `music_studio_state` answers. */
+/** What the month has used, and its limit on Claude's writing, as `music_studio_state` answers. */
 export interface Month {
-  minutes: number;
-  covers: number;
+  /** The most dollars of writing; music and covers are bounded by ElevenLabs' own plan. */
   dollars: number;
   used: { seconds: number; covers: number; dollars: number };
 }
@@ -169,8 +168,6 @@ export function monthOf(raw: unknown): Month {
   const r = (raw ?? {}) as Record<string, unknown>;
   const n = (key: string) => Number(r[key]) || 0;
   return {
-    minutes: n("monthly_minutes"),
-    covers: n("monthly_covers"),
     dollars: n("monthly_dollars"),
     used: { seconds: n("seconds"), covers: n("covers"), dollars: n("dollars") },
   };
@@ -184,13 +181,11 @@ export function makingOf(jobs: readonly Job[], month: Month): string | null {
   const live = jobs.filter((j) => isLive(j) && j.kind !== "cover");
   const first = live.find((j) => j.status === "running") ?? live.at(-1);
   if (!first) return null;
-  // A job past the month's limit is kept, not refused, and starts with the next month.
-  if (first.status === "queued") {
-    const recording = first.kind === "take" || first.kind === "mend";
-    if (recording && month.used.seconds >= month.minutes * 60) return "Waits for next month";
-    if (!recording && month.used.dollars >= month.dollars) return "Waits for next month";
-  }
-  const act = first.kind === "read" || first.kind === "score" ? "written" : "recorded";
+  const recording = first.kind === "take" || first.kind === "mend";
+  // Writing past the month's limit is kept, not refused, and starts with the next month.
+  if (first.status === "queued" && !recording && month.used.dollars >= month.dollars)
+    return "Waits for next month";
+  const act = recording ? "recorded" : "written";
   return first.status === "running" ? `Being ${act}` : `Waiting to be ${act}`;
 }
 

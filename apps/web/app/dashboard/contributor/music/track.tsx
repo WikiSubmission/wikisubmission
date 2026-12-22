@@ -520,7 +520,7 @@ function Covers({ track }: { track: TrackRecord }) {
   );
 }
 
-/** What the studio has recorded, the chosen take first and large, and what is being made. */
+/** What the studio has recorded, the chosen take large, and what is being made. */
 function Takes({
   track,
   month,
@@ -542,7 +542,6 @@ function Takes({
   const waits = track.jobs.some((j) => j.status === "queued" && j.kind !== "cover");
   const running = track.jobs.some((j) => isRunning(j) && j.kind !== "cover");
   const asked = track.jobs.find((j) => isLive(j) && j.kind !== "cover")?.note;
-  const others = piece.takes.filter((t) => t.id !== chosen?.id);
   const heard = track.live && chosen?.id === piece.take;
   return (
     <VStack as="section" spacing="md" aria-label="Takes">
@@ -569,66 +568,66 @@ function Takes({
         </Card>
       ) : null}
       {failed ? <Failed track={track} /> : null}
-      {chosen ? (
-        <Card>
-          <TakeWave
-            key={chosen.id}
-            take={chosen}
-            title={track.title}
-            large
-            part={part}
-            onPart={editable && chosen.mends ? onPart : undefined}
-            standing={
-              heard
-                ? "Listeners hear this take"
-                : editable && !track.live
-                  ? "Listen, then make it live or say below what to change"
-                  : undefined
-            }
-          >
-            {/* Listeners hear a live track's own take until another is used in its place. */}
-            {editable && track.live && !heard ? (
-              <Button
-                variant="primary"
-                onClick={() =>
-                  void run(makeLive(track.id, chosen.id), "Listeners now hear this take", () =>
-                    makeLive(track.id, piece.take),
-                  )
-                }
-              >
-                Use this take
-              </Button>
-            ) : null}
-            {editable && piece.takes.length > 1 && !heard ? (
+      {/* Each stays where it was made, the newest first, so choosing one moves nothing. */}
+      {piece.takes.map((t) =>
+        t.id === chosen?.id ? (
+          <Card key={t.id}>
+            <TakeWave
+              take={t}
+              title={track.title}
+              large
+              part={part}
+              onPart={editable && t.mends ? onPart : undefined}
+              standing={
+                heard
+                  ? "Listeners hear this take"
+                  : editable && !track.live
+                    ? "Listen, then make it live or say below what to change"
+                    : undefined
+              }
+            >
+              {/* Listeners hear a live track's own take until another is used in its place. */}
+              {editable && track.live && !heard ? (
+                <Button
+                  variant="primary"
+                  onClick={() =>
+                    void run(makeLive(track.id, t.id), "Listeners now hear this take", () =>
+                      makeLive(track.id, piece.take),
+                    )
+                  }
+                >
+                  Use this take
+                </Button>
+              ) : null}
+              {editable && piece.takes.length > 1 && !heard ? (
+                <Chip
+                  onClick={() => {
+                    onChoose(null);
+                    void run(letGo(t.id, true), "Take let go", () => letGo(t.id, false));
+                  }}
+                >
+                  Let go
+                </Chip>
+              ) : null}
+            </TakeWave>
+          </Card>
+        ) : (
+          <TakeWave key={t.id} take={t} title={track.title}>
+            {editable ? (
               <Chip
                 onClick={() => {
-                  onChoose(null);
-                  void run(letGo(chosen.id, true), "Take let go", () => letGo(chosen.id, false));
-                }}
-              >
-                Let go
-              </Chip>
-            ) : null}
-          </TakeWave>
-        </Card>
-      ) : null}
-      {others.map((t) => (
-        <TakeWave
-          key={t.id}
-          take={t}
-          title={track.title}
-          onChoose={
-            editable
-              ? () => {
                   onChoose(t.id);
                   // A track not yet live goes by the take chosen, and by the next one made; a live
                   // one keeps what is heard.
                   if (!track.live) void run(chooseTake(track.id, t.id)).then(() => onChoose(null));
-                }
-              : undefined
-          }
-        />
-      ))}
+                }}
+              >
+                Choose
+              </Chip>
+            ) : null}
+          </TakeWave>
+        ),
+      )}
     </VStack>
   );
 }
@@ -668,7 +667,6 @@ function TakeWave({
   large = false,
   part = null,
   onPart,
-  onChoose,
   standing,
   children,
 }: {
@@ -677,7 +675,6 @@ function TakeWave({
   large?: boolean;
   part?: number | null;
   onPart?: ((part: number | null) => void) | undefined;
-  onChoose?: (() => void) | undefined;
   /** What it is among the others, where no note of its own says how it came to be. */
   standing?: string | undefined;
   children?: ReactNode;
@@ -703,8 +700,7 @@ function TakeWave({
           duration={take.seconds}
           at={at}
           onSeek={take.src ? seek : undefined}
-          onChoose={onChoose}
-          label={onChoose ? "Choose this take" : `Position in ${title}`}
+          label={`Position in ${title}`}
           size={large ? "large" : "small"}
           parts={large ? take.parts : []}
           part={part}
@@ -727,6 +723,7 @@ function TakeWave({
         >
           {clock(at || take.seconds)}
         </Text>
+        {large ? null : <div className="self-center">{children}</div>}
       </div>
       {large && (take.note || standing || Children.toArray(children).length) ? (
         <HStack spacing="sm" className="min-h-hit-sm">

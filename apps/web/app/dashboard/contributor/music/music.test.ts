@@ -73,8 +73,6 @@ test("a track is renamed in the Line only when it is told to be", () => {
 });
 
 const month = (used: Partial<Month["used"]> = {}): Month => ({
-  minutes: 250,
-  covers: 200,
   dollars: 20,
   used: { seconds: 0, covers: 0, dollars: 0, ...used },
 });
@@ -90,10 +88,7 @@ test("what is being made is said, a cover aside, and what the month holds back",
     makingOf([job("take", "queued"), job("take", "running")], month()),
     "Being recorded",
   );
-  assert.equal(
-    makingOf([job("take", "queued")], month({ seconds: 15000 })),
-    "Waits for next month",
-  );
+  assert.equal(makingOf([job("take", "queued")], month({ dollars: 20 })), "Waiting to be recorded");
   assert.equal(makingOf([job("score", "queued")], month({ dollars: 20 })), "Waits for next month");
 });
 

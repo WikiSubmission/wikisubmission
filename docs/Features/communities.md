@@ -446,6 +446,9 @@ metadata, and the iOS app.
 
 ## Decisions
 
+- 2026-12-21: At the owner's request, a group online's page in both apps is set closer to a
+  community's: its tags stand just over what it is, the words in the lead, Join a step beneath, and
+  the footnote a section's step below. Each had stood the same distance from the next.
 - 2026-12-19: At the owner's request, the site's rows of places are a little larger on a phone,
   and the app's bar marks the reader's own community with the filled seal Selected wears, green
   with its check white, where an outline in the accent read as off brand.

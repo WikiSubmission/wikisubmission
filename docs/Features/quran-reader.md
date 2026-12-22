@@ -462,6 +462,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-21: Details in a tapped word's glance did nothing in Safari, which gives a pressed button no
+  focus: the word lost its own, and its blur closed the glance before the click arrived. A press in
+  the glance now leaves the focus where it is (`WordRow`).
 - 2026-12-18: At the owner's request, on every platform, a verse's other translations stand
   above its Arabic and are copied in that order. The apps had set them in the order chosen, so a
   language added after the Arabic fell beneath it; the site's card already set them above.

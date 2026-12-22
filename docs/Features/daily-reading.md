@@ -259,6 +259,9 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-21: At the owner's request, the day's date under the title in both apps is the lede, as every
+  page's head sets its line. The iOS app had left it to the navigation bar's subtitle, which the
+  system draws small and gray.
 - 2026-12-18: At the owner's request, the day's card no longer says the date beside Passage or
   Topic, on the site and both apps: the date already stands over the card or in the bar.
 - 2026-12-18: At the owner's request, the front's card carries the day's date as a small button

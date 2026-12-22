@@ -68,6 +68,11 @@ enum Book {
     UIFontMetrics(forTextStyle: .title2).scaledFont(for: UIFont(name: WSTokens.quranFace, size: WSTokens.Role.arabic.size) ?? text())
   }
 
+  /// The Arabic's leading in the book, 2.2 times its size as the site's Reading sets it, so the
+  /// marks above and below a line never meet the next. The role's own line is added to the face's
+  /// in Verses; here a line is held to exactly this, and the role's alone drew the lines together.
+  static let arabicLeading = WSTokens.Role.arabic.size * 2.2
+
   /// A paragraph of the sura: each verse's number raised, small and in the accent before it, its
   /// footnote marks raised in the accent, the verse recited or picked highlighted. `dropping`
   /// leaves the first letter out, for the initial set beside it. `arabic` sets the original, right
@@ -83,7 +88,7 @@ enum Book {
     let style = paragraph(
       font,
       leading: arabic
-        ? WSTokens.Role.arabic.lineHeight
+        ? arabicLeading
         : WSTokens.Role.reading.lineHeight * (translation.rightToLeft ? Translation.naskhScale : 1),
       flush: flush, rightToLeft: arabic || translation.rightToLeft
     )
@@ -119,7 +124,7 @@ enum Book {
   /// taller line carries its words lower by the difference in leading, less what its deeper
   /// descent takes back. The facing column is raised by this, so the first lines stand level.
   static var arabicDrop: CGFloat {
-    let leading = UIFontMetrics(forTextStyle: .body).scaledValue(for: WSTokens.Role.arabic.lineHeight - WSTokens.Role.reading.lineHeight)
+    let leading = UIFontMetrics(forTextStyle: .body).scaledValue(for: arabicLeading - WSTokens.Role.reading.lineHeight)
     return max(0, leading - (text().descender - quran().descender))
   }
 

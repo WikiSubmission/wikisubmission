@@ -263,6 +263,10 @@ sheet opens with "Explain verse 2:255."
 
 ## Decisions
 
+- 2026-12-21: Reading's Arabic in the apps takes the site's leading, 2.2 times its size
+  (`Book.arabicLeading`, `bookArabic` on Android), where the role's own line drew its marks into the
+  lines above and below. In one column the texts beside a paragraph stand `md` apart in the apps,
+  so the Arabic stands clear of the translation over it.
 - 2026-12-17: At the owner's request, a sura whose address names no mode arrives in the mode the
   reader last chose: the proxy reads the cookie and serves that form, where the page had painted
   in Verses and changed once it was in. The answer is that reader's alone (`private, no-store`).

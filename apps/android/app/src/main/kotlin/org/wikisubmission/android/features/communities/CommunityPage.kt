@@ -597,16 +597,22 @@ fun OnlineGroupScreen(reads: CommunityReads, id: String, onBack: () -> Unit, onV
             RoleText(city?.let { stringResource(R.string.cm_based_in, it) } ?: g.platformName, WSTokens.Role.body, tone = WSTokens.Color.ink2)
           }
         }
-        Column(Modifier.padding(horizontal = WSTokens.Space.pageMargin), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
-          if (g.tags.isNotEmpty()) TagPills(g.tags)
-          if (g.description.isNotEmpty()) RoleText(g.description, WSTokens.Role.body)
+        // What it is and the way in, one group, as the iOS app sets them: the tags close over the
+        // words they belong to, the words in the lead, Join a step beneath.
+        Column(Modifier.padding(horizontal = WSTokens.Space.pageMargin), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+          if (g.tags.isNotEmpty() || g.description.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+              if (g.tags.isNotEmpty()) TagPills(g.tags)
+              if (g.description.isNotEmpty()) RoleText(g.description, WSTokens.Role.lead)
+            }
+          }
           if (g.isOpen && g.url.isNotEmpty()) {
             PrimaryAction(stringResource(R.string.cm_join_on, g.platformName), { context.view(g.url) }, glyph = g.mark())
           } else if (!g.isOpen) {
             PrimaryAction(stringResource(R.string.cm_request), { context.view(g.requestUrl(people ?: g.people, AppConfig.contactEmail)) }, glyph = g.mark())
           }
-          CommunitiesNotice(NoticeScope.Listing, g.disclaimer, onVerse)
         }
+        Column(Modifier.padding(horizontal = WSTokens.Space.pageMargin)) { CommunitiesNotice(NoticeScope.Listing, g.disclaimer, onVerse) }
       }
     }
   }

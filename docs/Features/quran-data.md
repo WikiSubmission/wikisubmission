@@ -140,7 +140,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     one), with Play all and a row a sura, each playing only the
     recorded verses from there on through every recorded sura after it, and opening the reader
     at the verse it starts with, so the page follows from there; the full player, if up, stays
-    up. The reciter menu marks it with an In progress pill beside the name. Clearing the flag requires every verse before it can stay
+    up. The reciter menu marks it In progress: a pill beside the name on the site and Android, a second
+    line under it in the iOS app. Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
   - `pnpm db quran:audio <dir>` uploads a directory of folders with the service role, twelve at
@@ -285,6 +286,10 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-21: The iOS app's reciter menus keep the catalog's order (`.menuOrder(.fixed)`), as the
+  site's and Android's do. The system turns a menu over when it opens upward, so the players at the
+  foot of the screen listed the languages and their voices backward. In progress is the item's
+  second line there, no longer a pill drawn as its image, which the menu sets before the name.
 - 2026-12-19: At the owner's request, the site's way back to the verse recited reads as the
   app's, the key with an arrow up or down toward it, centered over the dock's row, where "Back
   to 2:3" stood alone and centered over the player beside the round search button.
@@ -321,8 +326,7 @@ recitation should take you to its verse.
   In progress pill, not the words after the name, on the site, in the app and on
   Android; screen readers still hear "Tina, in progress". The site sets an outlined `Pill`
   beside the name, since the menu's rows sit on the fill. The app's menus are native and set only
-  text and an image, so `ReciterChoices` draws `TagPill` as the item's image, which the system
-  sets at the row's trailing end.
+  text and an image, so `ReciterChoices` drew `TagPill` as the item's image (replaced 2026-12-21).
 - 2026-12-11: The mini player carries the reciter menu, an icon button just before play or
   pause, on the site, in the app and on Android, so a listener changes the voice without opening
   the player; the verse playing starts again in the new voice, as from the full player. The app

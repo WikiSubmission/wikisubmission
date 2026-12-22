@@ -121,17 +121,18 @@ struct DailyView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+        // The day chosen, the line beneath the title as every page's head sets it; the bar's own
+        // subtitle drew it in the system's small gray.
+        Lede(Text(verbatim: DailyCalendar.long(chosen)))
         calendar
         chosenDay
       }
       .pageMargins()
-      .padding(.top, WSTokens.Space.sm)
       .padding(.bottom, WSTokens.Space.xl)
     }
     .pageBackground()
     .navigationTitle("Daily reading")
     .navigationBarTitleDisplayMode(.large)
-    .sheetSubtitle(DailyCalendar.long(chosen))
     .refreshable { await model.load(around: chosen) }
     .task(id: today) {
       await catalog.load()

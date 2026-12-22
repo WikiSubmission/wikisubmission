@@ -155,7 +155,7 @@ fun BookParagraph(
   val text = remember(paragraph, original, marked, accent, wash, dropping, notes) {
     setVerses(paragraph.verses, marked, accent, accent, wash, dropping) { if (original) it.arabic else if (notes) it.text else it.plain }
   }
-  val base = if (original) WSTokens.Role.arabic.style().copy(fontFamily = LocalQuranFace.current) else WSTokens.Role.reading.style()
+  val base = if (original) bookArabic() else WSTokens.Role.reading.style()
   // A phone, as the roles tell one (`TextRole.style`): below the site's narrow breakpoint.
   val phone = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < WSTokens.Breakpoint.md
   val style =
@@ -244,6 +244,17 @@ fun BookParagraph(
 }
 
 /**
+ * The Arabic as the book sets it: the Quran face at its role's size, on a leading 2.2 times that,
+ * as the site's Reading and the iOS app's `Book.arabicLeading`, so the marks above and below a line
+ * never meet the next.
+ */
+@Composable
+private fun bookArabic(): TextStyle =
+  WSTokens.Role.arabic.style().let { it.copy(fontFamily = LocalQuranFace.current, lineHeight = it.fontSize * ARABIC_LEADING) }
+
+private const val ARABIC_LEADING = 2.2f
+
+/**
  * One of the texts set beside a paragraph of the translation, the same verses in it, as the iOS
  * app's `Book.beside` and the site's Reading set its pairs: the Arabic from the right in the Quran
  * face, justified at every width; another translation as the book's own type, without its footnote
@@ -270,7 +281,7 @@ fun BookPair(paragraph: Paragraph, pair: Additional, marked: Set<Int>, onVerse: 
       }
     }
   }
-  val base = if (arabic) WSTokens.Role.arabic.style().copy(fontFamily = LocalQuranFace.current) else WSTokens.Role.reading.style()
+  val base = if (arabic) bookArabic() else WSTokens.Role.reading.style()
   val phone = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < WSTokens.Breakpoint.md
   val style =
     base.copy(

@@ -2022,7 +2022,7 @@ struct OnlineGroupView: View {
 
   var body: some View {
     ScrollView {
-      // The way in a step under the head, closer than a section's distance.
+      // The head, what it is with the way in, and the footnote, a section's step apart.
       VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
         if let picture = based?.picture {
           // On the picture of the community it is based in, as a community's card heads its page.
@@ -2045,10 +2045,19 @@ struct OnlineGroupView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .pageMargins()
         }
-        VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          if !group.labels.isEmpty { TagPills(tags: group.labels) }
-          if !group.description.isEmpty {
-            Text(group.description).role(WSTokens.Role.body).foregroundStyle(WSTokens.Color.ink1)
+        // What it is and the way in, one group: the tags close over the words they belong to, the
+        // words in the lead a community's page gives its own, Join a step beneath.
+        VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+          if !group.labels.isEmpty || !group.description.isEmpty {
+            VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+              if !group.labels.isEmpty { TagPills(tags: group.labels) }
+              if !group.description.isEmpty {
+                Text(group.description)
+                  .role(WSTokens.Role.lead)
+                  .foregroundStyle(WSTokens.Color.ink1)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+            }
           }
           if group.isOpen, let link = group.link {
             Link(destination: link) { joinLabel(String(localized: "Join on \(group.platformName)")) }
@@ -2057,11 +2066,12 @@ struct OnlineGroupView: View {
             Link(destination: request) { joinLabel(String(localized: "Request to join")) }
               .primaryAction(size: .regular)
           }
-          // The footnote every communities page closes on: who stands behind a listing, the verse
-          // to read it by, and the way to write to us; a group is listed as its organizers give it.
-          CommunitiesNotice(scope: .listing, disclaimer: group.showsDisclaimer)
         }
         .pageMargins()
+        // The footnote every communities page closes on: who stands behind a listing, the verse
+        // to read it by, and the way to write to us; a group is listed as its organizers give it.
+        CommunitiesNotice(scope: .listing, disclaimer: group.showsDisclaimer)
+          .pageMargins()
       }
       .padding(.bottom, WSTokens.Space.xl)
     }

@@ -437,7 +437,9 @@ struct ReaderView: View {
               .padding(.top, across.first == .arabic && !settings.primary.rightToLeft ? -Book.arabicDrop : 0)
             }
           } else {
-            VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+            // Room between one language and the next, so the Arabic's marks stand clear of the
+            // translation's last line.
+            VStack(alignment: .leading, spacing: WSTokens.Space.md) {
               passage(paragraph, washed: washed, opens: opens, flush: true, drops: false)
               ForEach(beside) { pair($0, of: paragraph, washed: washed) }
             }

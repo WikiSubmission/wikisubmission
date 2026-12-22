@@ -98,6 +98,7 @@ struct MiniPlayer: View {
       Image(systemName: "person.wave.2")
         .frame(width: WSTokens.Space.hitSm, height: WSTokens.Space.hitSm)
     }
+    .menuOrder(.fixed)
     .disabled(catalog.reciters.isEmpty)
     .task { await catalog.loadReciters() }
     .accessibilityLabel("Reciter")

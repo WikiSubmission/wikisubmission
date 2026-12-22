@@ -69,6 +69,7 @@ import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.Detents
 import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.GlassAction
+import org.wikisubmission.android.design.Lede
 import org.wikisubmission.android.design.LoadView
 import org.wikisubmission.android.design.MediaAction
 import org.wikisubmission.android.design.PrimaryAction
@@ -216,10 +217,10 @@ fun DailyScreen(
         .padding(horizontal = WSTokens.Space.pageMargin),
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
     ) {
-      // The large title, the day chosen beneath it, as the iOS app's title and its subtitle.
-      Column {
+      // The large title, the day chosen beneath it in the lede, as the iOS app heads the page.
+      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
         RoleText(stringResource(R.string.daily_reading), WSTokens.Role.title, Modifier.semantics { heading() })
-        RoleText(longDate(chosen), WSTokens.Role.subhead, tone = WSTokens.Color.ink2)
+        Lede(longDate(chosen))
       }
       Calendar(model, stripDays, strip, chosen, today, onChoose = { chosen = it }, onMonth = { monthOpen = true })
       val held = model.days[chosen]

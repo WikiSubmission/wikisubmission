@@ -525,8 +525,12 @@ private fun SuraPage(
               }
             }
           } else {
-            own()
-            for (pair in beside) BookPair(paragraph, pair, marked, tap)
+            // Room between one language and the next, so the Arabic's marks stand clear of the
+            // translation's last line.
+            Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+              own()
+              for (pair in beside) BookPair(paragraph, pair, marked, tap)
+            }
             notes()
           }
         }

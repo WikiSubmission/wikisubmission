@@ -122,6 +122,7 @@ struct ReaderMenu: View {
               Label("Reciter", systemImage: "person.wave.2")
             }
           }
+          .menuOrder(.fixed)
         }
         .menuActionDismissBehavior(.disabled)
       }

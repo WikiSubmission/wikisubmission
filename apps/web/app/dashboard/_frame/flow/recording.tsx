@@ -27,6 +27,7 @@ interface Playing {
 interface Player extends Playing {
   toggle: (recording: Recording) => void;
   seek: (recording: Recording, seconds: number) => void;
+  stop: () => void;
 }
 
 const PlayerContext = createContext<Player | null>(null);
@@ -97,7 +98,9 @@ export function RecordingProvider({
     [load, start],
   );
 
-  const value = useMemo(() => ({ ...now, toggle, seek }), [now, toggle, seek]);
+  const stop = useCallback(() => audio.current?.pause(), []);
+
+  const value = useMemo(() => ({ ...now, toggle, seek, stop }), [now, toggle, seek, stop]);
   return (
     <PlayerContext.Provider value={value}>
       {children}
@@ -128,5 +131,7 @@ export function useRecording(recording: Recording | null) {
     at: mine ? player.at : 0,
     toggle: () => recording && player.toggle(recording),
     seek: (seconds: number) => recording && player.seek(recording, seconds),
+    /** Quiets whatever the page plays, this or another. */
+    stop: player.stop,
   };
 }

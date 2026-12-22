@@ -213,3 +213,25 @@ test("values are read as people say them", () => {
   assert.deepEqual(passageIn("Sura 12:4 - 20"), { from: "12:4", to: "12:20", shown: "12:4-20" });
   assert.deepEqual(passageIn("the well"), { error: "Verses such as 12:4-20." });
 });
+
+test("a sound's training says its steps, and what is asked of it is read a line at a time", () => {
+  const at = "2026-12-22T10:00:00Z";
+  const sound = { kind: "sound", status: "done", created_at: "a", finished_at: at };
+  const sample = { kind: "sample", status: "running", created_at: at, started_at: at };
+  const steps = stagesOf([sample, { ...sample }, sound]);
+  assert.equal(steps?.title, "Recording 2 samples");
+  assert.deepEqual(
+    steps?.stages.map((s) => `${s.label} ${s.state}`),
+    ["Sound done", "Samples now"],
+  );
+  const heard = stagesOf([{ ...sample, kind: "hear" }]);
+  assert.deepEqual(
+    heard?.stages.map((s) => s.label),
+    ["Listening", "Sound", "Samples"],
+  );
+  assert.deepEqual(stylesIn("lyre, bright and dry\nframe drums"), [
+    "lyre, bright and dry",
+    "frame drums",
+  ]);
+  assert.deepEqual(stylesIn("oud, ney and hand drums"), ["oud", "ney and hand drums"]);
+});

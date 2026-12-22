@@ -47,7 +47,7 @@ sign in.
 | `components/music/favorite.tsx` | The heart |
 | `lib/music/index.ts` | The bucket, file types, addresses, credit lines, rights and dates |
 | `lib/music/catalog.ts` | The public reads and a listener's favorites |
-| `app/dashboard/contributor/music` | The dashboard: `home.tsx`, `track.tsx`, `sound.tsx`, `artist.tsx` and `genre.tsx` are its pages, `music.ts` the words and rules they share, `reads.ts` and `actions.ts` what they read and save |
+| `app/dashboard/contributor/music` | The dashboard: `home.tsx`, `track.tsx`, `sound.tsx`, `artist.tsx` and `genre.tsx` are its pages, `wave.tsx` a recording being judged, `music.ts` the words and rules they share, `reads.ts` and `actions.ts` what they read and save |
 | `packages/db/supabase/functions/ai/studio` | The worker that writes and records what is asked for |
 | `packages/ui/src/media.tsx`, `packages/reader/src/dock.tsx` | The player's primitives and `DockMiniPlayer` |
 | `Player.swift` | The app's player |
@@ -201,8 +201,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   still counts, since it was paid for. Then the Line, named Prompt. A verse, a moment or a feeling typed there becomes a track;
   a line each makes several, at most twenty. Verses are read from the words and said back
   beneath as they are typed. It is made in Freestyle, which is the line and nothing beside it, unless a
-  sound is pressed; a sound named in the line is only words. Edit sound opens the one pressed, and Add
-  sound asks what it should remind the team of. Once there is a line or a tile is pressed, how it is made opens
+  sound is pressed; a sound named in the line is only words. A sound plays its sample as it is pressed,
+  and pauses when pressed again. Train sound opens the one pressed, and Add
+  sound asks what it should remind the team of and opens it. Once there is a line or a tile is pressed, how it is made opens
   beneath: Title, Voice (Vocals or Instrumental), Words, Minutes and Takes. The prompt
   leads: it says what the track is, and a title only names it. A title left empty is written from
   the prompt, and so are words; words typed are sung exactly. It starts at vocals, Auto and two
@@ -224,9 +225,13 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 - **Make live** copies the chosen take to the public bucket. A live track has Take down and a star
   for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take.
-- **A sound's page** says what inspired it, what is in it, what never is, its tempo and who sings,
-  with how its covers look. Something said in the Line drafts it again. The first track live in a
-  sound is what its later ones are held to, and can be changed.
+- **A sound's page** trains it by ear. Its samples, half a minute each, stand first, the newest at the
+  top: Keep makes one what the sound is known by, in place of any kept before, and Let go passes one
+  over; both can be undone. Something said in the Line writes the sound again and records two more
+  samples; nothing said records two more of it as it is. Add our own recording gives it a recording of
+  ours, at most ten minutes, which is kept, and the sound is written from what is heard in it. It must
+  be music we own. Beneath are its traits in words, which can be set by hand: how it sounds, what is
+  always and never heard, who sings it and how its covers look.
 - **An artist's** and **a genre's page** hold their name, their place among the others, their words
   and their tracks. A genre says how its music is written, and whether it is sung or from verses.
 
@@ -245,8 +250,9 @@ through a rename.
 The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
 set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
 `score` writes a plan of sections, `take` records it with ElevenLabs and measures how loud it is,
-`mend` records one part again, `cover` paints one, and `sound` drafts a sound's traits. Two takes at
-most are recorded at once. Music and covers have no limit of ours: ElevenLabs' plan is the
+`mend` records one part again, `cover` paints one, `sound` drafts a sound's traits and asks for two
+samples, `sample` records one, and `hear` has ElevenLabs listen to a recording brought to a sound and
+asks for the draft. Two recordings at most are made at once. Music and covers have no limit of ours: ElevenLabs' plan is the
 ceiling, and its refusal is what the track's page says. What Claude writes for them is held to a
 month's dollars (`music_studio`, $20 unless an admin changes it), held as a job is claimed.
 
@@ -258,6 +264,14 @@ picks is held to within a tenth.
 A piece with no sound is Freestyle (`FREESTYLE` in `score.ts`): its score is written from the line word
 for word, over the genre's habits where they differ, with nothing wanted, refused or held to a model
 track, and what came of earlier takes is its own track's alone. Reading a line never picks a sound.
+
+A sample is always the same half minute (`sampleOf` in `score.ts`), its lead instrument and then all
+of it, so two samples differ by the sound alone; it is instrumental. The kept one is what every new
+track and sample in the sound is conditioned on, at medium strength, from its fullest half minute.
+A draft reads what was kept, let go, brought and asked to change (`learnedOf` in `runner.ts`). A sound
+with nothing kept holds its tracks by its words alone, and its tile plays its latest sample. This is
+not ElevenLabs' own training of a model (its Finetunes), which this does not use. A cover is drawn
+beside that of the sound's first live track.
 
 A sound's inspiration is for the team and is never sent to ElevenLabs, which refuses the names of
 artists and works; the traits written from it are. A score's checks decide what is kept.
@@ -276,11 +290,12 @@ The studio is the site's dashboard alone; the apps have no dashboard.
   (only while published). `music_track_artists`: track_id, artist_id, position. Content: rows
   live in production, logged in `content_changes`, and copied down by `pnpm db sync`.
 - The studio, runtime data behind the tracks and never copied down: `music_pieces` (a track's line,
-  sound, verses, words given, length, score and chosen take), `music_takes`, `music_covers` and `music_jobs`. Its
+  sound, verses, words given, length, score and chosen take), `music_takes`, `music_samples` (what a
+  sound is trained on), `music_covers` and `music_jobs`. Its
   settings are content, logged in `content_changes`: `music_sounds`, `music_genre_notes` and `music_studio` (the month's
   limit on writing). Contributors read them; the site writes through functions that check the role and the
   grant, and only the service claims and finishes a job. Takes wait in the private `music-takes`
-  bucket. `packages/db/scripts/sql/check-music-studio.sql` proves it.
+  bucket, and samples stay in it, so a sound is trained in the database it is used in. `packages/db/scripts/sql/check-music-studio.sql` proves it.
 - `music_favorites`: user_id, track_id. Runtime data, each account's own, never copied down.
 - Guests read artists, genres, published tracks and their credits; contributors read every
   track. Writes go through `save_music_track` (its `artists` replaces the credits in order),
@@ -305,6 +320,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: At the owner's request, the sounds were cut from ten to four and each is trained by ear
+  on samples that also preview it. Before, a sound was words alone, never heard, and held to
+  nothing until a track in it was live.
 - 2026-12-22: At the owner's request, a track is as long as it needs unless someone picks its
   minutes. Before, every one was asked for at three.
 - 2026-12-22: At the owner's request, a track is made in Freestyle unless a sound is pressed. Before,

@@ -15,14 +15,14 @@ import {
   VStack,
 } from "@ws/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useFlow } from "../../_frame/flow";
+import { useFlow, useRecording } from "../../_frame/flow";
 import { remake } from "./actions";
 import { FREESTYLE, lengthsWith, passageOf, type Settings } from "./music";
 import type { Piece, SoundLine, Take, TrackRecord } from "./reads";
 
 /**
  * Freestyle, which is the line alone and stands until a sound is chosen, then the sounds by their
- * drawings; `children` is the way to add one.
+ * drawings, each heard as it is picked; `children` is the way to add one.
  */
 export function SoundPicks({
   sounds,
@@ -36,6 +36,7 @@ export function SoundPicks({
   onChange: (id: string | null) => void;
   children?: ReactNode;
 }) {
+  const { stop } = useRecording(null);
   return (
     <PickTiles label="Sound">
       <PickTile
@@ -47,19 +48,43 @@ export function SoundPicks({
         }
         selected={value === null}
         standing
-        onSelect={() => onChange(null)}
+        onSelect={() => {
+          stop();
+          onChange(null);
+        }}
       />
       {sounds.map((s) => (
-        <PickTile
-          key={s.id}
-          label={s.name}
-          picture={<SoundPicture sound={s} />}
-          selected={s.id === value}
-          onSelect={() => onChange(s.id)}
-        />
+        <SoundPick key={s.id} sound={s} selected={s.id === value} onChange={() => onChange(s.id)} />
       ))}
       {children}
     </PickTiles>
+  );
+}
+
+/** One sound: picked, it is heard; pressed again, it is paused. One with nothing to hear is only picked. */
+function SoundPick({
+  sound,
+  selected,
+  onChange,
+}: {
+  sound: SoundLine;
+  selected: boolean;
+  onChange: () => void;
+}) {
+  const { on, toggle, stop } = useRecording(sound.preview);
+  return (
+    <PickTile
+      label={sound.name}
+      picture={<SoundPicture sound={sound} />}
+      selected={selected}
+      plays={sound.preview ? (on ? "playing" : "paused") : undefined}
+      onSelect={() => {
+        if (!sound.preview) stop();
+        // Playing already as it is picked, it goes on.
+        else if (selected || !on) toggle();
+        if (!selected || !sound.preview) onChange();
+      }}
+    />
   );
 }
 

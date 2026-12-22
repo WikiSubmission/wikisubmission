@@ -3,6 +3,8 @@
 
 import { formatRef, inSura, isRange, parseVerseKey } from "@ws/quran";
 
+/** Where takes and samples are kept, private to the team. */
+export const TAKES_BUCKET = "music-takes";
 /** The most lines sent at once, a track each. */
 export const MOST_LINES = 20;
 /** What a track is made with, as a person sets it before it is made and before it is made again. */
@@ -192,19 +194,29 @@ export function makingOf(jobs: readonly Job[], month: Month): string | null {
   const live = jobs.filter((j) => isLive(j) && j.kind !== "cover");
   const first = live.find((j) => j.status === "running") ?? live.at(-1);
   if (!first) return null;
-  const recording = first.kind === "take" || first.kind === "mend";
+  const recording = ["take", "mend", "sample", "hear"].includes(first.kind);
   // Writing past the month's limit is kept, not refused, and starts with the next month.
   if (first.status === "queued" && !recording && month.used.dollars >= month.dollars)
     return "Waits for next month";
-  const act = recording ? "recorded" : "written";
+  const act = first.kind === "hear" ? "heard" : recording ? "recorded" : "written";
   return first.status === "running" ? `Being ${act}` : `Waiting to be ${act}`;
 }
 
 /** How long each kind of job usually runs, in seconds, for the pace of its bar. */
-const USUAL: Record<string, number> = { read: 8, score: 25, take: 25, mend: 35 };
+const USUAL: Record<string, number> = {
+  read: 8,
+  score: 25,
+  take: 25,
+  mend: 35,
+  hear: 40,
+  sound: 15,
+  sample: 15,
+};
+/** The jobs that ask for the ones after them. */
+const LEADS = ["read", "score", "hear", "sound"];
 
 /**
- * The steps of what is being made of a track's music, or null where nothing is. A job asks for the
+ * The steps of what is being made of a track's music or a sound, or null where nothing is. A job asks for the
  * ones after it as it ends, in one transaction, so those before are found by that moment.
  */
 export function stagesOf(jobs: readonly Job[]): {
@@ -226,10 +238,7 @@ export function stagesOf(jobs: readonly Job[]): {
   const chain: Job[] = [first];
   for (let head: Job | undefined = first; head; ) {
     const before: Job | undefined = music.find(
-      (j) =>
-        !chain.includes(j) &&
-        (j.kind === "read" || j.kind === "score") &&
-        j.finished_at === head?.created_at,
+      (j) => !chain.includes(j) && LEADS.includes(j.kind) && j.finished_at === head?.created_at,
     );
     if (before) chain.unshift(before);
     head = before;
@@ -245,18 +254,28 @@ export function stagesOf(jobs: readonly Job[]): {
     };
   };
   const has = (kind: string) => chain.some((j) => j.kind === kind);
+  const ofSound = ["hear", "sound", "sample"].includes(first.kind);
   const stages =
     first.kind === "mend"
       ? [step("mend", "Recording")]
-      : [
-          ...(has("read") ? [step("read", "Idea")] : []),
-          ...(has("read") || has("score") ? [step("score", "Music")] : []),
-          step("take", "Recording"),
-        ];
+      : ofSound
+        ? [
+            ...(has("hear") ? [step("hear", "Listening")] : []),
+            ...(has("hear") || has("sound") ? [step("sound", "Sound")] : []),
+            step("sample", "Samples"),
+          ]
+        : [
+            ...(has("read") ? [step("read", "Idea")] : []),
+            ...(has("read") || has("score") ? [step("score", "Music")] : []),
+            step("take", "Recording"),
+          ];
   const titles: Record<string, string> = {
     read: "Reading your idea",
     score: "Writing the music",
     mend: "Recording that part again",
+    hear: "Listening to your recording",
+    sound: "Writing the sound",
+    sample: beside.length > 1 ? `Recording ${beside.length} samples` : "Recording a sample",
     take: beside.length > 1 ? `Recording ${beside.length} takes` : "Recording the take",
   };
   const running = first.status === "running";
@@ -362,10 +381,13 @@ export function singing(score: Score, words: string): Score | null {
 
 /* Values said in the Line */
 
-/** Several styles said at once, "oud, ney and hand drums". */
+/**
+ * Several styles said at once: a line each, where one may hold a comma of its own, or else on one
+ * line, "oud, ney and hand drums".
+ */
 export const stylesIn = (typed: string) =>
   typed
-    .split(/\s*[,;\n]\s*(?:and\s+)?/u)
+    .split(typed.trim().includes("\n") ? /\s*\n\s*/u : /\s*[,;]\s*(?:and\s+)?/u)
     .map((s) => s.trim())
     .filter(Boolean);
 

@@ -249,9 +249,8 @@ function MakeLine({
       if (typeof made === "string" || "error" in made)
         return say(typeof made === "string" ? made : made.error, "danger");
       setDraft("");
-      setAdding(false);
-      setSound(made.id);
-      return say("The sound is added");
+      // It is trained on its own page, where its samples arrive.
+      return router.push(soundPage(made.id));
     }
     const started = await tried(startTracks(draft, sound, set));
     setBusy(false);
@@ -328,7 +327,7 @@ function MakeLine({
         !adding && (heard || chosen) ? (
           <HStack spacing="sm" wrap className="enter">
             {heard}
-            {chosen ? <ChipLink href={soundPage(chosen.id)}>Edit sound</ChipLink> : null}
+            {chosen ? <ChipLink href={soundPage(chosen.id)}>Train sound</ChipLink> : null}
           </HStack>
         ) : null
       }

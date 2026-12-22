@@ -12,12 +12,12 @@ import {
   monthOf,
   type Score,
   standingOf,
+  TAKES_BUCKET,
   wordsOf,
 } from "./music";
 
 /** The music as a contributor reads it: every track, live or not, and how the studio makes its own. */
 
-export const TAKES_BUCKET = "music-takes";
 /** How long a take's private address plays: a working day on one page. */
 const PLAYS_FOR = 8 * 60 * 60;
 
@@ -37,6 +37,28 @@ const address = (path: string | null | undefined) =>
 type Drawing = { kind: GeometryKind; tone: GeometryTone };
 const drawingOf = (sound: { pattern: string; tone: string } | null | undefined) =>
   sound ? ({ kind: sound.pattern, tone: sound.tone } as Drawing) : undefined;
+
+/** Private addresses a page plays recordings from, by path; what could not be signed is not there. */
+async function played(
+  db: Awaited<ReturnType<typeof authClient>>,
+  paths: string[],
+): Promise<Map<string | null, string>> {
+  if (!paths.length) return new Map();
+  const { data, error } = await db.storage.from(TAKES_BUCKET).createSignedUrls(paths, PLAYS_FOR);
+  if (error) console.error("music: the recordings' addresses", error);
+  return new Map((data ?? []).flatMap((s) => (s.signedUrl ? [[s.path, s.signedUrl]] : [])));
+}
+
+/** Whether what is waiting has stood so long, with nothing running, that the studio may be off. */
+async function stalled(db: Awaited<ReturnType<typeof authClient>>, jobs: Job[]) {
+  if (!jobs.some(isLive)) return false;
+  const { count } = await db
+    .from("music_jobs")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "running");
+  // A count that failed blames nothing.
+  return isStalled(jobs, count ?? 1, Date.now());
+}
 
 const CREDITS = "credits:music_track_artists(position, artist:music_artists(id, name, image_path))";
 const LINE =
@@ -119,25 +141,15 @@ export async function trackRecord(id: string) {
   if (error) throw error;
   if (!data) return null;
   const kept = (data.piece?.takes ?? []).filter((t) => !t.let_go);
-  const signed = kept.length
-    ? await db.storage.from(TAKES_BUCKET).createSignedUrls(
-        kept.map((t) => t.audio_path),
-        PLAYS_FOR,
-      )
-    : { data: [], error: null };
-  if (signed.error) console.error("music: the takes' addresses", signed.error);
-  const src = new Map((signed.data ?? []).map((s) => [s.path, s.signedUrl]));
+  const src = await played(
+    db,
+    kept.map((t) => t.audio_path),
+  );
   const artists = inOrder(data.credits);
   const { piece } = data;
   const jobs = data.jobs as Array<
     Job & { id: string; note: string; takes: number; detail: string }
   >;
-  const running = jobs.some(isLive)
-    ? await db
-        .from("music_jobs")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "running")
-    : null;
   const score = (piece?.score ?? null) as unknown as Score | null;
   return {
     id: data.id,
@@ -162,8 +174,7 @@ export async function trackRecord(id: string) {
       src: address(c.path) as string,
     })),
     jobs,
-    // A count that failed blames nothing.
-    stalled: isStalled(jobs, running?.count ?? 1, Date.now()),
+    stalled: await stalled(db, jobs),
     piece: piece
       ? {
           said: piece.said,
@@ -242,31 +253,72 @@ export async function genreLines() {
 }
 export type GenreLine = Awaited<ReturnType<typeof genreLines>>[number];
 
-/** The sounds by name, for a track to be played in. */
+/** The sounds by name, for a track to be played in, each heard by its kept sample or its latest. */
 export async function soundLines() {
-  const { data, error } = await (await authClient())
+  const db = await authClient();
+  const { data, error } = await db
     .from("music_sounds")
-    .select("id, name, pattern, tone, jobs:music_jobs(status)")
-    .order("name");
+    .select(
+      "id, name, pattern, tone, jobs:music_jobs(status), samples:music_samples(id, audio_path, kept)",
+    )
+    .eq("samples.let_go", false)
+    .order("name")
+    .order("created_at", { referencedTable: "music_samples", ascending: false });
   if (error) throw error;
-  return data.map((s) => ({
-    id: s.id,
-    name: s.name,
-    drawing: drawingOf(s) as Drawing,
-    drafting: s.jobs.some(isLive),
-  }));
+  const heard = data.map((s) => s.samples.find((k) => k.kept) ?? s.samples[0]);
+  const src = await played(
+    db,
+    heard.flatMap((h) => (h ? [h.audio_path] : [])),
+  );
+  return data.map((s, i) => {
+    const sample = heard[i];
+    const from = sample && src.get(sample.audio_path);
+    return {
+      id: s.id,
+      name: s.name,
+      drawing: drawingOf(s) as Drawing,
+      drafting: s.jobs.some(isLive),
+      preview: from ? { id: sample.id, src: from } : null,
+    };
+  });
 }
 export type SoundLine = Awaited<ReturnType<typeof soundLines>>[number];
 
 export async function soundRecord(id: string) {
-  const { data, error } = await (await authClient())
+  const db = await authClient();
+  const { data, error } = await db
     .from("music_sounds")
-    .select("*, jobs:music_jobs(kind, status, detail, created_at)")
+    .select(
+      "*, jobs:music_jobs(kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept)",
+    )
     .eq("id", id)
+    .eq("samples.let_go", false)
+    .order("created_at", { referencedTable: "music_samples", ascending: false })
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  const { jobs, ...sound } = data;
-  return { ...sound, jobs: jobs as Job[], drawing: drawingOf(sound) as Drawing };
+  const { samples, ...sound } = data;
+  const jobs = data.jobs as Array<Job & { note: string }>;
+  const src = await played(
+    db,
+    samples.map((s) => s.audio_path),
+  );
+  return {
+    ...sound,
+    jobs,
+    stalled: await stalled(db, jobs),
+    drawing: drawingOf(sound) as Drawing,
+    samples: samples.map((s) => ({
+      id: s.id,
+      added: s.added,
+      note: s.note,
+      seconds: Number(s.seconds),
+      peaks: s.peaks,
+      kept: s.kept,
+      // Without its own copy ElevenLabs can hold nothing to it.
+      keeps: s.song_id !== null,
+      src: src.get(s.audio_path) ?? null,
+    })),
+  };
 }
 export type SoundRecord = NonNullable<Awaited<ReturnType<typeof soundRecord>>>;

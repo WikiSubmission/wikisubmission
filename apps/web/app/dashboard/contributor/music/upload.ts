@@ -34,13 +34,14 @@ export async function sendFile(
   folder: string,
   file: File,
   types: Types,
+  bucket: string = MUSIC_BUCKET,
 ): Promise<{ path: string } | { error: string }> {
   const why = refusal(file, types);
   const as = typed(file, types);
   if (why || !as) return { error: why ?? "Not a file this can take." };
   const path = `${folder}/${crypto.randomUUID()}.${as.ext}`;
   const { error } = await browserAuth()
-    .storage.from(MUSIC_BUCKET)
+    .storage.from(bucket)
     .upload(path, file, { contentType: as.type, cacheControl: "31536000", upsert: false });
   return error ? { error: "Not sent. Try again." } : { path };
 }

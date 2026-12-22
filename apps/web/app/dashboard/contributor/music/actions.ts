@@ -22,10 +22,10 @@ import {
   secondsIn,
   singing,
   stylesIn,
+  TAKES_BUCKET,
   tempoIn,
   wordsOf,
 } from "./music";
-import { TAKES_BUCKET } from "./reads";
 
 type Why = string | null;
 type Made<T> = T | { error: string };
@@ -42,7 +42,8 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["unpublished before it is removed", "Take it down first."],
   ["music_sounds_name", "There is a sound by that name."],
   ["a sound with tracks stays", "It has tracks, so it stays."],
-  ["held to a live track", "Choose a live track in this sound."],
+  ["no copy of this sample", "ElevenLabs has no copy of this sample, so it cannot be kept."],
+  ["says what is heard in it first", "Say what to change, so it is written first."],
   ["passage_from_fkey", "There is no such verse."],
   ["passage_to_fkey", "There is no such verse."],
   ["the line is being read", "It is still being read. Try again in a moment."],
@@ -504,7 +505,7 @@ export async function letGo(take: string, gone: boolean): Promise<Why> {
 
 /**
  * A sound begun from what it should remind the team of: a working name, a drawing of its own, and
- * the rest drafted by SubmissionAI.
+ * the rest drafted by SubmissionAI, with two samples to hear.
  */
 export async function addSound(typed: string): Promise<Made<{ id: string }>> {
   await gate();
@@ -551,7 +552,6 @@ const SOUND_FACTS: Record<string, (value: string) => Patch | string> = {
       ? { tempo_low: t.low, tempo_high: t.high }
       : "Slow, walking, quick or fast, or beats such as 60 to 80.";
   },
-  model: (v) => (isUuid(v) ? { model_track: v } : "Choose a track."),
 };
 function styles(key: string, value: string): Patch | string {
   const list = stylesIn(value);
@@ -569,7 +569,7 @@ export async function setSound(id: string, fact: string, value: string): Promise
   return typeof patch === "string" ? patch : saved("save_music_sound", id, patch);
 }
 
-/** A sound drafted again from its inspiration, for a note. */
+/** A sound drafted again from its inspiration and its samples, for a note, and two samples of it. */
 export async function draftSound(id: string, note: string): Promise<Why> {
   await gate();
   const n = words(note, 2000, null);
@@ -581,10 +581,48 @@ export async function draftSound(id: string, note: string): Promise<Why> {
   return ended(error);
 }
 
+/** Two more samples of a sound as it stands. */
+export async function moreSamples(id: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("request_music_sample", { p_sound: id });
+  return ended(error);
+}
+
+/** A recording of ours, sent to the sound's folder already, for the sound to be drafted from. */
+export async function bringSample(id: string, path: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id) || typeof path !== "string" || !path.startsWith(`${id}/`)) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("add_music_sample", {
+    p_sound: id,
+    p_path: path,
+  });
+  if (error) await discard(TAKES_BUCKET, [path]);
+  return ended(error);
+}
+
+/** A sample kept, so the sound is known by it and held to it; let go; or neither. */
+export async function judgeSample(id: string, verdict: "kept" | "gone" | "open"): Promise<Why> {
+  await gate();
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("judge_music_sample", {
+    p_sample: id,
+    p_verdict: verdict,
+  });
+  return ended(error);
+}
+
 export async function removeSound(id: string): Promise<Why> {
   await gate();
   if (!isUuid(id)) return "Not removed.";
-  const { error } = await (await authClient()).rpc("remove_music_sound", { p_id: id });
+  const db = await authClient();
+  const { data: samples } = await db.from("music_samples").select("audio_path").eq("sound_id", id);
+  const { error } = await db.rpc("remove_music_sound", { p_id: id });
+  if (!error)
+    await discard(
+      TAKES_BUCKET,
+      (samples ?? []).map((s) => s.audio_path),
+    );
   return ended(error);
 }
 

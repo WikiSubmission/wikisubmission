@@ -12,6 +12,8 @@ const SIZE = {
   large: "size-hit text-label",
   /** 96, the person themselves on a page of people. */
   extraLarge: "size-figure-card text-title",
+  /** The whole of a tile that gives it its shape: a `PickTile`. */
+  fill: "size-full rounded-none text-title",
 } as const;
 
 export interface AvatarProps {

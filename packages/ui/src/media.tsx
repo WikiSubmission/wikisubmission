@@ -5,7 +5,8 @@ import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { Slider } from "./fields.tsx";
 import { clock } from "./format.ts";
-import { geometryFor } from "./geometry-seed.ts";
+import { Geometry } from "./geometry.tsx";
+import { type GeometryKind, type GeometryTone, geometryFor } from "./geometry-seed.ts";
 import {
   MusicGlyph,
   MuteGlyph,
@@ -45,6 +46,11 @@ export interface ArtworkProps {
   size?: keyof typeof ARTWORK_SIZE;
   /** The note over the stand-in; off where the artwork stands behind words (a featured card). */
   glyph?: boolean;
+  /**
+   * The line drawing that stands in place of the note and its pixels, where the piece belongs to a
+   * set known by one: a sound's, on the dashboard.
+   */
+  drawing?: { kind: GeometryKind; tone: GeometryTone } | undefined;
   className?: string;
 }
 
@@ -55,8 +61,15 @@ export interface ArtworkProps {
  * yet made is a cover rather than a swatch. It is always named beside it, so it carries nothing
  * for a screen reader.
  */
-export function Artwork({ src, seed, size = "regular", glyph = true, className }: ArtworkProps) {
-  const { tone } = geometryFor(seed);
+export function Artwork({
+  src,
+  seed,
+  size = "regular",
+  glyph = true,
+  drawing,
+  className,
+}: ArtworkProps) {
+  const tone = drawing?.tone ?? geometryFor(seed).tone;
   return (
     <span
       aria-hidden
@@ -67,8 +80,13 @@ export function Artwork({ src, seed, size = "regular", glyph = true, className }
       )}
       style={{ "--artwork-tone": `var(--color-tile-${tone})` } as CSSProperties}
     >
-      {src ? null : <TileField tone={tone} seed={seed} />}
-      {glyph ? (
+      {src || drawing ? null : <TileField tone={tone} seed={seed} />}
+      {drawing && !src ? (
+        <span className="absolute inset-0 isolate">
+          <Geometry intensity="fill" seed={seed} kind={drawing.kind} tone={drawing.tone} />
+        </span>
+      ) : null}
+      {glyph && !drawing ? (
         <MusicGlyph
           className={cn("relative", size === "fill" || size === "stage" ? "size-1/3" : undefined)}
         />
@@ -258,9 +276,17 @@ export function MediaTile({
   );
 }
 
+const PLAY_VARIANT = {
+  accent: "glass-tinted glass-edge",
+  ink: "glass-prominent glass-edge",
+  quiet: "bg-fill text-ink-1 hover:bg-fill-2",
+} as const;
+
 /**
  * The player's one leading control: play or pause in a round of the tinted glass, the accent's
- * as the action that leads always is, its glyph a size up. `large` is the full player's.
+ * as the action that leads always is, its glyph a size up. `large` is the full player's. On a page
+ * whose accent is another act's, where recordings are judged side by side, `ink` marks the one
+ * chosen and `quiet` the rest.
  */
 export function PlayButton({
   playing,
@@ -268,6 +294,7 @@ export function PlayButton({
   onClick,
   label,
   size = "regular",
+  variant = "accent",
   className,
 }: {
   playing: boolean;
@@ -277,6 +304,7 @@ export function PlayButton({
   /** What it plays, for its name: "Open Road". */
   label: string;
   size?: "regular" | "large";
+  variant?: keyof typeof PLAY_VARIANT;
   className?: string;
 }) {
   return (
@@ -286,13 +314,14 @@ export function PlayButton({
       title={playing ? UI_COPY.pause : UI_COPY.play}
       onClick={onClick}
       className={cn(
-        "press glass-tinted glass-edge inline-flex shrink-0 items-center justify-center rounded-pill",
+        "press inline-flex shrink-0 items-center justify-center rounded-pill",
+        PLAY_VARIANT[variant],
         size === "large" ? "size-hit-lg [&>svg]:size-icon-lg" : "size-hit [&>svg]:size-icon-md",
         focusRing,
         className,
       )}
     >
-      <LiquidGlass />
+      {variant === "quiet" ? null : <LiquidGlass />}
       {loading ? <ThinkingStar announce={false} /> : playing ? <PauseGlyph /> : <PlayGlyph />}
     </button>
   );

@@ -17,6 +17,7 @@ export const UI_COPY = {
   loading: "Loading",
   more: "More",
   back: "Back",
+  parts: "Parts",
   previous: "Previous",
   next: "Next",
   resultsPages: "Results pages",

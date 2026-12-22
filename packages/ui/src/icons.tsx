@@ -66,6 +66,7 @@ import {
   SpeakerXMarkIcon as SpeakerXMarkIconDrawn,
   Square2StackIcon as Square2StackIconDrawn,
   Squares2X2Icon as Squares2X2IconDrawn,
+  StarIcon as StarIconDrawn,
   StopIcon as StopIconDrawn,
   SunIcon as SunIconDrawn,
   TableCellsIcon as TableCellsIconDrawn,
@@ -78,6 +79,7 @@ import {
   BookmarkIcon as BookmarkFilledIconDrawn,
   CheckCircleIcon as CheckFilledIconDrawn,
   HeartIcon as HeartFilledIconDrawn,
+  StarIcon as StarFilledIconDrawn,
 } from "@heroicons/react/24/solid";
 import { designTokens } from "@ws/tokens";
 import type { SVGProps } from "react";
@@ -204,6 +206,8 @@ const XMarkIcon = sprite("x-mark", XMarkIconDrawn);
 const BookmarkFilledIcon = sprite("bookmark-filled", BookmarkFilledIconDrawn);
 const CheckFilledIcon = sprite("check-filled", CheckFilledIconDrawn);
 const HeartFilledIcon = sprite("heart-filled", HeartFilledIconDrawn);
+const StarIcon = sprite("star", StarIconDrawn);
+const StarFilledIcon = sprite("star-filled", StarFilledIconDrawn);
 
 /**
  * The pin drawn whole, for a picture rendered off the page (the email's pin), where no sprite is
@@ -822,6 +826,17 @@ export function HeartGlyph({
   ...props
 }: GlyphProps & { filled?: boolean }) {
   const Icon = filled ? HeartFilledIcon : HeartIcon;
+  return <Icon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
+}
+
+/** A star: a thing the team puts first, filled once it is. */
+export function StarGlyph({
+  filled = false,
+  color,
+  className,
+  ...props
+}: GlyphProps & { filled?: boolean }) {
+  const Icon = filled ? StarFilledIcon : StarIcon;
   return <Icon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
 }
 

@@ -66,7 +66,7 @@ export function Toast({
       aria-live="polite"
       className={cn(
         "pointer-events-none inset-x-0 z-dock flex justify-center",
-        inline ? "absolute bottom-md px-md" : "fixed bottom-xl px-sheet-margin",
+        inline ? "absolute bottom-md px-md" : "toast-place fixed bottom-xl px-sheet-margin",
       )}
     >
       {message ? (

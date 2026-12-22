@@ -111,6 +111,7 @@ object WSTokens {
     val subhead = TextRole(Face.Interface, 14f, 20f, FontWeight.Normal, 0f, false)
     val caption = TextRole(Face.Interface, 12f, 16f, FontWeight.Normal, 0.1f, false)
     val badge = TextRole(Face.Interface, 11f, 14f, FontWeight.Normal, 0.1f, false)
+    val statement = TextRole(Face.Interface, 20f, 32f, FontWeight.Normal, -0.1f, false)
     val quote = TextRole(Face.Voice, 22f, 32f, FontWeight.Normal, -0.1f, true)
     val arabic = TextRole(Face.Arabic, 24f, 42f, FontWeight.Normal, 0f, false)
   }
@@ -169,6 +170,7 @@ object WSTokens {
     val hero = 320.dp
     val section = 200.dp
     val card = 96.dp
+    val pick = 84.dp
   }
 
   object Material {

@@ -95,6 +95,7 @@ public enum WSTokens {
     public static let subhead = TextRole(face: .interface, size: 14, lineHeight: 20, weight: .regular, tracking: 0, design: .default, textStyle: .subheadline, italic: false, compactRoles: [])
     public static let caption = TextRole(face: .interface, size: 12, lineHeight: 16, weight: .regular, tracking: 0.1, design: .default, textStyle: .caption, italic: false, compactRoles: [])
     public static let badge = TextRole(face: .interface, size: 11, lineHeight: 14, weight: .regular, tracking: 0.1, design: .default, textStyle: .caption2, italic: false, compactRoles: [])
+    public static let statement = TextRole(face: .interface, size: 20, lineHeight: 32, weight: .regular, tracking: -0.1, design: .default, textStyle: .title3, italic: false, compactRoles: [])
     public static let quote = TextRole(face: .voice, size: 22, lineHeight: 32, weight: .regular, tracking: -0.1, design: .serif, textStyle: .title3, italic: true, compactRoles: [])
     public static let arabic = TextRole(face: .arabic, size: 24, lineHeight: 42, weight: .regular, tracking: 0, design: .serif, textStyle: .title2, italic: false, compactRoles: [])
   }
@@ -142,6 +143,7 @@ public enum WSTokens {
     public static let hero: CGFloat = 320
     public static let section: CGFloat = 200
     public static let card: CGFloat = 96
+    public static let pick: CGFloat = 84
   }
   public enum Material {
     public static let blur: CGFloat = 20

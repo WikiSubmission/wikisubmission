@@ -121,6 +121,7 @@ export {
   SlidersGlyph,
   SortGlyph,
   SparkleGlyph,
+  StarGlyph,
   StopGlyph,
   SunGlyph,
   TableGlyph,
@@ -129,8 +130,10 @@ export {
   UpDownGlyph,
   UsageGlyph,
 } from "./icons.tsx";
+export { InPlaceText } from "./in-place-text.tsx";
 export { INPUT_SCRIPT } from "./input.ts";
 export { MeasurePreview, MeasureTiles } from "./insight-visuals.tsx";
+export { Line } from "./line.tsx";
 export { LinkElement, LinkProvider, type Links } from "./link.tsx";
 export { LiquidGlass } from "./liquid-glass.tsx";
 export { MarkdownText } from "./markdown-text.tsx";
@@ -153,6 +156,7 @@ export { NoticeCard, NoticeStrip } from "./notice.tsx";
 export { Option, OptionGroup, OptionHeading, OptionList, OptionSwitch } from "./option.tsx";
 export { Pagination } from "./pagination.tsx";
 export { PersonTile } from "./person-tile.tsx";
+export { PickAdd, PickTile, PickTiles } from "./pick-tile.tsx";
 export { BAND, bandShade, meanLight } from "./picture-light.ts";
 export { Popover } from "./popover.tsx";
 export { PromptButton } from "./prompt-button.tsx";
@@ -168,6 +172,7 @@ export { Shelf } from "./shelf.tsx";
 export { Band, Bands, Page, PageHeader, Section, Shell, type ShellWidth } from "./shell.tsx";
 export { SidebarGroup, SidebarLink } from "./sidebar.tsx";
 export { Grid, HStack, Spacer, type Spacing, VStack } from "./stack.tsx";
+export { Statement, type StatementWord } from "./statement.tsx";
 export { Card, CardLink, CardTitle, List, Pill, Row, Thumb } from "./surfaces.tsx";
 export { Fact, Facts, NamedCell, Table, TableRow } from "./table.tsx";
 export type { TableColumn } from "./table-columns.ts";
@@ -178,3 +183,4 @@ export { Toast, useToast } from "./toast.tsx";
 export { Tooltip } from "./tooltip.tsx";
 export { TrendLine } from "./trend-line.tsx";
 export { TypingIndicator } from "./typing.tsx";
+export { Beat, Waveform } from "./waveform.tsx";

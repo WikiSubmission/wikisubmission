@@ -382,6 +382,11 @@
   --text-badge--font-weight: 400;
   --text-badge--letter-spacing: 0.00625em;
   --text-badge--font-family: var(--font-interface);
+  --text-statement: 1.25rem;
+  --text-statement--line-height: 2rem;
+  --text-statement--font-weight: 400;
+  --text-statement--letter-spacing: -0.00625em;
+  --text-statement--font-family: var(--font-interface);
   --text-quote: 1.375rem;
   --text-quote--line-height: 2rem;
   --text-quote--font-weight: 400;
@@ -423,6 +428,7 @@
   --spacing-figure-hero: 20rem;
   --spacing-figure-section: 12.5rem;
   --spacing-figure-card: 6rem;
+  --spacing-figure-pick: 5.25rem;
   --container-max-width: 75rem;
   --container-narrow: 47.5rem;
   --container-reading: 40rem;
@@ -481,6 +487,7 @@
   :where(.text-subhead) { font-family: var(--font-interface); font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; letter-spacing: 0em; text-wrap-style: pretty; }
   :where(.text-caption) { font-family: var(--font-interface); font-size: 0.75rem; line-height: 1rem; font-weight: 400; letter-spacing: 0.00625em; text-wrap-style: pretty; }
   :where(.text-badge) { font-family: var(--font-interface); font-size: 0.6875rem; line-height: 0.875rem; font-weight: 400; letter-spacing: 0.00625em; text-wrap-style: pretty; }
+  :where(.text-statement) { font-family: var(--font-interface); font-size: 1.25rem; line-height: 2rem; font-weight: 400; letter-spacing: -0.00625em; text-wrap-style: pretty; }
   :where(.text-quote) { font-family: var(--font-voice); font-size: 1.375rem; line-height: 2rem; font-weight: 400; letter-spacing: -0.00625em; font-style: italic; text-wrap-style: pretty; }
   :where(.text-arabic) { font-family: var(--font-arabic); font-size: 1.5rem; line-height: 2.625rem; font-weight: 400; letter-spacing: 0em; text-wrap-style: pretty; }
   :where(.text-display):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 6.75rem; line-height: 7.0875rem; letter-spacing: 0; font-style: normal; }
@@ -498,6 +505,7 @@
   :where(.text-subhead):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.1812500000000001rem; line-height: 1.6875rem; letter-spacing: 0; font-style: normal; }
   :where(.text-caption):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.0125000000000002rem; line-height: 1.35rem; letter-spacing: 0; font-style: normal; }
   :where(.text-badge):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 0.9281250000000001rem; line-height: 1.1812500000000001rem; letter-spacing: 0; font-style: normal; }
+  :where(.text-statement):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.6875rem; line-height: 2.7rem; letter-spacing: 0; font-style: normal; }
   :where(.text-quote):is(:lang(fa), :lang(ur)) { font-family: var(--font-naskh); font-size: 1.8562500000000002rem; line-height: 2.7rem; letter-spacing: 0; font-style: normal; }
   .wrap-plain { text-wrap-style: auto; }
   @media (width < 48rem) {

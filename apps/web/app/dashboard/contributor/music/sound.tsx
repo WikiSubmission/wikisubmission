@@ -49,10 +49,10 @@ interface SoundProps {
 }
 
 /**
- * One sound, trained by ear: half-minute samples of it are heard, the one that is right is kept, and
- * something said in the Line writes it again and records two more. The kept one is what it is known
- * by and what every track in it is held to. Beneath stand its traits in words, which a person may
- * set for themself.
+ * One sound, trained by ear: half-minute samples of it are heard, those that are right are kept, and
+ * something said in the Line writes it again and records two more. Its tracks take turns with the
+ * kept ones and with its voices, so they are of one family and not one track. Beneath stand its
+ * traits in words, which a person may set for themself.
  */
 export function SoundPage({ sound, tracks, month }: SoundProps) {
   const set = (fact: string) => (v: string) => setSound(sound.id, fact, v);
@@ -128,9 +128,9 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
         />
         <FlowText
           title="Who sings it"
-          value={sound.voice}
-          save={set("voice")}
-          placeholder="The voice of a sung track in it"
+          value={sound.voices.join("\n")}
+          save={set("voices")}
+          placeholder="Voices its tracks take turns with, a line each, such as Low baritone: weathered, close"
         />
         <FlowText
           title="How its covers look"
@@ -177,21 +177,20 @@ function Cover({ sound }: { sound: SoundRecord }) {
   );
 }
 
-/** What it is trained on: what is being recorded, then the samples, the newest first. */
+/** What it is trained on: what is being recorded, then the samples to judge, then those kept. */
 function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
   const { editable, run } = useFlow();
-  const { samples } = sound;
+  const kept = sound.samples.filter((s) => s.kept);
+  const samples = [...sound.samples.filter((s) => !s.kept), ...kept];
   const making = makingOf(sound.jobs, month);
   const stages = stagesOf(sound.jobs);
   const failed = making ? null : (failedOf(sound.jobs) as SoundRecord["jobs"][number] | null);
-  const before = samples.find((s) => s.kept);
-  const verdict = (id: string, said: "kept" | "gone") =>
+  const verdict = (id: string, said: "kept" | "gone") => {
+    const was = kept.some((s) => s.id === id) ? "kept" : "open";
     void run(judgeSample(id, said), said === "kept" ? "Kept" : "Let go", () =>
-      // What it took the place of comes back with the undo.
-      before ? judgeSample(before.id, "kept").then((why) => why ?? back(id)) : back(id),
+      judgeSample(id, was),
     );
-  const back = (id: string) =>
-    before?.id === id ? Promise.resolve(null) : judgeSample(id, "open");
+  };
   if (!editable && !samples.length) return null;
   return (
     <FlowPart title="Samples">
@@ -229,17 +228,14 @@ function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
           ) : null}
         </HStack>
       ) : null}
-      {samples.map((s, i) => {
-        const wave = {
-          title: s.added ? "Our recording" : `Sample ${samples.length - i}`,
-          take: { ...s, parts: [] },
-        };
+      {samples.map((s) => {
+        const wave = { title: s.name, take: { ...s, parts: [] } };
         return s.kept ? (
           <Card key={s.id}>
             <TakeWave
               {...wave}
               large
-              standing={`${s.added ? "Our own recording. " : ""}Every track in this sound follows it`}
+              standing={`${s.name}. ${kept.length === 1 ? "Every track in this sound follows it" : `Tracks take turns with the ${kept.length} kept`}`}
             >
               {editable ? <Chip onClick={() => verdict(s.id, "gone")}>Let go</Chip> : null}
             </TakeWave>

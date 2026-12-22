@@ -44,6 +44,7 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["music_sounds_name", "There is a sound by that name."],
   ["a sound with tracks stays", "It has tracks, so it stays."],
   ["no copy of this sample", "ElevenLabs has no copy of this sample, so it cannot be kept."],
+  ["follows a kept sample", "That sample is no longer kept. Pick another."],
   ["says what is heard in it first", "Say what to change, so it is written first."],
   ["passage_from_fkey", "There is no such verse."],
   ["passage_to_fkey", "There is no such verse."],
@@ -135,6 +136,9 @@ function settingsIn(asked: Settings): Settings | { error: string } {
   if (typeof title !== "string") return title;
   const sung = words(asked.words, 4000, null);
   if (typeof sung !== "string") return sung;
+  const voice = words(asked.voice, 300, null);
+  if (typeof voice !== "string") return voice;
+  if (asked.sample !== null && !isUuid(asked.sample)) return { error: NOT_SAVED_SHORT };
   const { seconds, takes } = asked;
   if (seconds !== null && (!Number.isInteger(seconds) || seconds < 30 || seconds > 600))
     return { error: "From 30 seconds to 10 minutes." };
@@ -142,6 +146,8 @@ function settingsIn(asked: Settings): Settings | { error: string } {
   return {
     title,
     sung: asked.sung === true,
+    voice: asked.sung === true ? voice : "",
+    sample: asked.sample,
     words: asked.sung === true ? sung : "",
     seconds,
     takes,
@@ -180,7 +186,13 @@ export async function startTracks(
       p_slug: slug(title) || "track",
       p_named: one && set.title !== "",
       p_artist: by.id,
-      ...(sound ? { p_sound: sound as string } : {}),
+      ...(sound
+        ? {
+            p_sound: sound as string,
+            p_voice: set.voice,
+            ...(set.sample ? { p_sample: set.sample } : {}),
+          }
+        : {}),
       ...(line.passage ? { p_from: line.passage.from, p_to: line.passage.to } : {}),
       p_sung: set.sung,
       p_words: one ? set.words : "",
@@ -462,6 +474,7 @@ export async function remake(
         : null;
   const failed = await savePiece(track, {
     sound_id: asked.sound,
+    ...(asked.sound ? { sample_id: set.sample, voice: set.voice } : {}),
     ...(verses ? { passage_from: verses.from, passage_to: verses.to } : {}),
     sung: set.sung,
     // The score's own words left as they are were not given by anyone to be held to.
@@ -541,9 +554,15 @@ const SOUND_FACTS: Record<string, (value: string) => Patch | string> = {
     const t = words(v, 1000, null);
     return typeof t === "string" ? { look: t } : t.error;
   },
-  voice: (v) => {
-    const t = words(v, 300, null);
-    return typeof t === "string" ? { voice: t } : t.error;
+  // A voice is a sentence, so only a new line begins another.
+  voices: (v) => {
+    const list = v
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (list.length > 12) return "At most 12 voices.";
+    if (list.some((l) => l.length > 300)) return "Each is at most 300 characters.";
+    return { voices: [...new Set(list)] };
   },
   wanted: (v) => styles("wanted", v),
   refused: (v) => styles("refused", v),
@@ -610,7 +629,7 @@ export async function bringSample(id: string, path: string): Promise<Why> {
   return ended(error);
 }
 
-/** A sample kept, so the sound is known by it and held to it; let go; or neither. */
+/** A sample kept, beside any others, for the sound's tracks to follow; let go; or neither. */
 export async function judgeSample(id: string, verdict: "kept" | "gone" | "open"): Promise<Why> {
   await gate();
   if (!isUuid(id)) return NOT_SAVED_SHORT;

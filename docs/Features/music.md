@@ -226,12 +226,14 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take.
 - **A sound's page** trains it by ear. Its samples, half a minute each, stand first, the newest at the
-  top: Keep makes one what the sound is known by, in place of any kept before, and Let go passes one
-  over; both can be undone. Something said in the Line writes the sound again and records two more
+  top, with those kept beneath: Keep makes one something the sound's tracks follow, beside any kept
+  before, and Let go passes one over; both can be undone. Keeping several that differ is what keeps its
+  tracks from sounding alike. Something said in the Line writes the sound again and records two more
   samples; nothing said records two more of it as it is. Add our own recording gives it a recording of
   ours, at most ten minutes, which is kept, and the sound is written from what is heard in it. It must
   be music we own. Its cover is a drawing, and pressing it draws another at random. Beneath are its traits in words, which can be set by hand: how it sounds, what is
-  always and never heard, who sings it and how its covers look.
+  always and never heard, who sings it, a line a voice ("Low baritone: weathered, close"), and how its
+  covers look.
 - **An artist's** and **a genre's page** hold their name, their place among the others, their words
   and their tracks. A genre says how its music is written, and whether it is sung or from verses.
 
@@ -265,11 +267,14 @@ A piece with no sound is Freestyle (`FREESTYLE` in `score.ts`): its score is wri
 for word, over the genre's habits where they differ, with nothing wanted, refused or held to a model
 track, and what came of earlier takes is its own track's alone. Reading a line never picks a sound.
 
-A sample is half a minute of the sound in a tune of its own (`sampleOf` in `score.ts`): its melody,
-opening, home note and tempo are drawn at random, since ElevenLabs answers one plan with much the same
-piece each time. It is instrumental, and is not conditioned on the kept one, whose tune it would play
-again. The kept one is what every new track in the sound is conditioned on, at low strength, from
-its fullest half minute: it lends its character, and the melody is the score's.
+A sample is half a minute of the sound in a piece of its own (`sampleOf` in `score.ts`): its melody,
+opening, home note, tempo and the trait said first are drawn at random, since samples asked for in the
+same words come out alike. It is instrumental, and is conditioned on no other. Those kept are the
+sound's variants. As a track's music is claimed, `vary_music_piece` gives it the kept sample and the
+voice the sound's other tracks have used least; a person may pick either in the settings, once there
+are two. The track is conditioned on its sample at low strength, from its fullest half minute, and its
+score is told what the sound's other tracks are, so it takes another key, pace, lead and way in. It
+keeps its voice and sample when it is made again, unless they are changed or the sample is let go.
 A draft reads what was kept, let go, brought and asked to change (`learnedOf` in `runner.ts`). A sound
 with nothing kept holds its tracks by its words alone, and its tile plays its latest sample. This is
 not ElevenLabs' own training of a model (its Finetunes), which this does not use. A cover is drawn
@@ -322,9 +327,10 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
-- 2026-12-22: Samples each play a tune of their own and are not held to the kept one. All were asked
-  for with one plan, and those made after one was kept repeated its tune. Tracks follow the kept one at
-  low strength for the same reason: at medium, one opened on its melody.
+- 2026-12-22: A sound keeps several samples and has several voices, and its tracks take turns with
+  them, at the owner's request: tracks under one sound came out near identical. Samples are each asked
+  for in other words, a new score is told what the sound's other tracks are, and a track follows its
+  sample lightly, for the same reason.
 - 2026-12-22: At the owner's request, the sounds were cut from ten to four and each is trained by ear
   on samples that also preview it. Before, a sound was words alone, never heard, and held to
   nothing until a track in it was live.

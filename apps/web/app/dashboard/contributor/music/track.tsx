@@ -64,6 +64,7 @@ import {
   passageOf,
   renamedIn,
   stagesOf,
+  voiceName,
 } from "./music";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
 import { EditTake } from "./settings";
@@ -276,7 +277,11 @@ function wordsFor({
     const sound = made("sound", piece.sound?.name ?? FREESTYLE);
     const passage = piece.from ? passageOf(piece.from, piece.to) : null;
     const verses = made("verses", `Sura ${passage}`);
-    const sung = made("sung", piece.sung ? "with vocals" : "instrumental");
+    const voice = voiceName(piece.voice)?.toLowerCase();
+    const sung = made(
+      "sung",
+      piece.sung ? (voice ? `with ${voice} vocals` : "with vocals") : "instrumental",
+    );
     return [
       "By ",
       by,

@@ -10,6 +10,7 @@ import {
   isStalled,
   type Job,
   monthOf,
+  namedSamples,
   type Score,
   standingOf,
   TAKES_BUCKET,
@@ -34,7 +35,6 @@ const address = (path: string | null | undefined) =>
   path ? musicUrl(supabaseEnv().url, path) : null;
 
 /** The line drawing a sound is known by; the database keeps to the kinds and tones there are. */
-/** A sound's own drawing, its pattern and its color. */
 export type Drawing = { kind: GeometryKind; tone: GeometryTone };
 const drawingOf = (sound: { pattern: string; tone: string } | null | undefined) =>
   sound ? ({ kind: sound.pattern, tone: sound.tone } as Drawing) : undefined;
@@ -189,6 +189,8 @@ export async function trackRecord(id: string) {
           from: piece.passage_from,
           to: piece.passage_to,
           sung: piece.sung,
+          voice: piece.voice,
+          sample: piece.sample_id,
           // A genre that is never sung leaves nothing to choose.
           mayBeSung: data.genre?.notes?.words !== "none",
           words: wordsOf(score),
@@ -254,23 +256,27 @@ export async function genreLines() {
 }
 export type GenreLine = Awaited<ReturnType<typeof genreLines>>[number];
 
-/** The sounds by name, for a track to be played in, each heard by its kept sample or its latest. */
+/**
+ * The sounds by name, for a track to be played in, with the voices and the kept samples its tracks
+ * take turns with; each is heard by the newest it kept, or its latest.
+ */
 export async function soundLines() {
   const db = await authClient();
   const { data, error } = await db
     .from("music_sounds")
     .select(
-      "id, name, pattern, tone, jobs:music_jobs(status), samples:music_samples(id, audio_path, kept)",
+      "id, name, pattern, tone, voices, jobs:music_jobs(status), samples:music_samples(id, added, audio_path, kept, let_go)",
     )
-    .eq("samples.let_go", false)
     .order("name")
     .order("created_at", { referencedTable: "music_samples", ascending: false });
   if (error) throw error;
-  const heard = data.map((s) => s.samples.find((k) => k.kept) ?? s.samples[0]);
-  const src = await played(
-    db,
-    heard.flatMap((h) => (h ? [h.audio_path] : [])),
-  );
+  const samples = data.map((s) => namedSamples(s.samples).filter((k) => !k.let_go));
+  const heard = samples.map((all) => all.find((k) => k.kept) ?? all[0]);
+  const src = await played(db, [
+    ...new Set(
+      [...heard, ...samples.flat().filter((k) => k.kept)].flatMap((k) => k?.audio_path ?? []),
+    ),
+  ]);
   return data.map((s, i) => {
     const sample = heard[i];
     const from = sample && src.get(sample.audio_path);
@@ -280,6 +286,10 @@ export async function soundLines() {
       drawing: drawingOf(s) as Drawing,
       drafting: s.jobs.some(isLive),
       preview: from ? { id: sample.id, src: from } : null,
+      voices: s.voices,
+      kept: (samples[i] ?? [])
+        .filter((k) => k.kept)
+        .map((k) => ({ id: k.id, name: k.name, src: src.get(k.audio_path) ?? null })),
     };
   });
 }
@@ -290,15 +300,15 @@ export async function soundRecord(id: string) {
   const { data, error } = await db
     .from("music_sounds")
     .select(
-      "*, jobs:music_jobs(kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept)",
+      "*, jobs:music_jobs(kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept, let_go)",
     )
     .eq("id", id)
-    .eq("samples.let_go", false)
     .order("created_at", { referencedTable: "music_samples", ascending: false })
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  const { samples, ...sound } = data;
+  const { samples: all, ...sound } = data;
+  const samples = namedSamples(all).filter((s) => !s.let_go);
   const jobs = data.jobs as Array<Job & { note: string }>;
   const src = await played(
     db,
@@ -311,6 +321,7 @@ export async function soundRecord(id: string) {
     drawing: drawingOf(sound) as Drawing,
     samples: samples.map((s) => ({
       id: s.id,
+      name: s.name,
       added: s.added,
       note: s.note,
       seconds: Number(s.seconds),

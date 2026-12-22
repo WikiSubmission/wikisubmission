@@ -12,6 +12,10 @@ export interface Settings {
   /** Empty, it is named for them. */
   title: string;
   sung: boolean;
+  /** Which of its sound's voices sings it; empty, the one used least. */
+  voice: string;
+  /** Which of its sound's kept samples it follows; null, the one used least. */
+  sample: string | null;
   /** What is sung, word for word; empty, the words are written for them. */
   words: string;
   /** How long it runs; null leaves it to the piece itself. */
@@ -19,7 +23,29 @@ export interface Settings {
   takes: number;
 }
 /** Where a new track starts: as long as it needs, and two takes, so there are two to choose between. */
-export const FRESH: Settings = { title: "", sung: true, words: "", seconds: null, takes: 2 };
+export const FRESH: Settings = {
+  title: "",
+  sung: true,
+  voice: "",
+  sample: null,
+  words: "",
+  seconds: null,
+  takes: 2,
+};
+
+/** What a voice is called: "Low baritone" of "Low baritone: weathered, close"; null where it has no name. */
+export const voiceName = (voice: string) => /^([^:]{1,30}):/u.exec(voice)?.[1]?.trim() || null;
+
+/** Samples, the newest first, each with a name that stays its own whatever is let go. */
+export function namedSamples<T extends { added: boolean }>(
+  samples: readonly T[],
+): Array<T & { name: string }> {
+  return samples.map((s, i) => {
+    const n = samples.slice(i).filter((k) => k.added === s.added).length;
+    const name = s.added ? (n === 1 ? "Our recording" : `Our recording ${n}`) : `Sample ${n}`;
+    return { ...s, name };
+  });
+}
 
 const LENGTHS = [60, 120, 180, 300];
 /** The lengths offered, with the one that stands among them where it is another. */

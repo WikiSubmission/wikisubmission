@@ -3,13 +3,18 @@
 import {
   Button,
   Card,
+  Chip,
   ComposeGlyph,
   Geometry,
   HStack,
+  PauseGlyph,
   PickTile,
   PickTiles,
+  PlayGlyph,
   Setup,
   SetupChoice,
+  SetupNames,
+  SetupRow,
   SetupText,
   Unfold,
   VStack,
@@ -17,7 +22,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useFlow, useRecording } from "../../_frame/flow";
 import { remake } from "./actions";
-import { FREESTYLE, lengthsWith, passageOf, type Settings } from "./music";
+import { FREESTYLE, lengthsWith, passageOf, type Settings, voiceName } from "./music";
 import type { Piece, SoundLine, Take, TrackRecord } from "./reads";
 
 /**
@@ -98,8 +103,76 @@ const VOCALS = [
 ] as const;
 const TAKES = [1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }));
 
+/** A voice as one of several to choose from; one without a name goes by its place. */
+const voicesOf = (sound: SoundLine, standing: string) =>
+  [...new Set([...sound.voices, ...(standing ? [standing] : [])])].map((v, i) => ({
+    value: v,
+    label: voiceName(v) ?? `Voice ${i + 1}`,
+  }));
+
+/** The kept samples a track may follow, each heard as it is picked. */
+function SampleChoice({
+  sound,
+  value,
+  onChange,
+}: {
+  sound: SoundLine;
+  value: string | null;
+  onChange: (sample: string | null) => void;
+}) {
+  const { stop } = useRecording(null);
+  return (
+    <SetupRow label="Sample">
+      <SetupNames label="Sample">
+        <Chip
+          selected={value === null}
+          onClick={() => {
+            stop();
+            onChange(null);
+          }}
+        >
+          Varies
+        </Chip>
+        {sound.kept.map((k) => (
+          <SampleChip
+            key={k.id}
+            sample={k}
+            selected={k.id === value}
+            onChange={() => onChange(k.id)}
+          />
+        ))}
+      </SetupNames>
+    </SetupRow>
+  );
+}
+
+function SampleChip({
+  sample: { id, name, src },
+  selected,
+  onChange,
+}: {
+  sample: SoundLine["kept"][number];
+  selected: boolean;
+  onChange: () => void;
+}) {
+  const { on, toggle } = useRecording(src ? { id, src } : null);
+  return (
+    <Chip
+      selected={selected}
+      icon={src ? on ? <PauseGlyph /> : <PlayGlyph /> : undefined}
+      onClick={() => {
+        if (selected || !on) toggle();
+        if (!selected) onChange();
+      }}
+    >
+      {name}
+    </Chip>
+  );
+}
+
 /** What a track is made with, the same rows for a new one and for another take of one there is. */
 export function MakeSettings({
+  sound,
   value,
   onChange,
   title = true,
@@ -107,6 +180,8 @@ export function MakeSettings({
   many = false,
   children,
 }: {
+  /** The sound it is played in; none is Freestyle. */
+  sound: SoundLine | undefined;
   value: Settings;
   onChange: (change: Partial<Settings>) => void;
   /** Whether it is still to be named. */
@@ -137,6 +212,27 @@ export function MakeSettings({
           onChange={(v) => onChange({ sung: v === "sung" })}
         />
       ) : null}
+      {/* One voice, or one sample, leaves nothing to choose. */}
+      <Unfold open={mayBeSung && value.sung && (sound?.voices.length ?? 0) > 1}>
+        {sound ? (
+          <SetupChoice
+            label="Singer"
+            names
+            value={value.voice}
+            options={[{ value: "", label: "Varies" }, ...voicesOf(sound, value.voice)]}
+            onChange={(voice) => onChange({ voice })}
+          />
+        ) : null}
+      </Unfold>
+      <Unfold open={(sound?.kept.length ?? 0) > 1}>
+        {sound ? (
+          <SampleChoice
+            sound={sound}
+            value={value.sample}
+            onChange={(sample) => onChange({ sample })}
+          />
+        ) : null}
+      </Unfold>
       <Unfold open={mayBeSung && value.sung && !many}>
         <SetupText
           label="Words"
@@ -190,8 +286,18 @@ export function EditTake({
   const [sound, setSound] = useState(piece.sound?.id ?? null);
   const [verses, setVerses] = useState(piece.from ? passageOf(piece.from, piece.to) : "");
   const [note, setNote] = useState("");
+  /** The track's own voice and sample stand while its sound does. */
+  const standing = (id: string | null) => {
+    const kept = sounds.find((s) => s.id === id)?.kept ?? [];
+    const own = id !== null && id === piece.sound?.id;
+    return {
+      voice: own ? piece.voice : "",
+      sample: own && kept.some((k) => k.id === piece.sample) ? piece.sample : null,
+    };
+  };
   const [settings, setSettings] = useState<Settings>({
     title: "",
+    ...standing(piece.sound?.id ?? null),
     sung: take ? take.words !== "" : piece.sung === true,
     words: take?.words || piece.given,
     // One left to the piece stays so; a length someone set is the take's own.
@@ -217,8 +323,16 @@ export function EditTake({
         }}
       >
         <VStack spacing="md">
-          <SoundPicks sounds={sounds} value={sound} onChange={setSound} />
+          <SoundPicks
+            sounds={sounds}
+            value={sound}
+            onChange={(id) => {
+              setSound(id);
+              if (id !== sound) setSettings((s) => ({ ...s, ...standing(id) }));
+            }}
+          />
           <MakeSettings
+            sound={sounds.find((s) => s.id === sound)}
             title={false}
             mayBeSung={piece.mayBeSung}
             value={settings}

@@ -358,6 +358,8 @@ function MakeLine({
           setSetting(adding || id !== sound || !setting);
           setAdding(false);
           setSound(id);
+          // The voices and samples are the sound's own.
+          if (id !== sound) setSettings((s) => ({ ...s, voice: "", sample: null }));
         }}
       >
         <PickAdd
@@ -372,6 +374,7 @@ function MakeLine({
       </SoundPicks>
       <Unfold spacing="md" open={!adding && (setting || draft.trim() !== "")}>
         <MakeSettings
+          sound={chosen}
           value={set}
           onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
           many={said.length > 1}

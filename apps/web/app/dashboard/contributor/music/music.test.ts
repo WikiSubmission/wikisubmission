@@ -11,6 +11,7 @@ import {
   lengthsWith,
   type Month,
   makingOf,
+  namedSamples,
   passageIn,
   renamedIn,
   type Score,
@@ -21,6 +22,7 @@ import {
   standingOf,
   stylesIn,
   tempoIn,
+  voiceName,
   wordsOf,
 } from "./music.ts";
 
@@ -234,4 +236,15 @@ test("a sound's training says its steps, and what is asked of it is read a line 
     "frame drums",
   ]);
   assert.deepEqual(stylesIn("oud, ney and hand drums"), ["oud", "ney and hand drums"]);
+});
+
+test("a sample keeps its name when another is let go, and a voice is called by its own", () => {
+  const sample = (added = false, let_go = false) => ({ added, let_go });
+  const all = namedSamples([sample(), sample(true), sample(false, true), sample()]);
+  assert.deepEqual(
+    all.map((s) => s.name),
+    ["Sample 3", "Our recording", "Sample 2", "Sample 1"],
+  );
+  assert.equal(voiceName("Low baritone: weathered, close"), "Low baritone");
+  assert.equal(voiceName("a warm voice, close"), null);
 });

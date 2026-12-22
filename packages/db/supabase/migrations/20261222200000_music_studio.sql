@@ -3,7 +3,8 @@
 -- a piece, which says how it is made: the line it was asked for in, its sound, its verses and its
 -- score. A genre with notes is one the studio writes in, and a sound says how a track is played and
 -- how its covers look. A sound is trained by ear: samples of it are recorded, or a recording of ours is
--- listened to, and the sample kept is what it is heard by and what every track in it is held to.
+-- listened to, and those kept are what it is heard by and what its tracks take turns following. It has
+-- voices the same way, so its tracks are one family and not one track.
 -- Everything made is a job the ai service claims (a line read, a score written, a take recorded, a
 -- part of a take made again, a cover drawn, a sound drafted, a sample recorded, a recording listened
 -- to), its writing held to a month's dollars.
@@ -31,7 +32,7 @@ create table public.music_sounds (
   refused text[] not null default '{}' check (cardinality(refused) <= 30),
   tempo_low integer not null default 70 check (tempo_low between 30 and 220),
   tempo_high integer not null default 110 check (tempo_high between 30 and 220),
-  voice text not null default '' check (char_length(voice) <= 300),
+  voices text[] not null default '{}' check (cardinality(voices) <= 12),
   look text not null default '' check (char_length(look) <= 1000),
   pattern text not null default 'waves' check (pattern in ('star', 'rings', 'rays', 'petals', 'steps', 'waves')),
   tone text not null default 'indigo' check (tone in ('indigo', 'teal', 'sage', 'amber', 'rose', 'plum')),
@@ -40,8 +41,9 @@ create table public.music_sounds (
   check (tempo_low <= tempo_high)
 );
 create unique index music_sounds_name on public.music_sounds (lower(btrim(name)));
-comment on table public.music_sounds is 'How a track of the music studio is played and how its covers look: the styles wanted and refused, the tempo, the voice, the look, and the drawing it is known by. Content.';
+comment on table public.music_sounds is 'How a track of the music studio is played and how its covers look: the styles wanted and refused, the tempo, the voices, the look, and the drawing it is known by. Content.';
 comment on column public.music_sounds.inspiration is 'What the team has in mind, in its own words. Never sent to ElevenLabs, which refuses the names of artists and works; the score''s writer turns it into traits.';
+comment on column public.music_sounds.voices is 'Who may sing in it, a line each, "Low baritone: weathered, close"; a track is sung by the one its sound has used least, or the one a person picks.';
 comment on column public.music_sounds.look is 'What the covers in this sound share beyond the house look: their palette, light and materials.';
 
 create table public.music_samples (
@@ -63,11 +65,10 @@ create table public.music_samples (
   check (not kept or song_id is not null)
 );
 create index music_samples_sound on public.music_samples (sound_id, created_at desc);
-create unique index music_samples_kept on public.music_samples (sound_id) where kept;
 comment on table public.music_samples is 'What a sound is trained on, the file at music-takes/<audio_path>: half a minute recorded from its traits, or a recording of ours. Runtime.';
 comment on column public.music_samples.added is 'A recording a person brought, not one the studio made.';
 comment on column public.music_samples.styles is 'What it was made of, or what ElevenLabs heard in one brought, which later drafts of the sound read.';
-comment on column public.music_samples.kept is 'The one the sound is known by: it plays on the sound''s tile, and every new track and sample is conditioned on it. One a sound.';
+comment on column public.music_samples.kept is 'Right for the sound. The newest kept plays on the sound''s tile, and each track in it is conditioned on one of them.';
 
 create table public.music_studio (
   id boolean primary key default true check (id),
@@ -117,6 +118,8 @@ create table public.music_pieces (
   said text not null check (char_length(btrim(said)) between 1 and 2000),
   titled text,
   sound_id uuid references public.music_sounds (id) on delete restrict,
+  sample_id uuid references public.music_samples (id) on delete set null,
+  voice text not null default '' check (char_length(voice) <= 300),
   brief text not null default '' check (char_length(brief) <= 2000),
   passage_from text references public.quran_verses (verse_id),
   passage_to text references public.quran_verses (verse_id),
@@ -131,12 +134,15 @@ create table public.music_pieces (
   check ((passage_from is null) = (passage_to is null))
 );
 create index music_pieces_sound on public.music_pieces (sound_id);
+create index music_pieces_sample on public.music_pieces (sample_id);
 create index music_pieces_take on public.music_pieces (take_id);
 create index music_pieces_from on public.music_pieces (passage_from);
 create index music_pieces_to on public.music_pieces (passage_to);
 create index music_pieces_by on public.music_pieces (created_by);
 comment on table public.music_pieces is 'How a track the studio makes is made: the line it was asked for in, its sound, its verses, and the score its takes are recorded from. Runtime.';
 comment on column public.music_pieces.titled is 'The working title taken from the line, which reading the line replaces; null once it is read.';
+comment on column public.music_pieces.sample_id is 'The kept sample of its sound it follows, picked by a person or given as it is made.';
+comment on column public.music_pieces.voice is 'The voice of its sound it is sung in, the same way; empty until it is given.';
 comment on column public.music_pieces.words is 'What a person gave to be sung, word for word; empty where the words are left to the score.';
 comment on column public.music_pieces.seconds is 'How long a person asked for; null leaves it to the score.';
 comment on column public.music_pieces.take_id is 'The take chosen for the track, and the one listeners hear once it is live.';
@@ -348,10 +354,14 @@ declare
   saved uuid := p_id;
 begin
   perform public.music_patch_check(p_patch, array['name', 'inspiration', 'description', 'wanted', 'refused',
-    'tempo_low', 'tempo_high', 'voice', 'look', 'pattern', 'tone']);
+    'tempo_low', 'tempo_high', 'voices', 'look', 'pattern', 'tone']);
   if exists (select 1 from jsonb_array_elements(coalesce(p_patch->'wanted', '[]') || coalesce(p_patch->'refused', '[]')) x
     where jsonb_typeof(x) <> 'string' or length(btrim(x #>> '{}')) not between 1 and 200) then
     raise exception 'a style is a few words';
+  end if;
+  if exists (select 1 from jsonb_array_elements(coalesce(p_patch->'voices', '[]')) x
+    where jsonb_typeof(x) <> 'string' or length(btrim(x #>> '{}')) not between 1 and 300) then
+    raise exception 'a voice is a line';
   end if;
   if saved is null then
     insert into public.music_sounds (name) values (btrim(p_patch->>'name')) returning id into saved;
@@ -364,7 +374,7 @@ begin
     refused = case when p_patch ? 'refused' then array(select btrim(x) from jsonb_array_elements_text(p_patch->'refused') x) else refused end,
     tempo_low = coalesce((p_patch->>'tempo_low')::integer, tempo_low),
     tempo_high = coalesce((p_patch->>'tempo_high')::integer, tempo_high),
-    voice = case when p_patch ? 'voice' then btrim(p_patch->>'voice') else voice end,
+    voices = case when p_patch ? 'voices' then array(select btrim(x) from jsonb_array_elements_text(p_patch->'voices') x) else voices end,
     look = case when p_patch ? 'look' then btrim(p_patch->>'look') else look end,
     pattern = coalesce(p_patch->>'pattern', pattern),
     tone = coalesce(p_patch->>'tone', tone)
@@ -386,13 +396,14 @@ end $$;
 
 /**
  * A track asked for in a line: the track, unpublished and the team's own, and how it is made. What
- * the person chose or the line plainly says (its title, a sound, verses, sung or not, the words, its
- * length) is kept; the rest is left for the line to be read, after which its score, its takes and its
+ * the person chose or the line plainly says (its title, a sound and which of its samples and voices,
+ * verses, sung or not, the words, its length) is kept; the rest is left for the line to be read, after which its score, its takes and its
  * cover are asked for.
  */
 create function public.start_music_track(p_said text, p_title text, p_slug text, p_artist uuid, p_sound uuid default null,
   p_from text default null, p_to text default null, p_sung boolean default null, p_takes integer default 2,
-  p_named boolean default false, p_words text default '', p_seconds integer default null) returns uuid
+  p_named boolean default false, p_words text default '', p_seconds integer default null,
+  p_sample uuid default null, p_voice text default '') returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   track uuid;
@@ -402,15 +413,22 @@ begin
   insert into public.music_pieces (track_id, said, titled, sound_id, passage_from, passage_to, sung, words, seconds, created_by)
     values (track, btrim(p_said), case when p_named then null else btrim(p_title) end, p_sound, p_from, coalesce(p_to, p_from),
       p_sung, btrim(p_words), p_seconds, auth.uid());
+  if p_sample is not null or p_voice <> '' then
+    perform public.save_music_piece(track, jsonb_build_object('sample_id', p_sample, 'voice', p_voice));
+  end if;
   insert into public.music_jobs (track_id, kind, takes, requested_by) values (track, 'read', p_takes, auth.uid());
   return track;
 end $$;
 
-/** How a track is made, changed: its sound, verses, whether it is sung and what, length, score, or chosen take. */
+/**
+ * How a track is made, changed: its sound and which of its samples and voices, which are given again
+ * where the sound changes and they are not named, verses, whether it is sung and what,
+ * length, score, or chosen take.
+ */
 create function public.save_music_piece(p_track uuid, p_patch jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform public.music_patch_check(p_patch, array['sound_id', 'passage_from', 'passage_to', 'sung', 'words', 'seconds', 'score', 'take_id']);
+  perform public.music_patch_check(p_patch, array['sound_id', 'sample_id', 'voice', 'passage_from', 'passage_to', 'sung', 'words', 'seconds', 'score', 'take_id']);
   if (p_patch->>'sung')::boolean and exists (select 1 from public.music_tracks t
     join public.music_genre_notes n on n.genre_id = t.genre_id where t.id = p_track and n.words = 'none') then
     raise exception 'its genre is never sung';
@@ -419,8 +437,18 @@ begin
     where id = (p_patch->>'take_id')::uuid and track_id = p_track) then
     raise exception 'no such take';
   end if;
+  if p_patch->>'sample_id' is not null and not exists (select 1 from public.music_samples k
+    join public.music_pieces p on p.track_id = p_track
+    where k.id = (p_patch->>'sample_id')::uuid and k.kept
+      and k.sound_id = case when p_patch ? 'sound_id' then (p_patch->>'sound_id')::uuid else p.sound_id end) then
+    raise exception 'a track follows a kept sample of its sound';
+  end if;
   update public.music_pieces set
     sound_id = case when p_patch ? 'sound_id' then (p_patch->>'sound_id')::uuid else sound_id end,
+    sample_id = case when p_patch ? 'sample_id' then (p_patch->>'sample_id')::uuid
+      when p_patch ? 'sound_id' and (p_patch->>'sound_id')::uuid is distinct from sound_id then null else sample_id end,
+    voice = case when p_patch ? 'voice' then btrim(p_patch->>'voice')
+      when p_patch ? 'sound_id' and (p_patch->>'sound_id')::uuid is distinct from sound_id then '' else voice end,
     passage_from = case when p_patch ? 'passage_from' then nullif(p_patch->>'passage_from', '') else passage_from end,
     passage_to = case when p_patch ? 'passage_to' then nullif(p_patch->>'passage_to', '') else passage_to end,
     sung = coalesce((p_patch->>'sung')::boolean, sung),
@@ -487,7 +515,7 @@ end $$;
 /**
  * A sound drafted by Claude from its inspiration, from what came of its samples and from a note, with
  * two samples recorded after so the draft is heard: its name the first time, while it has only a
- * working one, its description, styles, tempo, voice and look are replaced once it is written.
+ * working one, its description, styles, tempo, voices and look are replaced once it is written.
  */
 create function public.request_music_sound(p_sound uuid, p_note text default '') returns void
 language plpgsql security definer set search_path = '' as $$
@@ -527,8 +555,8 @@ begin
 end $$;
 
 /**
- * What a person says of a sample: kept, which is the one its sound is known by and held to, in place
- * of any other; let go, which later drafts read; or neither.
+ * What a person says of a sample: kept, beside any others, for the sound to be heard by and its tracks
+ * to follow; let go, which later drafts read; or neither.
  */
 create function public.judge_music_sample(p_sample uuid, p_verdict text) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -539,10 +567,7 @@ begin
   if p_verdict is null or p_verdict not in ('kept', 'gone', 'open') then raise exception 'a sample is kept, let go or neither'; end if;
   select * into sample from public.music_samples where id = p_sample for update;
   if sample.id is null then raise exception 'no such sample'; end if;
-  if p_verdict = 'kept' then
-    if sample.song_id is null then raise exception 'elevenlabs kept no copy of this sample'; end if;
-    update public.music_samples set kept = false where sound_id = sample.sound_id and kept and id <> sample.id;
-  end if;
+  if p_verdict = 'kept' and sample.song_id is null then raise exception 'elevenlabs kept no copy of this sample'; end if;
   update public.music_samples set kept = p_verdict = 'kept', let_go = p_verdict = 'gone' where id = sample.id;
 end $$;
 
@@ -620,6 +645,31 @@ language sql immutable set search_path = '' as $$
 $$;
 
 /**
+ * A piece about to be made is given what its sound leaves open: the kept sample it follows, where it
+ * has none still kept, and, where it may be sung, its voice. Each is the one the sound's other tracks
+ * have used least, so no two in a row are made from the same. Called by claim_music_job alone, whose
+ * lock keeps two pieces from being given one at once.
+ */
+create function public.vary_music_piece(p_track uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  piece public.music_pieces;
+begin
+  select * into piece from public.music_pieces where track_id = p_track for update;
+  if piece.sound_id is null then return; end if;
+  if not exists (select 1 from public.music_samples where id = piece.sample_id and kept) then
+    piece.sample_id := (select k.id from public.music_samples k where k.sound_id = piece.sound_id and k.kept
+      order by (select count(*) from public.music_pieces o where o.sample_id = k.id and o.track_id <> p_track), random() limit 1);
+  end if;
+  if piece.voice = '' and piece.sung is distinct from false then
+    piece.voice := coalesce((select v from public.music_sounds s, unnest(s.voices) v where s.id = piece.sound_id
+      order by (select count(*) from public.music_pieces o where o.sound_id = s.id and o.voice = v and o.track_id <> p_track), random() limit 1), '');
+  end if;
+  update public.music_pieces set sample_id = piece.sample_id, voice = piece.voice
+    where track_id = p_track and (sample_id, voice) is distinct from (piece.sample_id, piece.voice);
+end $$;
+
+/**
  * The oldest job that may run, marked running with what it may use held, or none. Claude's writing
  * is held to the month's dollars; music and covers are bounded by ElevenLabs' own plan, which says so
  * itself when it is used up. One lock serves every claim, so two instances never spend the same
@@ -656,6 +706,7 @@ begin
       seconds = case when kind = 'sample' then 30 when kind in ('take', 'mend') then (select public.music_score_seconds(coalesce(t.score, p.score))
         from public.music_pieces p left join public.music_takes t on t.id = job.take_id where p.track_id = job.track_id) else 0 end
     where id = job.id returning * into job;
+  if job.kind in ('score', 'take', 'mend') then perform public.vary_music_piece(job.track_id); end if;
   return job;
 end $$;
 
@@ -711,13 +762,12 @@ begin
       wanted = array(select jsonb_array_elements_text(p_made->'wanted')),
       refused = array(select jsonb_array_elements_text(p_made->'refused')),
       tempo_low = (p_made->>'tempo_low')::integer, tempo_high = (p_made->>'tempo_high')::integer,
-      voice = p_made->>'voice', look = p_made->>'look'
+      voices = array(select jsonb_array_elements_text(p_made->'voices')), look = p_made->>'look'
     where id = job.sound_id;
     insert into public.music_jobs (sound_id, kind, note, requested_by)
       select job.sound_id, 'sample', job.note, job.requested_by from generate_series(1, job.takes);
   when 'sample', 'hear' then
-    -- What a person brings is what the sound should be, until they keep another.
-    if job.kind = 'hear' then update public.music_samples set kept = false where sound_id = job.sound_id and kept; end if;
+    -- What a person brings is what the sound should be, so it is kept without being asked about.
     insert into public.music_samples (id, sound_id, added, kept, note, styles, plan, model, song_id, audio_path, seconds, peaks)
       values ((p_made->>'id')::uuid, job.sound_id, job.kind = 'hear', job.kind = 'hear', job.note,
         array(select jsonb_array_elements_text(p_made->'styles')), p_made->'plan', p_made->>'model', p_made->>'song_id',
@@ -748,15 +798,15 @@ declare
 begin
   foreach f in array array['music_score_ok(jsonb)', 'music_score_sung(jsonb)', 'music_score_seconds(jsonb)', 'save_music_genre_notes(uuid, jsonb)',
     'save_music_sound(uuid, jsonb)', 'remove_music_sound(uuid)',
-    'start_music_track(text, text, text, uuid, uuid, text, text, boolean, integer, boolean, text, integer)', 'save_music_piece(uuid, jsonb)',
+    'start_music_track(text, text, text, uuid, uuid, text, text, boolean, integer, boolean, text, integer, uuid, text)', 'save_music_piece(uuid, jsonb)',
     'request_music_job(uuid, text, text, integer, uuid, integer)', 'request_music_sound(uuid, text)', 'request_music_sample(uuid, integer)', 'add_music_sample(uuid, text)',
     'judge_music_sample(uuid, text)', 'cancel_music_jobs(uuid)',
     'let_go_music_take(uuid, boolean)', 'make_music_live(uuid, uuid, text, text)',
     'music_studio_state()', 'save_music_studio(numeric)',
-    'claim_music_job(numeric, integer, integer)', 'finish_music_job(uuid, text, text, numeric, numeric, jsonb)'] loop
+    'vary_music_piece(uuid)', 'claim_music_job(numeric, integer, integer)', 'finish_music_job(uuid, text, text, numeric, numeric, jsonb)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);
-    if f !~ '^(claim|finish)_' then execute format('grant execute on function public.%s to authenticated', f); end if;
+    if f !~ '^(vary|claim|finish)_' then execute format('grant execute on function public.%s to authenticated', f); end if;
   end loop;
 end $$;
 

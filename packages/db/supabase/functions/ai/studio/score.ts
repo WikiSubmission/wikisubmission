@@ -29,9 +29,12 @@ export type Sound = Pick<
   | "refused"
   | "tempo_low"
   | "tempo_high"
-  | "voice"
+  | "voices"
   | "look"
->;
+> & {
+  /** The one of its voices this piece is sung in; empty where none is given. */
+  voice: string;
+};
 
 /** No sound chosen: nothing is wanted, refused or held to beyond what the team's own line says. */
 export const FREESTYLE: Sound = {
@@ -42,6 +45,7 @@ export const FREESTYLE: Sound = {
   refused: [],
   tempo_low: 30,
   tempo_high: 220,
+  voices: [],
   voice: "",
   look: "",
 };
@@ -169,7 +173,7 @@ function made(score: Score, section: Section, sound: Sound): Made {
     `${score.tempo} BPM`,
     ...(score.key ? [score.key] : []),
     ...sound.wanted,
-    ...(sung ? [sound.voice || "clear lead vocal"] : ["instrumental only"]),
+    ...(sung ? [singing(sound.voice) || "clear lead vocal"] : ["instrumental only"]),
   ];
   return {
     text: [`[${section.name}]`, ...section.words].join("\n"),
@@ -179,6 +183,9 @@ function made(score: Score, section: Section, sound: Sound): Made {
     context_adherence: "high",
   };
 }
+
+/** A voice as it is asked for, its short name the start of the phrase: "Low baritone: weathered, close". */
+const singing = (voice: string) => voice.replace(/^([^:]{1,30}):\s*/u, "$1, ");
 
 /** The half minute of a recording where it is fullest, which says most about its sound. */
 export function referenceIn(song: string, seconds: number, peaks: number[]): Reference {
@@ -228,10 +235,10 @@ const HOMES = [
 ];
 
 /**
- * What a sample of a sound plays: half a minute of it, in a tune of its own. ElevenLabs answers one
- * plan with much the same piece each time, so every sample draws its melody, its opening, its home
- * note and its tempo within the sound's; what stays the same is the sound. Its length is what
- * claim_music_job holds for one.
+ * What a sample of a sound plays: half a minute of it, in a piece of its own. Asked for in the same
+ * words, samples come out alike, so each draws its melody, its opening, its home note and its tempo
+ * within the sound's; what stays the same is the sound. Its length is what claim_music_job holds for
+ * one.
  */
 export function sampleOf(
   sound: Pick<Sound, "tempo_low" | "tempo_high">,
@@ -256,6 +263,12 @@ export function sampleOf(
   };
 }
 
+/** A sound with another of its traits said first, so another of its instruments may lead. */
+export function ledAnew(sound: Sound, random: () => number = Math.random): Sound {
+  const at = Math.floor(random() * sound.wanted.length);
+  return { ...sound, wanted: [...sound.wanted.slice(at), ...sound.wanted.slice(0, at)] };
+}
+
 /** The whole piece, its first section conditioned on the sound's kept sample, which carries through. */
 export function planOf(score: Score, sound: Sound, held: Reference | null = null): Plan {
   const chunks = score.sections.map((s) => made(score, s, sound));
@@ -265,7 +278,7 @@ export function planOf(score: Score, sound: Sound, held: Reference | null = null
       song_id: held.song,
       range: { start_ms: held.start, end_ms: held.end },
     };
-    // Its character and not its tune: at medium a track opened on the sample's own melody.
+    // Lightly, for its character: the key, the melody and the shape are the score's to settle.
     first.condition_strength = "low";
   }
   return { chunks };
@@ -296,7 +309,7 @@ export function mendPlan(score: Score, sound: Sound, at: number, song: string, m
 /** What a drafted sound replaces of a sound's row. */
 export type SoundDraft = Pick<
   Sound,
-  "name" | "description" | "wanted" | "refused" | "tempo_low" | "tempo_high" | "voice" | "look"
+  "name" | "description" | "wanted" | "refused" | "tempo_low" | "tempo_high" | "voices" | "look"
 >;
 
 /** A sound read from what Claude answered, and what is wrong with it. */
@@ -311,7 +324,7 @@ export function readSound(value: unknown): { sound: SoundDraft; problems: string
     refused: texts(v.refused, 12),
     tempo_low: Math.min(...ends),
     tempo_high: Math.max(...ends),
-    voice: text(v.voice, 300),
+    voices: texts(v.voices, 6),
     look: text(v.look, 1000),
   };
   const problems: string[] = [];
@@ -320,5 +333,6 @@ export function readSound(value: unknown): { sound: SoundDraft; problems: string
   if (sound.wanted.length < 3) {
     problems.push("There are fewer than three styles.");
   }
+  if (sound.voices.length < 2) problems.push("There are fewer than two voices.");
   return { sound, problems };
 }

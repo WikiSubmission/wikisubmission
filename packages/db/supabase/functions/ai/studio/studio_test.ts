@@ -8,6 +8,7 @@ import type { Tally } from "../write/common.ts";
 import { learnedOf, type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
 import {
   FREESTYLE,
+  ledAnew,
   mendPlan,
   planOf,
   readScore,
@@ -26,7 +27,8 @@ const sound: Sound = {
   refused: ["bright synths"],
   tempo_low: 60,
   tempo_high: 90,
-  voice: "a low woman's voice",
+  voices: ["Low alto: a low woman's voice", "Young tenor: bright, light"],
+  voice: "Low alto: a low woman's voice",
   look: "Ochre and dusk",
 };
 const score: Score = {
@@ -87,7 +89,11 @@ Deno.test("a plan holds the sound in every section and never says what inspired 
   ]);
   assert((first as { negative_styles: string[] }).negative_styles.includes("vocals"));
   assertEquals(second?.negative_styles, ["bright synths"]);
-  assert((second as { positive_styles: string[] }).positive_styles.includes(sound.voice));
+  assert(
+    (second as { positive_styles: string[] }).positive_styles.includes(
+      "Low alto, a low woman's voice",
+    ),
+  );
   assertEquals(first?.conditioning_ref, {
     song_id: "ref",
     range: { start_ms: 5000, end_ms: 35000 },
@@ -125,12 +131,14 @@ Deno.test("the prompt carries what came of earlier takes and asks for no words w
     note: "",
     before: null,
     learned: ["Asked to change: Too busy"],
+    others: ['"The caravan", D minor, 84 BPM: Camels at dusk'],
   });
   for (const part of [
     "House rules.",
     "Follow the passage.",
     "12:4 Recall",
     "Asked to change: Too busy",
+    'Already made in this sound\n- "The caravan", D minor',
     "not sung",
   ]) {
     assert(prompt.includes(part), part);
@@ -158,6 +166,7 @@ Deno.test("without a sound, the team's own line says how it sounds and nothing i
     note: "",
     before: null,
     learned: ["Let go: Too soft"],
+    others: [],
   });
   assert(
     prompt.includes("word for word:\nPounding frame drums in 6/8, a distorted cello, still water"),
@@ -179,6 +188,7 @@ Deno.test("a length no one set is the score's to settle, near what it is or its 
     note: "",
     before: null,
     learned: [],
+    others: [],
   };
   assert(scorePrompt("", asked).includes("usually runs near 200"));
   assert(scorePrompt("", { ...asked, before: score }).includes("near the length it has"));
@@ -350,6 +360,7 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
           seconds: 90,
           before: null,
           learned: [],
+          others: [],
         },
       }),
     take: () => Promise.resolve({ score, song_id: "song", seconds: 90 }),
@@ -470,7 +481,7 @@ Deno.test("a sound is drafted from its inspiration, and a thin draft is refused"
     refused: ["bright synths"],
     tempo_low: 90,
     tempo_high: 60,
-    voice: "",
+    voices: ["Low alto: close", "Old man: cracked, slow"],
     name: "Dry wind",
     look: "Ochre.",
   };
@@ -487,6 +498,10 @@ Deno.test("a sound is drafted from its inspiration, and a thin draft is refused"
     claude: says({ ...draft, wanted: [] }),
   });
   assertEquals([thin.status, thin.made], ["failed", undefined]);
+  const one = await runJob(studio, asked, {
+    claude: says({ ...draft, voices: ["Low alto: close"] }),
+  });
+  assert(one.detail.includes("fewer than two voices"));
 });
 
 Deno.test("a sample plays the sound for half a minute, in a tune of its own", async () => {
@@ -509,8 +524,10 @@ Deno.test("a sample plays the sound for half a minute, in a tune of its own", as
   assertEquals([end.status, end.seconds, end.cost], ["done", 30, 0]);
   assertEquals((end.made as { styles: string[] }).styles, sound.wanted);
   assert([...files][0]?.startsWith("s/"));
-  // ElevenLabs answers one plan with one tune, so what is asked differs each time.
+  // Asked for in the same words they come out alike, so what is asked differs each time.
   const drawn = (at: number) => sampleOf(sound, () => at);
+  const three = { ...sound, wanted: ["oud", "ney", "drums"] };
+  assertEquals(ledAnew(three, () => 0.5).wanted, ["ney", "drums", "oud"]);
   assertEquals([drawn(0).tempo, drawn(0.999).tempo], [sound.tempo_low, sound.tempo_high]);
   assert(drawn(0).key !== drawn(0.999).key);
   assert(drawn(0).sections[1]?.sound[1] !== drawn(0.999).sections[1]?.sound[1]);

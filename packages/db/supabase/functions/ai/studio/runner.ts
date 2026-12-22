@@ -21,6 +21,7 @@ import {
 import { Tally } from "../write/common.ts";
 import {
   FREESTYLE,
+  ledAnew,
   mendPlan,
   type Plan,
   planOf,
@@ -199,8 +200,8 @@ export async function runJob(
       const { sound } = await studio.sound(job.sound_id ?? "");
       const score = sampleOf(sound);
       const { made, more } = await record(
-        // Not held to the kept sample: conditioned on it, a new one plays its tune again.
-        planOf(score, sound),
+        // Held to no other sample, since it is there to be another way the sound can go.
+        planOf(score, ledAnew(sound)),
         job.sound_id ?? "",
         secondsOf(score),
         "ElevenLabs gave no id for this sample, so it cannot be kept.",
@@ -395,7 +396,8 @@ export function learnedOf(
   return [...new Set(lines)].slice(0, 12);
 }
 
-const SOUND = "name, inspiration, description, wanted, refused, tempo_low, tempo_high, voice, look";
+const SOUND =
+  "name, inspiration, description, wanted, refused, tempo_low, tempo_high, voices, look";
 
 /** The studio through the service role. */
 export function studioIn(db: Db): Studio {
@@ -430,13 +432,13 @@ export function studioIn(db: Db): Studio {
     // The translation's footnote mark says nothing to a composer.
     return verses.map((v) => `${v.verse_id} ${v.english.replace(/±/gu, "")}`).join("\n");
   };
-  /** What every track in a sound is held to: its kept sample, where it is fullest. */
-  const heldTo = async (sound: string | null): Promise<Reference | null> => {
-    if (!sound) return null;
+  /** What a track is held to: the kept sample it was given, where it is fullest. */
+  const heldTo = async (sample: string | null): Promise<Reference | null> => {
+    if (!sample) return null;
     const { data, error } = await db
       .from("music_samples")
       .select("song_id, seconds, peaks")
-      .eq("sound_id", sound)
+      .eq("id", sample)
       .eq("kept", true)
       .maybeSingle();
     if (error) throw new Error(`the kept sample: ${error.message}`);
@@ -503,7 +505,7 @@ export function studioIn(db: Db): Studio {
           .limit(20),
       ]);
       return {
-        sound: must("the sound", sound),
+        sound: { ...must("the sound", sound), voice: "" },
         learned: learnedOf(must("its samples", samples)),
       };
     },
@@ -555,7 +557,7 @@ export function studioIn(db: Db): Studio {
         await db
           .from("music_pieces")
           .select(
-            `said, brief, passage_from, passage_to, sung, words, seconds, score, sound_id, sound:music_sounds(${SOUND}), track:music_tracks(title, genre:music_genres(name, notes:music_genre_notes(instructions, words, seconds)))`,
+            `said, brief, passage_from, passage_to, sung, words, seconds, score, sound_id, sample_id, voice, sound:music_sounds(${SOUND}), track:music_tracks(title, genre:music_genres(name, notes:music_genre_notes(instructions, words, seconds)))`,
           )
           .eq("track_id", track)
           .single(),
@@ -563,7 +565,17 @@ export function studioIn(db: Db): Studio {
       if (!p.brief) {
         throw new Error("The line has not been read yet.");
       }
-      const [earlier, held] = await Promise.all([
+      const [others, earlier, held] = await Promise.all([
+        p.sound_id
+          ? db
+              .from("music_pieces")
+              .select("score, track:music_tracks(title)")
+              .eq("sound_id", p.sound_id)
+              .neq("track_id", track)
+              .not("score", "is", null)
+              .order("created_at", { ascending: false })
+              .limit(12)
+          : { data: [], error: null },
         db
           .from("music_takes")
           .select(
@@ -573,7 +585,7 @@ export function studioIn(db: Db): Studio {
           .eq(p.sound_id ? "piece.sound_id" : "track_id", p.sound_id ?? track)
           .order("created_at", { ascending: false })
           .limit(40),
-        heldTo(p.sound_id),
+        heldTo(p.sample_id),
       ]);
       const score = p.score as unknown as Score | null;
       const notes = p.track.genre?.notes;
@@ -587,7 +599,7 @@ export function studioIn(db: Db): Studio {
             words: notes?.words ?? "optional",
             seconds: notes?.seconds ?? 180,
           },
-          sound: p.sound ?? FREESTYLE,
+          sound: p.sound ? { ...p.sound, voice: p.voice } : FREESTYLE,
           title: p.track.title,
           brief: p.brief,
           said: p.said,
@@ -597,6 +609,10 @@ export function studioIn(db: Db): Studio {
           words: p.words,
           seconds: p.seconds,
           before: score,
+          others: must("the sound's other pieces", others).map((o) => {
+            const { idea, key, tempo } = o.score as unknown as Score;
+            return `"${o.track.title}", ${key}, ${tempo} BPM: ${idea}`;
+          }),
           learned: must("earlier takes", earlier)
             .flatMap((t) => {
               const { idea } = t.score as unknown as Score;

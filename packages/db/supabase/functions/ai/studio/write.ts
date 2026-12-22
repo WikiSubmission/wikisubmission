@@ -50,6 +50,8 @@ export interface Asked {
   before: Score | null;
   /** What came of earlier takes in this sound, the newest first, a line each. */
   learned: string[];
+  /** The sound's other pieces as they were written, the newest first, a line each. */
+  others: string[];
 }
 
 export type AskClaude = typeof ask;
@@ -98,8 +100,8 @@ const soundText = (s: Sound) =>
     "Refused",
     s.refused.join("; "),
   )}Tempo: ${s.tempo_low} to ${s.tempo_high} BPM, one tempo for the piece\n${line(
-    "The voice, where it is sung",
-    s.voice,
+    s.voice ? "The voice, where it is sung" : "The voices a piece may be sung in, one each",
+    s.voice || s.voices.join("; "),
   )}`;
 
 /** Freestyle: the team's own words stand where a sound would, and lead the genre's habits. */
@@ -166,6 +168,12 @@ export function scorePrompt(instructions: string, a: Asked): string {
   if (a.learned.length) {
     parts.push(
       `What came of earlier takes${a.sound === FREESTYLE ? "" : " in this sound"}\n${a.learned.map((l) => `- ${l}`).join("\n")}`,
+    );
+  }
+  // Written again, a piece is already its own.
+  if (a.others.length && !a.before) {
+    parts.push(
+      `Already made in this sound\n${a.others.map((l) => `- ${l}`).join("\n")}\nThis one shares their sound and nothing else. Give it another key, another pace within the tempo, another lead or another way of playing it, another melody and another way in, so that no one hearing two of them would take one for the other.`,
     );
   }
   if (a.before) {
@@ -290,7 +298,7 @@ const SOUND_DRAFT = {
     "refused",
     "tempo_low",
     "tempo_high",
-    "voice",
+    "voices",
     "look",
   ],
   properties: {
@@ -300,7 +308,7 @@ const SOUND_DRAFT = {
     refused: strings,
     tempo_low: { type: "integer" },
     tempo_high: { type: "integer" },
-    voice: { type: "string" },
+    voices: strings,
     look: { type: "string" },
   },
 };
@@ -319,7 +327,7 @@ export async function draftSound(
       ? `What came of its samples, the newest first\n${learned.map((l) => `- ${l}`).join("\n")}`
       : "",
     note ? `What to change this time: ${note}` : "",
-    "The reply is the sound as JSON. name: one to three plain words for what is heard, never the name of what inspired it. description: two or three sentences for the team. wanted: 5 to 10 short phrases in English heard in every section of every piece. refused: 3 to 8 short phrases. tempo_low and tempo_high: whole numbers from 30 to 220. voice: a phrase describing the voice where a piece is sung. look: a sentence or two on its covers' palette, light and materials.",
+    `The reply is the sound as JSON. name: one to three plain words for what is heard, never the name of what inspired it. description: two or three sentences for the team. wanted: 5 to 10 short phrases in English heard in every section of every piece. refused: 3 to 8 short phrases. tempo_low and tempo_high: whole numbers from 30 to 220. voices: 3 or 4 a piece may be sung in, each plainly unlike the others in range, age or delivery and all of them right for the sound, written as "Low baritone: weathered, close, long phrases": one to three plain words that name it, never a singer, then how it sings. Keep those that stand unless told to change them, and add to them where there are fewer than three. look: a sentence or two on its covers' palette, light and materials.`,
   ]
     .filter(Boolean)
     .join("\n\n");

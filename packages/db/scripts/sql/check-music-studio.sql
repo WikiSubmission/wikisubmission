@@ -5,7 +5,7 @@
 -- cover are chosen for a track that is not live and left to a person once it is. A claim holds
 -- the writing's dollars, so two never spend the same ones, and no more takes run at once than allowed; a job left
 -- running keeps its hold; a part is made again only of a take ElevenLabs kept. A sound
--- drafted asks for its samples; one sample at most is kept, a recording a person brings is, and none
+-- drafted asks for its samples; several may be kept, a recording a person brings is, and none
 -- ElevenLabs has no copy of. Its own rows only; all rolled back.
 begin;
 lock table public.music_jobs in exclusive mode;
@@ -245,7 +245,7 @@ begin
   end if;
   job := public.claim_music_job(0.6);
   perform public.finish_music_job(job.id, 'done', '', 0, 0.02, '{"name": "Tin roof", "description": "Close and wet", "wanted": ["brushes"],
-    "refused": [], "tempo_low": 60, "tempo_high": 70, "voice": "", "look": "Wet slate"}');
+    "refused": [], "tempo_low": 60, "tempo_high": 70, "voices": ["Low alto: close", "Old man: cracked"], "look": "Wet slate"}');
   if (select name || wanted[1] || tempo_high || look from public.music_sounds where id = other_sound) <> 'Tin roofbrushes70Wet slate' then
     raise exception 'a drafted sound was not kept';
   end if;
@@ -288,10 +288,45 @@ begin
   job := public.claim_music_job(0.6);
   if job.kind <> 'hear' or job.cost_usd <> 0 or job.audio_path is null then raise exception 'a recording was not listened to: %', job; end if;
   perform public.finish_music_job(job.id, 'done', '', 0, 0, made || jsonb_build_object('id', track, 'song_id', 'two', 'audio_path', job.audio_path));
-  if (select string_agg(id::text, ',') from public.music_samples where sound_id = other_sound and kept) <> track::text
+  if (select count(*) from public.music_samples where sound_id = other_sound and kept and id in (take, track)) <> 2
     or not exists (select 1 from public.music_jobs where sound_id = other_sound and kind = 'sound' and status = 'queued' and takes = 2) then
     raise exception 'a recording brought to a sound was not kept and the sound drafted from it';
   end if;
+
+  -- Its tracks take turns with what it kept and with its voices, and a person's own pick stands.
+  update public.music_jobs set status = 'cancelled' where status = 'queued';
+  for i in 1..3 loop
+    execute 'set local role authenticated';
+    perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
+    second := public.start_music_track('Rain ' || i, 'Rain', 'check-rain-' || i, artist, other_sound, p_sung => true,
+      p_sample => case when i = 3 then track end, p_voice => case when i = 3 then 'Old man: cracked' else '' end);
+    execute 'reset role';
+    perform set_config('request.jwt.claims', '', true);
+    update public.music_jobs set status = 'cancelled' where track_id = second;
+    insert into public.music_jobs (track_id, kind) values (second, 'score');
+    job := public.claim_music_job(0.6);
+    if job.track_id is distinct from second then raise exception 'the score waiting was not claimed: %', job; end if;
+    update public.music_jobs set status = 'done' where id = job.id;
+  end loop;
+  if (select count(distinct sample_id) || '/' || count(distinct voice) from public.music_pieces where said in ('Rain 1', 'Rain 2') and sound_id = other_sound) <> '2/2' then
+    raise exception 'two tracks in a sound were made from the same sample or voice while another waited';
+  end if;
+  if (select sample_id <> track or voice <> 'Old man: cracked' from public.music_pieces where track_id = second) then
+    raise exception 'a sample and a voice a person picked were not kept';
+  end if;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
+  perform public.judge_music_sample(track, 'gone');
+  refused := false;
+  begin perform public.save_music_piece(second, jsonb_build_object('sample_id', track));
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'a track was given a sample let go'; end if;
+  perform public.save_music_piece(second, jsonb_build_object('sound_id', sound));
+  if (select sample_id is not null or voice <> '' from public.music_pieces where track_id = second) then
+    raise exception 'a track kept another sound''s sample or voice';
+  end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
 
   raise notice 'the studio holds: a line becomes a track by grant, its limit by admins, its queue by the service within the month';
 end $$;

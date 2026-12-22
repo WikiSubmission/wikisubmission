@@ -24,9 +24,14 @@ import {
 } from "@ws/ui";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  HISTORY_FORGET,
   HISTORY_FORGET_ALL,
+  HISTORY_FORGET_CHATS,
+  HISTORY_FORGET_CHATS_NOTE,
   HISTORY_FORGET_NOTE,
   HISTORY_FORGET_ONE,
+  HISTORY_FORGET_READ,
+  HISTORY_FORGET_READ_NOTE,
   HISTORY_NOT_DONE,
 } from "../content/history";
 import { BEFORE_SEARCH } from "../content/search";
@@ -151,8 +156,9 @@ function RecentCard({
  * most, each with its kind's glyph and what it is in the quieter ink, and a choice goes through
  * `onChoose`, which closes the dock. A thing looked at opens where it was left, a search runs
  * again and a chat is picked up where it was left. A visit or a search is forgotten on its own
- * from its x, a chat removed from the account from its own, asked first (a chip's own, a card's over its corner while pointed at), all of them with Clear
- * (asked first); the heading's chevron opens History. Nothing
+ * from its x, a chat removed from the account from its own, asked first (a chip's own, a card's over its corner while pointed at), and Clear
+ * forgets the reading and searches, or with chats in the row those and every chat too, which asks
+ * first; the heading's chevron opens History. Nothing
  * while it is empty; paused, the chats alone, which the pause does not keep.
  */
 export function RecentRow({
@@ -175,6 +181,7 @@ export function RecentRow({
   const clear = useRef<HTMLSpanElement>(null);
   // A chat's x asks first, as the list of chats does: it removes the chat, not a mention of it.
   const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
+  const [removingAll, setRemovingAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   // The chats removed here, which the caller's list still holds until it is read again.
@@ -240,6 +247,21 @@ export function RecentRow({
   const forgetAll = async () => {
     setClearing(false);
     setWhy((await history.forget("all", null)) ? null : HISTORY_NOT_DONE);
+  };
+  // The chats first: one that fails leaves the history too, and the dialog says so.
+  const forgetWithChats = async () => {
+    setBusy(true);
+    try {
+      await removeSavedChats();
+      setGone(chats.map((c) => c.id));
+      setRemovingAll(false);
+      setFailed(null);
+      await forgetAll();
+    } catch {
+      setFailed(BEFORE_SEARCH.chatsNotRemoved);
+    } finally {
+      setBusy(false);
+    }
   };
   const removeChat = async (id: string) => {
     setBusy(true);
@@ -358,11 +380,22 @@ export function RecentRow({
         >
           <OptionList>
             <Option
-              title={HISTORY_FORGET_ALL}
-              subtitle={HISTORY_FORGET_NOTE.all}
+              title={kept.length ? HISTORY_FORGET_READ : HISTORY_FORGET_ALL}
+              subtitle={kept.length ? HISTORY_FORGET_READ_NOTE : HISTORY_FORGET_NOTE.all}
               destructive
               onClick={() => void forgetAll()}
             />
+            {kept.length ? (
+              <Option
+                title={HISTORY_FORGET_CHATS}
+                destructive
+                onClick={() => {
+                  setClearing(false);
+                  setFailed(null);
+                  setRemovingAll(true);
+                }}
+              />
+            ) : null}
           </OptionList>
         </Menu>
       </HStack>
@@ -411,6 +444,17 @@ export function RecentRow({
         onSave={() => {
           if (removing) void removeChat(removing.id);
         }}
+      />
+      <FieldDialog
+        open={removingAll}
+        onClose={() => setRemovingAll(false)}
+        title={HISTORY_FORGET_CHATS}
+        note={HISTORY_FORGET_CHATS_NOTE}
+        destructive
+        busy={busy}
+        error={failed}
+        saveLabel={HISTORY_FORGET}
+        onSave={() => void forgetWithChats()}
       />
     </VStack>
   );

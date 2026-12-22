@@ -319,7 +319,7 @@
   <string name="forget_today_question">Forget today?</string>
   <string name="forget_everything_question">Forget everything?</string>
   <string name="forget_on_phone">Your reading and searches are forgotten on this phone.</string>
-  <string name="forget_everywhere">Your reading and searches are forgotten on every device.</string>
+  <string name="forget_everywhere">Your reading and searches are forgotten on every device. Your chats are kept.</string>
   <string name="all">All</string>
   <string name="listening">Listening</string>
   <string name="searches">Searches</string>

@@ -84,7 +84,8 @@ words and what it searched, and runs it again in the reader's settings of the pa
 from, so a Quran search keeps its language. Signed in, a first read of the account's history that
 fails leaves the lists unknown, never empty: the view says it could not be loaded, Recent and
 Recently read show nothing, and counting goes on until a later read brings the lists. A row is forgotten from its own action; the bar's ellipsis menu, as the app's bar holds
-it, forgets the last hour, today or everything (asked first) and pauses or resumes history. A
+it, forgets the last hour, today or everything (asked first, saying to an account that its chats are
+kept) and pauses or resumes history. A
 question whose chat cannot be opened says so in the list's status line.
 
 **The way there** is an icon-only history button: in the app in the Quran tab's bar and the
@@ -103,7 +104,9 @@ carries its own (`DismissBadge`), shown only while the card is pointed at or the
 keyboard's focus. A phone, which points at nothing, shows none: there a thing is forgotten in
 History. A card says what it is alone, as the app's does ("15:5-29", a search's words); the
 chips in the dock keep what it belongs to after it. A chat's x removes the chat from the account,
-asked first as the list of chats asks; the apps' cards offer Delete Chat when held, asked first too. Each thing looked at and each search
+asked first as the list of chats asks. Clear, with chats in the row, offers to forget the reading and
+searches alone, saying the chats are kept, or everything with every chat of the account, which
+asks first; with none it forgets everything. The apps' Recent has no Clear; the apps' cards offer Delete Chat when held, asked first too. Each thing looked at and each search
 stands once in Recent, at its latest, however often History holds it (`latestRecents`). A search
 kept from the communities' own field says Communities where another says its scope, and leads
 to the place opened from it, else to the communities, since it has no page of results
@@ -168,6 +171,10 @@ history's searches), the account menu, `preferences`.
 
 ## Decisions
 
+- 2026-12-21: The site's Recent said Clear forgot everything and left the account's chats in the row.
+  It now offers the reading and searches alone, or those with every chat, the second asked first
+  since it removes the chats themselves. History's own menu still leaves the questions, on every
+  platform, and now says the chats are kept.
 - 2026-12-15: At the owner's request, a Recent card's x left the card's foot, where it stood on
   every card at rest, for a badge over the top trailing corner shown under the pointer, flat, as
   the mini player's. The mini player's x became the shared `DismissBadge` so the two are one

@@ -44,6 +44,14 @@ export const HISTORY_FORGET_NOTE = {
   today: "What you read and searched today is forgotten now.",
   all: "Everything you read and searched is forgotten now. This cannot be undone.",
 } as const;
+/** Recent's Clear beside the account's chats: what goes without them, or with every one. */
+export const HISTORY_FORGET_READ = "Forget reading and searches";
+export const HISTORY_FORGET_READ_NOTE = "Your chats are kept. This cannot be undone.";
+export const HISTORY_FORGET_CHATS = "Forget everything, chats included";
+export const HISTORY_FORGET_CHATS_NOTE =
+  "Every chat is removed from your account, with everything you read and searched. This cannot be undone.";
+/** What History's own forgetting adds for an account, whose questions stay in the list. */
+export const HISTORY_CHATS_KEPT = "Your chats are kept.";
 export const HISTORY_FORGET = "Forget";
 /** A row's own forgetting, for a screen reader with the row's name. */
 export const HISTORY_FORGET_ONE = "Forget";

@@ -238,7 +238,7 @@ struct ReadingHistoryView: View {
         forgetting = nil
       }
     } message: { _ in
-      Text(history.isGuest ? "Your reading and searches are forgotten on this phone." : "Your reading and searches are forgotten on every device.")
+      Text(history.isGuest ? "Your reading and searches are forgotten on this phone." : "Your reading and searches are forgotten on every device. Your chats are kept.")
     }
     .confirmationDialog(
       "Delete this chat?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),

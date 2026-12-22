@@ -33,6 +33,7 @@ import {
   HISTORY,
   HISTORY_ALL,
   HISTORY_ASKED,
+  HISTORY_CHATS_KEPT,
   HISTORY_EMPTY,
   HISTORY_FIND,
   HISTORY_FORGET,
@@ -556,7 +557,11 @@ export function HistoryList({
               ? HISTORY_FORGET_TODAY
               : HISTORY_FORGET_ALL
         }
-        note={HISTORY_FORGET_NOTE[forgetting ?? "all"]}
+        note={
+          asked.length
+            ? `${HISTORY_FORGET_NOTE[forgetting ?? "all"]} ${HISTORY_CHATS_KEPT}`
+            : HISTORY_FORGET_NOTE[forgetting ?? "all"]
+        }
         destructive
         busy={busy}
         error={forgetting ? why : null}

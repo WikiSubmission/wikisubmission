@@ -86,7 +86,7 @@ temporary error until the service can check it. Everything stays available.
 - **Before a search** (`BeforeSearch`): Ask SubmissionAI, with Chats beside it while the account
   has any; then Recent (`RecentRow`), history's latest of every kind with the latest chats, five
   as chips in the dock and eight as the app's low cards on the results page, a visit or a search
-  forgotten from its own x, all of them with Clear, and the heading's chevron to History. It stands in the
+  forgotten from its own x, the reading and searches with Clear, or those and every chat, and the heading's chevron to History. It stands in the
   site search's dock, before the scope's example queries, and on the results page with nothing
   searched, where an Explore grid of topics, themes and figures in a random order follows
   (`SubjectGrid`). The Quran reader's own dock opens on the way to ask alone, above its

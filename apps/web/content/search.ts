@@ -124,4 +124,5 @@ export const BEFORE_SEARCH = {
   removeChatNote: (title: string) =>
     `"${title}" is removed from your account now. This cannot be undone.`,
   chatNotRemoved: "That chat was not removed. Try again.",
+  chatsNotRemoved: "Your chats were not removed. Try again.",
 } as const;

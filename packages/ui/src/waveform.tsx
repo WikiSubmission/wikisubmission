@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
-import { clock } from "./format.ts";
+import { Seek } from "./seek.tsx";
 
 /** Four bars that rise and fall: something is being made. Its owner says what, in words. */
 export function Beat({ className }: { className?: string }) {
@@ -27,9 +27,7 @@ export interface WaveformProps {
   /** Seconds played. */
   at?: number;
   onSeek?: ((seconds: number) => void) | undefined;
-  /** One of several not chosen: pressing it chooses it, and it stands back until then. */
-  onChoose?: (() => void) | undefined;
-  /** Names what pressing it does: "Position in Open Road", or "Choose this take". */
+  /** Names the timeline: "Position in Open Road". */
   label: string;
   /** `large` for the one being worked on; `small` in a list of others. */
   size?: "small" | "large";
@@ -55,7 +53,6 @@ export function Waveform({
   duration,
   at = 0,
   onSeek,
-  onChoose,
   label,
   size = "large",
   parts = [],
@@ -82,7 +79,6 @@ export function Waveform({
       <div
         className={cn("waveform", size === "large" ? "h-figure-pick" : "h-row")}
         data-making={making || undefined}
-        data-back={onChoose ? true : undefined}
         style={{ "--at": `${played}%` } as CSSProperties}
       >
         {pointed ? (
@@ -96,25 +92,8 @@ export function Waveform({
         ) : null}
         {bars("waveform-rest")}
         {bars("waveform-played")}
-        {onChoose ? (
-          <button
-            type="button"
-            aria-label={label}
-            onClick={onChoose}
-            className={cn("absolute inset-0 size-full rounded-control", focusRing)}
-          />
-        ) : onSeek && !making ? (
-          <input
-            type="range"
-            aria-label={label}
-            min={0}
-            max={duration || 1}
-            step={0.1}
-            value={Math.min(at, duration)}
-            aria-valuetext={UI_COPY.timeOf(clock(at), clock(duration))}
-            onChange={(e) => onSeek(Number(e.target.value))}
-            className={cn("absolute inset-0 size-full cursor-pointer opacity-0", focusRing)}
-          />
+        {onSeek && !making ? (
+          <Seek at={at} duration={duration} onSeek={onSeek} label={label} step={0.1} />
         ) : null}
       </div>
       {parts.length > 1 ? (

@@ -451,8 +451,9 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   **PickTiles**, with **PickAdd** last. The chosen one rounds into a circle where it stands and the
   rest step back, so nothing moves. Choices without pictures are Chips.
 - **Waveform** is a recording drawn as it sounds, where the recording is the work being judged; a
-  player's own is Scrubber. `parts` are named beneath and pointed at by a press; `onChoose` makes a
-  quieter one a choice; `making` breathes. **Beat** is four bars that rise and fall over a picture
+  player's own is Scrubber. `parts` are named beneath and pointed at by a press; `making` breathes.
+  Both lay **Seek** over what they draw: under a pointer a line and its time say where a press
+  lands. **Beat** is four bars that rise and fall over a picture
   of what is being made.
 
 An editable thing always says so at rest. A wash only on hover is invisible on a phone and has to

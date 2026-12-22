@@ -1176,18 +1176,43 @@
   .waveform-rest {
     opacity: 0.28;
   }
-  .waveform[data-back] svg {
-    opacity: 0.18;
-    transition: opacity var(--duration-fast);
-  }
-  .waveform[data-back] .waveform-played {
-    opacity: 0.55;
-  }
-  .waveform[data-back]:hover .waveform-rest {
-    opacity: 0.28;
+  .waveform:has(> .seek:hover) .waveform-rest {
+    opacity: 0.42;
   }
   .waveform-played {
     clip-path: inset(0 calc(100% - var(--at)) 0 0);
+  }
+  /* The thumb is a hair wide, so a press lands where the pointer is and not beside it. */
+  .seek {
+    appearance: none;
+  }
+  .seek::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--spacing-hairline);
+    height: 100%;
+  }
+  .seek::-moz-range-thumb {
+    width: var(--spacing-hairline);
+    height: 100%;
+    border: 0;
+  }
+  .seek-mark {
+    position: absolute;
+    inset-block: 0;
+    left: var(--share);
+    width: var(--spacing-hairline);
+    background-color: var(--color-ink-1);
+    pointer-events: none;
+  }
+  /* Held within the timeline: at its start the time stands to the right of the line, at its end to the left. */
+  .seek-time {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    translate: calc(var(--share) * -1) 0;
+    padding-inline: var(--spacing-xs);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink-1);
   }
   .waveform-part {
     position: absolute;

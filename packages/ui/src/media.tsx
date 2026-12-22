@@ -17,6 +17,7 @@ import {
 } from "./icons.tsx";
 import { LinkElement } from "./link.tsx";
 import { LiquidGlass } from "./liquid-glass.tsx";
+import { Seek } from "./seek.tsx";
 import { ThinkingStar } from "./thinking.tsx";
 import { TileField } from "./tile-field.tsx";
 
@@ -131,18 +132,7 @@ export function Scrubber({ value, max, onSeek, label, className }: ScrubberProps
         <div className="absolute inset-x-0 top-1/2 h-xs -translate-y-1/2 overflow-hidden rounded-pill bg-fill">
           <div className="h-full bg-ink-1" style={{ width: `${share}%` }} />
         </div>
-        <input
-          type="range"
-          aria-label={label}
-          min={0}
-          max={length || 1}
-          step={1}
-          value={at}
-          aria-valuetext={UI_COPY.timeOf(clock(at), clock(length))}
-          disabled={!length}
-          onChange={(e) => onSeek(Number(e.target.value))}
-          className={cn("absolute inset-0 size-full cursor-pointer opacity-0", focusRing)}
-        />
+        <Seek at={at} duration={length} onSeek={onSeek} label={label} />
       </div>
       <div className="text-caption flex justify-between text-ink-3 tabular-nums">
         <span>{clock(at)}</span>

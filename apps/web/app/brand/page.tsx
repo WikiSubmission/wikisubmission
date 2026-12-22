@@ -6,6 +6,7 @@ import { pageMeta } from "../../lib/meta/page-meta";
 import { ColorChapter } from "./_chapters/color";
 import { ControlsChapter } from "./_chapters/controls";
 import { FiguresChapter } from "./_chapters/figures";
+import { FlowChapter } from "./_chapters/flow";
 import { FoundationsChapter } from "./_chapters/foundations";
 import { GrammarChapter } from "./_chapters/grammar";
 import { LayoutChapter } from "./_chapters/layout";
@@ -61,6 +62,7 @@ export default async function Brand() {
       <LinksChapter />
       <SurfacesChapter />
       <RecordsChapter />
+      <FlowChapter />
       <PresentedChapter />
       <OverlaysChapter />
       <LayoutChapter />

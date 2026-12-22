@@ -5,11 +5,18 @@ import { useEffect } from "react";
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-/** The first search field on screen in a part of the page: the phone's or a hidden one is not. */
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+/**
+ * The first field on screen that finds, in a part of the page: a search, or a section's Line, which
+ * finds as it is typed in. The phone's or a hidden one is not.
+ */
 const fieldIn = (within: string) =>
-  [...document.querySelectorAll<HTMLInputElement>(`${within} input[type="search"]`)].find(
-    (field) => !field.disabled && field.checkVisibility(),
-  );
+  [
+    ...document.querySelectorAll<Field>(
+      `${within} input[type="search"], ${within} textarea[data-find]`,
+    ),
+  ].find((field) => !field.disabled && field.checkVisibility());
 
 /**
  * `/` on the dashboard goes to the search nearest the work: the open sheet's, else the list's,

@@ -400,6 +400,15 @@ same change.
   apart. Leave the larger steps for the space between groups.
 - A statement or a lead sentence is the lede: light or regular, at the width of what holds it.
   Bold is for a title. Check the measured width, since `Lede` caps itself unless told its room.
+- A record's page keeps at most two controls under its name: the act that leads and one more. What
+  it is (Live) is said in its sentence, the way to its public page stands in the row above, and an
+  act on one part stands on that part.
+- What can be changed where it stands says so at rest, not on hover alone: the wash under it and a
+  small pencil after its last word, on the corner of a picture. A word that leads somewhere
+  carries a chevron instead (`InPlaceText`, `Statement`, `FlowPicture`).
+- The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
+- A section's header never drops out between two of its pages: it folds away and back.
+- A button is as wide as its label. In a column it never stretches across the page (`w-fit`).
 - Links in a row or a panel wrap as one compact run with each chevron against its name. Never
   stretch them across the row.
 

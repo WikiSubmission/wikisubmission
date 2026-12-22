@@ -169,8 +169,7 @@ The eye also names the permission that can open a page or allow changes and show
 areas or records the viewer can edit. Account pages open to everyone omit it.
 
 Dashboard searches share `_frame/dashboard-search.tsx`. Escape clears a query before closing
-a sheet. The clear button puts focus back in the field. Music shows track filters only when
-there are unpublished or incomplete tracks. In Members, Clear filters resets both menus and keeps the search and sort order.
+a sheet. The clear button puts focus back in the field. In Members, Clear filters resets both menus and keeps the search and sort order.
 Keep a page action such as Add track in the toolbar. A local Add that belongs to one
 list goes below that list through `Group`'s `action` and folds with it. When adding a
 track, work, announcement or alert, the Next button names the following step.
@@ -179,6 +178,38 @@ Changing sections or tools starts the page at the top and replaces the panel wit
 star; the finished panel replaces that in one step, and the site's page fade stays off dashboard
 routes. Opening a record raises one page sheet over the table, which waits beneath with its
 filters as they were (`docs/Features/page-sheet.md`).
+
+### One flow
+
+A section whose records are made and changed one at a time can be set as one flow in place of a
+table with a sheet of fields. Music is the first. Its home is a Line that makes a thing and the
+things made; a record is a page of its own that says what it is in a sentence and is changed with
+one Line at the foot. The primitives are in `docs/Rules/primitives.md`, One flow; the frame that
+joins them is `_frame/flow/`, which knows nothing of music:
+
+- `Flow` keeps which word is open, the Line at the foot, the one player, every save's toast with
+  its Undo, and what someone who may only read does not see. Its `line` says what the Line does
+  while no word is asking; `live` reads the page again while something is being made.
+- `FlowWords` draws the sentence. A `FlowWord` has a `key`, its `text`, its `choices` or its `ask`
+  or both, and `save`. A choice with a `picture` makes the choices tiles.
+- `FlowHead` is the picture (`FlowPicture`), the name (`FlowName`), the sentence and at most two
+  acts. `FlowText` is a passage edited in place, `FlowPart` a heading over anything else,
+  `FlowPublic` the way to the public page.
+- `useRecording` plays one recording at a time; `Making` draws the beat over a picture.
+
+To set another section this way:
+
+1. Give its tool `records: "page"` in the registry. A record's page then opens on the
+   trail down to it (`BarTrail`) in place of the section's header, which folds away.
+2. Write each record's sentence as a function from the record to strings and `FlowWord`s. What it
+   needs before it is public is a word with `missing`; `useFlow().need` opens it from the act that
+   wants it.
+3. Give every save as a promise of null or the reason a person reads. Pass `run` an undo wherever
+   there is a way back, and put back all the act took away.
+4. Say on the home's Line what was heard, and make its words find what is on the page too.
+
+Keep a table and its sheet where records are many and compared, as Members and the Library's works
+are. One flow is for a thing that is made, heard or seen, and judged by itself.
 
 ### Sections
 
@@ -233,14 +264,16 @@ filters as they were (`docs/Features/page-sheet.md`).
   developer's.
 - Quran (contributor): Translations and Recitations. Data (developer): every verse as stored,
   corrected in place. See `docs/Features/quran-data.md`.
-- Music (contributor): Tracks, Artists and Genres (`docs/Features/music.md`).
+- Music (contributor): one page and a page for each track, sound, artist and genre, set as One
+  flow (`docs/Features/music.md`).
 - Writers (admin, `/dashboard/admin/writers`): what SubmissionAI writes ahead on its own
   (`docs/Features/writers.md`). One tool, each writer in turn (`WRITERS` in
   `admin/writers/writers.ts`): its settings saved through `save_writer_settings` (On, Days
   ahead, Daily cap) with Spent today against the cap, a link to its prompts, its days with
   Regenerate (`request_writer_job`, with an optional note for that day only), and its latest
   fifty jobs with Cancel on a queued one (`cancel_writer_job`). A row opens the day's sheet.
-  While a job is queued or running the page reads itself again every four seconds (`poll.tsx`).
+  While a job is queued or running the page reads itself again every four seconds
+  (`_frame/poll.tsx`).
   A second writer is an entry in `WRITERS` with its list and sheet named by id (`TARGETS` in
   `writer-panel.tsx`, `SHEETS` in its `[writer]/[target]` page).
 - AI (developer): SubmissionAI and External (below).
@@ -344,6 +377,8 @@ feature is `docs/Features/notifications.md`. Four pages:
     over it), `sheet-frame.tsx` (`SheetFrame`, `SheetTitle`), `record-facts.tsx`,
     `editable-fact.tsx`, `add-record.tsx`, `add-or-link.tsx`, `remove-record.tsx`,
     `live-switch.tsx`, `use-order.ts` (ordering a table from its headings), `drag-order.tsx`.
+  - One flow: `flow/` (`flow.tsx`, `recording.tsx`, `rows.tsx`, `words.ts`), and `poll.tsx`, which
+    reads a page again while something of it is being made.
   - People: `member-fields.tsx` (the registry of a person's facts and who changes each),
     `member-facts.tsx`, `member-actions.ts`, `profile-table.tsx`, `permission-pills.tsx`.
   - Edit access: `edit-gate.tsx`, `edit-access.tsx`, `ask-to-edit.tsx`, `request-edit.tsx`,
@@ -507,6 +542,7 @@ open records. Other sections read and write their features' tables through their
   `ai_prompts`, `my_ai_allowance` (Profile); writes `ai_sources.enabled`,
   `ai_documents.enabled`, `library_shelves.ai_enabled` and `ai_weight` (`set_library_shelf_ai`),
   the limits (`save_ai_limits`) and `ai_prompts.body` (`add_ai_prompt` where it has no row).
+- Music: the catalog and studio tables through their functions (`docs/Features/music.md`).
 - Writers: `writer_overview`, `save_writer_settings`, `request_writer_job`,
   `cancel_writer_job`, reading `quran_days`.
 - Push & Mails: the notification tables, writing `notification_templates`, announcements and
@@ -521,6 +557,9 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-22: At the owner's request, a section may be one flow rather than tables and forms, with
+  its parts shared so other sections can follow. Editable words show a wash and a pencil at rest,
+  and the header folds as a record's page opens rather than dropping out.
 - 2026-12-18: At the owner's request, the member sheet's permission and role histories are
   tables, as Profile's permission history is, in place of a hand-drawn timeline, and its meters
   draw in ink rather than the accent, which marks only what is live.

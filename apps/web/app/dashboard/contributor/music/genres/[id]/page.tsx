@@ -1,19 +1,10 @@
 import { isUuid } from "@ws/db";
-import { PageSheetFooter } from "@ws/reader";
-import { Fact, Facts, HStack, Pill, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
-import { toolById } from "../../../../../../lib/dashboard/tools";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
-import { creditLine, genreHref } from "../../../../../../lib/music";
 import { requireTool } from "../../../../_frame/access";
-import { EditableFact } from "../../../../_frame/editable-fact";
-import { PublicPage } from "../../../../_frame/public-page";
-import { RemoveRecord } from "../../../../_frame/remove-record";
-import { SheetTitle } from "../../../../_frame/sheet-frame";
-import { Group } from "../../../../_frame/tab-page";
-import { removeGenre, setGenre } from "../../actions";
-import { genreSheet, trackSheet } from "../../links";
-import { genreRecord, trackLines } from "../../reads";
+import { GenrePage } from "../../genre";
+import { genrePage } from "../../links";
+import { genreLines, trackLines } from "../../reads";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -22,75 +13,18 @@ export async function generateMetadata({ params }: Params) {
     kind: "page",
     title: "Genre",
     description:
-      "One genre: its name, as the bar above the music shows it, and the tracks filed under it.",
-    path: genreSheet((await params).id),
+      "One genre tracks are filed under: where it stands among the others, how the studio writes in it, and its tracks.",
+    path: genrePage((await params).id),
     index: false,
   });
 }
 
-/**
- * One genre in the sheet: its name, its tracks (Not live after the title of one listeners do not
- * hear), and at the foot the way to remove it and, once one of its tracks is live, its page.
- */
-export default async function GenreSheet({ params }: Params) {
-  const id = (await params).id;
-  await requireTool("music-genres", genreSheet(id));
+export default async function Genre({ params }: Params) {
+  const { id } = await params;
+  await requireTool("music", genrePage(id));
   if (!isUuid(id)) notFound();
-  const [g, tracks] = await Promise.all([genreRecord(id), trackLines({ genre: id })]);
-  if (!g) notFound();
-  return (
-    <>
-      <SheetTitle title={g.name} />
-      <PageSheetFooter>
-        <div className="me-auto">
-          <RemoveRecord
-            label="Remove genre"
-            note={tracks.length ? "Its tracks stay, with no genre." : "The genre is removed."}
-            remove={removeGenre.bind(null, id)}
-            back={toolById("music-genres").href}
-          />
-        </div>
-        {tracks.some((s) => s.published) ? <PublicPage href={genreHref(g.slug)} /> : null}
-      </PageSheetFooter>
-      <VStack spacing="lg">
-        <Facts label="Genre">
-          <Fact name="Name">
-            <EditableFact
-              label="Name"
-              value={g.name}
-              editable
-              field={{ kind: "text", maxLength: 60 }}
-              save={setGenre.bind(null, id)}
-            />
-          </Fact>
-        </Facts>
-        <Group id="tracks" title="Tracks">
-          <Table
-            label="Tracks"
-            columns={[
-              { key: "title", header: "Track", name: true, wrap: true },
-              { key: "artist", header: "Artist" },
-            ]}
-            empty="No tracks yet."
-          >
-            {tracks.map((s) => (
-              <TableRow
-                key={s.id}
-                href={trackSheet(s.id)}
-                cells={{
-                  title: (
-                    <HStack as="span" spacing="xs" wrap>
-                      <span className="min-w-0 text-pretty">{s.title}</span>
-                      {s.published ? null : <Pill size="small">Not live</Pill>}
-                    </HStack>
-                  ),
-                  artist: creditLine(s.artists),
-                }}
-              />
-            ))}
-          </Table>
-        </Group>
-      </VStack>
-    </>
-  );
+  const [genres, tracks] = await Promise.all([genreLines(), trackLines({ genre: id })]);
+  const genre = genres.find((g) => g.id === id);
+  if (!genre) notFound();
+  return <GenrePage key={id} genre={genre} order={genres.map((g) => g.id)} tracks={tracks} />;
 }

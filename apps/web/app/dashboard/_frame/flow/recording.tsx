@@ -1,0 +1,128 @@
+"use client";
+
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { holdAudio, takeAudio } from "../../../../lib/audio-focus";
+
+/** A recording as a page plays it: what tells it apart, and where it streams from. */
+export interface Recording {
+  id: string;
+  src: string;
+}
+
+interface Playing {
+  id: string | null;
+  on: boolean;
+  at: number;
+}
+
+interface Player extends Playing {
+  toggle: (recording: Recording) => void;
+  seek: (recording: Recording, seconds: number) => void;
+}
+
+const PlayerContext = createContext<Player | null>(null);
+
+/**
+ * One recording at a time on a page of them, so a person hears one take, then another, from the
+ * place they press. It is not the site's player: nothing queues, and nothing follows them off the
+ * page. Whatever the site was playing stops as it begins.
+ */
+export function RecordingProvider({
+  onFail,
+  children,
+}: {
+  /** Said when a file does not play. */
+  onFail: (why: string) => void;
+  children: ReactNode;
+}) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const loaded = useRef<string | null>(null);
+  const [now, setNow] = useState<Playing>({ id: null, on: false, at: 0 });
+
+  useEffect(() => {
+    const pause = () => audio.current?.pause();
+    return holdAudio("review", pause, pause);
+  }, []);
+
+  const load = useCallback((el: HTMLAudioElement, { id, src }: Recording) => {
+    if (loaded.current === id) return;
+    loaded.current = id;
+    el.src = src;
+    setNow({ id, on: false, at: 0 });
+  }, []);
+  const start = useCallback(
+    (el: HTMLAudioElement) => {
+      takeAudio("review");
+      el.play().catch((error: unknown) => {
+        // A press on another recording before this one began is not a failure.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        loaded.current = null;
+        onFail("Did not play. Try again.");
+      });
+    },
+    [onFail],
+  );
+  const toggle = useCallback(
+    (recording: Recording) => {
+      const el = audio.current;
+      if (!el) return;
+      const same = loaded.current === recording.id;
+      load(el, recording);
+      if (same && !el.paused) el.pause();
+      else start(el);
+    },
+    [load, start],
+  );
+  const seek = useCallback(
+    (recording: Recording, seconds: number) => {
+      const el = audio.current;
+      if (!el) return;
+      load(el, recording);
+      el.currentTime = seconds;
+      setNow((n) => ({ ...n, at: seconds }));
+    },
+    [load],
+  );
+
+  const value = useMemo(() => ({ ...now, toggle, seek }), [now, toggle, seek]);
+  return (
+    <PlayerContext.Provider value={value}>
+      {children}
+      {/* biome-ignore lint/a11y/useMediaCaption: a recording being judged; its words are beside it */}
+      <audio
+        ref={audio}
+        preload="none"
+        hidden
+        onPlay={() => setNow((n) => ({ ...n, on: true }))}
+        onPause={() => setNow((n) => ({ ...n, on: false }))}
+        onEnded={() => setNow((n) => ({ ...n, on: false, at: 0 }))}
+        onTimeUpdate={(e) => {
+          const at = e.currentTarget.currentTime;
+          setNow((n) => ({ ...n, at }));
+        }}
+      />
+    </PlayerContext.Provider>
+  );
+}
+
+/** One recording's place in the page's player: whether it plays, how far in, and its controls. */
+export function useRecording(recording: Recording | null) {
+  const player = useContext(PlayerContext);
+  if (!player) throw new Error("A recording plays inside a Flow.");
+  const mine = recording !== null && player.id === recording.id;
+  return {
+    on: mine && player.on,
+    at: mine ? player.at : 0,
+    toggle: () => recording && player.toggle(recording),
+    seek: (seconds: number) => recording && player.seek(recording, seconds),
+  };
+}

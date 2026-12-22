@@ -36,7 +36,8 @@ sign in.
 - /music/artist/<slug>: the artist's page. /music/track/<slug>: a track's address, all of Music
   opened on it. /music/favorites: the listener's favorites. /music/sitemap.xml lists the public
   pages.
-- /dashboard/contributor/music: Tracks, Artists and Genres, each a table with a sheet per record.
+- /dashboard/contributor/music: one page for all of it, and a page for each track, sound, artist and
+  genre (In the dashboard, below).
 
 | Path | Holds |
 | --- | --- |
@@ -46,7 +47,8 @@ sign in.
 | `components/music/favorite.tsx` | The heart |
 | `lib/music/index.ts` | The bucket, file types, addresses, credit lines, rights and dates |
 | `lib/music/catalog.ts` | The public reads and a listener's favorites |
-| `app/dashboard/contributor/music` | The dashboard's routes |
+| `app/dashboard/contributor/music` | The dashboard: `home.tsx`, `track.tsx`, `sound.tsx`, `artist.tsx` and `genre.tsx` are its pages, `music.ts` the words and rules they share, `reads.ts` and `actions.ts` what they read and save |
+| `packages/db/supabase/functions/ai/studio` | The worker that writes and records what is asked for |
 | `packages/ui/src/media.tsx`, `packages/reader/src/dock.tsx` | The player's primitives and `DockMiniPlayer` |
 | `Player.swift` | The app's player |
 
@@ -189,24 +191,53 @@ Music through its first artist; an artist is a MusicGroup with their picture and
 Each has its own card (`/og?k=track&s=<slug>`, `/og?k=artist&s=<slug>`). Every published track,
 artist and genre is in `/music/sitemap.xml`; Favorites is kept out of the index.
 
-### Sharing, in the dashboard
+### In the dashboard
 
-Tracks lists every track, the latest added first, with its artists, its state (Featured, Not live,
-or what it still needs), the day it came out and its length. Add a track asks for its title and its first
-artist, a new one or one already here.
+One track, one path, whether it is made here or sent in: say it, hear it, change it, make it live.
+The pages are One flow's (`docs/Features/dashboard.md`), for contributors with the music grant.
 
-A track's sheet sets its title, date, genre, whether listeners hear it (once its recording is in
-and why it may be shared is said) and whether it is featured (once listeners hear it; taking it
-down unfeatures it). Artists lists who it is by in order, each a step earlier and a remove (the
-last one stays). Recording adds or replaces the file, its length read in the browser; Cover
-adds, replaces or removes its own cover. Rights and Lyrics follow. Remove track removes it once
-listeners no longer hear it. Its recording and cover, like a replaced one, stay in the bucket;
-nothing sweeps the music bucket yet.
+- **Music's page** opens on the Line. A verse, a moment or a feeling typed there becomes a track; a
+  line each makes several, at most twenty. Verses, a sound's name, "sung" and "instrumental" are read from the words
+  and said back beneath as they are typed. A sound may be pressed instead, and Add sound asks what
+  it should remind the team of. Add recording brings a finished file and opens its track. What is
+  typed also finds a live track by name. Beneath: In the making, Live, and a sentence that opens
+  the genres and artists and sets the month's limits (an admin's).
+- **A track's page** says the track as a sentence: who it is by, its sound, its verses, whether it
+  is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
+  be live is a word asking. Beneath are its takes, the chosen one large with its parts named. A part
+  pressed is pointed at, and what is said in the Line is then about that part, which alone is made
+  again. Nothing typed makes another take. The cover opens the covers drawn, a plain one, Add
+  picture and, in the Line, another. Words and Remove track follow.
+- **Make live** copies the chosen take to the public bucket. A live track has Take down and a star
+  for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
+  hear until Use this take.
+- **A sound's page** says what inspired it, what is in it, what never is, its tempo and who sings,
+  with how its covers look. Something said in the Line drafts it again. The first track live in a
+  sound is what its later ones are held to, and can be changed.
+- **An artist's** and **a genre's page** hold their name, their place among the others, their words
+  and their tracks. A genre says how its music is written, and whether it is sung or from verses.
 
-Artists lists each in the order listeners meet them, dragged into place by its grip; an artist's
-sheet sets their name, bio and picture, lists their tracks, and removes them once no track
-credits them. Genres are ordered the same way; removing one leaves its tracks with none. A
-record's address is made from its name once, as it is added, and kept through a rename.
+Removing a track asks first, and takes a live one down with it. Recordings and covers listeners were given stay in the bucket;
+nothing sweeps the music bucket yet. Takes never made live go with the track. An artist is removed once no track credits
+them; removing a genre leaves its tracks with none. An address is made from a name once and kept
+through a rename.
+
+### How a track is made
+
+The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
+set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
+`score` writes a plan of sections, `take` records it with ElevenLabs and measures how loud it is,
+`mend` records one part again, `cover` paints one, and `sound` drafts a sound's traits. Two takes at
+most are recorded at once. A claim holds a take's minutes before it runs, so the month's limits
+(`music_studio`: 250 minutes, 200 covers and $20 of writing unless changed) are never passed.
+
+A sound's inspiration is for the team and is never sent to ElevenLabs, which refuses the names of
+artists and works; the traits written from it are. A score's checks decide what is kept.
+The prompts (`music-read`, `music-score`, `music-sound`, `artwork-subject`, `artwork-look`) are edited on the
+dashboard. A cover's look is `docs/Rules/artwork.md`, Track covers.
+
+On the site and in both apps a listener meets such a track as any other: nothing there changed.
+The studio is the site's dashboard alone; the apps have no dashboard.
 
 ## What it stores
 
@@ -216,6 +247,12 @@ record's address is made from its name once, as it is added, and kept through a 
   (`original`, `permission`, `licensed`, `public_domain`), rights_note, published, featured
   (only while published). `music_track_artists`: track_id, artist_id, position. Content: rows
   live in production, logged in `content_changes`, and copied down by `pnpm db sync`.
+- The studio, runtime data behind the tracks and never copied down: `music_pieces` (a track's line,
+  sound, verses, score and chosen take), `music_takes`, `music_covers` and `music_jobs`. Its
+  settings are content, logged in `content_changes`: `music_sounds`, `music_genre_notes` and `music_studio` (the month's
+  limits). Contributors read them; the site writes through functions that check the role and the
+  grant, and only the service claims and finishes a job. Takes wait in the private `music-takes`
+  bucket. `packages/db/scripts/sql/check-music-studio.sql` proves it.
 - `music_favorites`: user_id, track_id. Runtime data, each account's own, never copied down.
 - Guests read artists, genres, published tracks and their credits; contributors read every
   track. Writes go through `save_music_track` (its `artists` replaces the credits in order),
@@ -240,6 +277,13 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: At the owner's request, what can be changed on a page of the dashboard says so at
+  rest, with a wash and a pencil, and the section's header folds away as a record opens.
+- 2026-12-22: The owner found the first music studio, six tools of tables and forms, too
+  complicated and its ways of making a track scattered. It was replaced before it shipped by one
+  flow on one page, of new primitives other sections can take.
+- 2026-12-22: A new series is made with ElevenLabs beside the present catalog, which stays. Its
+  covers share the site's one painted look.
 - 2026-12-17: At the owner's request, the featured cards at the head of Music stand under the
   title Featured, set as the sections' titles are, on the site and in both apps.
 - 2026-12-17: At the owner's request, the apps' search is a button in the bar whose field stays as

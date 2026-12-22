@@ -1,158 +1,225 @@
 "use server";
 
+// Music's saves. The database checks the music's grant again on every one, and an admin's role on
+// the limits. Each answers null once it is kept, or the reason a person reads.
+
 import { isUuid } from "@ws/db";
 import { slug } from "@ws/db/contract";
+import { geometryFor } from "@ws/ui";
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
 import { GONE, NOT_YOURS, type Refusal, refusalOf } from "../../../../lib/dashboard/refusals";
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
 import { MUSIC_BUCKET, RIGHTS } from "../../../../lib/music";
-import { artistSheet, genreSheet, trackSheet } from "./links";
+import {
+  amountIn,
+  dayIn,
+  passageIn,
+  type Score,
+  saidIn,
+  secondsIn,
+  singing,
+  stylesIn,
+  tempoIn,
+  wordsOf,
+} from "./music";
+import { TAKES_BUCKET } from "./reads";
+
+type Why = string | null;
+type Made<T> = T | { error: string };
 
 /** The database's refusals, in the dashboard's words. */
 const REFUSALS: ReadonlyArray<Refusal> = [
   ["once its file is in", "Add the recording first."],
   ["once its rights are said", "Say why it may be shared first."],
-  ["named in the note", "Name the permission or the license in Credit or license."],
+  ["named in the note", "Name who gave permission, or the license."],
   ["an artist with tracks stays", "Their tracks need another artist first."],
-  ["a track is by someone", "A track needs an artist."],
+  ["a track is by someone", "Say who it is by first."],
   ["credited once", "That artist is credited already."],
-  ["featured once it is published", "Publish it first."],
-  ["unpublished before it is removed", "Unpublish it first."],
+  ["featured once it is published", "Make it live first."],
+  ["unpublished before it is removed", "Take it down first."],
+  ["music_sounds_name", "There is a sound by that name."],
+  ["a sound with tracks stays", "It has tracks, so it stays."],
+  ["held to a live track", "Choose a live track in this sound."],
+  ["passage_from_fkey", "There is no such verse."],
+  ["passage_to_fkey", "There is no such verse."],
+  ["the line is being read", "It is still being read. Try again in a moment."],
+  ["the score comes first", "It is still being written."],
+  ["kept no copy", "One part of this take cannot be made again. Say it of the whole track."],
+  ["drafted from its inspiration", "Say what it should remind you of first."],
+  ["never sung", "Tracks in its genre are never sung."],
+  ["the take listeners hear stays", "Listeners hear this take, so it stays."],
+  ["only an admin", "Only an admin sets the limits."],
   NOT_YOURS,
   GONE,
 ];
 
-function said(error: { message: string }): string {
+/** What went wrong in the words a person reads, or null once it is kept and the section read again. */
+function ended(error: { message: string } | null): Why {
+  if (!error) {
+    revalidatePath(tabById("music").href, "layout");
+    return null;
+  }
   const known = refusalOf(error, REFUSALS);
   if (!known) console.error("music:", error);
   return known ?? NOT_SAVED_SHORT;
 }
 
-/** The section's tables and sheets. The public pages read per request. */
-const refresh = () => revalidatePath(tabById("music").href, "layout");
-
-const gate = () => requireViewer(toolById("music-tracks").minimum);
+const gate = () => requireViewer(toolById("music").minimum);
+type Patch = Record<string, unknown>;
 
 /** Words of at most `max` characters, trimmed, or what is wrong with them. */
 function words(value: unknown, max: number, needed: string | null): string | { error: string } {
   if (typeof value !== "string") return { error: NOT_SAVED_SHORT };
   const v = value.trim();
   if (needed && !v) return { error: needed };
-  if (v.length > max) return { error: `At most ${max} characters.` };
+  if (v.length > max) return { error: `At most ${max.toLocaleString("en-US")} characters.` };
   return v;
 }
 
 async function save(
-  fn: "save_music_track" | "save_music_artist" | "save_music_genre",
+  fn: "save_music_track" | "save_music_artist" | "save_music_genre" | "save_music_sound",
   id: string | null,
-  patch: Record<string, unknown>,
-): Promise<{ id: string } | { error: string }> {
+  patch: Patch,
+): Promise<Made<{ id: string }>> {
   const { data, error } = await (await authClient()).rpc(fn, {
     // A new record has no id yet.
     p_id: id as string,
     p_patch: patch as never,
   });
-  if (error) return { error: said(error) };
-  refresh();
-  return { id: data };
+  const failed = ended(error);
+  return failed || !data ? { error: failed ?? NOT_SAVED_SHORT } : { id: data };
+}
+const saved = async (...args: Parameters<typeof save>): Promise<Why> => {
+  const made = await save(...args);
+  return "error" in made ? made.error : null;
+};
+
+async function savePiece(track: string, patch: Patch): Promise<Why> {
+  const { error } = await (await authClient()).rpc("save_music_piece", {
+    p_track: track,
+    p_patch: patch as never,
+  });
+  return ended(error);
 }
 
 /** Removes a file the bucket no longer needs; one left behind is only space. */
-async function discard(path: string | null | undefined) {
-  if (!path) return;
-  const { error } = await (await authClient()).storage.from(MUSIC_BUCKET).remove([path]);
-  if (error) console.error(`music: ${path} was not removed`, error);
+async function discard(bucket: string, paths: string[]) {
+  if (!paths.length) return;
+  const { error } = await (await authClient()).storage.from(bucket).remove(paths);
+  if (error) console.error(`music: ${paths.join(", ")} not removed`, error);
 }
 
-/* Tracks */
+/* A track begun */
 
-/** What Add a track's artist choice holds when a new artist is named in it. */
-export type FirstArtist = { id: string } | { name: string };
+/** The team's own name on what the studio makes, there from the first track on. */
+const OURS = { name: "WikiSubmission", slug: "wikisubmission" };
 
-/** What the New track steps hand over: the track's facts, all at once. */
-export interface NewTrack {
-  title: string;
-  artist: FirstArtist;
-  genre: string;
-  released: string;
-  rights: string;
-  rightsNote: string;
-  lyrics: string;
+async function ourselves(): Promise<Made<{ id: string }>> {
+  const { data } = await (await authClient())
+    .from("music_artists")
+    .select("id")
+    .eq("slug", OURS.slug)
+    .maybeSingle();
+  return data ?? save("save_music_artist", null, OURS);
 }
 
-/**
- * A new track made whole from the New track steps: its title and first artist (one already here
- * or a new one named then), and whatever else was given of its genre, the day it came out, why
- * it may be shared with its credit or license, and its lyrics, in one save. Its recording and
- * cover are sent to its folder once it exists, since the folder is named for it. Returns its id.
- */
-export async function createTrack(input: NewTrack): Promise<{ id: string } | { error: string }> {
+/** Tracks asked for in the Line, one a line, in the sound chosen or the one each names. */
+export async function startTracks(
+  typed: unknown,
+  sound: unknown,
+): Promise<Made<{ made: Array<{ id: string; title: string }> }>> {
   await gate();
-  const t = words(input.title, 200, "The track's title.");
-  if (typeof t !== "string") return t;
-  const note = words(input.rightsNote, 1000, null);
-  if (typeof note !== "string") return note;
-  const lyrics = words(input.lyrics, 20000, null);
-  if (typeof lyrics !== "string") return lyrics;
-  if (input.released && !/^\d{4}-\d{2}-\d{2}$/.test(input.released))
-    return { error: "A date, such as 2024-05-01." };
-  if (input.genre && !isUuid(input.genre)) return { error: NOT_SAVED_SHORT };
-  if (input.rights && !RIGHTS.some((r) => r.value === input.rights))
+  if (typeof typed !== "string" || (sound !== null && !isUuid(sound)))
     return { error: NOT_SAVED_SHORT };
-  let by: string;
-  if ("name" in input.artist) {
-    const n = words(input.artist.name, 120, "The new artist's name.");
-    if (typeof n !== "string") return n;
-    const made = await save("save_music_artist", null, { name: n, slug: slug(n) || "artist" });
-    if ("error" in made) return made;
-    by = made.id;
-  } else if (typeof input.artist.id === "string" && isUuid(input.artist.id)) by = input.artist.id;
-  else return { error: "Choose an artist." };
-  return save("save_music_track", null, {
-    title: t,
-    slug: slug(t) || "track",
-    artists: [by],
-    ...(input.genre ? { genre_id: input.genre } : {}),
-    ...(input.released ? { released: input.released } : {}),
-    ...(input.rights ? { rights: input.rights } : {}),
-    ...(note ? { rights_note: note } : {}),
-    ...(lyrics ? { lyrics } : {}),
-  });
+  const db = await authClient();
+  const { data: sounds } = await db.from("music_sounds").select("id, name");
+  const { lines, error } = saidIn(typed, sounds ?? []);
+  if (error) return { error };
+  if (!lines.length) return { error: "Say what it should be." };
+  const by = await ourselves();
+  if ("error" in by) return by;
+  const made: Array<{ id: string; title: string }> = [];
+  for (const line of lines) {
+    const started = await db.rpc("start_music_track", {
+      p_said: line.said,
+      p_title: line.title,
+      p_slug: slug(line.title) || "track",
+      p_artist: by.id,
+      ...(sound || line.sound
+        ? { p_sound: (sound as string | null) ?? (line.sound as string) }
+        : {}),
+      ...(line.passage ? { p_from: line.passage.from, p_to: line.passage.to } : {}),
+      ...(line.sung === null ? {} : { p_sung: line.sung }),
+    });
+    const failed = ended(started.error);
+    if (failed || !started.data) {
+      // Those before it are begun, so the reason says where to go on from.
+      const why = failed ?? NOT_SAVED_SHORT;
+      return { error: made.length ? `${made.length} begun, then: ${why}` : why };
+    }
+    made.push({ id: started.data, title: line.title });
+  }
+  return { made };
 }
 
-/** One of a track's facts. */
-export async function setTrack(id: unknown, key: unknown, value: unknown): Promise<string | null> {
+/** A track for a recording someone brings, named for its file; the browser then sends the file. */
+export async function addTrack(title: unknown): Promise<Made<{ id: string }>> {
   await gate();
-  if (typeof id !== "string" || !isUuid(id) || typeof value !== "string") return NOT_SAVED_SHORT;
-  let next: string | number | null;
-  if (key === "title") {
-    const t = words(value, 200, "The track's title.");
-    if (typeof t !== "string") return t.error;
-    next = t;
-  } else if (key === "genre_id") {
-    if (value && !isUuid(value)) return "Choose a genre.";
-    next = value || null;
-  } else if (key === "released") {
-    const d = value.trim();
-    if (d && !(/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`))))
-      return "A date, such as 2024-05-01.";
-    next = d || null;
-  } else if (key === "rights") {
-    if (!RIGHTS.some((r) => r.value === value)) return "Choose why it may be shared.";
-    next = value;
-  } else if (key === "rights_note") {
-    const t = words(value, 1000, null);
-    if (typeof t !== "string") return t.error;
-    next = t;
-  } else if (key === "lyrics") {
-    const t = words(value, 20000, null);
-    if (typeof t !== "string") return t.error;
-    next = t;
-  } else return NOT_SAVED_SHORT;
-  const saved = await save("save_music_track", id, { [key]: next ?? "" });
-  return "error" in saved ? saved.error : null;
+  const t = words(title, 200, "The track's title.");
+  if (typeof t !== "string") return t;
+  return save("save_music_track", null, { title: t, slug: slug(t) || "track" });
+}
+
+/* A track changed */
+
+const TRACK_FACTS: Record<string, (value: string) => Patch | string> = {
+  title: (v) => {
+    const t = words(v, 200, "A track needs a title.");
+    return typeof t === "string" ? { title: t } : t.error;
+  },
+  genre: (v) => (isUuid(v) ? { genre_id: v } : "Choose a genre."),
+  released: (v) => {
+    const day = dayIn(v);
+    return day ? { released: day } : "A day such as May 1, 2024.";
+  },
+  rights: (v) =>
+    RIGHTS.some((r) => r.value === v) ? { rights: v } : "Choose why it may be shared.",
+  note: (v) => {
+    const t = words(v, 1000, "Name who gave permission, or the license.");
+    return typeof t === "string" ? { rights_note: t } : t.error;
+  },
+};
+
+/** One fact of a track. */
+export async function setTrack(id: string, fact: string, value: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id) || typeof value !== "string" || !Object.hasOwn(TRACK_FACTS, fact))
+    return NOT_SAVED_SHORT;
+  const patch = TRACK_FACTS[fact]?.(value) ?? NOT_SAVED_SHORT;
+  return typeof patch === "string" ? patch : saved("save_music_track", id, patch);
+}
+
+/** Who a track is by: artists already here, in order, or a new one by name in place of them. */
+export async function setBy(id: string, by: string[] | { name: string }): Promise<Why> {
+  await gate();
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  if (Array.isArray(by))
+    return by.length && by.every((a) => isUuid(a))
+      ? saved("save_music_track", id, { artists: by })
+      : NOT_SAVED_SHORT;
+  const n = words(by.name, 120, "The artist's name.");
+  if (typeof n !== "string") return n.error;
+  // The same name said again is the same artist, not a second one.
+  const { data: here } = await (await authClient())
+    .from("music_artists")
+    .select("id")
+    .ilike("name", n.replace(/[\\%_]/gu, "\\$&"))
+    .maybeSingle();
+  const artist =
+    here ?? (await save("save_music_artist", null, { name: n, slug: slug(n) || "artist" }));
+  return "error" in artist ? artist.error : saved("save_music_track", id, { artists: [artist.id] });
 }
 
 /**
@@ -160,200 +227,357 @@ export async function setTrack(id: unknown, key: unknown, value: unknown): Promi
  * from the file. The recording it replaces stays in the bucket, as media is kept; a file no track
  * names is a sweep's to remove.
  */
-export async function setTrackFile(
-  id: unknown,
-  path: unknown,
-  seconds: unknown,
-): Promise<string | null> {
+export async function setTrackFile(id: string, path: string, seconds: number): Promise<Why> {
   await gate();
-  if (
-    typeof id !== "string" ||
-    !isUuid(id) ||
-    typeof path !== "string" ||
-    !path.startsWith(`tracks/${id}/`) ||
-    typeof seconds !== "number" ||
-    !(seconds > 0)
-  )
+  if (!isUuid(id) || !String(path).startsWith(`tracks/${id}/`) || !(seconds > 0))
     return NOT_SAVED_SHORT;
-  const saved = await save("save_music_track", id, {
+  return saved("save_music_track", id, {
     audio_path: path,
     duration: Math.max(1, Math.round(seconds)),
   });
-  return "error" in saved ? saved.error : null;
 }
 
-/* A track's artists, in order: the first leads. */
-
-async function creditsOf(track: string): Promise<string[] | null> {
-  const { data, error } = await (await authClient())
-    .from("music_track_artists")
-    .select("artist_id, position")
-    .eq("track_id", track)
-    .order("position");
-  return error ? null : data.map((c) => c.artist_id);
-}
-
-async function credit(track: string, list: string[]): Promise<string | null> {
-  const saved = await save("save_music_track", track, { artists: list });
-  return "error" in saved ? saved.error : null;
-}
-
-/** An artist already here credited on a track, after those it names. */
-export async function creditArtist(track: unknown, artist: unknown): Promise<string | null> {
+/** A track's cover, one drawn for it or sent from the browser, or none. */
+export async function setTrackCover(id: string, path: string): Promise<Why> {
   await gate();
-  if (typeof track !== "string" || !isUuid(track) || typeof artist !== "string" || !isUuid(artist))
+  if (!isUuid(id) || (path !== "" && !String(path).startsWith(`tracks/${id}/`)))
     return NOT_SAVED_SHORT;
-  const now = await creditsOf(track);
-  if (!now) return NOT_SAVED_SHORT;
-  return credit(track, [...now, artist]);
+  return saved("save_music_track", id, { cover_path: path });
 }
 
-/** A new artist by name, made and credited on a track at once. */
-export async function creditNewArtist(
-  track: unknown,
-  name: unknown,
-): Promise<{ href: string } | { error: string }> {
+/** A track's words: the lyrics listeners read, and what its next take sings where they still fit. */
+export async function setTrackWords(id: string, typed: string): Promise<Why> {
   await gate();
-  if (typeof track !== "string" || !isUuid(track)) return { error: NOT_SAVED_SHORT };
-  const n = words(name, 120, "The artist's name.");
-  if (typeof n !== "string") return n;
-  const made = await save("save_music_artist", null, { name: n, slug: slug(n) || "artist" });
-  if ("error" in made) return made;
-  const failed = await creditArtist(track, made.id);
-  return failed ? { error: failed } : { href: trackSheet(track) };
-}
-
-/** An artist's credit taken off a track, or moved a place earlier. */
-export async function changeCredit(
-  track: unknown,
-  artist: unknown,
-  change: unknown,
-): Promise<string | null> {
-  await gate();
-  if (typeof track !== "string" || !isUuid(track) || typeof artist !== "string")
-    return NOT_SAVED_SHORT;
-  const now = await creditsOf(track);
-  const i = now?.indexOf(artist) ?? -1;
-  if (!now || i === -1) return "Gone since the page was drawn.";
-  if (change === "remove")
-    return credit(
-      track,
-      now.filter((a) => a !== artist),
-    );
-  if (change === "earlier" && i > 0) {
-    const next = [...now];
-    [next[i - 1], next[i]] = [next[i] as string, next[i - 1] as string];
-    return credit(track, next);
+  const lyrics = words(typed, 20000, null);
+  if (!isUuid(id) || typeof lyrics !== "string")
+    return typeof lyrics === "string" ? NOT_SAVED_SHORT : lyrics.error;
+  const { data } = await (await authClient())
+    .from("music_pieces")
+    .select("score, sung")
+    .eq("track_id", id)
+    .maybeSingle();
+  if (data?.sung && data.score) {
+    const score = singing(data.score as unknown as Score, lyrics);
+    const failed = score ? await savePiece(id, { score }) : null;
+    if (failed) return failed;
   }
-  return NOT_SAVED_SHORT;
+  return saved("save_music_track", id, { lyrics });
 }
 
-/** A track's cover, sent from the browser, or none; the one it replaces stays, as a recording does. */
-export async function setTrackCover(id: unknown, path: unknown): Promise<string | null> {
+/** Whether a live track leads Music's Featured row. */
+export async function setFeatured(id: string, next: boolean): Promise<Why> {
   await gate();
-  if (
-    typeof id !== "string" ||
-    !isUuid(id) ||
-    typeof path !== "string" ||
-    (path !== "" && !path.startsWith(`tracks/${id}/`))
-  )
-    return NOT_SAVED_SHORT;
-  const saved = await save("save_music_track", id, { cover_path: path });
-  return "error" in saved ? saved.error : null;
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  return saved("save_music_track", id, { featured: next === true });
 }
 
-/** Whether a published track leads Music's Featured row. */
-export async function setTrackFeatured(id: unknown, next: unknown): Promise<string | null> {
-  await gate();
-  if (typeof id !== "string" || !isUuid(id) || typeof next !== "boolean") return NOT_SAVED_SHORT;
-  const saved = await save("save_music_track", id, { featured: next });
-  return "error" in saved ? saved.error : null;
-}
-
-/** Whether listeners hear a track: once its recording is in and why it may be shared is said. */
-export async function setTrackPublished(id: unknown, next: unknown): Promise<string | null> {
-  await gate();
-  if (typeof id !== "string" || !isUuid(id) || typeof next !== "boolean") return NOT_SAVED_SHORT;
-  const saved = await save("save_music_track", id, { published: next });
-  return "error" in saved ? saved.error : null;
-}
+const today = () => new Date().toISOString().slice(0, 10);
 
 /**
- * A track removed. The database removes only a track listeners do not hear, so one that is live
- * is taken off the site first, in the same step: the person confirmed removing it, which is the
- * greater of the two. Its recording and cover stay in the bucket, as media is kept; a file no
- * track names is a sweep's to remove.
+ * A track made live: one with a recording of its own as it is, and one the studio makes with the
+ * take chosen, whose file is copied to the music's bucket. It takes the take's words unless a
+ * person has written others, and today where it has no day.
  */
-export async function removeTrack(id: unknown): Promise<string | null> {
+export async function makeLive(id: string, take: string | null): Promise<Why> {
   await gate();
-  if (typeof id !== "string" || !isUuid(id)) return "Not removed.";
+  if (!isUuid(id) || (take !== null && !isUuid(take))) return NOT_SAVED_SHORT;
   const db = await authClient();
   const { data: track } = await db
     .from("music_tracks")
-    .select("published")
+    .select("lyrics, released")
     .eq("id", id)
     .maybeSingle();
+  if (!track) return "Gone since the page was drawn.";
+  if (!take)
+    return saved("save_music_track", id, {
+      published: true,
+      ...(track.released ? {} : { released: today() }),
+    });
+  const { data: takes } = await db
+    .from("music_takes")
+    .select("id, audio_path, score")
+    .eq("track_id", id);
+  const chosen = takes?.find((t) => t.id === take);
+  if (!chosen) return "Gone since the page was drawn.";
+  const path = `tracks/${id}/${crypto.randomUUID()}.mp3`;
+  const copied = await db.storage
+    .from(TAKES_BUCKET)
+    .copy(chosen.audio_path, path, { destinationBucket: MUSIC_BUCKET });
+  if (copied.error) {
+    console.error("music: a take was not copied", copied.error);
+    return "The recording was not copied. Try again.";
+  }
+  // Lyrics that are some take's own words follow the take; words a person wrote stay.
+  const own = (takes ?? []).some((t) => wordsOf(t.score as unknown as Score) === track.lyrics);
+  const { error } = await db.rpc("make_music_live", {
+    p_track: id,
+    p_take: take,
+    p_audio: path,
+    p_lyrics: track.lyrics && !own ? track.lyrics : wordsOf(chosen.score as unknown as Score),
+  });
+  return ended(error);
+}
+
+/** A track no longer heard, or heard again, back among the featured where it stood there. */
+export async function setHeard(id: string, next: boolean, featured = false): Promise<Why> {
+  await gate();
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  return saved("save_music_track", id, {
+    published: next === true,
+    ...(next === true && featured === true ? { featured: true } : {}),
+  });
+}
+
+/**
+ * A track removed, with its takes. The database removes only a track listeners do not hear, so a
+ * live one is taken down first, in the same step: the person confirmed removing it. Its recording
+ * and covers stay in the bucket, as media is kept.
+ */
+export async function removeTrack(id: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id)) return "Not removed.";
+  const db = await authClient();
+  const [{ data: track }, { data: takes }] = await Promise.all([
+    db.from("music_tracks").select("published").eq("id", id).maybeSingle(),
+    db.from("music_takes").select("audio_path").eq("track_id", id),
+  ]);
   if (track?.published) {
-    const hidden = await save("save_music_track", id, { published: false });
-    if ("error" in hidden) return hidden.error;
+    const failed = await saved("save_music_track", id, { published: false });
+    if (failed) return failed;
   }
   const { error } = await db.rpc("remove_music_track", { p_id: id });
-  if (error) return said(error);
-  refresh();
-  return null;
+  const failed = ended(error);
+  if (!failed)
+    await discard(
+      TAKES_BUCKET,
+      (takes ?? []).map((t) => t.audio_path),
+    );
+  return failed;
 }
 
-/* Artists */
+/* How the studio makes a track */
 
-/** A new artist by name. */
-export async function addArtist(name: unknown): Promise<{ href: string } | { error: string }> {
+type Request =
+  | { kind: "score"; note: string }
+  | { kind: "take" }
+  | { kind: "mend"; take: string; section: number; note: string }
+  | { kind: "cover"; note: string };
+
+/** What is asked for in the Line on a track's page. */
+export async function request(track: string, asked: Request): Promise<Why> {
   await gate();
-  const n = words(name, 120, "The artist's name.");
-  if (typeof n !== "string") return n;
-  const made = await save("save_music_artist", null, { name: n, slug: slug(n) || "artist" });
-  return "error" in made ? made : { href: artistSheet(made.id) };
+  if (!isUuid(track)) return NOT_SAVED_SHORT;
+  const note = "note" in asked ? words(asked.note, 2000, null) : "";
+  if (typeof note !== "string") return note.error;
+  const { error } = await (await authClient()).rpc("request_music_job", {
+    p_track: track,
+    p_kind: asked.kind,
+    p_note: note,
+    ...(asked.kind === "mend" ? { p_take: asked.take, p_section: asked.section } : {}),
+  });
+  return ended(error);
 }
 
-/** An artist's name, or their bio. */
-export async function setArtist(id: unknown, key: unknown, value: unknown): Promise<string | null> {
+/**
+ * How a track is made, changed: its sound, its verses, or whether it is sung. Its score is written
+ * again for the change and a take recorded, unless its line is still being read, which then
+ * follows it.
+ */
+export async function setMaking(
+  track: string,
+  fact: "sound" | "verses" | "sung",
+  value: string,
+): Promise<Why> {
   await gate();
-  if (typeof id !== "string" || !isUuid(id)) return NOT_SAVED_SHORT;
-  const v =
-    key === "name"
-      ? words(value, 120, "The artist's name.")
-      : key === "bio"
-        ? words(value, 2000, null)
-        : { error: NOT_SAVED_SHORT };
-  if (typeof v !== "string") return v.error;
-  const saved = await save("save_music_artist", id, { [key as string]: v });
-  return "error" in saved ? saved.error : null;
+  if (!isUuid(track) || typeof value !== "string") return NOT_SAVED_SHORT;
+  const db = await authClient();
+  let patch: Patch;
+  let note: string;
+  if (fact === "sound") {
+    const { data } = isUuid(value)
+      ? await db.from("music_sounds").select("name").eq("id", value).maybeSingle()
+      : { data: null };
+    if (!data) return "Choose a sound.";
+    patch = { sound_id: value };
+    note = `Now in ${data.name}.`;
+  } else if (fact === "verses") {
+    const verses = passageIn(value);
+    if ("error" in verses) return verses.error;
+    patch = { passage_from: verses.from, passage_to: verses.to };
+    note = `Now from ${verses.shown}.`;
+  } else {
+    patch = { sung: value === "sung" };
+    note = value === "sung" ? "Now sung." : "Now without words.";
+  }
+  const failed = await savePiece(track, patch);
+  if (failed) return failed;
+  const { count } = await db
+    .from("music_jobs")
+    .select("id", { count: "exact", head: true })
+    .eq("track_id", track)
+    .in("kind", ["read"])
+    .in("status", ["queued", "running"]);
+  return count ? null : request(track, { kind: "score", note });
 }
 
-/** An artist's picture, sent from the browser, or none; the one it replaces is removed. */
-export async function setArtistPicture(id: unknown, path: unknown): Promise<string | null> {
+/** What waits to be made of a track is no longer asked for; what is being made now finishes. */
+export async function stopMaking(track: string): Promise<Why> {
   await gate();
-  if (
-    typeof id !== "string" ||
-    !isUuid(id) ||
-    typeof path !== "string" ||
-    (path !== "" && !path.startsWith(`artists/${id}/`))
-  )
+  if (!isUuid(track)) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("cancel_music_jobs", { p_track: track });
+  return ended(error);
+}
+
+/** The take a track not yet live goes by. */
+export async function chooseTake(track: string, take: string): Promise<Why> {
+  await gate();
+  if (!isUuid(track) || !isUuid(take)) return NOT_SAVED_SHORT;
+  return savePiece(track, { take_id: take });
+}
+
+/** A take let go, which later scores in its sound learn from, or taken back. */
+export async function letGo(take: string, gone: boolean): Promise<Why> {
+  await gate();
+  if (!isUuid(take)) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("let_go_music_take", {
+    p_take: take,
+    p_gone: gone === true,
+  });
+  return ended(error);
+}
+
+/* Sounds */
+
+/**
+ * A sound begun from what it should remind the team of: a working name, a drawing of its own, and
+ * the rest drafted by SubmissionAI.
+ */
+export async function addSound(typed: string): Promise<Made<{ id: string }>> {
+  await gate();
+  const inspiration = words(typed, 1000, "Say what it should remind you of.");
+  if (typeof inspiration !== "string") return inspiration;
+  const { kind, tone } = geometryFor(inspiration);
+  const made = await save("save_music_sound", null, {
+    name: (inspiration.split(/[,.;\n]/u)[0] ?? inspiration).trim().slice(0, 60) || "New sound",
+    inspiration,
+    pattern: kind,
+    tone,
+  });
+  if ("error" in made) return made;
+  const failed = await draftSound(made.id, "");
+  return failed ? { error: failed } : made;
+}
+
+const SOUND_FACTS: Record<string, (value: string) => Patch | string> = {
+  name: (v) => {
+    const n = words(v, 60, "A sound needs a name.");
+    return typeof n === "string" ? { name: n } : n.error;
+  },
+  inspiration: (v) => {
+    const t = words(v, 1000, "Say what it should remind you of.");
+    return typeof t === "string" ? { inspiration: t } : t.error;
+  },
+  description: (v) => {
+    const t = words(v, 2000, null);
+    return typeof t === "string" ? { description: t } : t.error;
+  },
+  look: (v) => {
+    const t = words(v, 1000, null);
+    return typeof t === "string" ? { look: t } : t.error;
+  },
+  voice: (v) => {
+    const t = words(v, 300, null);
+    return typeof t === "string" ? { voice: t } : t.error;
+  },
+  wanted: (v) => styles("wanted", v),
+  refused: (v) => styles("refused", v),
+  tempo: (v) => {
+    const t = tempoIn(v);
+    return t
+      ? { tempo_low: t.low, tempo_high: t.high }
+      : "Slow, walking, quick or fast, or beats such as 60 to 80.";
+  },
+  model: (v) => (isUuid(v) ? { model_track: v } : "Choose a track."),
+};
+function styles(key: string, value: string): Patch | string {
+  const list = stylesIn(value);
+  if (list.length > 30) return "At most 30 of them.";
+  if (list.some((l) => l.length > 200)) return "Each is at most 200 characters.";
+  return { [key]: list };
+}
+
+/** One fact of a sound. */
+export async function setSound(id: string, fact: string, value: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id) || typeof value !== "string" || !Object.hasOwn(SOUND_FACTS, fact))
     return NOT_SAVED_SHORT;
+  const patch = SOUND_FACTS[fact]?.(value) ?? NOT_SAVED_SHORT;
+  return typeof patch === "string" ? patch : saved("save_music_sound", id, patch);
+}
+
+/** A sound drafted again from its inspiration, for a note. */
+export async function draftSound(id: string, note: string): Promise<Why> {
+  await gate();
+  const n = words(note, 2000, null);
+  if (!isUuid(id) || typeof n !== "string") return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("request_music_sound", {
+    p_sound: id,
+    p_note: n,
+  });
+  return ended(error);
+}
+
+export async function removeSound(id: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id)) return "Not removed.";
+  const { error } = await (await authClient()).rpc("remove_music_sound", { p_id: id });
+  return ended(error);
+}
+
+/* Artists and genres */
+
+/** A new artist or genre by its name. */
+export async function addNamed(
+  kind: "artist" | "genre",
+  name: string,
+): Promise<Made<{ id: string }>> {
+  await gate();
+  const n = words(name, kind === "artist" ? 120 : 60, "Say its name.");
+  if (typeof n !== "string") return n;
+  return save(kind === "artist" ? "save_music_artist" : "save_music_genre", null, {
+    name: n,
+    slug: slug(n) || kind,
+  });
+}
+
+/** An artist's name, or the few words about them. */
+export async function setArtist(id: string, fact: "name" | "bio", value: string): Promise<Why> {
+  await gate();
+  const v =
+    fact === "name" ? words(value, 120, "An artist needs a name.") : words(value, 2000, null);
+  if (!isUuid(id) || (fact !== "name" && fact !== "bio")) return NOT_SAVED_SHORT;
+  return typeof v === "string" ? saved("save_music_artist", id, { [fact]: v }) : v.error;
+}
+
+/** An artist's picture, sent from the browser; the one it replaces is removed. */
+export async function setArtistPicture(id: string, path: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id) || !String(path).startsWith(`artists/${id}/`)) return NOT_SAVED_SHORT;
   const { data: was } = await (await authClient())
     .from("music_artists")
     .select("image_path")
     .eq("id", id)
     .maybeSingle();
-  const saved = await save("save_music_artist", id, { image_path: path });
-  if ("error" in saved) return saved.error;
-  if (was?.image_path && was.image_path !== path) await discard(was.image_path);
-  return null;
+  const failed = await saved("save_music_artist", id, { image_path: path });
+  if (!failed && was?.image_path && was.image_path !== path)
+    await discard(MUSIC_BUCKET, [was.image_path]);
+  return failed;
 }
 
 /** An artist removed, once no track is theirs, and their picture with them. */
-export async function removeArtist(id: unknown): Promise<string | null> {
+export async function removeArtist(id: string): Promise<Why> {
   await gate();
-  if (typeof id !== "string" || !isUuid(id)) return "Not removed.";
+  if (!isUuid(id)) return "Not removed.";
   const db = await authClient();
   const { data: was } = await db
     .from("music_artists")
@@ -361,60 +585,83 @@ export async function removeArtist(id: unknown): Promise<string | null> {
     .eq("id", id)
     .maybeSingle();
   const { error } = await db.rpc("remove_music_artist", { p_id: id });
-  if (error) return said(error);
-  await discard(was?.image_path);
-  refresh();
-  return null;
+  const failed = ended(error);
+  if (!failed && was?.image_path) await discard(MUSIC_BUCKET, [was.image_path]);
+  return failed;
 }
 
-/* Genres */
+const GENRE_NOTES: Record<string, (value: string) => Patch | string> = {
+  instructions: (v) => {
+    const t = words(v, 4000, null);
+    return typeof t === "string" ? { instructions: t } : t.error;
+  },
+  words: (v) => ({ words: v }),
+  passage: (v) => ({ passage: v }),
+  seconds: (v) => {
+    const seconds = secondsIn(v);
+    return seconds ? { seconds } : "From 10 seconds to 10 minutes, such as 3:30.";
+  },
+};
 
-export async function addGenre(name: unknown): Promise<{ href: string } | { error: string }> {
+/** A genre's name, or how the studio writes in it. */
+export async function setGenre(id: string, fact: string, value: string): Promise<Why> {
   await gate();
-  const n = words(name, 60, "The genre's name.");
-  if (typeof n !== "string") return n;
-  const made = await save("save_music_genre", null, { name: n, slug: slug(n) || "genre" });
-  return "error" in made ? made : { href: genreSheet(made.id) };
-}
-
-export async function setGenre(id: unknown, value: unknown): Promise<string | null> {
-  await gate();
-  if (typeof id !== "string" || !isUuid(id)) return NOT_SAVED_SHORT;
-  const n = words(value, 60, "The genre's name.");
-  if (typeof n !== "string") return n.error;
-  const saved = await save("save_music_genre", id, { name: n });
-  return "error" in saved ? saved.error : null;
+  if (!isUuid(id) || typeof value !== "string") return NOT_SAVED_SHORT;
+  if (fact === "name") {
+    const n = words(value, 60, "A genre needs a name.");
+    return typeof n === "string" ? saved("save_music_genre", id, { name: n }) : n.error;
+  }
+  if (!Object.hasOwn(GENRE_NOTES, fact)) return NOT_SAVED_SHORT;
+  const patch = GENRE_NOTES[fact]?.(value) ?? NOT_SAVED_SHORT;
+  if (typeof patch === "string") return patch;
+  const { error } = await (await authClient()).rpc("save_music_genre_notes", {
+    p_genre: id,
+    p_patch: patch as never,
+  });
+  return ended(error);
 }
 
 /** A genre removed; its tracks keep on with none. */
-export async function removeGenre(id: unknown): Promise<string | null> {
+export async function removeGenre(id: string): Promise<Why> {
   await gate();
-  if (typeof id !== "string" || !isUuid(id)) return "Not removed.";
+  if (!isUuid(id)) return "Not removed.";
   const { error } = await (await authClient()).rpc("remove_music_genre", { p_id: id });
-  if (error) return said(error);
-  refresh();
-  return null;
+  return ended(error);
 }
 
-/* Order */
-
-/** The whole order of the artists or of the genres, as the boards drag it. */
-export async function reorderMusic(
-  kind: "artists" | "genres",
-  ids: unknown,
-): Promise<string | null> {
+/** The whole order of the artists or of the genres, as listeners browse them. */
+export async function reorder(kind: "artists" | "genres", ids: string[]): Promise<Why> {
   await gate();
   if (
     (kind !== "artists" && kind !== "genres") ||
     !Array.isArray(ids) ||
-    !ids.every((id) => isUuid(id))
+    !ids.every((i) => isUuid(i))
   )
     return NOT_SAVED_SHORT;
   const { error } = await (await authClient()).rpc("reorder_music", { p_kind: kind, p_ids: ids });
-  if (error)
-    return error.message.includes("every one")
-      ? "One was added or removed since. Reload and try again."
-      : said(error);
-  refresh();
-  return null;
+  return error?.message.includes("every one")
+    ? "One was added or removed since. Reload and try again."
+    : ended(error);
+}
+
+/* The limits */
+
+/** The most the studio makes or spends in a month; an admin's to set. */
+export async function setLimit(
+  limit: "minutes" | "covers" | "dollars",
+  typed: string,
+  now: { minutes: number; covers: number; dollars: number },
+): Promise<Why> {
+  await requireViewer("admin");
+  const amount = typeof typed === "string" ? amountIn(typed) : null;
+  const most = limit === "dollars" ? 500 : 5000;
+  if (amount === null || amount > most)
+    return limit === "dollars" ? "An amount from $0 to $500." : "A number from 0 to 5,000.";
+  const next = { ...now, [limit]: limit === "dollars" ? amount : Math.round(amount) };
+  const { error } = await (await authClient()).rpc("save_music_studio", {
+    p_minutes: next.minutes,
+    p_covers: next.covers,
+    p_dollars: next.dollars,
+  });
+  return ended(error);
 }

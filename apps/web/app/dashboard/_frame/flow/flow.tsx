@@ -1,0 +1,496 @@
+"use client";
+
+import {
+  ArrowOutGlyph,
+  Chip,
+  cn,
+  EditGlyph,
+  focusRing,
+  GlyphLink,
+  HStack,
+  InPlaceText,
+  Line,
+  LiquidGlass,
+  PickAdd,
+  PickTile,
+  PickTiles,
+  Statement,
+  type StatementWord,
+  Text,
+  useToast,
+  VStack,
+} from "@ws/ui";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { tried } from "../../../../lib/dashboard/refusals";
+import { useEditAccess } from "../edit-access";
+import { useDashboardPath } from "../frame";
+import { Poll } from "../poll";
+import { TrailAside, useRecordCrumb } from "../tool-panel";
+import { RecordingProvider } from "./recording";
+import { answersOf, wordOf } from "./words";
+
+/** A save as a page awaits it: null once it is kept, or the reason a person reads. */
+export type Save = Promise<string | null>;
+
+export interface FlowChoice {
+  value: string;
+  label: string;
+  /** What it is known by. A word whose choices all have one is chosen by its pictures. */
+  picture?: ReactNode;
+}
+
+/**
+ * A word of the page's sentence that can change. It opens its few `choices` beneath the sentence,
+ * or asks in the Line, or both: then the last choice (`ask.more`) is the way to say another.
+ */
+export interface FlowWord extends StatementWord {
+  choices?: readonly FlowChoice[];
+  /** The choice that stands. */
+  value?: string | undefined;
+  ask?: {
+    /** The question, as the Line shows it. */
+    prompt: string;
+    /** What stands now, in the Line to be changed. */
+    value?: string | undefined;
+    /** The last choice's words: "Someone else", "Another day". */
+    more?: string;
+  };
+  /** Saves a choice's value, or, where `said` is true, what was typed. */
+  save: (value: string, said: boolean) => Save;
+}
+
+/** What the Line at the foot does while no word is asking. */
+export interface FlowLine {
+  /** The field's name, read aloud. */
+  label: string;
+  placeholder: string;
+  /** The part of the page it speaks about. */
+  about?: { label: string; onClear: () => void } | undefined;
+  /** The button's words while nothing is typed, where sending nothing does something. */
+  whenEmpty?: string | undefined;
+  send: (said: string) => Save;
+}
+
+interface FlowValue {
+  editable: boolean;
+  /** The word whose choices are open, or that the Line is asking for. */
+  open: string | null;
+  press: (word: FlowWord) => void;
+  /** Closes the open word, for something else of the page that opens: one thing is open at a time. */
+  close: () => void;
+  /** Opens a word by its key, for an act that finds something still missing. */
+  need: (key: string) => void;
+  ask: (word: FlowWord) => void;
+  choose: (word: FlowWord, value: string) => void;
+  /** Awaits a save and says what came of it, with Undo where there is a way back. */
+  run: (save: Save, said?: string, undo?: () => Save) => Promise<boolean>;
+  say: (text: string, tone?: "plain" | "danger") => void;
+  /** Puts the cursor in the Line at the foot. */
+  focusLine: () => void;
+  /** Tells the page the words it holds, so `need` finds them. */
+  hold: (words: readonly FlowWord[]) => () => void;
+}
+
+const FlowContext = createContext<FlowValue | null>(null);
+
+export function useFlow(): FlowValue {
+  const flow = useContext(FlowContext);
+  if (!flow) throw new Error("This belongs inside a Flow.");
+  return flow;
+}
+
+/**
+ * A page that is one thing and one line to change it with, in place of a sheet of fields: what it
+ * is said as a sentence (`FlowWords`), its parts beneath, and at the foot the Line, which asks for
+ * the word being changed and otherwise takes what `line` says. The frame keeps which word is open,
+ * the one player, every save's toast with its Undo, and what someone who may only read does not
+ * see; a section brings its data and its words. `docs/Features/dashboard.md`, One flow.
+ */
+export function Flow({
+  line,
+  live = false,
+  children,
+}: {
+  line?: FlowLine | undefined;
+  /** Something of it is being made elsewhere: the page reads again until it is done. */
+  live?: boolean;
+  children: ReactNode;
+}) {
+  const editable = useEditAccess();
+  const { toast, show } = useToast();
+  const [open, setOpen] = useState<string | null>(null);
+  const [asking, setAsking] = useState<FlowWord | null>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const held = useRef(new Set<readonly FlowWord[]>());
+
+  const say = useCallback<FlowValue["say"]>((text, tone = "plain") => show(text, tone), [show]);
+  const run = useCallback<FlowValue["run"]>(
+    async (save, said, undo) => {
+      const why = await tried(save);
+      if (why) show(why, "danger");
+      else if (said)
+        show(said, "plain", undo ? { label: "Undo", onClick: () => void run(undo()) } : undefined);
+      return !why;
+    },
+    [show],
+  );
+  const close = useCallback(() => {
+    setOpen(null);
+    setAsking(null);
+    setDraft("");
+  }, []);
+  const focusLine = useCallback(() => {
+    // The Line may be drawn by the press that asks for it.
+    requestAnimationFrame(() => {
+      const el = field.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  }, []);
+  const ask = useCallback(
+    (word: FlowWord) => {
+      setOpen(word.key);
+      setAsking(word);
+      setDraft(word.ask?.value ?? "");
+      focusLine();
+    },
+    [focusLine],
+  );
+  const press = useCallback(
+    (word: FlowWord) => {
+      if (open === word.key) return close();
+      if (!word.choices) return ask(word);
+      setAsking(null);
+      setDraft("");
+      setOpen(word.key);
+    },
+    [open, close, ask],
+  );
+  const choose = useCallback(
+    (word: FlowWord, value: string) => {
+      close();
+      if (value !== word.value) void run(word.save(value, false));
+    },
+    [close, run],
+  );
+  const hold = useCallback((words: readonly FlowWord[]) => {
+    held.current.add(words);
+    return () => {
+      held.current.delete(words);
+    };
+  }, []);
+  const need = useCallback(
+    (key: string) => {
+      const word = wordOf([...held.current].flat(), key);
+      if (word && open !== key) press(word);
+    },
+    [open, press],
+  );
+
+  const send = async () => {
+    const said = draft.trim();
+    setBusy(true);
+    const kept = asking
+      ? await run(asking.save(said, true))
+      : line
+        ? await run(line.send(said))
+        : false;
+    setBusy(false);
+    // What was refused stays in the Line to be put right.
+    if (kept) close();
+  };
+
+  const value = useMemo(
+    () => ({ editable, open, press, close, need, ask, choose, run, say, focusLine, hold }),
+    [editable, open, press, close, need, ask, choose, run, say, focusLine, hold],
+  );
+  const shown = editable && (asking || line);
+  return (
+    <FlowContext.Provider value={value}>
+      <RecordingProvider onFail={(why) => say(why, "danger")}>
+        {children}
+        {shown ? (
+          <Line
+            placement="foot"
+            label={asking ? (asking.ask?.prompt ?? "") : (line?.label ?? "")}
+            placeholder={asking ? (asking.ask?.prompt ?? "") : (line?.placeholder ?? "")}
+            value={draft}
+            onChange={setDraft}
+            onSend={() => void send()}
+            // A question is answered; nothing typed is no answer.
+            whenEmpty={asking ? undefined : line?.whenEmpty}
+            about={asking ? undefined : line?.about}
+            onEscape={() => {
+              close();
+              if (!asking) line?.about?.onClear();
+            }}
+            busy={busy}
+            fieldRef={field}
+          />
+        ) : null}
+        <Poll live={live} />
+        {toast}
+      </RecordingProvider>
+    </FlowContext.Provider>
+  );
+}
+
+/**
+ * What the page's thing is, as a sentence whose words are pressed to change them, with the open
+ * word's choices beneath: capsules, or pictures where each choice has one.
+ */
+export function FlowWords({ parts }: { parts: ReadonlyArray<string | FlowWord> }) {
+  const { editable, open, press, ask, choose, hold } = useFlow();
+  const words = useMemo(() => parts.filter((p): p is FlowWord => typeof p !== "string"), [parts]);
+  useEffect(() => hold(words), [hold, words]);
+  const word = open ? wordOf(words, open) : undefined;
+  const choices = word ? answersOf(word) : null;
+  return (
+    <VStack spacing="md">
+      <Statement
+        // Someone who may only read still goes where a word leads.
+        parts={
+          editable
+            ? parts
+            : parts.map((p) => (typeof p === "string" || p.leads ? p : { ...p, still: true }))
+        }
+        open={open}
+        onPress={(key) => {
+          const pressed = wordOf(words, key);
+          if (pressed) press(pressed);
+        }}
+      />
+      {word && choices ? (
+        <div key={word.key} className="enter min-w-0">
+          {choices.pictures ? (
+            <PickTiles label={word.text}>
+              {choices.list.map((c) => (
+                <PickTile
+                  key={c.value}
+                  label={c.label}
+                  picture={c.picture}
+                  selected={c.value === word.value}
+                  onSelect={() => choose(word, c.value)}
+                />
+              ))}
+              {word.ask?.more ? <PickAdd label={word.ask.more} onSelect={() => ask(word)} /> : null}
+            </PickTiles>
+          ) : (
+            <HStack role="group" aria-label={word.text} spacing="xs" wrap>
+              {choices.list.map((c) => (
+                <Chip
+                  key={c.value}
+                  selected={c.value === word.value}
+                  onClick={() => choose(word, c.value)}
+                >
+                  {c.label}
+                </Chip>
+              ))}
+              {word.ask?.more ? <Chip onClick={() => ask(word)}>{word.ask.more}</Chip> : null}
+            </HStack>
+          )}
+        </div>
+      ) : null}
+    </VStack>
+  );
+}
+
+/** The page's own name as its title, edited where it stands. */
+export function FlowName({
+  label,
+  value,
+  save,
+}: {
+  label: string;
+  value: string;
+  save: (value: string) => Save;
+}) {
+  const { editable, say } = useFlow();
+  // The way down to the page, in the row above it, ends on this name.
+  const crumb = useRecordCrumb();
+  const path = useDashboardPath();
+  useEffect(() => {
+    crumb({ title: value, path });
+    return () => crumb(null);
+  }, [crumb, value, path]);
+  return (
+    <h1 className="min-w-0">
+      <InPlaceText
+        label={label}
+        value={value}
+        font="page-title"
+        onSave={
+          editable
+            ? async (next) => {
+                const why = await tried(save(next));
+                if (why) say(why, "danger");
+                return why;
+              }
+            : undefined
+        }
+      />
+    </h1>
+  );
+}
+
+/** Words or notes of several lines under a heading of their own, edited where they stand. */
+export function FlowText({
+  title,
+  value,
+  save,
+  placeholder,
+  font = "body",
+}: {
+  title: string;
+  value: string;
+  save: (value: string) => Save;
+  placeholder?: string;
+  font?: "body" | "reading";
+}) {
+  const { editable, say } = useFlow();
+  if (!editable && !value) return null;
+  return (
+    <FlowPart title={title}>
+      <VStack width="reading">
+        <InPlaceText
+          label={title}
+          value={value}
+          font={font}
+          multiline
+          {...(placeholder ? { placeholder } : {})}
+          onSave={
+            editable
+              ? async (next) => {
+                  const why = await tried(save(next));
+                  if (why) say(why, "danger");
+                  return why;
+                }
+              : undefined
+          }
+        />
+      </VStack>
+    </FlowPart>
+  );
+}
+
+/** The page's picture, pressed to change it, with the pencil every editable part carries. */
+export function FlowPicture({
+  label,
+  open,
+  onPress,
+  children,
+}: {
+  /** What pressing does: "Change the cover". */
+  label: string;
+  /** Whether what it opens is open, where it opens something on the page. */
+  open?: boolean | undefined;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const { editable } = useFlow();
+  if (!editable) return children;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-expanded={open}
+      onClick={onPress}
+      className={cn("swell relative block w-full rounded-card", focusRing)}
+    >
+      {children}
+      <span
+        aria-hidden
+        className="bar-float absolute end-sm bottom-sm inline-flex size-hit-sm items-center justify-center rounded-pill"
+      >
+        <LiquidGlass />
+        <EditGlyph />
+      </span>
+    </button>
+  );
+}
+
+/** One part of a page beneath its head, under a heading. */
+export function FlowPart({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <VStack as="section" spacing="md" className="min-w-0" aria-label={title}>
+      <Text as="h2" font="heading">
+        {title}
+      </Text>
+      {children}
+    </VStack>
+  );
+}
+
+/**
+ * The head of a thing's page: its picture beside its name, its sentence and what can be done with
+ * it, one above the other on a phone.
+ */
+export function FlowHead({
+  picture,
+  name,
+  parts,
+  acts,
+}: {
+  picture: ReactNode;
+  name: ReactNode;
+  parts: ReadonlyArray<string | FlowWord>;
+  /** The one act that leads, then one more at most; nothing where there is none. */
+  acts?: ReactNode;
+}) {
+  const { editable } = useFlow();
+  return (
+    <header className="flow-head">
+      <div className="flow-picture min-w-0">{picture}</div>
+      <VStack spacing="md" className="min-w-0">
+        {name}
+        <FlowWords parts={parts} />
+        {editable && acts ? (
+          <HStack spacing="sm" wrap>
+            {acts}
+          </HStack>
+        ) : null}
+      </VStack>
+    </header>
+  );
+}
+
+/**
+ * The way to the thing's page on the site, at the trailing end of the row above it, so the acts
+ * under its sentence are only those that change it: two at most, the leading one first.
+ */
+export function FlowPublic({ href }: { href: string }) {
+  return (
+    <TrailAside>
+      <GlyphLink
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Public page"
+        title="Public page"
+      >
+        <ArrowOutGlyph aria-hidden />
+      </GlyphLink>
+    </TrailAside>
+  );
+}
+
+/** Everything on a flow's page, its parts a step apart, with room at the foot for the Line. */
+export function FlowBody({ children }: { children: ReactNode }) {
+  return (
+    <VStack spacing="xl" className="flow-body enter min-w-0">
+      {children}
+    </VStack>
+  );
+}

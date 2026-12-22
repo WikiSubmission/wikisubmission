@@ -1,10 +1,10 @@
 import { VStack } from "@ws/ui";
 import { Fragment, type ReactNode } from "react";
 import { requireTab, requireTool } from "../../_frame/access";
+import { Poll } from "../../_frame/poll";
 import { RecordSheet } from "../../_frame/record-sheet";
 import { TabMain } from "../../_frame/tab-page";
 import { ToolPanel } from "../../_frame/tool-panel";
-import { Poll } from "./poll";
 import { writerPanel } from "./writer-panel";
 import { WRITERS } from "./writers";
 

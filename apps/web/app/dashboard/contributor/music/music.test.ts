@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  amountIn,
+  dayIn,
+  failedOf,
+  gapOf,
+  heardAs,
+  isStalled,
+  type Job,
+  type Month,
+  makingOf,
+  passageIn,
+  renamedIn,
+  type Score,
+  saidIn,
+  secondsIn,
+  singing,
+  standingOf,
+  stylesIn,
+  tempoIn,
+  wordsOf,
+} from "./music.ts";
+
+const SOUNDS = [
+  { id: "d", name: "Deep desert" },
+  { id: "s", name: "Still water" },
+];
+
+test("a line gives up its verses, its sound by name, and whether it is sung", () => {
+  const [line] = saidIn("12:4-20 the well, in deep desert, instrumental", SOUNDS).lines;
+  assert.deepEqual(line, {
+    said: "12:4-20 the well, in deep desert, instrumental",
+    title: "The well",
+    sound: "d",
+    passage: { from: "12:4", to: "12:20", shown: "12:4-20" },
+    sung: false,
+  });
+  const [song] = saidIn("a song about gratitude before asking", SOUNDS).lines;
+  assert.equal(song?.title, "Gratitude before asking");
+  assert.equal(song?.sung, true);
+  assert.equal(song?.sound, null);
+  assert.equal(saidIn("Still like the hour before dawn", SOUNDS).lines[0]?.sung, null);
+  assert.equal(
+    saidIn("a steady beat for a long walk", SOUNDS).lines[0]?.title,
+    "A steady beat for a long walk",
+  );
+  assert.equal(saidIn('"God alone"', SOUNDS).lines[0]?.title, "God alone");
+  assert.equal(
+    saidIn("one two three four five six for the seventh", SOUNDS).lines[0]?.title,
+    "One two three four five six",
+  );
+});
+
+test("each line is a track, and verses that are not there are said", () => {
+  assert.equal(saidIn("Dawn\n\nRain", SOUNDS).lines.length, 2);
+  assert.equal(saidIn("1:9 past the end", SOUNDS).error, "1:9 is not in the Quran.");
+  assert.equal(saidIn("55:1", SOUNDS).lines[0]?.title, "Sura 55:1");
+  assert.match(saidIn("a\n".repeat(21), SOUNDS).error ?? "", /At most 20/);
+});
+
+test("the Line says only what the words settle", () => {
+  assert.equal(heardAs("", SOUNDS, null), "");
+  assert.equal(heardAs("the hour before dawn", SOUNDS, null), "Two takes");
+  assert.equal(heardAs("12:4-20 sung", SOUNDS, "s"), "Sura 12:4-20, Still water, sung, two takes");
+  assert.equal(heardAs("Dawn\nRain", SOUNDS, "s"), "2 tracks, Still water, two takes of each");
+});
+
+test("a track is renamed in the Line only when it is told to be", () => {
+  assert.equal(renamedIn("Call it Before Dawn"), "Before Dawn");
+  assert.equal(renamedIn("rename to The Well"), "The Well");
+  assert.equal(renamedIn("slower, and let it call out"), null);
+});
+
+const month = (used: Partial<Month["used"]> = {}): Month => ({
+  minutes: 250,
+  covers: 200,
+  dollars: 20,
+  used: { seconds: 0, covers: 0, dollars: 0, ...used },
+});
+const job = (kind: string, status: string, at = "1"): Job => ({ kind, status, created_at: at });
+
+test("what is being made is said, a cover aside, and what the month holds back", () => {
+  assert.equal(makingOf([], month()), null);
+  assert.equal(makingOf([job("cover", "running")], month()), null);
+  assert.equal(makingOf([job("read", "running")], month()), "Being written");
+  assert.equal(makingOf([job("read", "queued")], month()), "Waiting to be written");
+  assert.equal(makingOf([job("take", "queued")], month()), "Waiting to be recorded");
+  assert.equal(
+    makingOf([job("take", "queued"), job("take", "running")], month()),
+    "Being recorded",
+  );
+  assert.equal(
+    makingOf([job("take", "queued")], month({ seconds: 15000 })),
+    "Waits for next month",
+  );
+  assert.equal(makingOf([job("score", "queued")], month({ dollars: 20 })), "Waits for next month");
+});
+
+test("a wait is only blamed on the studio once it is long and nothing runs", () => {
+  const asked = "2026-01-01T00:00:00Z";
+  const later = (minutes: number) => Date.parse(asked) + minutes * 60_000;
+  assert.equal(isStalled([job("read", "queued", asked)], 0, later(1)), false);
+  assert.equal(isStalled([job("read", "queued", asked)], 0, later(3)), true);
+  assert.equal(isStalled([job("read", "queued", asked)], 1, later(3)), false);
+  assert.equal(isStalled([job("read", "done", asked)], 0, later(3)), false);
+});
+
+test("a failure stands until something is asked again", () => {
+  assert.equal(failedOf([job("score", "failed", "1"), job("score", "queued", "2")]), null);
+  assert.equal(failedOf([job("take", "failed", "2"), job("score", "done", "1")])?.kind, "take");
+  assert.equal(failedOf([job("cover", "failed", "3"), job("take", "done", "1")]), null);
+});
+
+test("a track says the first thing it still needs", () => {
+  const added = { studio: false, heard: true, artists: 0, rights: null, note: "", takes: 0 };
+  assert.equal(gapOf({ ...added, heard: false }), "recording");
+  assert.equal(gapOf(added), "by");
+  assert.equal(gapOf({ ...added, artists: 1 }), "why");
+  assert.equal(gapOf({ ...added, artists: 1, rights: "licensed" }), "note");
+  assert.equal(gapOf({ ...added, artists: 1, rights: "original" }), null);
+  const made = { ...added, studio: true, heard: false, artists: 1, rights: "original" };
+  assert.equal(gapOf(made), "recording");
+  assert.equal(standingOf({ ...made, takes: 2 }, [], month()), "Choose from 2 takes");
+  assert.equal(standingOf({ ...made, takes: 1 }, [], month()), "Listen, then make it live");
+  assert.equal(standingOf(made, [job("score", "failed")], month()), "Not made");
+  assert.equal(standingOf(made, [job("score", "running")], month()), "Being written");
+});
+
+const part = (name: string, words: string[]) => ({
+  name,
+  seconds: 30,
+  sound: ["oud"],
+  words,
+  verses: [],
+});
+const score: Score = {
+  idea: "",
+  key: "D minor",
+  tempo: 70,
+  sections: [part("Opening", []), part("Verse", ["One", "Two"]), part("Close", ["Three"])],
+};
+
+test("changed words go back to the parts that sing them, where they still fit", () => {
+  assert.equal(wordsOf(score), "One\nTwo\n\nThree");
+  assert.equal(wordsOf(null), "");
+  const next = singing(score, "First\nSecond\n\nThird");
+  assert.deepEqual(
+    next?.sections.map((s) => s.words),
+    [[], ["First", "Second"], ["Third"]],
+  );
+  assert.equal(singing(score, "All one block"), null);
+});
+
+test("values are read as people say them", () => {
+  assert.deepEqual(stylesIn("oud, ney, and hand drums"), ["oud", "ney", "hand drums"]);
+  assert.deepEqual(tempoIn("60 to 80"), { low: 60, high: 80 });
+  assert.deepEqual(tempoIn("Slow"), { low: 50, high: 72 });
+  assert.equal(tempoIn("80 to 60"), null);
+  assert.deepEqual(["3:30", "4 minutes", "90", "0:05", "x"].map(secondsIn), [
+    210,
+    240,
+    90,
+    null,
+    null,
+  ]);
+  assert.deepEqual(["2024-05-01", "May 1, 2024", "2024-02-31", "May 1", "soon"].map(dayIn), [
+    "2024-05-01",
+    "2024-05-01",
+    null,
+    null,
+    null,
+  ]);
+  assert.deepEqual(["250 minutes", "$20", "1,200", "none"].map(amountIn), [250, 20, 1200, null]);
+  assert.deepEqual(passageIn("Sura 12:4 - 20"), { from: "12:4", to: "12:20", shown: "12:4-20" });
+  assert.deepEqual(passageIn("the well"), { error: "Verses such as 12:4-20." });
+});

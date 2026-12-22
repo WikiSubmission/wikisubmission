@@ -16,6 +16,7 @@ import {
 } from "@ws/reader";
 import {
   ArabicInline,
+  Artwork,
   Bars,
   BookGlyph,
   Breadcrumbs,
@@ -32,12 +33,18 @@ import {
   FieldDialog,
   GearGlyph,
   HStack,
+  InPlaceText,
   Input,
+  Line,
   Menu,
   Option,
   OptionList,
+  PickAdd,
   PickerButton,
+  PickTile,
+  PickTiles,
   Pill,
+  PlayButton,
   PromptSamples,
   RefreshButton,
   SearchField,
@@ -45,6 +52,7 @@ import {
   SegmentedItem,
   Sheet as SheetPrimitive,
   Shell,
+  Statement,
   Switch,
   Table,
   TableRow,
@@ -54,6 +62,7 @@ import {
   ThinkingStar,
   useToast,
   VStack,
+  Waveform,
 } from "@ws/ui";
 import { useRef, useState } from "react";
 import { timeOfDay } from "../../lib/format";
@@ -609,6 +618,150 @@ export function ToastDemo() {
         Refuse it
       </Button>
       {toast}
+    </HStack>
+  );
+}
+
+const PICKS = [
+  { id: "desert", label: "Deep desert", kind: "waves", tone: "amber" },
+  { id: "organ", label: "Cathedral organ", kind: "rays", tone: "plum" },
+  { id: "water", label: "Still water", kind: "rings", tone: "teal" },
+] as const;
+
+/** One of a set chosen by its picture, and the way to add one. */
+export function PicksDemo() {
+  const [pick, setPick] = useState<string | null>("desert");
+  return (
+    <PickTiles label="Sound">
+      {PICKS.map((p) => (
+        <PickTile
+          key={p.id}
+          label={p.label}
+          picture={<Artwork src={null} seed={p.id} size="fill" drawing={p} />}
+          selected={pick === p.id}
+          onSelect={() => setPick(pick === p.id ? null : p.id)}
+        />
+      ))}
+      <PickAdd label="Add sound" selected={pick === "add"} onSelect={() => setPick("add")} />
+    </PickTiles>
+  );
+}
+
+/** The line that makes a thing, saying what it heard. */
+export function LineDemo() {
+  const [said, setSaid] = useState("");
+  const { toast, show } = useToast();
+  return (
+    <>
+      <Line
+        label="What the track should be"
+        placeholder="A verse, a moment, or a feeling"
+        value={said}
+        onChange={setSaid}
+        onSend={() => {
+          if (!said.trim()) return show("Say what it should be.");
+          show(`Heard: ${said.trim()}`);
+          setSaid("");
+        }}
+        action="Make it"
+        note={said.trim() ? "Two takes" : null}
+        accessory={<Button>Add recording</Button>}
+      />
+      {toast}
+    </>
+  );
+}
+
+/** A thing said as a sentence: a word that changes, one that is missing and one that leads. */
+export function StatementDemo() {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <Statement
+      parts={[
+        "By ",
+        { key: "by", text: "Yusuf" },
+        ", from ",
+        { key: "from", text: "Sura 12:4-20" },
+        ". Filed under ",
+        { key: "genre", text: "which genre", missing: true },
+        ", beside ",
+        { key: "others", text: "12 others", leads: true },
+        ".",
+      ]}
+      open={open}
+      onPress={(key) => setOpen(open === key ? null : key)}
+    />
+  );
+}
+
+/** A name and a note, edited where they stand. */
+export function InPlaceDemo() {
+  const [name, setName] = useState("The Well");
+  const [note, setNote] = useState("Quiet, then the caravan arrives.");
+  return (
+    <VStack spacing="md" alignment="leading">
+      <InPlaceText
+        label="Title"
+        value={name}
+        font="heading"
+        onSave={async (v) => {
+          setName(v);
+          return null;
+        }}
+      />
+      <InPlaceText
+        label="Note"
+        value={note}
+        font="body"
+        multiline
+        placeholder="A few words about it"
+        onSave={async (v) => {
+          setNote(v);
+          return null;
+        }}
+      />
+    </VStack>
+  );
+}
+
+const PEAKS = Array.from({ length: 120 }, (_, i) => 30 + 60 * Math.abs(Math.sin(i / 13)));
+
+/** A recording's parts, one of them pointed at. */
+export function WaveformDemo() {
+  const [at, setAt] = useState(40);
+  const [part, setPart] = useState<number | null>(1);
+  return (
+    <Waveform
+      peaks={PEAKS}
+      duration={120}
+      at={at}
+      onSeek={setAt}
+      label="Position in The Well"
+      parts={[
+        { name: "The well", seconds: 40 },
+        { name: "The caravan", seconds: 40 },
+        { name: "Sold for little", seconds: 40 },
+      ]}
+      part={part}
+      onPart={(i) => setPart(i === part ? null : i)}
+    />
+  );
+}
+
+/** The three looks of play, each its own. */
+export function PlayDemo() {
+  const [on, setOn] = useState<string | null>(null);
+  return (
+    <HStack>
+      {(["accent", "ink", "quiet"] as const).map((variant) => (
+        <PlayButton
+          key={variant}
+          playing={on === variant}
+          onClick={() => setOn(on === variant ? null : variant)}
+          label={`Sample, ${variant}`}
+          variant={variant}
+        />
+      ))}
     </HStack>
   );
 }

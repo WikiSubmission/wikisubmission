@@ -13,7 +13,7 @@ export const sectionIntro: Record<TabId, string> = {
   requests: "Review edit requests and suggestions from readers.",
   library: "Find works, organize shelves and review statements from the Library.",
   quran: "Check translation progress and manage recitations.",
-  music: "Browse tracks, artists and genres, and see which recordings are ready to publish.",
+  music: "Say what a track should be and hear it made, or add a recording.",
   writers: "Review writing assignments and recent activity.",
   notifications: "Check delivery, review announcements and find devices.",
   notices: "Review alerts on the site and in the apps.",
@@ -33,27 +33,35 @@ export function DashboardHeader({
   title,
   actions,
   lede,
+  away = false,
   children,
 }: {
   heading: ReactNode;
   title: string;
   actions?: ReactNode;
   lede: string;
+  /**
+   * A record of the section fills the page and says its own name: the header folds away over it, and
+   * back as the section returns, so the page beneath moves rather than jumps.
+   */
+  away?: boolean;
   children?: ReactNode;
 }) {
   return (
     <>
-      <header className={cn("dashboard-head page-head pt-lg", BACKDROP_HOST)}>
-        <Backdrop kind="meridians" place="band" />
-        <Shell>
-          <VStack spacing="xs">
-            {heading}
-            <Lede color="secondary" width="reading">
-              {lede}
-            </Lede>
-          </VStack>
-        </Shell>
-      </header>
+      <div className="dashboard-head" data-away={away || undefined} inert={away}>
+        <header className={cn("page-head pt-lg", BACKDROP_HOST)}>
+          <Backdrop kind="meridians" place="band" />
+          <Shell>
+            <VStack spacing="xs">
+              {heading}
+              <Lede color="secondary" width="reading">
+                {lede}
+              </Lede>
+            </VStack>
+          </Shell>
+        </header>
+      </div>
       {children || actions ? (
         <DashboardTools title={title} actions={actions}>
           {children}

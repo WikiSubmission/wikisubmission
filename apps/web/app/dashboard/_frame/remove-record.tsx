@@ -33,7 +33,8 @@ function RemoveRecordControl({
   const [pending, start] = useTransition();
   return (
     <>
-      <Button destructive onClick={() => setOpen(true)}>
+      {/* Its own width in a column too, where a button would otherwise stretch across the page. */}
+      <Button destructive className="w-fit" onClick={() => setOpen(true)}>
         {label}
       </Button>
       {why && !open ? <Failure why={why} /> : null}

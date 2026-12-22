@@ -252,6 +252,11 @@ export interface Tool {
    * since the section's name says it; it is still the section's first page.
    */
   root?: true;
+  /**
+   * How a record opens: as a page of its own, which says its name and how it stands and takes the
+   * place of the section's head (`_frame/flow`), or, left out, as a sheet over the tool.
+   */
+  records?: "page";
 }
 
 export const tabById = (id: TabId): Tab => TABS.find((t) => t.id === id) as Tab;
@@ -325,30 +330,13 @@ export const TOOLS = [
     minimum: "contributor",
   },
   {
-    id: "music-tracks",
+    id: "music",
     href: tabById("music").href,
     root: true,
-    title: "Tracks",
+    records: "page",
+    title: "Music",
     description:
-      "The tracks shared on WikiSubmission: each recording, its artist, genre, year and words, why it may be shared, and whether listeners hear it.",
-    tab: "music",
-    minimum: "contributor",
-  },
-  {
-    id: "music-artists",
-    href: at("music", "artists"),
-    title: "Artists",
-    description:
-      "The artists tracks are credited to: each one's name, picture and few words about them, shown on their page and beside their tracks.",
-    tab: "music",
-    minimum: "contributor",
-  },
-  {
-    id: "music-genres",
-    href: at("music", "genres"),
-    title: "Genres",
-    description:
-      "The genres tracks are filed under, each a choice in the bar above the music and a page of its own.",
+      "The music on WikiSubmission: make a track from a line, add a recording, hear what is being made, and choose what listeners hear.",
     tab: "music",
     minimum: "contributor",
   },

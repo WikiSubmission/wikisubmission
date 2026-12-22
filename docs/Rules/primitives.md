@@ -352,7 +352,8 @@ The words are SwiftUI's wherever SwiftUI has one.
 - **Avatar** is the person as a circle, the way Contacts draws one: their picture (the one they
   chose, else the provider's; `docs/Features/accounts.md`, Pictures) over a
   monogram, the first letter of their name in bold white on a tile tone the name picks, with the tile's sheen, so
-  the same person is always the same color. At 24, 32, or 44. The name always sits beside it, so
+  the same person is always the same color. At 24, 32, or 44. `fill` takes the width of
+  what holds it, in a PickTile. The name always sits beside it, so
   the circle carries no text of its own, and the monogram is a layer rather than a fallback in
   script. It earns its place only where a face identifies someone faster than a name does.
 
@@ -366,12 +367,15 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   appearances, as the app's `artworkEdge` draws it (2026-12-10). `small` 32 in a mini player,
   `regular` 44 in a row, `fill` on a tile and a player.
   `glyph={false}` leaves the note off where the artwork stands behind words (a featured card).
+  `drawing` puts a set's own line drawing in the note's place, for a piece known by the set it
+  belongs to (a track by its sound, on the dashboard).
 - **TrackRow** is a track in a `List`: artwork, title on one line, who it is by, length. The row is one press
   (play); a control of its own stands after it, apart. The live track takes the accent's wash.
 - **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card.
 - **PlayButton** is play or pause in the tinted glass: the one control that leads a player. It is
   `regular` or `large` (the full player's) and has no `small`, since the control that leads is
-  never the smallest on its bar (2026-10-17).
+  never the smallest on its bar (2026-10-17). `variant` is `accent`, the default; `ink` on a page
+  whose accent is another act; or `quiet` for one of several recordings not chosen.
   **PlayerToggle** is a setting on or off (shuffle, repeat, lyrics, the queue), `pressed` while
   on, as `aria-pressed` says it: the prominent glass of a choice made, so on and off differ by
   more than a color;
@@ -424,6 +428,35 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   in both states. Keep the summary to the title itself. A separate link in supporting
   text belongs outside the toggle, as in Communities. A row's chevron stands at the
   trailing end in the third ink.
+
+## One flow
+
+What a page is made of when it is one thing changed where it stands, in place of a sheet of fields.
+The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
+(`docs/Features/dashboard.md`, One flow). All are in the gallery's One flow chapter.
+
+- **Line** is the one place a person says what they want, in their own words. `placement="head"`
+  is a card that opens a section and makes a thing, with `children` for what it can be said with, a
+  `note` of what was heard so far and an `accessory` for the other way in. `placement="foot"` floats
+  over the page and changes it, or asks for the word that was pressed; `about` names the part it
+  speaks of and `whenEmpty` what sending nothing does. Enter sends, Shift Enter starts a line,
+  Escape lets go. A page shows one Line and never a second field.
+- **Statement** is what a thing is, as a sentence in the `statement` role. A word that can change
+  stands on a wash with a pencil; `leads` gives it a chevron, since it opens a list; `missing` asks
+  for what is needed in the accent; `still` is only read. Two or three short sentences at most.
+- **InPlaceText** is a name or a run of words edited where it stands, in the role it already has,
+  on the same wash with the same pencil. It saves as it is left; a name saves on Enter; Escape
+  puts it back.
+- **PickTile** is one of a set chosen by its picture, in place of a menu of names, in a row that is
+  **PickTiles**, with **PickAdd** last. The chosen one rounds into a circle where it stands and the
+  rest step back, so nothing moves. Choices without pictures are Chips.
+- **Waveform** is a recording drawn as it sounds, where the recording is the work being judged; a
+  player's own is Scrubber. `parts` are named beneath and pointed at by a press; `onChoose` makes a
+  quieter one a choice; `making` breathes. **Beat** is four bars that rise and fall over a picture
+  of what is being made.
+
+An editable thing always says so at rest. A wash only on hover is invisible on a phone and has to
+be found on a desk (the owner, 2026-12-22).
 
 ## Entered
 

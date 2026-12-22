@@ -23,6 +23,7 @@ import {
   useId,
   useState,
 } from "react";
+import { BarTrail } from "../../../components/bar-trail";
 import { useViewer } from "../../../lib/auth/viewer";
 import { CONCERNS, isConcern } from "../../../lib/dashboard/contributions";
 import { roleLabel } from "../../../lib/dashboard/roles";
@@ -227,31 +228,35 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
   const choosing = pages.length > 1;
   // The trail opens on the sidebar's work group for the section, which opens its overview.
   const group = dashboardGroupForTab(tab);
+  // A record that is a page of its own says its name itself: the head folds away as it stood, and
+  // the page opens on the way down to it, as the site's own pages do.
+  const away = tool?.records === "page" && path !== tool.href;
+  const over = away ? null : record;
   const items = [
     hasWork(access) ? { label: group.title, href: group.href } : { label: group.title },
     { label: tab.title, href: pages[0]?.href ?? tab.href },
     // A section goes by its own name: among several pages the capsule beneath names the page, so
     // the title never repeats the segment chosen; the page joins the trail once a record opens.
-    ...(tool && (!tool.root || tabHasPages(tab.id)) && (!choosing || record)
-      ? [{ label: tool.title, href: record ? tool.href : undefined }]
+    ...(tool && (!tool.root || tabHasPages(tab.id)) && (!choosing || over)
+      ? [{ label: tool.title, href: over ? tool.href : undefined }]
       : []),
-    ...(record ? [{ label: record.title }] : []),
+    ...(over ? [{ label: over.title }] : []),
   ];
+  const marks = shown.length ? (
+    <HStack spacing="sm" className="items-center">
+      {shown.map(([id, a]) => (
+        <Fragment key={id}>{a.node}</Fragment>
+      ))}
+    </HStack>
+  ) : null;
   return (
     <RecordContext.Provider value={setRecord}>
       <AsideContext.Provider value={setAside}>
         <DashboardHeader
           title={tab.title}
-          actions={
-            shown.length ? (
-              <HStack spacing="sm" className="items-center">
-                {shown.map(([id, a]) => (
-                  <Fragment key={id}>{a.node}</Fragment>
-                ))}
-              </HStack>
-            ) : null
-          }
+          actions={away ? null : marks}
           lede={sectionIntro[tab.id]}
+          away={away}
           heading={
             <Breadcrumbs
               heading="hero"
@@ -275,7 +280,23 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
             </Segmented>
           ) : null}
         </DashboardHeader>
-        <DashboardBody>{children}</DashboardBody>
+        <DashboardBody>
+          {away ? (
+            <HStack spacing="sm" className="enter min-h-hit">
+              <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1">
+                <BarTrail
+                  steps={[
+                    { label: tool.title, href: tool.href },
+                    ...(record ? [{ label: record.title }] : []),
+                  ]}
+                />
+              </nav>
+              <Access tool={tool} gate={gate} />
+              {marks}
+            </HStack>
+          ) : null}
+          {children}
+        </DashboardBody>
       </AsideContext.Provider>
     </RecordContext.Provider>
   );

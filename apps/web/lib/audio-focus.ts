@@ -1,10 +1,10 @@
 /**
- * One sound at a time: the site's music and the Quran's recitation each say when they begin, and
- * whichever else was playing stops, as a phone hands its audio to the app that last played. The
+ * One sound at a time: the site's music, the Quran's recitation and a recording heard on the
+ * dashboard to judge it (`review`) each say when they begin, and whichever else was playing stops, as a phone hands its audio to the app that last played. The
  * site's other tabs are told too and pause what they play, each keeping its place, so two tabs
  * never sound at once.
  */
-export type AudioOwner = "music" | "recitation";
+export type AudioOwner = "music" | "recitation" | "review";
 
 interface Held {
   stop: () => void;

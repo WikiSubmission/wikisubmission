@@ -1,20 +1,11 @@
 import { toolById } from "../../../../lib/dashboard/tools";
 
-/** What a new track's steps could not finish, in the words its sheet says it with. */
-export const MISSED = {
-  recording: "its recording",
-  cover: "its cover",
-  publishing: "publishing it",
-} as const;
-export type Missed = keyof typeof MISSED;
+const { href } = toolById("music");
 
-/**
- * A track's sheet, an artist's and a genre's. A new track's sheet carries what its steps could not
- * finish (`missed`), since a toast on the steps would leave with them.
- */
-export const trackSheet = (id: string, missed: readonly Missed[] = []) =>
-  `${toolById("music-tracks").href}/${id}${missed.length ? `?missed=${missed.join(",")}` : ""}`;
-export const artistSheet = (id: string) => `${toolById("music-artists").href}/${id}`;
-export const genreSheet = (id: string) => `${toolById("music-genres").href}/${id}`;
-/** The New track steps, in the sheet over the Tracks list. */
-export const newTrackHref = `${toolById("music-tracks").href}/new`;
+export const musicHome = href;
+export const trackPage = (id: string) => `${href}/${id}`;
+export const soundPage = (id: string) => `${href}/sounds/${id}`;
+export const artistPage = (id: string) => `${href}/artists/${id}`;
+export const genrePage = (id: string) => `${href}/genres/${id}`;
+/** The Line at Music's head with a sound chosen, for a track in it. */
+export const trackIn = (sound: string) => `${href}?sound=${sound}`;

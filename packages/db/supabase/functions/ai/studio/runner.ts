@@ -31,6 +31,7 @@ import {
   type Sound,
   sampleOf,
   secondsOf,
+  voicing,
 } from "./score.ts";
 import {
   type AskClaude,
@@ -58,7 +59,7 @@ export interface MusicJob {
   /** The track it is for; a sound's job names its sound instead. */
   track_id: string | null;
   sound_id: string | null;
-  kind: "read" | "score" | "take" | "mend" | "cover" | "sound" | "sample" | "hear";
+  kind: "read" | "score" | "take" | "mend" | "cover" | "sound" | "sample" | "voice" | "hear";
   note: string;
   take_id: string | null;
   section: number | null;
@@ -207,6 +208,17 @@ export async function runJob(
         "ElevenLabs gave no id for this sample, so it cannot be kept.",
       );
       return done({ ...made, styles: sound.wanted }, more);
+    }
+    if (job.kind === "voice") {
+      const sound = { ...(await studio.sound(job.sound_id ?? "")).sound, voice: job.note };
+      const score = voicing(sound);
+      const { made, more } = await record(
+        planOf(score, sound),
+        job.sound_id ?? "",
+        secondsOf(score),
+        "",
+      );
+      return done({ ...made, styles: [] }, more);
     }
     const prompts = await studio.prompts();
     if (job.kind === "sound") {
@@ -501,6 +513,8 @@ export function studioIn(db: Db): Studio {
           .from("music_samples")
           .select("added, kept, let_go, note, styles")
           .eq("sound_id", id)
+          // A voice heard alone says nothing of what the sound should be.
+          .eq("voice", "")
           .order("created_at", { ascending: false })
           .limit(20),
       ]);

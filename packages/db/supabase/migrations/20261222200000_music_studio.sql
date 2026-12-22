@@ -60,14 +60,17 @@ create table public.music_samples (
   peaks smallint[] not null default '{}' check (cardinality(peaks) <= 400),
   kept boolean not null default false,
   let_go boolean not null default false,
+  voice text not null default '' check (char_length(voice) <= 300),
   created_at timestamptz not null default now(),
   check (not (kept and let_go)),
+  check (voice = '' or not (added or kept or let_go)),
   check (not kept or song_id is not null)
 );
 create index music_samples_sound on public.music_samples (sound_id, created_at desc);
-comment on table public.music_samples is 'What a sound is trained on, the file at music-takes/<audio_path>: half a minute recorded from its traits, or a recording of ours. Runtime.';
+comment on table public.music_samples is 'What a sound is trained on, the file at music-takes/<audio_path>: half a minute made from its traits, a recording of ours, or one of its voices heard singing. Runtime.';
 comment on column public.music_samples.added is 'A recording a person brought, not one the studio made.';
 comment on column public.music_samples.styles is 'What it was made of, or what ElevenLabs heard in one brought, which later drafts of the sound read.';
+comment on column public.music_samples.voice is 'The voice of its sound sung here by the model, as the sound words it, so that it may be heard; never kept, and nothing is made to follow it. Empty for a sample of the sound itself.';
 comment on column public.music_samples.kept is 'Right for the sound. The newest kept plays on the sound''s tile, and each track in it is conditioned on one of them.';
 
 create table public.music_studio (
@@ -189,7 +192,7 @@ create table public.music_jobs (
   -- What was made of a track since removed was still paid for, so its jobs stay in the month's count.
   track_id uuid references public.music_tracks (id) on delete set null,
   sound_id uuid references public.music_sounds (id) on delete set null,
-  kind text not null check (kind in ('read', 'score', 'take', 'mend', 'cover', 'sound', 'sample', 'hear')),
+  kind text not null check (kind in ('read', 'score', 'take', 'mend', 'cover', 'sound', 'sample', 'voice', 'hear')),
   note text not null default '' check (char_length(note) <= 2000),
   takes integer not null default 0 check (takes between 0 and 4),
   take_id uuid references public.music_takes (id) on delete set null,
@@ -203,14 +206,14 @@ create table public.music_jobs (
   created_at timestamptz not null default now(),
   started_at timestamptz,
   finished_at timestamptz,
-  check (case when kind in ('sound', 'sample', 'hear') then track_id is null else sound_id is null end),
+  check (case when kind in ('sound', 'sample', 'voice', 'hear') then track_id is null else sound_id is null end),
   check (kind <> 'mend' or section is not null),
   check (kind <> 'hear' or audio_path is not null)
 );
-comment on table public.music_jobs is 'What the music studio is asked to make: a line read into a track, a score written, a take recorded, one part of a take made again, a cover drawn, a sound drafted from its inspiration, a sample of it recorded, or a recording brought to it listened to. Claimed by the ai service. Runtime.';
+comment on table public.music_jobs is 'What the music studio is asked to make: a line read into a track, a score written, a take recorded, one part of a take made again, a cover drawn, a sound drafted from its inspiration, a sample of it made, one of its voices sung, or a recording brought to it listened to. Claimed by the ai service. Runtime.';
 comment on column public.music_jobs.takes is 'For a line or a score, how many takes to ask for once it is written; for a sound, how many samples.';
 comment on column public.music_jobs.audio_path is 'The recording brought to a sound, in the music-takes bucket, waiting to be listened to.';
-comment on column public.music_jobs.seconds is 'Music counted against the month: held when a take or a sample is claimed, settled when it ends.';
+comment on column public.music_jobs.seconds is 'Music counted against the month: held when a take, a sample or a voice is claimed, settled when it ends.';
 comment on column public.music_jobs.cost_usd is 'Dollars of Claude''s writing: held when something is to be written, settled when it ends.';
 create unique index music_jobs_score on public.music_jobs (track_id) where kind = 'score' and status = 'queued';
 create unique index music_jobs_sound on public.music_jobs (sound_id) where kind = 'sound' and status = 'queued';
@@ -542,6 +545,25 @@ begin
     select p_sound, 'sample', auth.uid() from generate_series(1, p_count);
 end $$;
 
+/**
+ * One of a sound's voices sung in it by the model, so it is heard before a track is made with it. Asked
+ * for again while it waits or is being sung, it is asked for once.
+ */
+create function public.request_music_voice(p_sound uuid, p_voice text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.music_patch_check('{}', array[]::text[]);
+  -- Held to the end, so that two people asking at once ask for one.
+  perform 1 from public.music_sounds where id = p_sound and cardinality(wanted) > 0 for update;
+  if not found then raise exception 'a sound says what is heard in it first'; end if;
+  if not exists (select 1 from public.music_sounds where id = p_sound and p_voice = any (voices)) then
+    raise exception 'a voice is one of its sound''s';
+  end if;
+  insert into public.music_jobs (sound_id, kind, note, requested_by)
+    select p_sound, 'voice', p_voice, auth.uid() where not exists (select 1 from public.music_jobs
+      where sound_id = p_sound and kind = 'voice' and note = p_voice and status in ('queued', 'running'));
+end $$;
+
 /** A recording of ours brought to a sound, its file already in the sound's folder, to be listened to. */
 create function public.add_music_sample(p_sound uuid, p_path text) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -567,6 +589,7 @@ begin
   if p_verdict is null or p_verdict not in ('kept', 'gone', 'open') then raise exception 'a sample is kept, let go or neither'; end if;
   select * into sample from public.music_samples where id = p_sample for update;
   if sample.id is null then raise exception 'no such sample'; end if;
+  if sample.voice <> '' then raise exception 'a voice is heard, not kept'; end if;
   if p_verdict = 'kept' and sample.song_id is null then raise exception 'elevenlabs kept no copy of this sample'; end if;
   update public.music_samples set kept = p_verdict = 'kept', let_go = p_verdict = 'gone' where id = sample.id;
 end $$;
@@ -675,7 +698,7 @@ end $$;
  * itself when it is used up. One lock serves every claim, so two instances never spend the same
  * dollars, and at most `p_width` recordings are made at once, as ElevenLabs allows. A track's music is
  * made in order: nothing of it is recorded while its line is read or its score written, and no sample
- * of a sound while it is drafted. A job left running is failed first and keeps its hold: the music may
+ * or voice of a sound while it is drafted. A job left running is failed first and keeps its hold: the music may
  * have been made and billed. Service only.
  */
 create function public.claim_music_job(p_dollars numeric, p_width integer default 2, p_stale_minutes integer default 20)
@@ -691,19 +714,19 @@ begin
   state := public.music_studio_state();
   select j.* into job from public.music_jobs j
     where j.status = 'queued' and coalesce(j.track_id, j.sound_id) is not null
-      and (j.kind in ('take', 'sample', 'hear') or (state->>'dollars')::numeric + p_dollars <= (state->>'monthly_dollars')::numeric)
+      and (j.kind in ('take', 'sample', 'voice', 'hear') or (state->>'dollars')::numeric + p_dollars <= (state->>'monthly_dollars')::numeric)
       and (j.kind not in ('score', 'take', 'mend') or not exists (select 1 from public.music_jobs r
         where r.track_id = j.track_id and r.status = 'running' and r.kind in ('read', 'score')))
-      and (j.kind not in ('sound', 'sample') or not exists (select 1 from public.music_jobs r
+      and (j.kind not in ('sound', 'sample', 'voice') or not exists (select 1 from public.music_jobs r
         where r.sound_id = j.sound_id and r.status = 'running' and r.kind in ('sound', 'hear')))
-      and (j.kind not in ('take', 'mend', 'sample')
-        or (select count(*) from public.music_jobs r where r.status = 'running' and r.kind in ('take', 'mend', 'sample')) < p_width)
+      and (j.kind not in ('take', 'mend', 'sample', 'voice')
+        or (select count(*) from public.music_jobs r where r.status = 'running' and r.kind in ('take', 'mend', 'sample', 'voice')) < p_width)
     order by j.created_at, j.id for update of j skip locked limit 1;
   if job.id is null then return null; end if;
   update public.music_jobs set status = 'running', started_at = now(), detail = '',
-      cost_usd = case when kind in ('take', 'sample', 'hear') then 0 else p_dollars end,
-      -- A sample is half a minute, as the studio's sampleOf makes it.
-      seconds = case when kind = 'sample' then 30 when kind in ('take', 'mend') then (select public.music_score_seconds(coalesce(t.score, p.score))
+      cost_usd = case when kind in ('take', 'sample', 'voice', 'hear') then 0 else p_dollars end,
+      -- As long as the studio's sampleOf and voicing make them.
+      seconds = case when kind = 'sample' then 30 when kind = 'voice' then 20 when kind in ('take', 'mend') then (select public.music_score_seconds(coalesce(t.score, p.score))
         from public.music_pieces p left join public.music_takes t on t.id = job.take_id where p.track_id = job.track_id) else 0 end
     where id = job.id returning * into job;
   if job.kind in ('score', 'take', 'mend') then perform public.vary_music_piece(job.track_id); end if;
@@ -714,9 +737,9 @@ end $$;
  * A job ended, with what it used and what it made (`p_made`), in one transaction. A line read fills
  * what the person left open and asks for the score and the cover; a score is put on its piece and
  * its takes asked for; a take is added, and chosen where the track is not live; a cover is added,
- * and shown the same way; a sound takes its draft and asks for its samples; a sample is added, and one
- * brought by a person is kept and has the sound drafted from it. False, and nothing kept but what it used, when
- * the job was no longer running. Service only.
+ * and shown the same way; a sound takes its draft and asks for its samples; a sample is added, or
+ * a voice sung, and one brought by a person is kept and has the sound drafted from it. False, and
+ * nothing kept but what it used, when the job was no longer running. Service only.
  */
 create function public.finish_music_job(p_id uuid, p_status text, p_detail text, p_seconds numeric default 0,
   p_cost numeric default 0, p_made jsonb default null) returns boolean
@@ -766,10 +789,11 @@ begin
     where id = job.sound_id;
     insert into public.music_jobs (sound_id, kind, note, requested_by)
       select job.sound_id, 'sample', job.note, job.requested_by from generate_series(1, job.takes);
-  when 'sample', 'hear' then
+  when 'sample', 'voice', 'hear' then
     -- What a person brings is what the sound should be, so it is kept without being asked about.
-    insert into public.music_samples (id, sound_id, added, kept, note, styles, plan, model, song_id, audio_path, seconds, peaks)
-      values ((p_made->>'id')::uuid, job.sound_id, job.kind = 'hear', job.kind = 'hear', job.note,
+    insert into public.music_samples (id, sound_id, added, kept, voice, note, styles, plan, model, song_id, audio_path, seconds, peaks)
+      values ((p_made->>'id')::uuid, job.sound_id, job.kind = 'hear', job.kind = 'hear',
+        case when job.kind = 'voice' then job.note else '' end, case when job.kind = 'voice' then '' else job.note end,
         array(select jsonb_array_elements_text(p_made->'styles')), p_made->'plan', p_made->>'model', p_made->>'song_id',
         p_made->>'audio_path', (p_made->>'seconds')::numeric,
         array(select x::smallint from jsonb_array_elements_text(coalesce(p_made->'peaks', '[]')) x));
@@ -799,7 +823,7 @@ begin
   foreach f in array array['music_score_ok(jsonb)', 'music_score_sung(jsonb)', 'music_score_seconds(jsonb)', 'save_music_genre_notes(uuid, jsonb)',
     'save_music_sound(uuid, jsonb)', 'remove_music_sound(uuid)',
     'start_music_track(text, text, text, uuid, uuid, text, text, boolean, integer, boolean, text, integer, uuid, text)', 'save_music_piece(uuid, jsonb)',
-    'request_music_job(uuid, text, text, integer, uuid, integer)', 'request_music_sound(uuid, text)', 'request_music_sample(uuid, integer)', 'add_music_sample(uuid, text)',
+    'request_music_job(uuid, text, text, integer, uuid, integer)', 'request_music_sound(uuid, text)', 'request_music_sample(uuid, integer)', 'request_music_voice(uuid, text)', 'add_music_sample(uuid, text)',
     'judge_music_sample(uuid, text)', 'cancel_music_jobs(uuid)',
     'let_go_music_take(uuid, boolean)', 'make_music_live(uuid, uuid, text, text)',
     'music_studio_state()', 'save_music_studio(numeric)',

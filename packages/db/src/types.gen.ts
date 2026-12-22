@@ -1225,14 +1225,14 @@ isOneToOne: true
                   ]
                 },"music_samples": {
                   Row: {
-                    "added": boolean,"audio_path": string,"created_at": string,"id": string,"kept": boolean,"let_go": boolean,"model": string,"note": string,"peaks": (number)[],"plan": Json | null,"seconds": number,"song_id": string | null,"sound_id": string,"styles": (string)[]
+                    "added": boolean,"audio_path": string,"created_at": string,"id": string,"kept": boolean,"let_go": boolean,"model": string,"note": string,"peaks": (number)[],"plan": Json | null,"seconds": number,"song_id": string | null,"sound_id": string,"styles": (string)[],"voice": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added"?: boolean,"audio_path": string,"created_at"?: string,"id"?: string,"kept"?: boolean,"let_go"?: boolean,"model": string,"note"?: string,"peaks"?: (number)[],"plan"?: Json | null,"seconds": number,"song_id"?: string | null,"sound_id": string,"styles"?: (string)[]
+                    "added"?: boolean,"audio_path": string,"created_at"?: string,"id"?: string,"kept"?: boolean,"let_go"?: boolean,"model": string,"note"?: string,"peaks"?: (number)[],"plan"?: Json | null,"seconds": number,"song_id"?: string | null,"sound_id": string,"styles"?: (string)[],"voice"?: string
                   }
                   Update: {
-                    "added"?: boolean,"audio_path"?: string,"created_at"?: string,"id"?: string,"kept"?: boolean,"let_go"?: boolean,"model"?: string,"note"?: string,"peaks"?: (number)[],"plan"?: Json | null,"seconds"?: number,"song_id"?: string | null,"sound_id"?: string,"styles"?: (string)[]
+                    "added"?: boolean,"audio_path"?: string,"created_at"?: string,"id"?: string,"kept"?: boolean,"let_go"?: boolean,"model"?: string,"note"?: string,"peaks"?: (number)[],"plan"?: Json | null,"seconds"?: number,"song_id"?: string | null,"sound_id"?: string,"styles"?: (string)[],"voice"?: string
                   }
                   Relationships: [
                     {
@@ -2870,6 +2870,9 @@ isOneToOne: false
                            },
 "request_music_sound":
 { Args: { "p_note"?: string,"p_sound": string }; Returns: undefined
+                           },
+"request_music_voice":
+{ Args: { "p_sound": string,"p_voice": string }; Returns: undefined
                            },
 "request_writer_job":
 { Args: { "p_note"?: string,"p_target": string,"p_writer": string }; Returns: string

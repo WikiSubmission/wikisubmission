@@ -10,6 +10,7 @@ import {
   FREESTYLE,
   ledAnew,
   mendPlan,
+  type Plan,
   planOf,
   readScore,
   referenceIn,
@@ -531,6 +532,28 @@ Deno.test("a sample plays the sound for half a minute, in a tune of its own", as
   assertEquals([drawn(0).tempo, drawn(0.999).tempo], [sound.tempo_low, sound.tempo_high]);
   assert(drawn(0).key !== drawn(0.999).key);
   assert(drawn(0).sections[1]?.sound[1] !== drawn(0.999).sections[1]?.sound[1]);
+});
+
+Deno.test("each voice of a sound is heard singing the same lines", async () => {
+  const { studio, files } = studioOf([]);
+  const plans: Plan[] = [];
+  for (const note of ["Low baritone: weathered, close", "Bright soprano: clear"]) {
+    const end = await runJob(studio, job("voice", { track_id: null, sound_id: "s", note }), {
+      play: (plan) => {
+        plans.push(plan);
+        return Promise.resolve({ audio: new Uint8Array(1), song: null, seconds: 20 });
+      },
+    });
+    assertEquals([end.status, end.detail, end.seconds, end.cost], ["done", "", 20, 0]);
+  }
+  const [low, high] = plans.map((p) => p.chunks[0] as unknown as Record<string, string[]>);
+  assertEquals(low?.text, high?.text);
+  assertEquals(low?.positive_styles?.[0], "Low baritone, weathered, close");
+  assertEquals(high?.positive_styles?.[0], "Bright soprano, clear");
+  assertEquals(low?.positive_styles?.slice(1), high?.positive_styles?.slice(1));
+  assert(!low?.negative_styles?.includes("vocals"));
+  assertEquals(low?.conditioning_ref, undefined);
+  assert([...files].every((f) => f.startsWith("s/")));
 });
 
 Deno.test("a recording brought is listened to, and goes when it is refused", async () => {

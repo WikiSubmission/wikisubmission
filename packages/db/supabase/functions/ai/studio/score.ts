@@ -269,6 +269,35 @@ export function ledAnew(sound: Sound, random: () => number = Math.random): Sound
   return { ...sound, wanted: [...sound.wanted.slice(at), ...sound.wanted.slice(0, at)] };
 }
 
+/** What every voice sings, so that only the voice differs from one to the next. */
+const VOICED = ["You kept the night, and You keep me still", "Morning comes softly over the hill"];
+
+/**
+ * What one of a sound's voices sings to be heard: the same two lines for each, at the middle of the
+ * sound's tempo, close and at once, with the sound beneath. No key is asked for, so each sings where it
+ * sits. Its length is what claim_music_job holds for one.
+ */
+export function voicing(sound: Sound): Score {
+  return {
+    idea: "",
+    key: "",
+    tempo: Math.round((sound.tempo_low + sound.tempo_high) / 2),
+    sections: [
+      {
+        name: "Verse",
+        seconds: 20,
+        sound: [
+          singing(sound.voice),
+          "the voice close and clear, singing from the first beat",
+          "the instruments low beneath it",
+        ],
+        words: VOICED,
+        verses: [],
+      },
+    ],
+  };
+}
+
 /** The whole piece, its first section conditioned on the sound's kept sample, which carries through. */
 export function planOf(score: Score, sound: Sound, held: Reference | null = null): Plan {
   const chunks = score.sections.map((s) => made(score, s, sound));

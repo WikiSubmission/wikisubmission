@@ -293,6 +293,38 @@ begin
     raise exception 'a recording brought to a sound was not kept and the sound drafted from it';
   end if;
 
+  -- A voice is asked for once while it waits, is held at its length, and is heard without being a sample to keep.
+  update public.music_jobs set status = 'cancelled' where status = 'queued';
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
+  refused := false;
+  begin perform public.request_music_voice(other_sound, 'Nobody: silent');
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'a voice its sound does not have was asked for'; end if;
+  perform public.request_music_voice(other_sound, 'Low alto: close');
+  perform public.request_music_voice(other_sound, 'Low alto: close');
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+  if (select count(*) from public.music_jobs where sound_id = other_sound and kind = 'voice' and status = 'queued') <> 1 then
+    raise exception 'a voice asked for twice did not wait once';
+  end if;
+  job := public.claim_music_job(0.6);
+  if job.kind <> 'voice' or job.seconds <> 20 or job.cost_usd <> 0 then raise exception 'a voice did not hold its length: %', job; end if;
+  second := public.uuid7();
+  perform public.finish_music_job(job.id, 'done', '', 20, 0, jsonb_build_object('id', second, 'styles', '[]'::jsonb, 'model', 'check',
+    'song_id', 'sung', 'audio_path', other_sound || '/' || second || '.mp3', 'seconds', 20, 'peaks', '[10]'::jsonb));
+  if not exists (select 1 from public.music_samples where id = second and voice = 'Low alto: close' and not kept and note = '') then
+    raise exception 'a voice sung was not there to be heard';
+  end if;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
+  refused := false;
+  begin perform public.judge_music_sample(second, 'kept');
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'a voice was kept as a sample its sound follows'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+
   -- Its tracks take turns with what it kept and with its voices, and a person's own pick stands.
   update public.music_jobs set status = 'cancelled' where status = 'queued';
   for i in 1..3 loop

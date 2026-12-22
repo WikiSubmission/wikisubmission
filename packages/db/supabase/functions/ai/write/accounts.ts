@@ -271,6 +271,9 @@ export async function writeAccounts(
       `${c.text}\n\nsources: ${c.sources.map((s) => s.label).join(", ")}\nuseful: ${c.useful}; spent ${tally}`,
     );
     for (const stretch of c.misquoted ?? []) console.log(`not its verse's words: "${stretch}"`);
+    // Kept as it would be stored, so the page can be loaded into a local database and seen as
+    // the site draws it. Never read by a run.
+    await appendLine(new URL("trials.jsonl", dir), c);
     return;
   }
 

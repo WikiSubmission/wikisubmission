@@ -103,7 +103,14 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   page asks who he was). The prompt has the page teach from the verses' own words, with who
   is speaking and to whom where it matters, and keeps the sections from following one
   pattern: a question is asked only where the verses themselves give a reader pause, twice
-  a page at most, and no paragraph ends on one. Headings are in sentence case. `pnpm db ai:write accounts --fresh` writes every page again and leaves SQL
+  a page at most, and no paragraph ends on one. Headings are in sentence case. The verses a
+  section turns on are shown as cards, each on a line of its own as a chat's are
+  (`(2:255) "the words to mark"`), and never quoted beside their card; citations are kept
+  light (a point cited once, no key or footnote twice in a paragraph); the few words that
+  carry a section's point are set in bold. `misquoted` holds a card's marked words to its
+  verse as it holds a quotation. A trial's page is also kept, as it would be stored, in
+  `.written/accounts/trials.jsonl`, so it can be loaded into a local database and seen as the
+  site draws it. `pnpm db ai:write accounts --fresh` writes every page again and leaves SQL
   that passes over a page a person corrected since it was written, by the change log. Only a missing row is filled, so an editor's
   correction stands. No page and no reader's request writes one.
 - **The introduction's and an appendix's overview** (kind `document`) are written ahead by
@@ -501,6 +508,11 @@ repository.
   varies its sections and asks only where the verses raise a question. On a verse the
   translation ties to a person, as 46:35, the owner's ruling is that it refers to him most
   accurately and is layered, so other plausible meanings can be drawn; the prompt says so.
+- 2026-12-22: The owner read the looser pages and asked for three things: fewer citation marks
+  (a page carried about 45, four a paragraph), the verses shown where the account speaks of
+  them as a chat shows them, with the list of verses that closed the Overview retired and the
+  way into SubmissionAI in its place, and bold. The `topic` prompt and the site's page follow;
+  the apps' pages are to follow before anything is pushed.
 - 2026-12-22: The twelve themes were written first, one draft a page. Of 350 quoted stretches
   three were not their verse's words (a word changed to fit the sentence twice, a sentence
   left out once), so the writer now reads a quotation against the verse cited beside it and

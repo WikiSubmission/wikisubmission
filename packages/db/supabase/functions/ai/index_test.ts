@@ -1196,8 +1196,13 @@ Deno.test("a quotation before a verse's key is that verse's words", () => {
     'There will be "no intercession on the Day of Judgment" (2:254)¹.',
     // Too short to prove anything, a verse not at hand, and a quotation no key follows.
     'He calls it "not any error" (42:41), "a verse that is not here at all" (9:999), and "words of some other work" besides.',
+    // A card's marked words, as its verse has them.
+    '(42:41) "are not committing any error"',
+    "(83:1-2)",
   ])
     assertEquals(wrong(sound), [], sound);
+  // A card marking words its verse does not have, however few.
+  assertEquals(wrong('(42:41) "commit no error"'), ["commit no error"]);
 });
 
 Deno.test("an overview and an account search the library by the subject's own words", async () => {

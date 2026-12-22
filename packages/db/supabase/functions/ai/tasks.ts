@@ -227,13 +227,22 @@ function keysIn(cited: string): string[] {
  * reader can check it; a draft that changes a word or leaves a sentence out unmarked breaks that
  * and is written again. Only a quotation its citation follows at once is read, and one a
  * footnote follows is left alone, since those words may be the work's. A stretch of under five
- * words proves too little either way.
+ * words proves too little either way. The words a card marks, on the line that shows its verse
+ * (`(2:255) "the words"`), are held to the same: words the verse does not have mark nothing.
  */
 export function misquoted(text: string, verseOf: (key: string) => string | undefined): string[] {
   const wrong: string[] = [];
   for (const paragraph of text.replace(/[“”]/gu, '"').split("\n")) {
     // An unpaired mark would pair every later one with the wrong partner.
     if ((paragraph.match(/"/gu)?.length ?? 0) % 2) continue;
+    const card = /^\s*\(([\d:,;\s-]+)\)\.?\s*"(.+)"\.?\s*$/u.exec(paragraph);
+    if (card) {
+      const verses = keysIn(card[1] ?? "").map(verseOf);
+      const marked = wordsOf(card[2] ?? "");
+      if (verses.length && verses.every((v) => v !== undefined) && marked)
+        if (!wordsOf(verses.join(" ")).includes(marked)) wrong.push((card[2] ?? "").trim());
+      continue;
+    }
     for (const quoted of paragraph.matchAll(/"([^"]*)"/gu)) {
       const after = paragraph.slice((quoted.index ?? 0) + quoted[0].length);
       const cited = /^[.,;]?\s*\(([\d:,\s-]+)\)(?!\s*[\u00b9\u00b2\u00b3\u2070-\u2079])/u.exec(

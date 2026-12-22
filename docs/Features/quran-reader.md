@@ -359,9 +359,13 @@ stands open at the head of the row (`finds`), the orders a menu and the views on
 changed. Words that name no topic are offered to SubmissionAI as a question (`askTopic` in
 `lib/search/questions.ts`), set in the chat for the reader to send.
 
-- Overview: a theme's or a figure's account and the topic's entry (`ai_topic_entries`), then a
-  theme's or a figure's passages (`components/reader/passages.tsx`). `ai.md` says how they are
-  written.
+- Overview: the topic's account, or its entry (`ai_topic_entries`) where it has none yet, then
+  the way into SubmissionAI (`AskPrompt`). A verse the account cites on a line of its own
+  stands there as its card, with the words the account points at marked, as in a chat's answer
+  (`AiText` with `cards`); the list of passages that once closed the part is gone, since the
+  verses are read where the account speaks of them. `ai.md` says how the account is written.
+  The apps still close the part with the passages and show a card's line as a line of text
+  until their own change lands.
 - Library: the statements its works make on it (`topics/[slug]/positions.tsx`), a card for each
   work, each statement with its quotes as numbered notes and where it is in the work. A moment
   is written as a time ("33m 51s"), never "33:51", which reads as a verse. Fifty a page, stepped

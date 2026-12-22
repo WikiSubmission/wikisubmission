@@ -1,31 +1,26 @@
-import { parseVerseRefs, TRANSLATIONS } from "@ws/quran";
 import {
   BookGlyph,
   ButtonLink,
   ChevronGlyph,
   ChipGroup,
   ChipLink,
-  HStack,
   List,
   OrganizationGlyph,
   Page,
   PageHeader,
   Row,
-  Spacer,
   SparkleGlyph,
-  Text,
   VStack,
 } from "@ws/ui";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { AskPrompt } from "../../../components/ask-prompt";
 import { DockPages } from "../../../components/library/dock-pages";
-import { Passages } from "../../../components/reader/passages";
 import { blocksOf, spansOf } from "../../../components/reader-sheets/ai-markup";
 import { AiText, inline, notesOf } from "../../../components/reader-sheets/ai-text";
 import type { AiAnswer } from "../../../lib/ai";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
-import { alsoFrom, getPassages, translationFrom } from "../../../lib/quran";
 import {
   getTopic,
   getTopicsOrNone,
@@ -37,7 +32,6 @@ import {
 import { plainState, readerStateFrom, topicHref, topicsHref } from "../../../lib/reader/href";
 import { quranQuery, type RawQuery } from "../../../lib/reader/params";
 import { FigureAccount } from "./figure-head";
-import { PassageLanguages } from "./passage-languages";
 import { Positions, setOf } from "./positions";
 import { TopicParts } from "./topic-parts";
 import type { TopicTab } from "./topic-tabs";
@@ -64,7 +58,7 @@ export const dynamic = "force-dynamic";
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const metaFor = (
-  { slug, title, kind, passages }: TopicSummary,
+  { slug, title, kind }: TopicSummary,
   positions: number,
   works: number,
 ): PageMeta => {
@@ -77,7 +71,7 @@ const metaFor = (
     description:
       kind === "topic"
         ? `What the Library teaches on ${title}: ${library}, each statement with the words that establish it.`
-        : `${title} in the Quran, in ${count(passages, "passage", "passages")}, and in the Library: ${library}.`,
+        : `${title} in the Quran, and in the Library: ${library}.`,
     path: topicHref(plainState, slug),
     image: { kind: "topic", slug },
     breadcrumbs: [
@@ -106,9 +100,10 @@ export async function generateMetadata({ params }: Props) {
  * One topic, the same page for a Library topic, a theme and a figure, under the site's header: the
  * way back to every topic, its name, and the account's first paragraph as the line beneath, which
  * the Overview then goes on from. Its parts are tabs beneath (topic-tabs.tsx), each only where it holds something, each an address
- * (`?view=`). Overview: the account written from the whole library, or where a topic has none yet
- * what the Library teaches on it from its approved entry, then a theme's or a figure's passages, read as in the book
- * (once a part of their own, Verses, which an address still asking for opens here).
+ * (`?view=`). Overview: the account written from the whole library, its verses standing in it as
+ * cards where it speaks of them, or where a topic has none yet what the Library teaches on it
+ * from its approved entry, then the way into SubmissionAI (an address still asking for Verses,
+ * once a part of their own, opens here).
  * Library: the statements its works make on it, with the words that establish each,
  * open beneath each work (positions.tsx), narrowed by kind of work with chips (`?of=`), fifty a
  * page with the way on at the foot. Works: every work filed under it, a row each, as the Library
@@ -123,7 +118,6 @@ export default async function TopicPage({ params, searchParams }: Props) {
   if (!topic) notFound();
   const settings = quranQuery(query);
   const state = readerStateFrom(settings);
-  const translation = translationFrom(settings.t);
   // The passages were a part of their own; an address kept from then opens the overview.
   const asked = query.view === "verses" ? "overview" : String(query.view ?? "");
   const of = typeof query.of === "string" ? query.of : "";
@@ -132,8 +126,6 @@ export default async function TopicPage({ params, searchParams }: Props) {
   // The page and the kind apply to the statements whichever part is asked, since Library's own
   // links leave `view` out where it is the first part; the counts and the works are whole.
   const held = { ...topicPage(topic.positions, page, of || undefined), works: topic.works };
-  const passages = topic.passages.flatMap((r) => parseVerseRefs(r) ?? []);
-  const verseTotal = passages.reduce((n, r) => n + ("from" in r ? r.to - r.from + 1 : 1), 0);
   // An overview is what is kept: the account, written ahead from the whole library for a theme, a
   // figure or a Library topic (the library run, `ai/library/accounts.ts`, and `ai:write
   // accounts`), or, where a topic has none yet, its approved entry. A page never writes one.
@@ -146,7 +138,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
     works: held.works.length,
   };
   const has: Record<View, boolean> = {
-    overview: Boolean(told.rest || account || verseTotal > 0),
+    overview: Boolean(told.rest || account),
     library: held.total > 0,
     works: held.works.length > 0,
   };
@@ -163,10 +155,6 @@ export default async function TopicPage({ params, searchParams }: Props) {
     return q ? `${here}${here.includes("?") ? "&" : "?"}${q}` : here;
   };
 
-  const read =
-    view === "overview" && passages.length
-      ? await getPassages(passages, translation, alsoFrom(settings.also, translation))
-      : null;
   // The works filed under it, narrowed by kind as the statements are.
   const workKinds = kindsOf(held.works);
   const works = view === "works" && of ? held.works.filter((w) => w.format === of) : held.works;
@@ -221,26 +209,8 @@ export default async function TopicPage({ params, searchParams }: Props) {
             ) : null}
             {/* The entry only until the topic has an account, set as one is, its verses linked. */}
             {entry && !account ? <AiText text={told.rest} state={state} /> : null}
-            {/* Then what the Quran says of it, after what is said about it. */}
-            {read ? (
-              <VStack as="section" spacing="md" aria-labelledby="topic-verses">
-                <HStack>
-                  <Text as="h2" id="topic-verses" font="heading">
-                    Verses
-                  </Text>
-                  <Spacer />
-                  <PassageLanguages state={state} />
-                </HStack>
-                <Passages
-                  refs={passages}
-                  readings={read.readings}
-                  notes={read.notes}
-                  state={state}
-                  dir={TRANSLATIONS[translation].dir}
-                  lang={TRANSLATIONS[translation].lang}
-                />
-              </VStack>
-            ) : null}
+            {/* Then the way to ask further, where the passages once stood. */}
+            <AskPrompt />
           </VStack>
         ) : null}
         {view === "library" ? (

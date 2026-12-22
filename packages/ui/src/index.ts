@@ -168,7 +168,7 @@ export { shuffle } from "./random.ts";
 export { ToneBanner } from "./record-card.tsx";
 export { RefreshButton } from "./refresh.tsx";
 export { Segmented, SegmentedItem } from "./segmented.tsx";
-export { Setup, SetupChoice, SetupRow, SetupText } from "./setup.tsx";
+export { Setup, SetupChoice, SetupNames, SetupRow, SetupText } from "./setup.tsx";
 export { Sheet, SheetButton } from "./sheet.tsx";
 export { Shelf } from "./shelf.tsx";
 export { Band, Bands, Page, PageHeader, Section, Shell, type ShellWidth } from "./shell.tsx";

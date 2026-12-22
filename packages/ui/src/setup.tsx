@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Chip } from "./chip.tsx";
 import { GrowingText } from "./growing-text.tsx";
 import { EditGlyph } from "./icons.tsx";
 import { Segmented, SegmentedItem } from "./segmented.tsx";
@@ -32,18 +33,35 @@ export function SetupRow({ label, children }: { label: string; children: ReactNo
   );
 }
 
-/** A row answered by one of a few, all of them in sight. */
+/**
+ * A row answered by one of a few, all of them in sight. Answers that are `names`, longer than a word
+ * or as many as a person has made, are chips that wrap.
+ */
 export function SetupChoice<T extends string | number>({
   label,
   value,
   options,
   onChange,
+  names = false,
 }: {
   label: string;
   value: T;
   options: ReadonlyArray<{ value: T; label: string }>;
   onChange: (value: T) => void;
+  names?: boolean;
 }) {
+  if (names)
+    return (
+      <SetupRow label={label}>
+        <SetupNames label={label}>
+          {options.map((o) => (
+            <Chip key={o.value} selected={o.value === value} onClick={() => onChange(o.value)}>
+              {o.label}
+            </Chip>
+          ))}
+        </SetupNames>
+      </SetupRow>
+    );
   return (
     <SetupRow label={label}>
       <Segmented aria-label={label}>
@@ -61,6 +79,16 @@ export function SetupChoice<T extends string | number>({
         ))}
       </Segmented>
     </SetupRow>
+  );
+}
+
+/** Chips that answer a row, each a name, wrapping as they need. */
+export function SetupNames({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset takes a legend, and the row names it
+    <div role="group" aria-label={label} className="flex flex-wrap gap-xs">
+      {children}
+    </div>
   );
 }
 

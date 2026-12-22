@@ -740,7 +740,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState === "visible") setReread((n) => n + 1);
     };
     void (async () => {
-      const unsent = await sendGuestFavorites();
+      const unsent = await sendGuestFavorites(viewerId);
+      if (!live) return;
       const account = await accountFavorites();
       if (!live) return;
       if (!account) {

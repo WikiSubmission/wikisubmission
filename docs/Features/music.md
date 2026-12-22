@@ -136,8 +136,14 @@ public bucket; a file's name is new each time it is replaced, so no cache serves
 
 The heart keeps a track as a favorite: the account's for the one signed in
 (`set_music_favorite`); a guest's in the browser under `ws.music.favorites`, by id, the newest
-first, which go to the account when they sign in and leave the browser. In the app a guest's
-favorites are kept on the phone the same way.
+first. On sign-in the browser moves them to a list kept under that account before sending
+them. A failed upload waits there for the same account. If the browser has no room for the
+copy, the guest list stays put and the import waits.
+
+On iOS and Android, removing a guest favorite cancels the local addition. It leaves the
+account's favorites alone at sign-in. When the phone reads the account's list, it keeps
+changes that were waiting when the read began or were made during it, even if the account
+has already accepted them.
 
 /music/favorites lists them, the latest kept first, with Play and Shuffle, the account's or a
 guest's (`app/music/favorites/guest-favorites.tsx`, read as published tracks through

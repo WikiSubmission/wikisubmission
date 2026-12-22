@@ -232,7 +232,7 @@ enum Favorites {
   static func sync(user: UUID, signingIn: Bool) async throws -> Int {
     guard Backend.client.auth.currentUser?.id == user, !Task.isCancelled else { throw CancellationError() }
     seed(guest: signingIn)
-    for mark in pending {
+    for mark in pending where pending.contains(mark) {
       guard Backend.client.auth.currentUser?.id == user, !Task.isCancelled else { throw CancellationError() }
       if mark.on, !has(mark.track) {
         settle(mark)
@@ -240,21 +240,29 @@ enum Favorites {
       }
       await send(mark, retry: true).value
     }
+    let before = writes.revisions
+    let waiting = pending
     struct Row: Decodable { let track_id: String }
     let rows: [Row] = try await Backend.client.from("music_favorites")
       .select("track_id")
       .eq("user_id", value: user)
       .execute().value
     guard Backend.client.auth.currentUser?.id == user, !Task.isCancelled else { throw CancellationError() }
-    var kept = Set(rows.map(\.track_id))
-    for mark in pending {
-      if mark.on { kept.insert(mark.track) } else { kept.remove(mark.track) }
-    }
-    // Read again: a favorite changed while the account was read is on the phone already.
-    let phone = LocalStore.shared.contents.favoriteTracks
-    let list = phone.filter(kept.contains) + rows.map(\.track_id).filter { kept.contains($0) && !phone.contains($0) }
+    let list = merged(rows: rows.map(\.track_id), phone: LocalStore.shared.contents.favoriteTracks,
+      waiting: waiting, before: before, after: writes.revisions)
     LocalStore.shared.update { $0.favoriteTracks = list }
     return list.count
+  }
+
+  /// A write can finish while the account's older list is on its way back.
+  static func merged(rows: [String], phone: [String], waiting: Set<Pending>,
+                     before: [Pending: Int], after: [Pending: Int]) -> [String] {
+    var changed = Set(waiting.map(\.track))
+    for (mark, revision) in after where before[mark] != revision { changed.insert(mark.track) }
+    let remote = Set(rows)
+    let local = Set(phone)
+    return phone.filter { changed.contains($0) || remote.contains($0) }
+      + rows.filter { !changed.contains($0) && !local.contains($0) }
   }
 
   // MARK: What the account has not taken yet

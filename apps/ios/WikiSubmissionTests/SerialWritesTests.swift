@@ -88,3 +88,32 @@ struct SerialWritesTests {
     #expect(order == ["1:1", "2:255"])
   }
 }
+
+extension SerialWritesTests {
+  @Test func aBookmarkRetryUsesTheLatestNoteAndSkipsSettledChanges() async {
+    let changes = ["1:1", "2:255", "3:7"].map { Bookmarks.Pending(change: .edit, kind: .verse, ref: $0) }
+    var waiting = Set(changes)
+    var note = "first"
+    var sent: [String] = []
+    await Bookmarks.retry(changes, waiting: { waiting }, lookup: { kind, ref in
+      LocalStore.Bookmark(kind: kind, ref: ref, note: note, createdAt: .now)
+    }) { _, bookmark in
+      sent.append(bookmark?.note ?? "")
+      await Task.yield()
+      note = "edited"
+      waiting.remove(changes[2])
+    }
+    #expect(sent == ["first", "edited"])
+  }
+
+  @Test func aFavoritesReadKeepsWritesThatFinishedBeforeItReturned() async {
+    let writes = SerialWrites<String, Favorites.Pending>()
+    let before = writes.revisions
+    for mark in [Favorites.Pending(track: "old", on: false), Favorites.Pending(track: "new", on: true)] {
+      await writes.run(on: mark.track, mark: mark, { true }, settle: {}).value
+    }
+    let list = Favorites.merged(rows: ["old", "elsewhere"], phone: ["new", "waiting"],
+      waiting: [.init(track: "waiting", on: true)], before: before, after: writes.revisions)
+    #expect(list == ["new", "waiting", "elsewhere"])
+  }
+}

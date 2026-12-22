@@ -1,7 +1,8 @@
 import { leftTooLong } from "../audio-focus";
-import { browserAuth } from "../auth/client";
+import { browserAuth, importToken } from "../auth/client";
 import { localStore } from "../storage";
 import type { Playable } from ".";
+import { importFavorites, KEPT_FAVORITES, parseFavorites } from "./favorites";
 
 /*
  * What the player keeps between visits, for the provider that plays: its place and its volume in
@@ -12,9 +13,6 @@ import type { Playable } from ".";
 /** Where the player keeps its place between visits: a convenience of this browser alone. */
 const KEPT = "ws.music.place";
 const KEPT_VOLUME = "ws.music.volume";
-/** A guest's favorite tracks, by id, the newest first, until they sign in and the account takes them. */
-const KEPT_FAVORITES = "ws.music.favorites";
-
 export type Repeat = "off" | "all" | "one";
 
 export type Kept = {
@@ -56,11 +54,7 @@ export const keepVolume = (volume: number) => {
   localStore.write(KEPT_VOLUME, String(volume));
 };
 
-export const guestFavorites = (): string[] =>
-  localStore.read(KEPT_FAVORITES, (raw) => {
-    const list: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : [];
-  });
+export const guestFavorites = (): string[] => localStore.read(KEPT_FAVORITES, parseFavorites);
 export const keepGuestFavorites = (ids: readonly string[]) => {
   if (ids.length) localStore.writeJson(KEPT_FAVORITES, ids);
   else localStore.remove(KEPT_FAVORITES);
@@ -71,15 +65,17 @@ export const keepGuestFavorites = (ids: readonly string[]) => {
  * the account could not take is kept here to send again, unless its track is gone; those are
  * answered, the newest first.
  */
-export async function sendGuestFavorites(): Promise<string[]> {
-  const db = browserAuth();
-  const unsent: string[] = [];
-  for (const id of guestFavorites().reverse()) {
-    const { error } = await db.rpc("set_music_favorite", { p_track: id, p_on: true });
-    if (error && error.code !== "P0002") unsent.unshift(id);
-  }
-  keepGuestFavorites(unsent);
-  return unsent;
+export function sendGuestFavorites(account: string): Promise<string[]> {
+  return importFavorites(account, async () => {
+    const token = await importToken(account);
+    if (!token) return null;
+    return async (id) => {
+      const { error } = await browserAuth()
+        .rpc("set_music_favorite", { p_track: id, p_on: true })
+        .setHeader("Authorization", `Bearer ${token}`);
+      return !error || error.code === "P0002";
+    };
+  });
 }
 
 /** The account's favorite tracks by id, the newest first; null where the read failed. */

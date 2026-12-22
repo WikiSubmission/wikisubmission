@@ -7,7 +7,7 @@ import Foundation
 /// pending mark for the second to settle, or for the next sync to send again if it fails.
 @MainActor
 final class SerialWrites<Queue: Hashable, Mark: Hashable> {
-  private var revisions: [Mark: Int] = [:]
+  private(set) var revisions: [Mark: Int] = [:]
   private var tails: [Queue: Task<Void, Never>] = [:]
 
   private var generation = 0

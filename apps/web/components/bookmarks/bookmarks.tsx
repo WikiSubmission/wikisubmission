@@ -15,7 +15,7 @@ import {
 } from "react";
 import { BOOKMARK_REMOVE_FAILED, BOOKMARK_VIEW, BOOKMARKED } from "../../content/bookmarks";
 import { NOT_SAVED } from "../../content/errors";
-import { browserAuth } from "../../lib/auth/client";
+import { browserAuth, importToken } from "../../lib/auth/client";
 import { useViewer } from "../../lib/auth/viewer";
 import {
   BOOKMARK_NOTE_LIMIT,
@@ -27,6 +27,7 @@ import {
   sameTarget,
   tidyTags,
 } from "../../lib/bookmarks";
+import { importGuestList } from "../../lib/guest-import";
 import { readAll } from "../../lib/read-all";
 import { localStore } from "../../lib/storage";
 
@@ -166,14 +167,9 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
     let live = true;
     const db = browserAuth();
     (async () => {
-      // The guest's bookmarks become this account's as the import begins: moved out of the
-      // browser's guest list into one kept under the account, so what does not go up now is tried
-      // again only at this account's next sign-in, never sent to the next person's.
-      const held = `${BOOKMARKS_KEY}:import:${id}`;
-      const local = [...localStore.read(held, parseBookmarks), ...readLocal()];
-      if (local.length) {
-        localStore.writeJson(held, local);
-        writeLocal([]);
+      await importGuestList(BOOKMARKS_KEY, id, parseBookmarks, async (local) => {
+        const token = await importToken(id);
+        if (!token) return local;
         // Joined to the account's, never in place of it: a different note is kept beneath the
         // account's own (`import_bookmark`).
         const sent = await Promise.all(
@@ -186,6 +182,7 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
                 ...(b.tags.length ? { p_tags: b.tags } : {}),
                 p_created_at: b.created_at,
               })
+              .setHeader("Authorization", `Bearer ${token}`)
               .then(
                 ({ error }) => !error,
                 () => false,
@@ -194,10 +191,9 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
         );
         // Only what did not go up stays, so a bookmark that went up and was removed since is
         // never sent again and brought back.
-        const left = local.filter((_, i) => !sent[i]);
-        if (left.length) localStore.writeJson(held, left);
-        else localStore.remove(held);
-      }
+        return local.filter((_, i) => !sent[i]);
+      });
+      if (!live) return;
       const rows = await readAccount();
       if (!live) return;
       // A read that failed leaves the list unknown rather than empty, with nothing to toggle;

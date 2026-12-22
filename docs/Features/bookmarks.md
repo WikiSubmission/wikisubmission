@@ -95,16 +95,19 @@ the account.
 
 `BookmarksProvider` waits for the viewer. A guest's list is read from `localStorage`
 (`ws.bookmarks.guest`), every read and write wrapped so a browser that refuses storage keeps them for
-the visit. Signed in, it first sends each of the browser's bookmarks through `set_bookmark` with
-its `p_created_at` (and its note and tags, where it has them), keeps in the browser's copy only
-those that did not go up (so one that went up and was removed since is never sent again), then
-reads the account's rows newest first. A first read that fails leaves the list unknown (the
-toggles and the menus' Bookmark disabled, `failed` set so the list says it could not be read)
-until a later read brings it. A toggle changes the list at once and writes
+the visit. On sign-in, the browser saves the guest list under the account before clearing the
+guest copy. If there is no room, the original stays put until a later sign-in. Each bookmark
+goes through `import_bookmark` with its date, note and tags. Only the same account can retry a
+failed upload. The browser then reads the account's rows newest first. If the first read fails,
+the list stays unknown and the bookmark controls stay disabled until a later read succeeds.
+A toggle changes the list at once and writes
 through (`set_bookmark` or `remove_bookmark`); a write that fails puts that bookmark back as it
 was. A note and tags changed go through `set_bookmark` with both, as they are, none included;
-the dialog waits for the write and says so when it fails. A merge up sends only what a bookmark
-has, so it never clears an account's note or tags, though tags it has replace the account's.
+the dialog waits for the write and says so when it fails. An import keeps the account's
+note and tags and joins the guest's to them.
+
+On iOS, each retry checks whether the change is still waiting and reads the bookmark again.
+An edit made while another bookmark uploads takes the place of the earlier edit.
 
 The account's list is read again whenever Bookmarks opens, and when the page comes back into
 view (`visibilitychange`, a page restored from the back-forward cache) or the window is focused,

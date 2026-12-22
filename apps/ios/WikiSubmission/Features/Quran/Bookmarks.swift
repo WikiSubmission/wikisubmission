@@ -165,19 +165,28 @@ enum Bookmarks {
     }
   }
 
+  /// Each upload can suspend long enough for another bookmark to change or settle.
+  static func retry(
+    _ changes: [Pending], waiting: () -> Set<Pending>, lookup: (Kind, String) -> LocalStore.Bookmark?,
+    write: (Pending, LocalStore.Bookmark?) async throws -> Void
+  ) async rethrows {
+    for change in changes where waiting().contains(change) {
+      try await write(change, lookup(change.kind, change.ref))
+    }
+  }
+
   /// The account's bookmarks and the phone's as one list: what is pending goes up first, each
   /// add with the date it was kept, then the account's list stands, with any add it still has
   /// not taken kept on the phone for the next time, and an edit it has not taken standing over its
   /// row. Returns how many there are.
   static func sync(user: UUID) async throws -> Int {
-    let phone = LocalStore.shared.contents.bookmarks
-    for change in pending {
+    try await retry(Array(pending), waiting: { pending }, lookup: { LocalStore.shared.bookmark($0, $1) }) { change, current in
       guard Backend.client.auth.currentUser?.id == user, !Task.isCancelled else { throw CancellationError() }
       switch change.change {
       case .add, .edit:
-        guard let bookmark = phone.first(where: { $0.kind == change.kind && $0.ref == change.ref }) else {
+        guard let bookmark = current else {
           settle(change.change, change.kind, change.ref)
-          continue
+          return
         }
         await send(change.change, change.kind, change.ref, retry: true) { db in
           await up(bookmark, exact: change.change == .edit, db: db)
@@ -212,8 +221,8 @@ enum Bookmarks {
     for change in still where change.change == .remove {
       list.removeAll { $0.kind == change.kind && $0.ref == change.ref }
     }
-    // Read again: a bookmark made or changed while the account was read is on the phone, not
-    // in `phone`. One the account lacks is added back only if its add is pending, so a removal on
+    // Read again: a bookmark made or changed while the account was read is on the phone.
+    // One the account lacks is added back only if its add is pending, so a removal on
     // the site of one edited here still stands.
     for bookmark in LocalStore.shared.contents.bookmarks {
       let added = still.contains(Pending(change: .add, kind: bookmark.kind, ref: bookmark.ref))

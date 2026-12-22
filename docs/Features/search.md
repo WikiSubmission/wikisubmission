@@ -18,7 +18,9 @@ description. A search in a scope reaches the works shelved under that section, t
 Library (`only_sections` on both search functions), whatever connector read them in; how a
 shelf weighs and whether it answers are in `ai-library.md`. Inside the reader the scope starts
 on Scripture. The same scopes narrow the overview and the chat, so a search, its overview and
-the conversation that follows draw on the same material.
+the conversation that follows draw on the same material. If the service cannot read the
+sections, it uses its last list. A request for a section missing from that list gets a
+temporary error until the service can check it. Everything stays available.
 
 ## Where it lives
 

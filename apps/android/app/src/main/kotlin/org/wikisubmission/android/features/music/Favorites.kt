@@ -44,20 +44,32 @@ class Favorites(private val store: LocalStore, private val scope: CoroutineScope
 
   fun has(track: String): Boolean = track in state.value
 
+  @Synchronized
   fun set(track: String, on: Boolean) {
     write(if (on) listOf(track) + state.value.filterNot { it == track } else state.value.filterNot { it == track })
-    pend(Pending(track, on))
-    account?.let { send(it, Pending(track, on)) }
+    val to = account
+    // A guest can undo a local add, never a favorite on the account they sign in to.
+    if (to == null && !on) {
+      settle(Pending(track, true))
+      return
+    }
+    val mark = Pending(track, on)
+    pend(mark)
+    if (to != null) send(to, mark)
   }
 
+  @Synchronized
   fun attach(to: FavoriteAccount) {
     account = to
   }
 
   /** A sign-in: the phone's favorites, a guest's until now, go up, then the lists are made one. */
   suspend fun signedIn(to: FavoriteAccount): Int {
-    attach(to)
-    for (track in state.value) pend(Pending(track, true))
+    synchronized(this) {
+      // Older builds also queued guest removals. Only the favorites still here go up.
+      if (account == null) store.keep(PENDING, json.encodeToJsonElement(state.value.map { Pending(it, true) }))
+      attach(to)
+    }
     return sync(to)
   }
 
@@ -69,20 +81,36 @@ class Favorites(private val store: LocalStore, private val scope: CoroutineScope
   suspend fun sync(to: FavoriteAccount): Int {
     attach(to)
     for (mark in pending()) {
-      if (account !== to) return state.value.size
-      if (mark.on && !has(mark.track)) settle(mark) else send(to, mark, retry = true).join()
+      val retry = synchronized(this) {
+        if (account !== to) return state.value.size
+        when {
+          mark !in pending() -> null
+          mark.on && !has(mark.track) -> {
+            settle(mark)
+            null
+          }
+          else -> send(to, mark, retry = true)
+        }
+      }
+      retry?.join()
     }
+    // A successful write can leave the pending list before the older read returns.
+    val (before, waiting) = synchronized(this) { revisions.toMap() to pending().map { it.track }.toSet() }
     val rows = to.tracks()
-    if (account !== to) return state.value.size
-    val kept = rows.toMutableSet()
-    for (mark in pending()) if (mark.on) kept += mark.track else kept -= mark.track
-    val phone = state.value
-    write(phone.filter { it in kept } + rows.filter { it in kept && it !in phone })
-    return state.value.size
+    synchronized(this) {
+      if (account !== to) return state.value.size
+      val phone = state.value
+      val changed = waiting + revisions.keys.filter { revisions[it] != before[it] }
+      val kept = rows.toSet()
+      write(phone.filter { it in changed || it in kept } + rows.filter { it !in changed && it !in phone })
+      return state.value.size
+    }
   }
 
+  @Synchronized
   fun clear() {
     account = null
+    revisions.clear()
     store.forget(PENDING)
     write(emptyList())
   }
@@ -113,9 +141,11 @@ class Favorites(private val store: LocalStore, private val scope: CoroutineScope
     val revision = synchronized(this) { (revisions[mark.track] ?: 0).let { if (retry) it else it + 1 }.also { revisions[mark.track] = it } }
     return scope.launch {
       writes.withLock {
-        if (account !== to) return@withLock
+        if (account !== to || synchronized(this@Favorites) { revisions[mark.track] != revision }) return@withLock
         val went = runCatching { to.set(mark.track, mark.on) }.isSuccess
-        if (went && account === to && synchronized(this@Favorites) { revisions[mark.track] == revision }) settle(mark)
+        synchronized(this@Favorites) {
+          if (went && account === to && revisions[mark.track] == revision) settle(mark)
+        }
       }
     }
   }

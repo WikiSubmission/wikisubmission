@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
+import { BOOKMARKS_KEY, parseBookmarks } from "./bookmarks/index.ts";
+import { importGuestList } from "./guest-import.ts";
+import { importFavorites, KEPT_FAVORITES } from "./music/favorites.ts";
 import { localStore, sessionStore } from "./storage.ts";
 
 function memory(): Storage {
@@ -103,4 +106,51 @@ test("no window, as on the server, reads as nothing kept", () => {
   globals.window = undefined;
   assert.equal(localStore.read("k", text), "none");
   assert.equal(localStore.write("k", "v"), false);
+});
+
+test("a full browser keeps guest bookmarks until the account has a durable copy", async () => {
+  const bookmark = {
+    kind: "verse",
+    ref: "2:255",
+    note: "read again",
+    tags: ["study"],
+    created_at: "2026-10-01T00:00:00Z",
+  };
+  localStore.writeJson(BOOKMARKS_KEY, [bookmark]);
+  const storage = window.localStorage;
+  const write = storage.setItem;
+  storage.setItem = () => {
+    throw new Error("full");
+  };
+  let uploads = 0;
+  const attempt = () =>
+    importGuestList(BOOKMARKS_KEY, "a", parseBookmarks, async () => {
+      uploads++;
+      throw new Error("offline");
+    });
+  await attempt();
+  assert.equal(uploads, 0);
+  assert.deepEqual(localStore.read(BOOKMARKS_KEY, parseBookmarks), [bookmark]);
+  storage.setItem = write;
+  await attempt();
+  assert.equal(uploads, 1);
+  assert.equal(storage.getItem(BOOKMARKS_KEY), null);
+  assert.deepEqual(localStore.read(`${BOOKMARKS_KEY}:import:a`, parseBookmarks), [bookmark]);
+});
+
+test("failed favorites follow the first account across sign-out and retry only there", async () => {
+  localStore.writeJson(KEPT_FAVORITES, ["new", "old"]);
+  const sent: string[] = [];
+  const upload = (account: string, fail = false) =>
+    importFavorites(account, async () => async (id) => {
+      sent.push(`${account}:${id}`);
+      return !fail || id === "old";
+    });
+  assert.deepEqual(await upload("a", true), ["new"]);
+  assert.equal(window.localStorage.getItem(KEPT_FAVORITES), null);
+  localStore.writeJson(KEPT_FAVORITES, ["another"]);
+  await upload("b");
+  await upload("a");
+  await upload("a");
+  assert.deepEqual(sent, ["a:old", "a:new", "b:another", "a:new"]);
 });

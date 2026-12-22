@@ -268,8 +268,8 @@ track, and what came of earlier takes is its own track's alone. Reading a line n
 A sample is half a minute of the sound in a tune of its own (`sampleOf` in `score.ts`): its melody,
 opening, home note and tempo are drawn at random, since ElevenLabs answers one plan with much the same
 piece each time. It is instrumental, and is not conditioned on the kept one, whose tune it would play
-again. The kept one is what every new track in the sound is conditioned on, at medium strength, from
-its fullest half minute.
+again. The kept one is what every new track in the sound is conditioned on, at low strength, from
+its fullest half minute: it lends its character, and the melody is the score's.
 A draft reads what was kept, let go, brought and asked to change (`learnedOf` in `runner.ts`). A sound
 with nothing kept holds its tracks by its words alone, and its tile plays its latest sample. This is
 not ElevenLabs' own training of a model (its Finetunes), which this does not use. A cover is drawn
@@ -323,7 +323,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 ## Decisions
 
 - 2026-12-22: Samples each play a tune of their own and are not held to the kept one. All were asked
-  for with one plan, and those made after one was kept repeated its tune.
+  for with one plan, and those made after one was kept repeated its tune. Tracks follow the kept one at
+  low strength for the same reason: at medium, one opened on its melody.
 - 2026-12-22: At the owner's request, the sounds were cut from ten to four and each is trained by ear
   on samples that also preview it. Before, a sound was words alone, never heard, and held to
   nothing until a track in it was live.

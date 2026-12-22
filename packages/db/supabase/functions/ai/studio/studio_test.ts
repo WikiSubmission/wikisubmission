@@ -684,6 +684,10 @@ Deno.test("a new piece is held to the fullest half minute of the kept sample", (
     start: 0,
     end: 20_000,
   });
+  // Lightly, so it takes the sample's character and not its melody, and by its first section alone.
+  const { chunks } = planOf(score, sound, { song: "song", start: 0, end: 30_000 });
+  const strengths = chunks.map((c) => ("condition_strength" in c ? c.condition_strength : null));
+  assertEquals(strengths, ["low", ...chunks.slice(1).map(() => null)]);
 });
 
 Deno.test("what is not an mp3 has no loudness to draw", () => {

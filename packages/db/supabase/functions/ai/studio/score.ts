@@ -151,7 +151,7 @@ interface Made {
   negative_styles: string[];
   context_adherence: "high";
   conditioning_ref?: Span;
-  condition_strength?: "medium";
+  condition_strength?: "low";
 }
 /** ElevenLabs' composition plan for its second music models: parts made, and parts kept as they are. */
 export interface Plan {
@@ -265,7 +265,8 @@ export function planOf(score: Score, sound: Sound, held: Reference | null = null
       song_id: held.song,
       range: { start_ms: held.start, end_ms: held.end },
     };
-    first.condition_strength = "medium";
+    // Its character and not its tune: at medium a track opened on the sample's own melody.
+    first.condition_strength = "low";
   }
   return { chunks };
 }

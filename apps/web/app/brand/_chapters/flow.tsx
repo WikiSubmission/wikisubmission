@@ -45,7 +45,7 @@ export function FlowChapter() {
         </Specimens>
         <Specimen
           name="PickTiles, PickTile and PickAdd"
-          usage="<PickTiles label><PickTile label picture selected onSelect><PickAdd label onSelect>"
+          usage="<PickTiles label><PickTile label picture selected plays onSelect><PickAdd label onSelect>"
           note="One of a set chosen by its picture. The chosen one rounds into a circle and the rest step back; the row never moves. Under the pointer a tile swells, lights and starts to round."
         >
           <PicksDemo />

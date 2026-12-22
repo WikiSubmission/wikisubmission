@@ -463,7 +463,8 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   **PickTiles**, with **PickAdd** last. The chosen one rounds into a circle where it stands and the
   rest step back, so nothing moves. Under the pointer a tile swells, lights where the pointer is and
   starts to round toward that circle. One that is `standing`, chosen until another is, leaves the
-  rest as they are. Choices without pictures are Chips.
+  rest as they are. One that `plays` is heard as it is picked and paused when pressed again, as a
+  phone's ringtones are, with a play mark over its picture. Choices without pictures are Chips.
 - **Unfold** is what opens in place and closes again, with what is beneath making way at the same
   pace: the Setup under a Line, a row only one answer needs, a word's choices, a search's overview
   as it `arrives`. Its children are given while it is closed too, so they are seen folding away.

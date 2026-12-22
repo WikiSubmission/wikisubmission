@@ -1182,7 +1182,8 @@
   }
   /* Its picture plays it: the glyph comes over a shade as the pointer or the focus reaches it, and
      stays while it plays. Without a pointer to say so it is always there. */
-  .flow-play-glyph {
+  .flow-play-glyph,
+  .pick-tile-glyph {
     position: absolute;
     inset: 0;
     display: flex;
@@ -1193,7 +1194,8 @@
     transition: opacity var(--duration-fast) var(--ease-standard);
   }
   @media (hover: hover) {
-    .flow-play:not(:hover, :focus-visible, [data-on]) .flow-play-glyph {
+    .flow-play:not(:hover, :focus-visible, [data-on]) .flow-play-glyph,
+    .pick-tile[aria-pressed="false"]:not(:hover, :focus-visible) .pick-tile-glyph:not([data-on]) {
       opacity: 0;
     }
   }

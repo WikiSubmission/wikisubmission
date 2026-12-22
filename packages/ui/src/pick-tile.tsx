@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn, focusRing } from "./cn.ts";
-import { PlusGlyph } from "./icons.tsx";
+import { PauseGlyph, PlayGlyph, PlusGlyph } from "./icons.tsx";
 import { Rail } from "./rail.tsx";
 
 export interface PickTileProps {
@@ -11,6 +11,8 @@ export interface PickTileProps {
   selected: boolean;
   /** What stands until another is picked: chosen, it leaves the rest as they are. */
   standing?: boolean;
+  /** Where it is something heard, whether it plays now: pressing it plays it, and pauses it again. */
+  plays?: "playing" | "paused" | undefined;
   onSelect: () => void;
 }
 
@@ -20,9 +22,17 @@ const TILE = "pick-tile group flex w-figure-pick shrink-0 flex-col items-center 
  * One of a set chosen by its picture, in place of a menu of names: a sound by its drawing, an
  * artist by their portrait. The chosen one rounds into a circle where it stands and the rest step
  * back, so the row neither moves nor grows. Under the pointer a tile swells, lights and starts to
- * round toward the circle it would become. It stands in `PickTiles`.
+ * round toward the circle it would become. One that is heard says so with a play mark and is heard as
+ * it is picked, so a set is listened through by picking. It stands in `PickTiles`.
  */
-export function PickTile({ label, picture, selected, standing = false, onSelect }: PickTileProps) {
+export function PickTile({
+  label,
+  picture,
+  selected,
+  standing = false,
+  plays,
+  onSelect,
+}: PickTileProps) {
   return (
     <button
       type="button"
@@ -33,6 +43,11 @@ export function PickTile({ label, picture, selected, standing = false, onSelect 
     >
       <span className="pick-tile-picture relative isolate size-figure-pick overflow-hidden text-accent-ink">
         {picture}
+        {plays ? (
+          <span aria-hidden data-on={plays === "playing" || undefined} className="pick-tile-glyph">
+            {plays === "playing" ? <PauseGlyph /> : <PlayGlyph />}
+          </span>
+        ) : null}
       </span>
       <span className="text-caption w-full text-center font-medium text-ink-2 transition-colors duration-fast group-hover:text-ink-1 group-aria-pressed:text-ink-1">
         {label}
@@ -46,7 +61,7 @@ export function PickAdd({
   label,
   selected = false,
   onSelect,
-}: Omit<PickTileProps, "picture" | "selected" | "standing"> & { selected?: boolean }) {
+}: Omit<PickTileProps, "picture" | "selected" | "standing" | "plays"> & { selected?: boolean }) {
   return (
     <PickTile
       label={label}

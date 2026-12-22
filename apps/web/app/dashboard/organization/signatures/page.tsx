@@ -36,6 +36,18 @@ export default async function SignaturesPage() {
               </Text>
               <Text font="caption">Text of {longDay(document.version)}</Text>
             </VStack>
+            <HStack spacing="sm">
+              {mine ? (
+                <Sign
+                  document={document.key}
+                  title={document.title}
+                  signed={Boolean(mine.signedAt)}
+                />
+              ) : null}
+              {signers.some((s) => s.signedAt) ? (
+                <RemoveAll document={document.key} title={document.title} />
+              ) : null}
+            </HStack>
             <List variant="panel">
               {signers.map((signer) => (
                 <Row
@@ -54,18 +66,6 @@ export default async function SignaturesPage() {
                 />
               ))}
             </List>
-            <HStack spacing="sm">
-              {mine ? (
-                <Sign
-                  document={document.key}
-                  title={document.title}
-                  signed={Boolean(mine.signedAt)}
-                />
-              ) : null}
-              {signers.some((s) => s.signedAt) ? (
-                <RemoveAll document={document.key} title={document.title} />
-              ) : null}
-            </HStack>
           </VStack>
         );
       })}

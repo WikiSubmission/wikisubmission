@@ -440,7 +440,8 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
 
 - **Line** is the one place a person says what they want, in their own words. `placement="head"`
   is a card that opens a section and makes a thing, with `children` for what it can be said with, a
-  `note` of what was heard so far and an `accessory` for the other way in. `placement="foot"` floats
+  `note` of what was heard so far and an `accessory` for the other way in. Where another way in leads
+  the page, `leads={false}` leaves its button plain. `placement="foot"` floats
   over the page and changes it, or asks for the word that was pressed; `about` names the part it
   speaks of and `whenEmpty` what sending nothing does. `name` stands over the field at the head
   (Prompt), so what is typed is still told from the rows of the Setup beneath. Enter sends, Shift Enter starts a line,
@@ -457,7 +458,7 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   stands on a wash with a pencil; `leads` gives it a chevron, since it opens a list; `missing` asks
   for what is needed in the accent; `still` is only read. Two or three short sentences at most.
 - **InPlaceText** is a name or a run of words edited where it stands, in the role it already has,
-  on the same wash with the same pencil. It saves as it is left; a name saves on Enter; Escape
+  on the same wash with the same pencil, a step stronger in dark than the hover's tint. It saves as it is left; a name saves on Enter; Escape
   puts it back.
 - **PickTile** is one of a set chosen by its picture, in place of a menu of names, in a row that is
   **PickTiles**, with **PickAdd** last. The chosen one rounds into a circle where it stands and the
@@ -780,12 +781,11 @@ Where the reader is, as the trail of places that holds it (`Breadcrumbs` in
 `packages/ui/src/breadcrumbs.tsx`): the section, the tool, the record open over it, each a step
 in the label face with a chevron between, the earlier ones links in the second ink, the last the
 page's heading in the first ink. A step new to the trail enters as a page does. `trailing` holds a
-mark of the place's standing condition, such as a Pill, at the row's far end, and `current` a note
-beside the place's own name. With `heading` (2026-11-09) the trail is a panel's head: the parents
-in one small row, shown from the narrow breakpoint since a phone's bar names the section, and the
-place's own name beneath them in the title role, `current` beside it and `trailing` at the end of
-its line. Dashboard pages use `heading="hero"` in the globe header. The access button
-stays beside the name, the description sits below and page actions share the toolbar.
+mark of the place's standing condition, such as a Pill, at the row's far end. With `heading`
+(2026-11-09) the trail is a panel's head: the parents in one small row with `trailing` at its end,
+and the place's own name beneath them in the title role. Dashboard pages use `heading="hero"` in
+the globe header, with the access eye as `trailing`; the description sits below and page actions
+share the toolbar.
 The landmark's name comes from `UI_COPY`. Added 2026-10-08.
 
 ## What came of an act, and what stands

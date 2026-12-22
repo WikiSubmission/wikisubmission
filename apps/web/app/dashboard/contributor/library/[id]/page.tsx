@@ -250,12 +250,12 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
               // The one group in its view, so the segment chosen is its heading.
               content: (
                 <VStack spacing="md">
-                  <WorkPositions work={work.id} positions={positions.data ?? []} />
                   {positions.data?.length ? (
                     <HStack spacing="sm">
                       <AddPosition work={work.id} glyph />
                     </HStack>
                   ) : null}
+                  <WorkPositions work={work.id} positions={positions.data ?? []} />
                 </VStack>
               ),
             },

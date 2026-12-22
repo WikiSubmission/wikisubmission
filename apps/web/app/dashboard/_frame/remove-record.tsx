@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, FieldDialog } from "@ws/ui";
+import { Button, type ButtonStyle, FieldDialog } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useEditAccess } from "./edit-access";
@@ -52,13 +52,18 @@ export function RemoveDialog({
   );
 }
 
-/** Remove a record: a button in the danger register, the question, and the way back to its list. */
+/**
+ * Remove a record: a button in the danger register, the question, and the way back to its list. It
+ * stands beside the record's other acts, at its head or in its sheet's foot, never after what the
+ * record holds, which would push it down as it grows.
+ */
 function RemoveRecordControl({
   label,
   note,
   remove,
   back,
   confirm,
+  size,
 }: {
   /** The button's and the dialog's words: "Remove contact". */
   label: string;
@@ -67,13 +72,15 @@ function RemoveRecordControl({
   /** Where to go once it is gone. */
   back: string;
   confirm?: string;
+  /** The height of the buttons it stands beside. */
+  size?: ButtonStyle["size"];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   return (
     <>
       {/* Its own width in a column too, where a button would otherwise stretch across the page. */}
-      <Button destructive className="w-fit" onClick={() => setOpen(true)}>
+      <Button destructive size={size} className="w-fit" onClick={() => setOpen(true)}>
         {label}
       </Button>
       <RemoveDialog

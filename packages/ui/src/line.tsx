@@ -23,7 +23,7 @@ export interface LineProps {
    * At the head, its name over the field, seen after something is typed too: "Prompt", so it is told
    * from the rows of the `Setup` beneath it.
    */
-  name?: string;
+  name?: ReactNode;
   /** Shown while it is empty: an example of what to say, or the question being asked. */
   placeholder: string;
   value: string;
@@ -32,6 +32,8 @@ export interface LineProps {
   onSend: () => void;
   /** At the head, the words on its button: "Make it". At the foot the button is an arrow. */
   action?: string;
+  /** At the head, whether its button leads the page; where another way in leads, it does not. */
+  leads?: boolean;
   /**
    * What sending does while nothing is typed, as the button's words: "Another take". At the head,
    * that what is set beneath says enough alone.
@@ -70,6 +72,7 @@ export function Line({
   onChange,
   onSend,
   action = UI_COPY.send,
+  leads = true,
   whenEmpty,
   about,
   onEscape,
@@ -102,7 +105,7 @@ export function Line({
       {words ?? <ArrowGlyph aria-hidden className="-rotate-90" />}
     </button>
   ) : (
-    <Button type="submit" variant="primary" disabled={!open}>
+    <Button type="submit" variant={leads ? "primary" : "bordered"} disabled={!open}>
       {action}
     </Button>
   );
@@ -115,7 +118,7 @@ export function Line({
       value={value}
       onChange={onChange}
       rows={foot ? "few" : "all"}
-      className={cn("flex-1", foot ? "text-body py-xs" : "line-field text-statement text-ink-1")}
+      className={cn("flex-1", foot ? "text-body py-xs" : "line-field text-body text-ink-1")}
       onKeyDown={(e) => {
         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
           e.preventDefault();
@@ -156,7 +159,7 @@ export function Line({
         <>
           {name ? (
             <div className="flex min-w-0 flex-col gap-xs">
-              <span aria-hidden className="text-subhead text-ink-3">
+              <span aria-hidden className="text-subhead flex items-center gap-xs text-ink-3">
                 {name}
               </span>
               {field}

@@ -153,7 +153,9 @@ opens nor people. The dashboard itself is on the web only.
 ### The panel
 
 The globe header spans the sidebar and content at the site margins. Put the parent trail
-above the title and the description close beneath. On phones the parent trail folds away.
+(Overview, then the work group) above the title and the description close beneath. A section with
+a page of its own on the site opens it from the header's foot in a new tab (`sectionPublic`; Music
+is the first).
 `Breadcrumbs` with `heading="hero"` names the section. The segmented picker names its
 pages, so the title can stay the same when switching pages.
 
@@ -163,7 +165,7 @@ is room for the full text. Leave space around controls for hover and keyboard fo
 The sidebar and content start together below the header. Loading centers the star in
 the available panel. A record sheet names the record.
 
-Beside the title an eye says what the viewer may do on the tool, from the registry's `minimum`
+At the trailing end of the trail an eye says what the viewer may do on the tool, from the registry's `minimum`
 and `changes`: "Can view and edit" or "Can view only", then the roles that open and edit it.
 The eye also names the permission that can open a page or allow changes and shows which
 areas or records the viewer can edit. Account pages open to everyone omit it.
@@ -171,7 +173,9 @@ areas or records the viewer can edit. Account pages open to everyone omit it.
 Dashboard searches share `_frame/dashboard-search.tsx`. Escape clears a query before closing
 a sheet. The clear button puts focus back in the field. In Members, Clear filters resets both menus and keeps the search and sort order.
 Keep a page action such as Add track in the toolbar. A local Add that belongs to one
-list goes below that list through `Group`'s `action` and folds with it. When adding a
+list goes between its title and the list through `Group`'s `action`, so the list never pushes it
+down, and folds with it. Remove stands at a page's head beside its other acts (`RemoveRecord`), or
+in a sheet's foot, which is fixed. When adding a
 track, work, announcement or alert, the Next button names the following step.
 
 Changing sections or tools starts the page at the top and replaces the panel with its loading
@@ -193,10 +197,11 @@ joins them is `_frame/flow/`, which knows nothing of music:
 - `FlowWords` draws the sentence. A `FlowWord` has a `key`, its `text`, its `choices` or its `ask`
   or both, and `save`. A choice with a `picture` makes the choices tiles. `opens` instead opens a
   part of the page where the word is changed together with others.
-- `FlowHead` is the picture (`FlowPicture`, whose `glyph` says what a press does at once), the name (`FlowName`), the sentence and at most two
-  acts. `FlowText` is a passage edited in place, `FlowPart` a heading over anything else,
-  `FlowPublic` the way to the public page.
+- `FlowHead` is the picture (`FlowPicture`, whose `glyph` says what a press does at once), the name (`FlowName`), the sentence and everything
+  done to the whole of it, its removal included. `FlowText` is a passage edited in place, `FlowPart` a heading over anything else, with its Add
+  as `action`. `PublicPage` is the way to the public page, on what the public sees.
 - `FlowProgress` is something being made: what is being done now, for how long, and its `Stages`.
+- `FlowPlay` is a row's picture that plays its recording.
 - `useRecording` plays one recording at a time; `Making` draws the beat over a picture.
 
 To set another section this way:
@@ -561,6 +566,9 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-22: At the owner's request, no action stands beneath content that grows: Remove moved to
+  the head of a page, and a list's Add from under the list to over it. The access eye moved from
+  beside the title to the end of the trail.
 - 2026-12-22: At the owner's request, a section may be one flow rather than tables and forms, with
   its parts shared so other sections can follow. Editable words show a wash and a pencil at rest,
   and the header folds as a record's page opens rather than dropping out.

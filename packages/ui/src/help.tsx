@@ -21,7 +21,7 @@ function Tip({
   /** What a screen reader hears for the glyph. */
   label: string;
   glyph: ReactNode;
-  className?: string;
+  className?: string | undefined;
   /** The words, or a few lines of them set by the caller. */
   children: ReactNode;
 }) {
@@ -100,13 +100,19 @@ export function Hint({
   children,
   glyph,
   label,
+  className,
 }: {
   children: ReactNode;
   glyph: ReactNode;
   label?: string;
+  className?: string;
 }) {
   return (
-    <Tip label={label ?? (typeof children === "string" ? children : "")} glyph={glyph}>
+    <Tip
+      label={label ?? (typeof children === "string" ? children : "")}
+      glyph={glyph}
+      className={className}
+    >
       {children}
     </Tip>
   );

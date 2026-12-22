@@ -14,7 +14,10 @@ export function TabMain({ className, children }: { className?: string; children:
   );
 }
 
-/** Keep each section open until the reader folds it. Its actions stay with its contents. */
+/**
+ * Keep each section open until the reader folds it. Its action stands between the title and what
+ * the section holds, so a list that grows never pushes it down, and folds away with them.
+ */
 export function Group({
   id,
   title,
@@ -27,7 +30,7 @@ export function Group({
   title: string;
   defaultOpen?: boolean;
   subtitle?: ReactNode;
-  /** Beneath what the group holds: its Add, a small button with the plus leading its label. */
+  /** Over what the group holds: its Add, a small button with the plus leading its label. */
   action?: ReactNode;
   children: ReactNode;
 }) {
@@ -41,8 +44,8 @@ export function Group({
         subtitle={subtitle}
       >
         <VStack spacing="md" className="min-w-0 pt-md">
-          {children}
           {action ? <HStack spacing="sm">{action}</HStack> : null}
+          {children}
         </VStack>
       </Disclosure>
     </section>

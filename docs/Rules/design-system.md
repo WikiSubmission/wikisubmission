@@ -245,7 +245,7 @@ works themselves lead. Counts alone do not need a row of cards above them.
 | Controls that change the entire page | With the header. On web search, put the result filters under the query. On long dashboard pages, let the globe and description scroll away and keep the essential controls in one compact row. |
 | A section and its description | Give the title its own line. Put a count, date, sign-in summary or explanation close below in lighter type. Keep that information visible while folded. |
 | A title that opens or folds something | Keep the chevron next to the last word. A fold turns down when open. A link points forward. Keep an ordinary list row's disclosure at its trailing edge. |
-| Separate actions on a section | Group their buttons at the trailing edge with less space between them than between the set and the title. Keep the title readable and let controls wrap together on a narrow screen. |
+| Separate actions on a section | Group their buttons at the trailing edge of the title, or on a line of their own between it and the content, with less space between them than between the set and the title. Keep the title readable and let controls wrap together on a narrow screen. |
 | Search and filters for one table | Keep them with that table. Give the field room to type, then a row for useful filters. Clearing filters keeps the query and sort order. |
 
 Keep a change of presentation local. Switching Communities between cards and rows
@@ -397,6 +397,8 @@ same change.
 
 - A control beside a field is the field's height (`size="large"` beside an `Input`). A pill beside
   a row's title is the small pill, never taller than the title's line.
+- A wait in a row is the tracing star (`ThinkingStar`) where the button that asked for it stood. Not a
+  line of words under the row, which also changes its height.
 - What opens or closes in place does it in an `Unfold`, so nothing beneath it jumps, and every
   picture that is pressed answers the pointer.
 - Buttons in one row are one height, the one that leads included: all of them `Button`, never one
@@ -405,11 +407,17 @@ same change.
   apart. Leave the larger steps for the space between groups.
 - A statement or a lead sentence is the lede: light or regular, at the width of what holds it.
   Bold is for a title. Check the measured width, since `Lede` caps itself unless told its room.
-- A record's page keeps at most two controls under its name: the act that leads and one more. What
-  it is (Live) is said in its sentence, the way to its public page stands in the row above, and an
-  act on one part stands on that part.
+- An action is never pushed down by what can grow. Remove stands beside the record's other acts at
+  its head, in a sheet's fixed foot or in an ellipsis menu, never after the content. An Add stands
+  between a list's title and the list.
+- What a record is (Live) is said in its sentence, and an act on one part stands on that part. The
+  way to its public page is a button named for where it goes ("Open in music"), its arrow after the
+  words, in a new tab, on what the public sees.
+- In a row of a trail and its marks, the words, chevrons and glyphs share one center line, and the
+  last glyph ends where the page does (`justify-end` on a `Hint`).
 - What can be changed where it stands says so at rest, not on hover alone: the wash under it and a
-  small pencil after its last word, on the corner of a picture. A word that leads somewhere
+  small pencil after its last word, on the corner of a picture. Look at the wash in dark, where the
+  hover's tint disappears against the page. A word that leads somewhere
   carries a chevron instead (`InPlaceText`, `Statement`, `FlowPicture`).
 - The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.

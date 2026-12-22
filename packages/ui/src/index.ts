@@ -8,6 +8,7 @@ export { Bricks } from "./bricks.tsx";
 export {
   Button,
   ButtonLink,
+  type ButtonStyle,
   MoreLink,
   NavLink,
   PickerButton,

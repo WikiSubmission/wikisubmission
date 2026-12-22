@@ -95,6 +95,7 @@ export function FeatureList({
     ) : null;
   return (
     <VStack spacing="xs" alignment="leading">
+      {features.length ? pill : null}
       <Table
         label="Features"
         columns={[
@@ -123,7 +124,6 @@ export function FeatureList({
         ))}
       </Table>
       {order.why ? <Failure why={order.why} /> : null}
-      {features.length ? pill : null}
       <FieldDialog
         open={editing !== undefined}
         onClose={() => setEditing(undefined)}

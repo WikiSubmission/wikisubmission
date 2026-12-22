@@ -22,7 +22,7 @@ export function FlowChapter() {
       <VStack spacing="xl">
         <Specimen
           name="Line"
-          usage='<Line label placeholder value onChange onSend action="Make it" note accessory>'
+          usage='<Line label placeholder value onChange onSend action="Make it" note accessory leads>'
           note="The one place a person says what they want. At the head it makes; at the foot of the window (placement) it changes the page, or answers what a word asks."
         >
           <LineDemo />

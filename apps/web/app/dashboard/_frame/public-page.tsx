@@ -1,14 +1,25 @@
-import { ArrowOutGlyph, ButtonLink } from "@ws/ui";
+import { ArrowOutGlyph, ButtonLink, type ButtonStyle } from "@ws/ui";
 
 /**
- * The way from a record's sheet to its page on the site, at the trailing end of the sheet's foot:
- * the one primary action there, since every change above it is saved as it is made.
+ * The way from the dashboard to a page on the site, in a tab of its own, as a button whose arrow
+ * says it leaves: at the trailing end of a record's sheet, the one primary action there, since
+ * every change above it is saved as it is made; on what listeners hear; and in a section's header.
  */
-export function PublicPage({ href }: { href: string }) {
+export function PublicPage({
+  href,
+  label = "Public page",
+  variant = "primary",
+  size,
+}: {
+  href: string;
+  label?: string;
+  variant?: ButtonStyle["variant"];
+  size?: ButtonStyle["size"];
+}) {
   return (
-    <ButtonLink variant="primary" href={href} target="_blank" rel="noreferrer">
+    <ButtonLink variant={variant} size={size} href={href} target="_blank" rel="noreferrer">
+      {label}
       <ArrowOutGlyph aria-hidden />
-      Public page
     </ButtonLink>
   );
 }

@@ -30,13 +30,14 @@ import { roleLabel } from "../../../lib/dashboard/roles";
 import {
   dashboardGroupForTab,
   hasWork,
+  OVERVIEW,
   type Tool,
   tabAt,
   tabHasPages,
   toolAt,
   toolsFor,
 } from "../../../lib/dashboard/tools";
-import { DashboardBody, DashboardHeader, sectionIntro } from "./dashboard-header";
+import { DashboardBody, DashboardHeader, sectionIntro, sectionPublic } from "./dashboard-header";
 import { CarryEditAccess, useEditAccess, useGateDepth } from "./edit-access";
 import { useDashboardAccess, useDashboardPath } from "./frame";
 import type { Named } from "./sheet-frame";
@@ -87,11 +88,12 @@ export function TrailAside({ children, gate }: { children: ReactNode; gate?: Gat
   const gateDepth = useGateDepth();
   useEffect(() => {
     set(id, {
-      node: (
+      // An access with nothing to press draws nothing, so no empty row of tools is kept for it.
+      node: children ? (
         <CarryEditAccess editable={editable} depth={gateDepth}>
           {children}
         </CarryEditAccess>
-      ),
+      ) : null,
       gate:
         depth === undefined
           ? undefined
@@ -135,7 +137,7 @@ function accessWords(
 }
 
 /**
- * What the viewer may do on a tool, as an eye beside the page's name in the trail, opening on
+ * What the viewer may do on a tool, as an eye at the trailing end of the trail, opening on
  * hover, focus or a tap: whether they may view and edit it or view it only, and what exactly they
  * edit here (`accessWords`), from their grants and the page's deepest gate. A page every member
  * opens goes without it, as does every page until who is signed in is known.
@@ -159,6 +161,8 @@ function Access({ tool, gate }: { tool: Tool; gate: Gate | undefined }) {
   return (
     <Hint
       glyph={<EyeGlyph aria-hidden color="tertiary" />}
+      // The eye itself ends where the page does, rather than the room a finger needs around it.
+      className="justify-end"
       label={[`${state}. View: ${view}. Edit: ${edit}.`, words].filter(Boolean).join(" ")}
     >
       <VStack spacing="xs" alignment="leading">
@@ -185,8 +189,8 @@ function Access({ tool, gate }: { tool: Tool; gate: Gate | undefined }) {
 /**
  * The panel a tab draws one tool in: its head, the trail of where it is (the work group, which
  * opens its overview, the section, the tool, and the record open in the sheet, which the sheet
- * names) with the place's own name as the title and what the viewer may do on the tool beside it
- * (`Access`); beneath it, where the section has several pages, the capsule that chooses among
+ * names) with the place's own name as the title and what the viewer may do on the tool at the
+ * trail's end (`Access`); beneath it, where the section has several pages, the capsule that chooses among
  * them; then the tool. It is keyed by the tool, so changing tools resets the panel while a record opening inside
  * a tool leaves the panel in place and raises the sheet instead. The route's loading boundary owns
  * the whole wait between panels, then swaps in the finished one (`SheetFrame`).
@@ -226,14 +230,19 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
   // The section's pages, chosen at the panel's head.
   const pages = toolsFor(access, tab.id);
   const choosing = pages.length > 1;
-  // The trail opens on the sidebar's work group for the section, which opens its overview.
+  // The trail opens on the Overview, then the sidebar's work group for the section.
   const group = dashboardGroupForTab(tab);
   // A record that is a page of its own says its name itself: the head folds away as it stood, and
   // the page opens on the way down to it, as the site's own pages do.
   const away = tool?.records === "page" && path !== tool.href;
   const over = away ? null : record;
   const items = [
-    hasWork(access) ? { label: group.title, href: group.href } : { label: group.title },
+    ...(hasWork(access)
+      ? [
+          { label: OVERVIEW.title, href: OVERVIEW.href },
+          { label: group.title, href: group.href },
+        ]
+      : [{ label: group.title }]),
     { label: tab.title, href: pages[0]?.href ?? tab.href },
     // A section goes by its own name: among several pages the capsule beneath names the page, so
     // the title never repeats the segment chosen; the page joins the trail once a record opens.
@@ -256,12 +265,13 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
           title={tab.title}
           actions={away ? null : marks}
           lede={sectionIntro[tab.id]}
+          open={sectionPublic[tab.id]}
           away={away}
           heading={
             <Breadcrumbs
               heading="hero"
               items={items}
-              current={tool ? <Access tool={tool} gate={gate} /> : null}
+              trailing={tool ? <Access tool={tool} gate={gate} /> : null}
             />
           }
         >

@@ -1,7 +1,9 @@
+import { site } from "@ws/site";
 import { BACKDROP_HOST, Backdrop, cn, Lede, Shell, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import type { DashboardGroupId, TabId } from "../../../lib/dashboard/tools";
 import { DashboardTools } from "./dashboard-tools";
+import { PublicPage } from "./public-page";
 
 export const sectionIntro: Record<TabId, string> = {
   profile: "Your account details, permissions and daily AI allowance.",
@@ -13,13 +15,17 @@ export const sectionIntro: Record<TabId, string> = {
   requests: "Review edit requests and suggestions from readers.",
   library: "Find works, organize shelves and review statements from the Library.",
   quran: "Check translation progress and manage recitations.",
-  music: "Say what a track should be and hear it made, or add a recording.",
+  music: "Manage the music collection, or experiment with AI.",
   writers: "Review writing assignments and recent activity.",
   notifications: "Check delivery, review announcements and find devices.",
   notices: "Review alerts on the site and in the apps.",
   "whats-new": "Review the changes readers see after an app update.",
   ai: "Review SubmissionAI usage, sources, prompts and limits.",
   data: "Look up a verse and inspect its text, headings and footnotes.",
+};
+/** The page on the site a section is about, opened from its header. */
+export const sectionPublic: Partial<Record<TabId, { label: string; href: string }>> = {
+  music: { label: "Open music", href: site.music },
 };
 export const groupIntro: Record<DashboardGroupId, string> = {
   people: "Review account activity, communities and requests.",
@@ -33,6 +39,7 @@ export function DashboardHeader({
   title,
   actions,
   lede,
+  open,
   away = false,
   children,
 }: {
@@ -40,6 +47,8 @@ export function DashboardHeader({
   title: string;
   actions?: ReactNode;
   lede: string;
+  /** The section's page on the site, at the header's foot. */
+  open?: { label: string; href: string } | undefined;
   /**
    * A record of the section fills the page and says its own name: the header folds away over it, and
    * back as the section returns, so the page beneath moves rather than jumps.
@@ -53,11 +62,14 @@ export function DashboardHeader({
         <header className={cn("page-head pt-lg", BACKDROP_HOST)}>
           <Backdrop kind="meridians" place="band" />
           <Shell>
-            <VStack spacing="xs">
-              {heading}
-              <Lede color="secondary" width="reading">
-                {lede}
-              </Lede>
+            <VStack spacing="md" alignment="leading">
+              <VStack spacing="xs" className="w-full">
+                {heading}
+                <Lede color="secondary" width="reading">
+                  {lede}
+                </Lede>
+              </VStack>
+              {open ? <PublicPage {...open} variant="glass" /> : null}
             </VStack>
           </Shell>
         </header>

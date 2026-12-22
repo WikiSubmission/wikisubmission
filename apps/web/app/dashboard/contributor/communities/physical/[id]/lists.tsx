@@ -24,7 +24,7 @@ import { AddMeetup } from "./add-meetup";
  * A community's gatherings as a table, each row opening the gathering's page within the sheet:
  * its name (a row from before names by its kind, from `kinds`), when it falls ("Every Friday,
  * 1:00 PM") and where (its place, Online where it has a link to join, or both), with the button that adds one (asking its name, when, where and its tags
- * first) in the cutout while the table is empty and beneath it after. Each gathering is a row of
+ * first) in the cutout while the table is empty and over it after. Each gathering is a row of
  * its own with its own place, so two on one day can part later.
  */
 export function MeetupList({
@@ -61,6 +61,7 @@ export function MeetupList({
   const draggable = useEditAccess() && meetups.length > 1;
   return (
     <VStack spacing="sm" alignment="leading">
+      {meetups.length ? pill : null}
       <Table
         label="Gatherings"
         columns={[
@@ -94,7 +95,6 @@ export function MeetupList({
         })}
       </Table>
       {order.why ? <Failure why={order.why} /> : null}
-      {meetups.length ? pill : null}
     </VStack>
   );
 }
@@ -102,7 +102,7 @@ export function MeetupList({
 /**
  * A community's locations as a table, each row opening the location's page within the sheet,
  * with one button that adds a new one or links one another community has, in the cutout while the
- * table is empty and beneath it after. The community's sheet and its Locations page both draw it.
+ * table is empty and over it after. The community's sheet and its Locations page both draw it.
  */
 export function LocationList({
   community,
@@ -131,6 +131,7 @@ export function LocationList({
   );
   return (
     <VStack spacing="sm" alignment="leading">
+      {locations.length ? pill : null}
       <Table
         label="Locations"
         columns={[
@@ -151,7 +152,6 @@ export function LocationList({
           />
         ))}
       </Table>
-      {locations.length ? pill : null}
     </VStack>
   );
 }
@@ -194,6 +194,7 @@ export function ContactList({
   );
   return (
     <VStack spacing="sm" alignment="leading">
+      {contacts.length ? pill : null}
       <Table
         label="Contacts"
         columns={[
@@ -220,7 +221,6 @@ export function ContactList({
         ))}
       </Table>
       {order.why ? <Failure why={order.why} /> : null}
-      {contacts.length ? pill : null}
     </VStack>
   );
 }

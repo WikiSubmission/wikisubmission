@@ -141,7 +141,7 @@ export function RecordsChapter() {
             <Specimen
               name="Breadcrumbs, heading"
               usage="<Breadcrumbs heading items trailing>"
-              note="A panel's head: the parents in a small row, the place's own name beneath in the title role, the mark at the end of its line."
+              note="A panel's head: the parents in a small row with the mark at its end, the place's own name beneath in the title role."
             >
               <BreadcrumbsDemo heading />
             </Specimen>

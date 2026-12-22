@@ -990,6 +990,8 @@
     letter-spacing: inherit;
     text-align: inherit;
     white-space: pre-wrap;
+    /* Both break alike, or the pencil after the copy's last word lands on the field's. */
+    text-wrap: wrap;
     overflow-wrap: anywhere;
   }
   .growing-text > span {
@@ -1026,9 +1028,19 @@
   }
   /* What can be changed where it stands says so at rest: a wash as wide as its words, and a pencil
      after the last of them. Pointed at or typed in, the wash deepens. The wash reaches past the
-     words by its outline, so they keep the page's edge. */
+     words by its outline, so they keep the page's edge. In dark the hover's own tint is lost
+     against the page, so there each is a step stronger. */
+  .in-place-text,
+  .statement-word {
+    --wash-rest: var(--color-hover);
+    --wash-held: var(--color-fill);
+    @variant dark {
+      --wash-rest: var(--color-fill);
+      --wash-held: var(--color-fill-2);
+    }
+  }
   .in-place-text {
-    --wash: var(--color-hover);
+    --wash: var(--wash-rest);
     width: fit-content;
     max-width: 100%;
     border-radius: var(--radius-control);
@@ -1043,7 +1055,7 @@
     min-width: 100%;
   }
   .in-place-text:focus-within {
-    --wash: var(--color-fill);
+    --wash: var(--wash-held);
   }
   .edit-mark {
     display: inline;
@@ -1214,7 +1226,7 @@
     padding: var(--spacing-hairline) calc(var(--spacing-hairline) * 3);
     border-radius: var(--radius-control);
     text-align: start;
-    background-color: var(--color-hover);
+    background-color: var(--wash-rest);
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
     transition: background-color var(--duration-fast) var(--ease-standard);
@@ -1223,14 +1235,14 @@
     margin-inline: 0.25em 0.1em;
   }
   .statement-word[aria-expanded="true"] {
-    background-color: var(--color-fill);
+    background-color: var(--wash-held);
   }
   @media (hover: hover) {
     .in-place-text:hover {
-      --wash: var(--color-fill);
+      --wash: var(--wash-held);
     }
     .statement-word:hover {
-      background-color: var(--color-fill);
+      background-color: var(--wash-held);
     }
   }
   /* Picks: the chosen one rounds into a circle and the rest step back; the row never moves. The

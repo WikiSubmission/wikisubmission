@@ -1061,6 +1061,26 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"music_covers": {
+                  Row: {
+                    "created_at": string,"id": string,"model": string,"note": string,"path": string,"subject": string,"track_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"model": string,"note"?: string,"path": string,"subject": string,"track_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"model"?: string,"note"?: string,"path"?: string,"subject"?: string,"track_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "music_covers_track_id_fkey"
+      columns: ["track_id"]
+isOneToOne: false
+      referencedRelation: "music_tracks"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"music_favorites": {
                   Row: {
                     "created_at": string,"track_id": string,"user_id": string
@@ -1087,6 +1107,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"music_genre_notes": {
+                  Row: {
+                    "created_at": string,"genre_id": string,"instructions": string,"passage": string,"seconds": number,"updated_at": string,"words": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"genre_id": string,"instructions"?: string,"passage"?: string,"seconds"?: number,"updated_at"?: string,"words"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"genre_id"?: string,"instructions"?: string,"passage"?: string,"seconds"?: number,"updated_at"?: string,"words"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "music_genre_notes_genre_id_fkey"
+      columns: ["genre_id"]
+isOneToOne: true
+      referencedRelation: "music_genres"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"music_genres": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"position": number,"slug": string,"updated_at": string
@@ -1100,6 +1140,142 @@ isOneToOne: false
                   }
                   Relationships: [
 
+                  ]
+                },"music_jobs": {
+                  Row: {
+                    "cost_usd": number,"created_at": string,"detail": string,"finished_at": string | null,"id": string,"kind": string,"note": string,"requested_by": string | null,"seconds": number,"section": number | null,"sound_id": string | null,"started_at": string | null,"status": string,"take_id": string | null,"takes": number,"track_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind": string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"section"?: number | null,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
+                  }
+                  Update: {
+                    "cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"section"?: number | null,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "music_jobs_sound_id_fkey"
+      columns: ["sound_id"]
+isOneToOne: false
+      referencedRelation: "music_sounds"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "music_jobs_take_id_fkey"
+      columns: ["take_id"]
+isOneToOne: false
+      referencedRelation: "music_takes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "music_jobs_track_id_fkey"
+      columns: ["track_id"]
+isOneToOne: false
+      referencedRelation: "music_tracks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"music_pieces": {
+                  Row: {
+                    "brief": string,"created_at": string,"created_by": string | null,"passage_from": string | null,"passage_to": string | null,"said": string,"score": Json | null,"seconds": number | null,"sound_id": string | null,"sung": boolean | null,"take_id": string | null,"titled": string | null,"track_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said": string,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said"?: string,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "music_pieces_passage_from_fkey"
+      columns: ["passage_from"]
+isOneToOne: false
+      referencedRelation: "quran_verses"
+      referencedColumns: ["verse_id"]
+    },{
+      foreignKeyName: "music_pieces_passage_to_fkey"
+      columns: ["passage_to"]
+isOneToOne: false
+      referencedRelation: "quran_verses"
+      referencedColumns: ["verse_id"]
+    },{
+      foreignKeyName: "music_pieces_sound_id_fkey"
+      columns: ["sound_id"]
+isOneToOne: false
+      referencedRelation: "music_sounds"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "music_pieces_take_fkey"
+      columns: ["take_id"]
+isOneToOne: false
+      referencedRelation: "music_takes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "music_pieces_track_id_fkey"
+      columns: ["track_id"]
+isOneToOne: true
+      referencedRelation: "music_tracks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"music_sounds": {
+                  Row: {
+                    "created_at": string,"description": string,"id": string,"inspiration": string,"look": string,"model_track": string | null,"name": string,"pattern": string,"refused": (string)[],"tempo_high": number,"tempo_low": number,"tone": string,"updated_at": string,"voice": string,"wanted": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string,"id"?: string,"inspiration"?: string,"look"?: string,"model_track"?: string | null,"name": string,"pattern"?: string,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"voice"?: string,"wanted"?: (string)[]
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string,"id"?: string,"inspiration"?: string,"look"?: string,"model_track"?: string | null,"name"?: string,"pattern"?: string,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"voice"?: string,"wanted"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "music_sounds_model_track_fkey"
+      columns: ["model_track"]
+isOneToOne: false
+      referencedRelation: "music_tracks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"music_studio": {
+                  Row: {
+                    "id": boolean,"monthly_covers": number,"monthly_dollars": number,"monthly_minutes": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"monthly_covers"?: number,"monthly_dollars"?: number,"monthly_minutes"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "id"?: boolean,"monthly_covers"?: number,"monthly_dollars"?: number,"monthly_minutes"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"music_takes": {
+                  Row: {
+                    "audio_path": string,"created_at": string,"from_take": string | null,"id": string,"let_go": boolean,"model": string,"note": string,"peaks": (number)[],"plan": NonNullable<Json>,"score": NonNullable<Json>,"seconds": number,"section": number | null,"song_id": string | null,"track_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audio_path": string,"created_at"?: string,"from_take"?: string | null,"id"?: string,"let_go"?: boolean,"model": string,"note"?: string,"peaks"?: (number)[],"plan": NonNullable<Json>,"score": NonNullable<Json>,"seconds": number,"section"?: number | null,"song_id"?: string | null,"track_id": string
+                  }
+                  Update: {
+                    "audio_path"?: string,"created_at"?: string,"from_take"?: string | null,"id"?: string,"let_go"?: boolean,"model"?: string,"note"?: string,"peaks"?: (number)[],"plan"?: NonNullable<Json>,"score"?: NonNullable<Json>,"seconds"?: number,"section"?: number | null,"song_id"?: string | null,"track_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "music_takes_from_take_fkey"
+      columns: ["from_take"]
+isOneToOne: false
+      referencedRelation: "music_takes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "music_takes_track_id_fkey"
+      columns: ["track_id"]
+isOneToOne: false
+      referencedRelation: "music_pieces"
+      referencedColumns: ["track_id"]
+    }
                   ]
                 },"music_track_artists": {
                   Row: {
@@ -2062,6 +2238,9 @@ isOneToOne: false
 "can_save_community":
 { Args: { "p_id": string,"p_patch": Json }; Returns: boolean
                            },
+"cancel_music_jobs":
+{ Args: { "p_track": string }; Returns: undefined
+                           },
 "cancel_writer_job":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -2071,6 +2250,31 @@ isOneToOne: false
 "claim_legacy_accounts":
 { Args: { "p_confirmed": boolean,"p_email": string,"p_user": string }; Returns: number
                            },
+"claim_music_job":
+{ Args: { "p_dollars": number,"p_stale_minutes"?: number,"p_width"?: number }; Returns: {
+              "cost_usd": number,
+"created_at": string,
+"detail": string,
+"finished_at": string | null,
+"id": string,
+"kind": string,
+"note": string,
+"requested_by": string | null,
+"seconds": number,
+"section": number | null,
+"sound_id": string | null,
+"started_at": string | null,
+"status": string,
+"take_id": string | null,
+"takes": number,
+"track_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "music_jobs"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "claim_notification_deliveries":
 { Args: { "p_size": number }; Returns: {
               "attempts": number,
@@ -2222,6 +2426,9 @@ isOneToOne: false
 "finish_ai_chat":
 { Args: { "p_refund": boolean,"p_request": string,"p_subject": string }; Returns: undefined
                            },
+"finish_music_job":
+{ Args: { "p_cost"?: number,"p_detail": string,"p_id": string,"p_made"?: Json,"p_seconds"?: number,"p_status": string }; Returns: boolean
+                           },
 "finish_notification_delivery":
 { Args: { "p_claimed_at": string,"p_delivery": string,"p_error"?: string,"p_outcome": string,"p_payload"?: Json,"p_retry_at"?: string }; Returns: boolean
                            },
@@ -2269,6 +2476,9 @@ isOneToOne: false
                            },
 "leave_contribution":
 { Args: { "p_concern": string,"p_scope"?: string }; Returns: undefined
+                           },
+"let_go_music_take":
+{ Args: { "p_gone": boolean,"p_take": string }; Returns: undefined
                            },
 "library_counts":
 { Args: { "p_query"?: string }; Returns: {
@@ -2321,6 +2531,9 @@ isOneToOne: false
 "log_contribution":
 { Args: { "p_concern": string,"p_kind": string,"p_note"?: string,"p_profile": string,"p_request"?: string,"p_scope": string }; Returns: undefined
                            },
+"make_music_live":
+{ Args: { "p_audio": string,"p_lyrics": string,"p_take": string,"p_track": string }; Returns: undefined
+                           },
 "meetup_tags_ok":
 { Args: { "p_tags": (string)[] }; Returns: boolean
                            },
@@ -2357,6 +2570,15 @@ isOneToOne: false
                            },
 "music_patch_check":
 { Args: { "p_fields": (string)[],"p_patch": Json }; Returns: undefined
+                           },
+"music_score_ok":
+{ Args: { "s": Json }; Returns: boolean
+                           },
+"music_score_seconds":
+{ Args: { "s": Json }; Returns: number
+                           },
+"music_studio_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_ai_allowance":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2547,6 +2769,9 @@ isOneToOne: false
 "remove_music_genre":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"remove_music_sound":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "remove_music_track":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -2606,6 +2831,12 @@ isOneToOne: false
                            },
 "request_library_hosting":
 { Args: { "p_revision": number,"p_work": string }; Returns: undefined
+                           },
+"request_music_job":
+{ Args: { "p_count"?: number,"p_kind": string,"p_note"?: string,"p_section"?: number,"p_take"?: string,"p_track": string }; Returns: undefined
+                           },
+"request_music_sound":
+{ Args: { "p_note"?: string,"p_sound": string }; Returns: undefined
                            },
 "request_writer_job":
 { Args: { "p_note"?: string,"p_target": string,"p_writer": string }; Returns: string
@@ -2678,6 +2909,18 @@ isOneToOne: false
                            },
 "save_music_genre":
 { Args: { "p_id": string,"p_patch": Json }; Returns: string
+                           },
+"save_music_genre_notes":
+{ Args: { "p_genre": string,"p_patch": Json }; Returns: undefined
+                           },
+"save_music_piece":
+{ Args: { "p_patch": Json,"p_track": string }; Returns: undefined
+                           },
+"save_music_sound":
+{ Args: { "p_id": string,"p_patch": Json }; Returns: string
+                           },
+"save_music_studio":
+{ Args: { "p_covers": number,"p_dollars": number,"p_minutes": number }; Returns: undefined
                            },
 "save_music_track":
 { Args: { "p_id": string,"p_patch": Json }; Returns: string
@@ -2855,6 +3098,9 @@ isOneToOne: false
                            },
 "sign_document":
 { Args: { "p_document": string,"p_mark": string,"p_signed_on": string,"p_version": string }; Returns: string
+                           },
+"start_music_track":
+{ Args: { "p_artist": string,"p_from"?: string,"p_said": string,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_takes"?: number,"p_title": string,"p_to"?: string }; Returns: string
                            },
 "submit_suggestion":
 { Args: { "p_body": string,"p_kind": string,"p_subject": string }; Returns: string

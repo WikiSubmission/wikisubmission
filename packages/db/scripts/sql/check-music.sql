@@ -45,9 +45,9 @@ begin
   end if;
 
   refused := false;
-  begin perform public.save_music_track(null, '{"title": "Nobody", "slug": "check-nobody"}');
+  begin perform public.save_music_track(null, '{"title": "Nobody", "slug": "check-nobody", "artists": []}');
   exception when raise_exception then refused := true; end;
-  if not refused then raise exception 'a track by no one was added'; end if;
+  if not refused then raise exception 'a track was credited to no one'; end if;
 
   track := public.save_music_track(null, json_build_object(
     'title', 'Check', 'slug', 'check-track', 'artists', json_build_array(second, lead),

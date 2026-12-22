@@ -29,13 +29,13 @@ import {
   FlowName,
   FlowPicture,
   FlowProgress,
-  FlowPublic,
   FlowText,
   type FlowWord,
   Making,
   namesOf,
   useFlow,
 } from "../../_frame/flow";
+import { PublicPage } from "../../_frame/public-page";
 import { RemoveRecord } from "../../_frame/remove-record";
 import {
   chooseTake,
@@ -155,7 +155,6 @@ export function TrackPage(props: TrackProps) {
   return (
     <Flow line={line} live={track.jobs.some(isLive)}>
       <FlowBody>
-        {track.live ? <FlowPublic href={trackHref(track.slug)} /> : null}
         <Head
           {...props}
           chosen={chosen}
@@ -183,16 +182,6 @@ export function TrackPage(props: TrackProps) {
           <OwnRecording track={track} />
         )}
         <Words track={track} chosen={chosen} />
-        <RemoveRecord
-          label="Remove track"
-          note={
-            track.live
-              ? "Listeners no longer hear it. This cannot be undone."
-              : "This cannot be undone."
-          }
-          remove={() => removeTrack(track.id)}
-          back={musicHome}
-        />
       </FlowBody>
     </Flow>
   );
@@ -345,7 +334,7 @@ function Head({
 }) {
   const { track } = props;
   const { piece } = track;
-  const { run, need, open, close } = useFlow();
+  const { editable, run, need, open, close } = useFlow();
   const [busy, setBusy] = useState(false);
   const gap = gapOf({
     studio: piece !== null,
@@ -383,6 +372,19 @@ function Head({
     setBusy(false);
     return kept;
   };
+  const remove = (
+    <RemoveRecord
+      label="Remove track"
+      note={
+        track.live
+          ? "Listeners no longer hear it. This cannot be undone."
+          : "This cannot be undone."
+      }
+      remove={() => removeTrack(track.id)}
+      back={musicHome}
+      size="large"
+    />
+  );
   return (
     <VStack spacing="lg">
       <FlowHead
@@ -407,7 +409,7 @@ function Head({
         }
         parts={wordsFor(props)}
         acts={
-          track.live ? (
+          !editable ? null : track.live ? (
             <>
               <Button
                 size="large"
@@ -420,6 +422,7 @@ function Head({
               >
                 Take down
               </Button>
+              {remove}
               <GlyphButton
                 aria-label="Featured"
                 title={track.featured ? "Featured" : "Feature"}
@@ -441,19 +444,22 @@ function Head({
               </GlyphButton>
             </>
           ) : (
-            <Button
-              size="large"
-              variant="primary"
-              disabled={busy || gap === "recording"}
-              onClick={() => {
-                if (gap) return need(gap);
-                void act(makeLive(track.id, chosen?.id ?? null), `${track.title} is live`, () =>
-                  setHeard(track.id, false),
-                );
-              }}
-            >
-              Make live
-            </Button>
+            <>
+              <Button
+                size="large"
+                variant="primary"
+                disabled={busy || gap === "recording"}
+                onClick={() => {
+                  if (gap) return need(gap);
+                  void act(makeLive(track.id, chosen?.id ?? null), `${track.title} is live`, () =>
+                    setHeard(track.id, false),
+                  );
+                }}
+              >
+                Make live
+              </Button>
+              {remove}
+            </>
           )
         }
       />
@@ -617,6 +623,7 @@ function Takes({
               onPart={editable && t.mends ? onPart : undefined}
               standing={heard ? "Listeners hear this take" : undefined}
             >
+              {heard ? <OpenTrack track={track} /> : null}
               {/* Listeners hear a live track's own take until another is used in its place. */}
               {editable && track.live && !heard ? (
                 <Button
@@ -694,6 +701,11 @@ function Failed({ track }: { track: TrackRecord }) {
   );
 }
 
+/** The way to the track as listeners have it, on the recording they hear. */
+function OpenTrack({ track }: { track: TrackRecord }) {
+  return <PublicPage href={trackHref(track.slug)} label="Open in music" />;
+}
+
 /** The recording someone brought, heard as listeners do, and the way to replace it. */
 function OwnRecording({ track }: { track: TrackRecord }) {
   const { editable, run, say } = useFlow();
@@ -750,6 +762,7 @@ function OwnRecording({ track }: { track: TrackRecord }) {
               note: "",
             }}
           >
+            {track.live ? <OpenTrack track={track} /> : null}
             {replace}
           </TakeWave>
         ) : (

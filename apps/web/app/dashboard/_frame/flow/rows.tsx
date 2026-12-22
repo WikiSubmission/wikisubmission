@@ -17,30 +17,45 @@ export interface FlowRowProps {
   duration?: number | null | undefined;
 }
 
+/** A row's picture, which plays its recording where it has one. */
+export function FlowPlay({
+  title,
+  recording,
+  children,
+}: {
+  title: string;
+  recording: Recording | null;
+  children: ReactNode;
+}) {
+  const { on, toggle } = useRecording(recording);
+  if (!recording) return <span className="m-xs shrink-0">{children}</span>;
+  return (
+    <button
+      type="button"
+      aria-label={on ? `Pause ${title}` : `Play ${title}`}
+      onClick={toggle}
+      data-on={on || undefined}
+      className={cn("flow-play relative m-xs shrink-0 rounded-control", focusRing)}
+    >
+      {children}
+      <span aria-hidden className="flow-play-glyph rounded-control">
+        {on ? <PauseGlyph /> : <PlayGlyph />}
+      </span>
+    </button>
+  );
+}
+
 /**
  * A thing of the section in a list: press its picture to hear it and the rest of the row to open
  * it, so a list is listened through without leaving it.
  */
 export function FlowRow({ picture, title, note, href, recording, duration }: FlowRowProps) {
-  const { on, at, toggle } = useRecording(recording ?? null);
+  const { on, at } = useRecording(recording ?? null);
   return (
     <li className="hover-wash flex min-w-0 items-center gap-sm rounded-control pe-sm">
-      {recording ? (
-        <button
-          type="button"
-          aria-label={on ? `Pause ${title}` : `Play ${title}`}
-          onClick={toggle}
-          data-on={on || undefined}
-          className={cn("flow-play relative m-xs shrink-0 rounded-control", focusRing)}
-        >
-          {picture}
-          <span aria-hidden className="flow-play-glyph rounded-control">
-            {on ? <PauseGlyph /> : <PlayGlyph />}
-          </span>
-        </button>
-      ) : (
-        <span className="m-xs shrink-0">{picture}</span>
-      )}
+      <FlowPlay title={title} recording={recording ?? null}>
+        {picture}
+      </FlowPlay>
       <LinkElement
         href={href}
         className={cn(

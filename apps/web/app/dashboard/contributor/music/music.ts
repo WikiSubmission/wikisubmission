@@ -22,7 +22,7 @@ export interface Settings {
   seconds: number | null;
   takes: number;
 }
-/** Where a new track starts: as long as it needs, and two takes, so there are two to choose between. */
+/** Where a new track starts: as long as it needs, and one take, since every take is paid for. */
 export const FRESH: Settings = {
   title: "",
   sung: true,
@@ -30,7 +30,7 @@ export const FRESH: Settings = {
   sample: null,
   words: "",
   seconds: null,
-  takes: 2,
+  takes: 1,
 };
 
 /** What a voice is called: "Low baritone" of "Low baritone: weathered, close"; null where it has no name. */

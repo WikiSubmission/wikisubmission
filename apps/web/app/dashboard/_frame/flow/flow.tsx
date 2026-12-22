@@ -1,12 +1,10 @@
 "use client";
 
 import {
-  ArrowOutGlyph,
   Chip,
   cn,
   EditGlyph,
   focusRing,
-  GlyphLink,
   HStack,
   InPlaceText,
   Line,
@@ -35,7 +33,7 @@ import { tried } from "../../../../lib/dashboard/refusals";
 import { useEditAccess } from "../edit-access";
 import { useDashboardPath } from "../frame";
 import { Poll } from "../poll";
-import { TrailAside, useRecordCrumb } from "../tool-panel";
+import { useRecordCrumb } from "../tool-panel";
 import { RecordingProvider } from "./recording";
 import { answersOf, wordOf } from "./words";
 
@@ -363,15 +361,12 @@ export function FlowText({
   save,
   placeholder,
   font = "body",
-  children,
 }: {
   title: string;
   value: string;
   save: (value: string) => Save;
   placeholder?: string;
   font?: "body" | "reading";
-  /** What follows from the words, beneath them. */
-  children?: ReactNode;
 }) {
   const { editable, say } = useFlow();
   if (!editable && !value) return null;
@@ -395,7 +390,6 @@ export function FlowText({
           }
         />
       </VStack>
-      {children}
     </FlowPart>
   );
 }
@@ -442,12 +436,22 @@ export function FlowPicture({
 }
 
 /** One part of a page beneath its head, under a heading. */
-export function FlowPart({ title, children }: { title: string; children: ReactNode }) {
+export function FlowPart({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  /** Its Add, over what it holds, so a part that grows never pushes it down. */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <VStack as="section" spacing="md" className="min-w-0" aria-label={title}>
       <Text as="h2" font="heading">
         {title}
       </Text>
+      {action ? <HStack spacing="sm">{action}</HStack> : null}
       {children}
     </VStack>
   );
@@ -466,43 +470,25 @@ export function FlowHead({
   picture: ReactNode;
   name: ReactNode;
   parts: ReadonlyArray<string | FlowWord>;
-  /** The one act that leads, then one more at most; nothing where there is none. */
+  /**
+   * Everything done to the whole of it, the act that leads first and its removal beside it, since
+   * what stands beneath grows. Each says for itself who sees it.
+   */
   acts?: ReactNode;
 }) {
-  const { editable } = useFlow();
   return (
     <header className="flow-head">
       <div className="flow-picture min-w-0">{picture}</div>
       <VStack spacing="md" className="min-w-0">
         {name}
         <FlowWords parts={parts} />
-        {editable && acts ? (
-          <HStack spacing="sm" wrap>
+        {acts ? (
+          <HStack spacing="sm" wrap className="empty:hidden">
             {acts}
           </HStack>
         ) : null}
       </VStack>
     </header>
-  );
-}
-
-/**
- * The way to the thing's page on the site, at the trailing end of the row above it, so the acts
- * under its sentence are only those that change it: two at most, the leading one first.
- */
-export function FlowPublic({ href }: { href: string }) {
-  return (
-    <TrailAside>
-      <GlyphLink
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Public page"
-        title="Public page"
-      >
-        <ArrowOutGlyph aria-hidden />
-      </GlyphLink>
-    </TrailAside>
   );
 }
 

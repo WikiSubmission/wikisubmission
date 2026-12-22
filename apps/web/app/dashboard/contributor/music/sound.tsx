@@ -5,16 +5,22 @@ import {
   ButtonLink,
   Card,
   Chip,
+  EllipsisGlyph,
+  GlyphButton,
   HStack,
+  InPlaceText,
+  Menu,
+  Option,
+  OptionList,
   otherGeometry,
-  PauseGlyph,
-  PlayGlyph,
   ShuffleGlyph,
   Text,
-  VStack,
+  ThinkingStar,
   Waveform,
 } from "@ws/ui";
 import { useOptimistic, useRef, useState, useTransition } from "react";
+import { tried } from "../../../../lib/dashboard/refusals";
+import { EditOnly } from "../../_frame/edit-access";
 import {
   Flow,
   FlowBody,
@@ -22,12 +28,13 @@ import {
   FlowName,
   FlowPart,
   FlowPicture,
+  FlowPlay,
   FlowProgress,
+  FlowRows,
   FlowText,
   type FlowWord,
   Making,
   useFlow,
-  useRecording,
 } from "../../_frame/flow";
 import { RemoveRecord } from "../../_frame/remove-record";
 import {
@@ -107,9 +114,22 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
               : []),
           ]}
           acts={
-            <ButtonLink href={trackIn(sound.id)} size="large" variant="primary">
-              Make a track
-            </ButtonLink>
+            <>
+              <EditOnly>
+                <ButtonLink href={trackIn(sound.id)} size="large" variant="primary">
+                  Make a track
+                </ButtonLink>
+              </EditOnly>
+              {tracks.length ? null : (
+                <RemoveRecord
+                  label="Remove sound"
+                  note="Its samples go with it. This cannot be undone."
+                  remove={() => removeSound(sound.id)}
+                  back={musicHome}
+                  size="large"
+                />
+              )}
+            </>
           }
         />
         <Samples sound={sound} month={month} />
@@ -131,14 +151,7 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
           save={set("refused")}
           placeholder="What would spoil it, a line each"
         />
-        <FlowText
-          title="Who sings it"
-          value={sound.voices.join("\n")}
-          save={set("voices")}
-          placeholder="Voices its tracks take turns with, a line each, such as Low baritone: weathered, close"
-        >
-          <Voices sound={sound} />
-        </FlowText>
+        <Voices sound={sound} />
         <FlowText
           title="How its covers look"
           value={sound.look}
@@ -146,14 +159,6 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
           placeholder="Their colors, light and materials"
         />
         <TrackRows title="Made in it" tracks={tracks} />
-        {tracks.length ? null : (
-          <RemoveRecord
-            label="Remove sound"
-            note="Its samples go with it. This cannot be undone."
-            remove={() => removeSound(sound.id)}
-            back={musicHome}
-          />
-        )}
       </FlowBody>
     </Flow>
   );
@@ -202,7 +207,7 @@ function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
   };
   if (!editable && !samples.length) return null;
   return (
-    <FlowPart title="Samples">
+    <FlowPart title="Samples" action={editable ? <BringRecording sound={sound.id} /> : undefined}>
       {making && stages ? (
         <FlowProgress
           title={stages.title ?? making}
@@ -260,61 +265,129 @@ function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
           </TakeWave>
         );
       })}
-      {editable ? <BringRecording sound={sound.id} /> : null}
     </FlowPart>
   );
 }
 
-/** Each voice, sung by the model in the same few words once it is asked for, so they can be told apart. */
+/**
+ * Who sings it: a voice a row, worded where it stands, heard by its picture once the model has sung
+ * a few words in it, and taken off or added on its own. Its tracks take turns with them.
+ */
 function Voices({ sound }: { sound: SoundRecord }) {
-  const { editable } = useFlow();
-  // A sound not written yet has nothing for a voice to sing over.
-  if (!sound.wanted.length || !(editable || sound.sung.some((v) => v.plays))) return null;
+  const { editable, ask } = useFlow();
+  if (!editable && !sound.sung.length) return null;
+  const add = () =>
+    ask({
+      key: "voice",
+      text: "Add voice",
+      ask: { prompt: "What voice? Low baritone: weathered, close" },
+      save: (said) => setSound(sound.id, "voices", [...sound.voices, said].join("\n")),
+    });
   return (
-    <VStack spacing="xs" width="reading">
-      {sound.sung.map((v) => (
-        <Voice key={v.voice} sound={sound} voice={v} />
-      ))}
-    </VStack>
+    <FlowPart title="Who sings it" action={editable ? <Chip onClick={add}>Add voice</Chip> : null}>
+      {sound.sung.length ? (
+        <FlowRows>
+          {sound.sung.map((v) => (
+            <Voice key={v.voice} sound={sound} voice={v} />
+          ))}
+        </FlowRows>
+      ) : null}
+    </FlowPart>
   );
 }
 
 function Voice({ sound, voice }: { sound: SoundRecord; voice: SoundRecord["sung"][number] }) {
-  const { editable, run } = useFlow();
-  const { on, toggle } = useRecording(voice.plays);
+  const { editable, run, say } = useFlow();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
   const jobs = sound.jobs.filter((j) => j.kind === "voice" && j.note === voice.voice);
   const live = jobs.find(isLive);
   const failed = failedOf(jobs);
+  const trouble = failed
+    ? failed.detail || "It was not made."
+    : live && sound.stalled
+      ? "The studio may not be running."
+      : null;
+  const keep = (voices: readonly string[]) => setSound(sound.id, "voices", voices.join("\n"));
+  const hear = () => void run(hearVoice(sound.id, voice.voice));
+  // A sound not written yet has nothing for a voice to sing over.
+  const sings = sound.wanted.length > 0 && !live;
+  const choose = (act: () => void) => () => {
+    setOpen(false);
+    act();
+  };
   return (
-    <HStack spacing="sm" className="min-h-hit">
+    <li className="flex min-w-0 items-center gap-sm py-xs">
+      <FlowPlay title={voice.name} recording={voice.plays}>
+        <Artwork seed={voice.voice} />
+      </FlowPlay>
       <div className="min-w-0 flex-1">
-        <Text>{voice.name}</Text>
-        {failed ? (
-          <Text font="subhead" color="danger">
-            {failed.detail || "It was not made."}
+        <InPlaceText
+          label={voice.name}
+          value={voice.voice}
+          font="body"
+          onSave={
+            editable
+              ? async (next) => {
+                  const why = await tried(
+                    keep(sound.voices.map((v) => (v === voice.voice ? next : v))),
+                  );
+                  if (why) say(why, "danger");
+                  return why;
+                }
+              : undefined
+          }
+        />
+        {trouble ? (
+          <Text font="subhead" color={failed ? "danger" : "tertiary"} className="mt-xs">
+            {trouble}
           </Text>
         ) : null}
       </div>
-      {live ? (
-        <Text font="subhead" color="tertiary">
-          {isRunning(live)
-            ? "Being sung"
-            : sound.stalled
-              ? "The studio may not be running"
-              : "Waiting to be sung"}
-        </Text>
+      {/* The wait stands where it was asked for, so the row keeps its height. */}
+      {live && !sound.stalled ? <ThinkingStar label={`Singing ${voice.name}`} /> : null}
+      {editable && sings && !voice.plays ? (
+        <Chip onClick={hear}>{failed ? "Try again" : "Hear it"}</Chip>
       ) : null}
-      {voice.plays ? (
-        <Chip icon={on ? <PauseGlyph /> : <PlayGlyph />} onClick={toggle}>
-          {on ? "Pause" : "Play"}
-        </Chip>
+      {editable ? (
+        <>
+          <span ref={anchor} className="inline-flex shrink-0">
+            <GlyphButton
+              aria-label={`More for ${voice.name}`}
+              title="More"
+              aria-haspopup="menu"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <EllipsisGlyph />
+            </GlyphButton>
+          </span>
+          <Menu
+            anchor={anchor}
+            open={open}
+            onClose={() => setOpen(false)}
+            trailing
+            aria-label={voice.name}
+          >
+            <OptionList>
+              {sings && voice.plays ? <Option title="Sing again" onClick={choose(hear)} /> : null}
+              <Option
+                title="Remove voice"
+                destructive
+                onClick={choose(
+                  () =>
+                    void run(
+                      keep(sound.voices.filter((v) => v !== voice.voice)),
+                      `${voice.name} is removed`,
+                      () => keep(sound.voices),
+                    ),
+                )}
+              />
+            </OptionList>
+          </Menu>
+        </>
       ) : null}
-      {editable && !live ? (
-        <Chip onClick={() => void run(hearVoice(sound.id, voice.voice))}>
-          {failed ? "Try again" : voice.plays ? "Sing again" : "Hear it"}
-        </Chip>
-      ) : null}
-    </HStack>
+    </li>
   );
 }
 

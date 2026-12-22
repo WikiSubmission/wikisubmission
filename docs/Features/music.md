@@ -198,7 +198,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 
 - **Music's page** opens on what the month has made and spent (minutes, covers, and what
   Claude cost against its limit, which an admin sets there), and the way to the genres and artists. A track removed
-  still counts, since it was paid for. Then the Line, named Prompt. A verse, a moment or a feeling typed there becomes a track;
+  still counts, since it was paid for. Then Add recording, the way most tracks begin: a finished file, chosen or dropped, becomes a track and
+  opens its page. Beneath it the Line, named Prompt and marked Experimental. A verse, a moment or a feeling typed there becomes a track;
   a line each makes several, at most twenty. Verses are read from the words and said back
   beneath as they are typed. It is made in Freestyle, which is the line and nothing beside it, unless a
   sound is pressed; a sound named in the line is only words. A sound plays its sample as it is pressed,
@@ -206,9 +207,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   sound asks what it should remind the team of and opens it. Once there is a line or a tile is pressed, how it is made opens
   beneath: Title, Voice (Vocals or Instrumental), Words, Minutes and Takes. The prompt
   leads: it says what the track is, and a title only names it. A title left empty is written from
-  the prompt, and so are words; words typed are sung exactly. It starts at vocals, Auto and two
-  takes, and at instrumental where the line says so or is verses. Words alone are enough
-  to make a track; a title alone is not. Add recording brings a finished file and opens its track. What is
+  the prompt, and so are words; words typed are sung exactly. It starts at vocals, Auto and one
+  take, and at instrumental where the line says so or is verses. Words alone are enough
+  to make a track; a title alone is not. What is
   typed also finds a live track by name. Beneath: In the making, where a bin on a
   cover removes that track once it is confirmed, and Live.
 - **A track's page** says the track as a sentence: who it is by, its sound, its verses, whether it
@@ -221,8 +222,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   line for anything else to change; it makes new takes beside it. Where only the words changed, line
   for line, the same score is recorded with them and nothing is written again. While something is
   made the page says which step it is at, for how long, and with what. The cover opens the covers drawn, a plain one, Add
-  picture and, in the Line, another. Words and Remove track follow.
-- **Make live** copies the chosen take to the public bucket. A live track has Take down and a star
+  picture and, in the Line, another. Words follow. Open in music stands on the recording listeners hear.
+- **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
   for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take.
 - **A sound's page** trains it by ear. Its samples, half a minute each, stand first, the newest at the
@@ -232,9 +233,10 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   samples; nothing said records two more of it as it is. Add our own recording gives it a recording of
   ours, at most ten minutes, which is kept, and the sound is written from what is heard in it. It must
   be music we own. Its cover is a drawing, and pressing it draws another at random. Beneath are its traits in words, which can be set by hand: how it sounds, what is
-  always and never heard, who sings it, a line a voice ("Low baritone: weathered, close"), and how its
-  covers look. Hear it, beside a voice, has the model sing two lines in it, the same for every voice; no
-  one's own voice is used. A voice worded anew is heard anew.
+  always and never heard, and how its covers look. Who sings it is a row a voice ("Low baritone:
+  weathered, close"), each worded where it stands, removed from its menu or added with Add voice. Hear
+  it has the model sing two lines in it, the same for every voice; no one's own voice is used. Its
+  picture then plays it, and Sing again asks for another. A voice worded anew is heard anew.
 - **An artist's** and **a genre's page** hold their name, their place among the others, their words
   and their tracks. A genre says how its music is written, and whether it is sung or from verses.
 
@@ -334,6 +336,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: The owner made Add recording the default way to a new track and the prompt an
+  experiment, since most of ElevenLabs' credits are for other work. A prompt now makes one take
+  unless more are asked for; before, two.
 - 2026-12-22: A sound keeps several samples and has several voices, and its tracks take turns with
   them, at the owner's request: tracks under one sound came out near identical. Samples are each asked
   for in other words, a new score is told what the sound's other tracks are, and a track follows its

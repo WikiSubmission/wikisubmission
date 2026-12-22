@@ -9,7 +9,6 @@ import {
   FlowHead,
   FlowName,
   FlowPicture,
-  FlowPublic,
   FlowText,
   type FlowWord,
   moved,
@@ -17,6 +16,7 @@ import {
   placeOf,
   useFlow,
 } from "../../_frame/flow";
+import { PublicPage } from "../../_frame/public-page";
 import { RemoveRecord } from "../../_frame/remove-record";
 import { removeArtist, reorder, setArtist, setArtistPicture } from "./actions";
 import { musicHome } from "./links";
@@ -55,7 +55,6 @@ export function ArtistPage({
   return (
     <Flow>
       <FlowBody>
-        {tracks.some((t) => t.live) ? <FlowPublic href={artistHref(artist.slug)} /> : null}
         <FlowHead
           picture={<Portrait artist={artist} />}
           name={
@@ -70,6 +69,22 @@ export function ArtistPage({
               ? [placeWord("artists", order, artist.id), ` of ${order.length} artists.`]
               : ["The only artist."]
           }
+          acts={
+            <>
+              {tracks.some((t) => t.live) ? (
+                <PublicPage size="large" href={artistHref(artist.slug)} label="Open in music" />
+              ) : null}
+              {tracks.length ? null : (
+                <RemoveRecord
+                  label="Remove artist"
+                  note="This cannot be undone."
+                  remove={() => removeArtist(artist.id)}
+                  back={musicHome}
+                  size="large"
+                />
+              )}
+            </>
+          }
         />
         <FlowText
           title="About"
@@ -78,14 +93,6 @@ export function ArtistPage({
           placeholder="A few words about them"
         />
         <TrackRows title="Tracks" tracks={tracks} />
-        {tracks.length ? null : (
-          <RemoveRecord
-            label="Remove artist"
-            note="This cannot be undone."
-            remove={() => removeArtist(artist.id)}
-            back={musicHome}
-          />
-        )}
       </FlowBody>
     </Flow>
   );

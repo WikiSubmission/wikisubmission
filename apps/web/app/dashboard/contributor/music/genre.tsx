@@ -2,15 +2,8 @@
 
 import { Artwork, clock } from "@ws/ui";
 import { genreHref } from "../../../../lib/music";
-import {
-  Flow,
-  FlowBody,
-  FlowHead,
-  FlowName,
-  FlowPublic,
-  FlowText,
-  type FlowWord,
-} from "../../_frame/flow";
+import { Flow, FlowBody, FlowHead, FlowName, FlowText, type FlowWord } from "../../_frame/flow";
+import { PublicPage } from "../../_frame/public-page";
 import { RemoveRecord } from "../../_frame/remove-record";
 import { removeGenre, setGenre } from "./actions";
 import { placeWord } from "./artist";
@@ -59,7 +52,6 @@ export function GenrePage({
   return (
     <Flow>
       <FlowBody>
-        {tracks.some((t) => t.live) ? <FlowPublic href={genreHref(genre.slug)} /> : null}
         <FlowHead
           picture={<Artwork seed={genre.id} size="fill" />}
           name={<FlowName label="Name" value={genre.name} save={set("name")} />}
@@ -84,6 +76,24 @@ export function GenrePage({
                 ]
               : []),
           ]}
+          acts={
+            <>
+              {tracks.some((t) => t.live) ? (
+                <PublicPage size="large" href={genreHref(genre.slug)} label="Open in music" />
+              ) : null}
+              <RemoveRecord
+                label="Remove genre"
+                note={
+                  tracks.length
+                    ? "Its tracks stay, filed under none. This cannot be undone."
+                    : "This cannot be undone."
+                }
+                remove={() => removeGenre(genre.id)}
+                back={musicHome}
+                size="large"
+              />
+            </>
+          }
         />
         <FlowText
           title="How it is written"
@@ -92,16 +102,6 @@ export function GenrePage({
           placeholder="What it is for and how its music is written. Until this is said, nothing is made in it."
         />
         <TrackRows title="Tracks" tracks={tracks} />
-        <RemoveRecord
-          label="Remove genre"
-          note={
-            tracks.length
-              ? "Its tracks stay, filed under none. This cannot be undone."
-              : "This cannot be undone."
-          }
-          remove={() => removeGenre(genre.id)}
-          back={musicHome}
-        />
       </FlowBody>
     </Flow>
   );

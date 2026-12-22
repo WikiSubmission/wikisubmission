@@ -4,15 +4,20 @@ import {
   Artwork,
   Avatar,
   Button,
+  Card,
   ChipLink,
+  cn,
   GlyphButton,
   HStack,
   Line,
   MediaTile,
   PickAdd,
+  Pill,
   Shelf,
+  Text,
   TrashGlyph,
   Unfold,
+  VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
@@ -56,7 +61,7 @@ interface HomeProps {
 }
 
 /**
- * Music: say what a track should be, or add a recording, and see it made; beneath, what is not
+ * Music: add a recording, or say what a track should be and see it made; beneath, what is not
  * live yet and everything that is. What is typed also finds a live track, so there is no search
  * beside the Line.
  */
@@ -145,7 +150,10 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
         ]}
       />
       {editable ? (
-        <MakeLine draft={draft} setDraft={setDraft} sounds={sounds} first={sound} />
+        <VStack spacing="md">
+          <AddRecording />
+          <MakeLine draft={draft} setDraft={setDraft} sounds={sounds} first={sound} />
+        </VStack>
       ) : null}
       {open.length ? (
         <FlowPart title="In the making">
@@ -206,7 +214,94 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
   );
 }
 
-/** The Line at Music's head: a track a line, in a sound chosen by its drawing, or a recording. */
+/**
+ * The way most tracks begin: a finished recording, chosen or dropped here, which becomes a track
+ * and opens on its page.
+ */
+function AddRecording() {
+  const { run, say } = useFlow();
+  const router = useRouter();
+  const file = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
+
+  /** A recording brought: its track is made, the file sent to its folder, then its page opened. */
+  const bring = async (brought: File) => {
+    const why = refusal(brought, RECORDINGS);
+    if (why) return say(why, "danger");
+    setBusy(true);
+    const kept = await run(
+      (async () => {
+        const seconds = await recordingLength(brought).catch(() => null);
+        if (!seconds) return "This recording could not be read.";
+        const track = await addTrack(brought.name.replace(/\.[^.]+$/u, "").replace(/_+/gu, " "));
+        if ("error" in track) return track.error;
+        const sent = await sendFile(`tracks/${track.id}`, brought, RECORDINGS);
+        const failed =
+          "error" in sent ? sent.error : await setTrackFile(track.id, sent.path, seconds);
+        if (failed) {
+          // A track with nothing to hear would stand in the shelf for no reason.
+          await removeTrack(track.id);
+          return failed;
+        }
+        router.push(trackPage(track.id));
+        return null;
+      })(),
+    );
+    if (!kept) setBusy(false);
+  };
+
+  return (
+    <Card
+      className={cn("rounded-sheet p-sheet-margin", over && "outline-2 outline-accent")}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const brought = e.dataTransfer.files[0];
+        if (brought && !busy) void bring(brought);
+      }}
+    >
+      <HStack spacing="md" wrap>
+        <VStack className="min-w-0 flex-1">
+          <Text as="h2" font="heading">
+            New track
+          </Text>
+          <Text font="subhead" color="tertiary">
+            MP3, M4A or AAC, at most 50 MB. Choose one or drop it here.
+          </Text>
+        </VStack>
+        <Button
+          size="large"
+          variant="primary"
+          disabled={busy}
+          onClick={() => file.current?.click()}
+        >
+          {busy ? "Adding" : "Add recording"}
+        </Button>
+      </HStack>
+      <input
+        ref={file}
+        type="file"
+        hidden
+        accept={accepting(RECORDINGS)}
+        onChange={(e) => {
+          const brought = e.target.files?.[0];
+          e.target.value = "";
+          if (brought) void bring(brought);
+        }}
+      />
+    </Card>
+  );
+}
+
+/** The Line that has the AI make a track, a line each, in a sound chosen by its drawing. */
 function MakeLine({
   draft,
   setDraft,
@@ -234,7 +329,6 @@ function MakeLine({
   };
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
-  const file = useRef<HTMLInputElement>(null);
   // Sent here from a sound's page to say what the track should be.
   useEffect(() => {
     if (first) field.current?.focus();
@@ -271,38 +365,18 @@ function MakeLine({
     );
   };
 
-  /** A recording brought: its track is made, the file sent to its folder, then its page opened. */
-  const bring = async (brought: File) => {
-    const why = refusal(brought, RECORDINGS);
-    if (why) return say(why, "danger");
-    setBusy(true);
-    const kept = await run(
-      (async () => {
-        const seconds = await recordingLength(brought).catch(() => null);
-        if (!seconds) return "This recording could not be read.";
-        const track = await addTrack(brought.name.replace(/\.[^.]+$/u, "").replace(/_+/gu, " "));
-        if ("error" in track) return track.error;
-        const sent = await sendFile(`tracks/${track.id}`, brought, RECORDINGS);
-        const failed =
-          "error" in sent ? sent.error : await setTrackFile(track.id, sent.path, seconds);
-        if (failed) {
-          // A track with nothing to hear would stand in the shelf for no reason.
-          await removeTrack(track.id);
-          return failed;
-        }
-        router.push(trackPage(track.id));
-        return null;
-      })(),
-    );
-    if (!kept) setBusy(false);
-  };
-
   const chosen = sounds.find((s) => s.id === sound);
   const heard = draft.trim() ? heardAs(draft) : "";
   return (
     <Line
       label={adding ? "What the new sound should remind you of" : "What the track should be"}
-      name={adding ? "New sound" : "Prompt"}
+      name={
+        <>
+          {adding ? "New sound" : "Prompt"}
+          <Pill size="small">Experimental</Pill>
+        </>
+      }
+      leads={false}
       placeholder={
         adding
           ? "What should the new sound remind you of?"
@@ -330,24 +404,6 @@ function MakeLine({
             {chosen ? <ChipLink href={soundPage(chosen.id)}>Train sound</ChipLink> : null}
           </HStack>
         ) : null
-      }
-      accessory={
-        <>
-          <Button disabled={busy} onClick={() => file.current?.click()}>
-            Add recording
-          </Button>
-          <input
-            ref={file}
-            type="file"
-            hidden
-            accept={accepting(RECORDINGS)}
-            onChange={(e) => {
-              const brought = e.target.files?.[0];
-              e.target.value = "";
-              if (brought) void bring(brought);
-            }}
-          />
-        </>
       }
     >
       <SoundPicks

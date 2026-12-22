@@ -28,11 +28,12 @@ import { runTool, TOOLS } from "./tools.ts";
 import { Writer } from "./writer.ts";
 
 /**
- * An overview is a few sentences above search results; a chat is a conversation; a figure, a
- * theme, a sura and a document are the account at the top of a figure's, a theme's, a sura's or
- * an appendix's page, written once and kept, so they read as a chat does.
+ * An overview is a few sentences above search results; a chat is a conversation; a topic, a
+ * sura and a document are the account at the top of a topic's, a sura's or an appendix's page,
+ * written once and kept, so they read as a chat does. A theme and a figure are topics: their
+ * rows keep a kind, and the account is written one way.
  */
-export type Mode = "overview" | "chat" | "figure" | "theme" | "topic" | "sura" | "document";
+export type Mode = "overview" | "chat" | "topic" | "sura" | "document";
 
 /** How hard a model thinks before it answers, where it thinks at all. */
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
@@ -40,7 +41,7 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 /**
  * The model for a use. Overviews and a chat with Fast on (the default) take Haiku, the quick and
  * inexpensive model, which carries nearly all the traffic; a reader who turns Fast off gets
- * Sonnet, which reads more before it answers. A figure's account takes the chat's model.
+ * Sonnet, which reads more before it answers. A topic's account takes the chat's model.
  */
 /**
  * Whether a reply ends on a question to the reader. Its last line of prose decides: closing
@@ -70,8 +71,6 @@ export const modelFor = (mode: Mode, deep: boolean) =>
 const MAX_TOKENS: Record<Mode, number> = {
   overview: 700,
   chat: 12000,
-  figure: 12000,
-  theme: 12000,
   topic: 12000,
   sura: 16000,
   document: 16000,
@@ -84,8 +83,6 @@ const THINKING_OVERVIEW_TOKENS = 6000;
 const PASSAGES: Record<Mode, number> = {
   overview: 8,
   chat: 10,
-  figure: 12,
-  theme: 12,
   topic: 12,
   sura: 10,
   document: 10,
@@ -94,8 +91,6 @@ const PASSAGES: Record<Mode, number> = {
 const POSITIONS: Record<Mode, number> = {
   overview: 3,
   chat: 6,
-  figure: 6,
-  theme: 6,
   topic: 6,
   sura: 4,
   document: 4,
@@ -132,8 +127,6 @@ const FAST = { rounds: 2, effort: "low" as Effort };
 const ANSWER_MS: Record<Mode, number> = {
   overview: 120_000,
   chat: 120_000,
-  figure: 240_000,
-  theme: 240_000,
   topic: 240_000,
   sura: 480_000,
   document: 480_000,

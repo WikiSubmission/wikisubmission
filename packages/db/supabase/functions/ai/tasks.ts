@@ -252,25 +252,25 @@ export function misquoted(text: string, verseOf: (key: string) => string | undef
   return wrong;
 }
 
-/** What each kind of page asks of the model, and in which mode. */
+/**
+ * What a topic's page asks of the model, by the kind its row keeps. Every one is a topic and is
+ * written one way; the kind only words the question, since a prophet's page asks who he was.
+ */
 export const KINDS = {
   figure: {
-    mode: "figure",
     question: (name: string) => `Who was ${name}, and what does the Quran tell of him?`,
   },
   theme: {
-    mode: "theme",
     question: (name: string) => `What does the Quran teach about ${name.toLowerCase()}?`,
   },
   topic: {
-    mode: "topic",
     question: (name: string) => `What is taught about ${name}?`,
   },
 } as const;
 type Kind = keyof typeof KINDS;
 
 /**
- * A theme's or a figure's account (`quran_overviews`), written by the backend ahead of any visit:
+ * A topic's account (`quran_overviews`), written by the backend ahead of any visit:
  * the library run asks for each that a theme or a figure still lacks (`library/accounts.ts`), and
  * the pages only read the rows. Written like a chat answer (the library searched by the subject's
  * own words, the model free to search again and read verses), cleaned (`asAccount`), and kept only
@@ -283,7 +283,8 @@ export async function writeAccountAhead(
   signal: AbortSignal,
   onUsage?: (spent: Spent) => void,
 ): Promise<AiAnswer> {
-  const { mode, question } = KINDS[kind];
+  const { question } = KINDS[kind];
+  const mode = "topic" as const;
   // The name is what the word half of the search looks for; the question would ask it to find
   // every word of the sentence built around the name.
   const written = await answerFromLibrary(question(name), mode, signal, [], {

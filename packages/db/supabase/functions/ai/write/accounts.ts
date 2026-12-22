@@ -112,7 +112,7 @@ async function targets(db: Db): Promise<Target[]> {
       kind,
       name,
       label: name,
-      mode: kind,
+      mode: "topic" as const,
       question: KINDS[kind].question(name),
       words: name,
     })),

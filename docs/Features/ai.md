@@ -98,10 +98,12 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   counted, and a page left with no draft is written again, three times at most in a run. A
   quotation a footnote follows is left alone, since its words may be the work's, and the
   library's own run does not make this check. An opening note about the research and a heading
-  at its head are dropped (`asAccount`). The three prompts have the page teach: an opening that
-  ends on the subject's question, then sections that each set their verses before the reader,
-  ask the one question they raise and answer it, with nothing held back since nobody can
-  answer a page. `pnpm db ai:write accounts --fresh` writes every page again and leaves SQL
+  at its head are dropped (`asAccount`). Every topic's page is written from the one `topic` prompt, whatever kind its row keeps (a
+  theme and a figure are topics; the kind only words the question asked, since a prophet's
+  page asks who he was). The prompt has the page teach from the verses' own words, with who
+  is speaking and to whom where it matters, and keeps the sections from following one
+  pattern: a question is asked only where the verses themselves give a reader pause, twice
+  a page at most, and no paragraph ends on one. Headings are in sentence case. `pnpm db ai:write accounts --fresh` writes every page again and leaves SQL
   that passes over a page a person corrected since it was written, by the change log. Only a missing row is filled, so an editor's
   correction stands. No page and no reader's request writes one.
 - **The introduction's and an appendix's overview** (kind `document`) are written ahead by
@@ -453,7 +455,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   account reads its own alone; only the service writes them; removing a chat or closing the
   account removes its messages. `pnpm db check ai-chats` proves it.
 - `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`, `work`,
-  `positions`, `voice`, `lesson`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
+  `positions`, `voice`, `lesson`, `overview`, `topic`, `sura`, `document`, and the Daily reading
   writer's `today-passage`, `today-topic`, `today-rules`, and for music and pictures `music-read`,
   `music-score`, `music-sound`, `artwork-subject`, `artwork-look`). A row missing or empty leaves the code's
   default in force, and an admin's first save of a prompt with no row adds it (`add_ai_prompt`),
@@ -492,6 +494,13 @@ repository.
   draft: the first wording had every page speak of itself ("This page explains"), the second
   does not, and its quotations are word for word in the translation. A draft that credits the
   man in a sentence is written again, and a rewrite leaves a page an editor corrected.
+- 2026-12-22: The owner read the twelve themes and found the form too predictable: every
+  opening ended on a question and every section ran verse, question, answer. The owner also
+  recalled that themes, figures and topics are one thing, topics. So the `theme` and `figure`
+  prompts and modes are gone and one `topic` prompt writes every topic's page, in a form that
+  varies its sections and asks only where the verses raise a question. On a verse the
+  translation ties to a person, as 46:35, the owner's ruling is that it refers to him most
+  accurately and is layered, so other plausible meanings can be drawn; the prompt says so.
 - 2026-12-22: The twelve themes were written first, one draft a page. Of 350 quoted stretches
   three were not their verse's words (a word changed to fit the sentence twice, a sentence
   left out once), so the writer now reads a quotation against the verse cited beside it and

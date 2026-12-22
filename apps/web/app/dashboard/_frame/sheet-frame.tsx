@@ -6,6 +6,7 @@ import { Shell } from "@ws/ui";
 import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
+  type MouseEvent,
   type ReactNode,
   useCallback,
   useContext,
@@ -14,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { stepsBack } from "../../../lib/dashboard/sheet-history";
 import { useLeave } from "./unsaved";
 
 const LOWER_MS = designTokens.motion.duration.settle.ms;
@@ -39,6 +41,9 @@ export interface Trail {
   caption?: string | undefined;
   back?: Back | undefined;
 }
+
+/** An address without what follows its path. */
+const pathOf = (href: string) => href.split(/[?#]/)[0] ?? href;
 
 const NameContext = createContext<(named: Named) => void>(() => {});
 
@@ -73,7 +78,9 @@ export function SheetTitle({
  * pull down lower it back to the base. The sheet is up while `open`; lowering waits for it to
  * go before the address changes, and asks first where a form in it holds something unsaved
  * (`useUnsaved`), as back does. `trail` names the page from whatever name its page gave
- * (`SheetTitle`). While the sheet is up the base recedes behind it, from the middle of what is
+ * (`SheetTitle`). Lowering steps back in history to the base it rose over, past every page the
+ * sheet held, so the browser's Back never raises a closed sheet again; a record opened by its own
+ * link is replaced by the base. A link in the sheet to its base (Cancel) lowers it too. While the sheet is up the base recedes behind it, from the middle of what is
  * on screen, and is inert; the sheet stands beside it, never inside it, since a transform on an
  * ancestor would carry a fixed sheet along.
  */
@@ -102,6 +109,11 @@ export function SheetFrame({
   const [named, setNamed] = useState<Named | null>(null);
   const baseRef = useRef<HTMLDivElement>(null);
   const shown = open && !lowering;
+  // Every address this sheet has held, which lowering steps back over.
+  const held = useRef(new Set<string>());
+  useEffect(() => {
+    if (open) held.current.add(path);
+  }, [open, path]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on every change of address
   useEffect(() => setLowering(false), [path]);
@@ -127,10 +139,27 @@ export function SheetFrame({
     // is carried by the record's address (a row links with it) and returned to here.
     const search = baseHref.includes("?") ? "" : window.location.search;
     window.setTimeout(
-      () => router.push(`${baseHref}${search}`, { scroll: false }),
+      () => {
+        const steps = stepsBack(pathOf(baseHref), held.current);
+        if (steps) window.history.go(-steps);
+        else router.replace(`${baseHref}${search}`, { scroll: false });
+      },
       reduce ? 0 : LOWER_MS,
     );
   }, [lowering, router, baseHref]);
+
+  const lowerByLink = (event: MouseEvent) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element).closest("a");
+    if (!link || link.target || link.hasAttribute("download")) return;
+    const url = new URL(link.href, window.location.href);
+    if (url.origin !== window.location.origin || url.pathname !== pathOf(baseHref)) return;
+    // An address of its own (the table narrowed to one thing) is somewhere new, not a way back.
+    if (url.search || url.hash) return;
+    event.preventDefault();
+    lower();
+  };
 
   const bar = trail(current);
   const back = bar.back;
@@ -161,7 +190,7 @@ export function SheetFrame({
         busy={busy}
         pageKey={path}
       >
-        <Shell>{children}</Shell>
+        <Shell onClickCapture={lowerByLink}>{children}</Shell>
       </PageSheet>
     </NameContext.Provider>
   );

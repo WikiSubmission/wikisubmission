@@ -17,6 +17,7 @@ import {
   type TabId,
   tabById,
   toolById,
+  toolsFor,
 } from "../../../lib/dashboard/tools";
 import { count, dayOf, plural } from "../../../lib/format";
 import { languageProgress } from "../contributor/quran/reads";
@@ -67,19 +68,6 @@ export interface OverviewState {
 
 /** How far back a section's activity is drawn. */
 const DAYS = 30;
-
-/**
- * A read for the Overview: null where it fails, with the reason in the log. The front door says
- * what it can and never falls over because one section's read did.
- */
-async function read<T>(what: string, from: () => Promise<T>): Promise<T | null> {
-  try {
-    return await from();
-  } catch (error) {
-    console.error(`overview, ${what}: ${error instanceof Error ? error.message : String(error)}`);
-    return null;
-  }
-}
 
 /** A long membership history may exceed a single PostgREST page. */
 async function registrations() {
@@ -150,12 +138,34 @@ export async function overviewState(
   const title = (tab: TabId) => tabById(tab).title;
   const developer = atLeast(viewer.role, "developer");
 
+  /**
+   * One section's read. The front door says what it can and never falls over because one read did:
+   * a read that fails is itself a thing that needs someone, since an Overview that left it out
+   * would read as nothing to see to. The reason goes to the log.
+   */
+  const read = async (tab: TabId, from: () => Promise<void>) => {
+    try {
+      await from();
+    } catch (error) {
+      console.error(`overview, ${tab}: ${error instanceof Error ? error.message : error}`);
+      needs.push({
+        id: `unread-${tab}`,
+        group: dashboardGroupForTab(tabById(tab)).id,
+        tab,
+        rank: 5,
+        where: title(tab),
+        words: "Could not be read",
+        href: toolsFor(viewer, tab)[0]?.href ?? tabById(tab).href,
+      });
+    }
+  };
+
   await Promise.all([
-    // Members: who joined each day, and the requests and suggestions that wait on a decision.
+    // Members: who joined each day.
     developer &&
       sees("members") &&
       read("members", async () => {
-        const [bars, open] = await Promise.all([registrations(), waiting()]);
+        const bars = await registrations();
         const total = bars.reduce((sum, d) => sum + d.value, 0);
         insights.members = {
           label: "New accounts by day",
@@ -163,6 +173,12 @@ export async function overviewState(
           note: "Registered accounts",
           bars,
         };
+      }),
+    // The requests and suggestions that wait on a decision, apart, so neither read hides the other.
+    developer &&
+      sees("requests") &&
+      read("requests", async () => {
+        const open = await waiting();
         const href = toolById("requests").href;
         if (open.requests)
           needs.push({
@@ -186,7 +202,7 @@ export async function overviewState(
           });
       }),
     sees("app-activity") &&
-      read("app activity", async () => {
+      read("app-activity", async () => {
         const db = await authClient();
         const { data, error } = await db.rpc("app_activity");
         if (error) throw new Error(error.message);

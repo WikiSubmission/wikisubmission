@@ -3,14 +3,14 @@
 import { Button, FieldDialog, HStack, TextArea } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Failure } from "../../../../components/failure";
 import { NOTE_PLACEHOLDER, PERMISSIONS } from "../../../../content/access";
 import { NOT_SAVED } from "../../../../content/errors";
 import { decideRequest } from "../../_frame/contribution-actions";
 
 /**
- * Approve, which grants the request at once, or Decline, which asks first for a note to the person
- * who asked; they are told either way. A refusal is said beside them.
+ * Approve, which grants the request, or Decline, which takes a note to the person who asked. Each
+ * asks first, naming the person and what they would hold, since it acts at once and they are told
+ * either way. A refusal is said in the question it answers.
  */
 export function Decide({
   id,
@@ -26,7 +26,7 @@ export function Decide({
 }) {
   const router = useRouter();
   const [why, setWhy] = useState<string | null>(null);
-  const [declining, setDeclining] = useState(false);
+  const [asking, setAsking] = useState<"approve" | "decline" | null>(null);
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
   const decide = (approve: boolean, words = "") =>
@@ -34,24 +34,37 @@ export function Decide({
       const failed = await decideRequest(id, approve, words).catch(() => NOT_SAVED);
       setWhy(failed);
       if (!failed) {
-        setDeclining(false);
+        setAsking(null);
         router.refresh();
       }
     });
+  const ask = (what: "approve" | "decline") => {
+    setWhy(null);
+    setAsking(what);
+  };
   return (
     // One row, never wrapped: the table's control column fits the two buttons side by side.
     <HStack spacing="xs" className="flex-nowrap justify-end">
-      {why && !declining ? <Failure why={why} /> : null}
-      <Button size="small" disabled={pending} onClick={() => setDeclining(true)}>
+      <Button size="small" disabled={pending} onClick={() => ask("decline")}>
         Decline
       </Button>
       {/* Bordered, as Decline is: a queue of rows is many equal choices, none of them the view's one lead. */}
-      <Button size="small" disabled={pending} onClick={() => decide(true)}>
+      <Button size="small" disabled={pending} onClick={() => ask("approve")}>
         Approve
       </Button>
       <FieldDialog
-        open={declining}
-        onClose={() => setDeclining(false)}
+        open={asking === "approve"}
+        onClose={() => setAsking(null)}
+        title="Approve"
+        note={`${who} will be able to ${PERMISSIONS.verb(manages)} ${what} and will be told.`}
+        busy={pending}
+        error={why}
+        saveLabel="Approve"
+        onSave={() => decide(true)}
+      />
+      <FieldDialog
+        open={asking === "decline"}
+        onClose={() => setAsking(null)}
         title="Decline"
         note={`${who} will be told their request to ${PERMISSIONS.verb(manages)} ${what} was declined, with your note.`}
         busy={pending}

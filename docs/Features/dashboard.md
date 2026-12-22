@@ -63,14 +63,16 @@ below the title when folded.
   (`_frame/overview-reads.ts`), so nothing is dismissed and a thing leaves the list when it is
   seen to: permission requests and suggestions waiting, every line of Push & Mails' Needs
   attention (`developer/notifications/issues.ts`), an indexer that failed, went quiet or never
-  ran, and works it could not index.
+  ran, and works it could not index. A section whose read failed stands here too, as "Could not
+  be read", so an empty list means nothing waits.
 - Each group shows its sections in a grid, two across where space allows. The card
   opens its section. Its chart controls and table button work without following the link.
   Cards without a chart list the available pages when there is more than one.
   Communities shows areas, Quran shows its collection, Library counts missing information
   and Music lists the latest tracks.
-- Each section reads only what the viewer can open. A failed read leaves that section
-  out of Overview while the others remain available.
+- Each section reads only what the viewer can open. A failed read leaves that section's figure
+  out, its card still opening it, and the others remain available. Requests waiting are read
+  apart from the members' figure, so neither failure hides the other.
 
 ### Chart cards
 
@@ -397,7 +399,8 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   member's sheet and the Accounts list. Whoever asked withdraws an open request, and gives up a
   grant, on their Profile.
 - Requests (`organization/requests`): developers and above approve a request, which grants, or
-  decline it with a note (`decide_contribution_request`). Suggestions, the changes anyone signed
+  decline it with a note (`decide_contribution_request`); each asks first, naming the person and
+  the permission. Suggestions, the changes anyone signed
   in has suggested to a thing the site shows (`suggestions`), stand in the same queue, each
   opening in a sheet with Mark as made or Dismiss (asked first); the sender is told the answer and never who gave it
   (`decide_suggestion`).
@@ -438,7 +441,9 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   is inert.
 - A press on a link into one of a tool's records raises the sheet at once, before the record's
   page arrives; a link into another tool's record changes the panel and opens that tool's sheet.
-  Lowering waits for the sheet to go before the address changes. A route's loading screen inside
+  Lowering waits for the sheet to go before the address changes, then steps back in history to
+  the table (`apps/web/lib/dashboard/sheet-history.ts`), so the browser's Back leaves the table
+  rather than raising the sheet again; a record opened by its own link is replaced by the table. A route's loading screen inside
   a sheet takes the same place as the sheet's own wait (`useInPageSheet`).
 - A form with something unsaved asks before it is lost ("Discard changes": Keep editing or
   Discard). It says so with `useUnsaved` (`apps/web/app/dashboard/_frame/unsaved.tsx`), and lowering

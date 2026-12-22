@@ -33,35 +33,18 @@ export function SetupRow({ label, children }: { label: string; children: ReactNo
   );
 }
 
-/**
- * A row answered by one of a few, all of them in sight. Answers that are `names`, longer than a word
- * or as many as a person has made, are chips that wrap.
- */
+/** A row answered by one of a few, all of them in sight. */
 export function SetupChoice<T extends string | number>({
   label,
   value,
   options,
   onChange,
-  names = false,
 }: {
   label: string;
   value: T;
   options: ReadonlyArray<{ value: T; label: string }>;
   onChange: (value: T) => void;
-  names?: boolean;
 }) {
-  if (names)
-    return (
-      <SetupRow label={label}>
-        <SetupNames label={label}>
-          {options.map((o) => (
-            <Chip key={o.value} selected={o.value === value} onClick={() => onChange(o.value)}>
-              {o.label}
-            </Chip>
-          ))}
-        </SetupNames>
-      </SetupRow>
-    );
   return (
     <SetupRow label={label}>
       <Segmented aria-label={label}>

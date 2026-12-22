@@ -6,8 +6,9 @@ import Image, { type StaticImageData } from "next/image";
 
 /**
  * A store's badge, as the store ships it, never redrawn, recolored, or reshaped. Both stay black
- * in both appearances, since Google ships no white one and the two stand as a pair. It sits at
- * the hit height so it lines up with the controls beside it. The link is the only interactive part.
+ * in both appearances, since Google ships no white one and the two stand as a pair. They share a
+ * width, so Google's wider artwork stands a little shorter than Apple's, which is at the hit
+ * height. The link is the only interactive part.
  */
 function StoreBadge({ href, label, art }: { href: string; label: string; art: StaticImageData }) {
   return (
@@ -16,9 +17,9 @@ function StoreBadge({ href, label, art }: { href: string; label: string; art: St
       target="_blank"
       rel="noreferrer"
       aria-label={label}
-      className={cn("inline-flex h-hit shrink-0 rounded-control", focusRing)}
+      className={cn("inline-flex h-hit w-33 shrink-0 items-center rounded-control", focusRing)}
     >
-      <Image src={art} alt="" className="h-full w-auto" />
+      <Image src={art} alt="" className="h-auto w-full" />
     </a>
   );
 }

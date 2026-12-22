@@ -19,6 +19,7 @@ import {
 } from "../elevenlabs.ts";
 import { Tally } from "../write/common.ts";
 import {
+  FREESTYLE,
   mendPlan,
   type Plan,
   planOf,
@@ -425,38 +426,35 @@ export function studioIn(db: Db): Studio {
       return must("the sound", await db.from("music_sounds").select(SOUND).eq("id", id).single());
     },
     async line(track) {
-      const [piece, genres, sounds] = await Promise.all([
+      const [piece, genres] = await Promise.all([
         db
           .from("music_pieces")
           .select(
-            "said, sound_id, passage_from, passage_to, sung, words, seconds, track:music_tracks(genre_id)",
+            "said, passage_from, passage_to, sung, words, sound:music_sounds(name), track:music_tracks(genre_id)",
           )
           .eq("track_id", track)
           .single(),
         db
           .from("music_genre_notes")
-          .select("instructions, words, passage, seconds, genre:music_genres(id, name)")
+          .select("instructions, words, passage, genre:music_genres(id, name)")
           .neq("instructions", ""),
-        db.from("music_sounds").select("id, name, description").neq("description", ""),
       ]);
       const p = must("the line", piece);
       return {
         given: {
           said: p.said,
           genre: p.track.genre_id,
-          sound: p.sound_id,
+          sound: p.sound?.name ?? null,
           from: p.passage_from,
           to: p.passage_to,
           sung: p.sung,
           words: p.words,
-          seconds: p.seconds,
         },
         choices: {
           genres: must("the genres", genres).map(({ genre, ...rest }) => ({
             ...rest,
             ...genre,
           })),
-          sounds: must("the sounds", sounds),
         },
       };
     },
@@ -475,12 +473,12 @@ export function studioIn(db: Db): Studio {
         await db
           .from("music_pieces")
           .select(
-            `brief, passage_from, passage_to, sung, words, seconds, score, sound_id, sound:music_sounds(${SOUND}), track:music_tracks(title, genre:music_genres(name, notes:music_genre_notes(instructions, words)))`,
+            `said, brief, passage_from, passage_to, sung, words, seconds, score, sound_id, sound:music_sounds(${SOUND}), track:music_tracks(title, genre:music_genres(name, notes:music_genre_notes(instructions, words, seconds)))`,
           )
           .eq("track_id", track)
           .single(),
       );
-      if (!p.sound || !p.seconds || !p.brief) {
+      if (!p.brief) {
         throw new Error("The line has not been read yet.");
       }
       const [earlier, held] = await Promise.all([
@@ -489,7 +487,8 @@ export function studioIn(db: Db): Studio {
           .select(
             "id, note, let_go, score, piece:music_pieces!music_takes_track_id_fkey!inner(sound_id, take_id, track:music_tracks(published))",
           )
-          .eq("piece.sound_id", p.sound_id ?? "")
+          // Without a sound to learn of, only the track's own takes say what the team wants.
+          .eq(p.sound_id ? "piece.sound_id" : "track_id", p.sound_id ?? track)
           .order("created_at", { ascending: false })
           .limit(40),
         model(p.sound_id, track).then(heldTo),
@@ -504,10 +503,12 @@ export function studioIn(db: Db): Studio {
             name: p.track.genre?.name ?? "Music",
             instructions: notes?.instructions ?? "",
             words: notes?.words ?? "optional",
+            seconds: notes?.seconds ?? 180,
           },
-          sound: p.sound,
+          sound: p.sound ?? FREESTYLE,
           title: p.track.title,
           brief: p.brief,
+          said: p.said,
           passage:
             p.passage_from && p.passage_to ? await passage(p.passage_from, p.passage_to) : "",
           sung: p.sung === true && notes?.words !== "none",

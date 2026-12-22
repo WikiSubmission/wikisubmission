@@ -95,7 +95,7 @@ begin
   if job.kind <> 'read' or job.cost_usd <> 0.6 or job.seconds <> 0 then raise exception 'a line did not hold its dollars: %', job; end if;
   if (public.claim_music_job(0.6)).id is not null then raise exception 'more than one job ran on one track''s line'; end if;
   perform public.finish_music_job(job.id, 'done', '', 0, 0.01, jsonb_build_object('title', 'The Opening', 'slug', 'check-the-opening',
-    'genre_id', genre, 'sound_id', other_sound, 'from', '2:1', 'to', '2:2', 'sung', false, 'seconds', 90, 'brief', 'Rain'));
+    'genre_id', genre, 'from', '2:1', 'to', '2:2', 'sung', false, 'brief', 'Rain'));
   if (select t.title || t.slug from public.music_tracks t where id = track) <> 'The Openingcheck-the-opening'
     or (select sound_id <> sound or passage_from <> '1:1' or passage_to <> '1:7' or sung or titled is not null
       from public.music_pieces where track_id = track) then
@@ -111,6 +111,22 @@ begin
   begin perform public.save_music_piece(track, '{"sung": true}');
   exception when raise_exception then refused := true; end;
   if not refused then raise exception 'a track was sung in a genre that never is'; end if;
+  perform public.save_music_piece(track, '{"sound_id": null}');
+  if (select sound_id is not null from public.music_pieces where track_id = track) then
+    raise exception 'a track kept its sound when it was let go';
+  end if;
+  perform public.save_music_piece(track, jsonb_build_object('sound_id', sound));
+  perform public.save_music_piece(track, '{"seconds": 90}');
+  if (select seconds is distinct from 90 from public.music_pieces where track_id = track) then
+    raise exception 'a track did not take the length asked for';
+  end if;
+  perform public.save_music_piece(track, '{"seconds": null}');
+  if (select seconds is not null from public.music_pieces where track_id = track) then
+    raise exception 'a track kept a length left to its score';
+  end if;
+  if (select sound_id is distinct from sound from public.music_pieces where track_id = track) then
+    raise exception 'another change lost the track''s sound';
+  end if;
   perform public.request_music_job(track, 'score', 'Slower');
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);

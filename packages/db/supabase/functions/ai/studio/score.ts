@@ -33,6 +33,19 @@ export type Sound = Pick<
   | "look"
 >;
 
+/** No sound chosen: nothing is wanted, refused or held to beyond what the team's own line says. */
+export const FREESTYLE: Sound = {
+  name: "",
+  inspiration: "",
+  description: "",
+  wanted: [],
+  refused: [],
+  tempo_low: 30,
+  tempo_high: 220,
+  voice: "",
+  look: "",
+};
+
 /** The stretch of a recording ElevenLabs keeps that a new piece is held to. */
 export interface Reference {
   song: string;
@@ -52,12 +65,13 @@ const texts = (value: unknown, most: number) =>
 
 /**
  * A score read from what Claude answered: tidied where a slip is harmless, and what is wrong with
- * it where it is not. Its length may stray a tenth from what was asked, or five seconds.
+ * it where it is not. Its length may stray a tenth from what was asked, or five seconds; where none
+ * was asked it is the score's own to settle.
  */
 export function readScore(
   value: unknown,
   want: {
-    seconds: number;
+    seconds: number | null;
     sung: boolean;
     sound: Pick<Sound, "tempo_low" | "tempo_high">;
   },
@@ -88,7 +102,11 @@ export function readScore(
     problems.push("No section has words.");
   }
   const total = secondsOf(score);
-  if (Math.abs(total - want.seconds) > Math.max(5, want.seconds / 10)) {
+  if (want.seconds === null) {
+    if (total < 30 || total > 600) {
+      problems.push(`The sections come to ${total} seconds; 30 to 600 are allowed.`);
+    }
+  } else if (Math.abs(total - want.seconds) > Math.max(5, want.seconds / 10)) {
     problems.push(`The sections come to ${total} seconds; they must come to ${want.seconds}.`);
   }
   return { score, problems };

@@ -114,6 +114,7 @@ create index music_pieces_by on public.music_pieces (created_by);
 comment on table public.music_pieces is 'How a track the studio makes is made: the line it was asked for in, its sound, its verses, and the score its takes are recorded from. Runtime.';
 comment on column public.music_pieces.titled is 'The working title taken from the line, which reading the line replaces; null once it is read.';
 comment on column public.music_pieces.words is 'What a person gave to be sung, word for word; empty where the words are left to the score.';
+comment on column public.music_pieces.seconds is 'How long a person asked for; null leaves it to the score.';
 comment on column public.music_pieces.take_id is 'The take chosen for the track, and the one listeners hear once it is live.';
 
 create table public.music_takes (
@@ -398,12 +399,12 @@ begin
     raise exception 'no such take';
   end if;
   update public.music_pieces set
-    sound_id = coalesce((p_patch->>'sound_id')::uuid, sound_id),
+    sound_id = case when p_patch ? 'sound_id' then (p_patch->>'sound_id')::uuid else sound_id end,
     passage_from = case when p_patch ? 'passage_from' then nullif(p_patch->>'passage_from', '') else passage_from end,
     passage_to = case when p_patch ? 'passage_to' then nullif(p_patch->>'passage_to', '') else passage_to end,
     sung = coalesce((p_patch->>'sung')::boolean, sung),
     words = coalesce(btrim(p_patch->>'words'), words),
-    seconds = coalesce((p_patch->>'seconds')::integer, seconds),
+    seconds = case when p_patch ? 'seconds' then (p_patch->>'seconds')::integer else seconds end,
     score = case when p_patch ? 'score' then p_patch->'score' else score end,
     take_id = coalesce((p_patch->>'take_id')::uuid, take_id)
   where track_id = p_track;
@@ -618,8 +619,8 @@ begin
     update public.music_tracks t set title = p_made->>'title', slug = public.music_free_slug('music_tracks', p_made->>'slug')
       from public.music_pieces p where p.track_id = t.id and t.id = job.track_id and t.title = p.titled and not t.published;
     update public.music_tracks set genre_id = coalesce(genre_id, (p_made->>'genre_id')::uuid) where id = job.track_id;
-    update public.music_pieces set titled = null, sound_id = coalesce(sound_id, (p_made->>'sound_id')::uuid),
-      brief = p_made->>'brief', sung = coalesce(sung, (p_made->>'sung')::boolean), seconds = coalesce(seconds, (p_made->>'seconds')::integer),
+    update public.music_pieces set titled = null,
+      brief = p_made->>'brief', sung = coalesce(sung, (p_made->>'sung')::boolean),
       passage_from = coalesce(passage_from, p_made->>'from'), passage_to = coalesce(passage_to, p_made->>'to')
       where track_id = job.track_id;
     insert into public.music_jobs (track_id, kind, note, takes, requested_by) values

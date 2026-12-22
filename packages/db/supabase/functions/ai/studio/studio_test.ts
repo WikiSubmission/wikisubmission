@@ -6,7 +6,15 @@ import { type AiPromptId, loudnessOf } from "../../_shared/contract/index.ts";
 import { compose, paint, Refused, refusalIn } from "../elevenlabs.ts";
 import type { Tally } from "../write/common.ts";
 import { type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
-import { mendPlan, planOf, readScore, referenceIn, type Score, type Sound } from "./score.ts";
+import {
+  FREESTYLE,
+  mendPlan,
+  planOf,
+  readScore,
+  referenceIn,
+  type Score,
+  type Sound,
+} from "./score.ts";
 import { type AskClaude, scorePrompt, unsungIn } from "./write.ts";
 
 const sound: Sound = {
@@ -103,10 +111,12 @@ Deno.test("the prompt carries what came of earlier takes and asks for no words w
       name: "Scripture",
       instructions: "Follow the passage.",
       words: "none",
+      seconds: 180,
     },
     sound,
     title: "Joseph",
     brief: "",
+    said: "",
     passage: "12:4 Recall",
     sung: false,
     words: "",
@@ -126,12 +136,67 @@ Deno.test("the prompt carries what came of earlier takes and asks for no words w
   }
 });
 
+Deno.test("without a sound, the team's own line says how it sounds and nothing is added to it", () => {
+  const { score: any, problems } = readScore(
+    { ...score, tempo: 174 },
+    { ...want, sound: FREESTYLE },
+  );
+  assertEquals(problems, []);
+  const styles = JSON.stringify(planOf(any, FREESTYLE));
+  assert(!styles.includes("low frame drums") && !styles.includes("bright synths"));
+  const prompt = scorePrompt("House rules.", {
+    genre: { name: "Songs", instructions: "", words: "optional", seconds: 200 },
+    sound: FREESTYLE,
+    title: "Older than the flame",
+    brief: "",
+    said: "Pounding frame drums in 6/8, a distorted cello, still water",
+    passage: "",
+    sung: false,
+    words: "",
+    seconds: 90,
+    note: "",
+    before: null,
+    learned: ["Let go: Too soft"],
+  });
+  assert(
+    prompt.includes("word for word:\nPounding frame drums in 6/8, a distorted cello, still water"),
+  );
+  assert(!prompt.includes("The sound,") && !prompt.includes("in this sound"));
+});
+
+Deno.test("a length no one set is the score's to settle, near what it is or its genre is", () => {
+  const asked = {
+    genre: { name: "Songs", instructions: "", words: "optional", seconds: 200 },
+    sound,
+    title: "",
+    brief: "",
+    said: "",
+    passage: "",
+    sung: true,
+    words: "",
+    seconds: null,
+    note: "",
+    before: null,
+    learned: [],
+  };
+  assert(scorePrompt("", asked).includes("usually runs near 200"));
+  assert(scorePrompt("", { ...asked, before: score }).includes("near the length it has"));
+  assert(scorePrompt("", { ...asked, seconds: 60 }).includes("come to 60 in all"));
+  assertEquals(readScore(score, { ...want, seconds: null }).problems, []);
+  const brief = { ...score, sections: [{ ...score.sections[1], seconds: 20 }] };
+  assert(
+    readScore(brief, { ...want, seconds: null })
+      .problems.join()
+      .includes("30 to 600"),
+  );
+});
+
 Deno.test("words asked for are sung, over how the piece stood, or refused by name", async () => {
   const plain = score.sections.map((s) => ({ ...s, words: [] as string[] }));
   const over = (words: string): Partial<Studio> => ({
     piece: async () => {
       const piece = await studioOf([]).studio.piece("");
-      const genre = { name: "Rhythms", instructions: "", words };
+      const genre = { name: "Rhythms", instructions: "", words, seconds: 60 };
       return { ...piece, asked: { ...piece.asked, genre, sung: false } };
     },
     take: () =>
@@ -192,7 +257,7 @@ Deno.test("words a person gives are sung as they are, and the length they set is
     },
     line: async () => {
       const line = await studioOf([]).studio.line("");
-      return { ...line, given: { ...line.given, sung: true, words: given, seconds: 60 } };
+      return { ...line, given: { ...line.given, sung: true, words: given } };
     },
   });
   // Left out, they are asked for again, and a score without them is never recorded.
@@ -201,19 +266,6 @@ Deno.test("words a person gives are sung as they are, and the length they set is
   const never = await runJob(studio, job("score"), { claude: says(score, score) });
   assertEquals(never.status, "failed");
   assert(never.detail.includes("GOD alone"), never.detail);
-  const read = await runJob(studio, job("read"), {
-    claude: says({
-      title: "One",
-      genre: "Songs",
-      sound: "Desert",
-      from: "",
-      to: "",
-      sung: true,
-      seconds: 200,
-      brief: "One word.",
-    }),
-  });
-  assertEquals((read.made as { seconds: number }).seconds, 60);
 });
 
 type Made = { score: Score };
@@ -247,7 +299,6 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
           to: null,
           sung: null,
           words: "",
-          seconds: null,
         },
         choices: {
           genres: [
@@ -257,7 +308,6 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
               instructions: "",
               words: "none",
               passage: "required",
-              seconds: 180,
             },
             {
               id: "g2",
@@ -265,10 +315,8 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
               instructions: "",
               words: "required",
               passage: "none",
-              seconds: 200,
             },
           ],
-          sounds: [{ id: "s1", name: "Desert", description: "" }],
         },
       }),
     holds: (from) => Promise.resolve(from !== "12:500"),
@@ -285,10 +333,11 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
         score,
         held: null,
         asked: {
-          genre: { name: "Songs", instructions: "", words: "optional" },
+          genre: { name: "Songs", instructions: "", words: "optional", seconds: 200 },
           sound,
           title: "",
           brief: "",
+          said: "",
           passage: "",
           sung: true,
           words: "",
@@ -430,11 +479,9 @@ Deno.test("a line is read within its genre's rules, and what was chosen is not r
   const read = {
     title: "The Well",
     genre: "Scripture",
-    sound: "Desert",
     from: "12:15",
     to: "",
     sung: true,
-    seconds: 5000,
     brief: "Down in the dark.",
   };
   const { studio } = studioOf([]);
@@ -445,11 +492,9 @@ Deno.test("a line is read within its genre's rules, and what was chosen is not r
     title: "The Well",
     slug: "the-well",
     genre_id: "g1",
-    sound_id: "s1",
     from: "12:15",
     to: "12:15",
     sung: false,
-    seconds: 600,
     brief: read.brief,
   });
   const sung = studioOf([], {

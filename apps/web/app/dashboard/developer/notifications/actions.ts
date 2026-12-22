@@ -12,6 +12,8 @@ import {
   MAX_EMAIL_TITLE,
   NO_SUCH_NOTIFICATION,
   readAudience,
+  TEMPLATE_PARTS,
+  type TemplatePart,
   templateByStream,
   templateProblem,
 } from "@ws/db/contract";
@@ -33,24 +35,18 @@ const saves = (
 };
 
 /**
- * An admin sets a stream's title, body and If due; a part left empty returns to the code's
+ * An admin sets a stream's words, part by part; a part left empty returns to the code's
  * default, and all empty remove the row. Every edit is logged in content_changes. The worker plans again with
  * it within a minute. Answers with what went wrong, or null once it saved.
  */
-export async function saveTemplate(
-  stream: unknown,
-  title: unknown,
-  body: unknown,
-  due: unknown,
-): Promise<string | null> {
+export async function saveTemplate(stream: unknown, words: unknown): Promise<string | null> {
   await requireViewer(saves("notification-content"));
   if (typeof stream !== "string" || !templateByStream(stream)) return NO_SUCH_NOTIFICATION;
-  const parts = {
-    title: typeof title === "string" ? title.trim() : "",
-    body: typeof body === "string" ? body.trim() : "",
-    due: typeof due === "string" ? due.trim() : "",
-  };
-  for (const part of ["title", "body", "due"] as const) {
+  const given = (words ?? {}) as Partial<Record<TemplatePart, unknown>>;
+  const parts: Partial<Record<TemplatePart, string>> = {};
+  for (const part of Object.keys(TEMPLATE_PARTS) as TemplatePart[]) {
+    const value = given[part];
+    if (typeof value === "string") parts[part] = value.trim();
     const problem = parts[part] ? templateProblem(stream, part, parts[part]) : null;
     if (problem) return problem;
   }
@@ -60,6 +56,8 @@ export async function saveTemplate(
     ...(parts.title ? { p_title: parts.title } : {}),
     ...(parts.body ? { p_body: parts.body } : {}),
     ...(parts.due ? { p_due: parts.due } : {}),
+    ...(parts.due_title ? { p_due_title: parts.due_title } : {}),
+    ...(parts.friday_greeting ? { p_friday_greeting: parts.friday_greeting } : {}),
   });
   if (error) {
     console.error("notification template:", error);

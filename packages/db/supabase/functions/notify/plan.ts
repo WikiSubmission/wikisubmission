@@ -33,7 +33,7 @@ import {
 } from "../_shared/contract/index.ts";
 
 /** Bumped when what a plan makes changes, so every device is planned again. */
-export const PLAN_VERSION = `8/${CALCULATION_VERSION}`;
+export const PLAN_VERSION = `9/${CALCULATION_VERSION}`;
 
 /** The day's words, the same for everyone (written ahead by `pnpm db ai:write today`). */
 export interface DayWords {
@@ -125,6 +125,9 @@ export function clock(at: string, zone: string, locale: string | null, hour12: b
   );
 }
 
+/** Whether a civil date ("2026-10-16") is a Friday. */
+const isFriday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() === 5;
+
 const PRAYER_PATH = "/practices/prayer-times";
 const FASTING_PATH = "/practices/fasting";
 const DAILY_PATH = "/quran/daily";
@@ -189,10 +192,16 @@ function planDeliveries(input: PlanInput): Planned[] {
     values: Record<string, number> = {},
   ) => {
     const filled = { time: at(event), ...values };
+    // Friday is the event's own date at the city, never the server's or the send's.
+    const friday = isFriday(dateAt(new Date(event), zone));
+    const greeting = friday ? text(stream, "friday_greeting", filled) : "";
+    const greet = (title: string) => (greeting ? `${greeting} ${title}` : title);
+    const dueTitle = text(stream, "due_title", filled);
     return {
-      title: text(stream, "title", filled),
+      title: greet(text(stream, "title", filled)),
       body: text(stream, "body", filled),
       due: text(stream, "due", filled),
+      ...(dueTitle ? { dueTitle: greet(dueTitle) } : {}),
       path,
       at: event,
     };
@@ -396,17 +405,18 @@ export function until(at: string, now: Date): string {
 
 /**
  * A payload as it is sent: `{countdown}` in its title and body becomes how long until its event
- * ("10m"), and once the event is due the body is its If due ("Now (12:11 PM)"). One without an
- * event is sent as it was planned.
+ * ("10m"), and once the event is due the body is its If due ("Now (12:11 PM)") and the title its
+ * title if due, where it has one ("Noon prayer begins"). One without an event is sent as it was
+ * planned.
  */
 export function fillCountdown(payload: NotificationPayload, now: Date): NotificationPayload {
-  const { due, ...sent } = payload;
+  const { due, dueTitle, ...sent } = payload;
   if (!sent.at) return sent;
   const countdown = { countdown: until(sent.at, now) };
   const isDue = Date.parse(sent.at) - now.getTime() < 30_000;
   return {
     ...sent,
-    title: fillFields(sent.title, countdown),
+    title: isDue && dueTitle ? dueTitle : fillFields(sent.title, countdown),
     body: isDue && due ? due : fillFields(sent.body, countdown),
   };
 }

@@ -354,7 +354,7 @@ feature is `docs/Features/notifications.md`. Four pages:
   for itself) and Review.
 - Automatic (`content/`): what notifications say. The day's words, each that has not gone out
   opening a dialog to replace or write it (`save_quran_day`), and each stream's template, with
-  its edit glyph opening the title, body and If due. Admins edit templates; developers replace
+  its edit glyph opening its parts (title, body and, where the stream has them, If due, Title if due and the Friday greeting). Admins edit templates; developers replace
   days.
 - Devices: every device, last seen first, found by name or owner and narrowed by kind and
   state. A device opens in the sheet: its On switch, or why its service refused it, whose it

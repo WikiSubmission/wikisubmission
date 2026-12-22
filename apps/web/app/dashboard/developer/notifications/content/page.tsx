@@ -44,10 +44,8 @@ export default async function Content() {
                   <TemplateFact
                     stream={t.stream}
                     name={name}
-                    title={rows.get(t.stream)?.title ?? null}
-                    body={rows.get(t.stream)?.body ?? null}
-                    due={rows.get(t.stream)?.due ?? null}
-                    defaults={{ title: t.title, body: t.body, due: "due" in t ? t.due : null }}
+                    own={rows.get(t.stream) ?? {}}
+                    defaults={t}
                     fields={t.fields}
                     editable={editable}
                   />

@@ -4,8 +4,10 @@ import {
   fillFields,
   TEMPLATE_FIELDS,
   TEMPLATE_PARTS,
+  type Template,
   type TemplateField,
   type TemplatePart,
+  templateParts,
 } from "@ws/db/contract";
 import {
   Button,
@@ -31,18 +33,17 @@ const EXAMPLES = Object.fromEntries(
 /**
  * One stream's notification as it goes out: the title over the body, close as a notification
  * sets them, Edited when an admin's own is in force. For an admin, the edit glyph opens its parts
- * in one dialog: Title, Body and, for a countdown, If due (the body once it is due); a button for
+ * in one dialog: Title and Body; for a countdown, If due (the body once it is due); for a prayer,
+ * Title if due; for the noon prayer, the Friday greeting. A button for
  * each field the stream may name, which puts it where the cursor was, what each is filled with,
- * and the notification as it would read, filled with examples, and once due. Remove returns every
+ * and the notification as it would read, filled with examples, once due and on a Friday. Remove returns every
  * part to the defaults the code ships, after asking in a second dialog, since the admin's own
  * words are lost.
  */
 export function TemplateFact({
   stream,
   name,
-  title,
-  body,
-  due,
+  own,
   defaults,
   fields,
   editable,
@@ -50,24 +51,21 @@ export function TemplateFact({
   stream: string;
   /** The stream's name, for the dialog. */
   name: string;
-  /** The admin's own, or null for the default. */
-  title: string | null;
-  body: string | null;
-  due: string | null;
-  /** The code's own; a stream that counts to nothing has no If due. */
-  defaults: { title: string; body: string; due: string | null };
+  /** The admin's own parts, each null or missing for the default. */
+  own: Partial<Record<TemplatePart, string | null>>;
+  /** The code's own; a part it has no words for is not offered. */
+  defaults: Template;
   fields: readonly TemplateField[];
   editable: boolean;
 }) {
-  const counts = defaults.due !== null;
-  const parts: TemplatePart[] = counts ? ["title", "body", "due"] : ["title", "body"];
-  const base = { title: defaults.title, body: defaults.body, due: defaults.due ?? "" };
-  const shown = {
-    title: title ?? base.title,
-    body: body ?? base.body,
-    due: due ?? base.due,
-  };
-  const edited = Boolean(title || body || due);
+  const parts = templateParts(defaults);
+  const words = (read: (part: TemplatePart) => string | null | undefined) =>
+    Object.fromEntries(
+      (Object.keys(TEMPLATE_PARTS) as TemplatePart[]).map((p) => [p, read(p) ?? ""]),
+    ) as Record<TemplatePart, string>;
+  const base = words((p) => defaults[p]);
+  const shown = words((p) => own[p] ?? defaults[p]);
+  const edited = parts.some((p) => own[p]);
   const [open, setOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [draft, setDraft] = useState(shown);
@@ -83,8 +81,8 @@ export function TemplateFact({
   const save = (next: typeof shown) =>
     start(async () => {
       // A part that reads as its default is kept as the default, not as an admin's copy of it.
-      const own = (part: TemplatePart) => (next[part].trim() === base[part] ? "" : next[part]);
-      const failed = await tried(saveTemplate(stream, own("title"), own("body"), own("due")));
+      const changes = words((p) => (next[p].trim() === base[p] ? "" : next[p]));
+      const failed = await tried(saveTemplate(stream, changes));
       setWhy(failed);
       // A refused reset says why in the edit dialog beneath, which stays open.
       setResetting(false);
@@ -106,6 +104,17 @@ export function TemplateFact({
     });
   };
   const changed = parts.some((p) => draft[p].trim() !== shown[p]);
+  // As it will read: ahead of the event, once due, and on a Friday, for the parts it has.
+  const read = (p: TemplatePart) => draft[p] || base[p];
+  const previews = [{ of: "ahead", title: read("title"), body: read("body") }];
+  if (parts.includes("due")) {
+    const title = parts.includes("due_title") ? read("due_title") : read("title");
+    previews.push({ of: "due", title, body: read("due") });
+  }
+  if (parts.includes("friday_greeting")) {
+    const title = `${read("friday_greeting")} ${read("title")}`;
+    previews.push({ of: "friday", title, body: read("body") });
+  }
   const part = (which: TemplatePart) => (
     <VStack key={which} spacing="xs">
       <Text as="label" htmlFor={`${id}-${which}`} font="label">
@@ -190,24 +199,16 @@ export function TemplateFact({
               </VStack>
               <VStack spacing="xs" aria-live="polite">
                 <Text font="label">Preview</Text>
-                <span className="flex min-w-0 flex-col">
-                  <Text as="span" font="subhead">
-                    {fillFields(draft.title || base.title, EXAMPLES)}
-                  </Text>
-                  <Text as="span" font="caption">
-                    {fillFields(draft.body || base.body, EXAMPLES)}
-                  </Text>
-                </span>
-                {counts ? (
-                  <span className="flex min-w-0 flex-col">
+                {previews.map((p) => (
+                  <span key={p.of} className="flex min-w-0 flex-col">
                     <Text as="span" font="subhead">
-                      {fillFields(draft.title || base.title, EXAMPLES)}
+                      {fillFields(p.title, EXAMPLES)}
                     </Text>
                     <Text as="span" font="caption">
-                      {fillFields(draft.due || base.due, EXAMPLES)}
+                      {fillFields(p.body, EXAMPLES)}
                     </Text>
                   </span>
-                ) : null}
+                ))}
               </VStack>
             </VStack>
           </FieldDialog>

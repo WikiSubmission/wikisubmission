@@ -223,7 +223,7 @@ export async function templateRows() {
   const db = await authClient();
   const { data, error } = await db
     .from("notification_templates")
-    .select("stream, title, body, due, updated_at");
+    .select("stream, title, body, due, due_title, friday_greeting, updated_at");
   if (error) throw new Error(`notification templates: ${error.message}`);
   return new Map((data ?? []).map((t) => [t.stream, t]));
 }

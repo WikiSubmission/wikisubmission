@@ -22,8 +22,8 @@ The streams are one registry in the shared contract (`STREAMS`, with `EMAIL_STRE
 
 | Key | What it says | When | Default | Timed for a city |
 | --- | --- | --- | --- | --- |
-| `prayer.dawn` to `prayer.night` | "Noon prayer coming up", "10m left (12:41 PM)" | The prayer's time less the lead | On | Yes |
-| `sunrise` | "Sunrise coming up", "10m left (6:58 AM)" | Sunrise less the lead | Off | Yes |
+| `prayer.dawn` to `prayer.night` | "Noon prayer coming up", "10m left (12:41 PM)"; at the time itself "Noon prayer begins", "Now (12:51 PM)" | The prayer's time less the lead | On | Yes |
+| `sunrise` | "Sunrise coming up", "10m left (6:58 AM)"; at the time itself "Sunrise begins" | Sunrise less the lead | Off | Yes |
 | `fasting.begin`, `fasting.break` | "Day 12 of 30: fast begins at dawn", "...: fast breaks at sunset" | Dawn less 30 minutes; sunset; each fast | On | Yes |
 | `fasting.month`, `fasting.destiny` | "Fasting begins at dawn", "Night of Destiny begins at sunset" | The evening before; that sunset | On | Yes |
 | `day.verse` | The day's theme as the title, its verse as the body; opens the Daily reading (`/quran/daily`) | After dawn, local | On | Uses the city's dawn, else the device's morning |
@@ -47,8 +47,12 @@ fasting have one) and its own are all on.
   fields it fills (`TEMPLATE_FIELDS`). Every field is filled as a delivery is planned but
   `{countdown}`, which `fillCountdown` writes as it is sent from the event the payload carries
   (`at`), so a late send still tells the truth. Once the event is due, a countdown's body is its
-  If due instead (`Now ({time})` by default), a third part an admin edits. The worker reads the
-  templates each minute and plans every device again when one changes. The clock is 12 or 24
+  If due instead (`Now ({time})` by default), and a prayer's or sunrise's title is its Title if due
+  ("Noon prayer begins"), since "coming up" is wrong by then. That covers a lead of none and a
+  send that runs late. The noon prayer's title, either one, is led by its Friday greeting
+  ("Happy Friday!") when the prayer falls on a Friday at the person's city. An admin edits all of
+  these; a part left empty is the default, so the greeting can be reworded but not removed. The
+  worker reads the templates each minute and plans every device again when one changes. The clock is 12 or 24
   hour as the device reports. Copy follows `docs/Rules/voice.md`.
 
 ## Where it lives
@@ -259,7 +263,8 @@ All runtime data unless marked content; nothing is seeded by a migration.
 - `notification_messages`: a message for one person on the `account` stream, written by the
   database as something concerns them (`docs/Features/dashboard.md`, Permissions). A decider's
   push says what a request covers and never who asked or their note.
-- `notification_templates`: content, a stream's title, body or If due over the code's default,
+- `notification_templates`: content, a stream's title, body, Title if due, If due or Friday
+  greeting over the code's default,
   logged in `content_changes` and copied by `pnpm db sync`. Developers read it; an admin writes it
   through `save_notification_template`; a part left empty is the default.
 - `notification_announcements`: content, the Announcements stream, built of its channels: the
@@ -313,6 +318,9 @@ both would send the same prayer. It goes with the old app.
 
 ## Decisions
 
+- 2026-12-22: A prayer reminder sent at the prayer's time says the prayer begins, and the Friday
+  noon reminder opens with "Happy Friday!", the one exclamation mark in product copy, asked for in
+  those words. Both are template parts an admin edits, not strings in the worker.
 - 2026-12-19: The Android app labels its device by the phone's model, where it had sent Android
   for every phone, and the dashboard numbers an account's devices that share a label (Android 1,
   Android 2) and names the platform once. Two phones on one account had read in a member's

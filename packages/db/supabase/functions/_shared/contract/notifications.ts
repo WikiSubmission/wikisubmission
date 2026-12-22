@@ -304,6 +304,8 @@ export interface NotificationPayload {
   at?: string;
   /** The body sent instead once the event is due, filled but for nothing; dropped as it is sent. */
   due?: string;
+  /** The title sent instead once the event is due, where the title says it is still coming. */
+  dueTitle?: string;
 }
 
 /** What a device sends when it registers or reports a change of state. */
@@ -480,6 +482,10 @@ export interface Template {
   body: string;
   /** The body sent instead when it goes out at or after its event, for a countdown. */
   due?: string;
+  /** The title sent with the If due, for a title that says the event is still coming. */
+  due_title?: string;
+  /** Set before the title, either one, when the event falls on a Friday at the person's city. */
+  friday_greeting?: string;
   /** The fields its title and body may name, without braces. */
   fields: readonly TemplateField[];
 }
@@ -505,6 +511,7 @@ export const TEMPLATES = [
   {
     stream: "prayer.dawn",
     title: "Dawn prayer coming up",
+    due_title: "Dawn prayer begins",
     body: COUNTDOWN,
     due: DUE,
     fields: TIMED,
@@ -512,6 +519,7 @@ export const TEMPLATES = [
   {
     stream: "sunrise",
     title: "Sunrise coming up",
+    due_title: "Sunrise begins",
     body: COUNTDOWN,
     due: DUE,
     fields: TIMED,
@@ -519,13 +527,16 @@ export const TEMPLATES = [
   {
     stream: "prayer.noon",
     title: "Noon prayer coming up",
+    due_title: "Noon prayer begins",
     body: COUNTDOWN,
     due: DUE,
+    friday_greeting: "Happy Friday!",
     fields: TIMED,
   },
   {
     stream: "prayer.afternoon",
     title: "Afternoon prayer coming up",
+    due_title: "Afternoon prayer begins",
     body: COUNTDOWN,
     due: DUE,
     fields: TIMED,
@@ -533,6 +544,7 @@ export const TEMPLATES = [
   {
     stream: "prayer.sunset",
     title: "Sunset prayer coming up",
+    due_title: "Sunset prayer begins",
     body: COUNTDOWN,
     due: DUE,
     fields: TIMED,
@@ -540,6 +552,7 @@ export const TEMPLATES = [
   {
     stream: "prayer.night",
     title: "Night prayer coming up",
+    due_title: "Night prayer begins",
     body: COUNTDOWN,
     due: DUE,
     fields: TIMED,
@@ -581,20 +594,22 @@ export const TEMPLATES = [
 ] as const satisfies readonly Template[];
 
 /** A template's parts: its title, its body, and the body for a case ("If due"). */
-export type TemplatePart = "title" | "body" | "due";
+export type TemplatePart = "title" | "due_title" | "body" | "due" | "friday_greeting";
 export const TEMPLATE_PARTS: Readonly<Record<TemplatePart, { name: string; most: number }>> = {
   title: { name: "Title", most: 80 },
   body: { name: "Body", most: 200 },
   due: { name: "If due", most: 200 },
+  due_title: { name: "Title if due", most: 80 },
+  friday_greeting: { name: "Friday greeting", most: 40 },
 };
 /** An admin's parts over the defaults, by stream; a part left null is the default. */
-export type TemplateRows = Readonly<
-  Record<string, { title?: string | null; body?: string | null; due?: string | null }>
->;
+export type TemplateRows = Readonly<Record<string, Partial<Record<TemplatePart, string | null>>>>;
 
-/** The parts a stream has: a countdown has its If due as well. */
+/** The parts a stream has, in the order an admin reads them: those the code gives words. */
 export const templateParts = (template: Template): TemplatePart[] =>
-  template.due === undefined ? ["title", "body"] : ["title", "body", "due"];
+  (["title", "due_title", "body", "due", "friday_greeting"] as const).filter(
+    (part) => template[part] !== undefined,
+  );
 
 /** A stream named that no template or test has: the dashboard's editor and its test sends say it. */
 export const NO_SUCH_NOTIFICATION = "No such notification.";
@@ -612,7 +627,8 @@ export function templateProblem(stream: string, part: TemplatePart, text: string
   if (words.length > most) return `${name} is ${most} characters at most.`;
   if (/\p{Cc}/u.test(words)) return `${name} is one line.`;
   // Once due there is nothing left to count.
-  const fields = template.fields.filter((f) => part !== "due" || f !== "countdown");
+  const dueOnly = part === "due" || part === "due_title";
+  const fields = template.fields.filter((f) => !dueOnly || f !== "countdown");
   for (const [, field] of words.matchAll(/\{([^}]*)\}/g)) {
     if (!(fields as readonly string[]).includes(field ?? "")) {
       return `{${field}} is not a field here. This one may name ${fields.map((f) => `{${f}}`).join(", ")}.`;
@@ -631,7 +647,8 @@ export function templateText(
   rows: TemplateRows,
   values: Readonly<Record<string, string | number>> = {},
 ): string {
-  const text = rows[stream]?.[part]?.trim() || templateByStream(stream)?.[part] || "";
+  const template: Template | undefined = templateByStream(stream);
+  const text = rows[stream]?.[part]?.trim() || template?.[part] || "";
   return fillFields(text, values);
 }
 

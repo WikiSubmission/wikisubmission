@@ -127,15 +127,13 @@ async function owners(db: Db, ids: string[]) {
 
 type Owners = Awaited<ReturnType<typeof owners>>;
 
-/** The titles, bodies and If due an admin set over the code's defaults, by stream; a handful of rows. */
+/** The words an admin set over the code's defaults, by stream; a handful of rows. */
 export async function templates(db: Db): Promise<TemplateRows> {
   const { data, error } = await db
     .from("notification_templates")
-    .select("stream, title, body, due");
+    .select("stream, title, body, due, due_title, friday_greeting");
   if (error) throw new Error(`templates: ${error.message}`);
-  return Object.fromEntries(
-    (data ?? []).map((t) => [t.stream, { title: t.title, body: t.body, due: t.due }]),
-  );
+  return Object.fromEntries((data ?? []).map(({ stream, ...parts }) => [stream, parts]));
 }
 
 /** What a device is planned from: its owner's choices and city, or a guest's own. */

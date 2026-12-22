@@ -1493,14 +1493,14 @@ isOneToOne: false
                   ]
                 },"notification_templates": {
                   Row: {
-                    "body": string | null,"due": string | null,"stream": string,"title": string | null,"updated_at": string
+                    "body": string | null,"due": string | null,"due_title": string | null,"friday_greeting": string | null,"stream": string,"title": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"due"?: string | null,"stream": string,"title"?: string | null,"updated_at"?: string
+                    "body"?: string | null,"due"?: string | null,"due_title"?: string | null,"friday_greeting"?: string | null,"stream": string,"title"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "body"?: string | null,"due"?: string | null,"stream"?: string,"title"?: string | null,"updated_at"?: string
+                    "body"?: string | null,"due"?: string | null,"due_title"?: string | null,"friday_greeting"?: string | null,"stream"?: string,"title"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -2965,7 +2965,7 @@ isOneToOne: false
 { Args: { "p_action_href"?: string,"p_action_label"?: string,"p_audience"?: Json,"p_body": string,"p_dismissible"?: boolean,"p_ends_at"?: string,"p_notice"?: string,"p_priority"?: string,"p_starts_at"?: string,"p_title": string }; Returns: string
                            },
 "save_notification_template":
-{ Args: { "p_body"?: string,"p_due"?: string,"p_stream": string,"p_title"?: string }; Returns: undefined
+{ Args: { "p_body"?: string,"p_due"?: string,"p_due_title"?: string,"p_friday_greeting"?: string,"p_stream": string,"p_title"?: string }; Returns: undefined
                            },
 "save_online_community":
 { Args: { "p_fresh"?: boolean,"p_id": string,"p_patch": Json }; Returns: undefined

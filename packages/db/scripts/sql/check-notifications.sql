@@ -211,6 +211,15 @@ begin
   select count(*) into n from public.notification_templates
   where stream = 'prayer.dawn' and title is null and body is null and due = 'Dawn is here ({time})';
   if n <> 1 then raise exception 'an admin''s If due alone was not kept'; end if;
+  perform public.save_notification_template('prayer.noon', p_due_title => ' Noon is here ',
+    p_friday_greeting => ' Blessed Friday ');
+  select count(*) into n from public.notification_templates
+  where stream = 'prayer.noon' and title is null and due_title = 'Noon is here'
+    and friday_greeting = 'Blessed Friday';
+  if n <> 1 then raise exception 'an admin''s title if due and greeting were not kept'; end if;
+  perform public.save_notification_template('prayer.noon');
+  select count(*) into n from public.notification_templates where stream = 'prayer.noon';
+  if n <> 0 then raise exception 'no parts did not return noon to its defaults'; end if;
   perform public.save_notification_template('prayer.dawn', '', null, ' ');
   select count(*) into n from public.notification_templates where stream = 'prayer.dawn';
   if n <> 0 then raise exception 'empty parts did not return the stream to its defaults'; end if;

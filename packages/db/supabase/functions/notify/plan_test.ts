@@ -306,6 +306,84 @@ Deno.test("a countdown is written as it is sent, and the If due once it is due",
   assertEquals(fillCountdown(payload, now).body, "{countdown} left (12:11 PM)");
 });
 
+const phoenixNoon = (now: string, patch: Partial<PlanInput> = {}) => {
+  const lead = notifySettings((k) => (k === "notify.prayer.lead" ? 0 : undefined));
+  const planned = plan(input({ now: new Date(now), settings: lead, ...patch }));
+  return (key: string) => {
+    const found = planned.find((p) => p.key === key);
+    assertExists(found);
+    // Sent at the event itself, which is when a lead of none sends it.
+    return fillCountdown(found.payload, new Date(found.due_at));
+  };
+};
+
+Deno.test("at the prayer's own time it begins; ahead of it, it is coming up", () => {
+  const now = "2026-10-12T07:30:00Z";
+  const sent = phoenixNoon(now)("prayer.noon:2026-10-12");
+  assertEquals(sent.title, "Noon prayer begins");
+  assertEquals(sent.body, "Now (12:11 PM)");
+  assertEquals("dueTitle" in sent, false);
+  const ahead = plan(input({})).find((p) => p.key === "prayer.noon:2026-10-12");
+  assertExists(ahead);
+  const early = fillCountdown(ahead.payload, new Date(ahead.due_at));
+  assertEquals(early.title, "Noon prayer coming up");
+  assertEquals(early.body, "10m left (12:11 PM)");
+  assertEquals("dueTitle" in early, false);
+});
+
+Deno.test("Friday's noon prayer is greeted, no other day and no other prayer", () => {
+  // Thursday in Tucson: today and tomorrow, Friday the 16th, are planned.
+  const sent = phoenixNoon("2026-10-15T07:30:00Z");
+  assertEquals(sent("prayer.noon:2026-10-16").title, "Happy Friday! Noon prayer begins");
+  assertEquals(sent("prayer.noon:2026-10-15").title, "Noon prayer begins");
+  assertEquals(sent("prayer.afternoon:2026-10-16").title, "Afternoon prayer begins");
+  assertEquals(sent("prayer.dawn:2026-10-16").title, "Dawn prayer begins");
+  const ahead = plan(input({ now: new Date("2026-10-16T07:30:00Z") }));
+  assertEquals(
+    ahead.find((p) => p.key === "prayer.noon:2026-10-16")?.payload.title,
+    "Happy Friday! Noon prayer coming up",
+  );
+});
+
+Deno.test("Friday is the city's, when the server's clock says another day", () => {
+  const kiritimati = {
+    label: "Kiritimati",
+    latitude: 1.87,
+    longitude: -157.4,
+    timeZone: "Pacific/Kiritimati",
+  };
+  // Thursday 22:30 UTC is already Friday noon there (UTC+14).
+  const east = phoenixNoon("2026-10-15T11:00:00Z", { place: kiritimati });
+  assertEquals(east("prayer.noon:2026-10-16").title, "Happy Friday! Noon prayer begins");
+  // Just past Friday midnight in UTC, a Tucson device is still on Thursday.
+  const west = phoenixNoon("2026-10-16T00:30:00Z");
+  assertEquals(west("prayer.noon:2026-10-16").title, "Happy Friday! Noon prayer begins");
+  assertEquals(
+    plan(input({ now: new Date("2026-10-16T00:30:00Z") })).some(
+      (p) => p.key === "prayer.noon:2026-10-15",
+    ),
+    false,
+  );
+});
+
+Deno.test("an admin's title if due and Friday greeting replace the defaults", () => {
+  const templates = {
+    "prayer.noon": { due_title: "Noon is here", friday_greeting: "Blessed Friday." },
+  };
+  const sent = phoenixNoon("2026-10-15T07:30:00Z", { templates });
+  assertEquals(sent("prayer.noon:2026-10-16").title, "Blessed Friday. Noon is here");
+  assertEquals(sent("prayer.noon:2026-10-15").title, "Noon is here");
+  assertEquals(templateProblem("prayer.noon", "friday_greeting", "Happy Friday!"), null);
+  assertEquals(
+    templateProblem("prayer.dawn", "friday_greeting", "Hello"),
+    "This notification has no such part.",
+  );
+  assertEquals(
+    templateProblem("prayer.noon", "due_title", "{countdown}"),
+    "{countdown} is not a field here. This one may name {time}.",
+  );
+});
+
 Deno.test("an admin's title and body replace the defaults, and an empty one leaves the default", () => {
   const templates = {
     "prayer.noon": { title: "Noon soon", body: "At {time}, {countdown}" },

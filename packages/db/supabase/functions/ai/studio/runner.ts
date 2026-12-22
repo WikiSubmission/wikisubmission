@@ -1,8 +1,8 @@
 // The music studio's work, run by the ai service beside its answers (docs/Features/music.md).
 // Unlike the writers nothing here is on a schedule: a person asked for every job, so it runs
 // wherever the key is, a laptop's server included. The database hands out the jobs
-// (claim_music_job): it holds the month's minutes, covers and dollars and how many takes run at
-// once, so several instances may ask.
+// (claim_music_job): it holds the month's dollars of writing and how many takes run at once, so
+// several instances may ask.
 
 import { type AiPromptId, loudnessOf, promptBodies } from "../../_shared/contract/index.ts";
 import type { Db } from "../../_shared/db.ts";
@@ -167,7 +167,9 @@ export async function runJob(
         painter,
       );
       const ending = ENDINGS[picture.type];
-      if (!ending) throw new Error(`The picture came as ${picture.type}, which cannot be shown.`);
+      if (!ending) {
+        throw new Error(`The picture came as ${picture.type}, which cannot be shown.`);
+      }
       const path = `tracks/${track}/${crypto.randomUUID()}.${ending}`;
       const file = { bucket: MUSIC, path };
       await studio.store(file, picture.bytes, picture.type);
@@ -175,22 +177,31 @@ export async function runJob(
     }
 
     const { asked, score, held } = await studio.piece(track);
-    if (job.kind === "score")
+    if (job.kind === "score") {
       return done(
         await writeScore(prompts["music-score"], { ...asked, note: job.note }, tally, claude),
       );
+    }
 
     let playing: Score;
     let plan: Plan;
     if (job.kind === "mend") {
       const from = await studio.take(job.take_id ?? "");
       const at = job.section ?? 0;
-      if (!from.song_id) throw new Error("ElevenLabs kept no copy of this take.");
+      if (!from.song_id) {
+        throw new Error("ElevenLabs kept no copy of this take.");
+      }
       playing = from.score;
       if (job.note) {
         const section = await mendSection(
           prompts["music-score"],
-          { score: from.score, sound: asked.sound, at, note: job.note, sung: asked.sung },
+          {
+            score: from.score,
+            sound: asked.sound,
+            at,
+            note: job.note,
+            genre: asked.genre,
+          },
           tally,
           claude,
         );
@@ -258,8 +269,9 @@ export async function workStudio(
     // The job was failed as left running, or its track removed: no row will ever name the file.
     if (!kept && ending.file) await studio.discard(ending.file);
     ran++;
-    if (ending.status === "failed") warn(`ai studio: ${job.kind} failed`, ending.detail);
-    else
+    if (ending.status === "failed") {
+      warn(`ai studio: ${job.kind} failed`, ending.detail);
+    } else {
       console.log(
         JSON.stringify({
           message: `ai studio: ${job.kind} done`,
@@ -269,6 +281,7 @@ export async function workStudio(
           cost: ending.cost,
         }),
       );
+    }
   }
   return ran;
 }
@@ -316,7 +329,9 @@ export function studioIn(db: Db): Studio {
     r: { data: T; error: { message: string } | null },
   ): NonNullable<T> => {
     if (r.error) throw new Error(`${what}: ${r.error.message}`);
-    if (r.data === null || r.data === undefined) throw new Error(`${what}: not found`);
+    if (r.data === null || r.data === undefined) {
+      throw new Error(`${what}: not found`);
+    }
     return r.data;
   };
   const passage = async (from: string, to: string) => {
@@ -334,8 +349,9 @@ export function studioIn(db: Db): Studio {
         .order("verse_index")
         .limit(MOST_VERSES + 1),
     );
-    if (verses.length > MOST_VERSES)
+    if (verses.length > MOST_VERSES) {
       throw new Error(`The passage is longer than ${MOST_VERSES} verses.`);
+    }
     // The translation's footnote mark says nothing to a composer.
     return verses.map((v) => `${v.verse_id} ${v.english.replace(/±/gu, "")}`).join("\n");
   };
@@ -432,7 +448,10 @@ export function studioIn(db: Db): Studio {
           sung: p.sung,
         },
         choices: {
-          genres: must("the genres", genres).map(({ genre, ...rest }) => ({ ...rest, ...genre })),
+          genres: must("the genres", genres).map(({ genre, ...rest }) => ({
+            ...rest,
+            ...genre,
+          })),
           sounds: must("the sounds", sounds),
         },
       };
@@ -457,7 +476,9 @@ export function studioIn(db: Db): Studio {
           .eq("track_id", track)
           .single(),
       );
-      if (!p.sound || !p.seconds) throw new Error("The line has not been read yet.");
+      if (!p.sound || !p.seconds) {
+        throw new Error("The line has not been read yet.");
+      }
       const [earlier, held] = await Promise.all([
         db
           .from("music_takes")
@@ -475,7 +496,11 @@ export function studioIn(db: Db): Studio {
         score,
         held,
         asked: {
-          genre: { name: p.track.genre?.name ?? "Music", instructions: notes?.instructions ?? "" },
+          genre: {
+            name: p.track.genre?.name ?? "Music",
+            instructions: notes?.instructions ?? "",
+            words: notes?.words ?? "optional",
+          },
           sound: p.sound,
           title: p.track.title,
           brief: p.brief,
@@ -548,7 +573,9 @@ export function studioIn(db: Db): Studio {
       };
     },
     async store({ bucket, path }, bytes, type) {
-      const { error } = await db.storage.from(bucket).upload(path, bytes, { contentType: type });
+      const { error } = await db.storage.from(bucket).upload(path, bytes, {
+        contentType: type,
+      });
       if (error) throw new Error(`keeping the file: ${error.message}`);
     },
     async discard({ bucket, path }) {

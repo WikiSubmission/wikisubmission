@@ -1239,14 +1239,14 @@ isOneToOne: false
                   ]
                 },"music_studio": {
                   Row: {
-                    "id": boolean,"monthly_covers": number,"monthly_dollars": number,"monthly_minutes": number,"updated_at": string
+                    "id": boolean,"monthly_dollars": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: boolean,"monthly_covers"?: number,"monthly_dollars"?: number,"monthly_minutes"?: number,"updated_at"?: string
+                    "id"?: boolean,"monthly_dollars"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "id"?: boolean,"monthly_covers"?: number,"monthly_dollars"?: number,"monthly_minutes"?: number,"updated_at"?: string
+                    "id"?: boolean,"monthly_dollars"?: number,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -2577,6 +2577,9 @@ isOneToOne: false
 "music_score_seconds":
 { Args: { "s": Json }; Returns: number
                            },
+"music_score_sung":
+{ Args: { "s": Json }; Returns: boolean
+                           },
 "music_studio_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2920,7 +2923,7 @@ isOneToOne: false
 { Args: { "p_id": string,"p_patch": Json }; Returns: string
                            },
 "save_music_studio":
-{ Args: { "p_covers": number,"p_dollars": number,"p_minutes": number }; Returns: undefined
+{ Args: { "p_dollars": number }; Returns: undefined
                            },
 "save_music_track":
 { Args: { "p_id": string,"p_patch": Json }; Returns: string

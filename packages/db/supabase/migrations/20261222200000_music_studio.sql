@@ -47,12 +47,10 @@ comment on column public.music_sounds.model_track is 'The live track the others 
 
 create table public.music_studio (
   id boolean primary key default true check (id),
-  monthly_minutes integer not null default 250 check (monthly_minutes between 0 and 5000),
-  monthly_covers integer not null default 200 check (monthly_covers between 0 and 5000),
   monthly_dollars numeric(6, 2) not null default 20 check (monthly_dollars between 0 and 500),
   updated_at timestamptz not null default now()
 );
-comment on table public.music_studio is 'The most the music studio may make and spend a month, by UTC, one row. The defaults stand without a row. Content.';
+comment on table public.music_studio is 'The most the music studio may spend on Claude''s writing a month, by UTC, one row. The default stands without a row. Content.';
 
 /** A score: an idea, a key, a tempo and one to thirty sections of 3 to 120 seconds, 10 minutes in all. */
 create function public.music_score_ok(s jsonb) returns boolean
@@ -84,6 +82,11 @@ begin
   end loop;
   return total between 3 and 600;
 end $$;
+
+/** Whether any section of a score has words to sing. */
+create function public.music_score_sung(s jsonb) returns boolean language sql immutable set search_path = '' as $$
+  select exists (select 1 from jsonb_array_elements(s->'sections') e where jsonb_array_length(e->'words') > 0)
+$$;
 
 create table public.music_pieces (
   track_id uuid primary key references public.music_tracks (id) on delete cascade,
@@ -150,12 +153,13 @@ comment on table public.music_covers is 'A cover drawn for a track, the file at 
 
 create table public.music_jobs (
   id uuid primary key default public.uuid7(),
-  track_id uuid references public.music_tracks (id) on delete cascade,
-  sound_id uuid references public.music_sounds (id) on delete cascade,
+  -- What was made of a track since removed was still paid for, so its jobs stay in the month's count.
+  track_id uuid references public.music_tracks (id) on delete set null,
+  sound_id uuid references public.music_sounds (id) on delete set null,
   kind text not null check (kind in ('read', 'score', 'take', 'mend', 'cover', 'sound')),
   note text not null default '' check (char_length(note) <= 2000),
   takes integer not null default 0 check (takes between 0 and 4),
-  take_id uuid references public.music_takes (id) on delete cascade,
+  take_id uuid references public.music_takes (id) on delete set null,
   section integer check (section between 0 and 29),
   status text not null default 'queued' check (status in ('queued', 'running', 'done', 'failed', 'cancelled')),
   requested_by uuid references auth.users (id) on delete set null,
@@ -165,8 +169,8 @@ create table public.music_jobs (
   created_at timestamptz not null default now(),
   started_at timestamptz,
   finished_at timestamptz,
-  check ((kind = 'sound') = (sound_id is not null) and (kind = 'sound') = (track_id is null)),
-  check (kind <> 'mend' or (take_id is not null and section is not null))
+  check (case when kind = 'sound' then track_id is null else sound_id is null end),
+  check (kind <> 'mend' or section is not null)
 );
 comment on table public.music_jobs is 'What the music studio is asked to make: a line read into a track, a score written, a take recorded, one part of a take made again, a cover drawn, or a sound drafted from its inspiration. Claimed by the ai service. Runtime.';
 comment on column public.music_jobs.takes is 'For a line or a score: how many takes to ask for once it is written.';
@@ -512,7 +516,7 @@ end $$;
 -- ---------------------------------------------------------------------------------------------
 -- The limits and the queue
 
-/** The limits and what this month (UTC) has used or holds, for the dashboard and the service. */
+/** The month's limit on writing, and what this month (UTC) has used or holds of everything. */
 create function public.music_studio_state() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -522,20 +526,19 @@ begin
     raise exception 'not yours to read' using errcode = '42501';
   end if;
   return coalesce((select to_jsonb(s) - 'id' - 'updated_at' from public.music_studio s),
-      '{"monthly_minutes": 250, "monthly_covers": 200, "monthly_dollars": 20}'::jsonb)
+      '{"monthly_dollars": 20}'::jsonb)
     || (select jsonb_build_object('seconds', coalesce(sum(j.seconds), 0), 'dollars', coalesce(sum(j.cost_usd), 0),
         'covers', count(*) filter (where j.kind = 'cover' and j.status in ('running', 'done')))
       from public.music_jobs j where j.started_at >= month_start);
 end $$;
 
-/** An admin sets the limits. */
-create function public.save_music_studio(p_minutes integer, p_covers integer, p_dollars numeric) returns void
+/** An admin sets the limit. */
+create function public.save_music_studio(p_dollars numeric) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.has_role('admin') then raise exception 'only an admin may set the limits' using errcode = '42501'; end if;
-  insert into public.music_studio (monthly_minutes, monthly_covers, monthly_dollars) values (p_minutes, p_covers, p_dollars)
-  on conflict (id) do update set monthly_minutes = excluded.monthly_minutes, monthly_covers = excluded.monthly_covers,
-    monthly_dollars = excluded.monthly_dollars;
+  if not public.has_role('admin') then raise exception 'only an admin may set the limit' using errcode = '42501'; end if;
+  insert into public.music_studio (monthly_dollars) values (p_dollars)
+  on conflict (id) do update set monthly_dollars = excluded.monthly_dollars;
 end $$;
 
 /** How long a score is, in seconds; none without a score. */
@@ -545,9 +548,10 @@ language sql immutable set search_path = '' as $$
 $$;
 
 /**
- * The oldest job that still fits the month, marked running with what it may use held, or none. One
- * lock serves every claim, so two instances never spend the same minutes, and at most `p_width`
- * takes run at once, as ElevenLabs allows. A track's music is made in order: nothing of it is
+ * The oldest job that may run, marked running with what it may use held, or none. Claude's writing
+ * is held to the month's dollars; music and covers are bounded by ElevenLabs' own plan, which says so
+ * itself when it is used up. One lock serves every claim, so two instances never spend the same
+ * dollars, and at most `p_width` takes run at once, as ElevenLabs allows. A track's music is made in order: nothing of it is
  * recorded while its line is read or its score written. A job left running is failed first and keeps
  * its hold: the music may have been made and billed. Service only.
  */
@@ -562,17 +566,13 @@ begin
   update public.music_jobs set status = 'failed', finished_at = now(), detail = 'Interrupted: the service stopped while it ran.'
     where status = 'running' and started_at < now() - make_interval(mins => greatest(p_stale_minutes, 1));
   state := public.music_studio_state();
-  select j.* into job from public.music_jobs j left join public.music_pieces p on p.track_id = j.track_id
-      left join public.music_takes t on t.id = j.take_id
-    where j.status = 'queued'
+  select j.* into job from public.music_jobs j
+    where j.status = 'queued' and coalesce(j.track_id, j.sound_id) is not null
       and (j.kind = 'take' or (state->>'dollars')::numeric + p_dollars <= (state->>'monthly_dollars')::numeric)
-      and (j.kind <> 'cover' or (state->>'covers')::integer < (state->>'monthly_covers')::integer)
       and (j.kind not in ('score', 'take', 'mend') or not exists (select 1 from public.music_jobs r
         where r.track_id = j.track_id and r.status = 'running' and r.kind in ('read', 'score')))
-      and (j.kind not in ('take', 'mend') or (
-        (select count(*) from public.music_jobs r where r.status = 'running' and r.kind in ('take', 'mend')) < p_width
-        and (state->>'seconds')::numeric + public.music_score_seconds(coalesce(t.score, p.score))
-          <= (state->>'monthly_minutes')::numeric * 60))
+      and (j.kind not in ('take', 'mend')
+        or (select count(*) from public.music_jobs r where r.status = 'running' and r.kind in ('take', 'mend')) < p_width)
     order by j.created_at, j.id for update of j skip locked limit 1;
   if job.id is null then return null; end if;
   update public.music_jobs set status = 'running', started_at = now(), detail = '',
@@ -604,6 +604,8 @@ begin
   if job.status <> 'running' then return false; end if;
   update public.music_jobs set status = p_status, detail = left(coalesce(p_detail, ''), 4000), finished_at = now() where id = p_id;
   if p_status = 'failed' or p_made is null then return true; end if;
+  -- Removed while it ran: what it used is counted, and what it made has nowhere to go.
+  if coalesce(job.track_id, job.sound_id) is null then return false; end if;
   select published into live from public.music_tracks where id = job.track_id;
   case job.kind
   when 'read' then
@@ -617,7 +619,8 @@ begin
     insert into public.music_jobs (track_id, kind, note, takes, requested_by) values
       (job.track_id, 'score', job.note, job.takes, job.requested_by), (job.track_id, 'cover', '', 0, job.requested_by);
   when 'score' then
-    update public.music_pieces set score = p_made where track_id = job.track_id;
+    -- Asked for a voice, or for none, a score settles whether the piece is sung.
+    update public.music_pieces set score = p_made, sung = public.music_score_sung(p_made) where track_id = job.track_id;
     -- Words a person changed were in the score this one was written from; it brings its own.
     update public.music_tracks set lyrics = '' where id = job.track_id and not published;
     insert into public.music_jobs (track_id, kind, note, requested_by)
@@ -642,7 +645,8 @@ begin
       values ((p_made->>'id')::uuid, job.track_id, job.take_id, job.section, job.note, p_made->'plan', p_made->'score',
         p_made->>'model', p_made->>'song_id', p_made->>'audio_path', (p_made->>'seconds')::numeric,
         array(select x::smallint from jsonb_array_elements_text(coalesce(p_made->'peaks', '[]')) x));
-    if not live then update public.music_pieces set take_id = (p_made->>'id')::uuid where track_id = job.track_id; end if;
+    if not live then update public.music_pieces set take_id = (p_made->>'id')::uuid,
+      sung = public.music_score_sung(p_made->'score') where track_id = job.track_id; end if;
   end case;
   return true;
 end $$;
@@ -651,12 +655,12 @@ do $$
 declare
   f text;
 begin
-  foreach f in array array['music_score_ok(jsonb)', 'music_score_seconds(jsonb)', 'save_music_genre_notes(uuid, jsonb)',
+  foreach f in array array['music_score_ok(jsonb)', 'music_score_sung(jsonb)', 'music_score_seconds(jsonb)', 'save_music_genre_notes(uuid, jsonb)',
     'save_music_sound(uuid, jsonb)', 'remove_music_sound(uuid)',
     'start_music_track(text, text, text, uuid, uuid, text, text, boolean, integer)', 'save_music_piece(uuid, jsonb)',
     'request_music_job(uuid, text, text, integer, uuid, integer)', 'request_music_sound(uuid, text)', 'cancel_music_jobs(uuid)',
     'let_go_music_take(uuid, boolean)', 'make_music_live(uuid, uuid, text, text)',
-    'music_studio_state()', 'save_music_studio(integer, integer, numeric)',
+    'music_studio_state()', 'save_music_studio(numeric)',
     'claim_music_job(numeric, integer, integer)', 'finish_music_job(uuid, text, text, numeric, numeric, jsonb)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);

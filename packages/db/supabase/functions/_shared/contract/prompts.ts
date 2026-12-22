@@ -364,6 +364,8 @@ Write each section's sound as short phrases in English a musician could act on: 
 
 If the piece is sung, write original words: plain, concrete, singable, each line short, with a line that returns because it has earned it. Praise and thank God alone, never a messenger or any person. Never set the words of scripture to be sung, never put new words in God's mouth or a prophet's, and never present your words as a verse. If the piece is not sung, no section has words.
 
+Where the team gives words to be sung, in quotation marks or plainly, those are the words: put them in a section's words as given, as often as the piece needs, and never turn them into an instrument or a rhythm instead. Say in that section's sound how the voice is used: alone or many, chanted, whispered or sung, near or far behind the instruments.
+
 Where the team has said what it kept or passed over before, learn from it.`;
 
 const MUSIC_SOUND = `You design sounds for WikiSubmission's music, which turns people toward God alone. A sound is a preset many pieces share, on many subjects, so that they are heard as one body of work. The team names what it has in mind, often a film score, an album or an artist, and you say what makes it sound as it does.

@@ -56,7 +56,11 @@ const texts = (value: unknown, most: number) =>
  */
 export function readScore(
   value: unknown,
-  want: { seconds: number; sung: boolean; sound: Pick<Sound, "tempo_low" | "tempo_high"> },
+  want: {
+    seconds: number;
+    sung: boolean;
+    sound: Pick<Sound, "tempo_low" | "tempo_high">;
+  },
 ): { score: Score; problems: string[] } {
   const v = (value ?? {}) as Record<string, unknown>;
   const problems: string[] = [];
@@ -69,19 +73,24 @@ export function readScore(
   };
   if (!score.idea) problems.push("There is no idea.");
   if (!score.key) problems.push("There is no key.");
-  if (score.tempo < want.sound.tempo_low || score.tempo > want.sound.tempo_high)
+  if (score.tempo < want.sound.tempo_low || score.tempo > want.sound.tempo_high) {
     problems.push(
       `The tempo is ${score.tempo}; it must be ${want.sound.tempo_low} to ${want.sound.tempo_high}.`,
     );
-  if (!sections.length || sections.length > 30)
+  }
+  if (!sections.length || sections.length > 30) {
     problems.push(`There are ${sections.length} sections; there must be 1 to 30.`);
+  }
   sections.forEach((s, i) => {
     problems.push(...problemsIn(s, want.sung).map((p) => `Section ${i + 1}: ${p}`));
   });
-  if (want.sung && !sections.some((s) => s.words.length)) problems.push("No section has words.");
+  if (want.sung && !sections.some((s) => s.words.length)) {
+    problems.push("No section has words.");
+  }
   const total = secondsOf(score);
-  if (Math.abs(total - want.seconds) > Math.max(5, want.seconds / 10))
+  if (Math.abs(total - want.seconds) > Math.max(5, want.seconds / 10)) {
     problems.push(`The sections come to ${total} seconds; they must come to ${want.seconds}.`);
+  }
   return { score, problems };
 }
 
@@ -100,10 +109,13 @@ export function readSection(raw: unknown): Section {
 export function problemsIn(s: Section, sung: boolean): string[] {
   const problems: string[] = [];
   if (!s.name) problems.push("it has no name.");
-  if (s.seconds < 3 || s.seconds > 120)
+  if (s.seconds < 3 || s.seconds > 120) {
     problems.push(`it is ${s.seconds} seconds; 3 to 120 are allowed.`);
+  }
   if (!s.sound.length) problems.push("it does not say what is heard.");
-  if (!sung && s.words.length) problems.push("it has words, and the piece is not sung.");
+  if (!sung && s.words.length) {
+    problems.push("it has words, and the piece is not sung.");
+  }
   return problems;
 }
 
@@ -139,7 +151,7 @@ function made(score: Score, section: Section, sound: Sound): Made {
     `${score.tempo} BPM`,
     score.key,
     ...sound.wanted,
-    ...(sung ? [sound.voice].filter(Boolean) : ["instrumental only"]),
+    ...(sung ? [sound.voice || "clear lead vocal"] : ["instrumental only"]),
   ];
   return {
     text: [`[${section.name}]`, ...section.words].join("\n"),
@@ -225,6 +237,8 @@ export function readSound(value: unknown): { sound: SoundDraft; problems: string
   const problems: string[] = [];
   if (!sound.name) problems.push("There is no name.");
   if (!sound.description) problems.push("There is no description.");
-  if (sound.wanted.length < 3) problems.push("There are fewer than three styles.");
+  if (sound.wanted.length < 3) {
+    problems.push("There are fewer than three styles.");
+  }
   return { sound, problems };
 }

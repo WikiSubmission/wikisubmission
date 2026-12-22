@@ -1,9 +1,9 @@
 -- The music studio: a contributor with the music's grant asks for a track in a line and changes how
--- it is made; a member and a contributor without the grant do not; only an admin sets the limits and
+-- it is made; a member and a contributor without the grant do not; only an admin sets the limit and
 -- only the service claims. The track stands unpublished, unseen by a guest, from the first moment.
 -- A line read fills what was left open and nothing else; a score asks for its takes; a take and a
--- cover are chosen for a track that is not live and left to a person once it is. A claim holds a
--- take's minutes, so two never spend the same ones, and no more run at once than allowed; a job left
+-- cover are chosen for a track that is not live and left to a person once it is. A claim holds
+-- the writing's dollars, so two never spend the same ones, and no more takes run at once than allowed; a job left
 -- running keeps its hold; a part is made again only of a take ElevenLabs kept. The first track live
 -- in a sound is the one its others are held to. Its own rows only; all rolled back.
 begin;
@@ -25,6 +25,7 @@ declare
   take uuid := gen_random_uuid();
   later uuid := gen_random_uuid();
   refused boolean;
+  spent numeric;
   good jsonb := '{"idea": "Rain", "key": "D minor", "tempo": 90, "sections": [
     {"name": "Open", "seconds": 40, "sound": ["low strings"], "words": [], "verses": ["1:1"]},
     {"name": "Close", "seconds": 50, "sound": ["solo flute"], "words": [], "verses": []}]}';
@@ -50,9 +51,9 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
   refused := false;
-  begin perform public.save_music_studio(5000, 5000, 500);
+  begin perform public.save_music_studio(500);
   exception when insufficient_privilege then refused := true; end;
-  if not refused then raise exception 'a contributor set the limits'; end if;
+  if not refused then raise exception 'a contributor set the limit'; end if;
   refused := false;
   begin perform public.claim_music_job(1);
   exception when insufficient_privilege then refused := true; end;
@@ -83,7 +84,7 @@ begin
   if not refused then raise exception 'a sound was drafted from nothing'; end if;
 
   perform set_config('request.jwt.claims', json_build_object('sub', boss, 'role', 'authenticated')::text, true);
-  perform public.save_music_studio(3, 1, 1);
+  perform public.save_music_studio(1);
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);
   execute 'set local role anon';
@@ -125,14 +126,11 @@ begin
   if (select cover_path from public.music_tracks where id = track) <> 'tracks/' || track || '/a.png' then
     raise exception 'a first cover was not shown';
   end if;
-  insert into public.music_jobs (track_id, kind, created_at) values (track, 'cover', now() - interval '1 minute');
-
   job := public.claim_music_job(0.6);
-  if job.kind <> 'score' then raise exception 'a cover past the month''s covers ran, or the score did not: %', job; end if;
-  delete from public.music_jobs where track_id = track and kind = 'cover' and status = 'queued';
+  if job.kind <> 'score' then raise exception 'the score did not run: %', job; end if;
   if not public.finish_music_job(job.id, 'done', 'Written.', 0, 0.05, good) then raise exception 'a running job did not finish'; end if;
   if (select count(*) from public.music_jobs where track_id = track and kind = 'take' and status = 'queued' and note = 'Slower') <> 2
-    or (select score from public.music_pieces where track_id = track) <> good then
+    or (select score <> good or sung <> public.music_score_sung(good) from public.music_pieces where track_id = track) then
     raise exception 'a written score did not ask for its takes';
   end if;
 
@@ -140,7 +138,7 @@ begin
   if job.kind <> 'take' or job.seconds <> 90 then raise exception 'a take did not hold its length: %', job; end if;
   if (public.claim_music_job(0.6, 1)).id is not null then raise exception 'more takes ran at once than allowed'; end if;
   other := public.claim_music_job(0.6, 2);
-  if other.id is null then raise exception 'a second take that fits did not run'; end if;
+  if other.id is null then raise exception 'a second take did not run'; end if;
   made := jsonb_build_object('id', take, 'plan', '{}'::jsonb, 'score', good, 'model', 'check', 'song_id', null,
     'audio_path', track || '/' || take || '.mp3', 'seconds', 90, 'peaks', '[0, 50, 100]'::jsonb);
   if not public.finish_music_job(job.id, 'done', '', 90, 0, made) then raise exception 'a take did not finish'; end if;
@@ -150,7 +148,8 @@ begin
   end if;
   update public.music_jobs set started_at = now() - interval '1 hour' where id = other.id;
   insert into public.music_jobs (track_id, kind) values (track, 'take');
-  if (public.claim_music_job(0.6)).id is not null then raise exception 'a take ran past the month''s minutes'; end if;
+  insert into public.music_jobs (track_id, kind, note, created_at) values (track, 'score', '', now() - interval '1 minute');
+  if (public.claim_music_job(0.99)).kind <> 'take' then raise exception 'writing ran past the month''s dollars, or held a take back'; end if;
   if (select status || seconds::integer from public.music_jobs where id = other.id) <> 'failed90' then
     raise exception 'a job left running did not fail with its hold kept';
   end if;
@@ -196,7 +195,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
 
   -- What is made for a live track waits to be chosen.
-  update public.music_studio set monthly_minutes = 5000, monthly_covers = 5000, monthly_dollars = 500;
+  update public.music_studio set monthly_dollars = 500;
   delete from public.music_jobs where status = 'queued';
   insert into public.music_jobs (track_id, kind, status, started_at) values (track, 'take', 'running', now()) returning * into job;
   perform public.finish_music_job(job.id, 'done', '', 90, 0, made || jsonb_build_object('id', later, 'audio_path', track || '/' || later || '.mp3'));
@@ -214,10 +213,18 @@ begin
   perform public.request_music_sound(other_sound, 'Slow');
   perform public.request_music_sound(other_sound, 'Warm');
   second := public.start_music_track('A beat', 'A beat', 'check-a-beat', artist);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+  -- What a removed track cost stays in the month, and what was still being made of it goes nowhere.
+  update public.music_jobs set status = 'running', started_at = now(), cost_usd = 0.4 where track_id = second returning * into job;
+  spent := (public.music_studio_state()->>'dollars')::numeric;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
   perform public.remove_music_track(second);
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);
-  if exists (select 1 from public.music_jobs where track_id = second) then raise exception 'a track removed left its jobs'; end if;
+  if (public.music_studio_state()->>'dollars')::numeric <> spent then raise exception 'a track removed took what it cost out of the month'; end if;
+  if public.finish_music_job(job.id, 'done', '', 0, 0.4, '{}') then raise exception 'something was made of a track removed'; end if;
   if (select count(*) || max(note) from public.music_jobs where sound_id = other_sound) <> E'1Slow\nWarm' then
     raise exception 'a sound asked for twice is not one job with both notes';
   end if;
@@ -228,6 +235,6 @@ begin
     raise exception 'a drafted sound was not kept';
   end if;
 
-  raise notice 'the studio holds: a line becomes a track by grant, its limits by admins, its queue by the service within the month';
+  raise notice 'the studio holds: a line becomes a track by grant, its limit by admins, its queue by the service within the month';
 end $$;
 rollback;

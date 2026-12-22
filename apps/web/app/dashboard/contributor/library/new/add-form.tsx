@@ -393,6 +393,17 @@ export function AddWorkForm({
             steps={flow}
             ready={flow.ready}
             pending={pending}
+            missing={
+              at === "work"
+                ? title.trim()
+                  ? "Choose a shelf."
+                  : "Add a title."
+                : at === "source"
+                  ? from === "file"
+                    ? "Choose a file, or None yet."
+                    : "Add a link that starts with https://."
+                  : undefined
+            }
             cancel={<ButtonLink href={cancelHref}>Cancel</ButtonLink>}
           >
             <Button variant="primary" disabled={!ready || pending} onClick={submit}>

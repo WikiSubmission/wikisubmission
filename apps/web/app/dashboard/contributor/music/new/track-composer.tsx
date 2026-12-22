@@ -435,6 +435,15 @@ export function TrackComposer({
           steps={flow}
           ready={flow.ready}
           pending={pending}
+          missing={
+            step === "details"
+              ? title.trim()
+                ? "Add an artist."
+                : named
+                  ? "Add a title."
+                  : "Add a title and an artist."
+              : "Add its credit or license."
+          }
           cancel={<ButtonLink href={done}>Cancel</ButtonLink>}
         >
           <Button variant="primary" disabled={!flow.ready || pending} onClick={add}>

@@ -37,10 +37,18 @@ export async function requireTab(id: TabId) {
 const privatePage = (title: string, description: string, path: string) =>
   pageMeta({ kind: "page", title, description, path, index: false });
 
-/** A tool's metadata, from its registry entry. Private, as every dashboard page is. */
+/**
+ * A tool's metadata, from its registry entry. Private, as every dashboard page is. The browser's
+ * tab names the section too, since "Activity" alone says little among other tabs.
+ */
 export const toolMeta = (id: ToolId) => {
   const tool = toolById(id);
-  return privatePage(tool.title, tool.description, tool.href);
+  const section = tabById(tool.tab).title;
+  return privatePage(
+    tool.title === section ? section : `${tool.title}, ${section}`,
+    tool.description,
+    tool.href,
+  );
 };
 
 /** A tab's metadata. */

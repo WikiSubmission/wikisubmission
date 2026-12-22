@@ -42,6 +42,8 @@ Each section has a glyph no other section has.
   words in group, section and page names in any order, including accessible overviews.
   Exact names come first. Enter opens the first result. The arrow keys move between
   results, and Escape clears the field and returns focus to it.
+  `/` goes to the search nearest the work: the open sheet's, else the list's, else Find a
+  page (`_frame/find-key.ts`). The site's own search keeps Cmd or Ctrl K.
   The field stays in place while the list scrolls (`_frame/dashboard-navigation.tsx`).
 - The Overview (`/dashboard`) is where a role with work lands; a member, with only an account,
   lands on Profile (`homeFor`). A section's own address opens on the first of its pages the
@@ -351,7 +353,7 @@ feature is `docs/Features/notifications.md`. Four pages:
 - Routes, a folder per least role: `member/` (`profile/`, `notifications/`, `settings/`;
   `access/` redirects to the Profile's Permissions), `organization/` (`members/`, `team/`, `signatures/`,
   `requests/`), `contributor/` (`communities/`, `library/`, `quran/`, `music/`), `admin/writers/`
-  and `developer/` (`ai/`, `notifications/`, `notices/`, `whats-new/`, `data/`, `artwork/`). A
+  and `developer/` (`ai/`, `notifications/`, `notices/`, `whats-new/`, `data/`). A
   section's layout gates it and draws the panel; its page opens the first tool.
 - `apps/web/lib/dashboard/`: pure helpers with node tests, among them `navigation.ts`
   (`longestMatch`, the section or tool a path is in), `profiles.ts` (the columns and the name
@@ -445,6 +447,12 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   the table (`apps/web/lib/dashboard/sheet-history.ts`), so the browser's Back leaves the table
   rather than raising the sheet again; a record opened by its own link is replaced by the table. A route's loading screen inside
   a sheet takes the same place as the sheet's own wait (`useInPageSheet`).
+- A list filtered in the browser keeps its words and choices in its address
+  (`useListAddress` in `apps/web/app/dashboard/_frame/list-address.ts`): Tracks, Devices and the
+  Overview's groups. The address is replaced, so Back leaves the list rather than undoing a
+  filter. A list that holds only the latest rows says so when a search finds nothing.
+- A browser tab names the page and its section ("Activity, Push & Mails").
+- Days are UTC. While the reader's own date is another, a chart calls its last day Today in UTC.
 - A form with something unsaved asks before it is lost ("Discard changes": Keep editing or
   Discard). It says so with `useUnsaved` (`apps/web/app/dashboard/_frame/unsaved.tsx`), and lowering
   its sheet, a link to another page and closing the tab then ask. The verse editor, Add track, Add

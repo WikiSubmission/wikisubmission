@@ -3,6 +3,7 @@
 import { usePathname, useSelectedLayoutSegments } from "next/navigation";
 import { createContext, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
 import { type Access, panelHref } from "../../../lib/dashboard/tools";
+import { useFindKey } from "./find-key";
 import { UnsavedGuard } from "./unsaved";
 
 const DashboardPath = createContext<string | null>(null);
@@ -28,6 +29,7 @@ export function DashboardFrame({ access, children }: { access: Access; children:
   const segments = useSelectedLayoutSegments();
   const path = `/dashboard/${segments.filter((segment) => !segment.startsWith("(")).join("/")}`;
   const destination = panelHref(path);
+  useFindKey();
   const previous = useRef(destination);
   useLayoutEffect(() => {
     if (previous.current !== destination) {

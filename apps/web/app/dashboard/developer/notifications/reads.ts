@@ -4,6 +4,7 @@ import type { Returns } from "@ws/db";
 import { type Audience, STREAM_GROUPS, streamByKey, testByKey } from "@ws/db/contract";
 import { authClient } from "../../../../lib/auth/server";
 import { profileName } from "../../../../lib/dashboard/profiles";
+import { readAll } from "../../../../lib/read-all";
 
 /** The worker says it is alive each minute; past this it reads as stopped. */
 export const STOPPED_AFTER_MS = 3 * 60_000;
@@ -536,32 +537,28 @@ export async function latestPass() {
 export async function sentByDay(days = 14, now = new Date()) {
   const db = await authClient();
   const since = new Date(now.getTime() - (days - 1) * 86400_000).toISOString().slice(0, 10);
-  const rows: Array<{ sent_at: string | null; test: boolean }> = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .from("notification_deliveries")
-      .select("sent_at, test")
-      .eq("status", "sent")
-      .gte("sent_at", `${since}T00:00:00Z`)
-      .order("sent_at")
-      .range(from, from + 999);
-    if (error) throw new Error(`sent by day: ${error.message}`);
-    rows.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
-  const mails: Array<{ sent_at: string | null }> = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .from("notification_emails")
-      .select("sent_at")
-      .eq("status", "sent")
-      .gte("sent_at", `${since}T00:00:00Z`)
-      .order("sent_at")
-      .range(from, from + 999);
-    if (error) throw new Error(`sent by day: ${error.message}`);
-    mails.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
+  const [rows, mails] = await Promise.all([
+    readAll((from, to) =>
+      db
+        .from("notification_deliveries")
+        .select("sent_at, test")
+        .eq("status", "sent")
+        .gte("sent_at", `${since}T00:00:00Z`)
+        .order("sent_at")
+        .order("id")
+        .range(from, to),
+    ),
+    readAll((from, to) =>
+      db
+        .from("notification_emails")
+        .select("sent_at")
+        .eq("status", "sent")
+        .gte("sent_at", `${since}T00:00:00Z`)
+        .order("sent_at")
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
   const out = Array.from({ length: days }, (_, i) => ({
     date: new Date(now.getTime() - (days - 1 - i) * 86400_000).toISOString().slice(0, 10),
     sent: 0,

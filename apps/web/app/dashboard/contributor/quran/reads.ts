@@ -3,6 +3,7 @@ import "server-only";
 import { libraryWork } from "@ws/db";
 import { authClient } from "../../../../lib/auth/server";
 import { LANGUAGES } from "../../../../lib/dashboard/quran-data";
+import { readAll } from "../../../../lib/read-all";
 
 /** What English, the one every language is translated from, holds: the whole of each kind. */
 export interface Whole {
@@ -75,19 +76,17 @@ export async function languagePlace(language: string) {
  */
 export async function versesBySura(language: string): Promise<Record<number, number>> {
   const db = await authClient();
-  const held: Record<number, number> = {};
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
+  const verses = await readAll((from, to) =>
+    db
       .from("quran_verses")
       .select("chapter_number, verse_number")
       .neq(language, "")
       .gt("verse_number", 0)
       .order("verse_index")
-      .range(from, from + 999);
-    if (error) throw error;
-    for (const v of data ?? []) held[v.chapter_number] = (held[v.chapter_number] ?? 0) + 1;
-    if (!data || data.length < 1000) break;
-  }
+      .range(from, to),
+  );
+  const held: Record<number, number> = {};
+  for (const v of verses) held[v.chapter_number] = (held[v.chapter_number] ?? 0) + 1;
   return held;
 }
 
@@ -268,20 +267,15 @@ export interface ExportVerse {
  */
 export async function languageText(language: string) {
   const db = await authClient();
-  const all = async <T>(table: "quran_verses" | "quran_subtitles" | "quran_footnotes") => {
-    const rows: T[] = [];
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db
+  const all = async <T>(table: "quran_verses" | "quran_subtitles" | "quran_footnotes") =>
+    (await readAll((from, to) =>
+      db
         .from(table)
         .select(`verse_id, chapter_number, verse_number, ${language}`)
         .order("chapter_number")
         .order("verse_number")
-        .range(from, from + 999);
-      if (error) throw error;
-      rows.push(...(data as unknown as T[]));
-      if (data.length < 1000) return rows;
-    }
-  };
+        .range(from, to),
+    )) as unknown as T[];
   type Line = { verse_id: string; chapter_number: number; verse_number: number } & Record<
     string,
     unknown

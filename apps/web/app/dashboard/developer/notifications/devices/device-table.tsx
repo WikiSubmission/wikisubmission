@@ -1,10 +1,12 @@
 "use client";
 
 import { HStack, Pill, Select, Table, TableRow, TextLink, VStack } from "@ws/ui";
-import { useState } from "react";
+import { toolById } from "../../../../../lib/dashboard/tools";
 import { count as n } from "../../../../../lib/format";
 import { DashboardSearch } from "../../../_frame/dashboard-search";
+import { useListAddress } from "../../../_frame/list-address";
 import { When } from "../../../_frame/local-time";
+import { ranked, useOrder } from "../../../_frame/use-order";
 import { memberHref } from "../../../organization/members/links";
 import { DeviceState } from "../device-state";
 import { deviceHref } from "../links";
@@ -27,18 +29,17 @@ const STANDINGS: ReadonlyArray<{ id: Standing; label: string }> = [
 const standingOf = (d: DeviceRow): Standing | null =>
   d.disabled_at ? "refused" : d.enabled ? null : "off";
 
-/** Which column orders the rows, and which way: names run up from A, times down from the latest. */
-interface Order {
-  by: "name" | "seen";
-  up: boolean;
-}
+/** Where each heading's first press leads: the name from A, the time from the latest. */
+const LEADS = { name: "ascending", seen: "descending" } as const;
+const OWN = { key: "seen", direction: "descending" } as const;
+const BY = { name: (d: DeviceRow) => d.label, seen: (d: DeviceRow) => Date.parse(d.seen_at) };
 
 /**
  * The devices the layout read, found by name or owner, narrowed by kind and by state (the ones
  * turned off or refused, each with how many), and ordered by a column's heading. Each device says
  * its kind and, when it is not taking notifications, its state beside its name, so neither needs a
- * column. Everything works on the rows already loaded, which the footer says are only the latest
- * when more exist. `kinds` are the kinds a device may be, in the order they appear; `cap` is
+ * column. The address keeps the words and the choices. Everything works on the rows already
+ * loaded, which the footer says are only the latest when more exist. `kinds` are the kinds a device may be, in the order they appear; `cap` is
  * how many rows the read stops at.
  */
 export function DeviceTable({
@@ -50,41 +51,31 @@ export function DeviceTable({
   kinds: ReadonlyArray<{ id: string; label: string }>;
   cap: number;
 }) {
-  const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<string | null>(null);
-  const [owner, setOwner] = useState("");
-  const [standing, setStanding] = useState<Standing | null>(null);
-  const [order, setOrder] = useState<Order>({ by: "seen", up: false });
+  const [{ q: query, account: owner, type: kind, status: standing }, set] = useListAddress(
+    toolById("notification-devices").href,
+    ["q", "account", "type", "status"],
+  );
+  const { order, sort } = useOrder(LEADS, OWN);
   const needle = query.trim().toLowerCase();
   const kindLabel = new Map(kinds.map((k) => [k.id, k.label]));
-  const compare = (a: DeviceRow, b: DeviceRow) =>
-    order.by === "name"
-      ? a.label.localeCompare(b.label, "en-US", { numeric: true, sensitivity: "base" })
-      : Date.parse(a.seen_at) - Date.parse(b.seen_at);
-  const shown = rows
-    .filter(
-      (d) =>
-        (!owner || (owner === "guest" ? !d.user_id : !!d.user_id)) &&
-        (!kind || d.kind === kind) &&
-        (!standing || standingOf(d) === standing) &&
-        (!needle ||
-          d.label.toLowerCase().includes(needle) ||
-          (d.owner ?? "Guest").toLowerCase().includes(needle)),
-    )
-    .sort((a, b) => (order.up ? compare(a, b) : compare(b, a)));
-  const heading = (by: Order["by"]) => ({
-    ...(order.by === by
-      ? { direction: order.up ? ("ascending" as const) : ("descending" as const) }
-      : {}),
-    onSelect: () => setOrder(order.by === by ? { by, up: !order.up } : { by, up: by === "name" }),
-  });
+  const found = rows.filter(
+    (d) =>
+      (!owner || (owner === "guest" ? !d.user_id : !!d.user_id)) &&
+      (!kind || d.kind === kind) &&
+      (!standing || standingOf(d) === standing) &&
+      (!needle ||
+        d.label.toLowerCase().includes(needle) ||
+        (d.owner ?? "Guest").toLowerCase().includes(needle)),
+  );
+  const shown = ranked(found, order, BY);
+  const capped = rows.length >= cap;
   return (
     <Table
       label="Devices"
       columns={[
-        { key: "device", header: "Device", sort: heading("name") },
+        { key: "device", header: "Device", sort: sort("name") },
         { key: "owner", header: "Owner", wide: true },
-        { key: "seen", header: "Last seen", kind: "mono", sort: heading("seen") },
+        { key: "seen", header: "Last seen", kind: "mono", sort: sort("seen") },
       ]}
       toolbar={
         rows.length ? (
@@ -92,7 +83,7 @@ export function DeviceTable({
             <HStack className="w-full">
               <DashboardSearch
                 value={query}
-                onChange={setQuery}
+                onChange={(q) => set({ q }, true)}
                 placeholder="Find by name or owner"
                 aria-label="Find a device by name or owner"
               />
@@ -101,7 +92,7 @@ export function DeviceTable({
               <Select
                 aria-label="Account link"
                 value={owner}
-                onChange={(e) => setOwner(e.currentTarget.value)}
+                onChange={(e) => set({ account: e.currentTarget.value })}
               >
                 <option value="">All devices</option>
                 <option value="guest">
@@ -113,8 +104,8 @@ export function DeviceTable({
               </Select>
               <Select
                 aria-label="Device type"
-                value={kind ?? ""}
-                onChange={(e) => setKind(e.currentTarget.value || null)}
+                value={kind}
+                onChange={(e) => set({ type: e.currentTarget.value })}
               >
                 <option value="">All types</option>
                 {kinds.map((k) => (
@@ -125,10 +116,8 @@ export function DeviceTable({
               </Select>
               <Select
                 aria-label="Notification status"
-                value={standing ?? ""}
-                onChange={(e) =>
-                  setStanding(STANDINGS.find((s) => s.id === e.currentTarget.value)?.id ?? null)
-                }
+                value={standing}
+                onChange={(e) => set({ status: e.currentTarget.value })}
               >
                 <option value="">All statuses</option>
                 {STANDINGS.map((s) => (
@@ -141,8 +130,20 @@ export function DeviceTable({
           </VStack>
         ) : undefined
       }
-      footer={rows.length >= cap ? `The ${n(cap)} seen latest` : undefined}
-      empty={rows.length ? "No device matches." : "No device has turned notifications on yet."}
+      footer={
+        capped
+          ? found.length < rows.length
+            ? `Found among the ${n(cap)} seen latest. Older devices are not searched.`
+            : `The ${n(cap)} seen latest`
+          : undefined
+      }
+      empty={
+        rows.length
+          ? capped
+            ? `No match among the ${n(cap)} seen latest.`
+            : "No device matches."
+          : "No device has turned notifications on yet."
+      }
     >
       {shown.map((d) => (
         <TableRow

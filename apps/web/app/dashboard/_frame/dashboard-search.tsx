@@ -10,6 +10,7 @@ export function DashboardSearch({ onKeyDown, size, ...props }: ComponentProps<ty
       {...props}
       size={size ?? "regular"}
       autoComplete="off"
+      aria-keyshortcuts="/"
       enterKeyHint="search"
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;

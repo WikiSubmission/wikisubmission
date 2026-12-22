@@ -13,10 +13,11 @@ import {
   Text,
   VStack,
 } from "@ws/ui";
-import { useState } from "react";
+import { toolById } from "../../../../lib/dashboard/tools";
 import { dayOf } from "../../../../lib/format";
 import { DashboardSearch } from "../../_frame/dashboard-search";
 import { EditOnly } from "../../_frame/edit-access";
+import { useListAddress } from "../../_frame/list-address";
 import { TrailAside } from "../../_frame/tool-panel";
 import { ranked, useOrder } from "../../_frame/use-order";
 
@@ -64,15 +65,17 @@ const needsLine = (t: TrackRow) => `Needs ${t.needs.join(", ").toLowerCase()}`;
  * incomplete ones, each chip with how many there are and gone when there are none, so a list with
  * nothing waiting shows every track and no chips. Track, Released and Length rank the list (a
  * second press reverses it, a third gives back the added order), the field and the chip staying
- * as they are. A row is the track with who it is by, its genre, when it came out and its length;
+ * as they are; the address keeps both. A row is the track with who it is by, its genre, when it came out and its length;
  * after its title, quiet, stand Featured and one mark of what keeps it off the site: what it still
  * needs, or Not live where it needs nothing. A live track carries no other mark. The way to add
  * one is the page's own action, at the head beside its name, as every list's is: + Track, the one
  * filled button, which opens the steps; the empty list says only that it is empty.
  */
 export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: string }) {
-  const [query, setQuery] = useState("");
-  const [narrowed, setNarrowed] = useState<string | null>(null);
+  const [{ q: query, status: narrowed }, set] = useListAddress(toolById("music-tracks").href, [
+    "q",
+    "status",
+  ]);
   const { order, sort } = useOrder(LEADS);
   const words = query.trim().toLowerCase();
   const chosen = NARROWINGS.find((n) => n.id === narrowed);
@@ -116,7 +119,7 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
             <VStack className="w-full" spacing="sm">
               <DashboardSearch
                 value={query}
-                onChange={setQuery}
+                onChange={(q) => set({ q }, true)}
                 placeholder="Find by title or artist"
                 aria-label="Find a track by its title or its artist"
               />
@@ -128,7 +131,7 @@ export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: 
                       selected={narrowed === id}
                       aria-pressed={narrowed === id}
                       count={count}
-                      onClick={() => setNarrowed(narrowed === id ? null : id)}
+                      onClick={() => set({ status: narrowed === id ? "" : id })}
                     >
                       {label}
                     </Chip>

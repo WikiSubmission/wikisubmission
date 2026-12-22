@@ -14,12 +14,15 @@ export function TrendLine({
   scale = "zero",
   compact = false,
   live = false,
+  today = "Today",
 }: {
   label: string;
   bars: Bar[];
   compact?: boolean;
   /** The final point is today, still accumulating. */
   live?: boolean;
+  /** What the final point's day is called, where it may not be the reader's own today. */
+  today?: string;
   scale?: "zero" | "range";
 }) {
   const [pointed, setPointed] = useState<number | null>(null);
@@ -56,8 +59,8 @@ export function TrendLine({
   const points = bars.map((bar, index) => `${x(index)},${y(bar)}`);
   const complete = live ? points.slice(0, -1) : points;
   const last = bars.at(-1);
-  const lastLabel = live && last ? `${last.label} · Today so far` : last?.label;
-  const end = live && last ? `Today · ${last.label}` : last?.label;
+  const lastLabel = live && last ? `${last.label} · ${today} so far` : last?.label;
+  const end = live && last ? `${today} · ${last.label}` : last?.label;
   const axis = useRef<HTMLDivElement>(null);
   const sample = useRef<HTMLSpanElement>(null);
   const finalSample = useRef<HTMLSpanElement>(null);

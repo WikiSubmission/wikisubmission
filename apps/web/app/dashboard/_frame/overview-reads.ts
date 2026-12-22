@@ -20,6 +20,7 @@ import {
   toolsFor,
 } from "../../../lib/dashboard/tools";
 import { count, dayOf, plural } from "../../../lib/format";
+import { readAll } from "../../../lib/read-all";
 import { languageProgress } from "../contributor/quran/reads";
 import { indexingHref } from "../developer/ai/links";
 import { indexRuns, librarySources } from "../developer/ai/reads";
@@ -72,16 +73,8 @@ const DAYS = 30;
 /** A long membership history may exceed a single PostgREST page. */
 async function registrations() {
   const db = await authClient();
-  const bars: Bar[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .rpc("member_join_days")
-      .order("day")
-      .range(from, from + 999);
-    if (error) throw new Error(error.message);
-    for (const d of data) bars.push(dayBar(d.day, d.joined, "account", "accounts"));
-    if (data.length < 1000) return bars;
-  }
+  const days = await readAll((from, to) => db.rpc("member_join_days").order("day").range(from, to));
+  return days.map((d) => dayBar(d.day, d.joined, "account", "accounts"));
 }
 
 /** A day's bar: its count in words, the accent where anything happened that day. */
@@ -99,24 +92,18 @@ async function made(table: "music_tracks" | "library_works", days: number) {
   const since = new Date(Date.now() - (days - 1) * 86400_000).toISOString().slice(0, 10);
   const [all, moments] = await Promise.all([
     db.from(table).select("id", { count: "exact", head: true }),
-    (async () => {
-      const dates: string[] = [];
-      for (let from = 0; ; from += 1000) {
-        const page = await db
-          .from(table)
-          .select("created_at")
-          .gte("created_at", `${since}T00:00:00Z`)
-          .order("created_at")
-          .order("id")
-          .range(from, from + 999);
-        if (page.error) throw new Error(page.error.message);
-        dates.push(...(page.data ?? []).map((row) => row.created_at));
-        if (!page.data || page.data.length < 1000) return dates;
-      }
-    })(),
+    readAll((from, to) =>
+      db
+        .from(table)
+        .select("created_at")
+        .gte("created_at", `${since}T00:00:00Z`)
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   if (all.error) throw new Error(all.error.message);
-  return { moments, total: all.count ?? 0 };
+  return { moments: moments.map((row) => row.created_at), total: all.count ?? 0 };
 }
 
 /**

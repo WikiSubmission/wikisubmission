@@ -12,7 +12,7 @@ import {
   Text,
   TrendLine,
 } from "@ws/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { completedDayChange, trendPeriods, trendSeries } from "../../../lib/dashboard/trend";
 import { count, plural } from "../../../lib/format";
 import { ChartFrame, ChartRange } from "./chart-frame";
@@ -45,6 +45,7 @@ export function DashboardTrend({
 }) {
   const [total, setTotal] = useState(mode === "accounts");
   const [period, setPeriod] = useState("30d");
+  const today = useTodayName();
   const periods = trendPeriods(bars, mode === "accounts");
   const periodName = (label: string) => (columns === "runs" ? label.replace("d", " runs") : label);
   const selected = periods.find((p) => p.label === period) ?? periods.at(-1);
@@ -54,8 +55,8 @@ export function DashboardTrend({
       ? "Registered accounts"
       : `${label.replace(" by day", "")} · Running total`
     : label;
-  const today = bars.at(-1)?.value ?? 0;
-  const value = mode === "accounts" ? bars.reduce((sum, bar) => sum + bar.value, 0) : today;
+  const latest = bars.at(-1)?.value ?? 0;
+  const value = mode === "accounts" ? bars.reduce((sum, bar) => sum + bar.value, 0) : latest;
   const change = headline ? completedDayChange(bars, mode === "accounts") : null;
   const sum = measure ? bars.slice(-series.length).reduce((n, bar) => n + bar.value, 0) : 0;
   const span = series.length === 1 ? "today" : `in the last ${series.length} days`;
@@ -152,6 +153,7 @@ export function DashboardTrend({
         ) : (
           <TrendLine
             live
+            today={today}
             key={`${selected?.label}-${total}`}
             label={title}
             bars={series}
@@ -162,6 +164,16 @@ export function DashboardTrend({
       </div>
     </ChartFrame>
   );
+}
+
+/** What today is called on a chart of UTC days: named as UTC's while the reader's date is another. */
+function useTodayName() {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const now = new Date();
+    setAway(now.getDate() !== now.getUTCDate());
+  }, []);
+  return away ? "Today in UTC" : "Today";
 }
 
 function TrendTable({

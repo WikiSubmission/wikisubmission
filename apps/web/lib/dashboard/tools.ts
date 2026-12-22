@@ -11,6 +11,9 @@ export type TabGlyph =
   | "sparkle"
   | "book"
   | "bell"
+  | "mail"
+  | "alert"
+  | "gift"
   | "gear"
   | "language"
   | "music"
@@ -113,7 +116,7 @@ export const TABS = [
     title: "Push & Mails",
     href: section("developer", "notifications"),
     minimum: "developer",
-    glyph: "bell",
+    glyph: "mail",
   },
   {
     id: "notices",
@@ -121,7 +124,7 @@ export const TABS = [
     title: "Alerts",
     href: section("developer", "notices"),
     minimum: "developer",
-    glyph: "info",
+    glyph: "alert",
   },
   {
     id: "whats-new",
@@ -129,7 +132,7 @@ export const TABS = [
     title: "What's New",
     href: section("developer", "whats-new"),
     minimum: "developer",
-    glyph: "sparkle",
+    glyph: "gift",
   },
   {
     id: "ai",
@@ -164,7 +167,7 @@ export type DashboardGroupId = "people" | "content" | "operations" | "account";
  * The dashboard is arranged by the work people came to do. Roles still decide which entries a
  * person can open; they no longer have to understand that permission ladder to find a section.
  */
-const DASHBOARD_GROUPS = [
+export const DASHBOARD_GROUPS = [
   {
     id: "people",
     title: "People",

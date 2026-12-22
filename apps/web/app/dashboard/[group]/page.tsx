@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireViewer } from "../../../lib/auth/server";
 import {
+  DASHBOARD_GROUPS,
   dashboardGroupsFor,
   groupHref,
   isDashboardGroup,
@@ -13,9 +14,10 @@ type Params = { params: Promise<{ group: string }> };
 
 export async function generateMetadata({ params }: Params) {
   const { group } = await params;
+  const named = DASHBOARD_GROUPS.find((g) => g.id === group);
   return pageMeta({
     kind: "page",
-    title: OVERVIEW.title,
+    title: named ? `${named.title}, ${OVERVIEW.title}` : OVERVIEW.title,
     description: OVERVIEW.description,
     path: isDashboardGroup(group) ? groupHref(group) : OVERVIEW.href,
     index: false,

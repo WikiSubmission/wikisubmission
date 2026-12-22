@@ -180,6 +180,7 @@ export function StepButtons<S extends string>({
   steps,
   ready,
   pending,
+  missing,
   cancel,
   children,
 }: {
@@ -193,6 +194,8 @@ export function StepButtons<S extends string>({
   };
   ready: boolean;
   pending: boolean;
+  /** What the open step still needs, in a sentence, said while its Next is disabled. */
+  missing?: string | undefined;
   cancel: ReactNode;
   children: ReactNode;
 }) {
@@ -205,6 +208,11 @@ export function StepButtons<S extends string>({
     );
   return (
     <>
+      {missing && !ready && !pending ? (
+        <Text as="span" font="caption" className="me-auto min-w-0">
+          {missing}
+        </Text>
+      ) : null}
       {back ? (
         <Button disabled={pending} onClick={() => go(back)}>
           Back

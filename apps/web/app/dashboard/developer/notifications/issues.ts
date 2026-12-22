@@ -72,7 +72,7 @@ export function issuesOf({
     },
     alerts.daysMissing.length > 0 && {
       name: "Words",
-      text: `${alerts.daysMissing.map((d) => dayOf(d)).join(" and ")} not written`,
+      text: `${alerts.daysMissing.map((d) => dayOf(d)).join(" and ")} (UTC) not written`,
       href: href("notification-content"),
     },
   ].filter((x): x is Issue => Boolean(x));

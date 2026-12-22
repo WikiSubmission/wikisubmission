@@ -107,6 +107,10 @@ be monitored; updating the text does not provision mail or automate deletion req
 
 ## Decisions
 
+- 2026-12-21: At the owner's request, the privacy policy's Asking the AI section and its paragraph on
+  email are written again in shorter sentences, one subject to a paragraph: what is sent and to
+  whom, chats with an account, chats without one, who reads them, sharing, and the daily count.
+  What they say we do is unchanged.
 - 2026-12-14: An error report keeps a page's address as its route, with ids, email addresses and
   tokens taken out of the address, the message and the breadcrumbs (`reportedPath`, `scrub` in
   `apps/web/lib/monitoring.ts`), so a shared chat's link no longer reaches Sentry. The browser's

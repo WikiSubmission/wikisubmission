@@ -62,7 +62,7 @@ export const PRIVACY: Document = {
   title: "Privacy policy",
   description:
     "What WikiSubmission collects when you read, ask the AI, sign in, or join a community, who it reaches, and how to see, correct, or delete it.",
-  updated: "2026-12-14",
+  updated: "2026-12-21",
   summary:
     "You can read and search without an account. We don’t show ads, sell your information, or track you across other companies’ apps and websites.",
   sections: [
@@ -99,15 +99,19 @@ export const PRIVACY: Document = {
       title: "Notifications",
       paragraphs: [
         "Notifications are off until you turn them on. When you do, we keep the address your phone or browser gives us for them, the app's version, its language and clock, and a short name for the device, such as iPhone or Safari on Mac. Your reminders are read for the city your account keeps; without an account, a device that takes them keeps its own city with us. Apple, Google or your browser's maker carries each notification, so we never put your name or your city in one: only a prayer's name and time, or the day's words. Remove a device, sign out in a browser, take back its permission, or turn notifications off on the device, and we forget its address; we also forget it when the push service tells us it no longer exists. We keep a record of what was sent for 30 days, and forget a device we have not heard from in 180.",
-        "We send announcements, news of the site and the nonprofit, to your account's email address unless you turn them off, and, if you turn them on in your notifications, the day's verse each morning and your prayer times and fasting reminders. Amazon Web Services carries each email. We keep a record of each email sent and whether it went for 180 days. Every one ends on a link to a page where you turn each kind of email on or off, with no sign-in.",
+        "We email announcements about the site and the nonprofit to your account's address unless you turn them off. In your notifications you can also ask for the day's verse each morning, your prayer times, and fasting reminders by email. Every email ends with a link to a page where you turn each kind on or off, with no sign-in. Amazon Web Services delivers them. For 180 days we keep a record of each email and whether it was sent.",
       ],
     },
     {
       title: "Asking the AI",
       paragraphs: [
-        "Your question, the conversation before it, and the passages it draws on are sent to Anthropic, whose Claude models write the AI's answers and search overviews; what you search for or ask is also sent to OpenAI to find the passages that match it. Both keep their own records, so leave private details out of a question. To keep the AI within its daily limits, we count the messages each account sends. Without an account, the count is kept under a keyed hash of your network address, not the address itself.",
-        "Without an account, a conversation stays in your browser until you start a new chat, and we keep none of it, unless you share it: a chat you share is kept under its link, as it stood when you shared it, so the link can open it for 30 days. Guest links then expire and their copies are removed. When you are signed in, your chats are saved to your account so you can return to them, with your questions, the answers, and when each was written. A chat you had before signing in is saved only if you choose Save this chat. Only you see your chats on the site; our team does not read them, except as needed to keep the service running or when the law requires. Share a chat and anyone with its link can read it, up to where you shared it, without signing in; Stop sharing takes the link away.",
-        "Your signed-in chats stay until you remove them or close your account. Remove one from your chat history, or download or remove them all in your account settings; a removed chat is gone from the site at once, and from our database backups within 35 days. An answer that drew on Library material only our team can read is held back from you if your account no longer has that access. We do not keep memories from your chats or use them to train AI.",
+        "When you ask a question, we send it to Anthropic with the earlier messages in the chat and the passages the answer draws on. Anthropic's Claude models write the answers and the search overviews. Your questions and searches also go to OpenAI, which we use to find matching passages. Both companies keep their own records, so leave private details out of what you ask.",
+        "When you are signed in, we save your chats to your account: your questions, the answers, and when each was written. They stay until you remove them or close your account. You can remove one from your chat history, and download or remove them all in your account settings. A removed chat is gone from the site at once and from our database backups within 35 days.",
+        "Without an account, a chat stays in your browser until you start a new one, and we keep no copy unless you share it. If you sign in later, that chat is saved only if you choose Save this chat.",
+        "Only you see your chats on the site. Our team does not read them, except as needed to keep the service running or when the law requires it. We do not use your chats to train AI or keep memories from them.",
+        "If you share a chat, anyone with the link can read it, up to where you shared it, without signing in. Stop sharing takes the link away. A chat shared without an account is kept for 30 days, then its link expires and our copy is removed.",
+        "To keep the AI within its daily limits, we count the messages each account sends. Without an account, we keep the count under a keyed hash of your network address, not the address itself.",
+        "Some answers draw on Library material that only our team can read. If your account loses that access, those answers are held back from you.",
       ],
     },
     {

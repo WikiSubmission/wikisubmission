@@ -13,7 +13,7 @@ export const TRANSPARENCY: Document = {
   title: "Transparency",
   description:
     "WikiSubmission's bank statements, founding documents, and filings, with the organization's particulars.",
-  updated: "2026-12-16",
+  updated: "2026-12-21",
   summary:
     "WikiSubmission is a nonprofit, and its records are open. This page holds who directs it, its financial statements, and its founding documents and filings.",
   sections: [
@@ -27,10 +27,6 @@ export const TRANSPARENCY: Document = {
           name: "Contact",
           value: site.contact,
           href: `mailto:${site.contact}`,
-        },
-        {
-          name: "Business address",
-          value: "7533 S Center View Ct, West Jordan, UT 84084, United States",
         },
         {
           name: "Board",

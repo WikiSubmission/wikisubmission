@@ -7,7 +7,7 @@ Update this file in the same change that makes it stale.
 
 A Document on the Documents pattern (`docs/Rules/design-system.md`) with no opening paragraph and
 no sentence under a heading: Organization, a `Facts` table (name, EIN,
-tax-exempt status, contact, business address, board); then Bank statements, a row; then Legal
+tax-exempt status, contact, board); then Bank statements, a row; then Legal
 documents, a row. The rows are the
 files in two public Google Drive folders, each tile one link opening the file where it is.
 
@@ -62,6 +62,7 @@ Google Drive (read only, public files, an API key), `@ws/site` for the status an
 
 ## Decisions
 
+- 2026-12-21: At the owner's request, the business address is no longer listed under Organization.
 - 2026-12-16: At the owner's request the page carries a line under its title, as the policies
   do (`summary` in `apps/web/content/transparency.ts`), where a page of records had none.
 - 2026-12-08: The date of incorporation is no longer listed among the organization's facts. A
